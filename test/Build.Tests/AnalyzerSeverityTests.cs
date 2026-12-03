@@ -1,0 +1,25 @@
+namespace Meadowlark.Foundation.Build.Tests;
+
+public sealed class AnalyzerSeverityTests
+{
+    private const string GlobalConfig = "Meadowlark.Foundation.Build.globalconfig";
+
+    [Theory]
+    [InlineData("CA1707")]
+    [InlineData("CA1852")]
+    [InlineData("CA2016")]
+    [InlineData("CA2254")]
+    [InlineData("CA1304")]
+    [InlineData("CA1305")]
+    [InlineData("CA1307")]
+    [InlineData("CA1309")]
+    [InlineData("CA1310")]
+    [InlineData("CA1311")]
+    [InlineData("RS0030")]
+    public void EachAnalyzerTheRulesNameIsAnError(string diagnosticId)
+    {
+        var lines = PackageFile.ReadLines(GlobalConfig);
+
+        Assert.Contains($"dotnet_diagnostic.{diagnosticId}.severity = error", lines);
+    }
+}

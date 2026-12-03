@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- Embedded so the tests read the published files without touching the file system. -->
+    <EmbeddedResource Include="../../src/Build/build/*" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

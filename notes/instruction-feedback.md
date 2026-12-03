@@ -1,0 +1,118 @@
+# Feedback on the shared agent rules
+
+Found while setting up this repository from the drafts in `documents/agents/` (branch `plan-shared-agent-instructions`,
+2026-12-03). Each entry cites the rule, says what happened, and suggests a change. To be taken back to `documents`.
+
+## Contradictions
+
+1. **`AGENTS 14` vs `csharp 16`, in tests.** `AGENTS 14` wants real files to test a file format; `csharp 16` bans
+   `File` and `Directory` everywhere, tests included, and no `IFileSystem` exists yet. Here the tests read package files
+   as embedded resources, which works only for files known at build time.
+   *Suggest:* say how tests read repository files: embedded resources, or a real-disk `IFileSystem` from the planned
+   package. Until that exists, allow `File` reads in test projects through a test-only banned list.
+
+2. **`AGENTS 2` vs rules that name packages.** `csharp 16` needs `Microsoft.CodeAnalysis.BannedApiAnalyzers` and
+   `FakeTimeProvider` (`Microsoft.Extensions.TimeProvider.Testing`); `csharp 29` needs `xunit.v3`, `NSubstitute` and
+   `NSubstitute.Analyzers.CSharp`. `AGENTS 2` still says to ask before adding each.
+   *Suggest:* add to `AGENTS 2`: "Packages a shared rule names are already approved."
+
+## Unclear
+
+3. **`AGENTS 13`, "Enforced by CA1707 in tests".** It can mean CA1707 on (no underscores, so names are PascalCase
+   sentences) or off (allowing `Method_When_Then`). This repository turns it on everywhere.
+   *Suggest:* "A test name is a PascalCase sentence about the property it checks. **Enforced by.** CA1707, in tests too."
+
+4. **`csharp 16`, banning `Environment` but allowing `Environment.NewLine`.** The banned API analyzer cannot allow one
+   member of a banned type, so the ban is 25 member entries, and a member added to `Environment` in a later .NET is not
+   banned until someone adds it.
+   *Suggest:* keep the rule's obligation and let `BannedSymbols.txt` be the list; the detail sentence of APIs drifts from
+   it.
+
+5. **`csharp 16`, what counts as ambient.** The rule names `Random.Shared` but not `new Random()`, which is seeded from
+   the environment; names `File` and `Directory` but not `FileInfo`, `DirectoryInfo` or `FileStream`; allows "path
+   string functions", but `Path.GetTempPath`, `Path.GetTempFileName` and `Path.GetFullPath` read the environment or the
+   disk; and says nothing of `Process`. This repository also bans `FileInfo`, `DirectoryInfo`, `Thread.Sleep`, the
+   timeout overloads of `Task.WaitAsync`, `CancellationTokenSource` and `PeriodicTimer`, and `DateTime.Today`, and
+   leaves the rest allowed.
+   *Suggest:* decide `new Random()`, `FileStream`, the `Path` members above and `Process`, then point at
+   `BannedSymbols.txt`.
+
+6. **`csharp 7`, "internal unless another project uses them", in a library repository.** Here the users are other
+   repositories. *Suggest:* "unless another project or a consuming repository uses them".
+
+7. **`csharp 8`, `11`, `12`, `13`, in test code.** Test helpers are naturally static (`PackageFile.ReadLines` reads an
+   embedded file), which `csharp 12` ("a reader of a format is never static") forbids if it applies to tests.
+   *Suggest:* state that the structure and type rules (`csharp 5`, `8`, `10` to `13`) apply to production code, and that
+   test helpers may be static functions.
+
+8. **`csharp 2`, "tools are pinned in `.config/dotnet-tools.json`", with no tools.** This repository has none, so there
+   is no manifest. *Suggest:* "Tools, if any, are pinned in …".
+
+9. **`writing-rules 10`, IDs frozen "once vendored".** `docs/agents/` here is a copy of drafts. If copying counts as
+   vendoring, the draft numbers are now frozen. *Suggest:* numbers freeze when the sync script first vendors a file.
+
+## Impossible to enforce as written
+
+10. **`csharp 4`, `5`, `7`, `13`, `14`, and `AGENTS 9`, "Enforced by" tests that a new repository does not have.** The
+    dependency table, registration, sealed, type shape, null guard and citation tests do not exist yet anywhere shared,
+    so a new repository is out of step with its rules from the first commit. This repository's `AGENTS.md` says so for
+    its dependency table. *Suggest:* build these as the architecture test helpers package, and until then mark the
+    `Enforced by.` lines as "when the project has it".
+
+11. **`AGENTS 17` and `GenerateDocumentationFile`, in tests.** xUnit needs public test classes, so every test fails with
+    CS1591. A global analyzer config does not silence CS1591, though an `.editorconfig` section or `NoWarn` does; the
+    build package adds `NoWarn` for test projects. *Suggest:* record the CS1591 suppression for tests in the template,
+    with its reason, so no project rediscovers it.
+
+## Wrong for a library repository, or for packaged build settings
+
+12. **`csharp 1`, "inherits the shared `Directory.Build.props` and `.editorconfig`".** A NuGet package cannot ship an
+    `.editorconfig`, which is path-based, so the package ships analyzer severities and C# style as a global analyzer
+    config, and `.editorconfig` keeps only formatting. Package props load after `Directory.Build.props`, so a repository
+    cannot weaken them there, but a project file still can.
+    *Suggest:* "Every project builds with the shared build settings (the build package, or `templates/dotnet/`) and does
+    not weaken them."
+
+13. **`csharp 3` and packaged settings.** The package sets `LangVersion` to `latest` after `Directory.Build.props`, so a
+    repository using `preview` must set it in each project file. Factor and Finch set `preview` in
+    `Directory.Build.props` with no named feature; adopting the package silently switches them to `latest`, which may
+    break their builds. Check both before they adopt it.
+
+14. **`AGENTS 19`, end to end for a package.** For a build package the end-to-end check is a consumer built against the
+    packed package; it was run by hand here (RS0030, CA1305, IDE0011 and IDE0161 fired, `Environment.NewLine` passed)
+    but nothing automates it. *Suggest:* for a package repository, the finish commands include building a sample
+    consumer of each packed package.
+
+15. **Template detail, not a rule: naming rules need `dotnet_diagnostic.IDE1006.severity = error`** to fail the build;
+    the rule's own `severity = error` is not reported by `dotnet build`. `templates/dotnet/` must include it.
+
+## Missing
+
+16. **`commits 3` in an empty repository.** A pull request needs a base branch, so the first commit cannot go through
+    one. Here the first commit is an empty root commit on `main`, made directly. *Suggest:* add to `commits 3`: "In an
+    empty repository, the first commit is an empty root commit on the default branch."
+
+17. **Repository object format.** GitHub sets the object format per repository when it is created, and refuses a push
+    in the other format. This repository was first created on GitHub as SHA-1 and re-initialized locally as SHA-256 to
+    match `documents`, so the first push failed and the GitHub repository had to be recreated as SHA-256.
+    *Suggest:* in the new-repository steps (not a rule): create the GitHub repository as SHA-256, then confirm the
+    remote's own format with `GIT_TRACE_PACKET=1 git ls-remote <url>` (it prints `object-format=…`) before the first
+    commit, never by comparing with another repository.
+
+18. **`csharp 15`, the shape of `Outcome`.** "An `Outcome` value on the result" does not say whether that is an enum
+    per result record or a generic type. Deferred here by the maintainer; the rule should name the shape once chosen.
+
+## Found while setting up publishing
+
+19. **`commits 3` and releases.** It covers pushing and merging, but not pushing a tag or publishing a package, which
+    here is what reaches the public. Pushing a release tag is a push, but an agent could read "push" as branches only.
+    *Suggest:* "never push a branch or tag, merge, or publish without the maintainer's go-ahead".
+
+20. **Missing: pinning CI actions.** `csharp 2` pins package versions and tools, but nothing covers GitHub Actions,
+    whose tags can be moved to new code. This repository pins each action to a commit SHA with the version in a
+    comment. *Suggest:* a shared rule, or a `templates/` workflow, pinning third-party actions by SHA.
+
+21. **Project rules that every package repository needs.** Rules 1 and 3 of this repository's `AGENTS.md` (raise the
+    version on a breaking change; release only by tag) would apply to any repository that publishes packages, but no
+    shared file covers package repositories. *Suggest:* if a second package repository appears, a shared
+    `packages.md`; until then they stay project rules.

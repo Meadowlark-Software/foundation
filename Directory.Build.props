@@ -1,0 +1,39 @@
+<Project>
+  <!-- This repository uses the build settings it publishes, straight from source. -->
+  <Import Project="$(MSBuildThisFileDirectory)src/Build/build/Meadowlark.Foundation.Build.props" />
+
+  <PropertyGroup>
+    <OrganizationName>Meadowlark</OrganizationName>
+    <ProductName>Foundation</ProductName>
+    <TargetFramework>net11.0</TargetFramework>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+
+    <AssemblyName>$(ProductName).$(MSBuildProjectName)</AssemblyName>
+    <RootNamespace>$(OrganizationName).$(ProductName).$(MSBuildProjectName)</RootNamespace>
+
+    <IsPackable>false</IsPackable>
+
+    <Authors>Meadowlark Software</Authors>
+    <Copyright>Copyright (c) 2026 Meadowlark Software</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Meadowlark-Software/foundation</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Meadowlark-Software/foundation</RepositoryUrl>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <!-- Every project under src is a package, versioned in its own project file, with a README beside it. -->
+  <PropertyGroup Condition="$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src'))">
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(IsPackable)' == 'true'">
+    <None Include="$(MSBuildProjectDirectory)/README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <!-- The Build project references the analyzer itself, as a dependency its package passes on. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Build'">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,10 @@
+<Project>
+  <!-- In targets because test frameworks set IsTestProject after the props files run. -->
+  <PropertyGroup Condition="'$(IsTestProject)' == 'true'">
+    <!--
+      CS1591: xUnit needs public test classes, and a test's name is its documentation.
+      A global analyzer config does not silence CS1591, so this uses NoWarn.
+    -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+</Project>
