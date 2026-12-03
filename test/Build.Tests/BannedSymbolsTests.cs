@@ -75,13 +75,12 @@ public sealed class BannedSymbolsTests
         }
 
         var parameterNames = parenthesis < 0 ? [] : body[(parenthesis + 1)..^1].Split(',');
-        var parameterTypes = parameterNames.Select(ResolveType).ToArray();
-        if (parameterTypes.Any(parameter => parameter is null))
+        var types = parameterNames.Select(ResolveType).OfType<Type>().ToArray();
+        if (types.Length != parameterNames.Length)
         {
             return false;
         }
 
-        var types = parameterTypes.Select(parameter => parameter!).ToArray();
         return name == "#ctor"
             ? type.GetConstructor(types) is not null
             : type.GetMethod(name, BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance, types) is not null;
