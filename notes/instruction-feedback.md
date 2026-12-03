@@ -97,3 +97,18 @@ Found while setting up this repository from the drafts in `documents/agents/` (b
 
 18. **`csharp 15`, the shape of `Outcome`.** "An `Outcome` value on the result" does not say whether that is an enum
     per result record or a generic type. Deferred here by the maintainer; the rule should name the shape once chosen.
+
+## Found while setting up publishing
+
+19. **`commits 3` and releases.** It covers pushing and merging, but not pushing a tag or publishing a package, which
+    here is what reaches the public. Pushing a release tag is a push, but an agent could read "push" as branches only.
+    *Suggest:* "never push a branch or tag, merge, or publish without the maintainer's go-ahead".
+
+20. **Missing: pinning CI actions.** `csharp 2` pins package versions and tools, but nothing covers GitHub Actions,
+    whose tags can be moved to new code. This repository pins each action to a commit SHA with the version in a
+    comment. *Suggest:* a shared rule, or a `templates/` workflow, pinning third-party actions by SHA.
+
+21. **Project rules that every package repository needs.** Rules 1 and 3 of this repository's `AGENTS.md` (raise the
+    version on a breaking change; release only by tag) would apply to any repository that publishes packages, but no
+    shared file covers package repositories. *Suggest:* if a second package repository appears, a shared
+    `packages.md`; until then they stay project rules.
