@@ -3,7 +3,7 @@
 Found while setting up this repository from the drafts in `documents/agents/` (branch `plan-shared-agent-instructions`,
 2026-12-03). Each entry cites the rule, says what happened, and suggests a change. To be taken back to `documents`.
 
-Items 1 to 29 were folded into the shared rules on 2026-12-03 and are kept here as a record. Items after them are open.
+Items 1 to 32 were folded into the shared rules on 2026-12-03 and are kept here as a record.
 
 ## Contradictions
 
@@ -176,18 +176,18 @@ Items 1 to 29 were folded into the shared rules on 2026-12-03 and are kept here 
 
 ## Found while aligning with the revised rules
 
-30. **`csharp 16`, `Path.GetFullPath`.** Only the one-argument overload reads the current directory; with an explicit
+30. *Folded into `documents`, 2026-12-03.* **`csharp 16`, `Path.GetFullPath`.** Only the one-argument overload reads the current directory; with an explicit
     base path it is a pure string function, which `InMemoryFileSystem` and the source checks use. So
     `BannedSymbols.txt` bans `Path.GetFullPath(string)` and allows `Path.GetFullPath(string, string)`, as it allows the
     seeded `Random` constructor and `FileStream` over a `SafeFileHandle`. The one-argument form and `Path.GetTempPath`
     are needed inside `PhysicalFileSystem` and `ProcessEnvironment`, which suppress RS0030 for the whole file, so the
     bans hold in practice. *Suggest:* name "the one-argument `Path.GetFullPath`" in the rule's detail.
 
-31. **The `csharp.md` intro and test-support libraries.** The intro exempts tests from rules 8 and 10 to 12, but
+31. *Folded into `documents`, 2026-12-03.* **The `csharp.md` intro and test-support libraries.** The intro exempts tests from rules 8 and 10 to 12, but
     `Platform.Testing`, `Architecture` and `Architecture.Xunit` ship as production code whose only callers are tests,
     so this repository still overrides `csharp 5`, `11` and `12` for them. *Suggest:* extend the exemption to libraries
     used only by tests, which would remove those overrides; or keep the overrides as the expected way.
 
-32. **Project rule 1 before a first release.** The bans in this branch raised `Meadowlark.Foundation.Build` to 0.2.0,
+32. *Folded into `documents`, 2026-12-03.* **Project rule 1 before a first release.** The bans in this branch raised `Meadowlark.Foundation.Build` to 0.2.0,
     and the sealed check change raised `Meadowlark.Foundation.Architecture` to 0.2.0, though no 0.1.0 was ever
     published. *Suggest:* if the rule moves to a shared `packages.md`, say it applies from a package's first release.
