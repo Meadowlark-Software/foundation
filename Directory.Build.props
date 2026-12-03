@@ -1,6 +1,6 @@
 <Project>
   <!-- This repository uses the build settings it publishes, straight from source. -->
-  <Import Project="$(MSBuildThisFileDirectory)src/Build/build/MeadowlarkLabs.Foundation.Build.props" />
+  <Import Project="$(MSBuildThisFileDirectory)src/Build/build/Meadowlark.Foundation.Build.props" />
 
   <PropertyGroup>
     <OrganizationName>MeadowlarkLabs</OrganizationName>

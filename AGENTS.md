@@ -16,7 +16,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 
 | Path | What it is |
 | --- | --- |
-| `src/Build/` | `MeadowlarkLabs.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
+| `src/Build/` | `Meadowlark.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
 | `test/Build.Tests/` | Tests of the files the build package ships, read as embedded resources |
 | `test/Directory.Build.props` | Settings shared by test projects: xUnit v3, NSubstitute and its analyzers |
 | `Directory.Build.props` | Repository settings; imports `src/Build/build/*.props` so this repository builds with what it publishes |
@@ -28,9 +28,9 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 
 | Package | Purpose | Status |
 | --- | --- | --- |
-| `MeadowlarkLabs.Foundation.Build` | Enforcement for `csharp 1`, `16`, `17`, `18` and `20` in a consuming repository | 0.1.0, unpublished |
+| `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `16`, `17`, `18` and `20` in a consuming repository | 0.1.0, unpublished |
 
-A consumer adds `<PackageReference Include="MeadowlarkLabs.Foundation.Build" />` in its root `Directory.Build.props`, so
+A consumer adds `<PackageReference Include="Meadowlark.Foundation.Build" />` in its root `Directory.Build.props`, so
 every project references it directly; its `build/` files apply only to direct references.
 
 ## Dependencies

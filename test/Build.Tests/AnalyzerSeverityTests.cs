@@ -1,8 +1,8 @@
-namespace MeadowlarkLabs.Foundation.Build.Tests;
+namespace Meadowlark.Foundation.Build.Tests;
 
 public sealed class AnalyzerSeverityTests
 {
-    private const string GlobalConfig = "MeadowlarkLabs.Foundation.Build.globalconfig";
+    private const string GlobalConfig = "Meadowlark.Foundation.Build.globalconfig";
 
     [Theory]
     [InlineData("CA1707")]
