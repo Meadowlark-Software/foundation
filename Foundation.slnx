@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Architecture/Architecture.csproj" />
     <Project Path="src/Build/Build.csproj" />
     <Project Path="src/Platform/Platform.csproj" />
     <Project Path="src/Platform.Testing/Platform.Testing.csproj" />
