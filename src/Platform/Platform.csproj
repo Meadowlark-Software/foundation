@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Description>Injectable file system and environment seams, so code never reads files or environment facts from statics.</Description>
+    <PackageTags>filesystem;environment;testing;abstractions</PackageTags>
+  </PropertyGroup>
+
+</Project>
