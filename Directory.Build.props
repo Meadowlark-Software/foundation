@@ -3,7 +3,7 @@
   <Import Project="$(MSBuildThisFileDirectory)src/Build/build/Meadowlark.Foundation.Build.props" />
 
   <PropertyGroup>
-    <OrganizationName>MeadowlarkLabs</OrganizationName>
+    <OrganizationName>Meadowlark</OrganizationName>
     <ProductName>Foundation</ProductName>
     <TargetFramework>net11.0</TargetFramework>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>

@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace MeadowlarkLabs.Foundation.Build.Tests;
+namespace Meadowlark.Foundation.Build.Tests;
 
 /// <summary>Reads a file the build package ships, from the copy embedded in this assembly.</summary>
 internal static class PackageFile

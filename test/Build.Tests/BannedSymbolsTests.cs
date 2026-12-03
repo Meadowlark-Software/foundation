@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace MeadowlarkLabs.Foundation.Build.Tests;
+namespace Meadowlark.Foundation.Build.Tests;
 
 public sealed class BannedSymbolsTests
 {
