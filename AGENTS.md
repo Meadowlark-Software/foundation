@@ -17,9 +17,15 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | Path | What it is |
 | --- | --- |
 | `src/Build/` | `Meadowlark.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
+| `src/Platform/` | `IFileSystem` and `IEnvironment`, their real implementations and `AddPlatformServices` |
+| `src/Platform.Testing/` | `InMemoryFileSystem` and `InMemoryEnvironment` |
+| `src/Architecture/` | Architecture checks, each returning what it inspected and its violations |
+| `src/Architecture.Xunit/` | `ArchitectureAssert.PassesAsync` for xUnit v3 |
 | `test/Build.Tests/` | Tests of the files the build package ships, read as embedded resources |
+| `test/Platform.Tests/` | Contract tests run against both file systems: the model for testing a seam and its double |
+| `test/Architecture.Tests/` | Tests of each check, and `RepositoryArchitectureTests`, which holds this repository to them |
 | `test/Directory.Build.props` | Settings shared by test projects: xUnit v3, NSubstitute and its analyzers |
-| `Directory.Build.props` | Repository settings; imports `src/Build/build/*.props` so this repository builds with what it publishes |
+| `Directory.Build.props` | Repository settings; imports `src/Build/build/*.props`, so this repository builds with what it publishes |
 | `Directory.Packages.props` | Every package version |
 | `docs/agents/` | Temporary copies of the shared agent rules |
 | `docs/releasing.md` | How a package version reaches nuget.org, and the one-time setup |
@@ -29,9 +35,13 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 
 ## Packages
 
-| Package | Purpose | Status |
-| --- | --- | --- |
-| `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `16`, `17`, `18` and `20` in a consuming repository | 0.1.0, unpublished |
+| Package | Purpose |
+| --- | --- |
+| `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `16`, `17`, `18` and `20` in a consuming repository |
+| `Meadowlark.Foundation.Platform` | The seams `csharp 16` requires: `IFileSystem` and `IEnvironment` |
+| `Meadowlark.Foundation.Platform.Testing` | In-memory doubles of those seams, for tests |
+| `Meadowlark.Foundation.Architecture` | The checks `csharp 4`, `5`, `7`, `13`, `14` and `AGENTS 9` name |
+| `Meadowlark.Foundation.Architecture.Xunit` | xUnit v3 assertions for those checks |
 
 Packages are MIT licensed and published to nuget.org; see [`docs/releasing.md`](docs/releasing.md). Each project under
 `src/` is a package and needs a `README.md` beside it, which is packed.
@@ -84,6 +94,10 @@ dotnet pack -o artifacts
 
 - Differs from `csharp 1`: the shared build settings live in `src/Build/build/` and are imported from source, not from
   a vendored `templates/dotnet/` copy, because this repository is where they are published from.
+- Differs from `csharp 5` and `11`: `Platform.Testing`, `Architecture` and `Architecture.Xunit` have no registration
+  method, and their types are created with `new`, because they are used only in tests, which build no container.
+- Differs from `csharp 12`: `ArchitectureAssert` is a static class whose methods run checks, because assertions are
+  static, like xUnit's `Assert`.
 
 ## Existing code not to copy
 
