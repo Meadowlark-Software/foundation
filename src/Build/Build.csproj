@@ -2,7 +2,6 @@
   <PropertyGroup>
     <!-- The package carries only MSBuild files, so the framework only labels its dependency group. -->
     <TargetFramework>netstandard2.0</TargetFramework>
-    <PackageId>Meadowlark.Foundation.Build</PackageId>
     <Version>0.1.0</Version>
     <PackageTags>msbuild;analyzers;build;banned-api</PackageTags>
     <Description>Shared build settings, analyzer severities and banned APIs for Meadowlark .NET repositories.</Description>

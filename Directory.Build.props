@@ -8,8 +8,8 @@
     <TargetFramework>net11.0</TargetFramework>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
 
-    <AssemblyName>$(ProductName).$(MSBuildProjectName)</AssemblyName>
-    <RootNamespace>$(OrganizationName).$(ProductName).$(MSBuildProjectName)</RootNamespace>
+    <AssemblyName>$(OrganizationName).$(ProductName).$(MSBuildProjectName)</AssemblyName>
+    <RootNamespace>$(AssemblyName)</RootNamespace>
 
     <IsPackable>false</IsPackable>
 
