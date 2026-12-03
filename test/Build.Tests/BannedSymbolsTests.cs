@@ -11,6 +11,7 @@ public sealed class BannedSymbolsTests
         typeof(object).Assembly,
         Assembly.Load(new AssemblyName("System.Console")),
         Assembly.Load(new AssemblyName("System.ComponentModel.TypeConverter")),
+        Assembly.Load(new AssemblyName("System.Diagnostics.Process")),
     ];
 
     [Fact]
@@ -32,6 +33,13 @@ public sealed class BannedSymbolsTests
     [InlineData("T:System.Console")]
     [InlineData("P:System.Random.Shared")]
     [InlineData("M:System.Environment.GetEnvironmentVariable(System.String)")]
+    [InlineData("M:System.Random.#ctor")]
+    [InlineData("M:System.IO.FileStream.#ctor(System.String,System.IO.FileMode)")]
+    [InlineData("M:System.IO.FileStream.#ctor(System.String,System.IO.FileStreamOptions)")]
+    [InlineData("M:System.IO.Path.GetTempPath")]
+    [InlineData("M:System.IO.Path.GetTempFileName")]
+    [InlineData("M:System.IO.Path.GetFullPath(System.String)")]
+    [InlineData("T:System.Diagnostics.Process")]
     public void EachAmbientSourceTheRulesNameIsBanned(string id)
     {
         Assert.Contains(id, ReadDocumentationIds());
@@ -45,6 +53,29 @@ public sealed class BannedSymbolsTests
         Assert.Contains(ids, id => id.StartsWith("P:System.Environment.", StringComparison.Ordinal));
         Assert.DoesNotContain("T:System.Environment", ids);
         Assert.DoesNotContain("P:System.Environment.NewLine", ids);
+    }
+
+    [Fact]
+    public void EveryFileStreamConstructorThatTakesAPathIsBanned()
+    {
+        var ids = ReadDocumentationIds();
+        var constructors = typeof(FileStream).GetConstructors()
+            .Where(constructor => constructor.GetParameters().FirstOrDefault()?.ParameterType == typeof(string))
+            .Select(constructor => $"M:System.IO.FileStream.#ctor({string.Join(',', constructor.GetParameters().Select(p => p.ParameterType.FullName))})")
+            .ToList();
+
+        Assert.NotEmpty(constructors);
+        Assert.All(constructors, id => Assert.Contains(id, ids));
+    }
+
+    [Theory]
+    [InlineData("M:System.Random.#ctor(System.Int32)")]
+    [InlineData("M:System.IO.Path.GetFullPath(System.String,System.String)")]
+    [InlineData("M:System.IO.FileStream.#ctor(Microsoft.Win32.SafeHandles.SafeFileHandle,System.IO.FileAccess)")]
+    public void PureOverloadsOfBannedMembersStayAllowed(string id)
+    {
+        Assert.True(Exists(id), $"'{id}' names no API in the runtime.");
+        Assert.DoesNotContain(id, ReadDocumentationIds());
     }
 
     private static List<string> ReadDocumentationIds() =>
