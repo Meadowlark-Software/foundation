@@ -22,7 +22,7 @@ public sealed partial class CitationCheck : IArchitectureCheck
         _exceptions = exceptions;
     }
 
-    /// <summary>Matches a shared rule ID such as <c>csharp 12</c>, <c>AGENTS 3</c> or <c>writing-rules 14a</c>.</summary>
+    /// <summary>Matches a shared rule ID: a shared rule file's name, a space, a number and an optional letter.</summary>
     public static Regex RuleId => RuleIdPattern();
 
     /// <inheritdoc/>
