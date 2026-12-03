@@ -1,4 +1,3 @@
-using System.IO.Enumeration;
 using System.Text;
 
 namespace Meadowlark.Foundation.Platform.Testing;
@@ -10,8 +9,8 @@ public sealed class InMemoryFileSystem : IFileSystem
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
     private readonly TimeProvider _timeProvider;
-    private readonly InMemoryFileSystemOptions _options;
-    private readonly Dictionary<string, Entry> _entries;
+    private readonly InMemoryPaths _paths;
+    private readonly EntryTable _entries;
     private readonly Lock _lock = new();
 
     /// <summary>Creates an empty file system, holding only the root of <see cref="InMemoryFileSystemOptions.CurrentDirectory"/>.</summary>
@@ -23,9 +22,6 @@ public sealed class InMemoryFileSystem : IFileSystem
     /// <summary>Creates an empty file system with the given options, holding only the current directory's root.</summary>
     public InMemoryFileSystem(TimeProvider timeProvider, InMemoryFileSystemOptions options)
     {
-        _timeProvider = timeProvider;
-        _options = options;
-        _entries = new Dictionary<string, Entry>(Comparer);
         var root = Path.GetPathRoot(options.CurrentDirectory);
         if (string.IsNullOrEmpty(root))
         {
@@ -34,17 +30,17 @@ public sealed class InMemoryFileSystem : IFileSystem
                 nameof(options));
         }
 
-        _entries[root] = Entry.Directory();
+        _timeProvider = timeProvider;
+        _paths = new InMemoryPaths(options);
+        _entries = new EntryTable(_paths, root);
     }
-
-    private StringComparer Comparer => _options.IgnoreCase ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
     /// <inheritdoc/>
     public bool FileExists(string path)
     {
         lock (_lock)
         {
-            return _entries.TryGetValue(Full(path), out var entry) && !entry.IsDirectory;
+            return _entries.Find(_paths.Full(path)) is { IsDirectory: false };
         }
     }
 
@@ -53,7 +49,7 @@ public sealed class InMemoryFileSystem : IFileSystem
     {
         lock (_lock)
         {
-            return _entries.TryGetValue(Full(path), out var entry) && entry.IsDirectory;
+            return _entries.Find(_paths.Full(path)) is { IsDirectory: true };
         }
     }
 
@@ -61,7 +57,8 @@ public sealed class InMemoryFileSystem : IFileSystem
     public async Task<string> ReadAllTextAsync(string path, CancellationToken cancellationToken)
     {
         var bytes = await ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
-        return new StreamReader(new MemoryStream(bytes), Encoding.UTF8, detectEncodingFromByteOrderMarks: true).ReadToEnd();
+        using var reader = new StreamReader(new MemoryStream(bytes), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        return await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -70,7 +67,7 @@ public sealed class InMemoryFileSystem : IFileSystem
         cancellationToken.ThrowIfCancellationRequested();
         lock (_lock)
         {
-            return Task.FromResult(ExistingFile(path).Content.ToArray());
+            return Task.FromResult(_entries.ExistingFile(_paths.Full(path), path).Content.ToArray());
         }
     }
 
@@ -79,24 +76,24 @@ public sealed class InMemoryFileSystem : IFileSystem
     {
         lock (_lock)
         {
-            return new MemoryStream(ExistingFile(path).Content, writable: false);
+            return new MemoryStream(_entries.ExistingFile(_paths.Full(path), path).Content, writable: false);
         }
     }
 
     /// <inheritdoc/>
     public Stream Create(string path)
     {
-        var full = Full(path);
+        var full = _paths.Full(path);
         lock (_lock)
         {
-            Store(full, []);
+            Store(full, path, []);
         }
 
         return new CommitOnDisposeStream(bytes =>
         {
             lock (_lock)
             {
-                Store(full, bytes);
+                Store(full, path, bytes);
             }
         });
     }
@@ -111,7 +108,7 @@ public sealed class InMemoryFileSystem : IFileSystem
         cancellationToken.ThrowIfCancellationRequested();
         lock (_lock)
         {
-            Store(Full(path), bytes.ToArray());
+            Store(_paths.Full(path), path, bytes.ToArray());
         }
 
         return Task.CompletedTask;
@@ -123,9 +120,10 @@ public sealed class InMemoryFileSystem : IFileSystem
         lock (_lock)
         {
             var missing = new Stack<string>();
-            for (var current = Full(path); current is not null; current = Path.GetDirectoryName(current))
+            for (var current = _paths.Full(path); current is not null; current = Path.GetDirectoryName(current))
             {
-                if (_entries.TryGetValue(current, out var entry))
+                var entry = _entries.Find(current);
+                if (entry is not null)
                 {
                     if (!entry.IsDirectory)
                     {
@@ -140,7 +138,7 @@ public sealed class InMemoryFileSystem : IFileSystem
 
             foreach (var directory in missing)
             {
-                _entries[directory] = Entry.Directory();
+                _entries.Set(directory, InMemoryEntry.Directory());
             }
         }
     }
@@ -148,11 +146,11 @@ public sealed class InMemoryFileSystem : IFileSystem
     /// <inheritdoc/>
     public void DeleteFile(string path)
     {
-        var full = Full(path);
+        var full = _paths.Full(path);
         lock (_lock)
         {
-            RequireParentDirectory(full, path);
-            if (_entries.TryGetValue(full, out var entry) && entry.IsDirectory)
+            _entries.RequireParentDirectory(full, path);
+            if (_entries.Find(full) is { IsDirectory: true })
             {
                 throw new UnauthorizedAccessException($"Access to the path '{path}' is denied.");
             }
@@ -164,15 +162,11 @@ public sealed class InMemoryFileSystem : IFileSystem
     /// <inheritdoc/>
     public void DeleteDirectory(string path, bool recursive)
     {
-        var full = Full(path);
+        var full = _paths.Full(path);
         lock (_lock)
         {
-            if (!_entries.TryGetValue(full, out var entry) || !entry.IsDirectory)
-            {
-                throw new DirectoryNotFoundException($"Could not find a part of the path '{path}'.");
-            }
-
-            var descendants = _entries.Keys.Where(key => IsDescendant(key, full)).ToList();
+            _entries.RequireDirectory(full, path);
+            var descendants = _entries.Descendants(full);
             if (descendants.Count > 0 && !recursive)
             {
                 throw new IOException($"Directory not empty : '{path}'");
@@ -192,9 +186,9 @@ public sealed class InMemoryFileSystem : IFileSystem
     {
         lock (_lock)
         {
-            var (from, entry) = Transfer(source, destination, overwrite, out var to);
+            var (from, to, entry) = Transfer(source, destination, overwrite);
             _entries.Remove(from);
-            _entries[to] = entry;
+            _entries.Set(to, entry);
         }
     }
 
@@ -203,25 +197,39 @@ public sealed class InMemoryFileSystem : IFileSystem
     {
         lock (_lock)
         {
-            var (_, entry) = Transfer(source, destination, overwrite, out var to);
-            _entries[to] = entry with { Content = entry.Content.ToArray() };
+            var (_, to, entry) = Transfer(source, destination, overwrite);
+            _entries.Set(to, entry with { Content = entry.Content.ToArray() });
         }
     }
 
     /// <inheritdoc/>
-    public IReadOnlyList<string> GetFiles(string directory, string pattern, bool recursive) =>
-        List(directory, pattern, recursive, directories: false);
+    public IReadOnlyList<string> GetFiles(string directory, string pattern, bool recursive)
+    {
+        var full = _paths.Full(directory);
+        lock (_lock)
+        {
+            _entries.RequireDirectory(full, directory);
+            return _entries.List(full, pattern, recursive, directories: false);
+        }
+    }
 
     /// <inheritdoc/>
-    public IReadOnlyList<string> GetDirectories(string directory, string pattern, bool recursive) =>
-        List(directory, pattern, recursive, directories: true);
+    public IReadOnlyList<string> GetDirectories(string directory, string pattern, bool recursive)
+    {
+        var full = _paths.Full(directory);
+        lock (_lock)
+        {
+            _entries.RequireDirectory(full, directory);
+            return _entries.List(full, pattern, recursive, directories: true);
+        }
+    }
 
     /// <inheritdoc/>
     public DateTimeOffset GetLastWriteTime(string path)
     {
         lock (_lock)
         {
-            return ExistingFile(path).LastWrite;
+            return _entries.ExistingFile(_paths.Full(path), path).LastWrite;
         }
     }
 
@@ -230,100 +238,32 @@ public sealed class InMemoryFileSystem : IFileSystem
     {
         lock (_lock)
         {
-            return ExistingFile(path).Content.Length;
+            return _entries.ExistingFile(_paths.Full(path), path).Content.Length;
         }
     }
 
-    private string Full(string path)
+    private void Store(string full, string path, byte[] content)
     {
-        var full = Path.GetFullPath(path, _options.CurrentDirectory);
-        var root = Path.GetPathRoot(full) ?? string.Empty;
-        return full.Length > root.Length ? Path.TrimEndingDirectorySeparator(full) : full;
-    }
-
-    private bool IsDescendant(string candidate, string directory)
-    {
-        var prefix = Path.EndsInDirectorySeparator(directory) ? directory : directory + Path.DirectorySeparatorChar;
-        return candidate.Length > prefix.Length
-            && candidate.StartsWith(prefix, _options.IgnoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
-    }
-
-    private Entry ExistingFile(string path)
-    {
-        var full = Full(path);
-        if (_entries.TryGetValue(full, out var entry))
+        _entries.RequireParentDirectory(full, path);
+        if (_entries.Find(full) is { IsDirectory: true })
         {
-            return entry.IsDirectory
-                ? throw new UnauthorizedAccessException($"Access to the path '{path}' is denied.")
-                : entry;
+            throw new UnauthorizedAccessException($"Access to the path '{path}' is denied.");
         }
 
-        RequireParentDirectory(full, path);
-        throw new FileNotFoundException($"Could not find file '{path}'.", path);
+        _entries.Set(full, InMemoryEntry.File(content, _timeProvider.GetUtcNow()));
     }
 
-    private void RequireParentDirectory(string full, string path)
+    private (string From, string To, InMemoryEntry Entry) Transfer(string source, string destination, bool overwrite)
     {
-        var parent = Path.GetDirectoryName(full);
-        if (parent is not null && !(_entries.TryGetValue(parent, out var entry) && entry.IsDirectory))
+        var from = _paths.Full(source);
+        var to = _paths.Full(destination);
+        var entry = _entries.ExistingFile(from, source);
+        _entries.RequireParentDirectory(to, destination);
+        if (_entries.Find(to) is { } existing && (existing.IsDirectory || !overwrite))
         {
-            throw new DirectoryNotFoundException($"Could not find a part of the path '{path}'.");
-        }
-    }
-
-    private void Store(string full, byte[] content)
-    {
-        RequireParentDirectory(full, full);
-        if (_entries.TryGetValue(full, out var existing) && existing.IsDirectory)
-        {
-            throw new UnauthorizedAccessException($"Access to the path '{full}' is denied.");
+            throw new IOException($"The file '{destination}' already exists.");
         }
 
-        _entries[full] = Entry.File(content, _timeProvider.GetUtcNow());
-    }
-
-    private (string From, Entry Entry) Transfer(string source, string destination, bool overwrite, out string to)
-    {
-        var from = Full(source);
-        to = Full(destination);
-        var entry = ExistingFile(source);
-        RequireParentDirectory(to, destination);
-        if (_entries.TryGetValue(to, out var existing))
-        {
-            if (existing.IsDirectory || !overwrite)
-            {
-                throw new IOException($"The file '{destination}' already exists.");
-            }
-        }
-
-        return (from, entry);
-    }
-
-    private List<string> List(string directory, string pattern, bool recursive, bool directories)
-    {
-        var full = Full(directory);
-        lock (_lock)
-        {
-            if (!(_entries.TryGetValue(full, out var entry) && entry.IsDirectory))
-            {
-                throw new DirectoryNotFoundException($"Could not find a part of the path '{directory}'.");
-            }
-
-            var matches = _entries
-                .Where(pair => pair.Value.IsDirectory == directories && IsDescendant(pair.Key, full))
-                .Where(pair => recursive || Comparer.Equals(Path.GetDirectoryName(pair.Key), full))
-                .Where(pair => FileSystemName.MatchesSimpleExpression(pattern, Path.GetFileName(pair.Key), _options.IgnoreCase))
-                .Select(pair => pair.Key)
-                .ToList();
-            matches.Sort(StringComparer.Ordinal);
-            return matches;
-        }
-    }
-
-    private sealed record Entry(bool IsDirectory, byte[] Content, DateTimeOffset LastWrite)
-    {
-        public static Entry Directory() => new(true, [], DateTimeOffset.MinValue);
-
-        public static Entry File(byte[] content, DateTimeOffset lastWrite) => new(false, content, lastWrite);
+        return (from, to, entry);
     }
 }
