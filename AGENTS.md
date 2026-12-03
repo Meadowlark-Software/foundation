@@ -1,0 +1,72 @@
+# Foundation
+
+Shared .NET libraries, published as NuGet packages, whose behavior must be the same in every Meadowlark repository.
+This repository is also where the shared agent rules are first tried out.
+
+Read [`docs/agents/AGENTS.md`](docs/agents/AGENTS.md) and [`docs/agents/csharp.md`](docs/agents/csharp.md) before
+changing anything; they bind here, with the project rules and overrides below. Read
+[`docs/agents/commits.md`](docs/agents/commits.md) before committing, and
+[`docs/agents/writing-rules.md`](docs/agents/writing-rules.md) before changing a rule. The files in `docs/agents/` are
+temporary copies from the `documents` repository: change them there, never here.
+
+When a shared rule is unclear, contradictory, missing or wrong for a library repository, add an entry to
+[`notes/instruction-feedback.md`](notes/instruction-feedback.md) citing its ID, instead of working around it silently.
+
+## Map
+
+| Path | What it is |
+| --- | --- |
+| `src/Build/` | `MeadowlarkLabs.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
+| `test/Build.Tests/` | Tests of the files the build package ships, read as embedded resources |
+| `test/Directory.Build.props` | Settings shared by test projects: xUnit v3, NSubstitute and its analyzers |
+| `Directory.Build.props` | Repository settings; imports `src/Build/build/*.props` so this repository builds with what it publishes |
+| `Directory.Packages.props` | Every package version |
+| `docs/agents/` | Temporary copies of the shared agent rules |
+| `notes/` | Feedback on the shared rules, to take back to `documents` |
+
+## Packages
+
+| Package | Purpose | Status |
+| --- | --- | --- |
+| `MeadowlarkLabs.Foundation.Build` | Enforcement for `csharp 1`, `16`, `17`, `18` and `20` in a consuming repository | 0.1.0, unpublished |
+
+A consumer adds `<PackageReference Include="MeadowlarkLabs.Foundation.Build" />` in its root `Directory.Build.props`, so
+every project references it directly; its `build/` files apply only to direct references.
+
+## Dependencies
+
+| Project | May reference |
+| --- | --- |
+| `Build` | No project; the `Microsoft.CodeAnalysis.BannedApiAnalyzers` package, passed on to consumers |
+| `Build.Tests` | No project; it embeds `src/Build/build/*` instead |
+
+No test enforces this table yet.
+
+## Finish commands
+
+```bash
+dotnet build
+dotnet test
+dotnet pack -o artifacts
+```
+
+`dotnet build` must report zero warnings. `dotnet pack` checks that each package still packs.
+
+## Project rules
+
+1. **A change to a package that can fail a consumer's build or change its behavior raises the version in
+   `Directory.Build.props`: the minor version before 1.0, the major after.**
+   For `Build`, a new banned symbol or a stricter severity is such a change.
+
+2. **Analyzer severities and build settings are set only in `src/Build/build/`, never in `Directory.Build.props`, a
+   project file or `.editorconfig`.**
+   **Why.** This repository must build under exactly the settings it publishes.
+
+## Overrides
+
+- Differs from `csharp 1`: the shared build settings live in `src/Build/build/` and are imported from source, not from
+  a vendored `templates/dotnet/` copy, because this repository is where they are published from.
+
+## Existing code not to copy
+
+None.
