@@ -1,8 +1,14 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Architecture/Architecture.csproj" />
+    <Project Path="src/Architecture.Xunit/Architecture.Xunit.csproj" />
     <Project Path="src/Build/Build.csproj" />
+    <Project Path="src/Platform/Platform.csproj" />
+    <Project Path="src/Platform.Testing/Platform.Testing.csproj" />
   </Folder>
   <Folder Name="/test/">
+    <Project Path="test/Architecture.Tests/Architecture.Tests.csproj" />
     <Project Path="test/Build.Tests/Build.Tests.csproj" />
+    <Project Path="test/Platform.Tests/Platform.Tests.csproj" />
   </Folder>
 </Solution>

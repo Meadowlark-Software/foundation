@@ -1,0 +1,35 @@
+// This type is the one place the banned environment APIs are allowed: it is the environment everything else injects.
+#pragma warning disable RS0030
+
+using System.Collections;
+
+namespace Meadowlark.Foundation.Platform;
+
+/// <summary>The current process's environment.</summary>
+public sealed class ProcessEnvironment : IEnvironment
+{
+    /// <inheritdoc/>
+    public string? GetVariable(string name) => Environment.GetEnvironmentVariable(name);
+
+    /// <inheritdoc/>
+    public IReadOnlyDictionary<string, string> GetVariables()
+    {
+        var comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+        var variables = new Dictionary<string, string>(comparer);
+        foreach (DictionaryEntry entry in Environment.GetEnvironmentVariables())
+        {
+            variables[(string)entry.Key] = (string?)entry.Value ?? string.Empty;
+        }
+
+        return variables;
+    }
+
+    /// <inheritdoc/>
+    public string CurrentDirectory => Environment.CurrentDirectory;
+
+    /// <inheritdoc/>
+    public string TempDirectory => Path.GetTempPath();
+
+    /// <inheritdoc/>
+    public string GetFolderPath(Environment.SpecialFolder folder) => Environment.GetFolderPath(folder);
+}

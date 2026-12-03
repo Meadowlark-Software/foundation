@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Description>In-memory doubles of the Meadowlark.Foundation.Platform seams, for tests.</Description>
+    <PackageTags>filesystem;environment;testing;in-memory</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Platform/Platform.csproj" />
+  </ItemGroup>
+</Project>

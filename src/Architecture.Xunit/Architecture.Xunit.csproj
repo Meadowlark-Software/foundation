@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Description>xUnit v3 assertions for Meadowlark.Foundation.Architecture checks.</Description>
+    <PackageTags>architecture;testing;xunit</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Architecture/Architecture.csproj" />
+    <PackageReference Include="xunit.v3.assert" />
+  </ItemGroup>
+</Project>

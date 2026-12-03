@@ -19,6 +19,12 @@ key that lasts an hour from GitHub's OIDC token, so no nuget.org API key is stor
 
 nuget.org validates a new version for a few minutes before it can be restored.
 
+A package that references another of this repository's projects depends on that project's package at its current
+version, so release the dependency first and wait until it can be restored. For the first release the order is
+`Meadowlark.Foundation.Build` and `Meadowlark.Foundation.Platform` (either order), then
+`Meadowlark.Foundation.Platform.Testing` and `Meadowlark.Foundation.Architecture`, then
+`Meadowlark.Foundation.Architecture.Xunit`.
+
 ## One-time setup
 
 These steps are done by the maintainer, on nuget.org and GitHub, not by an agent.
