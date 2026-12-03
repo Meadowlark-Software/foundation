@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Description>Architecture checks for tests: dependency table, registration, sealed types, type shape, null guards and citations. Each reports what it inspected and what it found.</Description>
     <PackageTags>architecture;testing;roslyn;conventions</PackageTags>
   </PropertyGroup>
