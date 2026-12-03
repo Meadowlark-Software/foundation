@@ -39,9 +39,9 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | --- | --- |
 | `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `16`, `17`, `18` and `20` in a consuming repository |
 | `Meadowlark.Foundation.Platform` | The seams `csharp 16` requires: `IFileSystem` and `IEnvironment` |
-| `Meadowlark.Foundation.Platform.Testing` | In-memory doubles of those seams, for tests |
-| `Meadowlark.Foundation.Architecture` | The checks `csharp 4`, `5`, `7`, `13`, `14` and `AGENTS 9` name |
-| `Meadowlark.Foundation.Architecture.Xunit` | xUnit v3 assertions for those checks |
+| `Meadowlark.Foundation.Platform.Testing` | In-memory doubles of those seams; used only by tests |
+| `Meadowlark.Foundation.Architecture` | The checks `csharp 4`, `5`, `7`, `13`, `14` and `AGENTS 9` name; used only by tests |
+| `Meadowlark.Foundation.Architecture.Xunit` | xUnit v3 assertions for those checks; used only by tests |
 
 Packages are MIT licensed and published to nuget.org; see [`docs/releasing.md`](docs/releasing.md). Each project under
 `src/` is a package and needs a `README.md` beside it, which is packed.
@@ -95,11 +95,6 @@ dotnet pack -o artifacts
 
 - Differs from `csharp 1`: this repository imports the build package's files from `src/Build/build/` instead of
   referencing `Meadowlark.Foundation.Build`, because the package is built here.
-- Differs from `csharp 5` and `11`: `Platform.Testing`, `Architecture` and `Architecture.Xunit` have no registration
-  method, and their types are created with `new`, because their callers are tests, which use `new` and build no
-  container.
-- Differs from `csharp 12`: `ArchitectureAssert` is a static class whose methods run checks, because assertions are
-  static, like xUnit's `Assert`.
 
 ## Existing code not to copy
 
