@@ -1,0 +1,135 @@
+<!-- Temporary copy of documents/agents/csharp.md (branch plan-shared-agent-instructions, 2026-12-03), until the sync script exists. Edit it there, not here. -->
+
+# C# rules
+
+For every .NET project, with `AGENTS.md`. The build settings and analyzer configuration are in `templates/dotnet/`.
+
+## Build
+
+1. **Every project inherits the shared `Directory.Build.props` and `.editorconfig` and does not weaken them.**
+   **Enforced by.** The build.
+
+2. **Package versions live only in `Directory.Packages.props`, and tools are pinned in `.config/dotnet-tools.json`.**
+   **Enforced by.** Central package management.
+
+3. **`LangVersion` is `latest`; use `preview` only for a named feature, with a comment saying which.**
+
+## Structure
+
+4. **Project references follow the dependency table in the project's `AGENTS.md`.**
+   Change the table and its test together.
+   **Enforced by.** The dependency table test.
+
+5. **Only a composition root builds a container or resolves from one; a library registers its types in an
+   `Add<Project>Services` method in its own `DependencyInjection` folder.**
+   Register types, not lambdas.
+   **Enforced by.** The registration test.
+
+6. **One type per file, named after the type.**
+   Exceptions: a contract file holding a request, its response and the small types only they use; one file of EF entity
+   types per context; nested and `file`-local types.
+
+## Types
+
+7. **Classes are `sealed` by default and `internal` unless another project uses them.**
+   `abstract` and `static` types say why in their docs. Records are `sealed` or the `abstract` base of sealed cases.
+   **Enforced by.** The sealed test; CA1852.
+
+8. **A type with behavior is an interface plus a sealed implementation named for its mechanism, even with one
+   implementation.**
+   `HttpPriceSource : IPriceSource`, never `PriceSourceImpl` or `DefaultPriceSource`. Data types get no interface.
+
+9. **Data is a `record` with `required` or `init` properties, updated with `with`.**
+   Each request and result has its own record, with no shared base. Collections in contracts are `IReadOnlyList<T>` or
+   `IReadOnlyDictionary<TKey, TValue>`.
+
+10. **A class with behavior takes its dependencies through its constructor into `private readonly _fields`.**
+    Primary constructors are for records and for constructors that only pass arguments to a base.
+    **Why.** A primary constructor parameter can be reassigned and is not a field, so it hides state.
+
+11. **A behavior instance comes from the container, never `new`; one that needs runtime input comes from a factory that
+    only creates.**
+    Reading, parsing or computing the input is a separate component that calls the factory.
+
+12. **A `static` member is a pure function, a registration extension method, or a `readonly` lookup table; no static holds
+    mutable state.**
+    A reader or parser of a format is never static.
+
+13. **A type stays under 800 lines, 20 methods and 6 constructor dependencies, and a method under 150 lines.**
+    Past a limit, split by responsibility. Never build a dependency with `new` or make it optional to stay under.
+    **Enforced by.** The type shape test, whose list of exceptions only shrinks.
+
+## Nulls and failures
+
+14. **Null is the compiler's to catch: no `ThrowIfNull` or `?? throw new ArgumentNullException`, and every `!` has a
+    comment saying why the value cannot be null.**
+    Other guards come first, using throw helpers such as `ArgumentOutOfRangeException.ThrowIfNegative`.
+    **Enforced by.** The null guard test.
+
+15. **An expected failure is an `Outcome` value on the result, never `null`, a tuple or an `out` pair.**
+
+## Environment
+
+16. **Get time from `TimeProvider`, files from `IFileSystem`, and process and host facts from `IEnvironment`, all
+    injected.**
+    Never use `Now` or `UtcNow` on `DateTime` or `DateTimeOffset`, `Stopwatch`, `File`, `Directory`, `Environment`,
+    `Console`, `Random.Shared`, or a delay or timer without a `TimeProvider`. Path string functions and
+    `Environment.NewLine` are allowed. Store times as UTC `DateTimeOffset`. Tests use `FakeTimeProvider`.
+    **Enforced by.** `BannedSymbols.txt` (RS0030).
+
+17. **Every async method that does I/O takes a `CancellationToken` and passes it on.**
+    **Enforced by.** CA2016, for passing it on.
+
+18. **Pass the culture and string comparison wherever the default depends on the machine.**
+    **Enforced by.** CA1304, CA1305, CA1307, CA1309, CA1310 and CA1311 as errors.
+
+## Configuration and logging
+
+19. **Each module binds its configuration to its own options record, validated at startup; only the composition root reads
+    configuration.**
+    **Enforced by.** `ValidateOnStart`.
+
+20. **Libraries log through `ILogger<T>` with message templates; where logs go is the composition root's decision.**
+    **Enforced by.** CA2254.
+
+## Documentation
+
+21. **XML docs are as short as the obligation allows: `<summary>` says what, `<remarks>` says only why the code is not
+    obvious.**
+    Public contracts document meaning, units and edge cases.
+
+## Persistence
+
+22. **Each area has one `DbContext` and one schema, with no foreign keys or navigation properties across contexts.**
+    EF entity types stay in `.Persistence`, and repositories return contract types.
+
+23. **Create migrations only with the repository's script, apply them only from the migration host, and never edit one
+    that has been applied.**
+
+24. **Every migration works with the code before it and the code after it.**
+    Add first and remove in a later deploy: a new column is nullable or has a default, and a column is dropped only once
+    no deployed code uses it.
+
+## HTTP
+
+25. **Endpoints are minimal APIs returning `TypedResults`, grouped per area; an endpoint only validates input, calls a
+    service and maps the outcome to HTTP.**
+
+26. **An endpoint with no authorization attribute requires a signed-in user, and each `[AllowAnonymous]` states its
+    reason.**
+    Take the user's ID from the authenticated principal, never from the request body.
+
+27. **The OpenAPI document is committed, and a test fails when the API no longer matches it.**
+
+28. **Each third-party source has one typed client, whose handler pipeline owns caching, rate limits, retries and the
+    User-Agent.**
+    Never retry a 4xx. Retry a 5xx with backoff, a few times at most.
+
+## Tests
+
+29. **Tests use xUnit v3 and NSubstitute with its analyzers; records are constructed, never substituted.**
+    Write a small fake by hand when its behavior matters to the test.
+
+30. **Persistence tests run against the production database engine, never SQLite or the in-memory provider.**
+
+31. **Test data has names: constants such as `ExpiredToken`, not bare values.**
