@@ -1,4 +1,4 @@
-using System.Reflection;
+using System.CodeDom.Compiler;
 using System.Runtime.CompilerServices;
 
 namespace Meadowlark.Foundation.Architecture;
@@ -10,7 +10,7 @@ public sealed class SealedCheck : IArchitectureCheck
     private readonly IReadOnlyCollection<string> _exceptions;
 
     /// <summary>Creates the check over the given types, such as <c>typeof(X).Assembly.GetTypes()</c>.</summary>
-    /// <param name="types">The types to inspect; compiler-generated types are skipped.</param>
+    /// <param name="types">The types to inspect; compiler-generated and generated-code types are skipped.</param>
     /// <param name="exceptions">Full names of classes allowed to stay unsealed; each must still be unsealed.</param>
     public SealedCheck(IReadOnlyList<Type> types, IReadOnlyCollection<string> exceptions)
     {
@@ -44,5 +44,7 @@ public sealed class SealedCheck : IArchitectureCheck
     private static string Named(Type type) => type.FullName ?? type.Name;
 
     private static bool IsGenerated(Type type) =>
-        type.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false) || type.Name.Contains('<', StringComparison.Ordinal);
+        type.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false)
+        || type.IsDefined(typeof(GeneratedCodeAttribute), inherit: false)
+        || type.Name.Contains('<', StringComparison.Ordinal);
 }
