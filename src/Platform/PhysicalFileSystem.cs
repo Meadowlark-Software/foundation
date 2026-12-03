@@ -42,17 +42,7 @@ public sealed class PhysicalFileSystem : IFileSystem
     public void CreateDirectory(string path) => Directory.CreateDirectory(path);
 
     /// <inheritdoc/>
-    public void DeleteFile(string path)
-    {
-        // File.Delete ignores a missing directory on some platforms; the contract says it throws.
-        var directory = Path.GetDirectoryName(Path.GetFullPath(path));
-        if (directory is not null && !Directory.Exists(directory))
-        {
-            throw new DirectoryNotFoundException($"Could not find a part of the path '{path}'.");
-        }
-
-        File.Delete(path);
-    }
+    public void DeleteFile(string path) => File.Delete(path);
 
     /// <inheritdoc/>
     public void DeleteDirectory(string path, bool recursive) => Directory.Delete(path, recursive);
