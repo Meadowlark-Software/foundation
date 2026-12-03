@@ -78,7 +78,7 @@ dotnet pack -o artifacts
 
 1. **Each package's version is set in its own project file, and a change that can fail a consumer's build or change
    its behavior raises it: the minor version before 1.0, the major after.**
-   For `Build`, a new banned symbol or a stricter severity is such a change.
+   For `Build`, a new banned symbol or a stricter severity is such a change. Proposed for the shared set.
 
 2. **Analyzer severities and build settings are set only in `src/Build/build/`, never in `Directory.Build.props`, a
    project file or `.editorconfig`.**
@@ -88,14 +88,16 @@ dotnet pack -o artifacts
    `dotnet nuget push` from a machine.**
    Exception: the first version of a new package ID, if nuget.org refuses it from the workflow
    ([`docs/releasing.md`](docs/releasing.md)).
+   Proposed for the shared set.
    **Enforced by.** `release.yml`, which rejects a tag whose version differs from the project's.
 
 ## Overrides
 
-- Differs from `csharp 1`: the shared build settings live in `src/Build/build/` and are imported from source, not from
-  a vendored `templates/dotnet/` copy, because this repository is where they are published from.
+- Differs from `csharp 1`: this repository imports the build package's files from `src/Build/build/` instead of
+  referencing `Meadowlark.Foundation.Build`, because the package is built here.
 - Differs from `csharp 5` and `11`: `Platform.Testing`, `Architecture` and `Architecture.Xunit` have no registration
-  method, and their types are created with `new`, because they are used only in tests, which build no container.
+  method, and their types are created with `new`, because their callers are tests, which use `new` and build no
+  container.
 - Differs from `csharp 12`: `ArchitectureAssert` is a static class whose methods run checks, because assertions are
   static, like xUnit's `Assert`.
 
