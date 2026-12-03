@@ -1,0 +1,3 @@
+<Project>
+  <Import Project="$(MSBuildThisFileDirectory)src/Build/build/MeadowlarkLabs.Foundation.Build.targets" />
+</Project>

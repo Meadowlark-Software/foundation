@@ -1,0 +1,28 @@
+<Project>
+  <!-- This repository uses the build settings it publishes, straight from source. -->
+  <Import Project="$(MSBuildThisFileDirectory)src/Build/build/MeadowlarkLabs.Foundation.Build.props" />
+
+  <PropertyGroup>
+    <OrganizationName>MeadowlarkLabs</OrganizationName>
+    <ProductName>Foundation</ProductName>
+    <TargetFramework>net11.0</TargetFramework>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+
+    <AssemblyName>$(ProductName).$(MSBuildProjectName)</AssemblyName>
+    <RootNamespace>$(OrganizationName).$(ProductName).$(MSBuildProjectName)</RootNamespace>
+
+    <Authors>Meadowlark Software</Authors>
+    <RepositoryUrl>https://github.com/Meadowlark-Software/foundation</RepositoryUrl>
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src'))">
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+
+  <!-- The Build project references the analyzer itself, as a dependency its package passes on. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Build'">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

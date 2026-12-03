@@ -1,0 +1,49 @@
+P:System.DateTime.Now;Use an injected TimeProvider
+P:System.DateTime.UtcNow;Use an injected TimeProvider
+P:System.DateTime.Today;Use an injected TimeProvider
+P:System.DateTimeOffset.Now;Use an injected TimeProvider
+P:System.DateTimeOffset.UtcNow;Use an injected TimeProvider
+T:System.Diagnostics.Stopwatch;Use TimeProvider.GetTimestamp and GetElapsedTime
+M:System.Threading.Thread.Sleep(System.Int32);Use Task.Delay with an injected TimeProvider
+M:System.Threading.Thread.Sleep(System.TimeSpan);Use Task.Delay with an injected TimeProvider
+M:System.Threading.Tasks.Task.Delay(System.Int32);Pass an injected TimeProvider
+M:System.Threading.Tasks.Task.Delay(System.Int32,System.Threading.CancellationToken);Pass an injected TimeProvider
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan);Pass an injected TimeProvider
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan,System.Threading.CancellationToken);Pass an injected TimeProvider
+M:System.Threading.Tasks.Task.WaitAsync(System.TimeSpan);Pass an injected TimeProvider
+M:System.Threading.Tasks.Task.WaitAsync(System.TimeSpan,System.Threading.CancellationToken);Pass an injected TimeProvider
+M:System.Threading.CancellationTokenSource.#ctor(System.Int32);Pass an injected TimeProvider
+M:System.Threading.CancellationTokenSource.#ctor(System.TimeSpan);Pass an injected TimeProvider
+M:System.Threading.PeriodicTimer.#ctor(System.TimeSpan);Pass an injected TimeProvider
+T:System.Threading.Timer;Use TimeProvider.CreateTimer
+T:System.Timers.Timer;Use TimeProvider.CreateTimer
+P:System.Random.Shared;Inject a Random
+T:System.IO.File;Use an injected IFileSystem
+T:System.IO.Directory;Use an injected IFileSystem
+T:System.IO.FileInfo;Use an injected IFileSystem
+T:System.IO.DirectoryInfo;Use an injected IFileSystem
+T:System.Console;Log through ILogger, or read input through an injected abstraction
+P:System.Environment.CommandLine;Use an injected IEnvironment
+P:System.Environment.CurrentDirectory;Use an injected IEnvironment
+P:System.Environment.Is64BitOperatingSystem;Use an injected IEnvironment
+P:System.Environment.Is64BitProcess;Use an injected IEnvironment
+P:System.Environment.MachineName;Use an injected IEnvironment
+P:System.Environment.OSVersion;Use an injected IEnvironment
+P:System.Environment.ProcessId;Use an injected IEnvironment
+P:System.Environment.ProcessPath;Use an injected IEnvironment
+P:System.Environment.ProcessorCount;Use an injected IEnvironment
+P:System.Environment.TickCount;Use an injected TimeProvider
+P:System.Environment.TickCount64;Use an injected TimeProvider
+P:System.Environment.UserDomainName;Use an injected IEnvironment
+P:System.Environment.UserName;Use an injected IEnvironment
+M:System.Environment.Exit(System.Int32);Return an exit code from the composition root
+M:System.Environment.ExpandEnvironmentVariables(System.String);Use an injected IEnvironment
+M:System.Environment.GetCommandLineArgs;Use an injected IEnvironment
+M:System.Environment.GetEnvironmentVariable(System.String);Use an injected IEnvironment
+M:System.Environment.GetEnvironmentVariable(System.String,System.EnvironmentVariableTarget);Use an injected IEnvironment
+M:System.Environment.GetEnvironmentVariables;Use an injected IEnvironment
+M:System.Environment.GetEnvironmentVariables(System.EnvironmentVariableTarget);Use an injected IEnvironment
+M:System.Environment.GetFolderPath(System.Environment.SpecialFolder);Use an injected IEnvironment
+M:System.Environment.GetFolderPath(System.Environment.SpecialFolder,System.Environment.SpecialFolderOption);Use an injected IEnvironment
+M:System.Environment.SetEnvironmentVariable(System.String,System.String);Use an injected IEnvironment
+M:System.Environment.SetEnvironmentVariable(System.String,System.String,System.EnvironmentVariableTarget);Use an injected IEnvironment

@@ -1,0 +1,6 @@
+is_global = true
+# Higher than the base file's level, so these keys win in test projects.
+global_level = 101
+
+# xUnit needs public test classes, and a test's name is its documentation.
+dotnet_diagnostic.CS1591.severity = none

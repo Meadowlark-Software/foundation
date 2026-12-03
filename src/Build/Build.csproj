@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- The package carries only MSBuild files, so the framework only labels its dependency group. -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <PackageId>MeadowlarkLabs.Foundation.Build</PackageId>
+    <Description>Shared build settings, analyzer severities and banned APIs for Meadowlark .NET repositories.</Description>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- NU5128: the package has a dependency group but no lib folder, which is intended for a build-only package. -->
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Not private: consumers need the analyzer that reads BannedSymbols.txt. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="none" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="build/**" Pack="true" PackagePath="build/" />
+  </ItemGroup>
+</Project>

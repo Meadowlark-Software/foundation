@@ -1,0 +1,6 @@
+<Project>
+  <!-- In targets because test frameworks set IsTestProject after the props files run. -->
+  <ItemGroup Condition="'$(IsTestProject)' == 'true'">
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)MeadowlarkLabs.Foundation.Build.Tests.globalconfig" />
+  </ItemGroup>
+</Project>
