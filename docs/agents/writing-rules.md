@@ -8,11 +8,11 @@ changing a rule, not before following one.
 ## Shape
 
 1. **A rule is one obligation, stated in its first sentence, in bold, and that sentence is the whole of what binds.**
-   It must stand alone: a reader who stops there knows what to do. Obligations that are always applied together may share
-   one sentence.
+   It must stand alone: a reader who stops there knows what to do. Obligations that are always applied together may
+   share one sentence.
 
-   **Why.** People skim the bold sentences and tools extract them. Anything after the bold sentence is context, and context
-   that binds is a second rule.
+   **Why.** People skim the bold sentences and tools extract them. Anything after the bold sentence is context, and
+   context that binds is a second rule.
 
 2. **What follows the obligation is optional and comes in this order: detail, `**Why.**`, `**Enforced by.**`.**
    Detail narrows the obligation: exceptions and the model to copy. `**Why.**` gives the reason in a sentence or two.
@@ -37,7 +37,8 @@ changing a rule, not before following one.
 6. **Write concise American English: the shortest wording that fully states the rule, in plain technical words.**
    Brevity never drops a caveat, a warning or a step that affects correctness.
 
-7. **State the obligation directly, in the present tense: "Seal classes by default", not "You should consider sealing".**
+7. **State the obligation directly, in the present tense: "Seal classes by default", not "You should consider
+   sealing".**
    Avoid "should", "try to", "where possible" and "generally". If a rule has exceptions, list them.
 
 8. **Shared rules use generic examples; project rules name a real type or file as the model to copy.**
@@ -47,9 +48,11 @@ changing a rule, not before following one.
 
 ## IDs
 
-10. **Each file numbers its rules, and once a file is vendored into a project, a number never changes or gets reused.**
+10. **Each file numbers its rules, and once the sync script first vendors a file, a number never changes or gets
+    reused.**
     New rules are appended. A rule that belongs beside an existing one takes a letter suffix (`12a`) instead of shifting
-    the rules after it. Cite a shared rule by file and number (`csharp 12`) and a project rule by number alone.
+    the rules after it. Cite a shared rule by file and number (`csharp 12`) and a project rule by number alone. A
+    hand-copied draft does not freeze numbers.
 
 11. **A retired rule keeps its number, its text becomes `**RESCINDED**`, and it names its replacement, if any.**
     The reason goes in the decision record that retired it.
@@ -77,8 +80,8 @@ changing a rule, not before following one.
 
 ## Size
 
-17. **The shared files a session loads (`AGENTS.md`, `csharp.md`, `angular.md`) stay under 14 KB together, and a
-    project's `AGENTS.md` under 6 KB.**
+17. **The shared files a session loads (`AGENTS.md`, `csharp.md`, `angular.md`) stay under 14 KiB (14,336 bytes)
+    together, and a project's `AGENTS.md` under 6 KiB (6,144 bytes).**
     They load into every agent session. This file, `commits.md` and `conversion.md` are read only when needed, so they
     are outside the budget. A file over its budget is cut: move detail to `docs/` or an on-demand file, replace prose
     with enforcement, or remove rules that no longer catch anything.

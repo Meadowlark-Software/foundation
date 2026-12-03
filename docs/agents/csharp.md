@@ -2,28 +2,34 @@
 
 # C# rules
 
-For every .NET project, with `AGENTS.md`. The build settings and analyzer configuration are in `templates/dotnet/`.
+For every .NET project, with `AGENTS.md`. The build settings, analyzer severities and `BannedSymbols.txt` ship in the
+`Meadowlark.Foundation.Build` package, and the checks named here in `Meadowlark.Foundation.Architecture`. Rules 8 and
+10 to 12 apply to production code; tests may use static helpers and `new`.
 
 ## Build
 
-1. **Every project inherits the shared `Directory.Build.props` and `.editorconfig` and does not weaken them.**
+1. **Every project builds with `Meadowlark.Foundation.Build`, referenced from the root `Directory.Build.props`, and
+   does not weaken its settings.**
+   `.editorconfig` holds only formatting; analyzer severities live in the package.
    **Enforced by.** The build.
 
-2. **Package versions live only in `Directory.Packages.props`, and tools are pinned in `.config/dotnet-tools.json`.**
+2. **Package versions live only in `Directory.Packages.props`, and tools, if any, in `.config/dotnet-tools.json`.**
    **Enforced by.** Central package management.
 
-3. **`LangVersion` is `latest`; use `preview` only for a named feature, with a comment saying which.**
+3. **`LangVersion` is `latest`; use `preview` only for a named feature, set in the project file that uses it, with a
+   comment saying which.**
+   **Why.** The build package sets `latest` after `Directory.Build.props`, so only a project file can change it.
 
 ## Structure
 
 4. **Project references follow the dependency table in the project's `AGENTS.md`.**
    Change the table and its test together.
-   **Enforced by.** The dependency table test.
+   **Enforced by.** The dependency table check.
 
 5. **Only a composition root builds a container or resolves from one; a library registers its types in an
    `Add<Project>Services` method in its own `DependencyInjection` folder.**
    Register types, not lambdas.
-   **Enforced by.** The registration test.
+   **Enforced by.** The registration check.
 
 6. **One type per file, named after the type.**
    Exceptions: a contract file holding a request, its response and the small types only they use; one file of EF entity
@@ -31,9 +37,9 @@ For every .NET project, with `AGENTS.md`. The build settings and analyzer config
 
 ## Types
 
-7. **Classes are `sealed` by default and `internal` unless another project uses them.**
+7. **Classes are `sealed` by default and `internal` unless another project or a consuming repository uses them.**
    `abstract` and `static` types say why in their docs. Records are `sealed` or the `abstract` base of sealed cases.
-   **Enforced by.** The sealed test; CA1852.
+   **Enforced by.** The sealed check; CA1852.
 
 8. **A type with behavior is an interface plus a sealed implementation named for its mechanism, even with one
    implementation.**
@@ -51,30 +57,37 @@ For every .NET project, with `AGENTS.md`. The build settings and analyzer config
     only creates.**
     Reading, parsing or computing the input is a separate component that calls the factory.
 
-12. **A `static` member is a pure function, a registration extension method, or a `readonly` lookup table; no static holds
-    mutable state.**
-    A reader or parser of a format is never static.
+12. **A `static` member is a pure function, a registration extension method, or a `readonly` lookup table; no static
+    holds mutable state.**
+    A reader or parser of a format is never static: it takes its configuration through its constructor, which also
+    satisfies CA1822.
 
-13. **A type stays under 800 lines, 20 methods and 6 constructor dependencies, and a method under 150 lines.**
-    Past a limit, split by responsibility. Never build a dependency with `new` or make it optional to stay under.
-    **Enforced by.** The type shape test, whose list of exceptions only shrinks.
+13. **A type stays under 800 lines, 20 methods and 6 constructor dependencies, and a method under 150 lines, in tests
+    too.**
+    Methods count private and test methods, not properties or constructors. Past a limit, split by responsibility.
+    Never build a dependency with `new` or make it optional to stay under.
+    **Enforced by.** The type shape check, whose list of exceptions only shrinks.
 
 ## Nulls and failures
 
 14. **Null is the compiler's to catch: no `ThrowIfNull` or `?? throw new ArgumentNullException`, and every `!` has a
     comment saying why the value cannot be null.**
     Other guards come first, using throw helpers such as `ArgumentOutOfRangeException.ThrowIfNegative`.
-    **Enforced by.** The null guard test.
+    **Enforced by.** The null guard check.
 
-15. **An expected failure is an `Outcome` value on the result, never `null`, a tuple or an `out` pair.**
+15. **An expected failure is a case of the union, or of the closed record hierarchy, that the operation returns; never
+    `null`, a tuple, an `out` pair or a `default` union.**
+    Use a union for unrelated existing types and a `closed record` hierarchy for cases that share data. Switch without
+    a discard arm, so a new case fails the build (CS8509).
 
 ## Environment
 
-16. **Get time from `TimeProvider`, files from `IFileSystem`, and process and host facts from `IEnvironment`, all
-    injected.**
-    Never use `Now` or `UtcNow` on `DateTime` or `DateTimeOffset`, `Stopwatch`, `File`, `Directory`, `Environment`,
-    `Console`, `Random.Shared`, or a delay or timer without a `TimeProvider`. Path string functions and
-    `Environment.NewLine` are allowed. Store times as UTC `DateTimeOffset`. Tests use `FakeTimeProvider`.
+16. **Get time from `TimeProvider`, files from `IFileSystem`, process and host facts from `IEnvironment`, and
+    randomness from a `Random`, all injected.**
+    `BannedSymbols.txt` is the list of what this bans: clocks, timers and delays without a `TimeProvider`, file and
+    directory APIs, `Path` members that read the disk or environment, `Console`, `Process`, and unseeded `Random`.
+    Pure `Path` string functions and `Environment.NewLine` stay allowed. Store times as UTC `DateTimeOffset`. Tests
+    use `FakeTimeProvider` when time must advance; a fixed clock may be written by hand.
     **Enforced by.** `BannedSymbols.txt` (RS0030).
 
 17. **Every async method that does I/O takes a `CancellationToken` and passes it on.**
@@ -85,8 +98,8 @@ For every .NET project, with `AGENTS.md`. The build settings and analyzer config
 
 ## Configuration and logging
 
-19. **Each module binds its configuration to its own options record, validated at startup; only the composition root reads
-    configuration.**
+19. **Each module binds its configuration to its own options record, validated at startup; only the composition root
+    reads configuration.**
     **Enforced by.** `ValidateOnStart`.
 
 20. **Libraries log through `ILogger<T>` with message templates; where logs go is the composition root's decision.**
