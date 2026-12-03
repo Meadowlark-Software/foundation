@@ -100,7 +100,22 @@ Found while setting up this repository from the drafts in `documents/agents/` (b
     commit, never by comparing with another repository.
 
 18. **`csharp 15`, the shape of `Outcome`.** "An `Outcome` value on the result" does not say whether that is an enum
-    per result record or a generic type. Deferred here by the maintainer; the rule should name the shape once chosen.
+    per result record (Factor, Quartermaster) or a generic `Outcome<T>` (Owl). With every consumer on .NET 11, the
+    maintainer chose neither: C# 15 unions replace a shared `Outcome` type, so this repository ships none. Tried on the
+    .NET 11.0.100 SDK with `LangVersion` `latest`:
+    - `public union FindQuoteOutcome(Quote, NotFound, Conflict);` converts each case implicitly, and a `switch`
+      that misses a case reports CS8509, an error under `TreatWarningsAsErrors`; no discard arm is needed.
+    - Returning or matching a type that is not a case does not compile.
+    - `closed record` hierarchies switch exhaustively the same way; they suit cases that share data, while a union
+      suits unrelated existing types, such as a contract record that should not inherit a result base.
+    - A union is a struct holding one `object`: value-type cases box, and `default` holds null, which no diagnostic
+      reports and which a `switch` turns into `SwitchExpressionException` at runtime.
+    - An enum cannot carry data for each failure and does not stop code reading the value on a failure path; a generic
+      `Outcome<T>` hides which failures an operation can produce. A union fixes both.
+
+    *Suggest:* "An expected failure is a case of the union, or of the closed record hierarchy, that the operation
+    returns; never `null`, a tuple, an `out` pair or a `default` union." Shared failure cases (`NotFound`, `Conflict`,
+    `ValidationFailed`) with one mapping to HTTP `TypedResults` could later live here, once two projects share them.
 
 ## Found while setting up publishing
 
