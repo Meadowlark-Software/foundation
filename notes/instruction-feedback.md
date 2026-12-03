@@ -92,8 +92,12 @@ Found while setting up this repository from the drafts in `documents/agents/` (b
     one. Here the first commit is an empty root commit on `main`, made directly. *Suggest:* add to `commits 3`: "In an
     empty repository, the first commit is an empty root commit on the default branch."
 
-17. **Repository object format.** The organization's repositories are SHA-256, and a SHA-1 clone of an empty repository
-    is refused on push. *Suggest:* a line in the new-repository steps (not a rule): `git init --object-format=sha256`.
+17. **Repository object format.** GitHub sets the object format per repository when it is created, and refuses a push
+    in the other format. This repository was first created on GitHub as SHA-1 and re-initialized locally as SHA-256 to
+    match `documents`, so the first push failed and the GitHub repository had to be recreated as SHA-256.
+    *Suggest:* in the new-repository steps (not a rule): create the GitHub repository as SHA-256, then confirm the
+    remote's own format with `GIT_TRACE_PACKET=1 git ls-remote <url>` (it prints `object-format=…`) before the first
+    commit, never by comparing with another repository.
 
 18. **`csharp 15`, the shape of `Outcome`.** "An `Outcome` value on the result" does not say whether that is an enum
     per result record or a generic type. Deferred here by the maintainer; the rule should name the shape once chosen.
