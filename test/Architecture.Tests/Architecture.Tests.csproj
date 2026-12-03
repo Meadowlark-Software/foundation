@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Architecture/Architecture.csproj" />
+    <ProjectReference Include="../../src/Architecture.Xunit/Architecture.Xunit.csproj" />
+    <ProjectReference Include="../../src/Platform.Testing/Platform.Testing.csproj" />
+  </ItemGroup>
+</Project>

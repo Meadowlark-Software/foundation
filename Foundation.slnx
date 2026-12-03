@@ -7,6 +7,7 @@
     <Project Path="src/Platform.Testing/Platform.Testing.csproj" />
   </Folder>
   <Folder Name="/test/">
+    <Project Path="test/Architecture.Tests/Architecture.Tests.csproj" />
     <Project Path="test/Build.Tests/Build.Tests.csproj" />
     <Project Path="test/Platform.Tests/Platform.Tests.csproj" />
   </Folder>

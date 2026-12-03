@@ -43,10 +43,16 @@ every project references it directly; its `build/` files apply only to direct re
 
 | Project | May reference |
 | --- | --- |
+| `Architecture` | `Platform`; the `Microsoft.CodeAnalysis.CSharp` package |
+| `Architecture.Xunit` | `Architecture`; the `xunit.v3.assert` package |
 | `Build` | No project; the `Microsoft.CodeAnalysis.BannedApiAnalyzers` package, passed on to consumers |
+| `Platform` | No project and no package |
+| `Platform.Testing` | `Platform` |
+| `Architecture.Tests` | `Architecture`, `Architecture.Xunit`, `Platform.Testing` |
 | `Build.Tests` | No project; it embeds `src/Build/build/*` instead |
+| `Platform.Tests` | `Platform`, `Platform.Testing` |
 
-No test enforces this table yet.
+`RepositoryArchitectureTests` enforces this table.
 
 ## Finish commands
 
