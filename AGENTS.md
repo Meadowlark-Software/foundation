@@ -54,8 +54,8 @@ dotnet pack -o artifacts
 
 ## Project rules
 
-1. **A change to a package that can fail a consumer's build or change its behavior raises the version in
-   `Directory.Build.props`: the minor version before 1.0, the major after.**
+1. **Each package's version is set in its own project file, and a change that can fail a consumer's build or change
+   its behavior raises it: the minor version before 1.0, the major after.**
    For `Build`, a new banned symbol or a stricter severity is such a change.
 
 2. **Analyzer severities and build settings are set only in `src/Build/build/`, never in `Directory.Build.props`, a
