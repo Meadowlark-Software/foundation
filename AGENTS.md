@@ -22,6 +22,9 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `Directory.Build.props` | Repository settings; imports `src/Build/build/*.props` so this repository builds with what it publishes |
 | `Directory.Packages.props` | Every package version |
 | `docs/agents/` | Temporary copies of the shared agent rules |
+| `docs/releasing.md` | How a package version reaches nuget.org, and the one-time setup |
+| `.github/workflows/` | `ci.yml` runs the finish commands on pull requests; `release.yml` publishes a tagged package |
+| `scripts/` | `find-tagged-package.sh`, which maps a release tag to its project and checks the version |
 | `notes/` | Feedback on the shared rules, to take back to `documents` |
 
 ## Packages
@@ -29,6 +32,9 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | Package | Purpose | Status |
 | --- | --- | --- |
 | `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `16`, `17`, `18` and `20` in a consuming repository | 0.1.0, unpublished |
+
+Packages are MIT licensed and published to nuget.org; see [`docs/releasing.md`](docs/releasing.md). Each project under
+`src/` is a package and needs a `README.md` beside it, which is packed.
 
 A consumer adds `<PackageReference Include="Meadowlark.Foundation.Build" />` in its root `Directory.Build.props`, so
 every project references it directly; its `build/` files apply only to direct references.
@@ -61,6 +67,12 @@ dotnet pack -o artifacts
 2. **Analyzer severities and build settings are set only in `src/Build/build/`, never in `Directory.Build.props`, a
    project file or `.editorconfig`.**
    **Why.** This repository must build under exactly the settings it publishes.
+
+3. **A package is released only by pushing the tag `<PackageId>/v<Version>` on a commit of `main`, never by
+   `dotnet nuget push` from a machine.**
+   Exception: the first version of a new package ID, if nuget.org refuses it from the workflow
+   ([`docs/releasing.md`](docs/releasing.md)).
+   **Enforced by.** `release.yml`, which rejects a tag whose version differs from the project's.
 
 ## Overrides
 
