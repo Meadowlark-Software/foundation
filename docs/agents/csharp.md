@@ -3,8 +3,9 @@
 # C# rules
 
 For every .NET project, with `AGENTS.md`. The build settings, analyzer severities and `BannedSymbols.txt` ship in the
-`Meadowlark.Foundation.Build` package, and the checks named here in `Meadowlark.Foundation.Architecture`. Rules 8 and
-10 to 12 apply to production code; tests may use static helpers and `new`.
+`Meadowlark.Foundation.Build` package, and the checks named here in `Meadowlark.Foundation.Architecture`. Rules 5, 8
+and 10 to 12 do not apply to tests or to libraries only tests use: those may skip registration and use static helpers
+and `new`.
 
 ## Build
 
