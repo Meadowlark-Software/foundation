@@ -29,6 +29,8 @@ public sealed class RepositoryArchitectureTests
     public Task ProjectReferencesFollowTheDependencyTable() => ArchitectureAssert.PassesAsync(
         new DependencyTableCheck(FileSystem, RepositoryRoot.Value, "AGENTS.md", []), Token);
 
+    // Only Platform has a registration method: Platform.Testing, Architecture and Architecture.Xunit are used only by
+    // tests, which create their types with new.
     [Fact]
     public Task ThePlatformRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(
         new RegistrationCheck(typeof(IFileSystem).Assembly.GetTypes(), services => services.AddPlatformServices(), []), Token);
