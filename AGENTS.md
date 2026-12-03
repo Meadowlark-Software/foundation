@@ -23,7 +23,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `Directory.Packages.props` | Every package version |
 | `docs/agents/` | Temporary copies of the shared agent rules |
 | `docs/releasing.md` | How a package version reaches nuget.org, and the one-time setup |
-| `.github/workflows/` | `ci.yml` runs the finish commands on pull requests; `release.yml` publishes a tagged package |
+| `.github/workflows/` | `ci.yml` runs the finish commands when started by hand; `release.yml` publishes a tagged package |
 | `scripts/` | `find-tagged-package.sh`, which maps a release tag to its project and checks the version |
 | `notes/` | Feedback on the shared rules, to take back to `documents` |
 
