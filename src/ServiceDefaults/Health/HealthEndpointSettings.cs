@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.ServiceDefaults.Health;
 
 /// <summary>The port the health server listens on, bound from the <c>Health</c> section.</summary>
-public sealed record HealthEndpointSettings
+internal sealed record HealthEndpointSettings
 {
     /// <summary>The configuration section this is bound from.</summary>
     public const string SectionName = "Health";

@@ -17,10 +17,10 @@ namespace Meadowlark.Foundation.ServiceDefaults.DependencyInjection;
 public static class ServiceDefaultsHostApplicationBuilderExtensions
 {
     /// <summary>The variable that, when set, sends telemetry to an OTLP endpoint, such as the Aspire dashboard.</summary>
-    public const string OtlpEndpointVariable = "OTEL_EXPORTER_OTLP_ENDPOINT";
+    internal const string OtlpEndpointVariable = "OTEL_EXPORTER_OTLP_ENDPOINT";
 
     /// <summary>
-    /// Adds OpenTelemetry logs, metrics and traces, exported over OTLP when <see cref="OtlpEndpointVariable"/> is set;
+    /// Adds OpenTelemetry logs, metrics and traces, exported over OTLP when <c>OTEL_EXPORTER_OTLP_ENDPOINT</c> is set;
     /// a <c>self</c> check tagged <see cref="HealthEndpoints.LiveTag"/>; the health server, on the port the
     /// <c>Health</c> section sets; and service discovery for every <see cref="System.Net.Http.HttpClient"/>.
     /// </summary>
