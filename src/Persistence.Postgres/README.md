@@ -31,6 +31,10 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
   transaction and runs it again, up to five attempts, when Postgres reports a serialization failure or deadlock. The
   body commits with `context.Database.CommitTransactionAsync` when its work should stand.
   `AddPostgresContext` registers it; `services.AddPostgresServices()` registers it alone.
+- **Readiness.** `AddPostgresContext` adds a health check of its database, `postgres-` and the connection string's name,
+  once for contexts that share one. It connects as the service does and has five seconds to answer. The health
+  server's `/health/ready` runs it, and `/health/live` does not, so a database outage takes processes out of rotation
+  without restarting them.
 
 - **Outbox.** Events written with the data they describe, in the same transaction, and delivered after it commits.
   Types are in `Meadowlark.Foundation.Persistence.Postgres.Outbox`:

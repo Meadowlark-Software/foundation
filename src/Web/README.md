@@ -16,6 +16,7 @@ app.UseCrossSiteProtection();
 app.UseClientFiles();
 app.UseRouting();
 app.UseAuthentication();
+app.UseRateLimits();
 app.UseAuthorization();
 // the API's endpoints
 app.MapSession("api/session");
@@ -48,6 +49,11 @@ app.MapClientPages("api");
   redirect. The app signs a person in itself, with `HttpContext.SignInAsync` once it has checked who they are;
   `MapSession("api/session")` answers who is signed in, as `{ "name": ... }`, and ends the session on DELETE. A service
   run in more than one process must share its data protection keys, or a session from one is refused by another.
+- **Rate limits.** A signed-in person, or an address not signed in, may make `RateLimits:PermitsPerMinute` requests a
+  minute (300 unless set); past that they are answered 429 with `Retry-After`. An endpoint that signs people in, or
+  checks a code or a password, adds `.RequireRateLimiting(RateLimits.SignIn)`, which allows each address
+  `RateLimits:SignInPermitsPerMinute` (10 unless set). The client's files are not counted. Addresses are those the
+  listed proxies give, so behind an unlisted proxy every person shares the proxy's.
 - **The client.** The client's build in `wwwroot` is served compressed. A file whose name holds a content hash, such as
   `main-RWNBKTSF.js`, may be kept for a year; the pages are checked again on each use. Any other path is a page: the
   prerendered `privacy/index.html` for `/privacy`, else `index.csr.html` or `index.html`. A missing file or API route is

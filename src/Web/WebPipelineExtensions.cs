@@ -108,6 +108,14 @@ public static class WebPipelineExtensions
     }
 
     /// <summary>
+    /// Answers 429, with <c>Retry-After</c>, once a signed-in person, or an address not signed in, has made
+    /// <c>RateLimits:PermitsPerMinute</c> requests in a minute (300 unless set), and applies the stricter
+    /// <see cref="RateLimits.SignIn"/> to the endpoints that require it. Goes after <c>UseAuthentication</c>, so a person
+    /// is counted as themselves wherever they are, and before <c>UseAuthorization</c>.
+    /// </summary>
+    public static IApplicationBuilder UseRateLimits(this IApplicationBuilder app) => app.UseRateLimiter();
+
+    /// <summary>
     /// Serves the client's built files from <c>wwwroot</c>, compressed when the browser accepts it. A file whose name holds
     /// a content hash may be kept for a year; any other is checked again on each use. Goes before sign-in, which no script
     /// or stylesheet needs, and before an explicit <c>UseRouting</c>: a <c>WebApplication</c> otherwise routes first, and a

@@ -13,9 +13,12 @@ public static class WebHostApplicationBuilderExtensions
     /// <summary>
     /// Binds the trusted proxies from the <c>ForwardedHeaders</c> section (<c>KnownProxies</c>, <c>KnownNetworks</c> and
     /// <c>ForwardLimit</c>) and whether HSTS covers subdomains from <c>Hsts:IncludeSubDomains</c>, and registers
-    /// compression for the client's files and the problem details <c>UseProblemAnswers</c> writes.
+    /// compression for the client's files, the problem details <c>UseProblemAnswers</c> writes, and the rate limits
+    /// <c>UseRateLimits</c> applies, from the <c>RateLimits</c> section.
     /// </summary>
-    /// <exception cref="InvalidOperationException">A listed proxy is not an address or a network, or the limit is below 1.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// A listed proxy is not an address or a network, or the forward limit or a rate limit is below 1.
+    /// </exception>
     public static IHostApplicationBuilder AddWebDefaults(this IHostApplicationBuilder builder)
     {
         var forwarded = builder.Configuration.GetSection(ForwardedHeadersSettings.SectionName).Get<ForwardedHeadersSettings>()
@@ -26,6 +29,10 @@ public static class WebHostApplicationBuilderExtensions
 
         var hsts = builder.Configuration.GetSection(HstsSettings.SectionName).Get<HstsSettings>() ?? new HstsSettings();
         builder.Services.Configure<HstsOptions>(hsts.ApplyTo);
+
+        var rateLimits = builder.Configuration.GetSection(RateLimitSettings.SectionName).Get<RateLimitSettings>() ?? new RateLimitSettings();
+        rateLimits.ThrowIfInvalid();
+        builder.Services.AddRateLimiter(rateLimits.ApplyTo);
 
         builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ProblemShape.Apply);
 
