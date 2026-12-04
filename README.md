@@ -1,0 +1,70 @@
+# Foundation
+
+The shared libraries behind Meadowlark Software's own applications: .NET packages on nuget.org and Angular packages on
+npmjs.com. Every Meadowlark repository takes them from here, so things like build settings, background jobs, Postgres
+access and web security behave the same everywhere.
+
+This is a personal project, public so the code and the way it is made can be seen. The packages are published so the
+other repositories can install them like any other dependency, not in search of users. You are welcome to read, copy or
+use anything here under the MIT licence, but expect no support, and expect breaking changes while versions are below 1.0.
+
+## Packages
+
+### .NET
+
+| Package | What it is |
+| --- | --- |
+| [`Meadowlark.Foundation.Build`](src/Build/README.md) | Build settings, analyzer severities and banned APIs, applied to every project of a repository |
+| [`Meadowlark.Foundation.Platform`](src/Platform/README.md) | `IFileSystem` and `IEnvironment`, so code never touches the disk or the process directly |
+| [`Meadowlark.Foundation.Platform.Testing`](src/Platform.Testing/README.md) | In-memory versions of those, for tests |
+| [`Meadowlark.Foundation.Hosting`](src/Hosting/README.md) | Scheduled jobs and their status board, run-once jobs and step timings |
+| [`Meadowlark.Foundation.ServiceDefaults`](src/ServiceDefaults/README.md) | OpenTelemetry, service discovery and health probes on a port of their own |
+| [`Meadowlark.Foundation.Web`](src/Web/README.md) | Trusted proxies, HTTPS only, a cross-site request guard, security headers and serving a client app |
+| [`Meadowlark.Foundation.Persistence.Postgres`](src/Persistence.Postgres/README.md) | EF Core on Postgres, a migration job with a least-privilege role, and retried Serializable work |
+| [`Meadowlark.Foundation.Persistence.Postgres.Testing`](src/Persistence.Postgres.Testing/README.md) | A Postgres container for tests, with a database per test |
+| [`Meadowlark.Foundation.Architecture`](src/Architecture/README.md) | Checks that a codebase follows its architecture rules, for use in tests |
+| [`Meadowlark.Foundation.Architecture.Xunit`](src/Architecture.Xunit/README.md) | xUnit assertions for those checks |
+
+### Angular
+
+| Package | What it is |
+| --- | --- |
+| [`@meadowlark/angular-config`](angular/projects/angular-config/README.md) | The TypeScript, ESLint and Prettier settings every client builds with |
+| [`@meadowlark/angular`](angular/projects/angular/README.md) | A clock, loads as signals, a reload after a deploy, page titles, the theme and table sorting |
+
+## How it is made
+
+Most of the code here is written by AI coding agents, working to written rules and reviewed before it is merged:
+
+- [`AGENTS.md`](AGENTS.md) maps the repository and gives its own rules.
+- [`docs/agents/`](docs/agents/) holds the rules shared by every Meadowlark repository, for C# and for Angular. This
+  repository is where they are tried first.
+- [`notes/instruction-feedback.md`](notes/instruction-feedback.md) records where a shared rule turned out unclear,
+  contradictory or wrong here, and what changed as a result.
+
+The rules are enforced by the build wherever they can be: analyzers, banned APIs and public API files for .NET, lint
+settings for Angular, and architecture tests that hold this repository to the checks it publishes.
+
+## Building
+
+You need the .NET SDK named in [`global.json`](global.json), Node.js 24 or later, and Docker or Podman for the Postgres
+tests.
+
+```bash
+dotnet build
+dotnet test
+dotnet pack -o artifacts
+```
+
+In `angular/`:
+
+```bash
+npm ci
+npm run check
+```
+
+Releases go out from GitHub Actions when a tag is pushed; see [`docs/releasing.md`](docs/releasing.md).
+
+## Licence
+
+[MIT](LICENSE).
