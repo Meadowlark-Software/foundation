@@ -15,6 +15,11 @@ npm install --save-exact @meadowlark/angular
   `rateLimited`, `unavailable` and so on), for the page to word in its own messages. `problemOf(failure)` reads the
   problem details the API answered with: the `code` naming an expected failure, such as `orderShipped`, the codes for
   each field, and the `traceId`.
+- **Paged loads.** `pagedLoadable((order, after) => api.orders(order, after))` loads rows a page at a time from an API
+  that answers `{ items, next }`, as `ToPageAsync` does. `items` holds every row so far, `loadMore()` asks for the next
+  page, and `hasMore` and `loadingMore` drive the "more" button. The API orders the rows, so pass the order as the
+  argument, read from the address with `sortOrderFrom`, and `reload` when it changes; `sortRows` is for a table that
+  has every row.
 - **Server errors on form fields.** With signal forms, `submit(form, async (f) => { ...; return serverErrorsOf(f,
   error); })` shows each code the API gave a field as an error of that kind on it, such as `taken` on `email`, until
   the field changes. A failure that names no field the form has is an error on the form, of the problem's code or else
