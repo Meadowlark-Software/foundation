@@ -6,7 +6,8 @@ Shared build settings for Meadowlark .NET repositories. Referencing the package 
 - the `Recommended` .NET analysis mode, with the naming, cancellation, logging and culture analyzers as errors;
 - C# code style and naming rules, enforced in the build, including Meadowlark's own analyzer for abbreviations;
 - Meadowlark's own design rules: classes are sealed, null is left to the compiler, types and methods stay small,
-  code cites no rule, and positional records stay short;
+  code cites no rule, and positional records stay short; and, outside test code, implementations are named for their
+  mechanism, dependencies live in fields, and nothing static can change;
 - a banned API list that rejects ambient time, files, environment, console, processes and unseeded randomness, in
   favor of an injected `TimeProvider`, `IFileSystem`, `IEnvironment` and `Random`;
 - in a package that names its last released version, a pack that fails on a breaking change the version does not
@@ -62,6 +63,35 @@ rules on purpose disables `MF0005` with a comment saying why.
 
 `MF0006` reports a positional record with more than three parameters. Past three, arguments are read by position rather
 than name and are easily swapped; give the record `required` or `init` properties instead.
+
+## Test code
+
+`MF0007`, `MF0008` and `MF0009` skip tests, which may use static helpers and `new` freely. A project is test code when
+its test framework sets `IsTestProject`, or when it is a library only tests use and says so in its project file:
+
+```xml
+<PropertyGroup>
+  <IsTestSupportProject>true</IsTestSupportProject>
+</PropertyGroup>
+```
+
+## Implementation names
+
+`MF0007` reports a class named for being an implementation, ending in `Impl` or `Implementation` or starting with
+`Default`, such as `DefaultPriceSource`. Name it for how it works instead: `HttpPriceSource`, `CachedPriceSource`.
+
+## Primary constructors
+
+`MF0008` reports a class that uses a primary constructor parameter anywhere but in the arguments to its base class. Such
+a parameter can be reassigned and is not a field, so it hides state; take dependencies through an ordinary constructor
+into `private readonly` fields. Records, and classes that only pass their parameters to a base, keep primary
+constructors.
+
+## Static state
+
+`MF0009` reports a static field that is neither `const` nor `readonly`, and a static property with a setter. A static
+member is a pure function, a registration extension method or a `readonly` lookup table, so nothing one caller does is
+seen by another.
 
 ## Breaking changes
 

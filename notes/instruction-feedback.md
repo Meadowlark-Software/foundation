@@ -265,3 +265,12 @@ Items 1 to 36 were folded into the shared rules on 2026-12-03 and are kept here 
     *Suggest:* change those rules' **Enforced by.** lines to the `MF` IDs, and the opening of `csharp.md` to say the
     Build package's analyzers enforce them, with only the dependency table and registration checks left in
     `Meadowlark.Foundation.Architecture`.
+
+42. **`csharp 8`, `10` and `12`, and which code is a test.** The opening of `csharp.md` says rules 5, 8 and 10 to 12 do
+    not apply to tests or to libraries only tests use, but a tool cannot tell the second kind apart. Such a library now
+    sets `IsTestSupportProject` in its project file, and the Build package's analyzers skip it and every project with
+    `IsTestProject`. `MF0007` enforces `csharp 8`'s naming ("never `PriceSourceImpl` or `DefaultPriceSource`"), `MF0008`
+    `csharp 10`, and `MF0009` `csharp 12`'s "no static holds mutable state". The interface `csharp 8` asks for, and
+    `csharp 11`, need judgment about what has behavior, and stay unenforced.
+    *Suggest:* say in `csharp.md` that a library only tests use sets `IsTestSupportProject`, and add the `MF` IDs to
+    those rules' **Enforced by.** lines.

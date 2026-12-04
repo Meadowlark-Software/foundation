@@ -12,6 +12,12 @@ dotnet_diagnostic.MF0004.severity = error
 dotnet_diagnostic.MF0005.severity = error
 dotnet_diagnostic.MF0006.severity = error
 
+# Outside tests and libraries only tests use: implementations named for their mechanism, dependencies in fields, no
+# mutable static state.
+dotnet_diagnostic.MF0007.severity = error
+dotnet_diagnostic.MF0008.severity = error
+dotnet_diagnostic.MF0009.severity = error
+
 # Seal internal types that nothing derives from.
 dotnet_diagnostic.CA1852.severity = error
 

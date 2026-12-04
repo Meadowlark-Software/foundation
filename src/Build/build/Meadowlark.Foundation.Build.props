@@ -22,4 +22,13 @@
     <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)Meadowlark.Foundation.Build.globalconfig" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
   </ItemGroup>
+
+  <!--
+    Some of Meadowlark's analyzers skip tests and libraries only tests use. A test framework sets IsTestProject; such a
+    library sets IsTestSupportProject to true in its project file.
+  -->
+  <ItemGroup>
+    <CompilerVisibleProperty Include="IsTestProject" />
+    <CompilerVisibleProperty Include="IsTestSupportProject" />
+  </ItemGroup>
 </Project>
