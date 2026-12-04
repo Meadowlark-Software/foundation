@@ -248,3 +248,11 @@ Items 1 to 36 were folded into the shared rules on 2026-12-03 and are kept here 
     which are approved by them, but the Angular framework, ng-packagr for a library, and the lint and format tools
     the template configures are named by no rule. *Suggest:* say in `angular.md` that the packages its template or
     rules name, and those an Angular CLI workspace needs to build, are approved.
+
+## Found while adding the Build analyzers
+
+40. **`AGENTS 13` and the C# naming rules, abbreviations.** No rule says how to write an abbreviation in a name. Five
+    test names here wrote `IOException` and `EF`, which `dotnet build` accepted and Rider reported as naming errors, so
+    the build and the IDE disagreed. `Meadowlark.Foundation.Build` now reports them as `MF0001`.
+    *Suggest:* add to the C# naming rule: "An abbreviation of two or more letters is written as a word: `IoException`,
+    `ParseUrl`. **Enforced by.** `MF0001`, from `Meadowlark.Foundation.Build`."

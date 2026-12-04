@@ -19,6 +19,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | Path | What it is |
 | --- | --- |
 | `src/Build/` | `Meadowlark.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
+| `src/Build.Analyzers/` | Meadowlark's own Roslyn analyzers, `MF0001` for abbreviations; shipped inside the Build package, and run on this repository |
 | `src/Hosting/` | Scheduled jobs and their board, run-once jobs, step timings, and `AddHostingServices` |
 | `src/Persistence.Postgres/` | EF Core contexts on Postgres, the migration job and its application role, and Serializable retry |
 | `src/Persistence.Postgres.Testing/` | `PostgresTestServer`: a Postgres container with a database per test |
@@ -27,6 +28,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `src/Architecture/` | Architecture checks, each returning what it inspected and its violations |
 | `src/Architecture.Xunit/` | `ArchitectureAssert.PassesAsync` for xUnit v3 |
 | `test/Build.Tests/` | Tests of the files the build package ships, read as embedded resources |
+| `test/Build.Analyzers.Tests/` | Tests of each analyzer on C# snippets compiled in memory |
 | `test/Hosting.Tests/` | Tests of the job hosts, the board and the step timer, on a fake clock |
 | `test/Persistence.Postgres.Tests/` | Tests against a real Postgres, started once per run with Testcontainers |
 | `test/Platform.Tests/` | Contract tests run against both file systems: the model for testing a seam and its double |
@@ -51,7 +53,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 
 | Package | Purpose |
 | --- | --- |
-| `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `16`, `17`, `18` and `20` in a consuming repository |
+| `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `16`, `17`, `18` and `20`, and `AGENTS 13`'s naming, in a consuming repository |
 | `Meadowlark.Foundation.Hosting` | Background work for a generic host: scheduled jobs, run-once jobs and step timings |
 | `Meadowlark.Foundation.Persistence.Postgres` | EF Core on Postgres: context registration, a migration job that keeps a least-privilege role in step, and Serializable retry |
 | `Meadowlark.Foundation.Persistence.Postgres.Testing` | A Postgres container for tests, with an empty database per test; used only by tests |
@@ -66,7 +68,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `@meadowlark/angular` | What every Angular client shares: the clock `angular 13` names, loads as signals, a reload after a deploy, page titles, the theme and table sorting |
 
 Packages are MIT licensed and published to nuget.org and npmjs.com; see [`docs/releasing.md`](docs/releasing.md). Each project under
-`src/` is a package and needs a `README.md` beside it, which is packed, and `PublicAPI.Shipped.txt` and
+`src/` except `Build.Analyzers`, which ships inside the Build package, is a package and needs a `README.md` beside it, which is packed, and `PublicAPI.Shipped.txt` and
 `PublicAPI.Unshipped.txt`, which PublicApiAnalyzers checks against the package's public surface. `@meadowlark/angular`
 declares its surface the same way, in the API Extractor reports under `angular/projects/angular/api/`.
 
@@ -79,7 +81,8 @@ every project references it directly; its `build/` files apply only to direct re
 | --- | --- |
 | `Architecture` | `Platform`; the `Microsoft.CodeAnalysis.CSharp` package |
 | `Architecture.Xunit` | `Architecture`; the `xunit.v3.assert` package |
-| `Build` | No project; the `Microsoft.CodeAnalysis.BannedApiAnalyzers` package, passed on to consumers |
+| `Build` | `Build.Analyzers`, packed as an analyzer; the `Microsoft.CodeAnalysis.BannedApiAnalyzers` package, passed on to consumers |
+| `Build.Analyzers` | No project; the `Microsoft.CodeAnalysis.CSharp` package |
 | `Hosting` | No project and no package |
 | `Persistence.Postgres` | `Hosting`; the `Npgsql.EntityFrameworkCore.PostgreSQL` and `EFCore.NamingConventions` packages |
 | `Persistence.Postgres.Testing` | No project; the `Npgsql` and `Testcontainers.PostgreSql` packages |
@@ -88,6 +91,7 @@ every project references it directly; its `build/` files apply only to direct re
 | `ServiceDefaults` | No project; the ASP.NET Core framework, `Microsoft.Extensions.ServiceDiscovery` and the `OpenTelemetry` exporter, hosting and instrumentation packages |
 | `Web` | No project; the ASP.NET Core framework |
 | `Architecture.Tests` | `Architecture`, `Architecture.Xunit`, `Hosting`, `Persistence.Postgres`, `Persistence.Postgres.Testing`, `Platform.Testing`, `ServiceDefaults`, `Web` |
+| `Build.Analyzers.Tests` | `Build.Analyzers`; the `Microsoft.CodeAnalysis.CSharp` package |
 | `Build.Tests` | No project; it embeds `src/Build/build/*` instead |
 | `Hosting.Tests` | `Hosting` |
 | `Persistence.Postgres.Tests` | `Persistence.Postgres`, `Persistence.Postgres.Testing`; the ASP.NET Core framework |
@@ -95,7 +99,8 @@ every project references it directly; its `build/` files apply only to direct re
 | `ServiceDefaults.Tests` | `ServiceDefaults` |
 | `Web.Tests` | `Web` |
 
-`RepositoryArchitectureTests` enforces this table. The npm packages are not in it: `@meadowlark/angular-config` has no
+`RepositoryArchitectureTests` enforces this table. Every project also runs `Build.Analyzers` as an analyzer, through
+`Directory.Build.props`, as consumers run it from the Build package; the table does not list that. The npm packages are not in it: `@meadowlark/angular-config` has no
 dependencies of its own, only the tools it configures as peers, and `@meadowlark/angular` has only Angular, RxJS and
 `tslib`.
 

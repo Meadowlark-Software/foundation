@@ -22,8 +22,11 @@
     <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
-  <!-- Every project under src is a package, versioned in its own project file, with a README beside it. -->
-  <PropertyGroup Condition="$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src'))">
+  <!--
+    Every project under src is a package, versioned in its own project file, with a README beside it, except
+    Build.Analyzers, which ships inside the Build package.
+  -->
+  <PropertyGroup Condition="$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src')) and '$(MSBuildProjectName)' != 'Build.Analyzers'">
     <IsPackable>true</IsPackable>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
@@ -36,6 +39,12 @@
   <ItemGroup Condition="'$(IsPackable)' == 'true'">
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
     <AdditionalFiles Include="PublicAPI.Shipped.txt;PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+
+  <!-- The analyzers the Build package carries, run here from source as consumers run them from the package. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Build.Analyzers'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src/Build.Analyzers/Build.Analyzers.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <!-- The Build project references the analyzer itself, as a dependency its package passes on. -->

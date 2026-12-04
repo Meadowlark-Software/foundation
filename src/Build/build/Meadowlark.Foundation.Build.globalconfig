@@ -1,8 +1,9 @@
 is_global = true
 global_level = 100
 
-# Identifiers, including test names, are PascalCase without underscores.
+# Identifiers, including test names, are PascalCase without underscores, and write abbreviations as words: Io, not IO.
 dotnet_diagnostic.CA1707.severity = error
+dotnet_diagnostic.MF0001.severity = error
 
 # Seal internal types that nothing derives from.
 dotnet_diagnostic.CA1852.severity = error

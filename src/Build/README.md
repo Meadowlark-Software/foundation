@@ -4,7 +4,7 @@ Shared build settings for Meadowlark .NET repositories. Referencing the package 
 
 - warnings as errors, nullable reference types, the latest C# version and XML documentation files;
 - the `Recommended` .NET analysis mode, with the naming, cancellation, logging and culture analyzers as errors;
-- C# code style and naming rules, enforced in the build;
+- C# code style and naming rules, enforced in the build, including Meadowlark's own analyzer for abbreviations;
 - a banned API list that rejects ambient time, files, environment, console, processes and unseeded randomness, in
   favor of an injected `TimeProvider`, `IFileSystem`, `IEnvironment` and `Random`;
 - in a package that names its last released version, a pack that fails on a breaking change the version does not
@@ -23,6 +23,13 @@ Reference the package from the repository's root `Directory.Build.props`, so eve
 ```
 
 The package's settings load after `Directory.Build.props`, so a repository cannot weaken them there.
+
+## Abbreviations
+
+`MF0001` reports a name declared in source that writes an abbreviation of two or more letters in capitals, and says how
+to write it as a word: `IoException`, `ParseUrl`, `MaxUtf8Length`. A one-letter word is not an abbreviation, so
+`CreatingADirectory` passes, and the `I` of an interface is a prefix. Overrides and interface implementations take
+their names from elsewhere and are not reported. Rider reports these names too, so the IDE and the build agree.
 
 ## Breaking changes
 
