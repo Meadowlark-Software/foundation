@@ -19,7 +19,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | Path | What it is |
 | --- | --- |
 | `src/Build/` | `Meadowlark.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
-| `src/Build.Analyzers/` | Meadowlark's own Roslyn analyzers, `MF0001` to `MF0006`; shipped inside the Build package, and run on this repository |
+| `src/Build.Analyzers/` | Meadowlark's own Roslyn analyzers, `MF0001` to `MF0009`; shipped inside the Build package, and run on this repository |
 | `src/Hosting/` | Scheduled jobs and their board, run-once jobs, step timings, and `AddHostingServices` |
 | `src/Persistence.Postgres/` | EF Core contexts on Postgres, the migration job and its application role, and Serializable retry |
 | `src/Persistence.Postgres.Testing/` | `PostgresTestServer`: a Postgres container with a database per test |
@@ -53,7 +53,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 
 | Package | Purpose |
 | --- | --- |
-| `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `7`, `9`'s positional records, `13`, `14`, `16`, `17`, `18` and `20`, and `AGENTS 9` and `13`, in a consuming repository |
+| `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `7`, `8`'s names, `9`'s positional records, `10`, `12`'s static state, `13`, `14`, `16`, `17`, `18` and `20`, and `AGENTS 9` and `13`, in a consuming repository |
 | `Meadowlark.Foundation.Hosting` | Background work for a generic host: scheduled jobs, run-once jobs and step timings |
 | `Meadowlark.Foundation.Persistence.Postgres` | EF Core on Postgres: context registration, a migration job that keeps a least-privilege role in step, and Serializable retry |
 | `Meadowlark.Foundation.Persistence.Postgres.Testing` | A Postgres container for tests, with an empty database per test; used only by tests |
@@ -73,7 +73,9 @@ Packages are MIT licensed and published to nuget.org and npmjs.com; see [`docs/r
 declares its surface the same way, in the API Extractor reports under `angular/projects/angular/api/`.
 
 A consumer adds `<PackageReference Include="Meadowlark.Foundation.Build" />` in its root `Directory.Build.props`, so
-every project references it directly; its `build/` files apply only to direct references.
+every project references it directly; its `build/` files apply only to direct references. A package used only by
+tests sets `<IsTestSupportProject>true</IsTestSupportProject>`, so the analyzers for rules that do not apply to tests
+skip it.
 
 ## Dependencies
 
