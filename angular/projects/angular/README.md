@@ -12,7 +12,13 @@ npm install --save-exact @meadowlark/angular
   code. Tests provide a clock that stands still with `provideFakeClock(startMs)` from `@meadowlark/angular/testing`.
 - **Loads.** `loadable(request)` turns one request into signals: `state` (loading, ready or failed) and `value`, the last
   value loaded, kept while it loads again. `failureOf(error)` names why a request failed (`signIn`, `noAccess`, `gone`,
-  `rateLimited`, `unavailable` and so on), for the page to word in its own messages.
+  `rateLimited`, `unavailable` and so on), for the page to word in its own messages. `problemOf(failure)` reads the
+  problem details the API answered with: the `code` naming an expected failure, such as `orderShipped`, the codes for
+  each field, and the `traceId`.
+- **Server errors on form fields.** With signal forms, `submit(form, async (f) => { ...; return serverErrorsOf(f,
+  error); })` shows each code the API gave a field as an error of that kind on it, such as `taken` on `email`, until
+  the field changes. A failure that names no field the form has is an error on the form, of the problem's code or else
+  the failure's reason. `@angular/forms` is an optional peer, needed only for this.
 - **Reload after a deploy.** A deploy renames the app's files, so a tab opened before it fails to load a page.
   `provideRouter(routes, withNavigationErrorHandler(reloadOnStaleChunk))` loads that address afresh, once, and never
   another site's.
