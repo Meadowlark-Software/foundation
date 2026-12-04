@@ -4,6 +4,7 @@ using Meadowlark.Foundation.Hosting.Jobs;
 using Meadowlark.Foundation.Platform;
 using Meadowlark.Foundation.Platform.DependencyInjection;
 using Meadowlark.Foundation.Platform.Testing;
+using Meadowlark.Foundation.ServiceDefaults.DependencyInjection;
 
 namespace Meadowlark.Foundation.Architecture.Tests;
 
@@ -31,8 +32,9 @@ public sealed class RepositoryArchitectureTests
     public Task ProjectReferencesFollowTheDependencyTable() => ArchitectureAssert.PassesAsync(
         new DependencyTableCheck(FileSystem, RepositoryRoot.Value, "AGENTS.md", []), Token);
 
-    // Only Platform and Hosting have registration methods: Platform.Testing, Architecture and Architecture.Xunit are
-    // used only by tests, which create their types with new.
+    // Only Platform and Hosting are checked: Platform.Testing, Architecture and Architecture.Xunit are used only by
+    // tests, which create their types with new, and ServiceDefaults declares no interface of its own while the
+    // OpenTelemetry registrations it makes use factories.
     [Fact]
     public Task ThePlatformRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(
         new RegistrationCheck(typeof(IFileSystem).Assembly.GetTypes(), services => services.AddPlatformServices(), []), Token);
@@ -48,6 +50,7 @@ public sealed class RepositoryArchitectureTests
                 .. typeof(IFileSystem).Assembly.GetTypes(),
                 .. typeof(IScheduledJob).Assembly.GetTypes(),
                 .. typeof(InMemoryFileSystem).Assembly.GetTypes(),
+                .. typeof(ServiceDefaultsHostApplicationBuilderExtensions).Assembly.GetTypes(),
                 .. typeof(IArchitectureCheck).Assembly.GetTypes(),
                 .. typeof(ArchitectureAssert).Assembly.GetTypes(),
                 .. typeof(RepositoryArchitectureTests).Assembly.GetTypes(),
