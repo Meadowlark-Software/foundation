@@ -1,0 +1,146 @@
+using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Npgsql;
+
+namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
+
+public sealed class MigrationJobTests
+{
+    private const string RoleName = "app_role";
+    private const string FirstPassword = "first-secret";
+    private const string SecondPassword = "second-secret";
+    private const string InsufficientPrivilege = "42501";
+
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
+
+    private readonly PostgresServer _server;
+
+    public MigrationJobTests(PostgresServer server)
+    {
+        _server = server;
+    }
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task TheHostMigratesEveryContextIntoItsSchemaWithItsOwnHistoryAndStops()
+    {
+        var database = await _server.CreateDatabaseAsync(Token);
+
+        await RunAsync(TestHosts.MigrationHost(database));
+
+        Assert.Equal(
+            ["orders.Items", "orders.__EFMigrationsHistory", "stock.Items", "stock.__EFMigrationsHistory"],
+            await ScalarsAsync(database, "SELECT table_schema || '.' || table_name FROM information_schema.tables WHERE table_schema IN ('orders', 'stock') ORDER BY 1"));
+    }
+
+    [Fact]
+    public async Task TheApplicationRoleMayChangeRowsButNotTables()
+    {
+        var database = await _server.CreateDatabaseAsync(Token);
+        var role = $"{RoleName}_rows";
+
+        await RunAsync(TestHosts.MigrationHost(database, Role(role, FirstPassword)));
+
+        var asRole = As(database, role, FirstPassword);
+        await ExecuteAsync(asRole, """INSERT INTO orders."Items" ("ItemName") VALUES ('widget')""");
+        Assert.Equal(["widget"], await ScalarsAsync(asRole, """SELECT "ItemName" FROM orders."Items" """));
+        await ExecuteAsync(asRole, """DELETE FROM stock."Items" """);
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(asRole, "CREATE TABLE orders.extra (id int)"));
+        Assert.Equal(InsufficientPrivilege, refused.SqlState);
+    }
+
+    [Fact]
+    public async Task RunningAgainSetsTheRolesPasswordAgain()
+    {
+        var database = await _server.CreateDatabaseAsync(Token);
+        var role = $"{RoleName}_again";
+        await RunAsync(TestHosts.MigrationHost(database, Role(role, FirstPassword)));
+
+        await RunAsync(TestHosts.MigrationHost(database, Role(role, SecondPassword)));
+
+        Assert.Equal(["1"], await ScalarsAsync(As(database, role, SecondPassword), "SELECT 1::text"));
+    }
+
+    [Fact]
+    public async Task WithNoPasswordNoRoleIsMade()
+    {
+        var database = await _server.CreateDatabaseAsync(Token);
+        var role = $"{RoleName}_none";
+
+        await RunAsync(TestHosts.MigrationHost(database, new() { ["Persistence:ApplicationRole:Name"] = role }));
+
+        Assert.Empty(await ScalarsAsync(database, $"SELECT rolname FROM pg_roles WHERE rolname = '{role}'"));
+    }
+
+    [Fact]
+    public async Task AHostWithNoContextToMigrateFailsInsteadOfStoppingQuietly()
+    {
+        var builder = TestHosts.Builder(await _server.CreateDatabaseAsync(Token));
+        builder.AddPostgresMigrationJob();
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => RunAsync(builder));
+
+        Assert.StartsWith("No context is added to the migration job", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void APasswordWithoutARoleNameIsRefused()
+    {
+        var builder = TestHosts.Builder("Host=unused", new() { ["Persistence:ApplicationRole:Password"] = FirstPassword });
+
+        var error = Assert.Throws<InvalidOperationException>(builder.AddPostgresMigrationJob);
+
+        Assert.Contains("Persistence:ApplicationRole:Name is not", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AContextAddedTwiceIsRefused()
+    {
+        var services = new ServiceCollection().AddPostgresMigration<OrdersContext>();
+
+        var error = Assert.Throws<InvalidOperationException>(services.AddPostgresMigration<OrdersContext>);
+
+        Assert.Contains(nameof(OrdersContext), error.Message, StringComparison.Ordinal);
+    }
+
+    private static Dictionary<string, string?> Role(string name, string password) => new()
+    {
+        ["Persistence:ApplicationRole:Name"] = name,
+        ["Persistence:ApplicationRole:Password"] = password,
+    };
+
+    private static string As(string database, string role, string password) =>
+        new NpgsqlConnectionStringBuilder(database) { Username = role, Password = password }.ConnectionString;
+
+    private static async Task RunAsync(HostApplicationBuilder builder)
+    {
+        using var host = builder.Build();
+        await host.RunAsync(Token).WaitAsync(Patience, TimeProvider.System, Token);
+    }
+
+    private static async Task ExecuteAsync(string connectionString, string sql)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(Token);
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync(Token);
+    }
+
+    private static async Task<List<string>> ScalarsAsync(string connectionString, string sql)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(Token);
+        await using var command = new NpgsqlCommand(sql, connection);
+        await using var reader = await command.ExecuteReaderAsync(Token);
+        var values = new List<string>();
+        while (await reader.ReadAsync(Token))
+        {
+            values.Add(reader.GetString(0));
+        }
+
+        return values;
+    }
+}

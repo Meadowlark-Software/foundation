@@ -1,0 +1,116 @@
+using Meadowlark.Foundation.Hosting.DependencyInjection;
+using Meadowlark.Foundation.Persistence.Postgres.Migrations;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
+
+namespace Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
+
+/// <summary>Registers Postgres contexts, the services that use them, and the migration job.</summary>
+/// <remarks>Static because extension methods must be.</remarks>
+public static class PostgresHostApplicationBuilderExtensions
+{
+    /// <summary>
+    /// Registers <typeparamref name="TContext"/> on Postgres as <paramref name="context"/> says, with its options as a
+    /// singleton, and <see cref="ISerializableWork"/>.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// The connection string is not set. Under <c>dotnet ef</c>, which builds the model without connecting, none is needed.
+    /// </exception>
+    public static IHostApplicationBuilder AddPostgresContext<TContext>(this IHostApplicationBuilder builder, PostgresContext context)
+        where TContext : DbContext
+    {
+        var connectionString = builder.Configuration.GetConnectionString(context.ConnectionStringName);
+        if (string.IsNullOrEmpty(connectionString) && !EF.IsDesignTime)
+        {
+            throw new InvalidOperationException(
+                $"No connection string named {context.ConnectionStringName} is set for {typeof(TContext).Name}; expected ConnectionStrings:{context.ConnectionStringName}.");
+        }
+
+        builder.Services.AddPostgresServices();
+        builder.Services.AddDbContext<TContext>(
+            options =>
+            {
+                if (string.IsNullOrEmpty(connectionString))
+                {
+                    options.UseNpgsql(npgsql => Configure(npgsql, context));
+                }
+                else
+                {
+                    options.UseNpgsql(connectionString, npgsql => Configure(npgsql, context));
+                }
+
+                if (context.SnakeCaseNames)
+                {
+                    options.UseSnakeCaseNamingConvention();
+                }
+            },
+            optionsLifetime: ServiceLifetime.Singleton);
+        return builder;
+    }
+
+    /// <summary>
+    /// Has the migration job migrate <typeparamref name="TContext"/>, registered with <see cref="AddPostgresContext{TContext}"/>.
+    /// Contexts are migrated in the order they are added.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The context is already added.</exception>
+    public static IServiceCollection AddPostgresMigration<TContext>(this IServiceCollection services)
+        where TContext : DbContext
+    {
+        if (services.Any(descriptor => descriptor.ImplementationType == typeof(ContextMigration<TContext>)))
+        {
+            throw new InvalidOperationException($"{typeof(TContext).Name} is already added to the migration job.");
+        }
+
+        services.AddScoped<IContextMigration, ContextMigration<TContext>>();
+        return services;
+    }
+
+    /// <summary>
+    /// Makes this host the migration host: it migrates the contexts added with <see cref="AddPostgresMigration{TContext}"/>,
+    /// keeps the application role from the <c>Persistence:ApplicationRole</c> section in step, and stops.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The application role's settings are not valid.</exception>
+    public static IHostApplicationBuilder AddPostgresMigrationJob(this IHostApplicationBuilder builder)
+    {
+        var section = builder.Configuration.GetSection(ApplicationRoleSettings.SectionName);
+        var role = new ApplicationRoleSettings
+        {
+            Name = section[nameof(ApplicationRoleSettings.Name)],
+            Password = section[nameof(ApplicationRoleSettings.Password)],
+        };
+        role.ThrowIfInvalid();
+
+        builder.Services.AddSingleton(role);
+        builder.Services.TryAddScoped<IApplicationRole, PostgresApplicationRole>();
+        builder.Services.AddRunOnceJob<PostgresMigrationJob>();
+        return builder;
+    }
+
+    /// <summary>
+    /// Registers <see cref="ISerializableWork"/> as a singleton, and <see cref="TimeProvider.System"/> as the clock, unless
+    /// the container already has registrations for them.
+    /// </summary>
+    public static IServiceCollection AddPostgresServices(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<ISerializableWork, RetryingSerializableWork>();
+        return services;
+    }
+
+    private static void Configure(NpgsqlDbContextOptionsBuilder npgsql, PostgresContext context)
+    {
+        if (context.MigrationsAssembly is not null)
+        {
+            npgsql.MigrationsAssembly(context.MigrationsAssembly);
+        }
+
+        if (context.HistorySchema is not null || context.HistoryTable is not null)
+        {
+            npgsql.MigrationsHistoryTable(context.HistoryTable ?? "__EFMigrationsHistory", context.HistorySchema);
+        }
+    }
+}

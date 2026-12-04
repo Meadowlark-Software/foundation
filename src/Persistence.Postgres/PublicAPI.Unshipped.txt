@@ -1,0 +1,28 @@
+#nullable enable
+Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions
+Meadowlark.Foundation.Persistence.Postgres.ISerializableWork
+Meadowlark.Foundation.Persistence.Postgres.ISerializableWork.RunAsync(Microsoft.EntityFrameworkCore.DbContext! context, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! body, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Meadowlark.Foundation.Persistence.Postgres.ISerializableWork.RunAsync<T>(Microsoft.EntityFrameworkCore.DbContext! context, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>!>! body, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T>!
+Meadowlark.Foundation.Persistence.Postgres.PostgresContext
+Meadowlark.Foundation.Persistence.Postgres.PostgresContext.<Clone>$() -> Meadowlark.Foundation.Persistence.Postgres.PostgresContext!
+Meadowlark.Foundation.Persistence.Postgres.PostgresContext.ConnectionStringName.get -> string!
+Meadowlark.Foundation.Persistence.Postgres.PostgresContext.ConnectionStringName.init -> void
+Meadowlark.Foundation.Persistence.Postgres.PostgresContext.Equals(Meadowlark.Foundation.Persistence.Postgres.PostgresContext? other) -> bool
+Meadowlark.Foundation.Persistence.Postgres.PostgresContext.HistorySchema.get -> string?
+Meadowlark.Foundation.Persistence.Postgres.PostgresContext.HistorySchema.init -> void
+Meadowlark.Foundation.Persistence.Postgres.PostgresContext.HistoryTable.get -> string?
+Meadowlark.Foundation.Persistence.Postgres.PostgresContext.HistoryTable.init -> void
+Meadowlark.Foundation.Persistence.Postgres.PostgresContext.MigrationsAssembly.get -> string?
+Meadowlark.Foundation.Persistence.Postgres.PostgresContext.MigrationsAssembly.init -> void
+Meadowlark.Foundation.Persistence.Postgres.PostgresContext.PostgresContext() -> void
+Meadowlark.Foundation.Persistence.Postgres.PostgresContext.SnakeCaseNames.get -> bool
+Meadowlark.Foundation.Persistence.Postgres.PostgresContext.SnakeCaseNames.init -> void
+override Meadowlark.Foundation.Persistence.Postgres.PostgresContext.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Persistence.Postgres.PostgresContext.GetHashCode() -> int
+override Meadowlark.Foundation.Persistence.Postgres.PostgresContext.ToString() -> string!
+static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresContext<TContext>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, Meadowlark.Foundation.Persistence.Postgres.PostgresContext! context) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresMigration<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresMigrationJob(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresServices(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Meadowlark.Foundation.Persistence.Postgres.PostgresContext.operator !=(Meadowlark.Foundation.Persistence.Postgres.PostgresContext? left, Meadowlark.Foundation.Persistence.Postgres.PostgresContext? right) -> bool
+static Meadowlark.Foundation.Persistence.Postgres.PostgresContext.operator ==(Meadowlark.Foundation.Persistence.Postgres.PostgresContext? left, Meadowlark.Foundation.Persistence.Postgres.PostgresContext? right) -> bool
