@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Hosting;
 
 /// <summary>
-/// Jobs switched off by settings, on top of each job's own <see cref="IScheduledJob.Enabled"/>, so a developer can leave
+/// Jobs switched off by settings, on top of each job's own <see cref="JobSchedule.Enabled"/>, so a developer can leave
 /// a job out on their own machine. Settings can switch a job off, never on.
 /// </summary>
 public sealed record JobSettings

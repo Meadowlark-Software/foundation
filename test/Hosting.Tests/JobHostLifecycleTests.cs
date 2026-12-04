@@ -8,16 +8,16 @@ public sealed class JobHostLifecycleTests
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
     private readonly TimerWatchingTimeProvider _time = new();
-    private readonly InMemoryJobBoard _board = new();
+    private readonly InMemoryJobRecorder _board = new();
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task AJobThatIsSwitchedOffIsShownSoAndNeverRuns()
     {
-        var job = new TestJob { Enabled = false };
+        var job = new TestJob();
 
-        await RunUntilDone(Host(job));
+        await RunUntilDone(Host(job, TestJob.Schedule with { Enabled = false }));
 
         Assert.Equal((0, 0, 0), (job.Passes, job.Starts, job.Stops));
         Assert.False(Assert.Single(_board.Snapshot()).Enabled);
@@ -28,7 +28,7 @@ public sealed class JobHostLifecycleTests
     {
         var job = new TestJob();
 
-        await RunUntilDone(Host(job, new JobSettings { Off = [TestJob.JobName] }));
+        await RunUntilDone(Host(job, settings: new JobSettings { Off = [TestJob.JobName] }));
 
         Assert.Equal((0, 0, 0), (job.Passes, job.Starts, job.Stops));
         Assert.False(Assert.Single(_board.Snapshot()).Enabled);
@@ -38,7 +38,7 @@ public sealed class JobHostLifecycleTests
     public async Task AnotherJobSwitchedOffLeavesThisOneOn()
     {
         var job = new TestJob();
-        var host = Host(job, new JobSettings { Off = ["other"] });
+        var host = Host(job, settings: new JobSettings { Off = ["other"] });
 
         await host.StartAsync(Token);
         await job.Passed(1).WaitAsync(Patience, TimeProvider.System, Token);
@@ -104,8 +104,8 @@ public sealed class JobHostLifecycleTests
     [Fact]
     public async Task TheFirstPassComesWhenTheStartDelayHasPassedOnTheInjectedClock()
     {
-        var job = new TestJob { StartDelay = TimeSpan.FromHours(1) };
-        var host = Host(job);
+        var job = new TestJob();
+        var host = Host(job, TestJob.Schedule with { StartDelay = TimeSpan.FromHours(1) });
 
         await host.StartAsync(Token);
         await _time.TimerCreated.WaitAsync(Patience, TimeProvider.System, Token);
@@ -119,8 +119,8 @@ public sealed class JobHostLifecycleTests
         Assert.Equal(1, job.Starts);
     }
 
-    private JobHost<TestJob> Host(TestJob job, JobSettings? settings = null) =>
-        new(job, new TestScopes(), _board, _time, NullLogger<JobHost<TestJob>>.Instance, Options.Create(settings ?? new JobSettings()));
+    private JobHost<TestJob> Host(TestJob job, JobSchedule? schedule = null, JobSettings? settings = null) =>
+        new(new(schedule ?? TestJob.Schedule), new TestScopes(job), _board, _time, NullLogger<JobHost<TestJob>>.Instance, Options.Create(settings ?? new JobSettings()));
 
     private static async Task RunUntilDone(JobHost<TestJob> host)
     {

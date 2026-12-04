@@ -11,7 +11,7 @@ public sealed class JobHostPassTests
     private static readonly DateTimeOffset Start = new(2026, 11, 10, 17, 0, 0, TimeSpan.Zero);
 
     private readonly FakeTimeProvider _time = new(Start);
-    private readonly InMemoryJobBoard _board = new();
+    private readonly InMemoryJobRecorder _board = new();
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -53,7 +53,7 @@ public sealed class JobHostPassTests
 
         var wait = await host.Pass(Token);
 
-        Assert.Equal(job.RetryAfterFailure, wait);
+        Assert.Equal(TestJob.Schedule.RetryAfterFailure, wait);
         var status = Assert.Single(_board.Snapshot());
         Assert.Equal(1, status.Failures);
         Assert.False(status.LastSucceeded);
@@ -81,8 +81,8 @@ public sealed class JobHostPassTests
     public async Task APassTimesItselfWithTheInjectedClock()
     {
         var job = new SlowJob(_time, TimeSpan.FromMinutes(3));
-        var host = new JobHost<SlowJob>(job, new TestScopes(), _board, _time, NullLogger<JobHost<SlowJob>>.Instance, Options.Create(new JobSettings()));
-        _board.Register(job.Name, job.Description, job.Enabled);
+        var host = new JobHost<SlowJob>(new(SlowJob.Schedule), new TestScopes(job), _board, _time, NullLogger<JobHost<SlowJob>>.Instance, Options.Create(new JobSettings()));
+        _board.Register(SlowJob.Schedule, true);
 
         var wait = await host.Pass(Token);
 
@@ -101,21 +101,21 @@ public sealed class JobHostPassTests
     }
 
     [Fact]
-    public async Task EachPassGetsAScopeOfItsOwn()
+    public async Task EachPassResolvesTheJobFromAScopeOfItsOwnAndDisposesIt()
     {
-        var job = new TestJob();
-        var host = Host(job);
+        var scopes = new TestScopes(new TestJob());
+        var host = new JobHost<TestJob>(new(TestJob.Schedule), scopes, _board, _time, NullLogger<JobHost<TestJob>>.Instance, Options.Create(new JobSettings()));
 
         await host.Pass(Token);
         await host.Pass(Token);
 
-        Assert.Equal(2, job.Scopes.Distinct().Count());
+        Assert.Equal((2, 2), (scopes.Created, scopes.Disposed));
     }
 
     private JobHost<TestJob> Host(TestJob job)
     {
-        _board.Register(job.Name, job.Description, job.Enabled);
-        return new JobHost<TestJob>(job, new TestScopes(), _board, _time, NullLogger<JobHost<TestJob>>.Instance, Options.Create(new JobSettings()));
+        _board.Register(TestJob.Schedule, true);
+        return new JobHost<TestJob>(new(TestJob.Schedule), new TestScopes(job), _board, _time, NullLogger<JobHost<TestJob>>.Instance, Options.Create(new JobSettings()));
     }
 
     /// <summary>A job whose pass takes a set time on the fake clock, and asks for the next ten minutes after it began.</summary>
@@ -130,17 +130,14 @@ public sealed class JobHostPassTests
             _takes = takes;
         }
 
-        public string Name => "slow";
+        public static readonly JobSchedule Schedule = new()
+        {
+            Name = "slow",
+            Description = "A job whose pass takes a while.",
+            RetryAfterFailure = TimeSpan.Zero,
+        };
 
-        public string Description => "A job whose pass takes a while.";
-
-        public bool Enabled => true;
-
-        public TimeSpan StartDelay => TimeSpan.Zero;
-
-        public TimeSpan RetryAfterFailure => TimeSpan.Zero;
-
-        public Task<JobPass> RunPassAsync(IServiceProvider services, CancellationToken cancellationToken)
+        public Task<JobPass> RunPassAsync(CancellationToken cancellationToken)
         {
             _time.Advance(_takes);
             return Task.FromResult(JobPass.Every(TimeSpan.FromMinutes(10)));

@@ -1,27 +1,22 @@
-
 namespace Meadowlark.Foundation.Hosting.Tests;
 
 public sealed class JobPassTests
 {
-    [Theory]
-    [InlineData(JobCadence.After, 10, 3, 10)]
-    [InlineData(JobCadence.Every, 10, 3, 7)]
-    [InlineData(JobCadence.Every, 10, 12, 0)]
-    [InlineData(JobCadence.Again, 0, 3, 0)]
-    public void TheWaitFollowsTheCadence(JobCadence cadence, int waitMinutes, int tookMinutes, int expectedMinutes)
-    {
-        var pass = new JobPass(cadence, TimeSpan.FromMinutes(waitMinutes), null);
-
-        Assert.Equal(TimeSpan.FromMinutes(expectedMinutes), pass.WaitAfter(TimeSpan.FromMinutes(tookMinutes)));
-    }
+    private static readonly TimeSpan TenMinutes = TimeSpan.FromMinutes(10);
 
     [Fact]
-    public void AnUnknownCadenceIsRefusedByName()
-    {
-        var pass = new JobPass((JobCadence)42, TimeSpan.Zero, null);
+    public void AfterWaitsTheSameWhateverThePassTook() =>
+        Assert.Equal(TenMinutes, JobPass.After(TenMinutes).WaitAfter(TimeSpan.FromMinutes(3)));
 
-        var error = Assert.Throws<InvalidOperationException>(() => pass.WaitAfter(TimeSpan.Zero));
+    [Fact]
+    public void EveryWaitsWhatIsLeftOfTheInterval() =>
+        Assert.Equal(TimeSpan.FromMinutes(7), JobPass.Every(TenMinutes).WaitAfter(TimeSpan.FromMinutes(3)));
 
-        Assert.Contains("42", error.Message, StringComparison.Ordinal);
-    }
+    [Fact]
+    public void EveryRunsAtOnceAfterAPassLongerThanTheInterval() =>
+        Assert.Equal(TimeSpan.Zero, JobPass.Every(TenMinutes).WaitAfter(TimeSpan.FromMinutes(12)));
+
+    [Fact]
+    public void AgainRunsAtOnce() =>
+        Assert.Equal(TimeSpan.Zero, JobPass.Again().WaitAfter(TimeSpan.FromMinutes(3)));
 }

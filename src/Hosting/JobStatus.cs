@@ -1,28 +1,41 @@
 namespace Meadowlark.Foundation.Hosting;
 
 /// <summary>What a job did last, as the <see cref="IJobBoard"/> holds it.</summary>
-/// <param name="Name">The job's key.</param>
-/// <param name="Description">What the job does.</param>
-/// <param name="Enabled">Whether the job runs at all.</param>
-/// <param name="Running">Whether a pass is under way now.</param>
-/// <param name="LastStarted">When the latest pass began, whatever became of it.</param>
-/// <param name="LastTook">How long the latest finished pass took.</param>
-/// <param name="LastSucceeded">Whether the latest finished pass worked; null before any has finished.</param>
-/// <param name="LastSummary">What the latest pass that worked said it did.</param>
-/// <param name="LastFailed">When the latest failed pass began.</param>
-/// <param name="LastError">The latest failure, as a type and a message; kept after later passes work, so a recent failure stays visible.</param>
-/// <param name="Passes">How many passes worked since the process started.</param>
-/// <param name="Failures">How many passes failed since the process started.</param>
-public sealed record JobStatus(
-    string Name,
-    string Description,
-    bool Enabled,
-    bool Running,
-    DateTimeOffset? LastStarted,
-    TimeSpan? LastTook,
-    bool? LastSucceeded,
-    string? LastSummary,
-    DateTimeOffset? LastFailed,
-    string? LastError,
-    long Passes,
-    long Failures);
+public sealed record JobStatus
+{
+    /// <summary>The job's key.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>What the job does.</summary>
+    public required string Description { get; init; }
+
+    /// <summary>Whether the job runs at all.</summary>
+    public required bool Enabled { get; init; }
+
+    /// <summary>Whether a pass is under way now.</summary>
+    public bool Running { get; init; }
+
+    /// <summary>When the latest pass began, whatever became of it.</summary>
+    public DateTimeOffset? LastStarted { get; init; }
+
+    /// <summary>How long the latest finished pass took.</summary>
+    public TimeSpan? LastTook { get; init; }
+
+    /// <summary>Whether the latest finished pass worked; null before any has finished.</summary>
+    public bool? LastSucceeded { get; init; }
+
+    /// <summary>What the latest pass that worked said it did.</summary>
+    public string? LastSummary { get; init; }
+
+    /// <summary>When the latest failed pass began.</summary>
+    public DateTimeOffset? LastFailed { get; init; }
+
+    /// <summary>The latest failure, as a type and a message; kept after later passes work, so a recent failure stays visible.</summary>
+    public string? LastError { get; init; }
+
+    /// <summary>How many passes worked since the process started.</summary>
+    public long Passes { get; init; }
+
+    /// <summary>How many passes failed since the process started.</summary>
+    public long Failures { get; init; }
+}

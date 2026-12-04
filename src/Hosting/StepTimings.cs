@@ -32,7 +32,7 @@ public sealed partial class StepTimings : IDisposable
     internal bool Ended { get; private set; }
 
     /// <summary>The steps marked in the whole run so far, in the order they ended.</summary>
-    public IReadOnlyList<TimedStep> Steps
+    internal IReadOnlyList<TimedStep> Steps
     {
         get
         {
@@ -90,7 +90,7 @@ public sealed partial class StepTimings : IDisposable
     /// A step marked more than once is listed once, with its times added up, how many there were and its notes:
     /// <c>sweeps=3200 ms x24 cold/warm</c>.
     /// </summary>
-    public static string Describe(IEnumerable<TimedStep> steps)
+    internal static string Describe(IEnumerable<TimedStep> steps)
     {
         var text = new StringBuilder();
         foreach (var step in steps.GroupBy(s => s.Name, StringComparer.Ordinal))

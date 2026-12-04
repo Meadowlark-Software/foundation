@@ -42,6 +42,11 @@ public sealed class RunOnceHostTests
         await host.ExecuteTask!.WaitAsync(Patience, TimeProvider.System, Token);
     }
 
+    internal sealed class OtherJob : IRunOnceJob
+    {
+        public Task RunAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
     internal sealed class Job : IRunOnceJob
     {
         public int Runs { get; private set; }

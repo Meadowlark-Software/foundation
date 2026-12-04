@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-
 namespace Meadowlark.Foundation.Hosting.Tests;
 
 /// <summary>A scheduled job that records what the host asked of it and lets a test wait for a number of passes.</summary>
@@ -7,18 +5,15 @@ internal sealed class TestJob : IScheduledJob
 {
     public const string JobName = "test";
 
+    public static readonly JobSchedule Schedule = new()
+    {
+        Name = JobName,
+        Description = "A job for the tests.",
+        RetryAfterFailure = TimeSpan.FromMinutes(7),
+    };
+
     private readonly Lock _gate = new();
     private readonly List<(int Count, TaskCompletionSource Done)> _waiting = [];
-
-    public string Name => JobName;
-
-    public string Description => "A job for the tests.";
-
-    public bool Enabled { get; init; } = true;
-
-    public TimeSpan StartDelay { get; init; } = TimeSpan.Zero;
-
-    public TimeSpan RetryAfterFailure => TimeSpan.FromMinutes(7);
 
     public TimeSpan Hold { get; init; } = TimeSpan.Zero;
 
@@ -35,8 +30,6 @@ internal sealed class TestJob : IScheduledJob
     public int Stops { get; private set; }
 
     public List<string> Steps { get; } = [];
-
-    public List<ScopeMarker> Scopes { get; } = [];
 
     public CancellationToken StopToken { get; private set; }
 
@@ -60,16 +53,15 @@ internal sealed class TestJob : IScheduledJob
         }
     }
 
-    public Task StartAsync(IServiceProvider services, CancellationToken cancellationToken)
+    public Task StartAsync(CancellationToken cancellationToken)
     {
         Starts++;
         Steps.Add("start");
         return StartFailure is null ? Task.CompletedTask : Task.FromException(StartFailure);
     }
 
-    public Task<JobPass> RunPassAsync(IServiceProvider services, CancellationToken cancellationToken)
+    public Task<JobPass> RunPassAsync(CancellationToken cancellationToken)
     {
-        Scopes.Add(services.GetRequiredService<ScopeMarker>());
         Steps.Add("pass");
         if (Failure is not null)
         {
@@ -88,7 +80,7 @@ internal sealed class TestJob : IScheduledJob
         return Task.FromResult(Next);
     }
 
-    public Task StopAsync(IServiceProvider services, CancellationToken cancellationToken)
+    public Task StopAsync(CancellationToken cancellationToken)
     {
         StopToken = cancellationToken;
         Stops++;

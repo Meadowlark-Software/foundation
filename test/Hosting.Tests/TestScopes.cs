@@ -2,10 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.Hosting.Tests;
 
-/// <summary>
-/// Scopes whose providers resolve the services given, plus a <see cref="ScopeMarker"/> of their own, so a test can tell
-/// scopes apart without a real container.
-/// </summary>
+/// <summary>Scopes whose providers resolve the instances given, by their own type, and that count how many were made and disposed.</summary>
 internal sealed class TestScopes : IServiceScopeFactory
 {
     private readonly IReadOnlyDictionary<Type, object> _services;
@@ -28,7 +25,6 @@ internal sealed class TestScopes : IServiceScopeFactory
     private sealed class Scope : IServiceScope, IServiceProvider
     {
         private readonly TestScopes _owner;
-        private readonly ScopeMarker _marker = new();
 
         public Scope(TestScopes owner)
         {
@@ -37,12 +33,8 @@ internal sealed class TestScopes : IServiceScopeFactory
 
         public IServiceProvider ServiceProvider => this;
 
-        public object? GetService(Type serviceType) =>
-            serviceType == typeof(ScopeMarker) ? _marker : _owner._services.GetValueOrDefault(serviceType);
+        public object? GetService(Type serviceType) => _owner._services.GetValueOrDefault(serviceType);
 
         public void Dispose() => _owner.Disposed++;
     }
 }
-
-/// <summary>A different instance in each scope.</summary>
-internal sealed class ScopeMarker;
