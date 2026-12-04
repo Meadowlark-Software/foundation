@@ -1,0 +1,35 @@
+:root {
+    color-scheme: light dark;
+    font-family: system-ui, sans-serif;
+    line-height: 1.5;
+}
+
+:root.theme-light {
+    color-scheme: light;
+}
+
+:root.theme-dark {
+    color-scheme: dark;
+}
+
+body {
+    margin: 0 auto;
+    max-width: 48rem;
+    padding: 1rem;
+}
+
+header {
+    display: flex;
+    gap: 1rem;
+    align-items: baseline;
+}
+
+nav a[aria-current='page'] {
+    font-weight: bold;
+}
+
+textarea {
+    display: block;
+    width: 100%;
+    min-height: 4rem;
+}

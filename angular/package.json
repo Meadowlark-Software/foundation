@@ -8,11 +8,13 @@
   "scripts": {
     "ng": "ng",
     "build": "ng build angular",
-    "test": "ng test angular --watch=false",
-    "lint": "ng lint angular && eslint projects/angular-config",
+    "build:schematics": "node projects/schematics/build.mjs",
+    "test": "ng test angular --watch=false && npm run test:schematics",
+    "test:schematics": "npm run build:schematics && vitest run --root projects/schematics",
+    "lint": "ng lint angular && eslint projects/angular-config projects/schematics",
     "format": "prettier --write \"projects/**/*.{ts,js,json}\" \"*.{json,js}\"",
     "format:check": "prettier --check \"projects/**/*.{ts,js,json}\" \"*.{json,js}\"",
-    "pack": "npm run build && npm pack ./dist/angular ./projects/angular-config --pack-destination ../artifacts",
+    "pack": "npm run build && npm run build:schematics && npm pack ./dist/angular ./projects/angular-config ./dist/schematics --pack-destination ../artifacts",
     "api": "api-extractor run -c projects/angular/api/angular.api-extractor.json && api-extractor run -c projects/angular/api/angular-testing.api-extractor.json",
     "api:update": "api-extractor run --local -c projects/angular/api/angular.api-extractor.json && api-extractor run --local -c projects/angular/api/angular-testing.api-extractor.json",
     "check": "npm run lint && npm run format:check && npm test && npm run pack && npm run api"

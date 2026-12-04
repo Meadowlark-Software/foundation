@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "module": "node16",
+    "moduleResolution": "node16",
+    "verbatimModuleSyntax": false,
+    "importHelpers": false,
+    "rootDir": ".",
+    "outDir": "../../dist/schematics"
+  },
+  "include": ["ng-new/index.ts"],
+  "exclude": []
+}

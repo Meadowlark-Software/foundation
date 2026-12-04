@@ -1,0 +1,19 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import type { ApplicationConfig } from '@angular/core';
+import { LOCALE_ID, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideRouter, withComponentInputBinding, withNavigationErrorHandler } from '@angular/router';
+import { providePageTitles, provideSession, reloadOnStaleChunk, sessionInterceptor } from '@meadowlark/angular';
+import { m } from '../paraglide/messages.js';
+import { getLocale } from '../paraglide/runtime.js';
+import { routes } from './app.routes';
+
+export const appConfig: ApplicationConfig = {
+    providers: [
+        provideBrowserGlobalErrorListeners(),
+        provideRouter(routes, withComponentInputBinding(), withNavigationErrorHandler(reloadOnStaleChunk)),
+        provideHttpClient(withInterceptors([sessionInterceptor])),
+        provideSession({ url: '/api/session', signInPath: '/sign-in' }),
+        providePageTitles(m.app_name()),
+        { provide: LOCALE_ID, useFactory: getLocale },
+    ],
+};

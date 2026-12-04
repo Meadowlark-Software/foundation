@@ -1,0 +1,37 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema",
+  "$id": "MeadowlarkNgNew",
+  "title": "A Meadowlark client",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "The client's folder: angular-app in a repository made by dotnet new meadowlark.",
+      "$default": { "$source": "argv", "index": 0 }
+    },
+    "product": {
+      "type": "string",
+      "description": "The product, as named to dotnet new meadowlark, such as Wren.",
+      "pattern": "^[A-Z][A-Za-z0-9]*$",
+      "x-prompt": "What is the product called, as named to dotnet new meadowlark?"
+    },
+    "slice": {
+      "type": "string",
+      "description": "The first slice, as named to dotnet new meadowlark, such as Orders.",
+      "pattern": "^[A-Z][A-Za-z0-9]*$",
+      "default": "Notes"
+    },
+    "item": {
+      "type": "string",
+      "description": "One of the first slice's items, as named to dotnet new meadowlark, such as Order.",
+      "pattern": "^[A-Z][A-Za-z0-9]*$",
+      "default": "Note"
+    },
+    "skipInstall": {
+      "type": "boolean",
+      "description": "Leave npm install for later.",
+      "default": false
+    }
+  },
+  "required": ["name", "product"]
+}

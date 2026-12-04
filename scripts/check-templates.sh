@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Builds and tests what the templates create, against the packages packed into artifacts/: a repository whose first
-# slice is renamed, then the same repository with a second slice added the way its next steps say. It is the end-to-end
-# check for every package the templates use, and needs the network, for packages from nuget.org, and Docker or Podman.
-# Usage: scripts/check-templates.sh, after dotnet pack -o artifacts.
+# slice is renamed, with the client @meadowlark/schematics makes for it, then the same repository with a second slice
+# added the way its next steps say. It is the end-to-end check for every package the templates use, and needs the
+# network, for packages from nuget.org and npmjs.com, and Docker or Podman.
+# Usage: scripts/check-templates.sh, after dotnet pack -o artifacts and, in angular/, npm run pack.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -11,6 +12,10 @@ work="$(cd "$(mktemp -d)" && pwd -P)"
 trap 'rm -rf "$work"' EXIT
 
 template="$(ls "$root"/artifacts/Meadowlark.Foundation.Templates.*.nupkg)"
+schematics="$(ls "$root"/artifacts/meadowlark-schematics-*.tgz)"
+library="$(ls "$root"/artifacts/meadowlark-angular-[0-9]*.tgz)"
+config="$(ls "$root"/artifacts/meadowlark-angular-config-*.tgz)"
+cli="$(node -p "require('$root/angular/package.json').devDependencies['@angular/cli']")"
 hive="$work/hive"
 repository="$work/Wren"
 
@@ -45,6 +50,17 @@ EOF
 echo "Checking a new repository"
 dotnet build
 dotnet test
+
+echo "Checking its client"
+npx --yes -p "@angular/cli@$cli" -p "$schematics" ng new angular-app --collection @meadowlark/schematics \
+  --product Wren --slice Orders --item Order --skip-install >/dev/null
+(
+  cd angular-app
+  npm pkg set "dependencies.@meadowlark/angular=file:$library" "devDependencies.@meadowlark/angular-config=file:$config"
+  npm install --no-audit --no-fund
+  npm run api:types
+  npm run check
+)
 
 echo "Checking a second slice"
 dotnet new meadowlark-slice -n Invoices --item Invoice --product Wren --debug:custom-hive "$hive" >/dev/null
@@ -90,5 +106,6 @@ edit("test/Architecture.Tests/RepositoryArchitectureTests.cs", ('["Orders"]', '[
 EOF
 scripts/update-api.sh
 dotnet test
+(cd angular-app && npm run check)
 
-echo "The templates' repository and slice build and pass their tests."
+echo "The templates' repository, client and slice build and pass their checks."

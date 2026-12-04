@@ -1,0 +1,73 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { assertAccessible, flushInvalid, provideFakeClock } from '@meadowlark/angular/testing';
+import { fireEvent, render, screen } from '@testing-library/angular';
+import { afterEach, describe, expect, it } from 'vitest';
+import { <%= classify(slice) %>Page } from './<%= sliceFile %>-page';
+
+const NOW = Date.UTC(2026, 11, 4, 12);
+const ADDRESS = '/api/<%= sliceLower %>';
+
+async function renderPage() {
+    const rendered = await render(<%= classify(slice) %>Page, {
+        providers: [provideHttpClient(), provideHttpClientTesting(), provideFakeClock(NOW)],
+    });
+    return { ...rendered, http: TestBed.inject(HttpTestingController) };
+}
+
+describe('<%= classify(slice) %>Page', () => {
+    afterEach(() => {
+        TestBed.inject(HttpTestingController).verify();
+    });
+
+    it('lists what the API answers, with when each was written', async () => {
+        const { container, http } = await renderPage();
+
+        http.expectOne(ADDRESS).flush([
+            { id: 1, text: 'The first', writtenAt: new Date(NOW - 5 * 60_000).toISOString() },
+        ]);
+
+        expect(await screen.findByText('The first')).toBeTruthy();
+        expect(screen.getByText('Written 5 minutes ago')).toBeTruthy();
+        await assertAccessible(container);
+    });
+
+    it('says when there are none', async () => {
+        const { http } = await renderPage();
+
+        http.expectOne(ADDRESS).flush([]);
+
+        expect(await screen.findByText('There are none yet.')).toBeTruthy();
+    });
+
+    it('shows the code the API gave the text on the field', async () => {
+        const { http } = await renderPage();
+        http.expectOne(ADDRESS).flush([]);
+
+        fireEvent.input(screen.getByLabelText('Text'), { target: { value: 'Too much' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Write' }));
+        const written = http.expectOne({ method: 'POST', url: ADDRESS });
+        expect(written.request.body).toEqual({ text: 'Too much' });
+        flushInvalid(written, { text: ['tooLong'] });
+
+        expect(await screen.findByText('That is too long.')).toBeTruthy();
+    });
+
+    it('lists the new one once it is written', async () => {
+        const { http } = await renderPage();
+        http.expectOne(ADDRESS).flush([]);
+
+        fireEvent.input(screen.getByLabelText('Text'), { target: { value: 'Another' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Write' }));
+        http.expectOne({ method: 'POST', url: ADDRESS }).flush({
+            id: 2,
+            text: 'Another',
+            writtenAt: new Date(NOW).toISOString(),
+        });
+
+        await screen.findByText('Loading…');
+        http.expectOne(ADDRESS).flush([{ id: 2, text: 'Another', writtenAt: new Date(NOW).toISOString() }]);
+        expect(await screen.findByText('Another')).toBeTruthy();
+    });
+});

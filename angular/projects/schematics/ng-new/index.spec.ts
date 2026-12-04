@@ -1,0 +1,91 @@
+import { SchematicTestRunner } from '@angular-devkit/schematics/testing';
+import type { UnitTestTree } from '@angular-devkit/schematics/testing';
+import { describe, expect, it } from 'vitest';
+import nvmrc from '../../../.nvmrc?raw';
+import workspace from '../../../package.json' with { type: 'json' };
+import library from '../../angular/package.json' with { type: 'json' };
+import config from '../../angular-config/package.json' with { type: 'json' };
+
+// The built collection, as a consumer loads it.
+const runner = new SchematicTestRunner(
+    '@meadowlark/schematics',
+    new URL('../../../dist/schematics/collection.json', import.meta.url).pathname,
+);
+
+interface Manifest {
+    readonly scripts: Readonly<Record<string, string>>;
+    readonly dependencies: Readonly<Record<string, string>>;
+    readonly devDependencies: Readonly<Record<string, string>>;
+}
+
+async function client(options: Readonly<Record<string, unknown>> = {}): Promise<UnitTestTree> {
+    return runner.runSchematic('ng-new', {
+        name: 'angular-app',
+        product: 'Wren',
+        slice: 'Orders',
+        item: 'Order',
+        skipInstall: true,
+        ...options,
+    });
+}
+
+function manifestOf(tree: UnitTestTree): Manifest {
+    return JSON.parse(tree.readContent('/angular-app/package.json')) as Manifest;
+}
+
+describe('ng-new', () => {
+    it('makes the client in its folder, with its files named for the first slice', async () => {
+        const tree = await client();
+
+        expect(tree.files).toContain('/angular-app/src/app/orders/orders-page.ts');
+        expect(tree.files).toContain('/angular-app/src/app/orders/orders-client.service.ts');
+        expect(tree.files).toContain('/angular-app/.gitignore');
+        expect(tree.files).toContain('/angular-app/.nvmrc');
+        expect(tree.files.filter((file) => !file.startsWith('/angular-app/'))).toEqual([]);
+        expect(tree.files.filter((file) => file.includes('__') || file.endsWith('.template'))).toEqual([]);
+        expect(tree.files.filter((file) => tree.readContent(file).includes('<%'))).toEqual([]);
+    });
+
+    it('calls the API that dotnet new meadowlark names for the product', async () => {
+        const tree = await client();
+
+        expect(manifestOf(tree).scripts['api:types']).toContain('../openapi/wren-api.json -o src/app/api/wren-api.ts');
+        expect(tree.readContent('/angular-app/src/app/orders/orders-client.service.ts')).toContain(
+            "from '../api/wren-api'",
+        );
+        expect(tree.readContent('/angular-app/proxy.conf.js')).toContain("process.env['services__wren-api__http__0']");
+    });
+
+    it('names a slice of more than one word as dotnet new and Angular each do', async () => {
+        const tree = await client({ slice: 'LineItems', item: 'LineItem' });
+
+        const page = tree.readContent('/angular-app/src/app/line-items/line-items-page.ts');
+        expect(page).toContain('export class LineItemsPage');
+        expect(page).toContain("selector: 'app-line-items-page'");
+        expect(page).toContain('m.line_items_title()');
+        expect(tree.readContent('/angular-app/src/app/line-items/line-items-client.service.ts')).toContain(
+            "'/api/lineitems'",
+        );
+        expect(tree.readContent('/angular-app/messages/en.json')).toContain('"line_items_title": "LineItems"');
+    });
+
+    it('pins the versions this workspace builds and tests with', async () => {
+        const manifest = manifestOf(await client());
+        const pinned = { ...manifest.dependencies, ...manifest.devDependencies };
+        const ours: Readonly<Record<string, string>> = workspace.devDependencies;
+
+        expect(pinned['@meadowlark/angular']).toBe(library.version);
+        expect(pinned['@meadowlark/angular-config']).toBe(config.version);
+        const shared = Object.keys(pinned).filter((name) => name in ours);
+        expect(shared).toContain('@angular/core');
+        for (const name of shared) {
+            expect({ name, version: pinned[name] }).toEqual({ name, version: ours[name] });
+        }
+        expect((await client()).readContent('/angular-app/.nvmrc')).toBe(nvmrc);
+    });
+
+    it('installs the packages unless told not to', async () => {
+        await client({ skipInstall: false });
+        expect(runner.tasks.map((task) => task.name)).toEqual(['node-package']);
+    });
+});

@@ -1,0 +1,2 @@
+// @ts-check
+module.exports = require('@meadowlark/angular-config')({ tsconfigRootDir: __dirname });

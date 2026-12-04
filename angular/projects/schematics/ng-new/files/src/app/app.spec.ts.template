@@ -1,0 +1,15 @@
+import { provideRouter } from '@angular/router';
+import { assertAccessible } from '@meadowlark/angular/testing';
+import { render, screen } from '@testing-library/angular';
+import { describe, expect, it } from 'vitest';
+import { App } from './app';
+
+describe('App', () => {
+    it('links to each page from its navigation', async () => {
+        const { container } = await render(App, { providers: [provideRouter([])] });
+
+        const navigation = screen.getByRole('navigation', { name: 'Main' });
+        expect(navigation.querySelector('a')?.getAttribute('href')).toBe('/<%= sliceFile %>');
+        await assertAccessible(container);
+    });
+});

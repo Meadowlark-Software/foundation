@@ -20,6 +20,8 @@ dotnet new meadowlark -n Wren --slice Orders --item Order
   in `docs/agents/`; `scripts/add-migration.sh`; the CI workflow; and every package version in
   `Directory.Packages.props`.
 
+The Angular client, in `angular-app/`, is made by `@meadowlark/schematics`, as the new repository's `README.md` says.
+
 `--slice` is the slice's plural name and `--item` the name of one of its items; the ports the hosts listen on are
 chosen at random. Run `dotnet build` and `dotnet test`, with Docker or Podman running, and both pass.
 

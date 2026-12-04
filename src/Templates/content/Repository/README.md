@@ -8,10 +8,11 @@ repository and holds its rules.
 
 You need the .NET SDK named in `global.json`, Node.js, the [Aspire CLI](https://aspire.dev), and Docker or Podman.
 
-1. Make the client, once, from the repository's root:
+1. Make the client, once, from the repository's root, then generate its API types and commit it:
 
    ```bash
-   npx -p @angular/cli -p @meadowlark/schematics ng new angular-app --collection @meadowlark/schematics --api starling-api
+   npx -p @angular/cli -p @meadowlark/schematics ng new angular-app --collection @meadowlark/schematics --product Starling --slice Notes --item Note
+   cd angular-app && npm run api:types
    ```
 
 2. Run everything (Postgres, the migration job, the API and the client) and open the dashboard it prints:
@@ -25,7 +26,7 @@ Sign-in is yours to add: `AddCookieSignIn` keeps the session once the app has ch
 
 ## Day to day
 
-- **A new slice.** `dotnet new meadowlark-slice -n Orders --item Order` adds `src/Orders`, `Orders.Services`,
+- **A new slice.** `dotnet new meadowlark-slice -n Orders --item Order --product Starling` adds `src/Orders`, `Orders.Services`,
   `Orders.Persistence`, `Orders.WebApi` and `test/Orders.Tests`, and lists the steps that wire it in.
 - **A migration.** `scripts/add-migration.sh Notes AddTags`; the migration job applies it on the next start.
 - **An API change.** `scripts/update-api.sh` commits the new OpenAPI document and the client's types; a test fails

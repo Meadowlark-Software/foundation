@@ -1,0 +1,100 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormField, form, maxLength, required, submit } from '@angular/forms/signals';
+import { AgoPipe, injectNow, loadable, serverErrorsOf } from '@meadowlark/angular';
+import { firstValueFrom } from 'rxjs';
+import { m } from '../../paraglide/messages.js';
+import { <%= classify(slice) %>Client } from './<%= sliceFile %>-client.service';
+
+/** The most characters the API takes, as its service says. */
+const MAX_LENGTH = 2000;
+
+/** The signed-in person's <%= sliceLower %>, newest first, and a form that writes another. */
+@Component({
+    selector: 'app-<%= sliceFile %>-page',
+    imports: [AgoPipe, FormField],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `
+        <h1>{{ m.<%= sliceKey %>_title() }}</h1>
+
+        <form novalidate (submit)="write($event)">
+            <label for="text">{{ m.<%= sliceKey %>_text_label() }}</label>
+            <textarea id="text" aria-describedby="text-errors" [formField]="writing.text"></textarea>
+            <div id="text-errors">
+                @for (error of writing.text().errors(); track error.kind) {
+                    <p>{{ errorText(error.kind) }}</p>
+                }
+            </div>
+            @if (writing().errors().length > 0) {
+                <p role="alert">{{ m.<%= sliceKey %>_write_failed() }}</p>
+            }
+            <button type="submit" [disabled]="writing().submitting()">{{ m.<%= sliceKey %>_write() }}</button>
+        </form>
+
+        @switch (items.state().state) {
+            @case ('loading') {
+                <p>{{ m.<%= sliceKey %>_loading() }}</p>
+            }
+            @case ('failed') {
+                <p role="alert">{{ m.<%= sliceKey %>_failed() }}</p>
+            }
+            @case ('ready') {
+                @let listed = items.value() ?? [];
+                @if (listed.length === 0) {
+                    <p>{{ m.<%= sliceKey %>_none() }}</p>
+                } @else {
+                    <ul>
+                        @for (listedItem of listed; track listedItem.id) {
+                            <li>
+                                <p>{{ listedItem.text }}</p>
+                                <p>{{ m.<%= sliceKey %>_written({ ago: (listedItem.writtenAt | ago: now()) }) }}</p>
+                            </li>
+                        }
+                    </ul>
+                }
+            }
+        }
+    `,
+})
+export class <%= classify(slice) %>Page {
+    private readonly client = inject(<%= classify(slice) %>Client);
+
+    protected readonly m = m;
+    protected readonly now = injectNow();
+    protected readonly items = loadable(() => this.client.list());
+    protected readonly writing = form(signal({ text: '' }), (draft) => {
+        required(draft.text);
+        maxLength(draft.text, MAX_LENGTH);
+    });
+
+    constructor() {
+        this.items.reload();
+    }
+
+    protected async write(event: Event): Promise<void> {
+        event.preventDefault();
+        await submit(this.writing, async (draft) => {
+            try {
+                await firstValueFrom(this.client.write(draft().value()));
+            } catch (error: unknown) {
+                return serverErrorsOf(draft, error);
+            }
+
+            draft().reset({ text: '' });
+            this.items.reload();
+            return undefined;
+        });
+    }
+
+    /** Words an error on the text: the form's own checks, or a code the API gave the field. */
+    protected errorText(kind: string): string {
+        switch (kind) {
+            case 'required':
+                return m.<%= sliceKey %>_text_required();
+            case 'maxLength':
+            case 'tooLong':
+                return m.<%= sliceKey %>_text_too_long();
+            default:
+                return m.<%= sliceKey %>_write_failed();
+        }
+    }
+}
