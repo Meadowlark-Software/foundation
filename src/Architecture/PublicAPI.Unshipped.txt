@@ -1,0 +1,92 @@
+#nullable enable
+Meadowlark.Foundation.Architecture.CheckResult
+Meadowlark.Foundation.Architecture.CheckResult.<Clone>$() -> Meadowlark.Foundation.Architecture.CheckResult!
+Meadowlark.Foundation.Architecture.CheckResult.Check.get -> string!
+Meadowlark.Foundation.Architecture.CheckResult.Check.init -> void
+Meadowlark.Foundation.Architecture.CheckResult.CheckResult() -> void
+Meadowlark.Foundation.Architecture.CheckResult.Equals(Meadowlark.Foundation.Architecture.CheckResult? other) -> bool
+Meadowlark.Foundation.Architecture.CheckResult.Inspected.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.Architecture.CheckResult.Inspected.init -> void
+Meadowlark.Foundation.Architecture.CheckResult.Passed.get -> bool
+Meadowlark.Foundation.Architecture.CheckResult.Violations.get -> System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Architecture.Violation!>!
+Meadowlark.Foundation.Architecture.CheckResult.Violations.init -> void
+Meadowlark.Foundation.Architecture.CitationCheck
+Meadowlark.Foundation.Architecture.CitationCheck.CitationCheck(Meadowlark.Foundation.Architecture.SourceSet! sources, System.Collections.Generic.IReadOnlyList<System.Text.RegularExpressions.Regex!>! patterns, System.Collections.Generic.IReadOnlyCollection<string!>! exceptions) -> void
+Meadowlark.Foundation.Architecture.CitationCheck.Name.get -> string!
+Meadowlark.Foundation.Architecture.CitationCheck.RunAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Architecture.CheckResult!>!
+Meadowlark.Foundation.Architecture.DependencyTableCheck
+Meadowlark.Foundation.Architecture.DependencyTableCheck.DependencyTableCheck(Meadowlark.Foundation.Platform.IFileSystem! fileSystem, string! repositoryRoot, string! instructionsFile, System.Collections.Generic.IReadOnlyCollection<string!>! exceptions) -> void
+Meadowlark.Foundation.Architecture.DependencyTableCheck.Name.get -> string!
+Meadowlark.Foundation.Architecture.DependencyTableCheck.RunAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Architecture.CheckResult!>!
+Meadowlark.Foundation.Architecture.IArchitectureCheck
+Meadowlark.Foundation.Architecture.IArchitectureCheck.Name.get -> string!
+Meadowlark.Foundation.Architecture.IArchitectureCheck.RunAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Architecture.CheckResult!>!
+Meadowlark.Foundation.Architecture.NullGuardCheck
+Meadowlark.Foundation.Architecture.NullGuardCheck.Name.get -> string!
+Meadowlark.Foundation.Architecture.NullGuardCheck.NullGuardCheck(Meadowlark.Foundation.Architecture.SourceSet! sources, System.Collections.Generic.IReadOnlyCollection<string!>! exceptions) -> void
+Meadowlark.Foundation.Architecture.NullGuardCheck.RunAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Architecture.CheckResult!>!
+Meadowlark.Foundation.Architecture.RegistrationCheck
+Meadowlark.Foundation.Architecture.RegistrationCheck.Name.get -> string!
+Meadowlark.Foundation.Architecture.RegistrationCheck.RegistrationCheck(System.Collections.Generic.IReadOnlyList<System.Type!>! types, System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>! register, System.Collections.Generic.IReadOnlyCollection<string!>! exceptions) -> void
+Meadowlark.Foundation.Architecture.RegistrationCheck.RunAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Architecture.CheckResult!>!
+Meadowlark.Foundation.Architecture.SealedCheck
+Meadowlark.Foundation.Architecture.SealedCheck.Name.get -> string!
+Meadowlark.Foundation.Architecture.SealedCheck.RunAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Architecture.CheckResult!>!
+Meadowlark.Foundation.Architecture.SealedCheck.SealedCheck(System.Collections.Generic.IReadOnlyList<System.Type!>! types, System.Collections.Generic.IReadOnlyCollection<string!>! exceptions) -> void
+Meadowlark.Foundation.Architecture.SourceSet
+Meadowlark.Foundation.Architecture.SourceSet.<Clone>$() -> Meadowlark.Foundation.Architecture.SourceSet!
+Meadowlark.Foundation.Architecture.SourceSet.Directories.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.Architecture.SourceSet.Directories.init -> void
+Meadowlark.Foundation.Architecture.SourceSet.Equals(Meadowlark.Foundation.Architecture.SourceSet? other) -> bool
+Meadowlark.Foundation.Architecture.SourceSet.FileSystem.get -> Meadowlark.Foundation.Platform.IFileSystem!
+Meadowlark.Foundation.Architecture.SourceSet.FileSystem.init -> void
+Meadowlark.Foundation.Architecture.SourceSet.RepositoryRoot.get -> string!
+Meadowlark.Foundation.Architecture.SourceSet.RepositoryRoot.init -> void
+Meadowlark.Foundation.Architecture.SourceSet.SourceSet() -> void
+Meadowlark.Foundation.Architecture.TypeShapeCheck
+Meadowlark.Foundation.Architecture.TypeShapeCheck.Name.get -> string!
+Meadowlark.Foundation.Architecture.TypeShapeCheck.RunAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Architecture.CheckResult!>!
+Meadowlark.Foundation.Architecture.TypeShapeCheck.TypeShapeCheck(Meadowlark.Foundation.Architecture.SourceSet! sources, Meadowlark.Foundation.Architecture.TypeShapeLimits! limits, System.Collections.Generic.IReadOnlyCollection<string!>! exceptions) -> void
+Meadowlark.Foundation.Architecture.TypeShapeLimits
+Meadowlark.Foundation.Architecture.TypeShapeLimits.<Clone>$() -> Meadowlark.Foundation.Architecture.TypeShapeLimits!
+Meadowlark.Foundation.Architecture.TypeShapeLimits.Equals(Meadowlark.Foundation.Architecture.TypeShapeLimits? other) -> bool
+Meadowlark.Foundation.Architecture.TypeShapeLimits.MaxConstructorParameters.get -> int
+Meadowlark.Foundation.Architecture.TypeShapeLimits.MaxConstructorParameters.init -> void
+Meadowlark.Foundation.Architecture.TypeShapeLimits.MaxMethodLines.get -> int
+Meadowlark.Foundation.Architecture.TypeShapeLimits.MaxMethodLines.init -> void
+Meadowlark.Foundation.Architecture.TypeShapeLimits.MaxMethods.get -> int
+Meadowlark.Foundation.Architecture.TypeShapeLimits.MaxMethods.init -> void
+Meadowlark.Foundation.Architecture.TypeShapeLimits.MaxTypeLines.get -> int
+Meadowlark.Foundation.Architecture.TypeShapeLimits.MaxTypeLines.init -> void
+Meadowlark.Foundation.Architecture.TypeShapeLimits.TypeShapeLimits() -> void
+Meadowlark.Foundation.Architecture.Violation
+Meadowlark.Foundation.Architecture.Violation.<Clone>$() -> Meadowlark.Foundation.Architecture.Violation!
+Meadowlark.Foundation.Architecture.Violation.Equals(Meadowlark.Foundation.Architecture.Violation? other) -> bool
+Meadowlark.Foundation.Architecture.Violation.Location.get -> string!
+Meadowlark.Foundation.Architecture.Violation.Location.init -> void
+Meadowlark.Foundation.Architecture.Violation.Message.get -> string!
+Meadowlark.Foundation.Architecture.Violation.Message.init -> void
+Meadowlark.Foundation.Architecture.Violation.Subject.get -> string!
+Meadowlark.Foundation.Architecture.Violation.Subject.init -> void
+Meadowlark.Foundation.Architecture.Violation.Violation() -> void
+override Meadowlark.Foundation.Architecture.CheckResult.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Architecture.CheckResult.GetHashCode() -> int
+override Meadowlark.Foundation.Architecture.CheckResult.ToString() -> string!
+override Meadowlark.Foundation.Architecture.SourceSet.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Architecture.SourceSet.GetHashCode() -> int
+override Meadowlark.Foundation.Architecture.SourceSet.ToString() -> string!
+override Meadowlark.Foundation.Architecture.TypeShapeLimits.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Architecture.TypeShapeLimits.GetHashCode() -> int
+override Meadowlark.Foundation.Architecture.TypeShapeLimits.ToString() -> string!
+override Meadowlark.Foundation.Architecture.Violation.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Architecture.Violation.GetHashCode() -> int
+override Meadowlark.Foundation.Architecture.Violation.ToString() -> string!
+static Meadowlark.Foundation.Architecture.CheckResult.operator !=(Meadowlark.Foundation.Architecture.CheckResult? left, Meadowlark.Foundation.Architecture.CheckResult? right) -> bool
+static Meadowlark.Foundation.Architecture.CheckResult.operator ==(Meadowlark.Foundation.Architecture.CheckResult? left, Meadowlark.Foundation.Architecture.CheckResult? right) -> bool
+static Meadowlark.Foundation.Architecture.CitationCheck.RuleId.get -> System.Text.RegularExpressions.Regex!
+static Meadowlark.Foundation.Architecture.SourceSet.operator !=(Meadowlark.Foundation.Architecture.SourceSet? left, Meadowlark.Foundation.Architecture.SourceSet? right) -> bool
+static Meadowlark.Foundation.Architecture.SourceSet.operator ==(Meadowlark.Foundation.Architecture.SourceSet? left, Meadowlark.Foundation.Architecture.SourceSet? right) -> bool
+static Meadowlark.Foundation.Architecture.TypeShapeLimits.operator !=(Meadowlark.Foundation.Architecture.TypeShapeLimits? left, Meadowlark.Foundation.Architecture.TypeShapeLimits? right) -> bool
+static Meadowlark.Foundation.Architecture.TypeShapeLimits.operator ==(Meadowlark.Foundation.Architecture.TypeShapeLimits? left, Meadowlark.Foundation.Architecture.TypeShapeLimits? right) -> bool
+static Meadowlark.Foundation.Architecture.Violation.operator !=(Meadowlark.Foundation.Architecture.Violation? left, Meadowlark.Foundation.Architecture.Violation? right) -> bool
+static Meadowlark.Foundation.Architecture.Violation.operator ==(Meadowlark.Foundation.Architecture.Violation? left, Meadowlark.Foundation.Architecture.Violation? right) -> bool
