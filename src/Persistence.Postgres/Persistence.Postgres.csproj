@@ -1,13 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <Version>0.1.0</Version>
-    <Description>Postgres for EF Core the same way in every service: context registration, a migration job that also keeps a least-privilege application role in step, Serializable work that is retried when it collides, a job lock, a transactional outbox, and keyset paging.</Description>
+    <Description>Postgres for EF Core the same way in every service: context registration, a migration job that also keeps a least-privilege application role in step, Serializable work that is retried when it collides, a job lock, a transactional outbox, keyset paging, and a readiness check.</Description>
     <PackageTags>postgres;npgsql;entity-framework-core;migrations;outbox;paging</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="../Hosting/Hosting.csproj" />
     <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
 

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
 
@@ -16,7 +17,9 @@ public static class PostgresHostApplicationBuilderExtensions
 {
     /// <summary>
     /// Registers <typeparamref name="TContext"/> on Postgres as <paramref name="context"/> says, with its options as a
-    /// singleton, and <see cref="ISerializableWork"/>.
+    /// singleton, and <see cref="ISerializableWork"/>. Adds a readiness check of its database, named
+    /// <c>postgres-</c> and the connection string's name, once for contexts that share one, which the health server's
+    /// <c>/health/ready</c> runs.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// The connection string is not set. Under <c>dotnet ef</c>, which builds the model without connecting, none is needed.
@@ -50,6 +53,12 @@ public static class PostgresHostApplicationBuilderExtensions
                 }
             },
             optionsLifetime: ServiceLifetime.Singleton);
+
+        if (!string.IsNullOrEmpty(connectionString))
+        {
+            AddReadinessCheck(builder.Services, context.ConnectionStringName, connectionString);
+        }
+
         return builder;
     }
 
@@ -135,5 +144,23 @@ public static class PostgresHostApplicationBuilderExtensions
         {
             npgsql.MigrationsHistoryTable(context.HistoryTable ?? "__EFMigrationsHistory", context.HistorySchema);
         }
+    }
+
+    private static void AddReadinessCheck(IServiceCollection services, string connectionStringName, string connectionString)
+    {
+        var name = PostgresReadinessCheck.NamePrefix + connectionStringName;
+        services.AddHealthChecks();
+        services.Configure<HealthCheckServiceOptions>(options =>
+        {
+            if (options.Registrations.All(registration => registration.Name != name))
+            {
+                options.Registrations.Add(new HealthCheckRegistration(
+                    name,
+                    _ => new PostgresReadinessCheck(connectionString),
+                    HealthStatus.Unhealthy,
+                    tags: [],
+                    PostgresReadinessCheck.Timeout));
+            }
+        });
     }
 }
