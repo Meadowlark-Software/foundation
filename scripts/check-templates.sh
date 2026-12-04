@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Builds and tests what the templates create, against the packages packed into artifacts/: a repository whose first
+# slice is renamed, then the same repository with a second slice added the way its next steps say. It is the end-to-end
+# check for every package the templates use, and needs the network, for packages from nuget.org, and Docker or Podman.
+# Usage: scripts/check-templates.sh, after dotnet pack -o artifacts.
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+# The real path: on macOS the temporary folder is a link, and a project reached by both paths is built twice at once.
+work="$(cd "$(mktemp -d)" && pwd -P)"
+trap 'rm -rf "$work"' EXIT
+
+template="$(ls "$root"/artifacts/Meadowlark.Foundation.Templates.*.nupkg)"
+hive="$work/hive"
+repository="$work/Wren"
+
+# Packages are not versioned per change, so a cache of their own keeps an earlier pack of the same version out, and
+# the build servers are stopped because they keep a package's files by timestamp, which a deterministic pack repeats.
+export NUGET_PACKAGES="$work/packages"
+dotnet build-server shutdown >/dev/null
+
+dotnet new install "$template" --debug:custom-hive "$hive" >/dev/null
+dotnet new meadowlark -n Wren --slice Orders --item Order -o "$repository" --debug:custom-hive "$hive" >/dev/null
+
+cd "$repository"
+cat > nuget.config <<EOF
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="artifacts" value="$root/artifacts" />
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+  </packageSources>
+  <packageSourceMapping>
+    <packageSource key="artifacts">
+      <package pattern="Meadowlark.Foundation.*" />
+    </packageSource>
+    <packageSource key="nuget.org">
+      <package pattern="*" />
+    </packageSource>
+  </packageSourceMapping>
+</configuration>
+EOF
+
+echo "Checking a new repository"
+dotnet build
+dotnet test
+
+echo "Checking a second slice"
+dotnet new meadowlark-slice -n Invoices --item Invoice --product Wren --debug:custom-hive "$hive" >/dev/null
+dotnet sln add --include-references false src/Invoices/Invoices.csproj src/Invoices.Services/Invoices.Services.csproj \
+  src/Invoices.Persistence/Invoices.Persistence.csproj src/Invoices.WebApi/Invoices.WebApi.csproj \
+  test/Invoices.Tests/Invoices.Tests.csproj >/dev/null
+dotnet reference add src/Invoices.Persistence/Invoices.Persistence.csproj src/Invoices.WebApi/Invoices.WebApi.csproj \
+  --project src/Web.Api.Host/Web.Api.Host.csproj >/dev/null
+dotnet reference add src/Invoices.Persistence/Invoices.Persistence.csproj \
+  --project src/Persistence.Migrations.Host/Persistence.Migrations.Host.csproj >/dev/null
+python3 - <<'EOF'
+def edit(path, *pairs):
+    with open(path) as file:
+        text = file.read()
+    for old, new in pairs:
+        if old not in text:
+            raise SystemExit(f"{path} no longer holds {old!r}; update this script to match the template")
+        text = text.replace(old, new, 1)
+    with open(path, "w") as file:
+        file.write(text)
+
+edit("src/Web.Api.Host/Program.cs",
+     ("using Meadowlark.Wren.Orders.WebApi;\n",
+      "using Meadowlark.Wren.Orders.WebApi;\nusing Meadowlark.Wren.Invoices.Persistence.DependencyInjection;\n"
+      "using Meadowlark.Wren.Invoices.Services.DependencyInjection;\nusing Meadowlark.Wren.Invoices.WebApi;\n"),
+     ("builder.Services.AddOrdersServices();\n", "builder.Services.AddOrdersServices();\nbuilder.Services.AddInvoicesServices();\n"),
+     ("    builder.AddOrdersPersistence(Database);\n", "    builder.AddOrdersPersistence(Database);\n    builder.AddInvoicesPersistence(Database);\n"),
+     ("api.MapOrders();\n", "api.MapOrders();\napi.MapInvoices();\n"))
+edit("src/Persistence.Migrations.Host/Program.cs",
+     ("using Meadowlark.Wren.Orders.Persistence.DependencyInjection;\n",
+      "using Meadowlark.Wren.Invoices.Persistence.DependencyInjection;\nusing Meadowlark.Wren.Orders.Persistence.DependencyInjection;\n"),
+     ("builder.Services.AddOrdersMigration();\n",
+      "builder.Services.AddOrdersMigration();\nbuilder.AddInvoicesPersistence(Database);\nbuilder.Services.AddInvoicesMigration();\n"))
+edit("AGENTS.md",
+     ("| `Web.Api.Host` | `Orders.Persistence`, `Orders.WebApi`;",
+      "| `Web.Api.Host` | `Orders.Persistence`, `Orders.WebApi`, `Invoices.Persistence`, `Invoices.WebApi`;"),
+     ("| `Persistence.Migrations.Host` | `Orders.Persistence`;", "| `Persistence.Migrations.Host` | `Orders.Persistence`, `Invoices.Persistence`;"),
+     ("| `Architecture.Tests` |",
+      "| `Invoices` | No project and no package |\n| `Invoices.Services` | `Invoices` |\n"
+      "| `Invoices.Persistence` | `Invoices.Services` |\n| `Invoices.WebApi` | `Invoices.Services` |\n"
+      "| `Invoices.Tests` | `Invoices.Persistence`, `Invoices.WebApi` |\n| `Architecture.Tests` |"))
+edit("test/Architecture.Tests/RepositoryArchitectureTests.cs", ('["Orders"]', '["Orders", "Invoices"]'))
+EOF
+scripts/update-api.sh
+dotnet test
+
+echo "The templates' repository and slice build and pass their tests."

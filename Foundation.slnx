@@ -10,6 +10,7 @@
     <Project Path="src/Platform/Platform.csproj" />
     <Project Path="src/Platform.Testing/Platform.Testing.csproj" />
     <Project Path="src/ServiceDefaults/ServiceDefaults.csproj" />
+    <Project Path="src/Templates/Templates.csproj" />
     <Project Path="src/Web/Web.csproj" />
     <Project Path="src/Web.Testing/Web.Testing.csproj" />
   </Folder>
@@ -21,6 +22,7 @@
     <Project Path="test/Persistence.Postgres.Tests/Persistence.Postgres.Tests.csproj" />
     <Project Path="test/Platform.Tests/Platform.Tests.csproj" />
     <Project Path="test/ServiceDefaults.Tests/ServiceDefaults.Tests.csproj" />
+    <Project Path="test/Templates.Tests/Templates.Tests.csproj" />
     <Project Path="test/Web.Tests/Web.Tests.csproj" />
   </Folder>
 </Solution>

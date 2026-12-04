@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <!-- The OpenAPI document is written to obj on every build; a test compares it with the committed one in openapi/. -->
+    <OpenApiDocumentsDirectory>$(BaseIntermediateOutputPath)</OpenApiDocumentsDirectory>
+    <OpenApiGenerateDocumentsOptions>--file-name starling-api</OpenApiGenerateDocumentsOptions>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Meadowlark.Foundation.ServiceDefaults" />
+    <PackageReference Include="Meadowlark.Foundation.Web" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
+    <ProjectReference Include="../Notes.Persistence/Notes.Persistence.csproj" />
+    <ProjectReference Include="../Notes.WebApi/Notes.WebApi.csproj" />
+  </ItemGroup>
+</Project>

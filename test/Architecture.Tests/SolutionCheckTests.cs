@@ -22,6 +22,20 @@ public sealed class SolutionCheckTests
     }
 
     [Fact]
+    public async Task ATemplatesProjectsBelongToTheRepositoriesItCreatesNotThisOne()
+    {
+        var repository = await RepositoryAsync([Core], Core);
+        await repository.WithFileAsync("src/Templates/content/Shop/.template.config/template.json", "{}");
+        await repository.WithFileAsync("src/Templates/content/Shop/src/Orders/Orders.csproj", EmptyProject);
+        await repository.WithFileAsync("src/Templates/content/Notes.csproj", EmptyProject);
+
+        var result = await RunAsync(repository, []);
+
+        Assert.Equal("src/Templates/content/Notes.csproj", Assert.Single(result.Violations).Subject);
+        Assert.Equal([Core, "src/Templates/content/Notes.csproj"], result.Inspected);
+    }
+
+    [Fact]
     public async Task AProjectTheSolutionLeavesOutIsAViolation()
     {
         var repository = await RepositoryAsync([Core], Core, Tools);

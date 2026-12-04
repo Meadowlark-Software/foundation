@@ -1,0 +1,27 @@
+using Meadowlark.Foundation.Platform;
+
+namespace Meadowlark.Starling.Architecture.Tests;
+
+public sealed class ApiDocumentTests
+{
+    private const string Committed = "openapi/starling-api.json";
+    private const string Built = "src/Web.Api.Host/obj/starling-api.json";
+
+    private static readonly PhysicalFileSystem FileSystem = new();
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task TheCommittedApiDocumentDescribesTheApiAsBuilt()
+    {
+        var root = RepositoryArchitectureTests.RepositoryRoot();
+        var built = Path.Combine(root, Built);
+        Assert.True(FileSystem.FileExists(built), $"{Built} is written by building Web.Api.Host; build the solution first.");
+
+        var expected = await FileSystem.ReadAllTextAsync(built, Token);
+        var actual = await FileSystem.ReadAllTextAsync(Path.Combine(root, Committed), Token);
+
+        // A mismatch means the API changed: scripts/update-api.sh commits the new document and the client's types with it.
+        Assert.Equal(expected.ReplaceLineEndings(), actual.ReplaceLineEndings());
+    }
+}

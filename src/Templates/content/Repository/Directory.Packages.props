@@ -1,0 +1,23 @@
+<Project>
+  <ItemGroup>
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.JavaScript" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.1" />
+    <PackageVersion Include="Meadowlark.Foundation.Architecture.Xunit" Version="0.1.0" />
+    <PackageVersion Include="Meadowlark.Foundation.Build" Version="0.3.0" />
+    <PackageVersion Include="Meadowlark.Foundation.Persistence.Postgres" Version="0.1.0" />
+    <PackageVersion Include="Meadowlark.Foundation.Persistence.Postgres.Testing" Version="0.1.0" />
+    <PackageVersion Include="Meadowlark.Foundation.Platform" Version="0.1.0" />
+    <PackageVersion Include="Meadowlark.Foundation.ServiceDefaults" Version="0.1.0" />
+    <PackageVersion Include="Meadowlark.Foundation.Web" Version="0.1.0" />
+    <PackageVersion Include="Meadowlark.Foundation.Web.Testing" Version="0.1.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
+    <PackageVersion Include="NSubstitute" Version="6.2.0" />
+    <PackageVersion Include="NSubstitute.Analyzers.CSharp" Version="1.0.17" />
+    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+  </ItemGroup>
+</Project>

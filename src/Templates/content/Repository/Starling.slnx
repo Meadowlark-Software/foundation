@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AppHost/AppHost.csproj" />
+    <Project Path="src/Notes/Notes.csproj" />
+    <Project Path="src/Notes.Persistence/Notes.Persistence.csproj" />
+    <Project Path="src/Notes.Services/Notes.Services.csproj" />
+    <Project Path="src/Notes.WebApi/Notes.WebApi.csproj" />
+    <Project Path="src/Persistence.Migrations.Host/Persistence.Migrations.Host.csproj" />
+    <Project Path="src/Web.Api.Host/Web.Api.Host.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/Architecture.Tests/Architecture.Tests.csproj" />
+    <Project Path="test/Notes.Tests/Notes.Tests.csproj" />
+  </Folder>
+</Solution>

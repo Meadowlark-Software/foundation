@@ -1,0 +1,32 @@
+# Starling
+
+A Meadowlark service: a web API on Postgres that serves its own Angular client, built from vertical slices on the
+[Meadowlark Foundation](https://github.com/Meadowlark-Software/foundation) packages. [`AGENTS.md`](AGENTS.md) maps the
+repository and holds its rules.
+
+## Getting started
+
+You need the .NET SDK named in `global.json`, Node.js, the [Aspire CLI](https://aspire.dev), and Docker or Podman.
+
+1. Make the client, once, from the repository's root:
+
+   ```bash
+   npx -p @angular/cli -p @meadowlark/schematics ng new angular-app --collection @meadowlark/schematics --api starling-api
+   ```
+
+2. Run everything (Postgres, the migration job, the API and the client) and open the dashboard it prints:
+
+   ```bash
+   aspire run
+   ```
+
+Sign-in is yours to add: `AddCookieSignIn` keeps the session once the app has checked who someone is and called
+`HttpContext.SignInAsync`, naming them in the `Name` claim. Until then every API endpoint answers 401.
+
+## Day to day
+
+- **A new slice.** `dotnet new meadowlark-slice -n Orders --item Order` adds `src/Orders`, `Orders.Services`,
+  `Orders.Persistence`, `Orders.WebApi` and `test/Orders.Tests`, and lists the steps that wire it in.
+- **A migration.** `scripts/add-migration.sh Notes AddTags`; the migration job applies it on the next start.
+- **An API change.** `scripts/update-api.sh` commits the new OpenAPI document and the client's types; a test fails
+  until it has run.

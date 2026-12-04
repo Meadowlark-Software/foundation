@@ -4,7 +4,10 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Meadowlark.Foundation.Build.Analyzers;
 
-/// <summary>Reports a class or record class declared in source that is neither sealed, abstract nor static.</summary>
+/// <summary>
+/// Reports a class or record class declared in source that is neither sealed, abstract nor static. The class the compiler
+/// makes for top-level statements is not reported: no source declares it, so none can seal it.
+/// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SealedAnalyzer : DiagnosticAnalyzer
 {
@@ -43,6 +46,7 @@ public sealed class SealedAnalyzer : DiagnosticAnalyzer
             || type.IsAbstract
             || type.IsStatic
             || type.IsImplicitlyDeclared
+            || type.GetMembers(WellKnownMemberNames.TopLevelStatementsEntryPointMethodName).Length > 0
             || type.ContainingNamespace.ToDisplayString().StartsWith(XunitGeneratedNamespace, StringComparison.Ordinal))
         {
             return;

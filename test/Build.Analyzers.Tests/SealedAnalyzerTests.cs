@@ -25,6 +25,10 @@ public sealed class SealedAnalyzerTests
         Assert.Empty(await Snippet.ReportedTextAsync(Analyzer, source));
 
     [Fact]
+    public async Task TheClassTheCompilerMakesForTopLevelStatementsIsNotReported() =>
+        Assert.Empty(await Snippet.ReportedTextAsync(Analyzer, "var answer = 42; return answer;"));
+
+    [Fact]
     public async Task APartialClassIsReportedOnce() =>
         Assert.Single(await Snippet.ReportedTextAsync(Analyzer, "public partial class Split { } public partial class Split { }"));
 }

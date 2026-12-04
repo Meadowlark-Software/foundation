@@ -3,7 +3,11 @@ using Meadowlark.Foundation.Platform;
 
 namespace Meadowlark.Foundation.Architecture;
 
-/// <summary>Reads every <c>*.csproj</c> file of a repository outside <c>bin</c> and <c>obj</c>.</summary>
+/// <summary>
+/// Reads every <c>*.csproj</c> file of a repository outside <c>bin</c> and <c>obj</c>, and outside the content of a
+/// <c>dotnet new</c> template, a folder holding <c>.template.config/template.json</c>, whose projects belong to the
+/// repositories it creates.
+/// </summary>
 internal sealed class ProjectReader
 {
     private readonly IFileSystem _fileSystem;
@@ -21,7 +25,8 @@ internal sealed class ProjectReader
         foreach (var path in _fileSystem.GetFiles(_repositoryRoot, "*.csproj", recursive: true))
         {
             var relative = Path.GetRelativePath(_repositoryRoot, path).Replace('\\', '/');
-            if (relative.Split('/').Any(part => part is "bin" or "obj"))
+            var folders = relative.Split('/')[..^1];
+            if (folders.Any(folder => folder is "bin" or "obj") || IsTemplateContent(folders))
             {
                 continue;
             }
@@ -35,5 +40,20 @@ internal sealed class ProjectReader
         }
 
         return projects;
+    }
+
+    // Asked of each folder rather than found by listing, since a listing skips hidden folders such as .template.config.
+    private bool IsTemplateContent(string[] folders)
+    {
+        for (var depth = folders.Length; depth > 0; depth--)
+        {
+            var folder = Path.Combine([_repositoryRoot, .. folders[..depth]]);
+            if (_fileSystem.FileExists(Path.Combine(folder, ".template.config", "template.json")))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

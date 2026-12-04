@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Meadowlark.Foundation.Persistence.Postgres.Testing" />
+    <PackageReference Include="Meadowlark.Foundation.Web.Testing" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <ProjectReference Include="../../src/Notes.Persistence/Notes.Persistence.csproj" />
+    <ProjectReference Include="../../src/Notes.WebApi/Notes.WebApi.csproj" />
+  </ItemGroup>
+</Project>

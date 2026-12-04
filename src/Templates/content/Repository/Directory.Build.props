@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <OrganizationName>Meadowlark</OrganizationName>
+    <ProductName>Starling</ProductName>
+    <TargetFramework>net11.0</TargetFramework>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <AssemblyName>$(OrganizationName).$(ProductName).$(MSBuildProjectName)</AssemblyName>
+    <RootNamespace>$(AssemblyName)</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- Meadowlark's build settings, analyzers and banned APIs; they load after this file, so nothing here weakens them. -->
+  <ItemGroup>
+    <PackageReference Include="Meadowlark.Foundation.Build" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
