@@ -1,0 +1,64 @@
+using Meadowlark.Foundation.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
+
+/// <summary>
+/// Migrates every context added to it, in order, then keeps the application role in step with their schemas. A failure
+/// stops the host with a non-zero exit code, so the services that wait on it do not start against a database in an
+/// unknown state.
+/// </summary>
+internal sealed partial class PostgresMigrationJob : IRunOnceJob
+{
+    private readonly IReadOnlyList<IContextMigration> _migrations;
+    private readonly ApplicationRoleSettings _settings;
+    private readonly IApplicationRole _role;
+    private readonly ILogger<PostgresMigrationJob> _logger;
+
+    public PostgresMigrationJob(IEnumerable<IContextMigration> migrations, ApplicationRoleSettings settings, IApplicationRole role, ILogger<PostgresMigrationJob> logger)
+    {
+        _migrations = [.. migrations];
+        _settings = settings;
+        _role = role;
+        _logger = logger;
+    }
+
+    public async Task RunAsync(CancellationToken cancellationToken)
+    {
+        // A host that migrates nothing would still exit successfully and let the services start on an empty database.
+        if (_migrations.Count == 0)
+        {
+            throw new InvalidOperationException("No context is added to the migration job; expected at least one AddPostgresMigration<TContext>().");
+        }
+
+        var schemas = new List<string>();
+        foreach (var migration in _migrations)
+        {
+            if (await migration.MigrateAsync(cancellationToken) is { } schema && !schemas.Contains(schema, StringComparer.Ordinal))
+            {
+                schemas.Add(schema);
+            }
+
+            LogMigrated(_logger, migration.Name);
+        }
+
+        if (string.IsNullOrEmpty(_settings.Password))
+        {
+            LogNoRole(_logger);
+            return;
+        }
+
+        await _role.EnsureAsync(_migrations[0].Database, schemas, cancellationToken);
+        var granted = string.Join(", ", schemas);
+        LogRole(_logger, _settings.Name, granted);
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Context} is up to date")]
+    private static partial void LogMigrated(ILogger logger, string context);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "No application role password is set, so no role is made; the services connect as whoever their connection strings name")]
+    private static partial void LogNoRole(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The application role {Role} may change the rows of {Schemas}")]
+    private static partial void LogRole(ILogger logger, string? role, string schemas);
+}

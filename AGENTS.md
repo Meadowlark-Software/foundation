@@ -18,12 +18,14 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | --- | --- |
 | `src/Build/` | `Meadowlark.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
 | `src/Hosting/` | Scheduled jobs and their board, run-once jobs, step timings, and `AddHostingServices` |
+| `src/Persistence.Postgres/` | EF Core contexts on Postgres, the migration job and its application role, and Serializable retry |
 | `src/Platform/` | `IFileSystem` and `IEnvironment`, their real implementations and `AddPlatformServices` |
 | `src/Platform.Testing/` | `InMemoryFileSystem` and `InMemoryEnvironment` |
 | `src/Architecture/` | Architecture checks, each returning what it inspected and its violations |
 | `src/Architecture.Xunit/` | `ArchitectureAssert.PassesAsync` for xUnit v3 |
 | `test/Build.Tests/` | Tests of the files the build package ships, read as embedded resources |
 | `test/Hosting.Tests/` | Tests of the job hosts, the board and the step timer, on a fake clock |
+| `test/Persistence.Postgres.Tests/` | Tests against a real Postgres, started once per run with Testcontainers |
 | `test/Platform.Tests/` | Contract tests run against both file systems: the model for testing a seam and its double |
 | `test/ServiceDefaults.Tests/` | Tests of the health server over loopback HTTP, and of hosts built with the defaults |
 | `src/ServiceDefaults/` | `AddServiceDefaults`: OpenTelemetry, service discovery and the health server on its own port |
@@ -43,6 +45,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | --- | --- |
 | `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `16`, `17`, `18` and `20` in a consuming repository |
 | `Meadowlark.Foundation.Hosting` | Background work for a generic host: scheduled jobs, run-once jobs and step timings |
+| `Meadowlark.Foundation.Persistence.Postgres` | EF Core on Postgres: context registration, a migration job that keeps a least-privilege role in step, and Serializable retry |
 | `Meadowlark.Foundation.Platform` | The seams `csharp 16` requires: `IFileSystem` and `IEnvironment` |
 | `Meadowlark.Foundation.Platform.Testing` | In-memory doubles of those seams; used only by tests |
 | `Meadowlark.Foundation.ServiceDefaults` | What every service shares: telemetry, service discovery and health probes on their own port |
@@ -64,12 +67,14 @@ every project references it directly; its `build/` files apply only to direct re
 | `Architecture.Xunit` | `Architecture`; the `xunit.v3.assert` package |
 | `Build` | No project; the `Microsoft.CodeAnalysis.BannedApiAnalyzers` package, passed on to consumers |
 | `Hosting` | No project and no package |
+| `Persistence.Postgres` | `Hosting`; the `Npgsql.EntityFrameworkCore.PostgreSQL` and `EFCore.NamingConventions` packages |
 | `Platform` | No project and no package |
 | `Platform.Testing` | `Platform` |
 | `ServiceDefaults` | No project; the ASP.NET Core framework, `Microsoft.Extensions.ServiceDiscovery` and the `OpenTelemetry` exporter, hosting and instrumentation packages |
-| `Architecture.Tests` | `Architecture`, `Architecture.Xunit`, `Hosting`, `Platform.Testing`, `ServiceDefaults` |
+| `Architecture.Tests` | `Architecture`, `Architecture.Xunit`, `Hosting`, `Persistence.Postgres`, `Platform.Testing`, `ServiceDefaults` |
 | `Build.Tests` | No project; it embeds `src/Build/build/*` instead |
 | `Hosting.Tests` | `Hosting` |
+| `Persistence.Postgres.Tests` | `Persistence.Postgres`; the ASP.NET Core framework and the `Testcontainers.PostgreSql` package |
 | `Platform.Tests` | `Platform`, `Platform.Testing` |
 | `ServiceDefaults.Tests` | `ServiceDefaults` |
 

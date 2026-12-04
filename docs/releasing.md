@@ -25,7 +25,8 @@ A package that references another of this repository's projects depends on that 
 version, so release the dependency first and wait until it can be restored. For the first release the order is
 `Meadowlark.Foundation.Build`, `Meadowlark.Foundation.Platform`, `Meadowlark.Foundation.Hosting` and
 `Meadowlark.Foundation.ServiceDefaults` (in any order), then
-`Meadowlark.Foundation.Platform.Testing` and `Meadowlark.Foundation.Architecture`, then
+`Meadowlark.Foundation.Persistence.Postgres`, `Meadowlark.Foundation.Platform.Testing` and
+`Meadowlark.Foundation.Architecture`, then
 `Meadowlark.Foundation.Architecture.Xunit`.
 
 ## One-time setup

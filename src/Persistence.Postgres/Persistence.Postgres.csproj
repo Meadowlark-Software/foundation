@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Description>Postgres for EF Core the same way in every service: context registration, a migration job that also keeps a least-privilege application role in step, and Serializable work that is retried when it collides.</Description>
+    <PackageTags>postgres;npgsql;entity-framework-core;migrations</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Hosting/Hosting.csproj" />
+    <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(OrganizationName).$(ProductName).Persistence.Postgres.Tests" />
+  </ItemGroup>
+</Project>

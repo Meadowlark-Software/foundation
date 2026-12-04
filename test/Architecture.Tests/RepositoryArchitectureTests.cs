@@ -1,10 +1,13 @@
 using Meadowlark.Foundation.Architecture.Xunit;
 using Meadowlark.Foundation.Hosting.DependencyInjection;
 using Meadowlark.Foundation.Hosting;
+using Meadowlark.Foundation.Persistence.Postgres;
+using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Meadowlark.Foundation.Platform;
 using Meadowlark.Foundation.Platform.DependencyInjection;
 using Meadowlark.Foundation.Platform.Testing;
 using Meadowlark.Foundation.ServiceDefaults.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.Architecture.Tests;
 
@@ -32,7 +35,7 @@ public sealed class RepositoryArchitectureTests
     public Task ProjectReferencesFollowTheDependencyTable() => ArchitectureAssert.PassesAsync(
         new DependencyTableCheck(FileSystem, RepositoryRoot.Value, "AGENTS.md", []), Token);
 
-    // Only Platform and Hosting are checked: Platform.Testing, Architecture and Architecture.Xunit are used only by
+    // Only Platform, Hosting and Persistence.Postgres are checked: Platform.Testing, Architecture and Architecture.Xunit are used only by
     // tests, which create their types with new, and ServiceDefaults declares no interface of its own.
     [Fact]
     public Task ThePlatformRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(
@@ -42,12 +45,31 @@ public sealed class RepositoryArchitectureTests
     public Task TheHostingRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(
         new RegistrationCheck(typeof(IScheduledJob).Assembly.GetTypes(), services => services.AddHostingServices(), []), Token);
 
+    // ContextMigration<TContext> is registered closed, for each context AddPostgresMigration is given.
+    [Fact]
+    public Task ThePostgresRegistrationMethodsRegisterEachBehaviorType() => ArchitectureAssert.PassesAsync(
+        new RegistrationCheck(
+            typeof(ISerializableWork).Assembly.GetTypes(),
+            services =>
+            {
+                var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+                builder.AddPostgresMigrationJob();
+                builder.Services.AddPostgresServices();
+                foreach (var descriptor in builder.Services)
+                {
+                    services.Add(descriptor);
+                }
+            },
+            ["Meadowlark.Foundation.Persistence.Postgres.Migrations.ContextMigration`1"]),
+        Token);
+
     [Fact]
     public Task ClassesAreSealed() => ArchitectureAssert.PassesAsync(
         new SealedCheck(
             [
                 .. typeof(IFileSystem).Assembly.GetTypes(),
                 .. typeof(IScheduledJob).Assembly.GetTypes(),
+                .. typeof(ISerializableWork).Assembly.GetTypes(),
                 .. typeof(InMemoryFileSystem).Assembly.GetTypes(),
                 .. typeof(ServiceDefaultsHostApplicationBuilderExtensions).Assembly.GetTypes(),
                 .. typeof(IArchitectureCheck).Assembly.GetTypes(),
