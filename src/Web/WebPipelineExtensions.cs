@@ -95,6 +95,19 @@ public static class WebPipelineExtensions
         });
 
     /// <summary>
+    /// Answers every error as problem details (<c>application/problem+json</c>, with the request's <c>traceId</c>): an
+    /// exception no endpoint caught is logged and answered 500, or a bad request's own status, without its message; and
+    /// an answer with an error status and no body, such as a 404 or the cross-site guard's 403, gets one. Goes after the
+    /// security headers and before every other step, so it answers their errors too.
+    /// </summary>
+    public static IApplicationBuilder UseProblemAnswers(this IApplicationBuilder app)
+    {
+        app.UseExceptionHandler();
+        app.UseStatusCodePages();
+        return app;
+    }
+
+    /// <summary>
     /// Serves the client's built files from <c>wwwroot</c>, compressed when the browser accepts it. A file whose name holds
     /// a content hash may be kept for a year; any other is checked again on each use. Goes before sign-in, which no script
     /// or stylesheet needs, and before an explicit <c>UseRouting</c>: a <c>WebApplication</c> otherwise routes first, and a

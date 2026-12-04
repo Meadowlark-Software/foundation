@@ -9,7 +9,9 @@ import { NavigationError } from '@angular/router';
 import { Observable } from 'rxjs';
 import { PipeTransform } from '@angular/core';
 import { Provider } from '@angular/core';
+import { ReadonlyFieldTree } from '@angular/forms/signals';
 import { Signal } from '@angular/core';
+import { ValidationError } from '@angular/forms/signals';
 import { WritableSignal } from '@angular/core';
 
 // @public
@@ -105,6 +107,21 @@ export function nextOrder<K extends string>(current: SortOrder<K>, by: K, firstD
 export const NOW_PERIOD_MS = 30000;
 
 // @public
+export interface Problem {
+    // (undocumented)
+    readonly code: string | null;
+    // (undocumented)
+    readonly errors: Readonly<Record<string, readonly string[]>>;
+    // (undocumented)
+    readonly status: number;
+    // (undocumented)
+    readonly traceId: string | null;
+}
+
+// @public
+export function problemOf(failure: Failure): Problem | null;
+
+// @public
 export function providePageTitles(applicationName: string): Provider[];
 
 // @public
@@ -118,6 +135,9 @@ export function reloadOnStaleChunk(error: NavigationError): void;
 
 // @public
 export type Scheme = 'light' | 'dark';
+
+// @public
+export function serverErrorsOf(form: ReadonlyFieldTree<unknown>, error: unknown): ValidationError.WithOptionalFieldTree[];
 
 // @public
 export interface SortOrder<K extends string = string> {

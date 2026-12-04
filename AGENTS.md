@@ -35,7 +35,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `test/ServiceDefaults.Tests/` | Tests of the health server over loopback HTTP, and of hosts built with the defaults |
 | `test/Web.Tests/` | Tests of each pipeline step on a loopback site, with a client build embedded in the assembly |
 | `src/ServiceDefaults/` | `AddServiceDefaults`: OpenTelemetry, service discovery and the health server on its own port |
-| `src/Web/` | `AddWebDefaults` and the shared pipeline steps: forwarded headers, HSTS, cross-site guard, security headers, the client |
+| `src/Web/` | `AddWebDefaults` and the shared pipeline steps: forwarded headers, HSTS, cross-site guard, security headers, problem answers, the client |
 | `test/Architecture.Tests/` | Tests of each check, and `RepositoryArchitectureTests`, which holds this repository to them |
 | `test/Directory.Build.props` | Settings shared by test projects: xUnit v3, NSubstitute and its analyzers |
 | `Directory.Build.props` | Repository settings; imports `src/Build/build/*.props`, so this repository builds with what it publishes |
@@ -45,7 +45,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `.github/workflows/` | `ci.yml` runs the finish commands when started by hand; `release.yml` and `release-npm.yml` publish a tagged package |
 | `angular/` | The npm workspace: `angular.json`, the tools' versions in `package.json`, and the lock file |
 | `angular/projects/angular-config/` | `@meadowlark/angular-config`: the tsconfig, ESLint and Prettier settings, ported from `documents/templates/angular/` |
-| `angular/projects/angular/` | `@meadowlark/angular`: the clock, loads, stale-chunk reload, page titles, theme and table sorting; `testing/` holds `FakeClock`; `api/` holds the API reports |
+| `angular/projects/angular/` | `@meadowlark/angular`: the clock, loads, problems and form errors, stale-chunk reload, page titles, theme and table sorting; `testing/` holds `FakeClock`; `api/` holds the API reports |
 | `scripts/` | `find-tagged-package.sh` and `find-tagged-npm-package.sh`, which map a release tag to its project and check the version |
 | `notes/` | Feedback on the shared rules, to take back to `documents`, and `backlog.md`, the additions still to make |
 
@@ -60,12 +60,12 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `Meadowlark.Foundation.Platform` | The seams `csharp 16` requires: `IFileSystem` and `IEnvironment` |
 | `Meadowlark.Foundation.Platform.Testing` | In-memory doubles of those seams; used only by tests |
 | `Meadowlark.Foundation.ServiceDefaults` | What every service shares: telemetry, service discovery and health probes on their own port |
-| `Meadowlark.Foundation.Web` | What every web API that serves its own client shares: trusted proxies, HTTPS only, a cross-site guard, security headers and the client's files |
+| `Meadowlark.Foundation.Web` | What every web API that serves its own client shares: trusted proxies, HTTPS only, a cross-site guard, security headers, problem details and the client's files |
 | `Meadowlark.Foundation.Architecture` | The checks `csharp 4` and `5` name, and the solution check; used only by tests |
 | `Meadowlark.Foundation.Architecture.Xunit` | xUnit v3 assertions for those checks; used only by tests |
 
 | `@meadowlark/angular-config` | Enforcement for `angular 1`, `2`, `7`, `8`, `10` and `13` in a consuming client |
-| `@meadowlark/angular` | What every Angular client shares: the clock `angular 13` names, loads as signals, a reload after a deploy, page titles, the theme and table sorting |
+| `@meadowlark/angular` | What every Angular client shares: the clock `angular 13` names, loads as signals, server errors on form fields, a reload after a deploy, page titles, the theme and table sorting |
 
 Packages are MIT licensed and published to nuget.org and npmjs.com; see [`docs/releasing.md`](docs/releasing.md). Each project under
 `src/` except `Build.Analyzers`, which ships inside the Build package, is a package and needs a `README.md` beside it, which is packed, and `PublicAPI.Shipped.txt` and
