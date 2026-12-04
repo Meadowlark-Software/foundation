@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Web/Web.csproj" />
+  </ItemGroup>
+
+  <!-- The client's build, served through an embedded file provider so no test writes to disk. -->
+  <ItemGroup>
+    <EmbeddedResource Include="wwwroot/**;plain/**" />
+  </ItemGroup>
+</Project>

@@ -7,6 +7,7 @@ using Meadowlark.Foundation.Platform;
 using Meadowlark.Foundation.Platform.DependencyInjection;
 using Meadowlark.Foundation.Platform.Testing;
 using Meadowlark.Foundation.ServiceDefaults.DependencyInjection;
+using Meadowlark.Foundation.Web;
 using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.Architecture.Tests;
@@ -35,8 +36,18 @@ public sealed class RepositoryArchitectureTests
     public Task ProjectReferencesFollowTheDependencyTable() => ArchitectureAssert.PassesAsync(
         new DependencyTableCheck(FileSystem, RepositoryRoot.Value, "AGENTS.md", []), Token);
 
-    // Only Platform, Hosting and Persistence.Postgres are checked: Platform.Testing, Architecture and Architecture.Xunit are used only by
-    // tests, which create their types with new, and ServiceDefaults declares no interface of its own.
+    [Fact]
+    public Task EveryProjectIsInTheSolution() => ArchitectureAssert.PassesAsync(
+        new SolutionCheck(FileSystem, RepositoryRoot.Value, SolutionFile, []), Token);
+
+    // The dependency table says these reference no package.
+    [Fact]
+    public Task HostingAndPlatformStandAlone() => ArchitectureAssert.PassesAsync(
+        new PackageFreeCheck(FileSystem, RepositoryRoot.Value, ["Hosting", "Platform"]), Token);
+
+    // Only Platform, Hosting and Persistence.Postgres are checked: Platform.Testing, Architecture, Architecture.Xunit and
+    // Persistence.Postgres.Testing are used only by tests, which create their types with new, and ServiceDefaults and Web
+    // declare no interface of their own.
     [Fact]
     public Task ThePlatformRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(
         new RegistrationCheck(typeof(IFileSystem).Assembly.GetTypes(), services => services.AddPlatformServices(), []), Token);
@@ -72,6 +83,8 @@ public sealed class RepositoryArchitectureTests
                 .. typeof(ISerializableWork).Assembly.GetTypes(),
                 .. typeof(InMemoryFileSystem).Assembly.GetTypes(),
                 .. typeof(ServiceDefaultsHostApplicationBuilderExtensions).Assembly.GetTypes(),
+                .. typeof(WebPipelineExtensions).Assembly.GetTypes(),
+                .. typeof(Persistence.Postgres.Testing.PostgresTestServer).Assembly.GetTypes(),
                 .. typeof(IArchitectureCheck).Assembly.GetTypes(),
                 .. typeof(ArchitectureAssert).Assembly.GetTypes(),
                 .. typeof(RepositoryArchitectureTests).Assembly.GetTypes(),
@@ -90,16 +103,7 @@ public sealed class RepositoryArchitectureTests
     public Task CodeCitesNoRule() => ArchitectureAssert.PassesAsync(
         new CitationCheck(Sources, [CitationCheck.RuleId], ["test/Architecture.Tests/CitationCheckTests.cs"]), Token);
 
-    private static string FindRepositoryRoot()
-    {
-        for (var directory = AppContext.BaseDirectory; directory is not null; directory = Path.GetDirectoryName(directory))
-        {
-            if (FileSystem.FileExists(Path.Combine(directory, SolutionFile)))
-            {
-                return directory;
-            }
-        }
-
-        throw new InvalidOperationException($"No directory above '{AppContext.BaseDirectory}' contains {SolutionFile}.");
-    }
+    private static string FindRepositoryRoot() =>
+        FileSystem.FindAncestorContaining(AppContext.BaseDirectory, SolutionFile)
+        ?? throw new InvalidOperationException($"No directory above '{AppContext.BaseDirectory}' contains {SolutionFile}.");
 }
