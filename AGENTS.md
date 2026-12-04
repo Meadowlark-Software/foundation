@@ -46,7 +46,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `.github/workflows/` | `ci.yml` runs the finish commands when started by hand; `release.yml` and `release-npm.yml` publish a tagged package |
 | `angular/` | The npm workspace: `angular.json`, the tools' versions in `package.json`, and the lock file |
 | `angular/projects/angular-config/` | `@meadowlark/angular-config`: the tsconfig, ESLint and Prettier settings, ported from `documents/templates/angular/` |
-| `angular/projects/angular/` | `@meadowlark/angular`: the clock, loads and paged loads, problems and form errors, the session and its guard, stale-chunk reload, page titles, theme and table sorting; `testing/` holds `FakeClock`; `api/` holds the API reports |
+| `angular/projects/angular/` | `@meadowlark/angular`: the clock, loads and paged loads, problems and form errors, the session and its guard, stale-chunk reload, page titles, theme and table sorting; `testing/` holds `FakeClock`, the problem answers for `HttpTestingController` and the axe check; `api/` holds the API reports |
 | `scripts/` | `find-tagged-package.sh` and `find-tagged-npm-package.sh`, which map a release tag to its project and check the version |
 | `notes/` | Feedback on the shared rules, to take back to `documents`, and `backlog.md`, the additions still to make |
 
@@ -67,7 +67,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `Meadowlark.Foundation.Architecture.Xunit` | xUnit v3 assertions for those checks; used only by tests |
 
 | `@meadowlark/angular-config` | Enforcement for `angular 1`, `2`, `7`, `8`, `10` and `13` in a consuming client |
-| `@meadowlark/angular` | What every Angular client shares: the clock `angular 13` names, loads and paged loads as signals, server errors on form fields, a sign-in guard, a reload after a deploy, page titles, the theme and table sorting |
+| `@meadowlark/angular` | What every Angular client shares: the clock `angular 13` names, loads and paged loads as signals, server errors on form fields, a sign-in guard, a reload after a deploy, page titles, the theme and table sorting; and for its tests, a fake clock, fake problem answers and an accessibility check |
 
 Packages are MIT licensed and published to nuget.org and npmjs.com; see [`docs/releasing.md`](docs/releasing.md). Each project under
 `src/` except `Build.Analyzers`, which ships inside the Build package, is a package and needs a `README.md` beside it, which is packed, and `PublicAPI.Shipped.txt` and
@@ -107,7 +107,7 @@ skip it.
 `RepositoryArchitectureTests` enforces this table. Every project also runs `Build.Analyzers` as an analyzer, through
 `Directory.Build.props`, as consumers run it from the Build package; the table does not list that. The npm packages are not in it: `@meadowlark/angular-config` has no
 dependencies of its own, only the tools it configures as peers, and `@meadowlark/angular` has only Angular, RxJS and
-`tslib`.
+`tslib`, and `axe-core` as an optional peer for its `testing` entry point.
 
 ## Finish commands
 

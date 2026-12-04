@@ -6,6 +6,32 @@
 
 import * as i0 from '@angular/core';
 import { Provider } from '@angular/core';
+import { TestRequest } from '@angular/common/http/testing';
+
+// @public
+export interface AccessibilityOptions {
+    // (undocumented)
+    readonly skip?: readonly string[];
+}
+
+// @public
+export interface AccessibilityViolation {
+    // (undocumented)
+    readonly help: string;
+    // (undocumented)
+    readonly impact: string | null;
+    readonly rule: string;
+    readonly targets: readonly string[];
+}
+
+// @public
+export function accessibilityViolations(element: Element, options?: AccessibilityOptions): Promise<readonly AccessibilityViolation[]>;
+
+// @public
+export function assertAccessible(element: Element, options?: AccessibilityOptions): Promise<void>;
+
+// @public
+export const FAKE_TRACE_ID = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
 
 // @public
 export class FakeClock extends Clock {
@@ -14,6 +40,41 @@ export class FakeClock extends Clock {
     // (undocumented)
     now(): number;
     set(timeMs: number): void;
+}
+
+// @public
+export function flushInvalid(request: TestRequest, errors: Readonly<Record<string, readonly string[]>>): void;
+
+// @public
+export function flushProblem(request: TestRequest, status: number, options?: ProblemOptions): void;
+
+// @public
+export interface ProblemDetails {
+    // (undocumented)
+    readonly code?: string;
+    // (undocumented)
+    readonly errors?: Readonly<Record<string, readonly string[]>>;
+    // (undocumented)
+    readonly status: number;
+    // (undocumented)
+    readonly title: string;
+    // (undocumented)
+    readonly traceId: string;
+    // (undocumented)
+    readonly type?: string;
+}
+
+// @public
+export function problemDetails(status: number, options?: ProblemOptions): ProblemDetails;
+
+// @public
+export interface ProblemOptions {
+    // (undocumented)
+    readonly code?: string;
+    // (undocumented)
+    readonly errors?: Readonly<Record<string, readonly string[]>>;
+    // (undocumented)
+    readonly traceId?: string;
 }
 
 // @public

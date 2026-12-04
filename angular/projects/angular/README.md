@@ -40,4 +40,23 @@ npm install --save-exact @meadowlark/angular
 - **Table sorting.** `nextOrder`, `sortRows` (text in the locale's order with numbers by size, empty values last, ties
   stable) and `sortParamOf` and `sortOrderFrom`, which keep the order in the address.
 
+## Testing
+
+`@meadowlark/angular/testing` holds what a client's tests need:
+
+- **A clock that stands still.** `provideFakeClock(startMs)`, then `TestBed.inject(FakeClock).advance(60_000)`.
+- **Problem answers.** With `provideHttpClientTesting()`, `flushProblem(http.expectOne('/api/orders'), 409, { code:
+  'orderShipped' })` answers a request as the API does when `Problems.Failed` refuses it, and `flushInvalid(request, {
+  email: ['taken'] })` as `Problems.Invalid` does: the same type, title, `code`, `errors` and `traceId`, as
+  `application/problem+json`. `problemDetails(status, options)` is the body alone, typed as `ProblemDetails`.
+- **Accessibility.** `await assertAccessible(fixture.nativeElement)` fails, naming each rule and where it is broken,
+  when what a component renders breaks an [axe](https://github.com/dequelabs/axe-core) rule, such as a button with no
+  name or an input with no label; `accessibilityViolations` returns them instead, and `{ skip: ['label'] }` leaves
+  rules out. Checks run one at a time, since axe does. Under jsdom, which paints nothing, `color-contrast` is left out,
+  so check contrast in a browser. Install `axe-core` as a dev dependency to use it:
+
+  ```bash
+  npm install --save-dev --save-exact axe-core
+  ```
+
 It works with server rendering: nothing touches the browser until it runs in one.
