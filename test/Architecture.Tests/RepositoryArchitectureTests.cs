@@ -1,4 +1,6 @@
 using Meadowlark.Foundation.Architecture.Xunit;
+using Meadowlark.Foundation.Hosting.DependencyInjection;
+using Meadowlark.Foundation.Hosting.Jobs;
 using Meadowlark.Foundation.Platform;
 using Meadowlark.Foundation.Platform.DependencyInjection;
 using Meadowlark.Foundation.Platform.Testing;
@@ -29,17 +31,22 @@ public sealed class RepositoryArchitectureTests
     public Task ProjectReferencesFollowTheDependencyTable() => ArchitectureAssert.PassesAsync(
         new DependencyTableCheck(FileSystem, RepositoryRoot.Value, "AGENTS.md", []), Token);
 
-    // Only Platform has a registration method: Platform.Testing, Architecture and Architecture.Xunit are used only by
-    // tests, which create their types with new.
+    // Only Platform and Hosting have registration methods: Platform.Testing, Architecture and Architecture.Xunit are
+    // used only by tests, which create their types with new.
     [Fact]
     public Task ThePlatformRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(
         new RegistrationCheck(typeof(IFileSystem).Assembly.GetTypes(), services => services.AddPlatformServices(), []), Token);
+
+    [Fact]
+    public Task TheHostingRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(
+        new RegistrationCheck(typeof(IScheduledJob).Assembly.GetTypes(), services => services.AddHostingServices(), []), Token);
 
     [Fact]
     public Task ClassesAreSealed() => ArchitectureAssert.PassesAsync(
         new SealedCheck(
             [
                 .. typeof(IFileSystem).Assembly.GetTypes(),
+                .. typeof(IScheduledJob).Assembly.GetTypes(),
                 .. typeof(InMemoryFileSystem).Assembly.GetTypes(),
                 .. typeof(IArchitectureCheck).Assembly.GetTypes(),
                 .. typeof(ArchitectureAssert).Assembly.GetTypes(),

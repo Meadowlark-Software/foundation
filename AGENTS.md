@@ -17,11 +17,13 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | Path | What it is |
 | --- | --- |
 | `src/Build/` | `Meadowlark.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
+| `src/Hosting/` | Scheduled jobs and their board, run-once jobs, step timings, and `AddHostingServices` |
 | `src/Platform/` | `IFileSystem` and `IEnvironment`, their real implementations and `AddPlatformServices` |
 | `src/Platform.Testing/` | `InMemoryFileSystem` and `InMemoryEnvironment` |
 | `src/Architecture/` | Architecture checks, each returning what it inspected and its violations |
 | `src/Architecture.Xunit/` | `ArchitectureAssert.PassesAsync` for xUnit v3 |
 | `test/Build.Tests/` | Tests of the files the build package ships, read as embedded resources |
+| `test/Hosting.Tests/` | Tests of the job hosts, the board and the step timer, on a fake clock |
 | `test/Platform.Tests/` | Contract tests run against both file systems: the model for testing a seam and its double |
 | `test/Architecture.Tests/` | Tests of each check, and `RepositoryArchitectureTests`, which holds this repository to them |
 | `test/Directory.Build.props` | Settings shared by test projects: xUnit v3, NSubstitute and its analyzers |
@@ -38,6 +40,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | Package | Purpose |
 | --- | --- |
 | `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `16`, `17`, `18` and `20` in a consuming repository |
+| `Meadowlark.Foundation.Hosting` | Background work for a generic host: scheduled jobs, run-once jobs and step timings |
 | `Meadowlark.Foundation.Platform` | The seams `csharp 16` requires: `IFileSystem` and `IEnvironment` |
 | `Meadowlark.Foundation.Platform.Testing` | In-memory doubles of those seams; used only by tests |
 | `Meadowlark.Foundation.Architecture` | The checks `csharp 4`, `5`, `7`, `13`, `14` and `AGENTS 9` name; used only by tests |
@@ -56,10 +59,12 @@ every project references it directly; its `build/` files apply only to direct re
 | `Architecture` | `Platform`; the `Microsoft.CodeAnalysis.CSharp` package |
 | `Architecture.Xunit` | `Architecture`; the `xunit.v3.assert` package |
 | `Build` | No project; the `Microsoft.CodeAnalysis.BannedApiAnalyzers` package, passed on to consumers |
+| `Hosting` | No project and no package |
 | `Platform` | No project and no package |
 | `Platform.Testing` | `Platform` |
-| `Architecture.Tests` | `Architecture`, `Architecture.Xunit`, `Platform.Testing` |
+| `Architecture.Tests` | `Architecture`, `Architecture.Xunit`, `Hosting`, `Platform.Testing` |
 | `Build.Tests` | No project; it embeds `src/Build/build/*` instead |
+| `Hosting.Tests` | `Hosting` |
 | `Platform.Tests` | `Platform`, `Platform.Testing` |
 
 `RepositoryArchitectureTests` enforces this table.
