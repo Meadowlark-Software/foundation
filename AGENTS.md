@@ -50,7 +50,8 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `Meadowlark.Foundation.Architecture.Xunit` | xUnit v3 assertions for those checks; used only by tests |
 
 Packages are MIT licensed and published to nuget.org; see [`docs/releasing.md`](docs/releasing.md). Each project under
-`src/` is a package and needs a `README.md` beside it, which is packed.
+`src/` is a package and needs a `README.md` beside it, which is packed, and `PublicAPI.Shipped.txt` and
+`PublicAPI.Unshipped.txt`, which PublicApiAnalyzers checks against the package's public surface.
 
 A consumer adds `<PackageReference Include="Meadowlark.Foundation.Build" />` in its root `Directory.Build.props`, so
 every project references it directly; its `build/` files apply only to direct references.

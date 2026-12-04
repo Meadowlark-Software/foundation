@@ -1,0 +1,96 @@
+#nullable enable
+const Meadowlark.Foundation.Hosting.JobSettings.SectionName = "Jobs" -> string!
+Meadowlark.Foundation.Hosting.DependencyInjection.HostingServiceCollectionExtensions
+Meadowlark.Foundation.Hosting.IJobBoard
+Meadowlark.Foundation.Hosting.IJobBoard.Snapshot() -> System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Hosting.JobStatus!>!
+Meadowlark.Foundation.Hosting.IRunOnceJob
+Meadowlark.Foundation.Hosting.IRunOnceJob.RunAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Meadowlark.Foundation.Hosting.IScheduledJob
+Meadowlark.Foundation.Hosting.IScheduledJob.RunPassAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Hosting.JobPass!>!
+Meadowlark.Foundation.Hosting.IScheduledJob.StartAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Meadowlark.Foundation.Hosting.IScheduledJob.StopAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Meadowlark.Foundation.Hosting.IScheduledJob.WaitBeforePass(System.DateTimeOffset now) -> System.TimeSpan
+Meadowlark.Foundation.Hosting.IStepTimer
+Meadowlark.Foundation.Hosting.IStepTimer.MarkCurrent(string! stepName, string? note = null) -> void
+Meadowlark.Foundation.Hosting.IStepTimer.Start(string! name, Microsoft.Extensions.Logging.ILogger! logger, System.TimeSpan slowAfter) -> Meadowlark.Foundation.Hosting.StepTimings!
+Meadowlark.Foundation.Hosting.JobPass
+Meadowlark.Foundation.Hosting.JobPass.<Clone>$() -> Meadowlark.Foundation.Hosting.JobPass!
+Meadowlark.Foundation.Hosting.JobPass.Equals(Meadowlark.Foundation.Hosting.JobPass? other) -> bool
+Meadowlark.Foundation.Hosting.JobPass.Summary.get -> string?
+Meadowlark.Foundation.Hosting.JobSchedule
+Meadowlark.Foundation.Hosting.JobSchedule.<Clone>$() -> Meadowlark.Foundation.Hosting.JobSchedule!
+Meadowlark.Foundation.Hosting.JobSchedule.Description.get -> string!
+Meadowlark.Foundation.Hosting.JobSchedule.Description.init -> void
+Meadowlark.Foundation.Hosting.JobSchedule.Enabled.get -> bool
+Meadowlark.Foundation.Hosting.JobSchedule.Enabled.init -> void
+Meadowlark.Foundation.Hosting.JobSchedule.Equals(Meadowlark.Foundation.Hosting.JobSchedule? other) -> bool
+Meadowlark.Foundation.Hosting.JobSchedule.JobSchedule() -> void
+Meadowlark.Foundation.Hosting.JobSchedule.Name.get -> string!
+Meadowlark.Foundation.Hosting.JobSchedule.Name.init -> void
+Meadowlark.Foundation.Hosting.JobSchedule.RetryAfterFailure.get -> System.TimeSpan
+Meadowlark.Foundation.Hosting.JobSchedule.RetryAfterFailure.init -> void
+Meadowlark.Foundation.Hosting.JobSchedule.StartDelay.get -> System.TimeSpan
+Meadowlark.Foundation.Hosting.JobSchedule.StartDelay.init -> void
+Meadowlark.Foundation.Hosting.JobSettings
+Meadowlark.Foundation.Hosting.JobSettings.<Clone>$() -> Meadowlark.Foundation.Hosting.JobSettings!
+Meadowlark.Foundation.Hosting.JobSettings.Equals(Meadowlark.Foundation.Hosting.JobSettings? other) -> bool
+Meadowlark.Foundation.Hosting.JobSettings.JobSettings() -> void
+Meadowlark.Foundation.Hosting.JobSettings.Off.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.Hosting.JobSettings.Off.init -> void
+Meadowlark.Foundation.Hosting.JobStatus
+Meadowlark.Foundation.Hosting.JobStatus.<Clone>$() -> Meadowlark.Foundation.Hosting.JobStatus!
+Meadowlark.Foundation.Hosting.JobStatus.Description.get -> string!
+Meadowlark.Foundation.Hosting.JobStatus.Description.init -> void
+Meadowlark.Foundation.Hosting.JobStatus.Enabled.get -> bool
+Meadowlark.Foundation.Hosting.JobStatus.Enabled.init -> void
+Meadowlark.Foundation.Hosting.JobStatus.Equals(Meadowlark.Foundation.Hosting.JobStatus? other) -> bool
+Meadowlark.Foundation.Hosting.JobStatus.Failures.get -> long
+Meadowlark.Foundation.Hosting.JobStatus.Failures.init -> void
+Meadowlark.Foundation.Hosting.JobStatus.JobStatus() -> void
+Meadowlark.Foundation.Hosting.JobStatus.LastError.get -> string?
+Meadowlark.Foundation.Hosting.JobStatus.LastError.init -> void
+Meadowlark.Foundation.Hosting.JobStatus.LastFailed.get -> System.DateTimeOffset?
+Meadowlark.Foundation.Hosting.JobStatus.LastFailed.init -> void
+Meadowlark.Foundation.Hosting.JobStatus.LastStarted.get -> System.DateTimeOffset?
+Meadowlark.Foundation.Hosting.JobStatus.LastStarted.init -> void
+Meadowlark.Foundation.Hosting.JobStatus.LastSucceeded.get -> bool?
+Meadowlark.Foundation.Hosting.JobStatus.LastSucceeded.init -> void
+Meadowlark.Foundation.Hosting.JobStatus.LastSummary.get -> string?
+Meadowlark.Foundation.Hosting.JobStatus.LastSummary.init -> void
+Meadowlark.Foundation.Hosting.JobStatus.LastTook.get -> System.TimeSpan?
+Meadowlark.Foundation.Hosting.JobStatus.LastTook.init -> void
+Meadowlark.Foundation.Hosting.JobStatus.Name.get -> string!
+Meadowlark.Foundation.Hosting.JobStatus.Name.init -> void
+Meadowlark.Foundation.Hosting.JobStatus.Passes.get -> long
+Meadowlark.Foundation.Hosting.JobStatus.Passes.init -> void
+Meadowlark.Foundation.Hosting.JobStatus.Running.get -> bool
+Meadowlark.Foundation.Hosting.JobStatus.Running.init -> void
+Meadowlark.Foundation.Hosting.StepTimings
+Meadowlark.Foundation.Hosting.StepTimings.Dispose() -> void
+Meadowlark.Foundation.Hosting.StepTimings.Mark(string! stepName, string? note = null) -> void
+override Meadowlark.Foundation.Hosting.JobPass.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Hosting.JobPass.GetHashCode() -> int
+override Meadowlark.Foundation.Hosting.JobPass.ToString() -> string!
+override Meadowlark.Foundation.Hosting.JobSchedule.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Hosting.JobSchedule.GetHashCode() -> int
+override Meadowlark.Foundation.Hosting.JobSchedule.ToString() -> string!
+override Meadowlark.Foundation.Hosting.JobSettings.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Hosting.JobSettings.GetHashCode() -> int
+override Meadowlark.Foundation.Hosting.JobSettings.ToString() -> string!
+override Meadowlark.Foundation.Hosting.JobStatus.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Hosting.JobStatus.GetHashCode() -> int
+override Meadowlark.Foundation.Hosting.JobStatus.ToString() -> string!
+static Meadowlark.Foundation.Hosting.DependencyInjection.HostingServiceCollectionExtensions.AddHostingServices(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Meadowlark.Foundation.Hosting.DependencyInjection.HostingServiceCollectionExtensions.AddRunOnceJob<TJob>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Meadowlark.Foundation.Hosting.DependencyInjection.HostingServiceCollectionExtensions.AddScheduledJob<TJob>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Meadowlark.Foundation.Hosting.JobSchedule! schedule) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Meadowlark.Foundation.Hosting.JobPass.After(System.TimeSpan wait, string? summary = null) -> Meadowlark.Foundation.Hosting.JobPass!
+static Meadowlark.Foundation.Hosting.JobPass.Again(string? summary = null) -> Meadowlark.Foundation.Hosting.JobPass!
+static Meadowlark.Foundation.Hosting.JobPass.Every(System.TimeSpan interval, string? summary = null) -> Meadowlark.Foundation.Hosting.JobPass!
+static Meadowlark.Foundation.Hosting.JobPass.operator !=(Meadowlark.Foundation.Hosting.JobPass? left, Meadowlark.Foundation.Hosting.JobPass? right) -> bool
+static Meadowlark.Foundation.Hosting.JobPass.operator ==(Meadowlark.Foundation.Hosting.JobPass? left, Meadowlark.Foundation.Hosting.JobPass? right) -> bool
+static Meadowlark.Foundation.Hosting.JobSchedule.operator !=(Meadowlark.Foundation.Hosting.JobSchedule? left, Meadowlark.Foundation.Hosting.JobSchedule? right) -> bool
+static Meadowlark.Foundation.Hosting.JobSchedule.operator ==(Meadowlark.Foundation.Hosting.JobSchedule? left, Meadowlark.Foundation.Hosting.JobSchedule? right) -> bool
+static Meadowlark.Foundation.Hosting.JobSettings.operator !=(Meadowlark.Foundation.Hosting.JobSettings? left, Meadowlark.Foundation.Hosting.JobSettings? right) -> bool
+static Meadowlark.Foundation.Hosting.JobSettings.operator ==(Meadowlark.Foundation.Hosting.JobSettings? left, Meadowlark.Foundation.Hosting.JobSettings? right) -> bool
+static Meadowlark.Foundation.Hosting.JobStatus.operator !=(Meadowlark.Foundation.Hosting.JobStatus? left, Meadowlark.Foundation.Hosting.JobStatus? right) -> bool
+static Meadowlark.Foundation.Hosting.JobStatus.operator ==(Meadowlark.Foundation.Hosting.JobStatus? left, Meadowlark.Foundation.Hosting.JobStatus? right) -> bool

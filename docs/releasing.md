@@ -16,6 +16,8 @@ key that lasts an hour from GitHub's OIDC token, so no nuget.org API key is stor
 3. The `pack` job builds, tests and packs that one package. It fails if the tag's version differs from the project's
    (`scripts/find-tagged-package.sh`).
 4. Approve the `release` environment in the workflow run. The `publish` job then pushes the package to nuget.org.
+5. On a branch, move the lines of the package's `PublicAPI.Unshipped.txt` to the end of `PublicAPI.Shipped.txt`, so
+   the next version's changes to its public surface show on their own.
 
 nuget.org validates a new version for a few minutes before it can be restored.
 

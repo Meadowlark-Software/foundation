@@ -1,4 +1,4 @@
-<!-- Temporary copy of documents/agents/AGENTS.md (branch plan-shared-agent-instructions, 2026-12-03), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/AGENTS.md (branch main, 2026-12-03), until the sync script exists. Edit it there, not here. -->
 
 # Shared agent rules
 
@@ -73,7 +73,7 @@ rules and overrides. The bold sentence binds, and `writing-rules.md` says how ru
 
 ## Commits
 
-18. **Read `commits.md` before committing, pushing or opening a pull request.**
+18. **Read `commits.md` before committing, pushing, or opening or merging a pull request.**
 
 ## Finishing work
 

@@ -33,8 +33,7 @@ public sealed class RepositoryArchitectureTests
         new DependencyTableCheck(FileSystem, RepositoryRoot.Value, "AGENTS.md", []), Token);
 
     // Only Platform and Hosting are checked: Platform.Testing, Architecture and Architecture.Xunit are used only by
-    // tests, which create their types with new, and ServiceDefaults declares no interface of its own while the
-    // OpenTelemetry registrations it makes use factories.
+    // tests, which create their types with new, and ServiceDefaults declares no interface of its own.
     [Fact]
     public Task ThePlatformRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(
         new RegistrationCheck(typeof(IFileSystem).Assembly.GetTypes(), services => services.AddPlatformServices(), []), Token);

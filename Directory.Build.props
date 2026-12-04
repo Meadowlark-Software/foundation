@@ -32,6 +32,12 @@
     <None Include="$(MSBuildProjectDirectory)/README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 
+  <!-- Each package declares its public API in PublicAPI.*.txt, so a change to it shows in review. -->
+  <ItemGroup Condition="'$(IsPackable)' == 'true'">
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt;PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+
   <!-- The Build project references the analyzer itself, as a dependency its package passes on. -->
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'Build'">
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
