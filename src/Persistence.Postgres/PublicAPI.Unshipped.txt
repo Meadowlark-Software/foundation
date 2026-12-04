@@ -1,7 +1,9 @@
 #nullable enable
+const Meadowlark.Foundation.Persistence.Postgres.DataProtection.DataProtectionModelBuilderExtensions.TableName = "data_protection_keys" -> string!
 const Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxModelBuilderExtensions.TableName = "outbox_messages" -> string!
 const Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.DefaultSize = 50 -> int
 const Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.MaxSize = 200 -> int
+Meadowlark.Foundation.Persistence.Postgres.DataProtection.DataProtectionModelBuilderExtensions
 Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.OutboxServiceCollectionExtensions
 Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions
 Meadowlark.Foundation.Persistence.Postgres.ISerializableWork
@@ -83,9 +85,11 @@ override Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.ToString(
 override Meadowlark.Foundation.Persistence.Postgres.PostgresContext.Equals(object? obj) -> bool
 override Meadowlark.Foundation.Persistence.Postgres.PostgresContext.GetHashCode() -> int
 override Meadowlark.Foundation.Persistence.Postgres.PostgresContext.ToString() -> string!
+static Meadowlark.Foundation.Persistence.Postgres.DataProtection.DataProtectionModelBuilderExtensions.HasDataProtectionKeys(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.OutboxServiceCollectionExtensions.AddOutbox<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings! settings) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.OutboxServiceCollectionExtensions.AddOutboxEvent<TContext, TEvent, THandler>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! name) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresContext<TContext>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, Meadowlark.Foundation.Persistence.Postgres.PostgresContext! context) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresDataProtection<TContext>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresJobLock(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, string! connectionStringName) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresMigration<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresMigrationJob(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!

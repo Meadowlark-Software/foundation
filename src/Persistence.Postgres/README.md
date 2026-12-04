@@ -31,6 +31,12 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
   transaction and runs it again, up to five attempts, when Postgres reports a serialization failure or deadlock. The
   body commits with `context.Database.CommitTransactionAsync` when its work should stand.
   `AddPostgresContext` registers it; `services.AddPostgresServices()` registers it alone.
+- **Data protection keys.** `builder.AddPostgresDataProtection<OrdersContext>()` keeps ASP.NET's data protection keys,
+  which protect session cookies, in the context's `data_protection_keys` table, under the host's application name, so
+  every process of a service reads what any of them protected, and another service's cannot. Call
+  `modelBuilder.HasDataProtectionKeys()` in the context and add a migration. The keys are stored as ASP.NET writes
+  them, unencrypted, so whoever can read the table can forge a session: only the migration owner and the application
+  role should.
 - **Readiness.** `AddPostgresContext` adds a health check of its database, `postgres-` and the connection string's name,
   once for contexts that share one. It connects as the service does and has five seconds to answer. The health
   server's `/health/ready` runs it, and `/health/live` does not, so a database outage takes processes out of rotation
