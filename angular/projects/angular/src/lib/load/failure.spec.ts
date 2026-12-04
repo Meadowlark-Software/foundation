@@ -1,0 +1,37 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { describe, expect, it } from 'vitest';
+import { failureOf, reasonOf } from './failure';
+
+describe('reasonOf', () => {
+    it.each([
+        [0, 'unreachable'],
+        [401, 'signIn'],
+        [403, 'noAccess'],
+        [404, 'gone'],
+        [409, 'conflict'],
+        [429, 'rateLimited'],
+        [502, 'unavailable'],
+        [503, 'unavailable'],
+        [504, 'unavailable'],
+        [500, 'failed'],
+        [400, 'failed'],
+    ])('reads %i as %s', (status, reason) => {
+        expect(reasonOf(status)).toBe(reason);
+    });
+});
+
+describe('failureOf', () => {
+    it('keeps the status and an object body', () => {
+        const error = new HttpErrorResponse({ status: 429, error: { retryAfterSeconds: 30 } });
+
+        expect(failureOf(error)).toEqual({ reason: 'rateLimited', status: 429, body: { retryAfterSeconds: 30 } });
+    });
+
+    it('drops a body that is not an object', () => {
+        expect(failureOf(new HttpErrorResponse({ status: 500, error: 'Internal Server Error' })).body).toBeNull();
+    });
+
+    it('reads anything else thrown as no answer', () => {
+        expect(failureOf(new TypeError('Failed to fetch'))).toEqual({ reason: 'unreachable', status: 0, body: null });
+    });
+});

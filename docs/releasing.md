@@ -30,6 +30,26 @@ version, so release the dependency first and wait until it can be restored. For 
 `Meadowlark.Foundation.Architecture`, then
 `Meadowlark.Foundation.Architecture.Xunit`.
 
+## Release an npm package
+
+The npm packages are released the same way, by `.github/workflows/release-npm.yml`, with a tag named after the package:
+
+1. Raise `"version"` in the package's `package.json` under `angular/projects/`, following project rule 1, and merge
+   that change to `main`.
+2. Tag the merge commit `<name>/v<Version>` and push the tag:
+
+   ```bash
+   git tag @meadowlark/angular/v0.1.0
+   git push origin @meadowlark/angular/v0.1.0
+   ```
+
+3. The `pack` job lints, tests, builds and packs that one package. It fails if the tag's version differs from the
+   package's (`scripts/find-tagged-npm-package.sh`).
+4. Approve the `release` environment in the workflow run. The `publish` job then publishes the package to npmjs.com,
+   with provenance, through Trusted Publishing.
+
+The two npm packages depend on each other only in Foundation's own workspace, so they can be released in any order.
+
 ## One-time setup
 
 These steps are done by the maintainer, on nuget.org and GitHub, not by an agent.
@@ -46,7 +66,11 @@ These steps are done by the maintainer, on nuget.org and GitHub, not by an agent
    - add yourself as a required reviewer;
    - limit deployment tags to the pattern `*/v*`;
    - add the environment secret `NUGET_USER`: your nuget.org username (profile name, not your email).
-4. **ID prefix reservation (optional).** Email `account@nuget.org` from the organization's account, asking to reserve
+4. **npm organization.** Sign in to npmjs.com, enable two-factor authentication, and create the free organization
+   `meadowlark`, which owns the `@meadowlark` scope.
+5. **Release tags for npm.** In the `release` environment, add the deployment tag pattern `@meadowlark/*/v*` beside
+   `*/v*`, which does not match a tag with two slashes.
+6. **ID prefix reservation (optional).** Email `account@nuget.org` from the organization's account, asking to reserve
    the `Meadowlark.` prefix for the organization. Reserved IDs show a verified mark and cannot be taken by others.
 
 ## If the first push of a new package ID is refused
@@ -55,3 +79,19 @@ nuget.org's documentation does not say whether Trusted Publishing can create a p
 the first release of a package fails for that reason, push that one version by hand with an API key scoped to the
 organization and the `Meadowlark.*` glob, expiring in one day, then delete the key. Later versions go through the
 workflow.
+
+## The first version of a new npm package
+
+npm sets up Trusted Publishing on a package's own settings page, so a package that does not exist yet cannot be
+published from the workflow. Publish its first version by hand, from a clean checkout of the tagged commit:
+
+```bash
+cd angular
+npm ci
+npm run pack
+npm publish ../artifacts/meadowlark-angular-0.1.0.tgz --access public
+```
+
+Then, on npmjs.com, open the package's Settings, add a Trusted Publisher for GitHub Actions (owner
+`Meadowlark-Software`, repository `foundation`, workflow `release-npm.yml`, environment `release`), and set publishing
+access to require two-factor authentication and disallow tokens. Later versions go through the workflow.

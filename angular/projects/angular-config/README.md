@@ -1,0 +1,38 @@
+# @meadowlark/angular-config
+
+The compiler, lint and format settings every Meadowlark Angular client builds with, so they are the same in every
+repository and change in one place.
+
+Install it, pinned, with the tools it configures:
+
+```bash
+npm install --save-dev --save-exact @meadowlark/angular-config
+```
+
+Its peer dependencies (`eslint`, `@eslint/js`, `typescript-eslint`, `angular-eslint`, `eslint-config-prettier`,
+`prettier` and `@inlang/paraglide-js`) are the client's own, at the versions it pins.
+
+- **`tsconfig.json`**: strict TypeScript and strict Angular templates.
+
+  ```json
+  { "extends": "@meadowlark/angular-config/tsconfig.json", "compilerOptions": { "outDir": "./dist/out-tsc" } }
+  ```
+
+- **`eslint.config.js`**:
+
+  ```js
+  module.exports = require('@meadowlark/angular-config')({ tsconfigRootDir: __dirname });
+  ```
+
+  Options: `prefix`, the selector prefix (`app` unless set), and `ignores`, more files to leave unlinted. Generated
+  code in `src/paraglide/` and `src/app/api/` is already left out.
+
+- **`.prettierrc.json`**:
+
+  ```json
+  "@meadowlark/angular-config/prettier"
+  ```
+
+Beyond the recommended rules, the lint settings ban browser APIs newer than Angular's target browsers, reading the time
+anywhere but the injected clock, `Math.random`, a `default` arm on a switch over a union, a file over 300 lines and a
+message looked up by a computed key.

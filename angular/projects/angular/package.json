@@ -1,0 +1,27 @@
+{
+  "name": "@meadowlark/angular",
+  "version": "0.1.0",
+  "description": "What every Meadowlark Angular client shares: an injected clock, loads as signals, a reload after a deploy, page titles, the light and dark theme, and table sorting.",
+  "license": "MIT",
+  "author": "Meadowlark Software",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Meadowlark-Software/foundation.git",
+    "directory": "angular/projects/angular"
+  },
+  "keywords": [
+    "angular",
+    "signals"
+  ],
+  "peerDependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
+    "rxjs": "^7.8.0"
+  },
+  "dependencies": {
+    "tslib": "^2.9.1"
+  },
+  "sideEffects": false
+}
