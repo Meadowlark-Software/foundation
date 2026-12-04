@@ -21,7 +21,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `src/Build/` | `Meadowlark.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
 | `src/Build.Analyzers/` | Meadowlark's own Roslyn analyzers, `MF0001` to `MF0009`; shipped inside the Build package, and run on this repository |
 | `src/Hosting/` | Scheduled jobs, their board and the lock that runs each in one process, run-once jobs, step timings, and `AddHostingServices` |
-| `src/Persistence.Postgres/` | EF Core contexts on Postgres, the migration job and its application role, Serializable retry, the advisory job lock and the outbox |
+| `src/Persistence.Postgres/` | EF Core contexts on Postgres, the migration job and its application role, Serializable retry, the advisory job lock, the outbox and keyset paging |
 | `src/Persistence.Postgres.Testing/` | `PostgresTestServer`: a Postgres container with a database per test |
 | `src/Platform/` | `IFileSystem` and `IEnvironment`, their real implementations, `AddPlatformServices` and `FindAncestorContaining` |
 | `src/Platform.Testing/` | `InMemoryFileSystem` and `InMemoryEnvironment` |
@@ -45,7 +45,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `.github/workflows/` | `ci.yml` runs the finish commands when started by hand; `release.yml` and `release-npm.yml` publish a tagged package |
 | `angular/` | The npm workspace: `angular.json`, the tools' versions in `package.json`, and the lock file |
 | `angular/projects/angular-config/` | `@meadowlark/angular-config`: the tsconfig, ESLint and Prettier settings, ported from `documents/templates/angular/` |
-| `angular/projects/angular/` | `@meadowlark/angular`: the clock, loads, problems and form errors, the session and its guard, stale-chunk reload, page titles, theme and table sorting; `testing/` holds `FakeClock`; `api/` holds the API reports |
+| `angular/projects/angular/` | `@meadowlark/angular`: the clock, loads and paged loads, problems and form errors, the session and its guard, stale-chunk reload, page titles, theme and table sorting; `testing/` holds `FakeClock`; `api/` holds the API reports |
 | `scripts/` | `find-tagged-package.sh` and `find-tagged-npm-package.sh`, which map a release tag to its project and check the version |
 | `notes/` | Feedback on the shared rules, to take back to `documents`, and `backlog.md`, the additions still to make |
 
@@ -55,7 +55,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | --- | --- |
 | `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `7`, `8`'s names, `9`'s positional records, `10`, `12`'s static state, `13`, `14`, `16`, `17`, `18` and `20`, and `AGENTS 9` and `13`, in a consuming repository |
 | `Meadowlark.Foundation.Hosting` | Background work for a generic host: scheduled jobs, run in one process at a time, run-once jobs and step timings |
-| `Meadowlark.Foundation.Persistence.Postgres` | EF Core on Postgres: context registration, a migration job that keeps a least-privilege role in step, Serializable retry, a job lock and a transactional outbox |
+| `Meadowlark.Foundation.Persistence.Postgres` | EF Core on Postgres: context registration, a migration job that keeps a least-privilege role in step, Serializable retry, a job lock, a transactional outbox and keyset paging |
 | `Meadowlark.Foundation.Persistence.Postgres.Testing` | A Postgres container for tests, with an empty database per test; used only by tests |
 | `Meadowlark.Foundation.Platform` | The seams `csharp 16` requires: `IFileSystem` and `IEnvironment` |
 | `Meadowlark.Foundation.Platform.Testing` | In-memory doubles of those seams; used only by tests |
@@ -65,7 +65,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `Meadowlark.Foundation.Architecture.Xunit` | xUnit v3 assertions for those checks; used only by tests |
 
 | `@meadowlark/angular-config` | Enforcement for `angular 1`, `2`, `7`, `8`, `10` and `13` in a consuming client |
-| `@meadowlark/angular` | What every Angular client shares: the clock `angular 13` names, loads as signals, server errors on form fields, a sign-in guard, a reload after a deploy, page titles, the theme and table sorting |
+| `@meadowlark/angular` | What every Angular client shares: the clock `angular 13` names, loads and paged loads as signals, server errors on form fields, a sign-in guard, a reload after a deploy, page titles, the theme and table sorting |
 
 Packages are MIT licensed and published to nuget.org and npmjs.com; see [`docs/releasing.md`](docs/releasing.md). Each project under
 `src/` except `Build.Analyzers`, which ships inside the Build package, is a package and needs a `README.md` beside it, which is packed, and `PublicAPI.Shipped.txt` and

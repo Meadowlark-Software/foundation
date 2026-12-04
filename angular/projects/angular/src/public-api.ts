@@ -9,6 +9,8 @@ export { problemOf } from './lib/load/problem';
 export { serverErrorsOf } from './lib/forms/server-errors';
 export type { LoadState, Loadable, LoadableOptions } from './lib/load/loadable';
 export { loadable } from './lib/load/loadable';
+export type { Page, PageState, PagedLoadable } from './lib/load/paged-loadable';
+export { pagedLoadable } from './lib/load/paged-loadable';
 export { BrowserNavigation } from './lib/navigation/browser-navigation';
 export { isOwnPlace } from './lib/navigation/own-place';
 export { isStaleChunkError, reloadOnStaleChunk } from './lib/navigation/stale-chunk';

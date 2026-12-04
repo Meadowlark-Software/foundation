@@ -110,6 +110,37 @@ export function nextOrder<K extends string>(current: SortOrder<K>, by: K, firstD
 export const NOW_PERIOD_MS = 30000;
 
 // @public
+export interface Page<T> {
+    // (undocumented)
+    readonly items: readonly T[];
+    // (undocumented)
+    readonly next: string | null;
+}
+
+// @public
+export interface PagedLoadable<T, A> {
+    readonly hasMore: Signal<boolean>;
+    readonly items: Signal<readonly T[]>;
+    readonly loadingMore: Signal<boolean>;
+    loadMore(): void;
+    reload(argument: A): void;
+    readonly state: Signal<PageState>;
+}
+
+// @public
+export function pagedLoadable<T, A = void>(request: (argument: A, after: string | null) => Observable<Page<T>>): PagedLoadable<T, A>;
+
+// @public
+export type PageState = {
+    readonly state: 'loading';
+} | {
+    readonly state: 'ready';
+} | {
+    readonly state: 'failed';
+    readonly failure: Failure;
+};
+
+// @public
 export function placeAfterSignIn(next: string | null): string;
 
 // @public

@@ -56,4 +56,21 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
   must cope with an event twice. An event is stored as JSON under the name it was added with, so renaming its type
   does not strand rows already written. Add `AddPostgresJobLock` when the service runs in more than one process.
 
+- **Paging.** `query.ToPageAsync(order, new PageRequest(after, size), cancellationToken)` reads one page of a query
+  by where the last one ended, not by counting rows, so a deep page costs what the first does and rows added or removed
+  between pages neither repeat nor skip the rest. Types are in `Meadowlark.Foundation.Persistence.Postgres.Paging`:
+
+  ```csharp
+  static readonly KeysetOrder<Order, DateTimeOffset, long> Newest = new(order => order.PlacedAt, order => order.Id, Descending: true);
+
+  var page = await context.Orders.Where(order => order.CustomerId == customerId)
+      .ToPageAsync(Newest, new PageRequest(after, size), cancellationToken);
+  return page is null ? Problems.Failed(400, "badCursor") : TypedResults.Ok(page.Select(OrderSummary.Of));
+  ```
+
+  An order sorts by one key, such as when an order was placed, then by a unique one, such as its ID, both the same way;
+  neither may be null, and an index on the two lets Postgres read each page straight from it. A page holds `size` rows,
+  50 unless asked and never more than 200, and `Next`, the cursor to the next page, null after the last. The cursor
+  names its order, so one from another order, or text that is not a cursor, gives null for the endpoint to refuse.
+
 Retry waits use the registered `TimeProvider`; `AddPostgresServices` registers `TimeProvider.System` when none is.

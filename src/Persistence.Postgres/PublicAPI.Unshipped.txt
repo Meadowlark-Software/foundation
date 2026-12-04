@@ -1,5 +1,7 @@
 #nullable enable
 const Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxModelBuilderExtensions.TableName = "outbox_messages" -> string!
+const Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.DefaultSize = 50 -> int
+const Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.MaxSize = 200 -> int
 Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.OutboxServiceCollectionExtensions
 Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions
 Meadowlark.Foundation.Persistence.Postgres.ISerializableWork
@@ -20,6 +22,38 @@ Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.JobName.init ->
 Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.OutboxSettings() -> void
 Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.PollInterval.get -> System.TimeSpan
 Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.PollInterval.init -> void
+Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>
+Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>.<Clone>$() -> Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>!
+Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>.Deconstruct(out System.Linq.Expressions.Expression<System.Func<T, TSort>!>! SortKey, out System.Linq.Expressions.Expression<System.Func<T, TKey>!>! UniqueKey, out bool Descending) -> void
+Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>.Descending.get -> bool
+Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>.Descending.init -> void
+Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>.Equals(Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>? other) -> bool
+Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>.KeysetOrder(System.Linq.Expressions.Expression<System.Func<T, TSort>!>! SortKey, System.Linq.Expressions.Expression<System.Func<T, TKey>!>! UniqueKey, bool Descending = false) -> void
+Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>.SortKey.get -> System.Linq.Expressions.Expression<System.Func<T, TSort>!>!
+Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>.SortKey.init -> void
+Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>.UniqueKey.get -> System.Linq.Expressions.Expression<System.Func<T, TKey>!>!
+Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>.UniqueKey.init -> void
+Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetPagingExtensions
+Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>
+Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.<Clone>$() -> Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>!
+Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.Deconstruct(out System.Collections.Generic.IReadOnlyList<T>! Items, out string? Next) -> void
+Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.Equals(Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>? other) -> bool
+Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.Items.get -> System.Collections.Generic.IReadOnlyList<T>!
+Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.Items.init -> void
+Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.Next.get -> string?
+Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.Next.init -> void
+Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.Page(System.Collections.Generic.IReadOnlyList<T>! Items, string? Next) -> void
+Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.Select<TResult>(System.Func<T, TResult>! selector) -> Meadowlark.Foundation.Persistence.Postgres.Paging.Page<TResult>!
+Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest
+Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.<Clone>$() -> Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest!
+Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.After.get -> string?
+Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.After.init -> void
+Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.Deconstruct(out string? After, out int Size) -> void
+Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.Equals(Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest? other) -> bool
+Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.PageRequest(string? After = null, int Size = 50) -> void
+Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.Rows.get -> int
+Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.Size.get -> int
+Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.Size.init -> void
 Meadowlark.Foundation.Persistence.Postgres.PostgresContext
 Meadowlark.Foundation.Persistence.Postgres.PostgresContext.<Clone>$() -> Meadowlark.Foundation.Persistence.Postgres.PostgresContext!
 Meadowlark.Foundation.Persistence.Postgres.PostgresContext.ConnectionStringName.get -> string!
@@ -37,6 +71,15 @@ Meadowlark.Foundation.Persistence.Postgres.PostgresContext.SnakeCaseNames.init -
 override Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.Equals(object? obj) -> bool
 override Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.GetHashCode() -> int
 override Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.ToString() -> string!
+override Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>.GetHashCode() -> int
+override Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>.ToString() -> string!
+override Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.GetHashCode() -> int
+override Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.ToString() -> string!
+override Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.GetHashCode() -> int
+override Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.ToString() -> string!
 override Meadowlark.Foundation.Persistence.Postgres.PostgresContext.Equals(object? obj) -> bool
 override Meadowlark.Foundation.Persistence.Postgres.PostgresContext.GetHashCode() -> int
 override Meadowlark.Foundation.Persistence.Postgres.PostgresContext.ToString() -> string!
@@ -50,5 +93,12 @@ static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHo
 static Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxModelBuilderExtensions.HasOutbox(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
 static Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.operator !=(Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings? left, Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings? right) -> bool
 static Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.operator ==(Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings? left, Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings? right) -> bool
+static Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>.operator !=(Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>? left, Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>? right) -> bool
+static Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>.operator ==(Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>? left, Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>? right) -> bool
+static Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetPagingExtensions.ToPageAsync<T, TSort, TKey>(this System.Linq.IQueryable<T>! query, Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>! order, Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>?>!
+static Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.operator !=(Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>? left, Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>? right) -> bool
+static Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.operator ==(Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>? left, Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>? right) -> bool
+static Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.operator !=(Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest? left, Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest? right) -> bool
+static Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.operator ==(Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest? left, Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest? right) -> bool
 static Meadowlark.Foundation.Persistence.Postgres.PostgresContext.operator !=(Meadowlark.Foundation.Persistence.Postgres.PostgresContext? left, Meadowlark.Foundation.Persistence.Postgres.PostgresContext? right) -> bool
 static Meadowlark.Foundation.Persistence.Postgres.PostgresContext.operator ==(Meadowlark.Foundation.Persistence.Postgres.PostgresContext? left, Meadowlark.Foundation.Persistence.Postgres.PostgresContext? right) -> bool
