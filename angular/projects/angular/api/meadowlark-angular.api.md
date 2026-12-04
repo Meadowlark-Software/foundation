@@ -4,6 +4,8 @@
 
 ```ts
 
+import { CanActivateFn } from '@angular/router';
+import { HttpInterceptorFn } from '@angular/common/http';
 import * as i0 from '@angular/core';
 import { NavigationError } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -11,6 +13,7 @@ import { PipeTransform } from '@angular/core';
 import { Provider } from '@angular/core';
 import { ReadonlyFieldTree } from '@angular/forms/signals';
 import { Signal } from '@angular/core';
+import { UrlTree } from '@angular/router';
 import { ValidationError } from '@angular/forms/signals';
 import { WritableSignal } from '@angular/core';
 
@@ -107,6 +110,9 @@ export function nextOrder<K extends string>(current: SortOrder<K>, by: K, firstD
 export const NOW_PERIOD_MS = 30000;
 
 // @public
+export function placeAfterSignIn(next: string | null): string;
+
+// @public
 export interface Problem {
     // (undocumented)
     readonly code: string | null;
@@ -125,6 +131,9 @@ export function problemOf(failure: Failure): Problem | null;
 export function providePageTitles(applicationName: string): Provider[];
 
 // @public
+export function provideSession(settings: SessionSettings): Provider[];
+
+// @public
 export function reasonOf(status: number): FailureReason;
 
 // @public
@@ -138,6 +147,43 @@ export type Scheme = 'light' | 'dark';
 
 // @public
 export function serverErrorsOf(form: ReadonlyFieldTree<unknown>, error: unknown): ValidationError.WithOptionalFieldTree[];
+
+// @public
+export class Session {
+    ended(place: string): Promise<boolean>;
+    isSessionRequest(url: string): boolean;
+    refresh(): Promise<SessionState>;
+    signedIn(name: string | null): void;
+    signInPage(place: string): UrlTree;
+    signOut(): Promise<void>;
+    readonly state: Signal<SessionState>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<Session, never>;
+    // (undocumented)
+    static ɵprov: i0.ɵɵInjectableDeclaration<any>;
+}
+
+// @public
+export const sessionInterceptor: HttpInterceptorFn;
+
+// @public
+export interface SessionSettings {
+    readonly signInPath: string;
+    readonly url: string;
+}
+
+// @public
+export type SessionState = {
+    readonly state: 'unknown';
+} | {
+    readonly state: 'signedIn';
+    readonly name: string | null;
+} | {
+    readonly state: 'signedOut';
+};
+
+// @public
+export const signedInGuard: CanActivateFn;
 
 // @public
 export interface SortOrder<K extends string = string> {

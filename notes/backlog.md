@@ -4,12 +4,12 @@ Things to add to Foundation, roughly in order. Remove an item when the change th
 
 ## Back end
 
-1. **Sign-in for an API that serves its own client.** Cookie defaults (`__Host-` prefix, SameSite, sliding expiry) and
-   the matching Angular route guard.
-2. **Paging.** Keyset paging over EF Core, and a paged load in `@meadowlark/angular` that works with `sortRows` and
+1. **Paging.** Keyset paging over EF Core, and a paged load in `@meadowlark/angular` that works with `sortRows` and
    `loadable`.
-3. **Health checks and rate limits.** A Postgres readiness check on the `ServiceDefaults` health server, and default
+2. **Health checks and rate limits.** A Postgres readiness check on the `ServiceDefaults` health server, and default
    rate limits in `Web`.
+3. **Shared data protection keys.** Keys kept in Postgres, so every process of a service reads the session cookies the
+   others write.
 
 ## Testing
 

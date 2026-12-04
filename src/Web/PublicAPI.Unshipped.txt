@@ -2,14 +2,18 @@
 const Meadowlark.Foundation.Web.Problems.CodeMember = "code" -> string!
 const Meadowlark.Foundation.Web.SecurityHeaders.SameOriginPolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" -> string!
 Meadowlark.Foundation.Web.ClientEndpointExtensions
+Meadowlark.Foundation.Web.DependencyInjection.SignInHostApplicationBuilderExtensions
 Meadowlark.Foundation.Web.DependencyInjection.WebHostApplicationBuilderExtensions
 Meadowlark.Foundation.Web.Problems
 Meadowlark.Foundation.Web.SecurityHeaders
+Meadowlark.Foundation.Web.SessionEndpointExtensions
 Meadowlark.Foundation.Web.WebPipelineExtensions
 static Meadowlark.Foundation.Web.ClientEndpointExtensions.MapClientPages(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! apiPrefix) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
+static Meadowlark.Foundation.Web.DependencyInjection.SignInHostApplicationBuilderExtensions.AddCookieSignIn(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Web.DependencyInjection.WebHostApplicationBuilderExtensions.AddWebDefaults(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Web.Problems.Failed(int statusCode, string! code) -> Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult!
 static Meadowlark.Foundation.Web.Problems.Invalid(params System.Collections.Generic.IEnumerable<(string! Field, string! Code)>! errors) -> Microsoft.AspNetCore.Http.HttpResults.ValidationProblem!
+static Meadowlark.Foundation.Web.SessionEndpointExtensions.MapSession(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
 static Meadowlark.Foundation.Web.WebPipelineExtensions.UseClientFiles(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 static Meadowlark.Foundation.Web.WebPipelineExtensions.UseCrossSiteProtection(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 static Meadowlark.Foundation.Web.WebPipelineExtensions.UseProblemAnswers(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
