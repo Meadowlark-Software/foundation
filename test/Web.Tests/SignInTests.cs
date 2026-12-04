@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using Meadowlark.Foundation.Web.DependencyInjection;
+using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
@@ -18,12 +19,11 @@ public sealed class SignInTests : IAsyncLifetime
     private const string Export = "/api/orders.csv";
 
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero));
-    private readonly TestSite _site;
-    private HttpClient? _client;
+    private readonly LoopbackSite _site;
 
     public SignInTests()
     {
-        _site = new TestSite(
+        _site = WebSite.Create(
             app =>
             {
                 app.UseProblemAnswers();
@@ -38,7 +38,7 @@ public sealed class SignInTests : IAsyncLifetime
                 app.MapSession("api/session");
                 app.MapClientPages("api");
             },
-            services: builder =>
+            register: builder =>
             {
                 builder.Services.AddSingleton<TimeProvider>(_time);
                 builder.AddCookieSignIn();
@@ -47,20 +47,16 @@ public sealed class SignInTests : IAsyncLifetime
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    // Cookies are carried by hand: the session cookie is Secure, which a cookie container keeps from a plain loopback site.
-    private HttpClient Client => _client ?? throw new InvalidOperationException("The client is made in InitializeAsync.");
+    // Cookies are carried by hand, as the site's client keeps none: the session cookie is Secure, which a cookie
+    // container would keep from a plain loopback site anyway.
+    private HttpClient Client => _site.Client;
 
     public async ValueTask InitializeAsync()
     {
         await _site.StartAsync(Token);
-        _client = new HttpClient(new SocketsHttpHandler { UseCookies = false }) { BaseAddress = _site.Client.BaseAddress };
     }
 
-    public async ValueTask DisposeAsync()
-    {
-        _client?.Dispose();
-        await _site.DisposeAsync();
-    }
+    public ValueTask DisposeAsync() => _site.DisposeAsync();
 
     [Fact]
     public async Task TheSessionCookieIsKeptToThisHostOverHttpsFromItsOwnPagesAndAwayFromScripts()

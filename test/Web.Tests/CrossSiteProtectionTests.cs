@@ -1,6 +1,8 @@
 using System.Net;
+using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 
 namespace Meadowlark.Foundation.Web.Tests;
 
@@ -8,7 +10,7 @@ public sealed class CrossSiteProtectionTests : IAsyncLifetime
 {
     private const string Things = "/things";
 
-    private readonly TestSite _site = new(app =>
+    private readonly LoopbackSite _site = WebSite.Create(app =>
     {
         app.UseCrossSiteProtection();
         app.MapPost(Things, () => Results.NoContent());
@@ -26,7 +28,7 @@ public sealed class CrossSiteProtectionTests : IAsyncLifetime
     {
         Assert.Equal(HttpStatusCode.Forbidden, await SendAsync(HttpMethod.Post, "same-site"));
 
-        Assert.Contains("same-site", Assert.Single(_site.Logs.Warnings), StringComparison.Ordinal);
+        Assert.Contains("same-site", Assert.Single(_site.Logs.GetSnapshot(), logged => logged.Level >= LogLevel.Warning).Message, StringComparison.Ordinal);
     }
 
     [Theory]

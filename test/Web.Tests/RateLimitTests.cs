@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Claims;
 using Meadowlark.Foundation.Web.DependencyInjection;
+using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
@@ -71,9 +72,9 @@ public sealed class RateLimitTests
         Assert.Contains("must be at least 1", exception.Message, StringComparison.Ordinal);
     }
 
-    private static async Task<TestSite> StartAsync(int permitsPerMinute, int signInPermitsPerMinute = 10)
+    private static async Task<LoopbackSite> StartAsync(int permitsPerMinute, int signInPermitsPerMinute = 10)
     {
-        var site = new TestSite(
+        var site = WebSite.Create(
             app =>
             {
                 app.UseProblemAnswers();
@@ -103,7 +104,7 @@ public sealed class RateLimitTests
         return site;
     }
 
-    private static async Task<List<HttpStatusCode>> SendAsync(TestSite site, HttpMethod method, string path, string? person, int times)
+    private static async Task<List<HttpStatusCode>> SendAsync(LoopbackSite site, HttpMethod method, string path, string? person, int times)
     {
         var statuses = new List<HttpStatusCode>();
         for (var i = 0; i < times; i++)

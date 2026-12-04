@@ -1,0 +1,72 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
+
+namespace Meadowlark.Foundation.Web.Testing;
+
+/// <summary>
+/// A web site on a loopback port of its own, so a test sends real HTTP through the service's whole pipeline, with every
+/// log kept in <see cref="Logs"/> instead of written out.
+/// </summary>
+/// <remarks>
+/// Unlike an in-memory test server, it runs Kestrel, so what the pipeline does with connections, addresses and headers
+/// is what production does. Each site takes a free port, so tests run in parallel.
+/// </remarks>
+public sealed class LoopbackSite : IAsyncDisposable
+{
+    private const string Loopback = "http://127.0.0.1:0";
+
+    private readonly WebApplication _app;
+    private Uri? _address;
+
+    /// <summary>Builds the site, running the registrations and the pipeline; nothing listens until <see cref="StartAsync"/>.</summary>
+    public LoopbackSite(LoopbackSiteOptions options)
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = options.Environment });
+        builder.WebHost.UseUrls(Loopback);
+        builder.Configuration.AddInMemoryCollection(options.Settings);
+        builder.Logging.ClearProviders().AddFakeLogging();
+        options.Register?.Invoke(builder);
+
+        _app = builder.Build();
+        if (options.WebRoot is not null)
+        {
+            _app.Environment.WebRootFileProvider = options.WebRoot;
+        }
+
+        options.Pipeline(_app);
+        Logs = _app.Services.GetFakeLogCollector();
+    }
+
+    /// <summary>Every log the site writes, at every level from <see cref="LogLevel.Information"/> up unless the settings say otherwise.</summary>
+    public FakeLogCollector Logs { get; }
+
+    /// <summary>The site's services, as the pipeline sees them.</summary>
+    public IServiceProvider Services => _app.Services;
+
+    /// <summary>The site's address, such as <c>http://127.0.0.1:52114/</c>.</summary>
+    /// <exception cref="InvalidOperationException">The site has not started.</exception>
+    public Uri Address => _address ?? throw new InvalidOperationException("The site has no address until StartAsync has finished.");
+
+    /// <summary>A client whose relative requests go to the site, once it has started; it keeps no cookies of its own.</summary>
+    public HttpClient Client { get; } = new(new SocketsHttpHandler { UseCookies = false });
+
+    /// <summary>Starts listening on a free loopback port.</summary>
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        await _app.StartAsync(cancellationToken);
+        _address = new Uri(_app.Urls.Single());
+        Client.BaseAddress = _address;
+    }
+
+    /// <summary>Stops the site and lets its port go.</summary>
+    public async ValueTask DisposeAsync()
+    {
+        Client.Dispose();
+        await _app.StopAsync(CancellationToken.None);
+        await _app.DisposeAsync();
+    }
+}

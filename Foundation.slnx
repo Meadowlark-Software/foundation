@@ -11,6 +11,7 @@
     <Project Path="src/Platform.Testing/Platform.Testing.csproj" />
     <Project Path="src/ServiceDefaults/ServiceDefaults.csproj" />
     <Project Path="src/Web/Web.csproj" />
+    <Project Path="src/Web.Testing/Web.Testing.csproj" />
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/Architecture.Tests/Architecture.Tests.csproj" />

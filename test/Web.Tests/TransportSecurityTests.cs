@@ -1,8 +1,9 @@
 using Meadowlark.Foundation.Web.DependencyInjection;
+using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 using System.Net;
 
 namespace Meadowlark.Foundation.Web.Tests;
@@ -66,28 +67,26 @@ public sealed class TransportSecurityTests
     [Fact]
     public void AnUnlistedProxyIsReportedOnceForItsAddress()
     {
-        using var logs = new RecordingLoggerProvider();
-        using var factory = LoggerFactory.Create(logging => logging.AddProvider(logs));
-        var warning = new UnlistedProxyWarning(factory.CreateLogger<UnlistedProxyWarning>());
+        var logger = new FakeLogger<UnlistedProxyWarning>();
+        var warning = new UnlistedProxyWarning(logger);
 
         warning.Check(FromProxy(ContainerProxy));
         warning.Check(FromProxy(ContainerProxy));
 
-        Assert.Contains(ContainerProxy, Assert.Single(logs.Warnings), StringComparison.Ordinal);
+        Assert.Contains(ContainerProxy, Assert.Single(logger.Collector.GetSnapshot()).Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void AListedProxyIsNotReported()
     {
-        using var logs = new RecordingLoggerProvider();
-        using var factory = LoggerFactory.Create(logging => logging.AddProvider(logs));
-        var warning = new UnlistedProxyWarning(factory.CreateLogger<UnlistedProxyWarning>());
+        var logger = new FakeLogger<UnlistedProxyWarning>();
+        var warning = new UnlistedProxyWarning(logger);
         var context = FromProxy(ContainerProxy);
         context.Request.Headers["X-Original-Proto"] = "http";
 
         warning.Check(context);
 
-        Assert.Empty(logs.Warnings);
+        Assert.Empty(logger.Collector.GetSnapshot());
     }
 
     private static DefaultHttpContext FromProxy(string address)
@@ -98,9 +97,9 @@ public sealed class TransportSecurityTests
         return context;
     }
 
-    private static async Task<TestSite> StartAsync(string environment, Dictionary<string, string?>? settings = null)
+    private static async Task<LoopbackSite> StartAsync(string environment, Dictionary<string, string?>? settings = null)
     {
-        var site = new TestSite(
+        var site = WebSite.Create(
             app =>
             {
                 app.UseTransportSecurity();
@@ -112,7 +111,7 @@ public sealed class TransportSecurityTests
         return site;
     }
 
-    private static async Task<HttpResponseMessage> SendAsync(TestSite site, string forwardedProto)
+    private static async Task<HttpResponseMessage> SendAsync(LoopbackSite site, string forwardedProto)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/scheme");
         request.Headers.Host = SiteHost;
