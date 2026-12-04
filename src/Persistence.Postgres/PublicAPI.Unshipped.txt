@@ -1,8 +1,25 @@
 #nullable enable
+const Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxModelBuilderExtensions.TableName = "outbox_messages" -> string!
+Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.OutboxServiceCollectionExtensions
 Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions
 Meadowlark.Foundation.Persistence.Postgres.ISerializableWork
 Meadowlark.Foundation.Persistence.Postgres.ISerializableWork.RunAsync(Microsoft.EntityFrameworkCore.DbContext! context, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! body, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Meadowlark.Foundation.Persistence.Postgres.ISerializableWork.RunAsync<T>(Microsoft.EntityFrameworkCore.DbContext! context, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>!>! body, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T>!
+Meadowlark.Foundation.Persistence.Postgres.Outbox.IOutbox<TContext>
+Meadowlark.Foundation.Persistence.Postgres.Outbox.IOutbox<TContext>.Add<TEvent>(TEvent! message) -> void
+Meadowlark.Foundation.Persistence.Postgres.Outbox.IOutboxHandler<TEvent>
+Meadowlark.Foundation.Persistence.Postgres.Outbox.IOutboxHandler<TEvent>.HandleAsync(TEvent! message, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxModelBuilderExtensions
+Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings
+Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.<Clone>$() -> Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings!
+Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.BatchSize.get -> int
+Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.BatchSize.init -> void
+Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.Equals(Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings? other) -> bool
+Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.JobName.get -> string!
+Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.JobName.init -> void
+Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.OutboxSettings() -> void
+Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.PollInterval.get -> System.TimeSpan
+Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.PollInterval.init -> void
 Meadowlark.Foundation.Persistence.Postgres.PostgresContext
 Meadowlark.Foundation.Persistence.Postgres.PostgresContext.<Clone>$() -> Meadowlark.Foundation.Persistence.Postgres.PostgresContext!
 Meadowlark.Foundation.Persistence.Postgres.PostgresContext.ConnectionStringName.get -> string!
@@ -17,13 +34,21 @@ Meadowlark.Foundation.Persistence.Postgres.PostgresContext.MigrationsAssembly.in
 Meadowlark.Foundation.Persistence.Postgres.PostgresContext.PostgresContext() -> void
 Meadowlark.Foundation.Persistence.Postgres.PostgresContext.SnakeCaseNames.get -> bool
 Meadowlark.Foundation.Persistence.Postgres.PostgresContext.SnakeCaseNames.init -> void
+override Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.GetHashCode() -> int
+override Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.ToString() -> string!
 override Meadowlark.Foundation.Persistence.Postgres.PostgresContext.Equals(object? obj) -> bool
 override Meadowlark.Foundation.Persistence.Postgres.PostgresContext.GetHashCode() -> int
 override Meadowlark.Foundation.Persistence.Postgres.PostgresContext.ToString() -> string!
+static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.OutboxServiceCollectionExtensions.AddOutbox<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings! settings) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.OutboxServiceCollectionExtensions.AddOutboxEvent<TContext, TEvent, THandler>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! name) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresContext<TContext>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, Meadowlark.Foundation.Persistence.Postgres.PostgresContext! context) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresJobLock(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, string! connectionStringName) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresMigration<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresMigrationJob(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresServices(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxModelBuilderExtensions.HasOutbox(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+static Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.operator !=(Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings? left, Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings? right) -> bool
+static Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.operator ==(Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings? left, Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings? right) -> bool
 static Meadowlark.Foundation.Persistence.Postgres.PostgresContext.operator !=(Meadowlark.Foundation.Persistence.Postgres.PostgresContext? left, Meadowlark.Foundation.Persistence.Postgres.PostgresContext? right) -> bool
 static Meadowlark.Foundation.Persistence.Postgres.PostgresContext.operator ==(Meadowlark.Foundation.Persistence.Postgres.PostgresContext? left, Meadowlark.Foundation.Persistence.Postgres.PostgresContext? right) -> bool

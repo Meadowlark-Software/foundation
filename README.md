@@ -20,7 +20,7 @@ use anything here under the MIT licence, but expect no support, and expect break
 | [`Meadowlark.Foundation.Hosting`](src/Hosting/README.md) | Scheduled jobs and their status board, run in one process at a time, run-once jobs and step timings |
 | [`Meadowlark.Foundation.ServiceDefaults`](src/ServiceDefaults/README.md) | OpenTelemetry, service discovery and health probes on a port of their own |
 | [`Meadowlark.Foundation.Web`](src/Web/README.md) | Trusted proxies, HTTPS only, a cross-site request guard, security headers and serving a client app |
-| [`Meadowlark.Foundation.Persistence.Postgres`](src/Persistence.Postgres/README.md) | EF Core on Postgres, a migration job with a least-privilege role, retried Serializable work, and a job lock |
+| [`Meadowlark.Foundation.Persistence.Postgres`](src/Persistence.Postgres/README.md) | EF Core on Postgres, a migration job with a least-privilege role, retried Serializable work, a job lock and a transactional outbox |
 | [`Meadowlark.Foundation.Persistence.Postgres.Testing`](src/Persistence.Postgres.Testing/README.md) | A Postgres container for tests, with a database per test |
 | [`Meadowlark.Foundation.Architecture`](src/Architecture/README.md) | Checks that a codebase follows its architecture rules, for use in tests |
 | [`Meadowlark.Foundation.Architecture.Xunit`](src/Architecture.Xunit/README.md) | xUnit assertions for those checks |
