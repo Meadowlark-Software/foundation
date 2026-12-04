@@ -1,5 +1,8 @@
 using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.Hosting.DependencyInjection;
+using Meadowlark.Foundation.Persistence.Postgres.DataProtection;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Meadowlark.Foundation.Persistence.Postgres.Migrations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -144,6 +147,22 @@ public static class PostgresHostApplicationBuilderExtensions
         {
             npgsql.MigrationsHistoryTable(context.HistoryTable ?? "__EFMigrationsHistory", context.HistorySchema);
         }
+    }
+
+    /// <summary>
+    /// Keeps ASP.NET's data protection keys, which protect session cookies and anything else a service protects, in the
+    /// keys table of <typeparamref name="TContext"/>, registered with <see cref="AddPostgresContext{TContext}"/>, under the
+    /// host's application name, so every process of the service reads what any of them protected. The context's model
+    /// must call <see cref="DataProtectionModelBuilderExtensions.HasDataProtectionKeys"/>.
+    /// </summary>
+    public static IHostApplicationBuilder AddPostgresDataProtection<TContext>(this IHostApplicationBuilder builder)
+        where TContext : DbContext
+    {
+        builder.Services.AddDataProtection().SetApplicationName(builder.Environment.ApplicationName);
+        builder.Services.AddSingleton<ContextXmlRepository<TContext>>();
+        builder.Services.AddOptions<KeyManagementOptions>()
+            .Configure<ContextXmlRepository<TContext>>((options, repository) => options.XmlRepository = repository);
+        return builder;
     }
 
     private static void AddReadinessCheck(IServiceCollection services, string connectionStringName, string connectionString)

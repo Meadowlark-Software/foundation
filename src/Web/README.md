@@ -48,7 +48,8 @@ app.MapClientPages("api");
   the client's pages do. A request without a session is answered 401, and one its person may not make 403, never a
   redirect. The app signs a person in itself, with `HttpContext.SignInAsync` once it has checked who they are;
   `MapSession("api/session")` answers who is signed in, as `{ "name": ... }`, and ends the session on DELETE. A service
-  run in more than one process must share its data protection keys, or a session from one is refused by another.
+  run in more than one process must share its data protection keys, or a session from one is refused by another:
+  `AddPostgresDataProtection` in `Meadowlark.Foundation.Persistence.Postgres` keeps them in its database.
 - **Rate limits.** A signed-in person, or an address not signed in, may make `RateLimits:PermitsPerMinute` requests a
   minute (300 unless set); past that they are answered 429 with `Retry-After`. An endpoint that signs people in, or
   checks a code or a password, adds `.RequireRateLimiting(RateLimits.SignIn)`, which allows each address
