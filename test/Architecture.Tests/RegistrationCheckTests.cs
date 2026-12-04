@@ -39,4 +39,15 @@ public sealed class RegistrationCheckTests
 
         Assert.Contains("factory lambda", Assert.Single(result.Violations).Message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task AFactoryForAServiceTypeTheLibraryDoesNotDeclareIsLeftAlone()
+    {
+        var result = await new RegistrationCheck(
+            [typeof(Samples.IBehavior), typeof(Samples.RegisteredBehavior)],
+            services => Samples.AddSampleServices(services).AddSingleton<IComparer<string>>(_ => StringComparer.Ordinal),
+            []).RunAsync(Token);
+
+        Assert.True(result.Passed);
+    }
 }

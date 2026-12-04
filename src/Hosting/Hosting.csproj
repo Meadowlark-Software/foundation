@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Description>Background work for a generic host: scheduled jobs with a status board, work that runs once and stops the host, and step timings logged as one line.</Description>
+    <PackageTags>hosting;background-service;jobs;timing</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(OrganizationName).$(ProductName).Hosting.Tests" />
+  </ItemGroup>
+</Project>

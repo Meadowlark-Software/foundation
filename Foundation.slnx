@@ -3,12 +3,16 @@
     <Project Path="src/Architecture/Architecture.csproj" />
     <Project Path="src/Architecture.Xunit/Architecture.Xunit.csproj" />
     <Project Path="src/Build/Build.csproj" />
+    <Project Path="src/Hosting/Hosting.csproj" />
     <Project Path="src/Platform/Platform.csproj" />
     <Project Path="src/Platform.Testing/Platform.Testing.csproj" />
+    <Project Path="src/ServiceDefaults/ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/Architecture.Tests/Architecture.Tests.csproj" />
     <Project Path="test/Build.Tests/Build.Tests.csproj" />
+    <Project Path="test/Hosting.Tests/Hosting.Tests.csproj" />
     <Project Path="test/Platform.Tests/Platform.Tests.csproj" />
+    <Project Path="test/ServiceDefaults.Tests/ServiceDefaults.Tests.csproj" />
   </Folder>
 </Solution>

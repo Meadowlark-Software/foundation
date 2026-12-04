@@ -7,7 +7,10 @@ namespace Meadowlark.Foundation.Architecture;
 /// Checks that a library's registration method registers each of its behavior types, by type rather than with a
 /// factory lambda.
 /// </summary>
-/// <remarks>A behavior type is a class that is not abstract and implements an interface declared among the given types.</remarks>
+/// <remarks>
+/// A behavior type is a class that is not abstract and implements an interface declared among the given types. Only
+/// factories for the library's own service types count: the framework registers some of its own with factories.
+/// </remarks>
 public sealed class RegistrationCheck : IArchitectureCheck
 {
     private readonly IReadOnlyList<Type> _types;
@@ -46,7 +49,9 @@ public sealed class RegistrationCheck : IArchitectureCheck
         var unregistered = behaviors
             .Where(type => !registered.Contains(type))
             .Select(type => Breach(Named(type), "is a behavior type but the registration method does not register it"));
+        var own = _types.ToHashSet();
         var factories = services
+            .Where(descriptor => own.Contains(descriptor.ServiceType.IsGenericType ? descriptor.ServiceType.GetGenericTypeDefinition() : descriptor.ServiceType))
             .Where(descriptor => descriptor.IsKeyedService ? descriptor.KeyedImplementationFactory is not null : descriptor.ImplementationFactory is not null)
             .Select(descriptor => Breach(Named(descriptor.ServiceType), "is registered with a factory lambda; register the implementation type"));
 
