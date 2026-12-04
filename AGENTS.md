@@ -43,9 +43,9 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `.github/workflows/` | `ci.yml` runs the finish commands when started by hand; `release.yml` and `release-npm.yml` publish a tagged package |
 | `angular/` | The npm workspace: `angular.json`, the tools' versions in `package.json`, and the lock file |
 | `angular/projects/angular-config/` | `@meadowlark/angular-config`: the tsconfig, ESLint and Prettier settings, ported from `documents/templates/angular/` |
-| `angular/projects/angular/` | `@meadowlark/angular`: the clock, loads, stale-chunk reload, page titles, theme and table sorting; `testing/` holds `FakeClock` |
+| `angular/projects/angular/` | `@meadowlark/angular`: the clock, loads, stale-chunk reload, page titles, theme and table sorting; `testing/` holds `FakeClock`; `api/` holds the API reports |
 | `scripts/` | `find-tagged-package.sh` and `find-tagged-npm-package.sh`, which map a release tag to its project and check the version |
-| `notes/` | Feedback on the shared rules, to take back to `documents` |
+| `notes/` | Feedback on the shared rules, to take back to `documents`, and `backlog.md`, the additions still to make |
 
 ## Packages
 
@@ -67,7 +67,8 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 
 Packages are MIT licensed and published to nuget.org and npmjs.com; see [`docs/releasing.md`](docs/releasing.md). Each project under
 `src/` is a package and needs a `README.md` beside it, which is packed, and `PublicAPI.Shipped.txt` and
-`PublicAPI.Unshipped.txt`, which PublicApiAnalyzers checks against the package's public surface.
+`PublicAPI.Unshipped.txt`, which PublicApiAnalyzers checks against the package's public surface. `@meadowlark/angular`
+declares its surface the same way, in the API Extractor reports under `angular/projects/angular/api/`.
 
 A consumer adds `<PackageReference Include="Meadowlark.Foundation.Build" />` in its root `Directory.Build.props`, so
 every project references it directly; its `build/` files apply only to direct references.
@@ -113,8 +114,10 @@ npm ci
 npm run check
 ```
 
-`dotnet build` must report zero warnings. `dotnet pack` checks that each package still packs. `npm run check` lints,
-checks formatting, runs the tests, builds the library and packs both npm packages into `artifacts/`.
+`dotnet build` must report zero warnings. `dotnet pack` checks that each package still packs, and that a released
+package's breaking changes match its version. `npm run check` lints, checks formatting, runs the tests, builds the
+library, packs both npm packages into `artifacts/`, and fails when `@meadowlark/angular`'s public API differs from its
+reports in `api/`; `npm run api:update` rewrites them, and the change shows in review.
 
 ## Project rules
 
@@ -131,7 +134,8 @@ checks formatting, runs the tests, builds the library and packs both npm package
    Exception: the first version of a new package ID, if nuget.org refuses it from the workflow, and of a new npm
    package, since npm sets up Trusted Publishing only for a package that exists ([`docs/releasing.md`](docs/releasing.md)).
    Proposed for the shared set.
-   **Enforced by.** `release.yml` and `release-npm.yml`, which reject a tag whose version differs from the project's.
+   **Enforced by.** `release.yml` and `release-npm.yml`, which reject a tag whose version differs from the project's;
+   for a released NuGet package, `dotnet pack`, which compares it with `PackageValidationBaselineVersion`.
 
 ## Overrides
 

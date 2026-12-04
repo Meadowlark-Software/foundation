@@ -7,4 +7,24 @@
     -->
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
+
+  <!--
+    A package that names the version it was last released at, in PackageValidationBaselineVersion, is compared with
+    that version when it is packed, and a breaking change fails the pack unless the version was raised for it: the
+    minor version before 1.0, the major after. In targets because the version is set in the project file.
+  -->
+  <PropertyGroup Condition="'$(PackageValidationBaselineVersion)' != ''">
+    <_MeadowlarkBaseline>$([System.Version]::Parse($([System.Text.RegularExpressions.Regex]::Match('$(PackageValidationBaselineVersion)', '^\d+\.\d+\.\d+').Value)))</_MeadowlarkBaseline>
+    <_MeadowlarkCurrent>$([System.Version]::Parse($([System.Text.RegularExpressions.Regex]::Match('$(Version)', '^\d+\.\d+\.\d+').Value)))</_MeadowlarkCurrent>
+    <_MeadowlarkBaselineMajor>$([System.Version]::Parse('$(_MeadowlarkBaseline)').Major)</_MeadowlarkBaselineMajor>
+    <_MeadowlarkBaselineMinor>$([System.Version]::Parse('$(_MeadowlarkBaseline)').Minor)</_MeadowlarkBaselineMinor>
+    <_MeadowlarkCurrentMajor>$([System.Version]::Parse('$(_MeadowlarkCurrent)').Major)</_MeadowlarkCurrentMajor>
+    <_MeadowlarkCurrentMinor>$([System.Version]::Parse('$(_MeadowlarkCurrent)').Minor)</_MeadowlarkCurrentMinor>
+
+    <_MeadowlarkMayBreak>false</_MeadowlarkMayBreak>
+    <_MeadowlarkMayBreak Condition="$(_MeadowlarkCurrentMajor) &gt; $(_MeadowlarkBaselineMajor)">true</_MeadowlarkMayBreak>
+    <_MeadowlarkMayBreak Condition="$(_MeadowlarkBaselineMajor) == 0 and $(_MeadowlarkCurrentMajor) == 0 and $(_MeadowlarkCurrentMinor) &gt; $(_MeadowlarkBaselineMinor)">true</_MeadowlarkMayBreak>
+
+    <EnablePackageValidation Condition="'$(_MeadowlarkMayBreak)' != 'true'">true</EnablePackageValidation>
+  </PropertyGroup>
 </Project>
