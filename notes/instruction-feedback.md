@@ -3,7 +3,7 @@
 Found while setting up this repository from the drafts in `documents/agents/` (branch `plan-shared-agent-instructions`,
 2026-12-03). Each entry cites the rule, says what happened, and suggests a change. To be taken back to `documents`.
 
-Items 1 to 32 were folded into the shared rules on 2026-12-03 and are kept here as a record.
+Items 1 to 36 were folded into the shared rules on 2026-12-03 and are kept here as a record.
 
 ## Contradictions
 
@@ -194,24 +194,24 @@ Items 1 to 32 were folded into the shared rules on 2026-12-03 and are kept here 
 
 ## Found while adding the hosting packages
 
-33. **`csharp 19`, "only the composition root reads configuration".** `ServiceDefaults` exists to be called from a
+33. *Folded into `documents`, 2026-12-03.* **`csharp 19`, "only the composition root reads configuration".** `ServiceDefaults` exists to be called from a
     composition root, so `AddServiceDefaults` binds the `Health` section and checks the OTLP endpoint itself, as Aspire's
     template does. `Hosting` binds nothing: the composition root binds `JobSettings`, which keeps that package free of
     the configuration binder. *Suggest:* say that a registration method on `IHostApplicationBuilder` may bind its own
     options section, since it runs as part of the composition root.
 
-34. **`csharp 5`, "an `Add<Project>Services` method".** `ServiceDefaults` keeps Aspire's name `AddServiceDefaults`,
+34. *Folded into `documents`, 2026-12-03.* **`csharp 5`, "an `Add<Project>Services` method".** `ServiceDefaults` keeps Aspire's name `AddServiceDefaults`,
     which every Aspire user knows, and `Hosting` adds `AddScheduledJob<T>` and `AddRunOnceJob<T>` beside
     `AddHostingServices`, since a job type is the consumer's. The registration check flagged the factories the
     framework registers for `ValidateOnStart`, so it now flags a factory only for the library's own service types
     (Architecture 0.3.0). *Suggest:* allow per-type registration methods beside `Add<Project>Services`, and say the
     check applies to a library's own registrations only.
 
-35. **`csharp 5`, "only a composition root builds a container".** The health server builds a small `WebApplication`
+35. *Folded into `documents`, 2026-12-03.* **`csharp 5`, "only a composition root builds a container".** The health server builds a small `WebApplication`
     of its own, so probes stay off the service's pipeline. That is a second composition root inside a library.
     *Suggest:* allow it for a server that a library hosts apart from the application's own.
 
-36. **No rule limits a type's public surface to what its consumers use.** Reviewing the hosting packages before merge
+36. *Folded into `documents`, 2026-12-03.* **No rule limits a type's public surface to what its consumers use.** Reviewing the hosting packages before merge
     found the same gaps in several places, none caught by a rule or check:
     - `IJobBoard` let any reader write to the board. Now it has only `Snapshot()`, and the hosts write through an
       internal `IJobRecorder`.
