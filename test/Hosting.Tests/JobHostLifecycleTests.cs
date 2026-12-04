@@ -1,6 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
-
 namespace Meadowlark.Foundation.Hosting.Tests;
 
 public sealed class JobHostLifecycleTests
@@ -120,7 +117,7 @@ public sealed class JobHostLifecycleTests
     }
 
     private JobHost<TestJob> Host(TestJob job, JobSchedule? schedule = null, JobSettings? settings = null) =>
-        new(new(schedule ?? TestJob.Schedule), new TestScopes(job), _board, _time, NullLogger<JobHost<TestJob>>.Instance, Options.Create(settings ?? new JobSettings()));
+        TestHosts.Host(job, _board, _time, schedule: schedule, settings: settings);
 
     private static async Task RunUntilDone(JobHost<TestJob> host)
     {

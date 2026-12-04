@@ -10,6 +10,13 @@ Background work for a .NET generic host, the same way in every service. Everythi
   `Again`. The host waits `StartDelay`, runs the job's optional start step, then its passes; a failed pass is logged,
   recorded and retried after `RetryAfterFailure`. `WaitBeforePass` lets a job hold off during a source's maintenance
   window. `IJobBoard.Snapshot()` shows what each job did last, for a status page.
+- **One process at a time.** A service with several processes runs each job in only one of them. A process holds
+  the job through `IJobLock` for as long as it runs it, and checks before each pass that it still does; the others
+  stand by, show `HeldElsewhere` on their boards, and try again every `RetryWhileHeldElsewhere` (30 seconds unless
+  the schedule says otherwise). The process that takes a job over runs its start step and its first pass at once, and
+  only the process holding a job runs its stop step. `AddHostingServices` registers a lock that grants every job to
+  every process, for a service that runs as one; `AddPostgresJobLock` in `Meadowlark.Foundation.Persistence.Postgres`
+  replaces it with one that uses a Postgres advisory lock.
 - **Switching jobs off.** A job is off when its schedule says `Enabled = false`, typically worked out from its own
   configuration, or when its name is in `JobSettings.Off`. The composition root binds `JobSettings` from the `Jobs`
   section, for example `Jobs__Off__0=market-sweeper`. A name no registered job has stops the host at startup.

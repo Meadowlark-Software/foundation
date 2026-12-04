@@ -12,6 +12,9 @@ public sealed record JobStatus
     /// <summary>Whether the job runs at all.</summary>
     public required bool Enabled { get; init; }
 
+    /// <summary>Whether another process runs the job, so this one stands by.</summary>
+    public bool HeldElsewhere { get; init; }
+
     /// <summary>Whether a pass is under way now.</summary>
     public bool Running { get; init; }
 

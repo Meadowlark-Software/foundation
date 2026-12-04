@@ -20,9 +20,12 @@ public interface IScheduledJob
     /// </summary>
     TimeSpan WaitBeforePass(DateTimeOffset now) => TimeSpan.Zero;
 
-    /// <summary>Done once, after the start delay and before the first pass. A failure is logged and the job starts anyway.</summary>
+    /// <summary>
+    /// Done after the start delay and before the first pass, each time this process takes the job through the
+    /// <see cref="IJobLock"/>. A failure is logged and the job starts anyway.
+    /// </summary>
     Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-    /// <summary>Done once as the host stops, after the last pass. A failure is logged.</summary>
+    /// <summary>Done as the host stops, after the last pass, when this process holds the job. A failure is logged.</summary>
     Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }

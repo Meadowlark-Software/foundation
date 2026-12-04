@@ -10,6 +10,7 @@ public sealed class HostingRegistrationTests
     [Theory]
     [InlineData(typeof(IJobBoard), typeof(RecordedJobBoard))]
     [InlineData(typeof(IStepTimer), typeof(AsyncLocalStepTimer))]
+    [InlineData(typeof(IJobLock), typeof(UncontestedJobLock))]
     public void EachServiceIsRegisteredAsASingletonType(Type service, Type implementation)
     {
         var services = new ServiceCollection().AddHostingServices();

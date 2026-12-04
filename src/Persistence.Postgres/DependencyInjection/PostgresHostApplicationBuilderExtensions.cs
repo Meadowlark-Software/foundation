@@ -1,3 +1,4 @@
+using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.Hosting.DependencyInjection;
 using Meadowlark.Foundation.Persistence.Postgres.Migrations;
 using Microsoft.EntityFrameworkCore;
@@ -87,6 +88,28 @@ public static class PostgresHostApplicationBuilderExtensions
         builder.Services.AddSingleton(role);
         builder.Services.TryAddScoped<IApplicationRole, PostgresApplicationRole>();
         builder.Services.AddRunOnceJob<PostgresMigrationJob>();
+        return builder;
+    }
+
+    /// <summary>
+    /// Runs each scheduled job in one process at a time, through a Postgres advisory lock taken on the database that
+    /// the connection string <c>ConnectionStrings:{connectionStringName}</c> names, in place of the lock that grants every
+    /// job to every process. Calls <c>AddHostingServices</c>.
+    /// </summary>
+    /// <remarks>Every process of the service must name the same database. Advisory locks need no privileges.</remarks>
+    /// <exception cref="InvalidOperationException">The connection string is not set.</exception>
+    public static IHostApplicationBuilder AddPostgresJobLock(this IHostApplicationBuilder builder, string connectionStringName)
+    {
+        var connectionString = builder.Configuration.GetConnectionString(connectionStringName);
+        if (string.IsNullOrEmpty(connectionString))
+        {
+            throw new InvalidOperationException(
+                $"No connection string named {connectionStringName} is set for the job lock; expected ConnectionStrings:{connectionStringName}.");
+        }
+
+        builder.Services.AddHostingServices();
+        builder.Services.AddSingleton(new JobLockConnection(connectionString));
+        builder.Services.Replace(ServiceDescriptor.Singleton<IJobLock, PostgresJobLock>());
         return builder;
     }
 

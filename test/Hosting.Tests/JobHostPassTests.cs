@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Meadowlark.Foundation.Hosting.Tests;
@@ -81,7 +80,7 @@ public sealed class JobHostPassTests
     public async Task APassTimesItselfWithTheInjectedClock()
     {
         var job = new SlowJob(_time, TimeSpan.FromMinutes(3));
-        var host = new JobHost<SlowJob>(new(SlowJob.Schedule), new TestScopes(job), _board, _time, NullLogger<JobHost<SlowJob>>.Instance, Options.Create(new JobSettings()));
+        var host = new JobRunner<SlowJob>(new(SlowJob.Schedule), new TestScopes(job), _board, _time, NullLogger<JobRunner<SlowJob>>.Instance);
         _board.Register(SlowJob.Schedule, true);
 
         var wait = await host.Pass(Token);
@@ -104,7 +103,7 @@ public sealed class JobHostPassTests
     public async Task EachPassResolvesTheJobFromAScopeOfItsOwnAndDisposesIt()
     {
         var scopes = new TestScopes(new TestJob());
-        var host = new JobHost<TestJob>(new(TestJob.Schedule), scopes, _board, _time, NullLogger<JobHost<TestJob>>.Instance, Options.Create(new JobSettings()));
+        var host = new JobRunner<TestJob>(new(TestJob.Schedule), scopes, _board, _time, NullLogger<JobRunner<TestJob>>.Instance);
 
         await host.Pass(Token);
         await host.Pass(Token);
@@ -112,10 +111,10 @@ public sealed class JobHostPassTests
         Assert.Equal((2, 2), (scopes.Created, scopes.Disposed));
     }
 
-    private JobHost<TestJob> Host(TestJob job)
+    private JobRunner<TestJob> Host(TestJob job)
     {
         _board.Register(TestJob.Schedule, true);
-        return new JobHost<TestJob>(new(TestJob.Schedule), new TestScopes(job), _board, _time, NullLogger<JobHost<TestJob>>.Instance, Options.Create(new JobSettings()));
+        return new JobRunner<TestJob>(new(TestJob.Schedule), new TestScopes(job), _board, _time, NullLogger<JobRunner<TestJob>>.Instance);
     }
 
     /// <summary>A job whose pass takes a set time on the fake clock, and asks for the next ten minutes after it began.</summary>
