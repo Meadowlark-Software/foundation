@@ -31,7 +31,7 @@ use anything here under the MIT licence, but expect no support, and expect break
 | Package | What it is |
 | --- | --- |
 | [`@meadowlark/angular-config`](angular/projects/angular-config/README.md) | The TypeScript, ESLint and Prettier settings every client builds with |
-| [`@meadowlark/angular`](angular/projects/angular/README.md) | A clock, loads and paged loads as signals, problem details and server errors on form fields, a sign-in guard, a reload after a deploy, page titles, the theme and table sorting |
+| [`@meadowlark/angular`](angular/projects/angular/README.md) | A clock, loads and paged loads as signals, problem details and server errors on form fields, a sign-in guard, a reload after a deploy, page titles, the theme and table sorting, and test helpers: a fake clock, fake problem answers and an accessibility check |
 
 ## How it is made
 
