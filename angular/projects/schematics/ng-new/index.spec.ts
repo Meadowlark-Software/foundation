@@ -8,7 +8,7 @@ import config from '../../angular-config/package.json' with { type: 'json' };
 
 // The built collection, as a consumer loads it.
 const runner = new SchematicTestRunner(
-    '@meadowlark/schematics',
+    '@meadowlark-software/schematics',
     new URL('../../../dist/schematics/collection.json', import.meta.url).pathname,
 );
 
@@ -74,8 +74,8 @@ describe('ng-new', () => {
         const pinned = { ...manifest.dependencies, ...manifest.devDependencies };
         const ours: Readonly<Record<string, string>> = workspace.devDependencies;
 
-        expect(pinned['@meadowlark/angular']).toBe(library.version);
-        expect(pinned['@meadowlark/angular-config']).toBe(config.version);
+        expect(pinned['@meadowlark-software/angular']).toBe(library.version);
+        expect(pinned['@meadowlark-software/angular-config']).toBe(config.version);
         const shared = Object.keys(pinned).filter((name) => name in ours);
         expect(shared).toContain('@angular/core');
         for (const name of shared) {

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds and tests what the templates create, against the packages packed into artifacts/: a repository whose first
-# slice is renamed, with the client @meadowlark/schematics makes for it, then the same repository with a second slice
+# slice is renamed, with the client @meadowlark-software/schematics makes for it, then the same repository with a second slice
 # added the way its next steps say. It is the end-to-end check for every package the templates use, and needs the
 # network, for packages from nuget.org and npmjs.com, and Docker or Podman.
 # Usage: scripts/check-templates.sh, after dotnet pack -o artifacts and, in angular/, npm run pack.
@@ -12,9 +12,9 @@ work="$(cd "$(mktemp -d)" && pwd -P)"
 trap 'rm -rf "$work"' EXIT
 
 template="$(ls "$root"/artifacts/Meadowlark.Foundation.Templates.*.nupkg)"
-schematics="$(ls "$root"/artifacts/meadowlark-schematics-*.tgz)"
-library="$(ls "$root"/artifacts/meadowlark-angular-[0-9]*.tgz)"
-config="$(ls "$root"/artifacts/meadowlark-angular-config-*.tgz)"
+schematics="$(ls "$root"/artifacts/meadowlark-software-schematics-*.tgz)"
+library="$(ls "$root"/artifacts/meadowlark-software-angular-[0-9]*.tgz)"
+config="$(ls "$root"/artifacts/meadowlark-software-angular-config-*.tgz)"
 cli="$(node -p "require('$root/angular/package.json').devDependencies['@angular/cli']")"
 hive="$work/hive"
 repository="$work/Wren"
@@ -52,11 +52,11 @@ dotnet build
 dotnet test
 
 echo "Checking its client"
-npx --yes -p "@angular/cli@$cli" -p "$schematics" ng new angular-app --collection @meadowlark/schematics \
+npx --yes -p "@angular/cli@$cli" -p "$schematics" ng new angular-app --collection @meadowlark-software/schematics \
   --product Wren --slice Orders --item Order --skip-install >/dev/null
 (
   cd angular-app
-  npm pkg set "dependencies.@meadowlark/angular=file:$library" "devDependencies.@meadowlark/angular-config=file:$config"
+  npm pkg set "dependencies.@meadowlark-software/angular=file:$library" "devDependencies.@meadowlark-software/angular-config=file:$config"
   npm install --no-audit --no-fund
   npm run api:types
   npm run check

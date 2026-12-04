@@ -1,9 +1,9 @@
 name: Release npm
 
-# A tag named <name>/v<Version>, such as @meadowlark/angular/v0.1.0, releases that one npm package.
+# A tag named <name>/v<Version>, such as @meadowlark-software/angular/v0.1.0, releases that one npm package.
 on:
   push:
-    tags: ['@meadowlark/*/v*']
+    tags: ['@meadowlark-software/*/v*']
 
 permissions:
   contents: read

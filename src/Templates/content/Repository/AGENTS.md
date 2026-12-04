@@ -26,7 +26,7 @@ Angular → Web.Api.Host (endpoints from X.WebApi) → X.Services → X.Persiste
 | `test/Notes.Tests/` | The notes slice's tests: its service, its repository against a real Postgres, and its endpoints |
 | `test/Architecture.Tests/` | Holds the repository to the dependency table below, and the committed API document to the API |
 | `openapi/` | The API's OpenAPI document, committed; the client's types are generated from it |
-| `angular-app/` | The Angular client, made by `@meadowlark/schematics` |
+| `angular-app/` | The Angular client, made by `@meadowlark-software/schematics` |
 | `scripts/` | `add-migration.sh` and `update-api.sh` |
 | `docs/agents/` | Temporary copies of the shared agent rules |
 

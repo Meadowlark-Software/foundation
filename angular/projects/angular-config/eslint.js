@@ -46,7 +46,7 @@ const ambientSyntax = [
 /**
  * The lint settings every Angular client builds with, from its `eslint.config.js`:
  *
- *     module.exports = require('@meadowlark/angular-config')({ tsconfigRootDir: __dirname });
+ *     module.exports = require('@meadowlark-software/angular-config')({ tsconfigRootDir: __dirname });
  *
  * @param {object} options
  * @param {string} options.tsconfigRootDir The client's folder, where its `tsconfig.json` is.

@@ -1,15 +1,16 @@
-# @meadowlark/angular
+# @meadowlark-software/angular
 
 What every Meadowlark Angular client shares. It shows no text of its own: the app words everything in its own messages.
 
 ```bash
-npm install --save-exact @meadowlark/angular
+npm install --save-exact @meadowlark-software/angular
 ```
 
 - **Time.** `Clock` is the one place the time is read; inject it instead of calling `Date.now()`. `injectNow()` is the
   time as a signal that moves on every 30 seconds while the component lives. `{{ time | ago: now() }}` words a time as
   "12 minutes ago" or "in 2 days" in the app's `LOCALE_ID`, and `relativeTime(timeMs, nowMs, locale)` does the same in
-  code. Tests provide a clock that stands still with `provideFakeClock(startMs)` from `@meadowlark/angular/testing`.
+  code. Tests provide a clock that stands still with `provideFakeClock(startMs)` from
+  `@meadowlark-software/angular/testing`.
 - **Loads.** `loadable(request)` turns one request into signals: `state` (loading, ready or failed) and `value`, the last
   value loaded, kept while it loads again. `failureOf(error)` names why a request failed (`signIn`, `noAccess`, `gone`,
   `rateLimited`, `unavailable` and so on), for the page to word in its own messages. `problemOf(failure)` reads the
@@ -42,7 +43,7 @@ npm install --save-exact @meadowlark/angular
 
 ## Testing
 
-`@meadowlark/angular/testing` holds what a client's tests need:
+`@meadowlark-software/angular/testing` holds what a client's tests need:
 
 - **A clock that stands still.** `provideFakeClock(startMs)`, then `TestBed.inject(FakeClock).advance(60_000)`.
 - **Problem answers.** With `provideHttpClientTesting()`, `flushProblem(http.expectOne('/api/orders'), 409, { code:

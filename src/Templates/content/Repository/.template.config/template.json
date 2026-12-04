@@ -169,7 +169,7 @@
       "description": "Next steps",
       "manualInstructions": [
         {
-          "text": "Make the client with @meadowlark/schematics, then run everything with `aspire run`; README.md says how."
+          "text": "Make the client with @meadowlark-software/schematics, then run everything with `aspire run`; README.md says how."
         }
       ],
       "actionId": "AC1156F7-BB77-4DB8-B28F-24EEBCCA1E5C",

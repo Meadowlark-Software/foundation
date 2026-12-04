@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { FakeClock, provideFakeClock } from '@meadowlark/angular/testing';
+import { FakeClock, provideFakeClock } from '@meadowlark-software/angular/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NOW_PERIOD_MS, injectNow } from './inject-now';
 
