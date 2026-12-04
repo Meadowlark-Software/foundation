@@ -17,7 +17,9 @@ key that lasts an hour from GitHub's OIDC token, so no nuget.org API key is stor
    (`scripts/find-tagged-package.sh`).
 4. Approve the `release` environment in the workflow run. The `publish` job then pushes the package to nuget.org.
 5. On a branch, move the lines of the package's `PublicAPI.Unshipped.txt` to the end of `PublicAPI.Shipped.txt`, so
-   the next version's changes to its public surface show on their own.
+   the next version's changes to its public surface show on their own, and set `<PackageValidationBaselineVersion>`
+   in the project file to the version just released, so a later breaking change fails `dotnet pack` unless the version
+   is raised for it.
 
 nuget.org validates a new version for a few minutes before it can be restored.
 
@@ -44,7 +46,7 @@ The npm packages are released the same way, by `.github/workflows/release-npm.ym
    ```
 
 3. The `pack` job lints, tests, builds and packs that one package. It fails if the tag's version differs from the
-   package's (`scripts/find-tagged-npm-package.sh`).
+   package's (`scripts/find-tagged-npm-package.sh`), or if the package's public API differs from its API reports.
 4. Approve the `release` environment in the workflow run. The `publish` job then publishes the package to npmjs.com,
    with provenance, through Trusted Publishing.
 
