@@ -110,7 +110,7 @@ public sealed class SerializableWorkTests : IAsyncLifetime
     }
 
     [Fact]
-    public void ACollisionIsFoundInsideTheExceptionsEFWrapsItIn() =>
+    public void ACollisionIsFoundInsideTheExceptionsEntityFrameworkWrapsItIn() =>
         Assert.True(RetryingSerializableWork.IsSerializationFailure(new DbUpdateException("save failed", Collision())));
 
     private static PostgresException Collision() =>

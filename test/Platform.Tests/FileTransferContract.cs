@@ -15,7 +15,7 @@ public abstract class FileTransferContract<TSubject> : IDisposable
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task MovingOntoAnExistingFileWithoutOverwriteThrowsIOExceptionAndKeepsBoth()
+    public async Task MovingOntoAnExistingFileWithoutOverwriteThrowsIoExceptionAndKeepsBoth()
     {
         var (source, destination) = await TwoFiles();
 
@@ -55,7 +55,7 @@ public abstract class FileTransferContract<TSubject> : IDisposable
     }
 
     [Fact]
-    public async Task CopyingOntoAnExistingFileWithoutOverwriteThrowsIOException()
+    public async Task CopyingOntoAnExistingFileWithoutOverwriteThrowsIoException()
     {
         var (source, destination) = await TwoFiles();
 

@@ -50,7 +50,7 @@ public abstract class DirectoryContract<TSubject> : IDisposable
     }
 
     [Fact]
-    public async Task CreatingADirectoryUnderAFileThrowsIOException()
+    public async Task CreatingADirectoryUnderAFileThrowsIoException()
     {
         var file = InRoot("note.txt");
         await FileSystem.WriteAllTextAsync(file, Original, Token);
@@ -73,7 +73,7 @@ public abstract class DirectoryContract<TSubject> : IDisposable
     }
 
     [Fact]
-    public async Task DeletingANonEmptyDirectoryWithoutRecursionThrowsIOException()
+    public async Task DeletingANonEmptyDirectoryWithoutRecursionThrowsIoException()
     {
         var directory = InRoot("folder");
         FileSystem.CreateDirectory(directory);
