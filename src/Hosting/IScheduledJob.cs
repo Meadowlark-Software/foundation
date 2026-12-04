@@ -1,4 +1,4 @@
-namespace Meadowlark.Foundation.Hosting.Jobs;
+namespace Meadowlark.Foundation.Hosting;
 
 /// <summary>
 /// Work a host runs over and over in the background. The job says what a pass does and when the next comes; the host runs

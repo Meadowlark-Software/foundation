@@ -1,4 +1,4 @@
-namespace Meadowlark.Foundation.Hosting.RunOnce;
+namespace Meadowlark.Foundation.Hosting;
 
 /// <summary>
 /// Work a host does once before it stops, such as applying migrations or a scheduled import run as a container job.

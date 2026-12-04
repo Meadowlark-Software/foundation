@@ -1,4 +1,4 @@
-namespace Meadowlark.Foundation.Hosting.Jobs;
+namespace Meadowlark.Foundation.Hosting;
 
 /// <summary>Holds the board in a dictionary behind a lock; records for a job not registered are ignored.</summary>
 internal sealed class InMemoryJobBoard : IJobBoard

@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace Meadowlark.Foundation.Hosting.Jobs;
+namespace Meadowlark.Foundation.Hosting;
 
 /// <summary>The messages a <see cref="JobHost{TJob}"/> logs.</summary>
 /// <remarks>Static because the generated logging methods are, and apart from the generic host so they are generated once.</remarks>

@@ -1,4 +1,4 @@
-namespace Meadowlark.Foundation.Hosting.Jobs;
+namespace Meadowlark.Foundation.Hosting;
 
 /// <summary>What a job did last, as the <see cref="IJobBoard"/> holds it.</summary>
 /// <param name="Name">The job's key.</param>

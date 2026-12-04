@@ -1,4 +1,3 @@
-using Meadowlark.Foundation.Hosting.Timing;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 

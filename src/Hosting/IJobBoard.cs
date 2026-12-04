@@ -1,4 +1,4 @@
-namespace Meadowlark.Foundation.Hosting.Jobs;
+namespace Meadowlark.Foundation.Hosting;
 
 /// <summary>What every scheduled job did last, in the process's memory, for a status page; a restart starts it empty.</summary>
 public interface IJobBoard

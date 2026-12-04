@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace Meadowlark.Foundation.Hosting.Timing;
+namespace Meadowlark.Foundation.Hosting;
 
 /// <summary>
 /// Times the steps of a run and logs them as one line when it ends: at Information when the run took longer than it

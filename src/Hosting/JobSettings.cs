@@ -1,4 +1,4 @@
-namespace Meadowlark.Foundation.Hosting.Jobs;
+namespace Meadowlark.Foundation.Hosting;
 
 /// <summary>
 /// Jobs switched off by settings, on top of each job's own <see cref="IScheduledJob.Enabled"/>, so a developer can leave

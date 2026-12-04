@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace Meadowlark.Foundation.Hosting.Timing;
+namespace Meadowlark.Foundation.Hosting;
 
 /// <summary>Carries the run under way in an <see cref="AsyncLocal{T}"/>, so it follows the async flow.</summary>
 internal sealed class AsyncLocalStepTimer : IStepTimer

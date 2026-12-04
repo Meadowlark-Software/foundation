@@ -1,4 +1,3 @@
-using Meadowlark.Foundation.Hosting.Jobs;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.Hosting.Tests;

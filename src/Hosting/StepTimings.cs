@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using Microsoft.Extensions.Logging;
 
-namespace Meadowlark.Foundation.Hosting.Timing;
+namespace Meadowlark.Foundation.Hosting;
 
 /// <summary>
 /// A run or a section of one, started by <see cref="IStepTimer.Start"/>. A step ends when it is marked, so it is the

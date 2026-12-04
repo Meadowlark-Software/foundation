@@ -1,4 +1,4 @@
-namespace Meadowlark.Foundation.Hosting.Jobs;
+namespace Meadowlark.Foundation.Hosting;
 
 /// <summary>What a pass did and when the next one comes.</summary>
 /// <param name="Cadence">How the next pass is timed.</param>

@@ -1,6 +1,6 @@
 using Meadowlark.Foundation.Architecture.Xunit;
 using Meadowlark.Foundation.Hosting.DependencyInjection;
-using Meadowlark.Foundation.Hosting.Jobs;
+using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.Platform;
 using Meadowlark.Foundation.Platform.DependencyInjection;
 using Meadowlark.Foundation.Platform.Testing;

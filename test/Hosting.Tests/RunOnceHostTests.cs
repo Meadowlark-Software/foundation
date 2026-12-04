@@ -1,4 +1,3 @@
-using Meadowlark.Foundation.Hosting.RunOnce;
 using Microsoft.Extensions.Hosting;
 using NSubstitute;
 

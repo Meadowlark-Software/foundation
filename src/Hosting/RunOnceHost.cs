@@ -1,11 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
-namespace Meadowlark.Foundation.Hosting.RunOnce;
+namespace Meadowlark.Foundation.Hosting;
 
 /// <summary>Runs one <see cref="IRunOnceJob"/> in a scope of its own, then stops the host.</summary>
-internal sealed class RunOnceHost<TJob> : BackgroundService
-    where TJob : IRunOnceJob
+internal sealed class RunOnceHost<TJob> : BackgroundService where TJob : IRunOnceJob
 {
     private readonly IServiceScopeFactory _scopes;
     private readonly IHostApplicationLifetime _lifetime;

@@ -3,7 +3,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Meadowlark.Foundation.Hosting.Jobs;
+namespace Meadowlark.Foundation.Hosting;
 
 /// <summary>Runs one <see cref="IScheduledJob"/> in the host, the same way for every job.</summary>
 internal sealed class JobHost<TJob> : BackgroundService

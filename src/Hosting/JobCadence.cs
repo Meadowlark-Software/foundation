@@ -1,4 +1,4 @@
-namespace Meadowlark.Foundation.Hosting.Jobs;
+namespace Meadowlark.Foundation.Hosting;
 
 /// <summary>How a <see cref="JobPass"/> times the next pass.</summary>
 public enum JobCadence
