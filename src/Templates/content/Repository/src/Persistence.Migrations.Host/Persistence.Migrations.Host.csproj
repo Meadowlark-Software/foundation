@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Meadowlark.Foundation.ServiceDefaults" />
+    <!-- For scripts/add-migration.sh, which runs dotnet ef with this as the startup project. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <ProjectReference Include="../Notes.Persistence/Notes.Persistence.csproj" />
+  </ItemGroup>
+</Project>

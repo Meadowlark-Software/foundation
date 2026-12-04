@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Meadowlark Software",
+  "classifications": [
+    "Web",
+    "API"
+  ],
+  "identity": "Meadowlark.Foundation.Templates.Slice",
+  "name": "Meadowlark slice",
+  "description": "A vertical slice for a Meadowlark service repository: contracts, services, persistence with its first migration, endpoints and tests.",
+  "shortName": "meadowlark-slice",
+  "sourceName": "Notes",
+  "preferNameDirectory": false,
+  "tags": {
+    "language": "C#",
+    "type": "item"
+  },
+  "forms": {
+    "lowerCase": {
+      "identifier": "lowerCase"
+    }
+  },
+  "symbols": {
+    "item": {
+      "type": "parameter",
+      "datatype": "text",
+      "isRequired": true,
+      "description": "What the slice holds, singular, such as Order.",
+      "replaces": "Note",
+      "fileRename": "Note",
+      "forms": {
+        "global": [
+          "identity",
+          "lowerCase"
+        ]
+      }
+    },
+    "product": {
+      "type": "parameter",
+      "datatype": "text",
+      "isRequired": true,
+      "description": "The repository's product name, as ProductName in Directory.Build.props, such as Starling.",
+      "replaces": "Starling"
+    }
+  },
+  "primaryOutputs": [
+    {
+      "path": "src/Notes/Notes.csproj"
+    },
+    {
+      "path": "src/Notes.Services/Notes.Services.csproj"
+    },
+    {
+      "path": "src/Notes.Persistence/Notes.Persistence.csproj"
+    },
+    {
+      "path": "src/Notes.WebApi/Notes.WebApi.csproj"
+    },
+    {
+      "path": "test/Notes.Tests/Notes.Tests.csproj"
+    }
+  ],
+  "postActions": [
+    {
+      "description": "Wire the slice in",
+      "actionId": "AC1156F7-BB77-4DB8-B28F-24EEBCCA1E5C",
+      "manualInstructions": [
+        {
+          "text": "Add the slice's projects to the solution with: dotnet sln add --include-references false src/Notes/Notes.csproj src/Notes.Services/Notes.Services.csproj src/Notes.Persistence/Notes.Persistence.csproj src/Notes.WebApi/Notes.WebApi.csproj test/Notes.Tests/Notes.Tests.csproj (each is added once; following references would add some twice). Reference them from the hosts with: dotnet reference add src/Notes.Persistence/Notes.Persistence.csproj src/Notes.WebApi/Notes.WebApi.csproj --project src/Web.Api.Host/Web.Api.Host.csproj and dotnet reference add src/Notes.Persistence/Notes.Persistence.csproj --project src/Persistence.Migrations.Host/Persistence.Migrations.Host.csproj. Then, in src/Web.Api.Host/Program.cs call builder.Services.AddNotesServices(), builder.AddNotesPersistence(Database) and api.MapNotes(); in src/Persistence.Migrations.Host/Program.cs call builder.AddNotesPersistence(Database) and builder.Services.AddNotesMigration(); add the slice's rows to the dependency table in AGENTS.md and src/Notes to ContractsStandAlone in test/Architecture.Tests; then run scripts/update-api.sh and commit what it changes."
+        }
+      ],
+      "applyFileRenamesToManualInstructions": true,
+      "continueOnError": true
+    }
+  ]
+}

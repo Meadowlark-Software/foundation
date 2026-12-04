@@ -1,0 +1,4 @@
+# Generated: src/paraglide from messages/, src/app/api from the API's OpenAPI document.
+src/paraglide/
+src/app/api/
+package-lock.json

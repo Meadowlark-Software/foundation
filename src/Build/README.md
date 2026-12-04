@@ -15,6 +15,9 @@ Shared build settings for Meadowlark .NET repositories. Referencing the package 
 
 Test projects (`IsTestProject` is `true`) may leave public test classes undocumented.
 
+EF Core migrations, the files named for their timestamp such as `20261204151321_CreateOrders.cs`, are treated as
+generated code, so the analyzers pass over what `dotnet ef` writes.
+
 ## Use
 
 Reference the package from the repository's root `Directory.Build.props`, so every project references it directly:
@@ -38,7 +41,8 @@ their names from elsewhere and are not reported. Rider reports these names too, 
 
 `MF0002` reports a class or record class that is neither `sealed`, `abstract` nor `static`, so inheritance is a
 decision rather than a default. CA1852 already does this for internal types the assembly never derives from; this
-covers public types too. xUnit's generated entry point is skipped.
+covers public types too. xUnit's generated entry point, and the class the compiler makes for top-level statements,
+are skipped.
 
 ## Null guards
 

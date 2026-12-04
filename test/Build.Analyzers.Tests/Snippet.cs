@@ -1,10 +1,11 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Meadowlark.Foundation.Build.Analyzers.Tests;
 
-/// <summary>Compiles a piece of C# against the core library and runs an analyzer over it.</summary>
+/// <summary>Compiles a piece of C# against the core library, as a program when it has top-level statements, and runs an analyzer over it.</summary>
 internal static class Snippet
 {
     private static readonly MetadataReference CoreLibrary = MetadataReference.CreateFromFile(typeof(object).Assembly.Location);
@@ -21,8 +22,12 @@ internal static class Snippet
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var tree = CSharpSyntaxTree.ParseText(source, cancellationToken: cancellationToken);
-        var compilation = CSharpCompilation.Create(
-            "Snippet", [tree], [CoreLibrary], new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+        // A snippet of top-level statements is a program; any other is a library.
+        var kind = (await tree.GetRootAsync(cancellationToken)).ChildNodes().OfType<GlobalStatementSyntax>().Any()
+            ? OutputKind.ConsoleApplication
+            : OutputKind.DynamicallyLinkedLibrary;
+        var compilation = CSharpCompilation.Create("Snippet", [tree], [CoreLibrary], new CSharpCompilationOptions(kind));
 
         var errors = compilation.GetDiagnostics(cancellationToken).Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
         Assert.True(errors.Count == 0, $"The snippet does not compile: {string.Join("; ", errors)}");

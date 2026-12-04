@@ -52,7 +52,9 @@ The npm packages are released the same way, by `.github/workflows/release-npm.ym
 4. Approve the `release` environment in the workflow run. The `publish` job then publishes the package to npmjs.com,
    with provenance, through Trusted Publishing.
 
-The two npm packages depend on each other only in Foundation's own workspace, so they can be released in any order.
+`@meadowlark/angular` and `@meadowlark/angular-config` depend on each other only in Foundation's own workspace, so they
+can be released in any order. `Meadowlark.Foundation.Templates` and `@meadowlark/schematics` pin the versions of the
+other packages that what they create installs, so release those packages first.
 
 ## One-time setup
 

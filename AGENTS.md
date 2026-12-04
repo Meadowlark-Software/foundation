@@ -37,6 +37,8 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `src/ServiceDefaults/` | `AddServiceDefaults`: OpenTelemetry, service discovery and the health server on its own port |
 | `src/Web/` | `AddWebDefaults` and the shared pipeline steps: forwarded headers, HSTS, cross-site guard, security headers, problem answers, cookie sign-in, rate limits, the client |
 | `src/Web.Testing/` | `LoopbackSite`: a site on a loopback port of its own, whose logs are kept for assertions |
+| `src/Templates/` | The `dotnet new` templates: `content/Repository/`, a whole service repository, and `content/Slice/`, a slice to add to one, which the repository template also uses for its first slice |
+| `test/Templates.Tests/` | Tests that the templates use this repository's package versions, SDK and rules |
 | `test/Architecture.Tests/` | Tests of each check, and `RepositoryArchitectureTests`, which holds this repository to them |
 | `test/Directory.Build.props` | Settings shared by test projects: xUnit v3, NSubstitute and its analyzers |
 | `Directory.Build.props` | Repository settings; imports `src/Build/build/*.props`, so this repository builds with what it publishes |
@@ -46,8 +48,9 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `.github/workflows/` | `ci.yml` runs the finish commands when started by hand; `release.yml` and `release-npm.yml` publish a tagged package |
 | `angular/` | The npm workspace: `angular.json`, the tools' versions in `package.json`, and the lock file |
 | `angular/projects/angular-config/` | `@meadowlark/angular-config`: the tsconfig, ESLint and Prettier settings, ported from `documents/templates/angular/` |
+| `angular/projects/schematics/` | `@meadowlark/schematics`: the `ng-new` schematic, whose `files/` are the client it makes, and `build.mjs`, which compiles it into `dist/schematics` |
 | `angular/projects/angular/` | `@meadowlark/angular`: the clock, loads and paged loads, problems and form errors, the session and its guard, stale-chunk reload, page titles, theme and table sorting; `testing/` holds `FakeClock`, the problem answers for `HttpTestingController` and the axe check; `api/` holds the API reports |
-| `scripts/` | `find-tagged-package.sh` and `find-tagged-npm-package.sh`, which map a release tag to its project and check the version |
+| `scripts/` | `find-tagged-package.sh` and `find-tagged-npm-package.sh`, which map a release tag to its project and check the version; `check-templates.sh`, which builds and tests what the templates create |
 | `notes/` | Feedback on the shared rules, to take back to `documents`, and `backlog.md`, the additions still to make |
 
 ## Packages
@@ -65,9 +68,11 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `Meadowlark.Foundation.Web.Testing` | A loopback site for tests of a service's pipeline over real HTTP, with its logs kept; used only by tests |
 | `Meadowlark.Foundation.Architecture` | The checks `csharp 4` and `5` name, and the solution check; used only by tests |
 | `Meadowlark.Foundation.Architecture.Xunit` | xUnit v3 assertions for those checks; used only by tests |
+| `Meadowlark.Foundation.Templates` | `dotnet new meadowlark`, a service repository with these packages, `AGENTS.md` and the finish commands in place, and `dotnet new meadowlark-slice` |
 
 | `@meadowlark/angular-config` | Enforcement for `angular 1`, `2`, `7`, `8`, `10` and `13` in a consuming client |
 | `@meadowlark/angular` | What every Angular client shares: the clock `angular 13` names, loads and paged loads as signals, server errors on form fields, a sign-in guard, a reload after a deploy, page titles, the theme and table sorting; and for its tests, a fake clock, fake problem answers and an accessibility check |
+| `@meadowlark/schematics` | `ng new --collection @meadowlark/schematics`: the Angular client of a repository made by `dotnet new meadowlark`, with the shared packages, its first slice's page and the finish commands in place |
 
 Packages are MIT licensed and published to nuget.org and npmjs.com; see [`docs/releasing.md`](docs/releasing.md). Each project under
 `src/` except `Build.Analyzers`, which ships inside the Build package, is a package and needs a `README.md` beside it, which is packed, and `PublicAPI.Shipped.txt` and
@@ -95,6 +100,7 @@ skip it.
 | `ServiceDefaults` | No project; the ASP.NET Core framework, `Microsoft.Extensions.ServiceDiscovery` and the `OpenTelemetry` exporter, hosting and instrumentation packages |
 | `Web` | No project; the ASP.NET Core framework |
 | `Web.Testing` | No project; the ASP.NET Core framework and the `Microsoft.Extensions.Diagnostics.Testing` package |
+| `Templates` | No project and no package; the projects under `content/` belong to the repositories it creates, not to this one |
 | `Architecture.Tests` | `Architecture`, `Architecture.Xunit`, `Hosting`, `Persistence.Postgres`, `Platform.Testing`; the ASP.NET Core framework |
 | `Build.Analyzers.Tests` | `Build.Analyzers`; the `Microsoft.CodeAnalysis.CSharp` package |
 | `Build.Tests` | No project; it embeds `src/Build/build/*` instead |
@@ -102,12 +108,14 @@ skip it.
 | `Persistence.Postgres.Tests` | `Persistence.Postgres`, `Persistence.Postgres.Testing`; the ASP.NET Core framework |
 | `Platform.Tests` | `Platform`, `Platform.Testing` |
 | `ServiceDefaults.Tests` | `ServiceDefaults` |
+| `Templates.Tests` | `Platform` |
 | `Web.Tests` | `Web`, `Web.Testing` |
 
 `RepositoryArchitectureTests` enforces this table. Every project also runs `Build.Analyzers` as an analyzer, through
 `Directory.Build.props`, as consumers run it from the Build package; the table does not list that. The npm packages are not in it: `@meadowlark/angular-config` has no
 dependencies of its own, only the tools it configures as peers, and `@meadowlark/angular` has only Angular, RxJS and
-`tslib`, and `axe-core` as an optional peer for its `testing` entry point.
+`tslib`, and `axe-core` as an optional peer for its `testing` entry point, and `@meadowlark/schematics` has only
+`@angular-devkit/core` and `@angular-devkit/schematics`.
 
 ## Finish commands
 
@@ -124,10 +132,18 @@ npm ci
 npm run check
 ```
 
+Then, from the root:
+
+```bash
+scripts/check-templates.sh
+```
+
 `dotnet build` must report zero warnings. `dotnet pack` checks that each package still packs, and that a released
 package's breaking changes match its version. `npm run check` lints, checks formatting, runs the tests, builds the
-library, packs both npm packages into `artifacts/`, and fails when `@meadowlark/angular`'s public API differs from its
-reports in `api/`; `npm run api:update` rewrites them, and the change shows in review.
+library and the schematics, packs the npm packages into `artifacts/`, and fails when `@meadowlark/angular`'s public API
+differs from its reports in `api/`; `npm run api:update` rewrites them, and the change shows in review.
+`scripts/check-templates.sh` makes a repository with the templates and its client with the schematics, checks both,
+then adds a second slice and checks them again, all against the packages in `artifacts/`; it needs Docker or Podman.
 
 ## Project rules
 

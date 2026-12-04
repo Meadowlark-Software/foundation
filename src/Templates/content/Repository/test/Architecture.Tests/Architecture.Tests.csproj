@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Meadowlark.Foundation.Architecture.Xunit" />
+    <PackageReference Include="Meadowlark.Foundation.Platform" />
+  </ItemGroup>
+</Project>

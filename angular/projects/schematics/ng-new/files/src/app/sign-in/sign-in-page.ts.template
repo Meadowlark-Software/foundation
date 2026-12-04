@@ -1,0 +1,18 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { m } from '../../paraglide/messages.js';
+
+/**
+ * Where the sign-in guard sends a person who is not signed in. Signing in is the service's to add: once the API has
+ * checked who someone is, call Session.signedIn(name) and go on to placeAfterSignIn(next).
+ */
+@Component({
+    selector: 'app-sign-in-page',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `
+        <h1>{{ m.sign_in_title() }}</h1>
+        <p>{{ m.sign_in_missing() }}</p>
+    `,
+})
+export class SignInPage {
+    protected readonly m = m;
+}

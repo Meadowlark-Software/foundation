@@ -1,0 +1,18 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import type { Observable } from 'rxjs';
+import type { <%= classify(item) %>, New<%= classify(item) %> } from '../api/<%= productLower %>-api';
+
+/** The API's <%= sliceLower %> endpoints, for the signed-in person. */
+@Injectable({ providedIn: 'root' })
+export class <%= classify(slice) %>Client {
+    private readonly http = inject(HttpClient);
+
+    list(): Observable<readonly <%= classify(item) %>[]> {
+        return this.http.get<readonly <%= classify(item) %>[]>('/api/<%= sliceLower %>');
+    }
+
+    write(written: New<%= classify(item) %>): Observable<<%= classify(item) %>> {
+        return this.http.post<<%= classify(item) %>>('/api/<%= sliceLower %>', written);
+    }
+}

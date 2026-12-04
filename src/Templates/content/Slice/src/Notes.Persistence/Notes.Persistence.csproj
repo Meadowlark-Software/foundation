@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Meadowlark.Foundation.Persistence.Postgres" />
+    <ProjectReference Include="../Notes.Services/Notes.Services.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(OrganizationName).$(ProductName).Notes.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Description>dotnet new templates for Meadowlark services: a whole repository, an API on Postgres serving its own Angular client with an Aspire app host, a migration job, tests and the shared agent rules, and a vertical slice to add to one.</Description>
+    <PackageTags>dotnet-new;templates;aspire;aspnetcore;angular;postgres</PackageTags>
+    <PackageType>Template</PackageType>
+
+    <!-- The package carries only the templates' files, which build in the repositories they create, not here. -->
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeContentInPack>true</IncludeContentInPack>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="content/**" Exclude="content/**/bin/**;content/**/obj/**" Pack="true" PackagePath="content/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

@@ -27,4 +27,32 @@
 
     <EnablePackageValidation Condition="'$(_MeadowlarkMayBreak)' != 'true'">true</EnablePackageValidation>
   </PropertyGroup>
+
+  <!--
+    dotnet ef writes each migration as <timestamp>_<Name>.cs, with an underscore in its class name, an unsealed class and
+    constant arrays, and marks only the Designer file and the model snapshot as generated. A migration is regenerated,
+    never edited, so the analyzers treat it as generated code too, through a global analyzer config naming each file.
+  -->
+  <Target Name="_MeadowlarkTreatMigrationsAsGenerated" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_MeadowlarkMigration Include="@(Compile)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '^\d{14}_[^.]+$'))">
+        <Section>$([System.String]::Copy('%(FullPath)').Replace('\', '/'))</Section>
+      </_MeadowlarkMigration>
+    </ItemGroup>
+
+    <PropertyGroup>
+      <_MeadowlarkMigrationsConfig>$(IntermediateOutputPath)Meadowlark.Migrations.globalconfig</_MeadowlarkMigrationsConfig>
+    </PropertyGroup>
+
+    <WriteLinesToFile
+      Condition="'@(_MeadowlarkMigration)' != ''"
+      File="$(_MeadowlarkMigrationsConfig)"
+      Lines="is_global = true;@(_MeadowlarkMigration->'[%(Section)]%0Agenerated_code = true')"
+      Overwrite="true"
+      WriteOnlyWhenDifferent="true" />
+
+    <ItemGroup Condition="'@(_MeadowlarkMigration)' != ''">
+      <EditorConfigFiles Include="$(_MeadowlarkMigrationsConfig)" />
+    </ItemGroup>
+  </Target>
 </Project>

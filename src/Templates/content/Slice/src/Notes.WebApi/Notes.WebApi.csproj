@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Meadowlark.Foundation.Web" />
+    <ProjectReference Include="../Notes.Services/Notes.Services.csproj" />
+  </ItemGroup>
+</Project>

@@ -25,6 +25,7 @@ use anything here under the MIT licence, but expect no support, and expect break
 | [`Meadowlark.Foundation.Persistence.Postgres.Testing`](src/Persistence.Postgres.Testing/README.md) | A Postgres container for tests, with a database per test |
 | [`Meadowlark.Foundation.Architecture`](src/Architecture/README.md) | Checks that a codebase follows its architecture rules, for use in tests |
 | [`Meadowlark.Foundation.Architecture.Xunit`](src/Architecture.Xunit/README.md) | xUnit assertions for those checks |
+| [`Meadowlark.Foundation.Templates`](src/Templates/README.md) | `dotnet new` templates for a whole service repository and for a slice in one, with these packages, `AGENTS.md` and the finish commands in place |
 
 ### Angular
 
@@ -32,6 +33,7 @@ use anything here under the MIT licence, but expect no support, and expect break
 | --- | --- |
 | [`@meadowlark/angular-config`](angular/projects/angular-config/README.md) | The TypeScript, ESLint and Prettier settings every client builds with |
 | [`@meadowlark/angular`](angular/projects/angular/README.md) | A clock, loads and paged loads as signals, problem details and server errors on form fields, a sign-in guard, a reload after a deploy, page titles, the theme and table sorting, and test helpers: a fake clock, fake problem answers and an accessibility check |
+| [`@meadowlark/schematics`](angular/projects/schematics/README.md) | `ng new --collection @meadowlark/schematics`, the Angular client of a repository made by the templates |
 
 ## How it is made
 
@@ -63,6 +65,9 @@ In `angular/`:
 npm ci
 npm run check
 ```
+
+Then, from the root, `scripts/check-templates.sh` makes a repository and its client with the templates and checks
+them against the packages just packed.
 
 Releases go out from GitHub Actions when a tag is pushed; see [`docs/releasing.md`](docs/releasing.md).
 

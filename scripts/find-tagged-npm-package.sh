@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Finds the npm package under angular/projects whose name a release tag gives, and checks the tag's version against it.
 # Usage: find-tagged-npm-package.sh <name>/v<Version>, such as @meadowlark/angular/v0.1.0
-# Prints "directory=<path>", what to pack relative to angular/, for GitHub Actions outputs: the built library when the
-# project is one, else the project itself.
+# Prints "directory=<path>", what to pack relative to angular/, for GitHub Actions outputs: the build in dist/ when the
+# project is built, as a library or by its own build.mjs, else the project itself.
 set -euo pipefail
 
 tag="${1:?usage: find-tagged-npm-package.sh <name>/v<Version>}"
@@ -31,7 +31,7 @@ if [[ "$actual" != "$version" ]]; then
   exit 1
 fi
 
-if [[ -f "$project/ng-package.json" ]]; then
+if [[ -f "$project/ng-package.json" || -f "$project/build.mjs" ]]; then
   echo "directory=dist/$(basename "$project")"
 else
   echo "directory=$project"

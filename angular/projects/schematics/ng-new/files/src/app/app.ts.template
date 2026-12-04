@@ -1,0 +1,24 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { m } from '../paraglide/messages.js';
+
+/** The shell: the product's name, the pages it links to, and the page open now. */
+@Component({
+    selector: 'app-root',
+    imports: [RouterLink, RouterLinkActive, RouterOutlet],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `
+        <header>
+            <a routerLink="/">{{ m.app_name() }}</a>
+            <nav [attr.aria-label]="m.nav_label()">
+                <a routerLink="/<%= sliceFile %>" routerLinkActive ariaCurrentWhenActive="page">{{ m.<%= sliceKey %>_title() }}</a>
+            </nav>
+        </header>
+        <main>
+            <router-outlet />
+        </main>
+    `,
+})
+export class App {
+    protected readonly m = m;
+}

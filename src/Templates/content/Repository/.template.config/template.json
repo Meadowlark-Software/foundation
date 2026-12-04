@@ -1,0 +1,179 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Meadowlark Software",
+  "classifications": [
+    "Web",
+    "API",
+    "Aspire",
+    "Angular"
+  ],
+  "identity": "Meadowlark.Foundation.Templates.Repository",
+  "name": "Meadowlark service repository",
+  "description": "A Meadowlark service: an API on Postgres serving its own Angular client, in vertical slices, with an Aspire app host, a migration job, tests, the shared agent rules and CI.",
+  "shortName": "meadowlark",
+  "sourceName": "Starling",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "guids": [
+    "8c1f5a2e-4b7d-4e3a-9f6c-2d1e0b9a7c45"
+  ],
+  "forms": {
+    "lowerCase": {
+      "identifier": "lowerCase"
+    }
+  },
+  "symbols": {
+    "slice": {
+      "type": "parameter",
+      "datatype": "text",
+      "description": "The first slice's name, plural, such as Orders.",
+      "defaultValue": "Notes",
+      "replaces": "Notes",
+      "fileRename": "Notes",
+      "forms": {
+        "global": [
+          "identity",
+          "lowerCase"
+        ]
+      }
+    },
+    "item": {
+      "type": "parameter",
+      "datatype": "text",
+      "description": "What the first slice holds, singular, such as Order.",
+      "defaultValue": "Note",
+      "replaces": "Note",
+      "fileRename": "Note",
+      "forms": {
+        "global": [
+          "identity",
+          "lowerCase"
+        ]
+      }
+    },
+    "apphostHttpsPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": {
+        "low": 10000,
+        "high": 30000
+      },
+      "replaces": "17311"
+    },
+    "apphostHttpPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": {
+        "low": 10000,
+        "high": 30000
+      },
+      "replaces": "15112"
+    },
+    "otlpHttpsPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": {
+        "low": 10000,
+        "high": 30000
+      },
+      "replaces": "21233"
+    },
+    "resourceHttpsPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": {
+        "low": 10000,
+        "high": 30000
+      },
+      "replaces": "22251"
+    },
+    "otlpHttpPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": {
+        "low": 10000,
+        "high": 30000
+      },
+      "replaces": "19188"
+    },
+    "resourceHttpPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": {
+        "low": 10000,
+        "high": 30000
+      },
+      "replaces": "20077"
+    },
+    "apiHttpPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": {
+        "low": 10000,
+        "high": 30000
+      },
+      "replaces": "5101"
+    },
+    "lowerName": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "lowerCase",
+      "replaces": "starling",
+      "fileRename": "starling"
+    }
+  },
+  "sources": [
+    {
+      "source": "./",
+      "target": "./",
+      "exclude": [
+        ".template.config/**"
+      ],
+      "modifiers": [
+        {
+          "copyOnly": [
+            "docs/agents/**"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "../Slice/",
+      "target": "./",
+      "exclude": [
+        ".template.config/**"
+      ]
+    }
+  ],
+  "postActions": [
+    {
+      "description": "Make the scripts executable",
+      "actionId": "cb9a6cf3-4f5c-4860-b9d2-03a574959774",
+      "args": {
+        "+x": [
+          "scripts/add-migration.sh",
+          "scripts/update-api.sh"
+        ]
+      },
+      "continueOnError": true,
+      "manualInstructions": [
+        {
+          "text": "Make the scripts executable: chmod +x scripts/*.sh"
+        }
+      ]
+    },
+    {
+      "description": "Next steps",
+      "manualInstructions": [
+        {
+          "text": "Make the client with @meadowlark/schematics, then run everything with `aspire run`; README.md says how."
+        }
+      ],
+      "actionId": "AC1156F7-BB77-4DB8-B28F-24EEBCCA1E5C",
+      "continueOnError": true
+    }
+  ]
+}
