@@ -227,3 +227,24 @@ Items 1 to 36 were folded into the shared rules on 2026-12-03 and are kept here 
     with a read-only public one.**" Also say in `csharp 9` that positional records are for three parameters at most.
     For packages it could be enforced with `Microsoft.CodeAnalysis.PublicApiAnalyzers`, whose `PublicAPI.*.txt` files
     make every change to the public surface show in review.
+
+## Found while adding the Angular packages
+
+37. **`angular 1`, "the shared `tsconfig.json`, `eslint.config.js` and `.prettierrc.json`".** Each client copied the
+    files from `templates/angular/`, and the copies drifted: on 2026-12-03 factor's and finch's `eslint.config.js`
+    differed from the template by about 50 lines each, without the clock bans of `angular 13`, the exhaustive-switch
+    rule of `angular 8` or the 300-line limit of `angular 7`. The settings are now the npm package
+    `@meadowlark/angular-config`, ported from the template as of `documents` commit `dbadd11`.
+    *Suggest:* "Every client takes its compiler, lint and format settings from `@meadowlark/angular-config`, and does
+    not weaken them," with **Enforced by.** the package. Replace `templates/angular/` with the four short files that
+    point at the package, as its README shows, so there is one copy to change.
+
+38. **`angular 13`, "the project's injected clock".** Each client had to write its own, and factor's `injectNow` reads
+    `Date.now()` directly, which its lint settings did not yet ban. `@meadowlark/angular` now has `Clock`, and
+    `@meadowlark/angular/testing` has `FakeClock`. *Suggest:* name them: "Read the time from `Clock` in
+    `@meadowlark/angular`; tests use `FakeClock`."
+
+39. **`AGENTS 2`, approved packages, for npm.** `angular 11` and `12` name Vitest, Testing Library, axe and fast-check,
+    which are approved by them, but the Angular framework, ng-packagr for a library, and the lint and format tools
+    the template configures are named by no rule. *Suggest:* say in `angular.md` that the packages its template or
+    rules name, and those an Angular CLI workspace needs to build, are approved.

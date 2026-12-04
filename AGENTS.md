@@ -1,11 +1,13 @@
 # Foundation
 
-Shared .NET libraries, published as NuGet packages, whose behavior must be the same in every Meadowlark repository.
+Shared .NET libraries, published as NuGet packages, and shared Angular libraries, published as npm packages, whose
+behavior must be the same in every Meadowlark repository.
 This repository is also where the shared agent rules are first tried out.
 
 Read [`docs/agents/AGENTS.md`](docs/agents/AGENTS.md) and [`docs/agents/csharp.md`](docs/agents/csharp.md) before
 changing anything; they bind here, with the project rules and overrides below. Read
-[`docs/agents/commits.md`](docs/agents/commits.md) before committing, and
+[`docs/agents/commits.md`](docs/agents/commits.md) before committing, [`docs/agents/angular.md`](docs/agents/angular.md)
+before changing anything under `angular/`, and
 [`docs/agents/writing-rules.md`](docs/agents/writing-rules.md) before changing a rule. The files in `docs/agents/` are
 temporary copies from the `documents` repository: change them there, never here.
 
@@ -38,8 +40,11 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `Directory.Packages.props` | Every package version |
 | `docs/agents/` | Temporary copies of the shared agent rules |
 | `docs/releasing.md` | How a package version reaches nuget.org, and the one-time setup |
-| `.github/workflows/` | `ci.yml` runs the finish commands when started by hand; `release.yml` publishes a tagged package |
-| `scripts/` | `find-tagged-package.sh`, which maps a release tag to its project and checks the version |
+| `.github/workflows/` | `ci.yml` runs the finish commands when started by hand; `release.yml` and `release-npm.yml` publish a tagged package |
+| `angular/` | The npm workspace: `angular.json`, the tools' versions in `package.json`, and the lock file |
+| `angular/projects/angular-config/` | `@meadowlark/angular-config`: the tsconfig, ESLint and Prettier settings, ported from `documents/templates/angular/` |
+| `angular/projects/angular/` | `@meadowlark/angular`: the clock, loads, stale-chunk reload, page titles, theme and table sorting; `testing/` holds `FakeClock` |
+| `scripts/` | `find-tagged-package.sh` and `find-tagged-npm-package.sh`, which map a release tag to its project and check the version |
 | `notes/` | Feedback on the shared rules, to take back to `documents` |
 
 ## Packages
@@ -57,7 +62,10 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `Meadowlark.Foundation.Architecture` | The checks `csharp 4`, `5`, `7`, `13`, `14` and `AGENTS 9` name; used only by tests |
 | `Meadowlark.Foundation.Architecture.Xunit` | xUnit v3 assertions for those checks; used only by tests |
 
-Packages are MIT licensed and published to nuget.org; see [`docs/releasing.md`](docs/releasing.md). Each project under
+| `@meadowlark/angular-config` | Enforcement for `angular 1`, `2`, `7`, `8`, `10` and `13` in a consuming client |
+| `@meadowlark/angular` | What every Angular client shares: the clock `angular 13` names, loads as signals, a reload after a deploy, page titles, the theme and table sorting |
+
+Packages are MIT licensed and published to nuget.org and npmjs.com; see [`docs/releasing.md`](docs/releasing.md). Each project under
 `src/` is a package and needs a `README.md` beside it, which is packed, and `PublicAPI.Shipped.txt` and
 `PublicAPI.Unshipped.txt`, which PublicApiAnalyzers checks against the package's public surface.
 
@@ -86,7 +94,9 @@ every project references it directly; its `build/` files apply only to direct re
 | `ServiceDefaults.Tests` | `ServiceDefaults` |
 | `Web.Tests` | `Web` |
 
-`RepositoryArchitectureTests` enforces this table.
+`RepositoryArchitectureTests` enforces this table. The npm packages are not in it: `@meadowlark/angular-config` has no
+dependencies of its own, only the tools it configures as peers, and `@meadowlark/angular` has only Angular, RxJS and
+`tslib`.
 
 ## Finish commands
 
@@ -96,11 +106,19 @@ dotnet test
 dotnet pack -o artifacts
 ```
 
-`dotnet build` must report zero warnings. `dotnet pack` checks that each package still packs.
+In `angular/`:
+
+```bash
+npm ci
+npm run check
+```
+
+`dotnet build` must report zero warnings. `dotnet pack` checks that each package still packs. `npm run check` lints,
+checks formatting, runs the tests, builds the library and packs both npm packages into `artifacts/`.
 
 ## Project rules
 
-1. **Each package's version is set in its own project file, and a change that can fail a consumer's build or change
+1. **Each package's version is set in its own project file or `package.json`, and a change that can fail a consumer's build or change
    its behavior raises it: the minor version before 1.0, the major after.**
    For `Build`, a new banned symbol or a stricter severity is such a change. Proposed for the shared set.
 
@@ -109,16 +127,20 @@ dotnet pack -o artifacts
    **Why.** This repository must build under exactly the settings it publishes.
 
 3. **A package is released only by pushing the tag `<PackageId>/v<Version>` on a commit of `main`, never by
-   `dotnet nuget push` from a machine.**
-   Exception: the first version of a new package ID, if nuget.org refuses it from the workflow
-   ([`docs/releasing.md`](docs/releasing.md)).
+   `dotnet nuget push` or `npm publish` from a machine.**
+   Exception: the first version of a new package ID, if nuget.org refuses it from the workflow, and of a new npm
+   package, since npm sets up Trusted Publishing only for a package that exists ([`docs/releasing.md`](docs/releasing.md)).
    Proposed for the shared set.
-   **Enforced by.** `release.yml`, which rejects a tag whose version differs from the project's.
+   **Enforced by.** `release.yml` and `release-npm.yml`, which reject a tag whose version differs from the project's.
 
 ## Overrides
 
 - Differs from `csharp 1`: this repository imports the build package's files from `src/Build/build/` instead of
   referencing `Meadowlark.Foundation.Build`, because the package is built here.
+- Differs from `angular 1`: the workspace takes its settings from `angular/projects/angular-config/` instead of the
+  published package, for the same reason.
+- Differs from `angular 3`, `4` and `10`: they are about an app's folders, its API and its own words. A library has
+  no `core/`, `shared/` or features, calls no API, and shows no text, so the app words everything it shows.
 
 ## Existing code not to copy
 

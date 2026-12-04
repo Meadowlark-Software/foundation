@@ -1,0 +1,27 @@
+# @meadowlark/angular
+
+What every Meadowlark Angular client shares. It shows no text of its own: the app words everything in its own messages.
+
+```bash
+npm install --save-exact @meadowlark/angular
+```
+
+- **Time.** `Clock` is the one place the time is read; inject it instead of calling `Date.now()`. `injectNow()` is the
+  time as a signal that moves on every 30 seconds while the component lives. `{{ time | ago: now() }}` words a time as
+  "12 minutes ago" or "in 2 days" in the app's `LOCALE_ID`, and `relativeTime(timeMs, nowMs, locale)` does the same in
+  code. Tests provide a clock that stands still with `provideFakeClock(startMs)` from `@meadowlark/angular/testing`.
+- **Loads.** `loadable(request)` turns one request into signals: `state` (loading, ready or failed) and `value`, the last
+  value loaded, kept while it loads again. `failureOf(error)` names why a request failed (`signIn`, `noAccess`, `gone`,
+  `rateLimited`, `unavailable` and so on), for the page to word in its own messages.
+- **Reload after a deploy.** A deploy renames the app's files, so a tab opened before it fails to load a page.
+  `provideRouter(routes, withNavigationErrorHandler(reloadOnStaleChunk))` loads that address afresh, once, and never
+  another site's.
+- **Page titles.** `providePageTitles(m.app_name())` names each tab "Orders · Shop" from the route's `title`;
+  `namePageAfter(() => order()?.number)` renames it once a page has loaded what it shows.
+- **Theme.** `ThemeService` keeps the person's choice of light, dark or the system's in this browser and puts
+  `theme-light` or `theme-dark` on the root element, for the styles to set `color-scheme` from. Call
+  `applyStoredTheme()` first in `main.ts`, so the page is not drawn in the wrong theme first.
+- **Table sorting.** `nextOrder`, `sortRows` (text in the locale's order with numbers by size, empty values last, ties
+  stable) and `sortParamOf` and `sortOrderFrom`, which keep the order in the address.
+
+It works with server rendering: nothing touches the browser until it runs in one.

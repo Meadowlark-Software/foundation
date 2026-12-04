@@ -1,0 +1,10 @@
+{
+  "extends": "./projects/angular-config/tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist/out-tsc",
+    "paths": {
+      "@meadowlark/angular": ["./projects/angular/src/public-api.ts"],
+      "@meadowlark/angular/testing": ["./projects/angular/testing/src/public-api.ts"]
+    }
+  }
+}
