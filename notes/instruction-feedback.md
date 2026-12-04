@@ -191,3 +191,21 @@ Items 1 to 32 were folded into the shared rules on 2026-12-03 and are kept here 
 32. *Folded into `documents`, 2026-12-03.* **Project rule 1 before a first release.** The bans in this branch raised `Meadowlark.Foundation.Build` to 0.2.0,
     and the sealed check change raised `Meadowlark.Foundation.Architecture` to 0.2.0, though no 0.1.0 was ever
     published. *Suggest:* if the rule moves to a shared `packages.md`, say it applies from a package's first release.
+
+## Found while adding the hosting packages
+
+33. **`csharp 19`, "only the composition root reads configuration".** `ServiceDefaults` exists to be called from a
+    composition root, so `AddServiceDefaults` binds the `Health` section and checks the OTLP endpoint itself, as Aspire's
+    template does. `Hosting` binds nothing: the composition root binds `JobSettings`, which keeps that package free of
+    the configuration binder. *Suggest:* say that a registration method on `IHostApplicationBuilder` may bind its own
+    options section, since it runs as part of the composition root.
+
+34. **`csharp 5`, "an `Add<Project>Services` method".** `ServiceDefaults` keeps Aspire's name `AddServiceDefaults`,
+    which every Aspire user knows, and `Hosting` adds `AddScheduledJob<T>` and `AddRunOnceJob<T>` beside
+    `AddHostingServices`, since a job type is the consumer's. The registration check cannot run on `ServiceDefaults`:
+    OpenTelemetry registers its own services with factories. *Suggest:* allow per-type registration methods beside
+    `Add<Project>Services`, and say the check applies to a library's own registrations only.
+
+35. **`csharp 5`, "only a composition root builds a container".** The health server builds a small `WebApplication`
+    of its own, so probes stay off the service's pipeline. That is a second composition root inside a library.
+    *Suggest:* allow it for a server that a library hosts apart from the application's own.
