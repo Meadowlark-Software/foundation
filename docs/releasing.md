@@ -43,8 +43,8 @@ The npm packages are released the same way, by `.github/workflows/release-npm.ym
 2. Tag the merge commit `<name>/v<Version>` and push the tag:
 
    ```bash
-   git tag @meadowlark/angular/v0.1.0
-   git push origin @meadowlark/angular/v0.1.0
+   git tag @meadowlark-software/angular/v0.1.0
+   git push origin @meadowlark-software/angular/v0.1.0
    ```
 
 3. The `pack` job lints, tests, builds and packs that one package. It fails if the tag's version differs from the
@@ -52,9 +52,9 @@ The npm packages are released the same way, by `.github/workflows/release-npm.ym
 4. Approve the `release` environment in the workflow run. The `publish` job then publishes the package to npmjs.com,
    with provenance, through Trusted Publishing.
 
-`@meadowlark/angular` and `@meadowlark/angular-config` depend on each other only in Foundation's own workspace, so they
-can be released in any order. `Meadowlark.Foundation.Templates` and `@meadowlark/schematics` pin the versions of the
-other packages that what they create installs, so release those packages first.
+`@meadowlark-software/angular` and `@meadowlark-software/angular-config` depend on each other only in Foundation's own
+workspace, so they can be released in any order. `Meadowlark.Foundation.Templates` and `@meadowlark-software/schematics`
+pin the versions of the other packages that what they create installs, so release those packages first.
 
 ## One-time setup
 
@@ -73,9 +73,9 @@ These steps are done by the maintainer, on nuget.org and GitHub, not by an agent
    - limit deployment tags to the pattern `*/v*`;
    - add the environment secret `NUGET_USER`: your nuget.org username (profile name, not your email).
 4. **npm organization.** Sign in to npmjs.com, enable two-factor authentication, and create the free organization
-   `meadowlark`, which owns the `@meadowlark` scope.
-5. **Release tags for npm.** In the `release` environment, add the deployment tag pattern `@meadowlark/*/v*` beside
-   `*/v*`, which does not match a tag with two slashes.
+   `meadowlark-software`, which owns the `@meadowlark-software` scope.
+5. **Release tags for npm.** In the `release` environment, add the deployment tag pattern `@meadowlark-software/*/v*`
+   beside `*/v*`, which does not match a tag with two slashes.
 6. **ID prefix reservation (optional).** Email `account@nuget.org` from the organization's account, asking to reserve
    the `Meadowlark.` prefix for the organization. Reserved IDs show a verified mark and cannot be taken by others.
 
@@ -95,7 +95,7 @@ published from the workflow. Publish its first version by hand, from a clean che
 cd angular
 npm ci
 npm run pack
-npm publish ../artifacts/meadowlark-angular-0.1.0.tgz --access public
+npm publish ../artifacts/meadowlark-software-angular-0.1.0.tgz --access public
 ```
 
 Then, on npmjs.com, open the package's Settings, add a Trusted Publisher for GitHub Actions (owner

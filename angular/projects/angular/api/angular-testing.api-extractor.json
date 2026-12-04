@@ -2,7 +2,7 @@
   "$schema": "../../../node_modules/@microsoft/api-extractor/lib-commonjs/schemas/api-extractor.schema.json",
   "projectFolder": "..",
   "newlineKind": "lf",
-  "mainEntryPointFilePath": "<projectFolder>/../../dist/angular/types/meadowlark-angular-testing.d.ts",
+  "mainEntryPointFilePath": "<projectFolder>/../../dist/angular/types/meadowlark-software-angular-testing.d.ts",
   "compiler": {
     "overrideTsconfig": {
       "compilerOptions": {
@@ -12,14 +12,14 @@
         "lib": ["es2022", "dom"],
         "strict": true,
         "types": [],
-        "paths": { "@meadowlark/angular": ["../../dist/angular/types/meadowlark-angular.d.ts"] }
+        "paths": { "@meadowlark-software/angular": ["../../dist/angular/types/meadowlark-software-angular.d.ts"] }
       },
-      "files": ["../../dist/angular/types/meadowlark-angular-testing.d.ts"]
+      "files": ["../../dist/angular/types/meadowlark-software-angular-testing.d.ts"]
     }
   },
   "apiReport": {
     "enabled": true,
-    "reportFileName": "meadowlark-angular-testing",
+    "reportFileName": "meadowlark-software-angular-testing",
     "reportFolder": "<projectFolder>/api/",
     "reportTempFolder": "<projectFolder>/../../dist/api/"
   },
@@ -29,7 +29,7 @@
   "messages": {
     "extractorMessageReporting": {
       "ae-missing-release-tag": { "logLevel": "none", "addToApiReportFile": false },
-      // Clock comes from @meadowlark/angular, which API Extractor reads from the build output rather than a package.
+      // Clock comes from @meadowlark-software/angular, which API Extractor reads from the build output rather than a package.
       "ae-forgotten-export": { "logLevel": "none", "addToApiReportFile": false }
     }
   }

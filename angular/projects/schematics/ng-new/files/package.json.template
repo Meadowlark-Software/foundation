@@ -22,7 +22,7 @@
     "@angular/forms": "22.3.2",
     "@angular/platform-browser": "22.3.2",
     "@angular/router": "22.3.2",
-    "@meadowlark/angular": "0.1.0",
+    "@meadowlark-software/angular": "0.1.0",
     "rxjs": "7.8.2",
     "tslib": "2.9.1"
   },
@@ -32,7 +32,7 @@
     "@angular/compiler-cli": "22.3.2",
     "@eslint/js": "10.0.1",
     "@inlang/paraglide-js": "3.2.2",
-    "@meadowlark/angular-config": "0.1.0",
+    "@meadowlark-software/angular-config": "0.1.0",
     "@testing-library/angular": "19.6.0",
     "@testing-library/dom": "10.4.2",
     "angular-eslint": "22.8.0",

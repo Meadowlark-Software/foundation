@@ -234,15 +234,15 @@ Items 1 to 36 were folded into the shared rules on 2026-12-03 and are kept here 
     files from `templates/angular/`, and the copies drifted: on 2026-12-03 factor's and finch's `eslint.config.js`
     differed from the template by about 50 lines each, without the clock bans of `angular 13`, the exhaustive-switch
     rule of `angular 8` or the 300-line limit of `angular 7`. The settings are now the npm package
-    `@meadowlark/angular-config`, ported from the template as of `documents` commit `dbadd11`.
-    *Suggest:* "Every client takes its compiler, lint and format settings from `@meadowlark/angular-config`, and does
-    not weaken them," with **Enforced by.** the package. Replace `templates/angular/` with the four short files that
-    point at the package, as its README shows, so there is one copy to change.
+    `@meadowlark-software/angular-config`, ported from the template as of `documents` commit `dbadd11`. *Suggest:*
+    "Every client takes its compiler, lint and format settings from `@meadowlark-software/angular-config`, and does not
+    weaken them," with **Enforced by.** the package. Replace `templates/angular/` with the four short files that point
+    at the package, as its README shows, so there is one copy to change.
 
 38. **`angular 13`, "the project's injected clock".** Each client had to write its own, and factor's `injectNow` reads
-    `Date.now()` directly, which its lint settings did not yet ban. `@meadowlark/angular` now has `Clock`, and
-    `@meadowlark/angular/testing` has `FakeClock`. *Suggest:* name them: "Read the time from `Clock` in
-    `@meadowlark/angular`; tests use `FakeClock`."
+    `Date.now()` directly, which its lint settings did not yet ban. `@meadowlark-software/angular` now has `Clock`, and
+    `@meadowlark-software/angular/testing` has `FakeClock`. *Suggest:* name them: "Read the time from `Clock` in
+    `@meadowlark-software/angular`; tests use `FakeClock`."
 
 39. **`AGENTS 2`, approved packages, for npm.** `angular 11` and `12` name Vitest, Testing Library, axe and fast-check,
     which are approved by them, but the Angular framework, ng-packagr for a library, and the lint and format tools

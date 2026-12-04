@@ -1,5 +1,5 @@
 import type { Provider } from '@angular/core';
-import { Clock } from '@meadowlark/angular';
+import { Clock } from '@meadowlark-software/angular';
 
 /** A clock a test sets: it stands still until moved. */
 export class FakeClock extends Clock {

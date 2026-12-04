@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormField, form, maxLength, required, submit } from '@angular/forms/signals';
-import { AgoPipe, injectNow, loadable, serverErrorsOf } from '@meadowlark/angular';
+import { AgoPipe, injectNow, loadable, serverErrorsOf } from '@meadowlark-software/angular';
 import { firstValueFrom } from 'rxjs';
 import { m } from '../../paraglide/messages.js';
 import { <%= classify(slice) %>Client } from './<%= sliceFile %>-client.service';

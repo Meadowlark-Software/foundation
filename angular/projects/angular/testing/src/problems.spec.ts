@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { failureOf, problemOf, type Failure } from '@meadowlark/angular';
+import { failureOf, problemOf, type Failure } from '@meadowlark-software/angular';
 import { firstValueFrom } from 'rxjs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FAKE_TRACE_ID, flushInvalid, flushProblem, problemDetails } from './problems';

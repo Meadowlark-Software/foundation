@@ -11,7 +11,7 @@ You need the .NET SDK named in `global.json`, Node.js, the [Aspire CLI](https://
 1. Make the client, once, from the repository's root, then generate its API types and commit it:
 
    ```bash
-   npx -p @angular/cli -p @meadowlark/schematics ng new angular-app --collection @meadowlark/schematics --product Starling --slice Notes --item Note
+   npx -p @angular/cli -p @meadowlark-software/schematics ng new angular-app --collection @meadowlark-software/schematics --product Starling --slice Notes --item Note
    cd angular-app && npm run api:types
    ```
 

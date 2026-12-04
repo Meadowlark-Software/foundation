@@ -1,5 +1,5 @@
 {
-  "extends": "@meadowlark/angular-config/tsconfig.json",
+  "extends": "@meadowlark-software/angular-config/tsconfig.json",
   "compilerOptions": {
     "outDir": "./dist/out-tsc"
   },

@@ -3,7 +3,7 @@ import type { Rule } from '@angular-devkit/schematics';
 import { apply, applyTemplates, mergeWith, move, url } from '@angular-devkit/schematics';
 import { NodePackageInstallTask } from '@angular-devkit/schematics/tasks';
 
-/** What `ng new <name> --collection @meadowlark/schematics` takes. */
+/** What `ng new <name> --collection @meadowlark-software/schematics` takes. */
 export interface NgNewOptions {
     /** The client's folder, `angular-app` in a repository made by `dotnet new meadowlark`. */
     readonly name: string;

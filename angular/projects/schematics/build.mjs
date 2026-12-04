@@ -1,4 +1,4 @@
-// Builds @meadowlark/schematics into dist/schematics: the factory, compiled to CommonJS as the schematics engine loads
+// Builds @meadowlark-software/schematics into dist/schematics: the factory, compiled to CommonJS as the schematics engine loads
 // it, beside the collection, the schema and the client's files, which are copied as they are.
 import { execFileSync } from 'node:child_process';
 import { cpSync, rmSync } from 'node:fs';
