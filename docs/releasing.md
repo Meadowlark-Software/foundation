@@ -23,8 +23,9 @@ nuget.org validates a new version for a few minutes before it can be restored.
 
 A package that references another of this repository's projects depends on that project's package at its current
 version, so release the dependency first and wait until it can be restored. For the first release the order is
-`Meadowlark.Foundation.Build`, `Meadowlark.Foundation.Platform`, `Meadowlark.Foundation.Hosting` and
-`Meadowlark.Foundation.ServiceDefaults` (in any order), then
+`Meadowlark.Foundation.Build`, `Meadowlark.Foundation.Platform`, `Meadowlark.Foundation.Hosting`,
+`Meadowlark.Foundation.ServiceDefaults`, `Meadowlark.Foundation.Web` and
+`Meadowlark.Foundation.Persistence.Postgres.Testing` (in any order), then
 `Meadowlark.Foundation.Persistence.Postgres`, `Meadowlark.Foundation.Platform.Testing` and
 `Meadowlark.Foundation.Architecture`, then
 `Meadowlark.Foundation.Architecture.Xunit`.

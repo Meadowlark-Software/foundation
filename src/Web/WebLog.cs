@@ -1,0 +1,19 @@
+using Microsoft.Extensions.Logging;
+
+namespace Meadowlark.Foundation.Web;
+
+/// <summary>The package's log messages.</summary>
+internal static partial class WebLog
+{
+    [LoggerMessage(
+        EventId = 1,
+        Level = LogLevel.Warning,
+        Message = "Forwarded headers from {Address} were not read, as it is not a listed proxy; list it in ForwardedHeaders:KnownProxies or KnownNetworks")]
+    public static partial void UnlistedProxy(ILogger logger, string address);
+
+    [LoggerMessage(
+        EventId = 2,
+        Level = LogLevel.Warning,
+        Message = "Refused {Method} {Path}: the browser said it came from {SecFetchSite}, not the site's own pages")]
+    public static partial void CrossSiteRefused(ILogger logger, string method, string path, string secFetchSite);
+}

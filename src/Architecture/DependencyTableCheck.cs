@@ -1,4 +1,3 @@
-using System.Xml.Linq;
 using Meadowlark.Foundation.Platform;
 
 namespace Meadowlark.Foundation.Architecture;
@@ -85,23 +84,8 @@ public sealed class DependencyTableCheck : IArchitectureCheck
 
     private async Task<Dictionary<string, IReadOnlyList<string>>> ReadProjectsAsync(CancellationToken cancellationToken)
     {
-        var projects = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
-        foreach (var path in _fileSystem.GetFiles(_repositoryRoot, "*.csproj", recursive: true))
-        {
-            var relative = Path.GetRelativePath(_repositoryRoot, path).Replace('\\', '/');
-            if (relative.Split('/').Any(part => part is "bin" or "obj"))
-            {
-                continue;
-            }
-
-            var xml = XDocument.Parse(await _fileSystem.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false));
-            projects[Path.GetFileNameWithoutExtension(path)] = [.. xml.Descendants("ProjectReference")
-                .Select(reference => (string?)reference.Attribute("Include"))
-                .OfType<string>()
-                .Select(include => Path.GetFileNameWithoutExtension(include.Replace('\\', '/')))];
-        }
-
-        return projects;
+        var projects = await new ProjectReader(_fileSystem, _repositoryRoot).ReadAsync(cancellationToken).ConfigureAwait(false);
+        return projects.ToDictionary(project => project.Name, project => project.ProjectReferences, StringComparer.Ordinal);
     }
 
     private static Violation Breach(string subject, string message) =>

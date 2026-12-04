@@ -1,0 +1,94 @@
+using System.Net;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.FileProviders;
+
+namespace Meadowlark.Foundation.Web.Tests;
+
+public sealed class ClientPagesTests : IAsyncLifetime
+{
+    private const string Policy = "default-src 'none'";
+    private const string HashedBundle = "/main-RWNBKTSF.js";
+    private const string BrowserPage = "rendered in the browser";
+
+    private readonly TestSite _site = new(app =>
+    {
+        app.UseSecurityHeaders(Policy);
+        app.UseClientFiles();
+        app.UseRouting();
+        app.MapGet("/api/items", () => Results.Ok());
+        app.MapClientPages("api");
+    });
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync() => await _site.StartAsync(Token);
+
+    public ValueTask DisposeAsync() => _site.DisposeAsync();
+
+    [Theory]
+    [InlineData("/", BrowserPage)]
+    [InlineData("/concerts/42", BrowserPage)]
+    [InlineData("/privacy", "privacy, prerendered")]
+    [InlineData("/privacy/", "privacy, prerendered")]
+    public async Task APageIsThePrerenderedOneOrElseTheBrowsersAndIsAlwaysCheckedAgain(string path, string expected)
+    {
+        using var response = await _site.Client.GetAsync(path, Token);
+
+        Assert.Contains(expected, await response.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
+        Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
+        Assert.True(response.Headers.CacheControl?.NoCache);
+    }
+
+    [Theory]
+    [InlineData("/api/missing")]
+    [InlineData("/missing-ABCDEFGH.js")]
+    public async Task AMissingApiRouteOrFileIsNotFoundRatherThanAPage(string path)
+    {
+        using var response = await _site.Client.GetAsync(path, Token);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task AHashedFileIsKeptForAYearAndCompressed()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, HashedBundle);
+        request.Headers.AcceptEncoding.ParseAdd("br");
+
+        using var response = await _site.Client.SendAsync(request, Token);
+
+        Assert.Equal("public, max-age=31536000, immutable", response.Headers.CacheControl?.ToString());
+        Assert.Equal("br", Assert.Single(response.Content.Headers.ContentEncoding));
+    }
+
+    [Fact]
+    public async Task AFileWithoutAHashIsCheckedAgain()
+    {
+        using var response = await _site.Client.GetAsync("/styles.css", Token);
+
+        Assert.True(response.Headers.CacheControl?.NoCache);
+    }
+
+    [Fact]
+    public async Task EveryAnswerCarriesTheBrowserProtectionsEvenANotFound()
+    {
+        using var response = await _site.Client.GetAsync("/api/missing", Token);
+
+        Assert.Equal(Policy, response.Headers.GetValues("Content-Security-Policy").Single());
+        Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
+    }
+
+    [Fact]
+    public void ABuildWithoutPrerenderingAnswersWithItsIndex()
+    {
+        var plain = new EmbeddedFileProvider(typeof(ClientPagesTests).Assembly, $"{typeof(ClientPagesTests).Namespace}.plain");
+
+        Assert.Equal("index.html", ClientPages.PageFor(plain, new PathString("/privacy"))?.Name);
+    }
+
+    [Fact]
+    public void WithNoBuildThereIsNoPage() =>
+        Assert.Null(ClientPages.PageFor(new NullFileProvider(), new PathString("/")));
+}

@@ -1,5 +1,6 @@
 #nullable enable
 Meadowlark.Foundation.Platform.DependencyInjection.PlatformServiceCollectionExtensions
+Meadowlark.Foundation.Platform.FileSystemExtensions
 Meadowlark.Foundation.Platform.IEnvironment
 Meadowlark.Foundation.Platform.IEnvironment.CurrentDirectory.get -> string!
 Meadowlark.Foundation.Platform.IEnvironment.GetFolderPath(System.Environment.SpecialFolder folder) -> string!
@@ -51,3 +52,4 @@ Meadowlark.Foundation.Platform.ProcessEnvironment.GetVariables() -> System.Colle
 Meadowlark.Foundation.Platform.ProcessEnvironment.ProcessEnvironment() -> void
 Meadowlark.Foundation.Platform.ProcessEnvironment.TempDirectory.get -> string!
 static Meadowlark.Foundation.Platform.DependencyInjection.PlatformServiceCollectionExtensions.AddPlatformServices(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Meadowlark.Foundation.Platform.FileSystemExtensions.FindAncestorContaining(this Meadowlark.Foundation.Platform.IFileSystem! fileSystem, string! start, string! fileName) -> string?

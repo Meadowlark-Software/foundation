@@ -1,0 +1,38 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.HttpsPolicy;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+namespace Meadowlark.Foundation.Web.DependencyInjection;
+
+/// <summary>Registers what the steps in <see cref="WebPipelineExtensions"/> need.</summary>
+/// <remarks>Static because extension methods must be.</remarks>
+public static class WebHostApplicationBuilderExtensions
+{
+    /// <summary>
+    /// Binds the trusted proxies from the <c>ForwardedHeaders</c> section (<c>KnownProxies</c>, <c>KnownNetworks</c> and
+    /// <c>ForwardLimit</c>) and whether HSTS covers subdomains from <c>Hsts:IncludeSubDomains</c>, and registers
+    /// compression for the client's files.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A listed proxy is not an address or a network, or the limit is below 1.</exception>
+    public static IHostApplicationBuilder AddWebDefaults(this IHostApplicationBuilder builder)
+    {
+        var forwarded = builder.Configuration.GetSection(ForwardedHeadersSettings.SectionName).Get<ForwardedHeadersSettings>()
+            ?? new ForwardedHeadersSettings();
+        forwarded.ThrowIfInvalid();
+        builder.Services.Configure<ForwardedHeadersOptions>(forwarded.ApplyTo);
+        builder.Services.AddSingleton<UnlistedProxyWarning>();
+
+        var hsts = builder.Configuration.GetSection(HstsSettings.SectionName).Get<HstsSettings>() ?? new HstsSettings();
+        builder.Services.Configure<HstsOptions>(hsts.ApplyTo);
+
+        // Over HTTPS too, which ASP.NET leaves off because of BREACH; the compressed types are chosen so it cannot apply.
+        builder.Services.AddResponseCompression(options =>
+        {
+            options.EnableForHttps = true;
+            options.MimeTypes = ClientPages.CompressedTypes;
+        });
+        return builder;
+    }
+}
