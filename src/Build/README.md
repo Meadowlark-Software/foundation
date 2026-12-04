@@ -5,6 +5,8 @@ Shared build settings for Meadowlark .NET repositories. Referencing the package 
 - warnings as errors, nullable reference types, the latest C# version and XML documentation files;
 - the `Recommended` .NET analysis mode, with the naming, cancellation, logging and culture analyzers as errors;
 - C# code style and naming rules, enforced in the build, including Meadowlark's own analyzer for abbreviations;
+- Meadowlark's own design rules: classes are sealed, null is left to the compiler, types and methods stay small,
+  code cites no rule, and positional records stay short;
 - a banned API list that rejects ambient time, files, environment, console, processes and unseeded randomness, in
   favor of an injected `TimeProvider`, `IFileSystem`, `IEnvironment` and `Random`;
 - in a package that names its last released version, a pack that fails on a breaking change the version does not
@@ -30,6 +32,36 @@ The package's settings load after `Directory.Build.props`, so a repository canno
 to write it as a word: `IoException`, `ParseUrl`, `MaxUtf8Length`. A one-letter word is not an abbreviation, so
 `CreatingADirectory` passes, and the `I` of an interface is a prefix. Overrides and interface implementations take
 their names from elsewhere and are not reported. Rider reports these names too, so the IDE and the build agree.
+
+## Sealed classes
+
+`MF0002` reports a class or record class that is neither `sealed`, `abstract` nor `static`, so inheritance is a
+decision rather than a default. CA1852 already does this for internal types the assembly never derives from; this
+covers public types too. xUnit's generated entry point is skipped.
+
+## Null guards
+
+`MF0003` reports `ArgumentNullException.ThrowIfNull` and `?? throw new ArgumentNullException`, which check at run time
+what nullable reference types catch at compile time, and a null-forgiving `!` with no comment on its line or the line
+above saying why the value cannot be null. Other guards, such as `ArgumentOutOfRangeException.ThrowIfNegative`, stay.
+
+## Size limits
+
+`MF0004` reports a type over 800 lines or 20 methods, a class or struct whose constructor takes more than 6
+parameters, and a method or constructor over 150 lines, in tests too. Each part of a partial type is measured on its
+own, and records are exempt from the constructor limit, since their parameters are data, not dependencies. Past a
+limit, split by responsibility; never build a dependency with `new` or make it optional to stay under.
+
+## Citations
+
+`MF0005` reports a comment or string literal that cites a shared rule by its ID, such as a rule file's name followed by
+its number. Rules are renumbered and documents move, so code says what it needs to in its own words. A test that cites
+rules on purpose disables `MF0005` with a comment saying why.
+
+## Positional records
+
+`MF0006` reports a positional record with more than three parameters. Past three, arguments are read by position rather
+than name and are easily swapped; give the record `required` or `init` properties instead.
 
 ## Breaking changes
 

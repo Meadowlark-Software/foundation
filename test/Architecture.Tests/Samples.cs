@@ -11,22 +11,6 @@ public static class Samples
         void Act();
     }
 
-    public class Unsealed
-    {
-    }
-
-    public sealed class Sealed
-    {
-    }
-
-    public abstract class Abstract
-    {
-    }
-
-    public static class StaticHelpers
-    {
-    }
-
     public sealed class RegisteredBehavior : IBehavior
     {
         public void Act()

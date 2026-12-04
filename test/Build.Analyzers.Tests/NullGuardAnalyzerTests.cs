@@ -1,0 +1,82 @@
+namespace Meadowlark.Foundation.Build.Analyzers.Tests;
+
+public sealed class NullGuardAnalyzerTests
+{
+    private const string ThrowIfNull = """
+        using System;
+
+        public sealed class Guarded
+        {
+            public Guarded(object value)
+            {
+                ArgumentNullException.ThrowIfNull(value);
+            }
+        }
+        """;
+
+    private const string CoalesceThrow = """
+        using System;
+
+        public sealed class Guarded
+        {
+            private readonly object _value;
+
+            public Guarded(object? value)
+            {
+                _value = value ?? throw new ArgumentNullException(nameof(value));
+            }
+        }
+        """;
+
+    private const string BareSuppression = """
+        public sealed class Forgiving
+        {
+            public int Length(string? text) => text!.Length;
+        }
+        """;
+
+    private const string ExplainedSuppressions = """
+        public sealed class Forgiving
+        {
+            public int Length(string? text) => text!.Length; // Callers check for null first.
+
+            public int Other(string? text)
+            {
+                // Callers check for null first.
+                return text!.Length;
+            }
+        }
+        """;
+
+    private const string OtherGuards = """
+        using System;
+
+        public sealed class Guarded
+        {
+            private readonly string _name;
+
+            public Guarded(string? name, int count)
+            {
+                ArgumentOutOfRangeException.ThrowIfNegative(count);
+                _name = name ?? throw new InvalidOperationException("A name is needed.");
+            }
+
+            public bool IsNamed => _name != null;
+        }
+        """;
+
+    private static readonly NullGuardAnalyzer Analyzer = new();
+
+    [Theory]
+    [InlineData(ThrowIfNull, "ArgumentNullException.ThrowIfNull(value)")]
+    [InlineData(CoalesceThrow, "value ?? throw new ArgumentNullException(nameof(value))")]
+    [InlineData(BareSuppression, "text!")]
+    public async Task EachKindOfNullGuardIsReported(string source, string reported) =>
+        Assert.Equal([reported], await Snippet.ReportedTextAsync(Analyzer, source));
+
+    [Theory]
+    [InlineData(ExplainedSuppressions)]
+    [InlineData(OtherGuards)]
+    public async Task ASuppressionWithACommentAndOtherGuardsAreNotReported(string source) =>
+        Assert.Empty(await Snippet.ReportedTextAsync(Analyzer, source));
+}

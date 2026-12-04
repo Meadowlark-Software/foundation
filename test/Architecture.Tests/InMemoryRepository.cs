@@ -25,11 +25,4 @@ public sealed class InMemoryRepository
         await _fileSystem.WriteAllTextAsync(path, text, TestContext.Current.CancellationToken);
         return this;
     }
-
-    public SourceSet Sources(params string[] directories) => new()
-    {
-        FileSystem = _fileSystem,
-        RepositoryRoot = Root,
-        Directories = directories,
-    };
 }

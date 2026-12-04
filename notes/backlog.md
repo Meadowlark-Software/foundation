@@ -4,8 +4,10 @@ Things to add to Foundation, roughly in order. Remove an item when the change th
 
 ## Checks
 
-1. **Architecture rules as analyzers.** `Build.Analyzers` takes on the rules that are now architecture tests and can be
-   checked one file at a time, such as `csharp 8`, so they show while typing and in every consuming repository.
+1. **The rest of the C# rules as analyzers.** `csharp 8` (no `Impl` or `Default` names), `10` (no primary
+   constructors on classes with behavior) and `12` (no mutable static state) do not apply to tests or to libraries
+   only tests use, so their analyzers first need to know which code that is, through an MSBuild property the Build
+   package makes visible to the compiler.
 
 ## Back end
 

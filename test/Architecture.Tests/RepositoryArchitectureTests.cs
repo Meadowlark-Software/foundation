@@ -5,9 +5,6 @@ using Meadowlark.Foundation.Persistence.Postgres;
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Meadowlark.Foundation.Platform;
 using Meadowlark.Foundation.Platform.DependencyInjection;
-using Meadowlark.Foundation.Platform.Testing;
-using Meadowlark.Foundation.ServiceDefaults.DependencyInjection;
-using Meadowlark.Foundation.Web;
 using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.Architecture.Tests;
@@ -17,20 +14,11 @@ public sealed class RepositoryArchitectureTests
 {
     private const string SolutionFile = "Foundation.slnx";
 
-    private static readonly string[] CodeDirectories = ["src", "test"];
-
     private static readonly PhysicalFileSystem FileSystem = new();
 
     private static readonly Lazy<string> RepositoryRoot = new(FindRepositoryRoot);
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
-
-    private static SourceSet Sources => new()
-    {
-        FileSystem = FileSystem,
-        RepositoryRoot = RepositoryRoot.Value,
-        Directories = CodeDirectories,
-    };
 
     [Fact]
     public Task ProjectReferencesFollowTheDependencyTable() => ArchitectureAssert.PassesAsync(
@@ -73,35 +61,6 @@ public sealed class RepositoryArchitectureTests
             },
             ["Meadowlark.Foundation.Persistence.Postgres.Migrations.ContextMigration`1"]),
         Token);
-
-    [Fact]
-    public Task ClassesAreSealed() => ArchitectureAssert.PassesAsync(
-        new SealedCheck(
-            [
-                .. typeof(IFileSystem).Assembly.GetTypes(),
-                .. typeof(IScheduledJob).Assembly.GetTypes(),
-                .. typeof(ISerializableWork).Assembly.GetTypes(),
-                .. typeof(InMemoryFileSystem).Assembly.GetTypes(),
-                .. typeof(ServiceDefaultsHostApplicationBuilderExtensions).Assembly.GetTypes(),
-                .. typeof(WebPipelineExtensions).Assembly.GetTypes(),
-                .. typeof(Persistence.Postgres.Testing.PostgresTestServer).Assembly.GetTypes(),
-                .. typeof(IArchitectureCheck).Assembly.GetTypes(),
-                .. typeof(ArchitectureAssert).Assembly.GetTypes(),
-                .. typeof(RepositoryArchitectureTests).Assembly.GetTypes(),
-            ],
-            [typeof(Samples.Unsealed).FullName!]), // A nested class has a full name.
-        Token);
-
-    [Fact]
-    public Task TypesAndMethodsStayWithinSizeLimits() => ArchitectureAssert.PassesAsync(
-        new TypeShapeCheck(Sources, new TypeShapeLimits(), []), Token);
-
-    [Fact]
-    public Task NullIsLeftToTheCompiler() => ArchitectureAssert.PassesAsync(new NullGuardCheck(Sources, []), Token);
-
-    [Fact]
-    public Task CodeCitesNoRule() => ArchitectureAssert.PassesAsync(
-        new CitationCheck(Sources, [CitationCheck.RuleId], ["test/Architecture.Tests/CitationCheckTests.cs"]), Token);
 
     private static string FindRepositoryRoot() =>
         FileSystem.FindAncestorContaining(AppContext.BaseDirectory, SolutionFile)

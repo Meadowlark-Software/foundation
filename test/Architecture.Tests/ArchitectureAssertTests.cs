@@ -10,14 +10,17 @@ public sealed class ArchitectureAssertTests
     [Fact]
     public async Task APassingCheckDoesNotFail()
     {
-        await ArchitectureAssert.PassesAsync(new SealedCheck([typeof(Samples.Sealed)], []), Token);
+        await ArchitectureAssert.PassesAsync(
+            new RegistrationCheck(
+                [typeof(Samples.IBehavior), typeof(Samples.RegisteredBehavior)], services => Samples.AddSampleServices(services), []),
+            Token);
     }
 
     [Fact]
     public async Task ACheckThatInspectedNothingFails()
     {
         var failure = await Assert.ThrowsAsync<FailException>(
-            () => ArchitectureAssert.PassesAsync(new SealedCheck([], []), Token));
+            () => ArchitectureAssert.PassesAsync(new RegistrationCheck([], _ => { }, []), Token));
 
         Assert.Contains("inspected nothing", failure.Message, StringComparison.Ordinal);
     }
@@ -26,8 +29,13 @@ public sealed class ArchitectureAssertTests
     public async Task AFailureListsEachViolation()
     {
         var failure = await Assert.ThrowsAsync<FailException>(
-            () => ArchitectureAssert.PassesAsync(new SealedCheck([typeof(Samples.Unsealed)], []), Token));
+            () => ArchitectureAssert.PassesAsync(
+                new RegistrationCheck(
+                    [typeof(Samples.IBehavior), typeof(Samples.UnregisteredBehavior)],
+                    services => Samples.AddSampleServices(services),
+                    []),
+                Token));
 
-        Assert.Contains(typeof(Samples.Unsealed).FullName!, failure.Message, StringComparison.Ordinal); // A nested class has a full name.
+        Assert.Contains(typeof(Samples.UnregisteredBehavior).FullName!, failure.Message, StringComparison.Ordinal); // A nested class has a full name.
     }
 }

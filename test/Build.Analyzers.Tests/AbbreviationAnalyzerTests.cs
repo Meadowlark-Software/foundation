@@ -4,10 +4,12 @@ namespace Meadowlark.Foundation.Build.Analyzers.Tests;
 
 public sealed class AbbreviationAnalyzerTests
 {
+    private static readonly AbbreviationAnalyzer Analyzer = new();
+
     [Fact]
     public async Task AnAbbreviationBeforeAWordIsReportedWithTheWordToWriteInstead()
     {
-        var diagnostics = await Snippet.DiagnosticsAsync("public sealed class IOChannel { }");
+        var diagnostics = await Snippet.DiagnosticsAsync(Analyzer, "public sealed class IOChannel { }");
 
         var diagnostic = Assert.Single(diagnostics);
         Assert.Equal(AbbreviationAnalyzer.DiagnosticId, diagnostic.Id);
@@ -21,7 +23,7 @@ public sealed class AbbreviationAnalyzerTests
     [InlineData("public static class Text { public const int MaxUTF8Length = 4; }", "MaxUTF8Length")]
     [InlineData("public static class Files { public static void ThrowsAnIOExceptionWhenFull() { } }", "ThrowsAnIOExceptionWhenFull")]
     public async Task AnAbbreviationAtTheEndBeforeADigitOrInsideANameIsReported(string source, string name) =>
-        Assert.Equal([name], await Snippet.ReportedNamesAsync(source));
+        Assert.Equal([name], await Snippet.ReportedTextAsync(Analyzer, source));
 
     [Theory]
     [InlineData("public static class Files { public static void CreatingADirectoryUnderAFileFails() { } }")]
@@ -30,12 +32,12 @@ public sealed class AbbreviationAnalyzerTests
     [InlineData("public sealed class Map<TKey, TValue> { }")]
     [InlineData("public static class Text { public const int MaxUtf8Length = 4; }")]
     public async Task SingleLetterWordsAndAbbreviationsWrittenAsWordsAreNotReported(string source) =>
-        Assert.Empty(await Snippet.ReportedNamesAsync(source));
+        Assert.Empty(await Snippet.ReportedTextAsync(Analyzer, source));
 
     [Fact]
     public async Task TheIOfAnInterfaceIsAPrefixNotPartOfAnAbbreviation()
     {
-        var diagnostic = Assert.Single(await Snippet.DiagnosticsAsync("public interface IIOChannel { }"));
+        var diagnostic = Assert.Single(await Snippet.DiagnosticsAsync(Analyzer, "public interface IIOChannel { }"));
 
         Assert.Contains("the abbreviation 'IO' in capitals", diagnostic.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
@@ -73,7 +75,7 @@ public sealed class AbbreviationAnalyzerTests
         Assert.Equal(
             ["OnURL", "XMLFile", "PointXY", "TIOValue", "_rawURL", "SizeKB", "LoadedURL", "rawID", "localID", "PrintURL",
                 "itemID", "errorIO", "textID", "numberID"],
-            await Snippet.ReportedNamesAsync(Source));
+            await Snippet.ReportedTextAsync(Analyzer, Source));
     }
 
     [Fact]
@@ -89,6 +91,6 @@ public sealed class AbbreviationAnalyzerTests
             }
             """;
 
-        Assert.Equal(["LoadURL", "rawURL", "ReadXML", "sizeKB"], await Snippet.ReportedNamesAsync(Source));
+        Assert.Equal(["LoadURL", "rawURL", "ReadXML", "sizeKB"], await Snippet.ReportedTextAsync(Analyzer, Source));
     }
 }
