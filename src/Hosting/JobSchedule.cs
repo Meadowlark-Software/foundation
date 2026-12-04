@@ -15,6 +15,12 @@ public sealed record JobSchedule
     /// <summary>How long to wait after the host starts before the start step and the first pass.</summary>
     public TimeSpan StartDelay { get; init; } = TimeSpan.Zero;
 
+    /// <summary>
+    /// How long a process that another process keeps from the job, through the <see cref="IJobLock"/>, waits before
+    /// trying to take it again.
+    /// </summary>
+    public TimeSpan RetryWhileHeldElsewhere { get; init; } = TimeSpan.FromSeconds(30);
+
     /// <summary>Whether the job runs at all, such as only when its sources are configured; a job that is off is shown so on the board.</summary>
     public bool Enabled { get; init; } = true;
 }

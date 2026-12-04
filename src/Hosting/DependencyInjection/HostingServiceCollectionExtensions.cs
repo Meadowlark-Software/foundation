@@ -10,9 +10,9 @@ namespace Meadowlark.Foundation.Hosting.DependencyInjection;
 public static class HostingServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="IJobBoard"/> and <see cref="IStepTimer"/> as singletons, and <see cref="TimeProvider.System"/>
-    /// as the clock, unless the container already has registrations for them; and the <see cref="JobSettings"/> options,
-    /// checked at startup against the jobs registered.
+    /// Registers <see cref="IJobBoard"/> and <see cref="IStepTimer"/> as singletons, an <see cref="IJobLock"/> that grants
+    /// every job to this process, and <see cref="TimeProvider.System"/> as the clock, unless the container already has
+    /// registrations for them; and the <see cref="JobSettings"/> options, checked at startup against the jobs registered.
     /// </summary>
     public static IServiceCollection AddHostingServices(this IServiceCollection services)
     {
@@ -20,6 +20,7 @@ public static class HostingServiceCollectionExtensions
         services.TryAddSingleton<IJobRecorder, InMemoryJobRecorder>();
         services.TryAddSingleton<IJobBoard, RecordedJobBoard>();
         services.TryAddSingleton<IStepTimer, AsyncLocalStepTimer>();
+        services.TryAddSingleton<IJobLock, UncontestedJobLock>();
         services.AddOptions<JobSettings>().ValidateOnStart();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<JobSettings>, JobSettingsValidator>());
         return services;
@@ -47,6 +48,7 @@ public static class HostingServiceCollectionExtensions
         services.AddSingleton(schedule);
         services.AddSingleton(new JobRegistration<TJob>(schedule));
         services.AddScoped<TJob>();
+        services.AddSingleton<JobRunner<TJob>>();
         services.AddHostedService<JobHost<TJob>>();
         return services;
     }

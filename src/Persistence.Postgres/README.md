@@ -22,6 +22,11 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
   `Password` are set, it then creates that role, or sets its password, and grants it use of each migrated schema and
   read and write on its tables and sequences, and no more. Services connect as that role. Without a password the job
   logs a warning and leaves roles alone.
+- **Job lock.** `builder.AddPostgresJobLock("jobs-db")` runs each scheduled job in one process of the service at a
+  time, through a session-level advisory lock on the database `ConnectionStrings:jobs-db` names; every process must
+  name the same one. A process holds a job's lock on a connection of its own, not pooled and with keepalives, so the
+  lock is freed when the process stops, dies or is cut off, and another process takes the job over within the
+  schedule's `RetryWhileHeldElsewhere`. Advisory locks need no privileges, so the application role can hold them.
 - **Serializable work.** `ISerializableWork.RunAsync(context, body, cancellationToken)` runs `body` in a Serializable
   transaction and runs it again, up to five attempts, when Postgres reports a serialization failure or deadlock. The
   body commits with `context.Database.CommitTransactionAsync` when its work should stand.

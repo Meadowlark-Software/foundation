@@ -1,4 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -6,21 +5,28 @@ using Microsoft.Extensions.Options;
 namespace Meadowlark.Foundation.Hosting;
 
 /// <summary>Runs one <see cref="IScheduledJob"/> in the host on its <see cref="JobSchedule"/>, the same way for every job.</summary>
+/// <remarks>
+/// The job runs only while this process holds it through the <see cref="IJobLock"/>. Another process that holds it
+/// keeps this one standing by, trying again every <see cref="JobSchedule.RetryWhileHeldElsewhere"/>.
+/// </remarks>
 internal sealed class JobHost<TJob> : BackgroundService
     where TJob : IScheduledJob
 {
     private readonly JobSchedule _schedule;
-    private readonly IServiceScopeFactory _scopes;
-    private readonly IJobRecorder _recorder;
+    private readonly JobRunner<TJob> _runner;
+    private readonly IJobLock _lock;
     private readonly TimeProvider _time;
     private readonly ILogger<JobHost<TJob>> _logger;
     private readonly bool _switchedOff;
 
-    public JobHost(JobRegistration<TJob> registration, IServiceScopeFactory scopes, IJobRecorder recorder, TimeProvider time, ILogger<JobHost<TJob>> logger, IOptions<JobSettings> settings)
+    // Set while this process holds the job; read by StopAsync once ExecuteAsync has returned.
+    private IJobLease? _lease;
+
+    public JobHost(JobRegistration<TJob> registration, JobRunner<TJob> runner, IJobLock jobLock, TimeProvider time, ILogger<JobHost<TJob>> logger, IOptions<JobSettings> settings)
     {
         _schedule = registration.Schedule;
-        _scopes = scopes;
-        _recorder = recorder;
+        _runner = runner;
+        _lock = jobLock;
         _time = time;
         _logger = logger;
         _switchedOff = settings.Value.Off.Contains(_schedule.Name, StringComparer.Ordinal);
@@ -30,7 +36,7 @@ internal sealed class JobHost<TJob> : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _recorder.Register(_schedule, Enabled);
+        _runner.Register(Enabled);
         if (!Enabled)
         {
             if (_switchedOff)
@@ -52,15 +58,14 @@ internal sealed class JobHost<TJob> : BackgroundService
                 await Task.Delay(_schedule.StartDelay, _time, stoppingToken);
             }
 
-            await Step("start", (job, token) => job.StartAsync(token), stoppingToken);
-
             while (!stoppingToken.IsCancellationRequested)
             {
-                var wait = await Pass(stoppingToken);
-                if (wait > TimeSpan.Zero)
-                {
-                    await Task.Delay(wait, _time, stoppingToken);
-                }
+                _lease = await TakeAsync(stoppingToken);
+                await _runner.Step("start", (job, token) => job.StartAsync(token), stoppingToken);
+                await RunWhileHeldAsync(_lease, stoppingToken);
+
+                // The hold was lost: let the job go and stand by until it can be taken again.
+                await ReleaseAsync();
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -73,57 +78,105 @@ internal sealed class JobHost<TJob> : BackgroundService
     {
         await base.StopAsync(cancellationToken);
 
-        if (Enabled)
+        if (_lease is not null)
         {
             // After the last pass, and with the host's shutdown token rather than the stopping token, which is already
             // cancelled: the step can finish its work, but is cut short when the host's shutdown timeout runs out.
-            await Step("stop", (job, token) => job.StopAsync(token), cancellationToken);
+            await _runner.Step("stop", (job, token) => job.StopAsync(token), cancellationToken);
+            await ReleaseAsync();
         }
     }
 
-    /// <summary>Runs one pass in a scope of its own and says how long to wait for the next.</summary>
-    internal async Task<TimeSpan> Pass(CancellationToken cancellationToken)
+    /// <summary>Waits until this process holds the job, showing on the board while another does.</summary>
+    private async Task<IJobLease> TakeAsync(CancellationToken stoppingToken)
     {
-        var started = _time.GetUtcNow();
-        var clock = _time.GetTimestamp();
-
-        try
+        var standingBy = false;
+        while (true)
         {
-            await using var scope = _scopes.CreateAsyncScope();
-            var job = scope.ServiceProvider.GetRequiredService<TJob>();
-            var hold = job.WaitBeforePass(started);
-            if (hold > TimeSpan.Zero)
+            var lease = await TryTakeAsync(stoppingToken);
+            if (lease is not null)
             {
-                return hold;
+                if (standingBy)
+                {
+                    JobHostLog.TookOver(_logger, _schedule.Name);
+                    _runner.HeldElsewhere(false);
+                }
+
+                return lease;
             }
 
-            _recorder.Began(_schedule.Name, started);
-            var pass = await job.RunPassAsync(cancellationToken);
-            var took = _time.GetElapsedTime(clock);
-            _recorder.Passed(_schedule.Name, started, took, pass.Summary);
+            if (!standingBy)
+            {
+                standingBy = true;
+                JobHostLog.HeldElsewhere(_logger, _schedule.Name);
+                _runner.HeldElsewhere(true);
+            }
 
-            return pass.WaitAfter(took);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
-        {
-            // One bad pass must not stop the job for good.
-            JobHostLog.PassFailed(_logger, exception, _schedule.Name);
-            _recorder.Failed(_schedule.Name, started, _time.GetElapsedTime(clock), $"{exception.GetType().Name}: {exception.Message}");
-
-            return _schedule.RetryAfterFailure;
+            await Task.Delay(_schedule.RetryWhileHeldElsewhere, _time, stoppingToken);
         }
     }
 
-    private async Task Step(string step, Func<TJob, CancellationToken, Task> run, CancellationToken cancellationToken)
+    private async Task<IJobLease?> TryTakeAsync(CancellationToken stoppingToken)
     {
         try
         {
-            await using var scope = _scopes.CreateAsyncScope();
-            await run(scope.ServiceProvider.GetRequiredService<TJob>(), cancellationToken);
+            return await _lock.TryTakeAsync(_schedule.Name, stoppingToken);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (exception is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
         {
-            JobHostLog.StepFailed(_logger, exception, step, _schedule.Name);
+            JobHostLog.LockFailed(_logger, exception, _schedule.Name);
+            return null;
+        }
+    }
+
+    private async Task RunWhileHeldAsync(IJobLease lease, CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            if (!await IsHeldAsync(lease, stoppingToken))
+            {
+                JobHostLog.Lost(_logger, _schedule.Name);
+                return;
+            }
+
+            var wait = await _runner.Pass(stoppingToken);
+            if (wait > TimeSpan.Zero)
+            {
+                await Task.Delay(wait, _time, stoppingToken);
+            }
+        }
+    }
+
+    private async Task<bool> IsHeldAsync(IJobLease lease, CancellationToken stoppingToken)
+    {
+        try
+        {
+            return await lease.IsHeldAsync(stoppingToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
+        {
+            JobHostLog.LockFailed(_logger, exception, _schedule.Name);
+            return false;
+        }
+    }
+
+    private async Task ReleaseAsync()
+    {
+        var lease = _lease;
+        _lease = null;
+        if (lease is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await lease.DisposeAsync();
+        }
+        catch (Exception exception)
+        {
+            // Letting go is best effort: a lock that cannot be released is lost with its connection.
+            JobHostLog.LockFailed(_logger, exception, _schedule.Name);
         }
     }
 }

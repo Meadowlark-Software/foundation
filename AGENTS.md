@@ -20,8 +20,8 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | --- | --- |
 | `src/Build/` | `Meadowlark.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
 | `src/Build.Analyzers/` | Meadowlark's own Roslyn analyzers, `MF0001` to `MF0009`; shipped inside the Build package, and run on this repository |
-| `src/Hosting/` | Scheduled jobs and their board, run-once jobs, step timings, and `AddHostingServices` |
-| `src/Persistence.Postgres/` | EF Core contexts on Postgres, the migration job and its application role, and Serializable retry |
+| `src/Hosting/` | Scheduled jobs, their board and the lock that runs each in one process, run-once jobs, step timings, and `AddHostingServices` |
+| `src/Persistence.Postgres/` | EF Core contexts on Postgres, the migration job and its application role, Serializable retry, and the advisory job lock |
 | `src/Persistence.Postgres.Testing/` | `PostgresTestServer`: a Postgres container with a database per test |
 | `src/Platform/` | `IFileSystem` and `IEnvironment`, their real implementations, `AddPlatformServices` and `FindAncestorContaining` |
 | `src/Platform.Testing/` | `InMemoryFileSystem` and `InMemoryEnvironment` |
@@ -54,8 +54,8 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | Package | Purpose |
 | --- | --- |
 | `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `7`, `8`'s names, `9`'s positional records, `10`, `12`'s static state, `13`, `14`, `16`, `17`, `18` and `20`, and `AGENTS 9` and `13`, in a consuming repository |
-| `Meadowlark.Foundation.Hosting` | Background work for a generic host: scheduled jobs, run-once jobs and step timings |
-| `Meadowlark.Foundation.Persistence.Postgres` | EF Core on Postgres: context registration, a migration job that keeps a least-privilege role in step, and Serializable retry |
+| `Meadowlark.Foundation.Hosting` | Background work for a generic host: scheduled jobs, run in one process at a time, run-once jobs and step timings |
+| `Meadowlark.Foundation.Persistence.Postgres` | EF Core on Postgres: context registration, a migration job that keeps a least-privilege role in step, Serializable retry, and a job lock |
 | `Meadowlark.Foundation.Persistence.Postgres.Testing` | A Postgres container for tests, with an empty database per test; used only by tests |
 | `Meadowlark.Foundation.Platform` | The seams `csharp 16` requires: `IFileSystem` and `IEnvironment` |
 | `Meadowlark.Foundation.Platform.Testing` | In-memory doubles of those seams; used only by tests |

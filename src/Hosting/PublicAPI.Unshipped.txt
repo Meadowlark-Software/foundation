@@ -3,6 +3,10 @@ const Meadowlark.Foundation.Hosting.JobSettings.SectionName = "Jobs" -> string!
 Meadowlark.Foundation.Hosting.DependencyInjection.HostingServiceCollectionExtensions
 Meadowlark.Foundation.Hosting.IJobBoard
 Meadowlark.Foundation.Hosting.IJobBoard.Snapshot() -> System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Hosting.JobStatus!>!
+Meadowlark.Foundation.Hosting.IJobLease
+Meadowlark.Foundation.Hosting.IJobLease.IsHeldAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+Meadowlark.Foundation.Hosting.IJobLock
+Meadowlark.Foundation.Hosting.IJobLock.TryTakeAsync(string! jobName, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Hosting.IJobLease?>!
 Meadowlark.Foundation.Hosting.IRunOnceJob
 Meadowlark.Foundation.Hosting.IRunOnceJob.RunAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Meadowlark.Foundation.Hosting.IScheduledJob
@@ -29,6 +33,8 @@ Meadowlark.Foundation.Hosting.JobSchedule.Name.get -> string!
 Meadowlark.Foundation.Hosting.JobSchedule.Name.init -> void
 Meadowlark.Foundation.Hosting.JobSchedule.RetryAfterFailure.get -> System.TimeSpan
 Meadowlark.Foundation.Hosting.JobSchedule.RetryAfterFailure.init -> void
+Meadowlark.Foundation.Hosting.JobSchedule.RetryWhileHeldElsewhere.get -> System.TimeSpan
+Meadowlark.Foundation.Hosting.JobSchedule.RetryWhileHeldElsewhere.init -> void
 Meadowlark.Foundation.Hosting.JobSchedule.StartDelay.get -> System.TimeSpan
 Meadowlark.Foundation.Hosting.JobSchedule.StartDelay.init -> void
 Meadowlark.Foundation.Hosting.JobSettings
@@ -46,6 +52,8 @@ Meadowlark.Foundation.Hosting.JobStatus.Enabled.init -> void
 Meadowlark.Foundation.Hosting.JobStatus.Equals(Meadowlark.Foundation.Hosting.JobStatus? other) -> bool
 Meadowlark.Foundation.Hosting.JobStatus.Failures.get -> long
 Meadowlark.Foundation.Hosting.JobStatus.Failures.init -> void
+Meadowlark.Foundation.Hosting.JobStatus.HeldElsewhere.get -> bool
+Meadowlark.Foundation.Hosting.JobStatus.HeldElsewhere.init -> void
 Meadowlark.Foundation.Hosting.JobStatus.JobStatus() -> void
 Meadowlark.Foundation.Hosting.JobStatus.LastError.get -> string?
 Meadowlark.Foundation.Hosting.JobStatus.LastError.init -> void

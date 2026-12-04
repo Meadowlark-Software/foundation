@@ -17,6 +17,8 @@ internal sealed class InMemoryJobRecorder : IJobRecorder
         }
     }
 
+    public void HeldElsewhere(string name, bool held) => Update(name, job => job with { HeldElsewhere = held });
+
     public void Began(string name, DateTimeOffset at) => Update(name, job => job with { Running = true, LastStarted = at });
 
     public void Passed(string name, DateTimeOffset started, TimeSpan took, string? summary) => Update(name, job => job with
