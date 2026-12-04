@@ -1,4 +1,4 @@
-<!-- Temporary copy of documents/agents/csharp.md (branch plan-shared-agent-instructions, 2026-12-03), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/csharp.md (branch main, 2026-12-03), until the sync script exists. Edit it there, not here. -->
 
 # C# rules
 
@@ -29,8 +29,9 @@ and `new`.
 
 5. **Only a composition root builds a container or resolves from one; a library registers its types in an
    `Add<Project>Services` method in its own `DependencyInjection` folder.**
-   Register types, not lambdas.
-   **Enforced by.** The registration check.
+   Register types, not lambdas. Per-type methods such as `AddScheduledJob<T>` may sit beside it. A library may build a
+   host only for a server it runs apart from the application's pipeline, such as health probes.
+   **Enforced by.** The registration check, for the library's own registrations.
 
 6. **One type per file, named after the type.**
    Exceptions: a contract file holding a request, its response and the small types only they use; one file of EF entity
@@ -48,7 +49,12 @@ and `new`.
 
 9. **Data is a `record` with `required` or `init` properties, updated with `with`.**
    Each request and result has its own record, with no shared base. Collections in contracts are `IReadOnlyList<T>` or
-   `IReadOnlyDictionary<TKey, TValue>`.
+   `IReadOnlyDictionary<TKey, TValue>`. A positional record takes at most three parameters.
+
+9a. **Expose only what a consumer uses: members only the library or its tests use are `internal`, a value with a few
+    valid shapes is built only through named factories, and a writer only the library uses is internal behind a
+    read-only public interface.**
+    **Enforced by.** `PublicAPI.*.txt` (PublicApiAnalyzers), in packages.
 
 10. **A class with behavior takes its dependencies through its constructor into `private readonly _fields`.**
     Primary constructors are for records and for constructors that only pass arguments to a base.
@@ -101,6 +107,8 @@ and `new`.
 
 19. **Each module binds its configuration to its own options record, validated at startup; only the composition root
     reads configuration.**
+    A registration method on `IHostApplicationBuilder` runs as part of the composition root, so it may bind its own
+    section.
     **Enforced by.** `ValidateOnStart`.
 
 20. **Libraries log through `ILogger<T>` with message templates; where logs go is the composition root's decision.**
