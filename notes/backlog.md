@@ -4,9 +4,8 @@ Things to add to Foundation, roughly in order. Remove an item when the change th
 
 ## Checks
 
-1. **The build catches abbreviations.** A Roslyn analyzer in `Meadowlark.Foundation.Build` reports `IO`- and `EF`-style
-   abbreviations in identifiers, which Rider reports and `dotnet build` does not. The same analyzer project can take on
-   rules that are now architecture tests, such as `csharp 8`, so they show while typing.
+1. **Architecture rules as analyzers.** `Build.Analyzers` takes on the rules that are now architecture tests and can be
+   checked one file at a time, such as `csharp 8`, so they show while typing and in every consuming repository.
 
 ## Back end
 

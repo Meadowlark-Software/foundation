@@ -6,6 +6,7 @@ public sealed class AnalyzerSeverityTests
 
     [Theory]
     [InlineData("CA1707")]
+    [InlineData("MF0001")]
     [InlineData("CA1852")]
     [InlineData("CA2016")]
     [InlineData("CA2254")]

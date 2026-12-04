@@ -19,7 +19,9 @@ key that lasts an hour from GitHub's OIDC token, so no nuget.org API key is stor
 5. On a branch, move the lines of the package's `PublicAPI.Unshipped.txt` to the end of `PublicAPI.Shipped.txt`, so
    the next version's changes to its public surface show on their own, and set `<PackageValidationBaselineVersion>`
    in the project file to the version just released, so a later breaking change fails `dotnet pack` unless the version
-   is raised for it.
+   is raised for it. For `Meadowlark.Foundation.Build`, also move the rules in
+   `src/Build.Analyzers/AnalyzerReleases.Unshipped.md` to `AnalyzerReleases.Shipped.md`, under a heading for the
+   release.
 
 nuget.org validates a new version for a few minutes before it can be restored.
 
