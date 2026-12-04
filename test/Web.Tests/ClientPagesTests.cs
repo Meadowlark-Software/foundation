@@ -1,4 +1,5 @@
 using System.Net;
+using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.FileProviders;
@@ -11,7 +12,7 @@ public sealed class ClientPagesTests : IAsyncLifetime
     private const string HashedBundle = "/main-RWNBKTSF.js";
     private const string BrowserPage = "rendered in the browser";
 
-    private readonly TestSite _site = new(app =>
+    private readonly LoopbackSite _site = WebSite.Create(app =>
     {
         app.UseSecurityHeaders(Policy);
         app.UseClientFiles();

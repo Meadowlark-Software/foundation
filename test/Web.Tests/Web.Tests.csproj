@@ -2,6 +2,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <ProjectReference Include="../../src/Web/Web.csproj" />
+    <ProjectReference Include="../../src/Web.Testing/Web.Testing.csproj" />
   </ItemGroup>
 
   <!-- The client's build, served through an embedded file provider so no test writes to disk. -->

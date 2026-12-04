@@ -1,7 +1,9 @@
 using System.Net;
 using System.Text.Json;
+using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 
 namespace Meadowlark.Foundation.Web.Tests;
 
@@ -9,7 +11,7 @@ public sealed class ProblemAnswersTests : IAsyncLifetime
 {
     private const string ProblemType = "application/problem+json";
 
-    private readonly TestSite _site = new(app =>
+    private readonly LoopbackSite _site = WebSite.Create(app =>
     {
         app.UseSecurityHeaders(SecurityHeaders.SameOriginPolicy);
         app.UseProblemAnswers();
@@ -44,7 +46,7 @@ public sealed class ProblemAnswersTests : IAsyncLifetime
         Assert.False(string.IsNullOrEmpty(problem.GetProperty("traceId").GetString()));
         Assert.DoesNotContain("secret", text, StringComparison.Ordinal);
         Assert.Equal(SecurityHeaders.SameOriginPolicy, response.Headers.GetValues("Content-Security-Policy").Single());
-        Assert.Contains(_site.Logs.Warnings, logged => logged.Contains("unhandled exception", StringComparison.Ordinal));
+        Assert.Contains(_site.Logs.GetSnapshot(), logged => logged.Level == LogLevel.Error && logged.Message.Contains("unhandled exception", StringComparison.Ordinal));
     }
 
     [Fact]
