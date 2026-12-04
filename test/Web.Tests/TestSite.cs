@@ -15,13 +15,18 @@ public sealed class TestSite : IAsyncDisposable
 
     private readonly WebApplication _app;
 
-    public TestSite(Action<WebApplication> pipeline, string environment = "Production", IReadOnlyDictionary<string, string?>? settings = null)
+    public TestSite(
+        Action<WebApplication> pipeline,
+        string environment = "Production",
+        IReadOnlyDictionary<string, string?>? settings = null,
+        Action<WebApplicationBuilder>? services = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.WebHost.UseUrls(Loopback);
         builder.Configuration.AddInMemoryCollection(settings ?? new Dictionary<string, string?>());
         builder.Logging.ClearProviders().AddProvider(Logs);
         builder.AddWebDefaults();
+        services?.Invoke(builder);
 
         _app = builder.Build();
         _app.Environment.WebRootFileProvider = new EmbeddedFileProvider(typeof(TestSite).Assembly, $"{typeof(TestSite).Namespace}.wwwroot");

@@ -6,6 +6,7 @@ What every web API that serves its own client shares. The steps are in `Meadowla
 ```csharp
 var builder = WebApplication.CreateBuilder(args);
 builder.AddWebDefaults();
+builder.AddCookieSignIn();
 var app = builder.Build();
 
 app.UseTransportSecurity();
@@ -14,7 +15,10 @@ app.UseProblemAnswers();
 app.UseCrossSiteProtection();
 app.UseClientFiles();
 app.UseRouting();
-// sign-in, authorization, the API's endpoints
+app.UseAuthentication();
+app.UseAuthorization();
+// the API's endpoints
+app.MapSession("api/session");
 app.MapClientPages("api");
 ```
 
@@ -36,6 +40,14 @@ app.MapClientPages("api");
   `Problems.Invalid(("email", "taken"), ("items[0].name", "required"))` for a request with invalid fields. Both give
   codes rather than sentences, for the client to word in its own messages. A field is named by its path in the
   request's JSON; one named as in C#, such as `Items[0].Name` from a validator, is renamed to match.
+- **Sign-in.** `AddCookieSignIn` keeps a session in a `__Host-session` cookie: sent only to this host, over HTTPS,
+  with the site's own requests, and never readable by scripts. A session ends after `SignIn:IdleTimeout` unused (an
+  hour unless set), each use past halfway renewing it, and `SignIn:MaxAge` after signing in (twelve hours unless set),
+  however much it is used. Every endpoint needs a signed-in person unless it allows anonymous requests (`csharp 26`);
+  the client's pages do. A request without a session is answered 401, and one its person may not make 403, never a
+  redirect. The app signs a person in itself, with `HttpContext.SignInAsync` once it has checked who they are;
+  `MapSession("api/session")` answers who is signed in, as `{ "name": ... }`, and ends the session on DELETE. A service
+  run in more than one process must share its data protection keys, or a session from one is refused by another.
 - **The client.** The client's build in `wwwroot` is served compressed. A file whose name holds a content hash, such as
   `main-RWNBKTSF.js`, may be kept for a year; the pages are checked again on each use. Any other path is a page: the
   prerendered `privacy/index.html` for `/privacy`, else `index.csr.html` or `index.html`. A missing file or API route is

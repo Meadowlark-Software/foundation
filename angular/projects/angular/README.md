@@ -19,6 +19,11 @@ npm install --save-exact @meadowlark/angular
   error); })` shows each code the API gave a field as an error of that kind on it, such as `taken` on `email`, until
   the field changes. A failure that names no field the form has is an error on the form, of the problem's code or else
   the failure's reason. `@angular/forms` is an optional peer, needed only for this.
+- **Sign-in.** `provideSession({ url: '/api/session', signInPath: '/sign-in' })` points at the API's `MapSession`
+  endpoint and the app's sign-in page. `canActivate: [signedInGuard]` opens a route only for a signed-in person and
+  sends anyone else to `/sign-in?next=...`; `provideHttpClient(withInterceptors([sessionInterceptor]))` does the same
+  when the API answers 401 because a session has ended. `Session` holds the state as a signal, records a sign-in, and
+  signs out. The sign-in page goes on to `placeAfterSignIn(next)`, which is never another site.
 - **Reload after a deploy.** A deploy renames the app's files, so a tab opened before it fails to load a page.
   `provideRouter(routes, withNavigationErrorHandler(reloadOnStaleChunk))` loads that address afresh, once, and never
   another site's.
