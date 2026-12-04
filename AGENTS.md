@@ -19,13 +19,13 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | Path | What it is |
 | --- | --- |
 | `src/Build/` | `Meadowlark.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
-| `src/Build.Analyzers/` | Meadowlark's own Roslyn analyzers, `MF0001` for abbreviations; shipped inside the Build package, and run on this repository |
+| `src/Build.Analyzers/` | Meadowlark's own Roslyn analyzers, `MF0001` to `MF0006`; shipped inside the Build package, and run on this repository |
 | `src/Hosting/` | Scheduled jobs and their board, run-once jobs, step timings, and `AddHostingServices` |
 | `src/Persistence.Postgres/` | EF Core contexts on Postgres, the migration job and its application role, and Serializable retry |
 | `src/Persistence.Postgres.Testing/` | `PostgresTestServer`: a Postgres container with a database per test |
 | `src/Platform/` | `IFileSystem` and `IEnvironment`, their real implementations, `AddPlatformServices` and `FindAncestorContaining` |
 | `src/Platform.Testing/` | `InMemoryFileSystem` and `InMemoryEnvironment` |
-| `src/Architecture/` | Architecture checks, each returning what it inspected and its violations |
+| `src/Architecture/` | Architecture checks that need a whole repository or a container, each returning what it inspected and its violations |
 | `src/Architecture.Xunit/` | `ArchitectureAssert.PassesAsync` for xUnit v3 |
 | `test/Build.Tests/` | Tests of the files the build package ships, read as embedded resources |
 | `test/Build.Analyzers.Tests/` | Tests of each analyzer on C# snippets compiled in memory |
@@ -53,7 +53,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 
 | Package | Purpose |
 | --- | --- |
-| `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `16`, `17`, `18` and `20`, and `AGENTS 13`'s naming, in a consuming repository |
+| `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `7`, `9`'s positional records, `13`, `14`, `16`, `17`, `18` and `20`, and `AGENTS 9` and `13`, in a consuming repository |
 | `Meadowlark.Foundation.Hosting` | Background work for a generic host: scheduled jobs, run-once jobs and step timings |
 | `Meadowlark.Foundation.Persistence.Postgres` | EF Core on Postgres: context registration, a migration job that keeps a least-privilege role in step, and Serializable retry |
 | `Meadowlark.Foundation.Persistence.Postgres.Testing` | A Postgres container for tests, with an empty database per test; used only by tests |
@@ -61,7 +61,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `Meadowlark.Foundation.Platform.Testing` | In-memory doubles of those seams; used only by tests |
 | `Meadowlark.Foundation.ServiceDefaults` | What every service shares: telemetry, service discovery and health probes on their own port |
 | `Meadowlark.Foundation.Web` | What every web API that serves its own client shares: trusted proxies, HTTPS only, a cross-site guard, security headers and the client's files |
-| `Meadowlark.Foundation.Architecture` | The checks `csharp 4`, `5`, `7`, `13`, `14` and `AGENTS 9` name; used only by tests |
+| `Meadowlark.Foundation.Architecture` | The checks `csharp 4` and `5` name, and the solution check; used only by tests |
 | `Meadowlark.Foundation.Architecture.Xunit` | xUnit v3 assertions for those checks; used only by tests |
 
 | `@meadowlark/angular-config` | Enforcement for `angular 1`, `2`, `7`, `8`, `10` and `13` in a consuming client |
@@ -79,7 +79,7 @@ every project references it directly; its `build/` files apply only to direct re
 
 | Project | May reference |
 | --- | --- |
-| `Architecture` | `Platform`; the `Microsoft.CodeAnalysis.CSharp` package |
+| `Architecture` | `Platform` |
 | `Architecture.Xunit` | `Architecture`; the `xunit.v3.assert` package |
 | `Build` | `Build.Analyzers`, packed as an analyzer; the `Microsoft.CodeAnalysis.BannedApiAnalyzers` package, passed on to consumers |
 | `Build.Analyzers` | No project; the `Microsoft.CodeAnalysis.CSharp` package |
@@ -90,7 +90,7 @@ every project references it directly; its `build/` files apply only to direct re
 | `Platform.Testing` | `Platform` |
 | `ServiceDefaults` | No project; the ASP.NET Core framework, `Microsoft.Extensions.ServiceDiscovery` and the `OpenTelemetry` exporter, hosting and instrumentation packages |
 | `Web` | No project; the ASP.NET Core framework |
-| `Architecture.Tests` | `Architecture`, `Architecture.Xunit`, `Hosting`, `Persistence.Postgres`, `Persistence.Postgres.Testing`, `Platform.Testing`, `ServiceDefaults`, `Web` |
+| `Architecture.Tests` | `Architecture`, `Architecture.Xunit`, `Hosting`, `Persistence.Postgres`, `Platform.Testing`; the ASP.NET Core framework |
 | `Build.Analyzers.Tests` | `Build.Analyzers`; the `Microsoft.CodeAnalysis.CSharp` package |
 | `Build.Tests` | No project; it embeds `src/Build/build/*` instead |
 | `Hosting.Tests` | `Hosting` |

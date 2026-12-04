@@ -4,9 +4,8 @@
     <ProjectReference Include="../../src/Architecture.Xunit/Architecture.Xunit.csproj" />
     <ProjectReference Include="../../src/Hosting/Hosting.csproj" />
     <ProjectReference Include="../../src/Persistence.Postgres/Persistence.Postgres.csproj" />
-    <ProjectReference Include="../../src/Persistence.Postgres.Testing/Persistence.Postgres.Testing.csproj" />
     <ProjectReference Include="../../src/Platform.Testing/Platform.Testing.csproj" />
-    <ProjectReference Include="../../src/ServiceDefaults/ServiceDefaults.csproj" />
-    <ProjectReference Include="../../src/Web/Web.csproj" />
+    <!-- The Postgres registration test builds a host, as a service's composition root would. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 </Project>

@@ -25,7 +25,7 @@ public sealed class AbbreviationAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         description: "An abbreviation of two or more letters is written as a word, like Io in IoException, so names "
             + "split into words the same way everywhere.",
-        helpLinkUri: "https://github.com/Meadowlark-Software/foundation/blob/main/src/Build/README.md#abbreviations");
+        helpLinkUri: HelpLink.To("abbreviations"));
 
     private static readonly SyntaxKind[] DeclarationKinds =
     [

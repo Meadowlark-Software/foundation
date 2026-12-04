@@ -256,3 +256,12 @@ Items 1 to 36 were folded into the shared rules on 2026-12-03 and are kept here 
     the build and the IDE disagreed. `Meadowlark.Foundation.Build` now reports them as `MF0001`.
     *Suggest:* add to the C# naming rule: "An abbreviation of two or more letters is written as a word: `IoException`,
     `ParseUrl`. **Enforced by.** `MF0001`, from `Meadowlark.Foundation.Build`."
+
+41. **`csharp 7`, `9`, `13`, `14` and `AGENTS 9`, what enforces them.** The sealed, size, null guard and citation rules
+    were enforced by checks in `Meadowlark.Foundation.Architecture`, which a repository had to call from a test, with
+    lists of exceptions. They are now analyzers in `Meadowlark.Foundation.Build`, `MF0002` to `MF0005`, which every
+    project runs and the IDE shows while typing; an exception is a `#pragma` or `[SuppressMessage]` with its reason.
+    `csharp 9`'s limit of three positional parameters, which nothing enforced, is `MF0006`.
+    *Suggest:* change those rules' **Enforced by.** lines to the `MF` IDs, and the opening of `csharp.md` to say the
+    Build package's analyzers enforce them, with only the dependency table and registration checks left in
+    `Meadowlark.Foundation.Architecture`.
