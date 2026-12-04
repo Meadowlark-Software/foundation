@@ -32,4 +32,28 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
   body commits with `context.Database.CommitTransactionAsync` when its work should stand.
   `AddPostgresContext` registers it; `services.AddPostgresServices()` registers it alone.
 
+- **Outbox.** Events written with the data they describe, in the same transaction, and delivered after it commits.
+  Types are in `Meadowlark.Foundation.Persistence.Postgres.Outbox`:
+
+  ```csharp
+  builder.Services.AddOutbox<OrdersContext>(new OutboxSettings { JobName = "orders-outbox" });
+  builder.Services.AddOutboxEvent<OrdersContext, OrderPlaced, OrderPlacedHandler>("order-placed");
+
+  // In OrdersContext.OnModelCreating, then add a migration:
+  modelBuilder.HasOutbox();
+
+  // Wherever an order is placed, inside ISerializableWork.RunAsync or any other transaction:
+  context.Orders.Add(order);
+  outbox.Add(new OrderPlaced(order.Id));
+  await context.SaveChangesAsync(cancellationToken);
+  ```
+
+  `IOutbox<TContext>.Add` puts the event in the context as a row of its `outbox_messages` table, so it commits with
+  the order or not at all. A scheduled job, named by `JobName`, reads due events oldest first, up to `BatchSize` a
+  pass, hands each to its `IOutboxHandler<TEvent>` and deletes it; with the outbox empty it looks again after
+  `PollInterval`. A handler that throws leaves its event in the table with the error, tried again after 10 seconds,
+  doubling each time up to an hour; none is dropped. Delivery is at least once and only roughly in order, so a handler
+  must cope with an event twice. An event is stored as JSON under the name it was added with, so renaming its type
+  does not strand rows already written. Add `AddPostgresJobLock` when the service runs in more than one process.
+
 Retry waits use the registered `TimeProvider`; `AddPostgresServices` registers `TimeProvider.System` when none is.

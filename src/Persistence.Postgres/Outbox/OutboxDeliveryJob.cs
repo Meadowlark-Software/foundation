@@ -1,0 +1,104 @@
+using Meadowlark.Foundation.Hosting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace Meadowlark.Foundation.Persistence.Postgres.Outbox;
+
+/// <summary>
+/// Delivers the due events of <typeparamref name="TContext"/>'s outbox, oldest first, deleting each once its handler has
+/// handled it. A failed event is tried again later, waiting longer each time, up to an hour; none is dropped.
+/// </summary>
+internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
+    where TContext : DbContext
+{
+    /// <summary>The longest error kept on a row; a longer message is cut.</summary>
+    public const int MaxErrorLength = 2000;
+
+    private static readonly TimeSpan FirstRetry = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan LongestRetry = TimeSpan.FromHours(1);
+
+    private readonly TContext _context;
+    private readonly IEnumerable<IOutboxRoute<TContext>> _routes;
+    private readonly OutboxEvents<TContext> _events;
+    private readonly OutboxSettings _settings;
+    private readonly TimeProvider _time;
+    private readonly ILogger<OutboxDeliveryJob<TContext>> _logger;
+
+    public OutboxDeliveryJob(
+        TContext context,
+        IEnumerable<IOutboxRoute<TContext>> routes,
+        OutboxEvents<TContext> events,
+        OutboxRegistration<TContext> registration,
+        TimeProvider time,
+        ILogger<OutboxDeliveryJob<TContext>> logger)
+    {
+        _context = context;
+        _routes = routes;
+        _events = events;
+        _settings = registration.Settings;
+        _time = time;
+        _logger = logger;
+    }
+
+    /// <summary>How long to wait after a delivery that failed for the given time in a row: doubling from ten seconds, up to an hour.</summary>
+    internal static TimeSpan RetryAfter(int failures)
+    {
+        var doublings = Math.Min(failures - 1, 16);
+        var wait = TimeSpan.FromTicks(FirstRetry.Ticks << Math.Max(doublings, 0));
+        return wait < LongestRetry ? wait : LongestRetry;
+    }
+
+    public async Task<JobPass> RunPassAsync(CancellationToken cancellationToken)
+    {
+        var now = _time.GetUtcNow();
+        var due = await _context.Set<OutboxMessage>()
+            .Where(message => message.NextAttemptAt <= now)
+            .OrderBy(message => message.Id)
+            .Take(_settings.BatchSize)
+            .ToListAsync(cancellationToken);
+
+        var failed = 0;
+        foreach (var message in due)
+        {
+            if (!await TryDeliverAsync(message, cancellationToken))
+            {
+                failed++;
+            }
+        }
+
+        var summary = due.Count == 0 ? null : $"{due.Count - failed} delivered, {failed} failed";
+        return due.Count == _settings.BatchSize ? JobPass.Again(summary) : JobPass.After(_settings.PollInterval, summary);
+    }
+
+    private async Task<bool> TryDeliverAsync(OutboxMessage message, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await RouteFor(message.Type).DeliverAsync(message.Payload, cancellationToken);
+            _context.Remove(message);
+            await _context.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            // Drop whatever the handler left half done in the context, then record the failure alone.
+            _context.ChangeTracker.Clear();
+            _context.Attach(message);
+            message.Attempts++;
+            message.NextAttemptAt = _time.GetUtcNow() + RetryAfter(message.Attempts);
+            var error = $"{exception.GetType().Name}: {exception.Message}";
+            message.LastError = error.Length > MaxErrorLength ? error[..MaxErrorLength] : error;
+            await _context.SaveChangesAsync(cancellationToken);
+            OutboxLog.DeliveryFailed(_logger, exception, message.Id, message.Type, message.Attempts, message.NextAttemptAt);
+            return false;
+        }
+    }
+
+    private IOutboxRoute<TContext> RouteFor(string type)
+    {
+        var eventType = _events.TypeNamed(type)
+            ?? throw new InvalidOperationException($"No event type of {typeof(TContext).Name}'s outbox is named {type}.");
+        return _routes.FirstOrDefault(route => route.EventType == eventType)
+            ?? throw new InvalidOperationException($"No handler is added for {eventType.Name}.");
+    }
+}
