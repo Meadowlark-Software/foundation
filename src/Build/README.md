@@ -99,8 +99,10 @@ than name and are easily swapped; give the record `required` or `init` propertie
 
 ## Implementation names
 
-`MF0007` reports a class named for being an implementation, ending in `Impl` or `Implementation` or starting with
-`Default`, such as `DefaultPriceSource`. Name it for how it works instead: `HttpPriceSource`, `CachedPriceSource`.
+`MF0007` reports a class named for being an implementation: one ending in `Impl` or `Implementation`, or a
+`DefaultPriceSource` that implements `IPriceSource`. Name it for how it works instead: `HttpPriceSource`,
+`CachedPriceSource`. A `Default` class with no such interface, such as `DefaultBuilderBody`, may name a concept of the
+domain and is not reported, and neither are records, which are data rather than implementations.
 
 ## Primary constructors
 

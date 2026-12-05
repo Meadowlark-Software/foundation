@@ -5,8 +5,8 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Meadowlark.Foundation.Build.Analyzers;
 
 /// <summary>
-/// Reports a class named for being an implementation rather than for its mechanism, such as <c>PriceSourceImpl</c> or
-/// <c>DefaultPriceSource</c>. Tests and libraries only tests use are skipped.
+/// Reports a class named for being an implementation rather than for its mechanism, such as <c>PriceSourceImpl</c>, or
+/// <c>DefaultPriceSource</c> implementing <c>IPriceSource</c>. Records, tests and libraries only tests use are skipped.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ImplementationNameAnalyzer : DiagnosticAnalyzer
@@ -48,14 +48,29 @@ public sealed class ImplementationNameAnalyzer : DiagnosticAnalyzer
     private static void Analyze(SymbolAnalysisContext context)
     {
         var type = (INamedTypeSymbol)context.Symbol;
+        if (type.TypeKind != TypeKind.Class || type.IsRecord || type.IsImplicitlyDeclared)
+        {
+            return;
+        }
+
         var name = type.Name;
-        var startsWithDefault = name.Length > Default.Length
-            && name.StartsWith(Default, StringComparison.Ordinal)
-            && char.IsUpper(name[Default.Length]);
         var endsWithSuffix = Suffixes.Any(suffix => name.Length > suffix.Length && name.EndsWith(suffix, StringComparison.Ordinal));
-        if (type.TypeKind == TypeKind.Class && !type.IsImplicitlyDeclared && (startsWithDefault || endsWithSuffix))
+        if (endsWithSuffix || IsDefaultOfItsInterface(type))
         {
             context.ReportDiagnostic(Diagnostic.Create(Rule, type.Locations[0], name));
         }
+    }
+
+    // Only DefaultX implementing IX is named for being the implementation; a DefaultX on its own may name a concept.
+    private static bool IsDefaultOfItsInterface(INamedTypeSymbol type)
+    {
+        var name = type.Name;
+        if (name.Length <= Default.Length || !name.StartsWith(Default, StringComparison.Ordinal) || !char.IsUpper(name[Default.Length]))
+        {
+            return false;
+        }
+
+        var interfaceName = "I" + name.Substring(Default.Length);
+        return type.AllInterfaces.Any(implemented => implemented.Name == interfaceName);
     }
 }
