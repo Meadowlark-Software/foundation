@@ -3,6 +3,7 @@
     <!-- Used only by tests, so the rules that skip tests skip it too. -->
     <IsTestSupportProject>true</IsTestSupportProject>
     <Version>0.1.0</Version>
+    <PackageValidationBaselineVersion>0.1.0</PackageValidationBaselineVersion>
     <Description>A web site on a loopback port of its own, for tests of a service's pipeline over real HTTP, with every log kept for assertions.</Description>
     <PackageTags>aspnetcore;testing;loopback;logging</PackageTags>
   </PropertyGroup>

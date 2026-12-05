@@ -1,1 +1,3 @@
 #nullable enable
+Meadowlark.Foundation.Architecture.Xunit.ArchitectureAssert
+static Meadowlark.Foundation.Architecture.Xunit.ArchitectureAssert.PassesAsync(Meadowlark.Foundation.Architecture.IArchitectureCheck! check, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!

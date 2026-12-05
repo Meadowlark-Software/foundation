@@ -1,6 +1,1 @@
 #nullable enable
-Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresTestServer
-Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresTestServer.CreateDatabaseAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
-Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresTestServer.DisposeAsync() -> System.Threading.Tasks.ValueTask
-Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresTestServer.PostgresTestServer(string! image) -> void
-Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresTestServer.StartAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!

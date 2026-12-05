@@ -23,7 +23,13 @@ key that lasts an hour from GitHub's OIDC token, so no nuget.org API key is stor
    `src/Build.Analyzers/AnalyzerReleases.Unshipped.md` to `AnalyzerReleases.Shipped.md`, under a heading for the
    release.
 
-nuget.org validates a new version for a few minutes before it can be restored.
+nuget.org validates a new version for a few minutes before it can be restored, and its symbol package a little
+longer. `dotnet new install` finds a new version of the templates a few minutes after that, once nuget.org's
+registration index lists it.
+
+Push at most three tags at a time: GitHub starts no workflow for a push that creates more than three tags, so the tags
+of a larger push stay without a release run. If that happens, delete those tags from `origin` and push them again, a few
+at a time.
 
 A package that references another of this repository's projects depends on that project's package at its current
 version, so release the dependency first and wait until it can be restored. For the first release the order is:
