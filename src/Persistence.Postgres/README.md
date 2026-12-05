@@ -39,6 +39,14 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
   `modelBuilder.HasDataProtectionKeys()` in the context and add a migration. The keys are stored as ASP.NET writes
   them, unencrypted, so whoever can read the table can forge a session: only the migration owner and the application
   role should.
+- **Sessions.** `builder.AddPostgresSessions<OrdersContext>()` keeps the sessions of the cookie sign-in, such as
+  `AddCookieSignIn`'s in `Meadowlark.Foundation.Web`, in the context's `sessions` table, so the cookie holds only a
+  random key. Ending a session deletes its row, so a copy of the cookie stops working too, and
+  `IPersonSessions.EndAllAsync(person, cancellationToken)` ends every session of one person, such as after a password
+  change: `person` is their `NameIdentifier` claim at signing in, or their `Name` when they have none. Each request
+  reads its session's row. The rows hold the person's claims protected by data protection, so every process must share
+  its keys, as `AddPostgresDataProtection` does. A job named `session-sweeper` removes lapsed rows hourly. Call
+  `modelBuilder.HasSessions()` in the context and add a migration.
 - **Readiness.** `AddPostgresContext` adds a health check of its database, `postgres-` and the connection string's name,
   once for contexts that share one. It connects as the service does and has five seconds to answer. The health
   server's `/health/ready` runs it, and `/health/live` does not, so a database outage takes processes out of rotation
