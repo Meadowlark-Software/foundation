@@ -3,7 +3,7 @@
     <!-- Used only by tests, so the rules that skip tests skip it too. -->
     <IsTestSupportProject>true</IsTestSupportProject>
     <Version>0.5.0</Version>
-    <PackageValidationBaselineVersion>0.4.0</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>0.5.0</PackageValidationBaselineVersion>
     <Description>Architecture checks for tests: dependency table, solution, package-free projects and registration. Each reports what it inspected and what it found.</Description>
     <PackageTags>architecture;testing;conventions</PackageTags>
   </PropertyGroup>
