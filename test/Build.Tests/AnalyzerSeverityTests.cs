@@ -31,4 +31,17 @@ public sealed class AnalyzerSeverityTests
 
         Assert.Contains($"dotnet_diagnostic.{diagnosticId}.severity = error", lines);
     }
+
+    // MeadowlarkCountOnly rewrites "= error" and ":error" to warnings; an error written any other way would stay one.
+    [Fact]
+    public void EveryErrorIsWrittenInAFormTheCountRewrites()
+    {
+        var settings = PackageFile.ReadLines(GlobalConfig).Where(line => !line.StartsWith('#', StringComparison.Ordinal)).ToList();
+        var errors = settings.Where(line => line.Contains("error", StringComparison.Ordinal)).ToList();
+
+        Assert.NotEmpty(errors);
+        Assert.All(errors, line => Assert.True(
+            line.EndsWith("= error", StringComparison.Ordinal) || line.EndsWith(":error", StringComparison.Ordinal),
+            $"'{line}' sets an error the count would not rewrite."));
+    }
 }

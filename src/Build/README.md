@@ -32,6 +32,22 @@ Reference the package from the repository's root `Directory.Build.props`, so eve
 
 The package's settings load after `Directory.Build.props`, so a repository cannot weaken them there.
 
+## Counting failures
+
+A repository being converted to these rules can first count what fails, by rule. `-p:TreatWarningsAsErrors=false`
+is not enough: the package sets its rules' severities to error, and an error in one project stops every project that
+references it from building, so most failures never show. `MeadowlarkCountOnly` reports the package's errors as
+warnings instead, so every project builds:
+
+```bash
+dotnet build --no-incremental -tl:off -p:MeadowlarkCountOnly=true 2>&1 \
+  | grep -E ': warning [A-Z]+[0-9]+:' | sort -u \
+  | grep -oE 'warning [A-Z]+[0-9]+' | sort | uniq -c | sort -rn
+```
+
+The build prints each warning twice, which `sort -u` drops. The next build without the property compiles again, and
+fails as before.
+
 ## Abbreviations
 
 `MF0001` reports a name declared in source that writes an abbreviation of two or more letters in capitals, and says how
