@@ -25,6 +25,22 @@ public static class Samples
         }
     }
 
+    public interface ISecondBehavior
+    {
+        void ActAgain();
+    }
+
+    public sealed class TwoPortBehavior : IBehavior, ISecondBehavior
+    {
+        public void Act()
+        {
+        }
+
+        public void ActAgain()
+        {
+        }
+    }
+
     public static IServiceCollection AddSampleServices(IServiceCollection services) =>
         services.AddSingleton<IBehavior, RegisteredBehavior>();
 }

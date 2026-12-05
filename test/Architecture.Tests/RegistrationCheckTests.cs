@@ -1,3 +1,4 @@
+using Meadowlark.Foundation.Platform.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.Architecture.Tests;
@@ -38,6 +39,33 @@ public sealed class RegistrationCheckTests
             []).RunAsync(Token);
 
         Assert.Contains("factory lambda", Assert.Single(result.Violations).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ForwardingToARegisteredImplementationPasses()
+    {
+        var result = await new RegistrationCheck(
+            [typeof(Samples.IBehavior), typeof(Samples.ISecondBehavior), typeof(Samples.TwoPortBehavior)],
+            services => services.AddSingleton<Samples.TwoPortBehavior>()
+                .Forward<Samples.IBehavior, Samples.TwoPortBehavior>()
+                .Forward<Samples.ISecondBehavior, Samples.TwoPortBehavior>(),
+            []).RunAsync(Token);
+
+        Assert.True(result.Passed, string.Join("; ", result.Violations.Select(violation => violation.Message)));
+        Assert.Equal(typeof(Samples.TwoPortBehavior).FullName, Assert.Single(result.Inspected));
+    }
+
+    [Fact]
+    public async Task AFactoryThatResolvesAnotherRegistrationByHandIsStillAViolation()
+    {
+        var result = await new RegistrationCheck(
+            [typeof(Samples.IBehavior), typeof(Samples.ISecondBehavior), typeof(Samples.TwoPortBehavior)],
+            services => services.AddSingleton<Samples.TwoPortBehavior>()
+                .Forward<Samples.IBehavior, Samples.TwoPortBehavior>()
+                .AddSingleton<Samples.ISecondBehavior>(provider => provider.GetRequiredService<Samples.TwoPortBehavior>()),
+            []).RunAsync(Token);
+
+        Assert.Equal(typeof(Samples.ISecondBehavior).FullName, Assert.Single(result.Violations).Subject);
     }
 
     [Fact]
