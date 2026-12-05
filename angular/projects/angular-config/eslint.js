@@ -32,7 +32,7 @@ const notYetInTarget = [
 ];
 
 // Only the clock's own implementation reads the time, with a suppression saying so.
-const USE_CLOCK = 'Read the time from the injected clock';
+const USE_CLOCK = 'Read the time from Clock in @meadowlark-software/angular; tests use provideFakeClock';
 const ambient = [
     { object: 'Date', property: 'now', message: USE_CLOCK },
     { object: 'performance', property: 'now', message: USE_CLOCK },

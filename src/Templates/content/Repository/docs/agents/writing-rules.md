@@ -1,4 +1,4 @@
-<!-- Temporary copy of documents/agents/writing-rules.md (branch main, 2026-12-03), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/writing-rules.md (commit 33bf1ac, 2026-12-04), until the sync script exists. Edit it there, not here. -->
 
 # Writing rules
 

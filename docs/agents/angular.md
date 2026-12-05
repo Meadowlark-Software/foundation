@@ -1,16 +1,18 @@
-<!-- Temporary copy of documents/agents/angular.md (branch main, 2026-12-03), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/angular.md (commit 33bf1ac, 2026-12-04), until the sync script exists. Edit it there, not here. -->
 
 # Angular rules
 
-For every Angular client, with `AGENTS.md`. The compiler, lint and format settings are in `templates/angular/`.
+For every Angular client, with `AGENTS.md`. Packages `ng new` installs and `@meadowlark-software/angular-config`'s
+peers are approved.
 
 ## Build
 
-1. **Every client uses the shared `tsconfig.json`, `eslint.config.js` and `.prettierrc.json` and does not weaken them.**
+1. **Every client takes its compiler, lint and format settings from `@meadowlark-software/angular-config` and does not
+   weaken them.**
    **Enforced by.** `ng build` with `strictTemplates`; `ng lint`.
 
 2. **Use no browser API newer than the build's target browsers.**
-   **Enforced by.** ESLint's `no-restricted-properties` list, which grows as such APIs appear.
+   **Enforced by.** The config package's list.
 
 ## Structure
 
@@ -55,5 +57,5 @@ For every Angular client, with `AGENTS.md`. The compiler, lint and format settin
 
 ## Time
 
-13. **Read the time from the project's injected clock; only the clock reads `Date`, with a suppression saying so.**
-    **Enforced by.** ESLint bans on `Date.now`, `performance.now` and `new Date()`.
+13. **Read the time from `Clock` in `@meadowlark-software/angular`; tests use `provideFakeClock`.**
+    **Enforced by.** The config package's bans on reading the time.

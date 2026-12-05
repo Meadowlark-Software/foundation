@@ -34,5 +34,5 @@ Its peer dependencies (`eslint`, `@eslint/js`, `typescript-eslint`, `angular-esl
   ```
 
 Beyond the recommended rules, the lint settings ban browser APIs newer than Angular's target browsers, reading the time
-anywhere but the injected clock, `Math.random`, a `default` arm on a switch over a union, a file over 300 lines and a
+anywhere but `Clock` from `@meadowlark-software/angular`, `Math.random`, a `default` arm on a switch over a union, a file over 300 lines and a
 message looked up by a computed key.

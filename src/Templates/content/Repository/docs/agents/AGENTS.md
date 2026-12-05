@@ -1,6 +1,8 @@
-<!-- Temporary copy of documents/agents/AGENTS.md (branch main, 2026-12-03), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/AGENTS.md (commit 33bf1ac, 2026-12-04), until the sync script exists. Edit it there, not here. -->
 
 # Shared agent rules
+
+**Optimize for the cost of the next change.** Every rule serves this, and it decides what no rule covers.
 
 These apply to every project, with `csharp.md` and `angular.md` for each stack; the project's `AGENTS.md` adds its own
 rules and overrides. The bold sentence binds, and `writing-rules.md` says how rules change.
@@ -42,7 +44,7 @@ rules and overrides. The bold sentence binds, and `writing-rules.md` says how ru
    plan, decision, rule ID or ticket.**
    Never restate the code or tell how it evolved. Messages and test names cite nothing either.
    Test inputs for a check that finds citations are exempt.
-   **Enforced by.** The citation check (csharp), for citations.
+   **Enforced by.** `MF0005` (csharp), for citations.
 
 10. **Each kind of fact has one home and is linked, not copied: rules in `AGENTS.md`, reasons in decision records,
     operations in `docs/`, upcoming work in plans.**
