@@ -1,9 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <!-- For the generic host and in-memory configuration the tests build hosts with. -->
+    <!-- For the generic host and in-memory configuration the tests build hosts with, and the cookie handler. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <ProjectReference Include="../../src/Persistence.Postgres/Persistence.Postgres.csproj" />
     <ProjectReference Include="../../src/Persistence.Postgres.Testing/Persistence.Postgres.Testing.csproj" />
+    <!-- For sessions kept here, used by the sign-in Web registers, over HTTP. -->
+    <ProjectReference Include="../../src/Web/Web.csproj" />
+    <ProjectReference Include="../../src/Web.Testing/Web.Testing.csproj" />
   </ItemGroup>
 </Project>

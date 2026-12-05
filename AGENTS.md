@@ -21,7 +21,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `src/Build/` | `Meadowlark.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
 | `src/Build.Analyzers/` | Meadowlark's own Roslyn analyzers, `MF0001` to `MF0009`; shipped inside the Build package, and run on this repository |
 | `src/Hosting/` | Scheduled jobs, their board and the lock that runs each in one process, run-once jobs, step timings, and `AddHostingServices` |
-| `src/Persistence.Postgres/` | EF Core contexts on Postgres, the migration job and its application role, Serializable retry, the advisory job lock, the outbox, keyset paging, the readiness check and data protection keys |
+| `src/Persistence.Postgres/` | EF Core contexts on Postgres, the migration job and its application role, Serializable retry, the advisory job lock, the outbox, keyset paging, the readiness check, data protection keys and sessions kept on the server |
 | `src/Persistence.Postgres.Testing/` | `PostgresTestServer`: a Postgres container with a database per test |
 | `src/Platform/` | `IFileSystem` and `IEnvironment`, their real implementations, `AddPlatformServices` and `FindAncestorContaining` |
 | `src/Platform.Testing/` | `InMemoryFileSystem` and `InMemoryEnvironment` |
@@ -61,7 +61,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | --- | --- |
 | `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `7`, `8`'s names, `9`'s positional records, `10`, `12`'s static state, `13`, `14`, `16`, `17`, `18` and `20`, and `AGENTS 9` and `13`, in a consuming repository |
 | `Meadowlark.Foundation.Hosting` | Background work for a generic host: scheduled jobs, run in one process at a time, run-once jobs and step timings |
-| `Meadowlark.Foundation.Persistence.Postgres` | EF Core on Postgres: context registration, a migration job that keeps a least-privilege role in step, Serializable retry, a job lock, a transactional outbox, keyset paging, a readiness check and shared data protection keys |
+| `Meadowlark.Foundation.Persistence.Postgres` | EF Core on Postgres: context registration, a migration job that keeps a least-privilege role in step, Serializable retry, a job lock, a transactional outbox, keyset paging, a readiness check, shared data protection keys and sessions kept on the server |
 | `Meadowlark.Foundation.Persistence.Postgres.Testing` | A Postgres container for tests, with an empty database per test; used only by tests |
 | `Meadowlark.Foundation.Platform` | The seams `csharp 16` requires: `IFileSystem` and `IEnvironment` |
 | `Meadowlark.Foundation.Platform.Testing` | In-memory doubles of those seams; used only by tests |
@@ -96,7 +96,7 @@ skip it.
 | `Build` | `Build.Analyzers`, packed as an analyzer; the `Microsoft.CodeAnalysis.BannedApiAnalyzers` package, passed on to consumers |
 | `Build.Analyzers` | No project; the `Microsoft.CodeAnalysis.CSharp` package |
 | `Hosting` | No project and no package |
-| `Persistence.Postgres` | `Hosting`; the `Npgsql.EntityFrameworkCore.PostgreSQL`, `EFCore.NamingConventions`, `Microsoft.Extensions.Diagnostics.HealthChecks` and `Microsoft.AspNetCore.DataProtection` packages |
+| `Persistence.Postgres` | `Hosting`; the ASP.NET Core framework; the `Npgsql.EntityFrameworkCore.PostgreSQL` and `EFCore.NamingConventions` packages |
 | `Persistence.Postgres.Testing` | No project; the `Npgsql` and `Testcontainers.PostgreSql` packages |
 | `Platform` | No project and no package |
 | `Platform.Testing` | `Platform` |
@@ -108,7 +108,7 @@ skip it.
 | `Build.Analyzers.Tests` | `Build.Analyzers`; the `Microsoft.CodeAnalysis.CSharp` package |
 | `Build.Tests` | No project; it embeds `src/Build/build/*` instead |
 | `Hosting.Tests` | `Hosting` |
-| `Persistence.Postgres.Tests` | `Persistence.Postgres`, `Persistence.Postgres.Testing`; the ASP.NET Core framework |
+| `Persistence.Postgres.Tests` | `Persistence.Postgres`, `Persistence.Postgres.Testing`, `Web`, `Web.Testing`; the ASP.NET Core framework |
 | `Platform.Tests` | `Platform`, `Platform.Testing` |
 | `ServiceDefaults.Tests` | `ServiceDefaults` |
 | `Templates.Tests` | `Platform` |

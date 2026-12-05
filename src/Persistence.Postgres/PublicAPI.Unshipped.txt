@@ -1,11 +1,14 @@
 #nullable enable
 const Meadowlark.Foundation.Persistence.Postgres.DataProtection.DataProtectionModelBuilderExtensions.TableName = "data_protection_keys" -> string!
+const Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.SessionHostApplicationBuilderExtensions.SweeperJobName = "session-sweeper" -> string!
 const Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxModelBuilderExtensions.TableName = "outbox_messages" -> string!
 const Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.DefaultSize = 50 -> int
 const Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.MaxSize = 200 -> int
+const Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionModelBuilderExtensions.TableName = "sessions" -> string!
 Meadowlark.Foundation.Persistence.Postgres.DataProtection.DataProtectionModelBuilderExtensions
 Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.OutboxServiceCollectionExtensions
 Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions
+Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.SessionHostApplicationBuilderExtensions
 Meadowlark.Foundation.Persistence.Postgres.ISerializableWork
 Meadowlark.Foundation.Persistence.Postgres.ISerializableWork.RunAsync(Microsoft.EntityFrameworkCore.DbContext! context, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! body, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Meadowlark.Foundation.Persistence.Postgres.ISerializableWork.RunAsync<T>(Microsoft.EntityFrameworkCore.DbContext! context, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>!>! body, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T>!
@@ -70,6 +73,9 @@ Meadowlark.Foundation.Persistence.Postgres.PostgresContext.MigrationsAssembly.in
 Meadowlark.Foundation.Persistence.Postgres.PostgresContext.PostgresContext() -> void
 Meadowlark.Foundation.Persistence.Postgres.PostgresContext.SnakeCaseNames.get -> bool
 Meadowlark.Foundation.Persistence.Postgres.PostgresContext.SnakeCaseNames.init -> void
+Meadowlark.Foundation.Persistence.Postgres.Sessions.IPersonSessions
+Meadowlark.Foundation.Persistence.Postgres.Sessions.IPersonSessions.EndAllAsync(string! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionModelBuilderExtensions
 override Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.Equals(object? obj) -> bool
 override Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.GetHashCode() -> int
 override Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.ToString() -> string!
@@ -94,6 +100,7 @@ static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHo
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresMigration<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresMigrationJob(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresServices(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.SessionHostApplicationBuilderExtensions.AddPostgresSessions<TContext>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxModelBuilderExtensions.HasOutbox(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
 static Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.operator !=(Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings? left, Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings? right) -> bool
 static Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.operator ==(Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings? left, Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings? right) -> bool
@@ -106,3 +113,4 @@ static Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.operator !=
 static Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.operator ==(Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest? left, Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest? right) -> bool
 static Meadowlark.Foundation.Persistence.Postgres.PostgresContext.operator !=(Meadowlark.Foundation.Persistence.Postgres.PostgresContext? left, Meadowlark.Foundation.Persistence.Postgres.PostgresContext? right) -> bool
 static Meadowlark.Foundation.Persistence.Postgres.PostgresContext.operator ==(Meadowlark.Foundation.Persistence.Postgres.PostgresContext? left, Meadowlark.Foundation.Persistence.Postgres.PostgresContext? right) -> bool
+static Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionModelBuilderExtensions.HasSessions(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!

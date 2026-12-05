@@ -1,0 +1,241 @@
+using System.Net;
+using System.Security.Claims;
+using Meadowlark.Foundation.Hosting;
+using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
+using Meadowlark.Foundation.Persistence.Postgres.Sessions;
+using Meadowlark.Foundation.Web;
+using Meadowlark.Foundation.Web.DependencyInjection;
+using Meadowlark.Foundation.Web.Testing;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
+
+/// <summary>A context in the <c>door</c> schema that keeps signed-in sessions; its tests create its table from the model.</summary>
+public sealed class DoorContext : DbContext
+{
+    public const string Schema = "door";
+
+    public DoorContext(DbContextOptions<DoorContext> options)
+        : base(options)
+    {
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.HasDefaultSchema(Schema).HasSessions();
+}
+
+public sealed class SessionTests : IAsyncLifetime
+{
+    private const string Session = "/api/session";
+    private const string Orders = "/api/orders";
+    private const string Ada = "ada";
+    private const string Grace = "grace";
+
+    // Holds '@', which base64 never does, so finding it in a protected ticket cannot be chance.
+    private const string AdaByEmail = "ada@example.com";
+
+    private readonly PostgresServer _server;
+    private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero));
+    private LoopbackSite? _site;
+
+    public SessionTests(PostgresServer server)
+    {
+        _server = server;
+    }
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private LoopbackSite Site => _site ?? throw new InvalidOperationException("The site starts in InitializeAsync.");
+
+    public async ValueTask InitializeAsync()
+    {
+        var database = await _server.CreateDatabaseAsync(Token);
+        _site = new LoopbackSite(new LoopbackSiteOptions
+        {
+            // The sweeper is left off, so a test runs its passes itself rather than whenever the clock moves.
+            Settings = new Dictionary<string, string?>
+            {
+                [$"ConnectionStrings:{TestHosts.OrdersConnection}"] = database,
+                ["Jobs:Off:0"] = SessionHostApplicationBuilderExtensions.SweeperJobName,
+            },
+            Register = builder =>
+            {
+                builder.Services.AddSingleton<TimeProvider>(_time);
+                builder.Services.Configure<JobSettings>(builder.Configuration.GetSection(JobSettings.SectionName));
+                builder.AddPostgresContext<DoorContext>(new PostgresContext { ConnectionStringName = TestHosts.OrdersConnection });
+                builder.AddPostgresSessions<DoorContext>();
+                builder.AddCookieSignIn();
+            },
+            Pipeline = app =>
+            {
+                app.UseRouting();
+                app.UseAuthentication();
+                app.UseAuthorization();
+                app.MapPost("/api/test-sign-in/{person}", SignInPersonAsync).AllowAnonymous();
+                app.MapPost("/api/test-end-all/{person}", (string person, IPersonSessions sessions) => sessions.EndAllAsync(person, CancellationToken.None))
+                    .AllowAnonymous();
+                app.MapGet(Orders, () => TypedResults.Ok(Array.Empty<string>()));
+                app.MapSession("api/session");
+            },
+        });
+
+        await using (var scope = Site.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<DoorContext>().Database.EnsureCreatedAsync(Token);
+        }
+
+        await Site.StartAsync(Token);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_site is not null)
+        {
+            await _site.DisposeAsync();
+        }
+    }
+
+    [Fact]
+    public async Task TheCookieHoldsOnlyAKeyAndThePersonIsKeptProtected()
+    {
+        var cookie = await SignInAsync(AdaByEmail);
+
+        var row = Assert.Single(await RowsAsync());
+        Assert.Equal(AdaByEmail, row.Person);
+        Assert.DoesNotContain(AdaByEmail, row.Ticket, StringComparison.Ordinal);
+        Assert.DoesNotContain(AdaByEmail, Uri.UnescapeDataString(cookie), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(Orders, cookie));
+    }
+
+    [Fact]
+    public async Task EndingASessionEndsItForACopyOfTheCookieToo()
+    {
+        var cookie = await SignInAsync(Ada);
+        var copy = cookie;
+
+        using var signOut = new HttpRequestMessage(HttpMethod.Delete, Session);
+        signOut.Headers.Add("Cookie", cookie);
+        using var signedOut = await Site.Client.SendAsync(signOut, Token);
+
+        Assert.Equal(HttpStatusCode.NoContent, signedOut.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(Orders, copy));
+        Assert.Empty(await RowsAsync());
+    }
+
+    [Fact]
+    public async Task EndingEverySessionOfAPersonEndsThemInEveryBrowserAndNoOneElses()
+    {
+        var phone = await SignInAsync(Ada);
+        var laptop = await SignInAsync(Ada);
+        var grace = await SignInAsync(Grace);
+
+        using var ended = await Site.Client.PostAsync($"/api/test-end-all/{Ada}", null, Token);
+
+        Assert.Equal("2", await ended.Content.ReadAsStringAsync(Token));
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(Orders, phone));
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(Orders, laptop));
+        Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(Orders, grace));
+    }
+
+    [Fact]
+    public async Task UsePastHalfwayRenewsTheKeptSession()
+    {
+        var cookie = await SignInAsync(Ada);
+
+        _time.Advance(TimeSpan.FromMinutes(40));
+        Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(Orders, cookie));
+
+        _time.Advance(TimeSpan.FromMinutes(40));
+        Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(Orders, cookie));
+    }
+
+    [Fact]
+    public async Task TheSweeperRemovesALapsedSessionButNotALiveOne()
+    {
+        var lapsing = await SignInAsync(Ada);
+        _time.Advance(TimeSpan.FromMinutes(50));
+        var live = await SignInAsync(Grace);
+        _time.Advance(TimeSpan.FromMinutes(20));
+
+        await using var scope = Site.Services.CreateAsyncScope();
+        var sweeper = ActivatorUtilities.CreateInstance<SessionSweeperJob<DoorContext>>(scope.ServiceProvider);
+        var pass = await sweeper.RunPassAsync(Token);
+
+        Assert.Equal("1 lapsed sessions removed", pass.Summary);
+        Assert.Equal(Grace, Assert.Single(await RowsAsync()).Person);
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(Orders, lapsing));
+        Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(Orders, live));
+    }
+
+    [Fact]
+    public async Task RenewingAnEndedSessionDoesNotBringItBack()
+    {
+        var store = Site.Services.GetRequiredService<ContextTicketStore<DoorContext>>();
+        var ticket = Ticket(Ada);
+        var key = await store.StoreAsync(ticket, Token);
+        await store.RemoveAsync(key, Token);
+
+        await store.RenewAsync(key, ticket, Token);
+
+        Assert.Null(await store.RetrieveAsync(key, Token));
+        Assert.Empty(await RowsAsync());
+    }
+
+    [Theory]
+    [InlineData(ClaimTypes.NameIdentifier, "7f3a", "7f3a")]
+    [InlineData(ClaimTypes.Email, "ada@example.com", Ada)]
+    public void ThePersonIsTheirIdentifierElseTheirName(string claimType, string value, string expected)
+    {
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.Name, Ada), new Claim(claimType, value)],
+            CookieAuthenticationDefaults.AuthenticationScheme));
+
+        Assert.Equal(expected, ContextTicketStore<DoorContext>.PersonOf(principal));
+    }
+
+    [Fact]
+    public void SessionsAreKeptInOneContextOnly()
+    {
+        var builder = TestHosts.Builder("Host=localhost");
+        builder.AddPostgresContext<DoorContext>(new PostgresContext { ConnectionStringName = TestHosts.OrdersConnection });
+        builder.AddPostgresSessions<DoorContext>();
+
+        Assert.Throws<InvalidOperationException>(() => builder.AddPostgresSessions<DoorContext>());
+    }
+
+    private static ClaimsPrincipal Principal(string person) =>
+        new(new ClaimsIdentity([new Claim(ClaimTypes.Name, person)], CookieAuthenticationDefaults.AuthenticationScheme));
+
+    private AuthenticationTicket Ticket(string person) =>
+        new(Principal(person), new AuthenticationProperties { ExpiresUtc = _time.GetUtcNow().AddHours(1) }, CookieAuthenticationDefaults.AuthenticationScheme);
+
+    private static Task SignInPersonAsync(HttpContext context, string person) =>
+        context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, Principal(person));
+
+    private async Task<string> SignInAsync(string person)
+    {
+        using var response = await Site.Client.PostAsync($"/api/test-sign-in/{person}", null, Token);
+        return response.Headers.TryGetValues("Set-Cookie", out var cookies)
+            ? cookies.Single().Split(';')[0]
+            : throw new InvalidOperationException("Signing in set no cookie.");
+    }
+
+    private async Task<HttpStatusCode> StatusOfAsync(string path, string cookie)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Add("Cookie", cookie);
+        using var response = await Site.Client.SendAsync(request, Token);
+        return response.StatusCode;
+    }
+
+    private async Task<List<SessionRow>> RowsAsync()
+    {
+        await using var scope = Site.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<DoorContext>().Set<SessionRow>().AsNoTracking().ToListAsync(Token);
+    }
+}
