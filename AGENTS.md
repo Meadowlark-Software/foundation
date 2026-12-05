@@ -142,18 +142,21 @@ Then, from the root:
 scripts/check-templates.sh
 ```
 
-`dotnet build` must report zero warnings. `dotnet pack` checks that each package still packs, and that a released
-package's breaking changes match its version. `npm run check` lints, checks formatting, runs the tests, builds the
+`dotnet build` must report zero warnings. `dotnet pack` checks that each package still packs, that a released
+package's breaking changes match its version, and that a package still at its released version matches that release. `npm run check` lints, checks formatting, runs the tests, builds the
 library and the schematics, packs the npm packages into `artifacts/`, and fails when `@meadowlark-software/angular`'s
 public API differs from its reports in `api/`; `npm run api:update` rewrites them, and the change shows in review.
 `scripts/check-templates.sh` makes a repository with the templates and its client with the schematics, checks both, then
-adds a second slice and checks them again, all against the packages in `artifacts/`; it needs Docker or Podman.
+adds a second slice and checks them again, all against the packages in `artifacts/`, and last packs a small library
+with the Build package to check that comparison with a release; it needs Docker or Podman.
 
 ## Project rules
 
 1. **Each package's version is set in its own project file or `package.json`, and a change that can fail a consumer's build or change
    its behavior raises it: the minor version before 1.0, the major after.**
    For `Build`, a new banned symbol or a stricter severity is such a change. Proposed for the shared set.
+   **Enforced by.** `dotnet pack`, for a NuGet package still at its released version, whose dependencies and build
+   files must match that release's.
 
 2. **Analyzer severities and build settings are set only in `src/Build/build/`, never in `Directory.Build.props`, a
    project file or `.editorconfig`.**

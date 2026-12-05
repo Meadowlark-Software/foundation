@@ -46,6 +46,27 @@ version, so release the dependency first and wait until it can be restored. For 
 `Meadowlark.Foundation.Build` depends on no other package of this repository, so release it first, to try the whole
 path once.
 
+## A package still at its released version
+
+nuget.org keeps the first package pushed under a version, so a package packed from `main` at a released version must be
+that package; otherwise `scripts/check-templates.sh` tests a package no consumer gets. When a project's `<Version>`
+equals its `<PackageValidationBaselineVersion>`, `dotnet pack` compares the package with the released one, which
+restore downloads for package validation, and fails if:
+
+- a dependency or framework reference was added, removed or changed, including a project of this repository whose
+  version was raised since the release, or a package Dependabot updated;
+- a file outside `lib/`, `ref/` and `runtimes/`, other than an assembly or symbol file, was added, removed or changed,
+  such as the Build package's `build/` files or the templates' `content/`.
+
+The error lists what was packed but not released, and what was released but not packed. Raise the package's
+`<Version>`, following project rule 1. So when a project's version is raised, raise every package that references it
+and is still at its released version too.
+
+Assemblies are not compared, because a build on another machine or SDK never reproduces them byte for byte: package
+validation compares their public API, and a change to their code needs its version raised in review. Nor are the
+README, icon and notices at the package's root, which no consumer's build reads, or the nuspec's other metadata, such as
+the commit. Step 5 above changes none of what is compared, since `PublicAPI.*.txt` are not packed.
+
 ## Release an npm package
 
 The npm packages are released the same way, by `.github/workflows/release-npm.yml`, with a tag named after the package:
