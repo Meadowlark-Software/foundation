@@ -1,4 +1,4 @@
-<!-- Temporary copy of documents/agents/csharp.md (commit 41a5125, 2026-12-05), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/csharp.md (commit 5b01b23, 2026-12-05), until the sync script exists. Edit it there, not here. -->
 
 # C# rules
 
