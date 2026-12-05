@@ -13,8 +13,7 @@ import { HttpErrorResponse } from '@angular/common/http';
  * - `unavailable`: the API is up but what it relies on did not answer in time (502, 503, 504)
  * - `failed`: anything else
  */
-export type FailureReason =
-    'unreachable' | 'signIn' | 'noAccess' | 'gone' | 'conflict' | 'rateLimited' | 'unavailable' | 'failed';
+export type FailureReason = 'unreachable' | 'signIn' | 'noAccess' | 'gone' | 'conflict' | 'rateLimited' | 'unavailable' | 'failed';
 
 /** A failed request: why, the status it came with (0 when there was no answer) and the body, if it was an object. */
 export interface Failure {

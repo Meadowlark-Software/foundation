@@ -17,10 +17,7 @@ export interface SessionSettings {
 }
 
 /** Whether the person is signed in: not yet known, signed in with the name the API gave, or signed out. */
-export type SessionState =
-    | { readonly state: 'unknown' }
-    | { readonly state: 'signedIn'; readonly name: string | null }
-    | { readonly state: 'signedOut' };
+export type SessionState = { readonly state: 'unknown' } | { readonly state: 'signedIn'; readonly name: string | null } | { readonly state: 'signedOut' };
 
 const SESSION_SETTINGS = new InjectionToken<SessionSettings>('Where the session endpoint and the sign-in page are');
 
@@ -111,12 +108,7 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
     return next(request).pipe(
         tap({
             error: (error: unknown) => {
-                if (
-                    error instanceof HttpErrorResponse &&
-                    error.status === 401 &&
-                    isThisSite(request.url, page) &&
-                    !session.isSessionRequest(request.url)
-                ) {
+                if (error instanceof HttpErrorResponse && error.status === 401 && isThisSite(request.url, page) && !session.isSessionRequest(request.url)) {
                     void session.ended(router.url);
                 }
             },

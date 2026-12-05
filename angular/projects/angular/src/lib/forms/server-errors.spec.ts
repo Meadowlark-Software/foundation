@@ -6,9 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { serverErrorsOf } from './server-errors';
 
 function orderForm() {
-    return TestBed.runInInjectionContext(() =>
-        form(signal({ email: '', customer: { name: '' }, items: [{ name: '' }, { name: '' }] })),
-    );
+    return TestBed.runInInjectionContext(() => form(signal({ email: '', customer: { name: '' }, items: [{ name: '' }, { name: '' }] })));
 }
 
 function refused(body: object | string, status = 400): HttpErrorResponse {
@@ -36,18 +34,13 @@ describe('serverErrorsOf', () => {
     });
 
     it('puts the code of a field the form does not have on the form itself', () => {
-        const errors = serverErrorsOf(
-            orderForm(),
-            refused({ status: 400, errors: { 'items[5].name': ['required'], coupon: ['expired'] } }),
-        );
+        const errors = serverErrorsOf(orderForm(), refused({ status: 400, errors: { 'items[5].name': ['required'], coupon: ['expired'] } }));
 
         expect(errors).toEqual([{ kind: 'required' }, { kind: 'expired' }]);
     });
 
     it('puts the code of an expected failure on the form', () => {
-        expect(serverErrorsOf(orderForm(), refused({ status: 409, code: 'orderShipped' }, 409))).toEqual([
-            { kind: 'orderShipped' },
-        ]);
+        expect(serverErrorsOf(orderForm(), refused({ status: 409, code: 'orderShipped' }, 409))).toEqual([{ kind: 'orderShipped' }]);
     });
 
     it('puts the reason of any other failure on the form', () => {

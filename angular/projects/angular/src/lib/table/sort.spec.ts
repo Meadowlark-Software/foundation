@@ -45,9 +45,7 @@ describe('sortRows', () => {
     });
 
     it('keeps every row, and rows that tie in the order they came', () => {
-        const rows = fc.array(
-            fc.record({ name: fc.constantFrom('a', 'b'), total: fc.option(fc.integer({ min: 0, max: 3 })) }),
-        );
+        const rows = fc.array(fc.record({ name: fc.constantFrom('a', 'b'), total: fc.option(fc.integer({ min: 0, max: 3 })) }));
         fc.assert(
             fc.property(rows, fc.boolean(), (given, descending) => {
                 const tagged = given.map((row, index) => ({ ...row, index }));

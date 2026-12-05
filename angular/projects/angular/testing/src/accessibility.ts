@@ -26,10 +26,7 @@ let queue: Promise<unknown> = Promise.resolve();
  * The axe rules `element` and what it holds break, in the order axe reports them. Rules about a whole page, such as
  * `region`, apply only when `element` is the whole document.
  */
-export function accessibilityViolations(
-    element: Element,
-    options: AccessibilityOptions = {},
-): Promise<readonly AccessibilityViolation[]> {
+export function accessibilityViolations(element: Element, options: AccessibilityOptions = {}): Promise<readonly AccessibilityViolation[]> {
     const skipped = [...(inJsdom() ? NEEDS_A_BROWSER : []), ...(options.skip ?? [])];
     const run = queue.then(async () => {
         const results = await axe.run(element, {
@@ -58,8 +55,7 @@ export async function assertAccessible(element: Element, options: AccessibilityO
             [
                 `${String(violations.length)} accessibility rule(s) broken:`,
                 ...violations.map(
-                    (violation) =>
-                        `- ${violation.rule} (${violation.impact ?? 'no impact given'}): ${violation.help}, at ${violation.targets.join(', ')}`,
+                    (violation) => `- ${violation.rule} (${violation.impact ?? 'no impact given'}): ${violation.help}, at ${violation.targets.join(', ')}`,
                 ),
             ].join('\n'),
         );

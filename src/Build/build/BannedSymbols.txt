@@ -18,10 +18,6 @@ M:System.Threading.PeriodicTimer.#ctor(System.TimeSpan);Pass an injected TimePro
 T:System.Threading.Timer;Use TimeProvider.CreateTimer
 T:System.Timers.Timer;Use TimeProvider.CreateTimer
 P:System.Random.Shared;Inject a Random
-T:System.IO.File;Use an injected IFileSystem
-T:System.IO.Directory;Use an injected IFileSystem
-T:System.IO.FileInfo;Use an injected IFileSystem
-T:System.IO.DirectoryInfo;Use an injected IFileSystem
 T:System.Console;Log through ILogger, or read input through an injected abstraction
 P:System.Environment.CommandLine;Use an injected IEnvironment
 P:System.Environment.CurrentDirectory;Use an injected IEnvironment
@@ -48,14 +44,5 @@ M:System.Environment.GetFolderPath(System.Environment.SpecialFolder,System.Envir
 M:System.Environment.SetEnvironmentVariable(System.String,System.String);Use an injected IEnvironment
 M:System.Environment.SetEnvironmentVariable(System.String,System.String,System.EnvironmentVariableTarget);Use an injected IEnvironment
 M:System.Random.#ctor;Inject a Random, seeded where results must repeat
-M:System.IO.FileStream.#ctor(System.String,System.IO.FileMode);Open files through an injected IFileSystem
-M:System.IO.FileStream.#ctor(System.String,System.IO.FileMode,System.IO.FileAccess);Open files through an injected IFileSystem
-M:System.IO.FileStream.#ctor(System.String,System.IO.FileMode,System.IO.FileAccess,System.IO.FileShare);Open files through an injected IFileSystem
-M:System.IO.FileStream.#ctor(System.String,System.IO.FileMode,System.IO.FileAccess,System.IO.FileShare,System.Int32);Open files through an injected IFileSystem
-M:System.IO.FileStream.#ctor(System.String,System.IO.FileMode,System.IO.FileAccess,System.IO.FileShare,System.Int32,System.Boolean);Open files through an injected IFileSystem
-M:System.IO.FileStream.#ctor(System.String,System.IO.FileMode,System.IO.FileAccess,System.IO.FileShare,System.Int32,System.IO.FileOptions);Open files through an injected IFileSystem
-M:System.IO.FileStream.#ctor(System.String,System.IO.FileStreamOptions);Open files through an injected IFileSystem
-M:System.IO.Path.GetTempPath;Use IEnvironment.TempDirectory
-M:System.IO.Path.GetTempFileName;Create files through an injected IFileSystem under IEnvironment.TempDirectory
 M:System.IO.Path.GetFullPath(System.String);Resolve against an explicit base with Path.GetFullPath(path, basePath)
 T:System.Diagnostics.Process;Inject an abstraction over the process or host

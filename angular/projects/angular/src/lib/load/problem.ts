@@ -34,9 +34,7 @@ function errorsOf(errors: unknown): Record<string, readonly string[]> {
 
     return Object.fromEntries(
         Object.entries(errors).flatMap(([field, codes]: [string, unknown]) =>
-            Array.isArray(codes) && codes.every((code) => typeof code === 'string') && codes.length > 0
-                ? [[field, codes]]
-                : [],
+            Array.isArray(codes) && codes.every((code) => typeof code === 'string') && codes.length > 0 ? [[field, codes]] : [],
         ),
     );
 }

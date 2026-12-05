@@ -21,6 +21,12 @@
   <ItemGroup>
     <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)Meadowlark.Foundation.Build.globalconfig" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+    <!--
+      Tests and libraries only tests use may read and write files directly, such as fixtures kept in the repository.
+      Item conditions see every property, including the IsTestProject that the targets set for xUnit v3.
+    -->
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.Files.txt"
+                     Condition="'$(IsTestProject)' != 'true' and '$(IsTestSupportProject)' != 'true'" />
   </ItemGroup>
 
   <!--

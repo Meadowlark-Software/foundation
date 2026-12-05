@@ -1,0 +1,13 @@
+T:System.IO.File;Use an injected IFileSystem
+T:System.IO.Directory;Use an injected IFileSystem
+T:System.IO.FileInfo;Use an injected IFileSystem
+T:System.IO.DirectoryInfo;Use an injected IFileSystem
+M:System.IO.FileStream.#ctor(System.String,System.IO.FileMode);Open files through an injected IFileSystem
+M:System.IO.FileStream.#ctor(System.String,System.IO.FileMode,System.IO.FileAccess);Open files through an injected IFileSystem
+M:System.IO.FileStream.#ctor(System.String,System.IO.FileMode,System.IO.FileAccess,System.IO.FileShare);Open files through an injected IFileSystem
+M:System.IO.FileStream.#ctor(System.String,System.IO.FileMode,System.IO.FileAccess,System.IO.FileShare,System.Int32);Open files through an injected IFileSystem
+M:System.IO.FileStream.#ctor(System.String,System.IO.FileMode,System.IO.FileAccess,System.IO.FileShare,System.Int32,System.Boolean);Open files through an injected IFileSystem
+M:System.IO.FileStream.#ctor(System.String,System.IO.FileMode,System.IO.FileAccess,System.IO.FileShare,System.Int32,System.IO.FileOptions);Open files through an injected IFileSystem
+M:System.IO.FileStream.#ctor(System.String,System.IO.FileStreamOptions);Open files through an injected IFileSystem
+M:System.IO.Path.GetTempPath;Use IEnvironment.TempDirectory
+M:System.IO.Path.GetTempFileName;Create files through an injected IFileSystem under IEnvironment.TempDirectory

@@ -9,8 +9,8 @@ Shared build settings for Meadowlark .NET repositories. Referencing the package 
 - Meadowlark's own design rules: classes are sealed, null is left to the compiler, types and methods stay small,
   code cites no rule, and positional records stay short; and, outside test code, implementations are named for their
   mechanism, dependencies live in fields, and nothing static can change;
-- a banned API list that rejects ambient time, files, environment, console, processes and unseeded randomness, in
-  favor of an injected `TimeProvider`, `IFileSystem`, `IEnvironment` and `Random`;
+- a banned API list that rejects ambient time, environment, console, processes and unseeded randomness, and outside
+  test code files, in favor of an injected `TimeProvider`, `IEnvironment`, `Random` and `IFileSystem`;
 - in a package that names its last released version, a pack that fails on a breaking change the version does not
   allow.
 
@@ -75,7 +75,9 @@ above saying why the value cannot be null. Other guards, such as `ArgumentOutOfR
 
 `MF0004` reports a type over 800 lines or 20 methods, a class or struct whose constructor takes more than 6
 parameters, and a method or constructor over 150 lines, in tests too. Each part of a partial type is measured on its
-own, and records are exempt from the constructor limit, since their parameters are data, not dependencies. Past a
+own, and records are exempt from the constructor limit, since their parameters are data, not dependencies. A test, a
+method with xUnit's `[Fact]` or an attribute derived from it such as `[Theory]`, does not count toward the 20 methods:
+one test per behavior makes a long class that still reads clearly, and the line limit still bounds it. Past a
 limit, split by responsibility; never build a dependency with `new` or make it optional to stay under.
 
 ## Citations
@@ -92,7 +94,9 @@ than name and are easily swapped; give the record `required` or `init` propertie
 
 ## Test code
 
-`MF0007`, `MF0008` and `MF0009` skip tests, which may use static helpers and `new` freely. A project is test code when
+`MF0007`, `MF0008` and `MF0009` skip tests, which may use static helpers and `new` freely. Test code may also use
+`File`, `Directory` and the other file APIs in `BannedSymbols.Files.txt`, such as to read a fixture kept in the
+repository; the rest of `BannedSymbols.txt` still applies to it. A project is test code when
 `IsTestProject` is `true` (see above), or when it is a library only tests use and says so in its project file:
 
 ```xml

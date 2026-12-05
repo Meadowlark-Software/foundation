@@ -20,15 +20,10 @@ const notYetInTarget = [
         ['Promise', 'withResolvers'],
         ['Array', 'fromAsync'],
     ].map(([object, property]) => ({ object, property, message: `${object}.${property} ${NOT_YET_IN_TARGET}` })),
-    ...[
-        'union',
-        'intersection',
-        'difference',
-        'symmetricDifference',
-        'isSubsetOf',
-        'isSupersetOf',
-        'isDisjointFrom',
-    ].map((property) => ({ property, message: `Set.prototype.${property} ${NOT_YET_IN_TARGET}` })),
+    ...['union', 'intersection', 'difference', 'symmetricDifference', 'isSubsetOf', 'isSupersetOf', 'isDisjointFrom'].map((property) => ({
+        property,
+        message: `Set.prototype.${property} ${NOT_YET_IN_TARGET}`,
+    })),
 ];
 
 // Only the clock's own implementation reads the time, with a suppression saying so.
@@ -57,24 +52,11 @@ function angularConfig({ tsconfigRootDir, prefix = 'app', ignores = [] }) {
     return defineConfig([
         {
             // src/paraglide is compiled from messages/, and src/app/api is generated from the OpenAPI document
-            ignores: [
-                '.angular/**',
-                'dist/**',
-                'coverage/**',
-                'node_modules/**',
-                'src/paraglide/**',
-                'src/app/api/**',
-                ...ignores,
-            ],
+            ignores: ['.angular/**', 'dist/**', 'coverage/**', 'node_modules/**', 'src/paraglide/**', 'src/app/api/**', ...ignores],
         },
         {
             files: ['**/*.ts'],
-            extends: [
-                eslint.configs.recommended,
-                tseslint.configs.strictTypeChecked,
-                tseslint.configs.stylisticTypeChecked,
-                angular.configs.tsRecommended,
-            ],
+            extends: [eslint.configs.recommended, tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked, angular.configs.tsRecommended],
             processor: angular.processInlineTemplates,
             plugins: { paraglide },
             languageOptions: {
@@ -94,7 +76,8 @@ function angularConfig({ tsconfigRootDir, prefix = 'app', ignores = [] }) {
                 '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
                 '@typescript-eslint/no-floating-promises': 'error',
                 '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
-                '@typescript-eslint/strict-boolean-expressions': 'error',
+                // a string or number as a condition treats '' and 0 as missing, which is rarely what was meant
+                '@typescript-eslint/strict-boolean-expressions': ['error', { allowString: false, allowNumber: false }],
                 // a default arm would hide a new case of a union
                 '@typescript-eslint/switch-exhaustiveness-check': [
                     'error',
