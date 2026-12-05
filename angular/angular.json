@@ -20,7 +20,9 @@
             "tsConfig": "projects/angular/tsconfig.lib.json"
           },
           "configurations": {
-            "production": {},
+            "production": {
+              "tsConfig": "projects/angular/tsconfig.lib.prod.json"
+            },
             "development": {}
           },
           "defaultConfiguration": "production"
