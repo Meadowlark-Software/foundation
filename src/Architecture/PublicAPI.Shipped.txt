@@ -1,1 +1,51 @@
 #nullable enable
+Meadowlark.Foundation.Architecture.CheckResult
+Meadowlark.Foundation.Architecture.CheckResult.<Clone>$() -> Meadowlark.Foundation.Architecture.CheckResult!
+Meadowlark.Foundation.Architecture.CheckResult.Check.get -> string!
+Meadowlark.Foundation.Architecture.CheckResult.Check.init -> void
+Meadowlark.Foundation.Architecture.CheckResult.CheckResult() -> void
+Meadowlark.Foundation.Architecture.CheckResult.Equals(Meadowlark.Foundation.Architecture.CheckResult? other) -> bool
+Meadowlark.Foundation.Architecture.CheckResult.Inspected.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.Architecture.CheckResult.Inspected.init -> void
+Meadowlark.Foundation.Architecture.CheckResult.Passed.get -> bool
+Meadowlark.Foundation.Architecture.CheckResult.Violations.get -> System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Architecture.Violation!>!
+Meadowlark.Foundation.Architecture.CheckResult.Violations.init -> void
+Meadowlark.Foundation.Architecture.DependencyTableCheck
+Meadowlark.Foundation.Architecture.DependencyTableCheck.DependencyTableCheck(Meadowlark.Foundation.Platform.IFileSystem! fileSystem, string! repositoryRoot, string! instructionsFile, System.Collections.Generic.IReadOnlyCollection<string!>! exceptions) -> void
+Meadowlark.Foundation.Architecture.DependencyTableCheck.Name.get -> string!
+Meadowlark.Foundation.Architecture.DependencyTableCheck.RunAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Architecture.CheckResult!>!
+Meadowlark.Foundation.Architecture.IArchitectureCheck
+Meadowlark.Foundation.Architecture.IArchitectureCheck.Name.get -> string!
+Meadowlark.Foundation.Architecture.IArchitectureCheck.RunAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Architecture.CheckResult!>!
+Meadowlark.Foundation.Architecture.PackageFreeCheck
+Meadowlark.Foundation.Architecture.PackageFreeCheck.Name.get -> string!
+Meadowlark.Foundation.Architecture.PackageFreeCheck.PackageFreeCheck(Meadowlark.Foundation.Platform.IFileSystem! fileSystem, string! repositoryRoot, System.Collections.Generic.IReadOnlyCollection<string!>! projects) -> void
+Meadowlark.Foundation.Architecture.PackageFreeCheck.RunAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Architecture.CheckResult!>!
+Meadowlark.Foundation.Architecture.RegistrationCheck
+Meadowlark.Foundation.Architecture.RegistrationCheck.Name.get -> string!
+Meadowlark.Foundation.Architecture.RegistrationCheck.RegistrationCheck(System.Collections.Generic.IReadOnlyList<System.Type!>! types, System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>! register, System.Collections.Generic.IReadOnlyCollection<string!>! exceptions) -> void
+Meadowlark.Foundation.Architecture.RegistrationCheck.RunAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Architecture.CheckResult!>!
+Meadowlark.Foundation.Architecture.SolutionCheck
+Meadowlark.Foundation.Architecture.SolutionCheck.Name.get -> string!
+Meadowlark.Foundation.Architecture.SolutionCheck.RunAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Architecture.CheckResult!>!
+Meadowlark.Foundation.Architecture.SolutionCheck.SolutionCheck(Meadowlark.Foundation.Platform.IFileSystem! fileSystem, string! repositoryRoot, string! solutionFile, System.Collections.Generic.IReadOnlyCollection<string!>! exceptions) -> void
+Meadowlark.Foundation.Architecture.Violation
+Meadowlark.Foundation.Architecture.Violation.<Clone>$() -> Meadowlark.Foundation.Architecture.Violation!
+Meadowlark.Foundation.Architecture.Violation.Equals(Meadowlark.Foundation.Architecture.Violation? other) -> bool
+Meadowlark.Foundation.Architecture.Violation.Location.get -> string!
+Meadowlark.Foundation.Architecture.Violation.Location.init -> void
+Meadowlark.Foundation.Architecture.Violation.Message.get -> string!
+Meadowlark.Foundation.Architecture.Violation.Message.init -> void
+Meadowlark.Foundation.Architecture.Violation.Subject.get -> string!
+Meadowlark.Foundation.Architecture.Violation.Subject.init -> void
+Meadowlark.Foundation.Architecture.Violation.Violation() -> void
+override Meadowlark.Foundation.Architecture.CheckResult.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Architecture.CheckResult.GetHashCode() -> int
+override Meadowlark.Foundation.Architecture.CheckResult.ToString() -> string!
+override Meadowlark.Foundation.Architecture.Violation.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Architecture.Violation.GetHashCode() -> int
+override Meadowlark.Foundation.Architecture.Violation.ToString() -> string!
+static Meadowlark.Foundation.Architecture.CheckResult.operator !=(Meadowlark.Foundation.Architecture.CheckResult? left, Meadowlark.Foundation.Architecture.CheckResult? right) -> bool
+static Meadowlark.Foundation.Architecture.CheckResult.operator ==(Meadowlark.Foundation.Architecture.CheckResult? left, Meadowlark.Foundation.Architecture.CheckResult? right) -> bool
+static Meadowlark.Foundation.Architecture.Violation.operator !=(Meadowlark.Foundation.Architecture.Violation? left, Meadowlark.Foundation.Architecture.Violation? right) -> bool
+static Meadowlark.Foundation.Architecture.Violation.operator ==(Meadowlark.Foundation.Architecture.Violation? left, Meadowlark.Foundation.Architecture.Violation? right) -> bool

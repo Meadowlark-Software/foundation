@@ -1,1 +1,21 @@
 #nullable enable
+Meadowlark.Foundation.Web.Testing.LoopbackSite
+Meadowlark.Foundation.Web.Testing.LoopbackSite.Address.get -> System.Uri!
+Meadowlark.Foundation.Web.Testing.LoopbackSite.Client.get -> System.Net.Http.HttpClient!
+Meadowlark.Foundation.Web.Testing.LoopbackSite.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Meadowlark.Foundation.Web.Testing.LoopbackSite.Logs.get -> Microsoft.Extensions.Logging.Testing.FakeLogCollector!
+Meadowlark.Foundation.Web.Testing.LoopbackSite.LoopbackSite(Meadowlark.Foundation.Web.Testing.LoopbackSiteOptions! options) -> void
+Meadowlark.Foundation.Web.Testing.LoopbackSite.Services.get -> System.IServiceProvider!
+Meadowlark.Foundation.Web.Testing.LoopbackSite.StartAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Meadowlark.Foundation.Web.Testing.LoopbackSiteOptions
+Meadowlark.Foundation.Web.Testing.LoopbackSiteOptions.Environment.get -> string!
+Meadowlark.Foundation.Web.Testing.LoopbackSiteOptions.Environment.init -> void
+Meadowlark.Foundation.Web.Testing.LoopbackSiteOptions.LoopbackSiteOptions() -> void
+Meadowlark.Foundation.Web.Testing.LoopbackSiteOptions.Pipeline.get -> System.Action<Microsoft.AspNetCore.Builder.WebApplication!>!
+Meadowlark.Foundation.Web.Testing.LoopbackSiteOptions.Pipeline.init -> void
+Meadowlark.Foundation.Web.Testing.LoopbackSiteOptions.Register.get -> System.Action<Microsoft.AspNetCore.Builder.WebApplicationBuilder!>?
+Meadowlark.Foundation.Web.Testing.LoopbackSiteOptions.Register.init -> void
+Meadowlark.Foundation.Web.Testing.LoopbackSiteOptions.Settings.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string?>!
+Meadowlark.Foundation.Web.Testing.LoopbackSiteOptions.Settings.init -> void
+Meadowlark.Foundation.Web.Testing.LoopbackSiteOptions.WebRoot.get -> Microsoft.Extensions.FileProviders.IFileProvider?
+Meadowlark.Foundation.Web.Testing.LoopbackSiteOptions.WebRoot.init -> void
