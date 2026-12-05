@@ -12,14 +12,16 @@ public static class ClientEndpointExtensions
     /// Answers every path that is not a file or under <paramref name="apiPrefix"/> with one of the client's pages, so a
     /// reload or a bookmark works: the page the build prerendered for it, such as <c>privacy/index.html</c>, else
     /// <c>index.csr.html</c> or <c>index.html</c>, which the client's router takes over. A path under the API with no
-    /// endpoint, or a file the build did not make, is a 404. None of these needs a signed-in user, since no page holds
-    /// anyone's data.
+    /// endpoint, or a file the build did not make, is a 404. A page answers only GET and HEAD; any other method is a 404.
+    /// None of these needs a signed-in user, since no page holds anyone's data.
     /// </summary>
     /// <param name="endpoints">The endpoints.</param>
     /// <param name="apiPrefix">The first segment of the API's routes, such as <c>api</c>.</param>
     public static IEndpointRouteBuilder MapClientPages(this IEndpointRouteBuilder endpoints, string apiPrefix)
     {
-        endpoints.MapFallback(ClientPages.SendPageAsync).AllowAnonymous();
+        endpoints.MapFallback(ClientPages.SendPageAsync)
+            .WithMetadata(new HttpMethodMetadata([HttpMethods.Get, HttpMethods.Head]))
+            .AllowAnonymous();
         endpoints.MapFallback($"{apiPrefix.Trim('/')}/{{**path}}", () => Results.NotFound()).AllowAnonymous();
         endpoints.MapFallback("{**path:file}", () => Results.NotFound()).AllowAnonymous();
         return endpoints;

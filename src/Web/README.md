@@ -43,22 +43,25 @@ app.MapClientPages("api");
   `Problems.Invalid(("email", "taken"), ("items[0].name", "required"))` for a request with invalid fields. Both give
   codes rather than sentences, for the client to word in its own messages. A field is named by its path in the
   request's JSON; one named as in C#, such as `Items[0].Name` from a validator, is renamed to match.
-- **Sign-in.** `AddCookieSignIn` keeps a session in a `__Host-session` cookie: sent only to this host, over HTTPS,
-  with the site's own requests, and never readable by scripts. A session ends after `SignIn:IdleTimeout` unused (an
-  hour unless set), each use past halfway renewing it, and `SignIn:MaxAge` after signing in (twelve hours unless set),
+- **Sign-in.** `AddCookieSignIn` keeps a session in a `__Host-session` cookie: sent only to this host, over HTTPS, with
+  the site's own requests, and never readable by scripts. A session ends after `SignIn:IdleTimeout` unused (an hour
+  unless set), each use past halfway renewing it, and `SignIn:MaxAge` after signing in (twelve hours unless set),
   however much it is used. Every endpoint needs a signed-in person unless it allows anonymous requests (`csharp 26`);
   the client's pages do. A request without a session is answered 401, and one its person may not make 403, never a
   redirect. The app signs a person in itself, with `HttpContext.SignInAsync` once it has checked who they are;
-  `MapSession("api/session")` answers who is signed in, as `{ "name": ... }`, and ends the session on DELETE. A service
-  run in more than one process must share its data protection keys, or a session from one is refused by another:
-  `AddPostgresDataProtection` in `Meadowlark.Foundation.Persistence.Postgres` keeps them in its database.
+  `MapSession("api/session")` answers who is signed in, as `{ "name": ... }`, and ends the session on DELETE. The
+  session is kept only in the cookie, so ending it clears the browser's copy and no other: a copy taken before then
+  still works until it times out. A service run in more than one process must share its data protection keys, or a
+  session from one is refused by another: `AddPostgresDataProtection` in `Meadowlark.Foundation.Persistence.Postgres`
+  keeps them in its database.
 - **Rate limits.** A signed-in person, or an address not signed in, may make `RateLimits:PermitsPerMinute` requests a
   minute (300 unless set); past that they are answered 429 with `Retry-After`. An endpoint that signs people in, or
   checks a code or a password, adds `.RequireRateLimiting(RateLimits.SignIn)`, which allows each address
   `RateLimits:SignInPermitsPerMinute` (10 unless set). The client's files are not counted. Addresses are those the
   listed proxies give, so behind an unlisted proxy every person shares the proxy's. An IPv6 address counts by its first
-  64 bits, which one home or server is given at once.
+  64 bits, which one home or server is given at once. Each process counts on its own, so a service run in three
+  processes allows up to three times each limit; one that needs a hard limit sets it at its gateway.
 - **The client.** The client's build in `wwwroot` is served compressed. A file whose name holds a content hash, such as
   `main-RWNBKTSF.js`, may be kept for a year; the pages are checked again on each use. Any other path is a page: the
   prerendered `privacy/index.html` for `/privacy`, else `index.csr.html` or `index.html`. A missing file or API route is
-  a 404, never a page.
+  a 404, never a page, and so is any method but GET and HEAD.

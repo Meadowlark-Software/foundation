@@ -1,4 +1,5 @@
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
+using Meadowlark.Foundation.Persistence.Postgres.Migrations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -98,6 +99,31 @@ public sealed class MigrationJobTests
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => RunAsync(builder));
 
         Assert.StartsWith("No context is added to the migration job", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheRolesPasswordIsSentAsTheHashPostgresWouldMake()
+    {
+        var database = await _server.CreateDatabaseAsync(Token);
+        await ExecuteAsync(database, $"CREATE ROLE {RoleName}_hash LOGIN PASSWORD '{FirstPassword}'");
+        var postgres = Assert.Single(await ScalarsAsync(database, $"SELECT rolpassword FROM pg_authid WHERE rolname = '{RoleName}_hash'"));
+
+        // SCRAM-SHA-256$<iterations>:<salt>$<stored key>:<server key>
+        var salt = Convert.FromBase64String(postgres.Split('$')[1].Split(':')[1]);
+
+        Assert.Equal(postgres, PostgresApplicationRole.ScramVerifier(FirstPassword, salt));
+    }
+
+    [Fact]
+    public void APasswordOutsidePrintableAsciiIsRefused()
+    {
+        var builder = TestHosts.Builder(
+            "Host=unused",
+            new() { ["Persistence:ApplicationRole:Name"] = RoleName, ["Persistence:ApplicationRole:Password"] = "caf\u00e9-secret" });
+
+        var error = Assert.Throws<InvalidOperationException>(builder.AddPostgresMigrationJob);
+
+        Assert.Contains("not printable ASCII", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

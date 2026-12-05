@@ -1,4 +1,4 @@
-import { isPlatformServer } from '@angular/common';
+import { DOCUMENT, isPlatformServer } from '@angular/common';
 import type { HttpInterceptorFn } from '@angular/common/http';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import type { Provider, Signal } from '@angular/core';
@@ -101,17 +101,20 @@ export const signedInGuard: CanActivateFn = async (_route, state) => {
 
 /**
  * Sends the person to sign in when the API answers 401 because their session has ended, to come back to where they
- * were. Add it with `provideHttpClient(withInterceptors([sessionInterceptor]))`.
+ * were. Only a request to this site counts, since only it carries the session; another site's 401 says nothing about
+ * it. Add it with `provideHttpClient(withInterceptors([sessionInterceptor]))`.
  */
 export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
     const session = inject(Session);
     const router = inject(Router);
+    const page = inject(DOCUMENT).location.href;
     return next(request).pipe(
         tap({
             error: (error: unknown) => {
                 if (
                     error instanceof HttpErrorResponse &&
                     error.status === 401 &&
+                    isThisSite(request.url, page) &&
                     !session.isSessionRequest(request.url)
                 ) {
                     void session.ended(router.url);
@@ -120,6 +123,11 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
         }),
     );
 };
+
+/** Whether a request goes to the site the page is on: a relative address, or an absolute one on the same origin. */
+function isThisSite(url: string, page: string): boolean {
+    return URL.parse(url, page)?.origin === new URL(page).origin;
+}
 
 /** Where the sign-in page goes once the person is signed in: its `next`, if that is a place in this site, else home. */
 export function placeAfterSignIn(next: string | null): string {

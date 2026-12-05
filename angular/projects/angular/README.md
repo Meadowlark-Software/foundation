@@ -22,14 +22,15 @@ npm install --save-exact @meadowlark-software/angular
   argument, read from the address with `sortOrderFrom`, and `reload` when it changes; `sortRows` is for a table that
   has every row.
 - **Server errors on form fields.** With signal forms, `submit(form, async (f) => { ...; return serverErrorsOf(f,
-  error); })` shows each code the API gave a field as an error of that kind on it, such as `taken` on `email`, until
+error); })` shows each code the API gave a field as an error of that kind on it, such as `taken` on `email`, until
   the field changes. A failure that names no field the form has is an error on the form, of the problem's code or else
   the failure's reason. `@angular/forms` is an optional peer, needed only for this.
 - **Sign-in.** `provideSession({ url: '/api/session', signInPath: '/sign-in' })` points at the API's `MapSession`
   endpoint and the app's sign-in page. `canActivate: [signedInGuard]` opens a route only for a signed-in person and
   sends anyone else to `/sign-in?next=...`; `provideHttpClient(withInterceptors([sessionInterceptor]))` does the same
-  when the API answers 401 because a session has ended. `Session` holds the state as a signal, records a sign-in, and
-  signs out. The sign-in page goes on to `placeAfterSignIn(next)`, which is never another site.
+  when the API answers 401 because a session has ended; another site's 401 is left to whoever asked. `Session` holds the
+  state as a signal, records a sign-in, and signs out. The sign-in page goes on to `placeAfterSignIn(next)`, which is
+  never another site.
 - **Reload after a deploy.** A deploy renames the app's files, so a tab opened before it fails to load a page.
   `provideRouter(routes, withNavigationErrorHandler(reloadOnStaleChunk))` loads that address afresh, once, and never
   another site's.
@@ -47,8 +48,8 @@ npm install --save-exact @meadowlark-software/angular
 
 - **A clock that stands still.** `provideFakeClock(startMs)`, then `TestBed.inject(FakeClock).advance(60_000)`.
 - **Problem answers.** With `provideHttpClientTesting()`, `flushProblem(http.expectOne('/api/orders'), 409, { code:
-  'orderShipped' })` answers a request as the API does when `Problems.Failed` refuses it, and `flushInvalid(request, {
-  email: ['taken'] })` as `Problems.Invalid` does: the same type, title, `code`, `errors` and `traceId`, as
+'orderShipped' })` answers a request as the API does when `Problems.Failed` refuses it, and `flushInvalid(request, {
+email: ['taken'] })` as `Problems.Invalid` does: the same type, title, `code`, `errors` and `traceId`, as
   `application/problem+json`. `problemDetails(status, options)` is the body alone, typed as `ProblemDetails`.
 - **Accessibility.** `await assertAccessible(fixture.nativeElement)` fails, naming each rule and where it is broken,
   when what a component renders breaks an [axe](https://github.com/dequelabs/axe-core) rule, such as a button with no
@@ -56,8 +57,8 @@ npm install --save-exact @meadowlark-software/angular
   rules out. Checks run one at a time, since axe does. Under jsdom, which paints nothing, `color-contrast` is left out,
   so check contrast in a browser. Install `axe-core` as a dev dependency to use it:
 
-  ```bash
-  npm install --save-dev --save-exact axe-core
-  ```
+    ```bash
+    npm install --save-dev --save-exact axe-core
+    ```
 
 It works with server rendering: nothing touches the browser until it runs in one.
