@@ -1,18 +1,22 @@
 name: CI
 
-# Started by hand, and on Dependabot's pull requests only, while Actions minutes are limited; to run on every change,
-# drop the jobs' if conditions and add a push trigger.
+# Runs the finish commands on every pull request and on each push to main, and when started by hand.
 on:
   workflow_dispatch:
   pull_request:
+  push:
+    branches: [main]
+
+# A newer push to a pull request's branch cancels the run it replaces.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
   build:
-    # Another pull request is skipped, which spends no minutes.
-    if: github.event_name != 'pull_request' || github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -27,8 +31,6 @@ jobs:
       - run: dotnet pack --configuration Release --no-build --output artifacts
 
   angular:
-    # Another pull request is skipped, which spends no minutes.
-    if: github.event_name != 'pull_request' || github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
     defaults:
       run:
