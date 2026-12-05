@@ -19,10 +19,7 @@ import { problemOf } from '../load/problem';
  * });
  * ```
  */
-export function serverErrorsOf(
-    form: ReadonlyFieldTree<unknown>,
-    error: unknown,
-): ValidationError.WithOptionalFieldTree[] {
+export function serverErrorsOf(form: ReadonlyFieldTree<unknown>, error: unknown): ValidationError.WithOptionalFieldTree[] {
     const failure = failureOf(error);
     const problem = problemOf(failure);
     const fields = Object.entries(problem?.errors ?? {});

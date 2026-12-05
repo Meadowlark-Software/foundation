@@ -8,11 +8,7 @@ export interface SortOrder<K extends string = string> {
  * The order after a column's heading is clicked: the other way on the column already sorted by, else that column,
  * starting the way `firstDescending` says for it, such as figures largest first and names from A.
  */
-export function nextOrder<K extends string>(
-    current: SortOrder<K>,
-    by: K,
-    firstDescending: (column: K) => boolean = () => true,
-): SortOrder<K> {
+export function nextOrder<K extends string>(current: SortOrder<K>, by: K, firstDescending: (column: K) => boolean = () => true): SortOrder<K> {
     return by === current.by ? { by, descending: !current.descending } : { by, descending: firstDescending(by) };
 }
 
@@ -36,11 +32,9 @@ export function sortRows<T, K extends string>(
             if (a.value === null || b.value === null) {
                 return a.value === b.value ? a.index - b.index : a.value === null ? 1 : -1;
             }
-            const compared =
-                typeof a.value === 'number' && typeof b.value === 'number'
-                    ? a.value - b.value
-                    : texts.compare(String(a.value), String(b.value));
-            return direction * compared || a.index - b.index;
+            const compared = typeof a.value === 'number' && typeof b.value === 'number' ? a.value - b.value : texts.compare(String(a.value), String(b.value));
+            const ordered = direction * compared;
+            return ordered === 0 || Number.isNaN(ordered) ? a.index - b.index : ordered;
         })
         .map(({ row }) => row);
 }
@@ -57,12 +51,7 @@ export function sortParamOf<K extends string>(order: SortOrder<K>, start: K, sta
 }
 
 /** The order an address keeps, as {@link sortParamOf} wrote it; the order the table starts in when none can be read. */
-export function sortOrderFrom<K extends string>(
-    param: string | null,
-    columns: readonly K[],
-    start: K,
-    startDescending = false,
-): SortOrder<K> {
+export function sortOrderFrom<K extends string>(param: string | null, columns: readonly K[], start: K, startDescending = false): SortOrder<K> {
     const descending = param?.startsWith('-') ?? false;
     const name = descending ? param?.slice(1) : param;
     const by = columns.find((column) => column === name);

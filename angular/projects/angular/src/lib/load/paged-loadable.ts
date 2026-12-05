@@ -13,10 +13,7 @@ export interface Page<T> {
 }
 
 /** Where the latest page's load stands: under way, done, or failed. */
-export type PageState =
-    | { readonly state: 'loading' }
-    | { readonly state: 'ready' }
-    | { readonly state: 'failed'; readonly failure: Failure };
+export type PageState = { readonly state: 'loading' } | { readonly state: 'ready' } | { readonly state: 'failed'; readonly failure: Failure };
 
 /** Rows a page loads a page at a time, as signals. */
 export interface PagedLoadable<T, A> {
@@ -51,9 +48,7 @@ interface Step<T> {
  * reload when it changes, since rows sorted in the browser would not be in order with the pages still to come. Nothing
  * is asked until the first `reload`. Call it where `inject` may be called; loads stop when the component goes.
  */
-export function pagedLoadable<T, A = void>(
-    request: (argument: A, after: string | null) => Observable<Page<T>>,
-): PagedLoadable<T, A> {
+export function pagedLoadable<T, A = void>(request: (argument: A, after: string | null) => Observable<Page<T>>): PagedLoadable<T, A> {
     const requests = new Subject<PageRequest<A>>();
     const state = signal<PageState>({ state: 'loading' });
     const items = signal<readonly T[]>([]);

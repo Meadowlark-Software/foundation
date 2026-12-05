@@ -6,6 +6,8 @@ public sealed class BannedSymbolsTests
 {
     private const string BannedSymbols = "BannedSymbols.txt";
 
+    private const string FileBans = "BannedSymbols.Files.txt";
+
     private static readonly Assembly[] SearchedAssemblies =
     [
         typeof(object).Assembly,
@@ -78,8 +80,38 @@ public sealed class BannedSymbolsTests
         Assert.DoesNotContain(id, ReadDocumentationIds());
     }
 
-    private static List<string> ReadDocumentationIds() =>
-        [.. PackageFile.ReadLines(BannedSymbols).Select(line => line.Split(';')[0])];
+    [Fact]
+    public void OnlyFileSystemApisAreInTheListTestsSkip()
+    {
+        var ids = ReadDocumentationIds(FileBans);
+
+        Assert.Contains("T:System.IO.File", ids);
+        Assert.All(ids, id => Assert.True(
+            id.StartsWith("T:System.IO.", StringComparison.Ordinal)
+                || id.StartsWith("M:System.IO.FileStream.#ctor(", StringComparison.Ordinal)
+                || id.StartsWith("M:System.IO.Path.GetTemp", StringComparison.Ordinal),
+            $"'{id}' is not a file system API, so tests should not be allowed it."));
+        Assert.Empty(ids.Intersect(ReadDocumentationIds(BannedSymbols)));
+    }
+
+    [Fact]
+    public void TheFileSystemListIsLeftOutOfTestsAndLibrariesOnlyTestsUse()
+    {
+        using var stream = typeof(BannedSymbolsTests).Assembly.GetManifestResourceStream("Meadowlark.Foundation.Build.props")
+            ?? throw new InvalidOperationException("No embedded package file named 'Meadowlark.Foundation.Build.props'.");
+        var lists = System.Xml.Linq.XDocument.Load(stream).Descendants("AdditionalFiles")
+            .ToDictionary(
+                item => ((string?)item.Attribute("Include") ?? string.Empty).Replace("$(MSBuildThisFileDirectory)", string.Empty, StringComparison.Ordinal),
+                item => (string?)item.Attribute("Condition"));
+
+        Assert.Null(lists[BannedSymbols]);
+        Assert.Equal("'$(IsTestProject)' != 'true' and '$(IsTestSupportProject)' != 'true'", lists[FileBans]);
+    }
+
+    private static List<string> ReadDocumentationIds() => [.. ReadDocumentationIds(BannedSymbols), .. ReadDocumentationIds(FileBans)];
+
+    private static List<string> ReadDocumentationIds(string name) =>
+        [.. PackageFile.ReadLines(name).Select(line => line.Split(';')[0])];
 
     private static bool Exists(string id)
     {

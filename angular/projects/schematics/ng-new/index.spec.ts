@@ -7,10 +7,7 @@ import library from '../../angular/package.json' with { type: 'json' };
 import config from '../../angular-config/package.json' with { type: 'json' };
 
 // The built collection, as a consumer loads it.
-const runner = new SchematicTestRunner(
-    '@meadowlark-software/schematics',
-    new URL('../../../dist/schematics/collection.json', import.meta.url).pathname,
-);
+const runner = new SchematicTestRunner('@meadowlark-software/schematics', new URL('../../../dist/schematics/collection.json', import.meta.url).pathname);
 
 interface Manifest {
     readonly scripts: Readonly<Record<string, string>>;
@@ -50,9 +47,7 @@ describe('ng-new', () => {
         const tree = await client();
 
         expect(manifestOf(tree).scripts['api:types']).toContain('../openapi/wren-api.json -o src/app/api/wren-api.ts');
-        expect(tree.readContent('/angular-app/src/app/orders/orders-client.service.ts')).toContain(
-            "from '../api/wren-api'",
-        );
+        expect(tree.readContent('/angular-app/src/app/orders/orders-client.service.ts')).toContain("from '../api/wren-api'");
         expect(tree.readContent('/angular-app/proxy.conf.js')).toContain("process.env['services__wren-api__http__0']");
     });
 
@@ -63,9 +58,7 @@ describe('ng-new', () => {
         expect(page).toContain('export class LineItemsPage');
         expect(page).toContain("selector: 'app-line-items-page'");
         expect(page).toContain('m.line_items_title()');
-        expect(tree.readContent('/angular-app/src/app/line-items/line-items-client.service.ts')).toContain(
-            "'/api/lineitems'",
-        );
+        expect(tree.readContent('/angular-app/src/app/line-items/line-items-client.service.ts')).toContain("'/api/lineitems'");
         expect(tree.readContent('/angular-app/messages/en.json')).toContain('"line_items_title": "LineItems"');
     });
 

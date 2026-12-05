@@ -4,8 +4,7 @@ import { BrowserNavigation } from './browser-navigation';
 import { isOwnPlace } from './own-place';
 
 /** What browsers say when a lazy page's file cannot be fetched: Chromium, Firefox, then Safari. */
-const staleChunkMessage =
-    /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed/;
+const staleChunkMessage = /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed/;
 
 /** The address last reloaded for this, so a file missing even after a fresh load does not reload forever. */
 const reloadedKey = 'meadowlark.staleChunkReload';

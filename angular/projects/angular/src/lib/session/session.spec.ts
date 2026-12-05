@@ -56,9 +56,7 @@ describe('signedInGuard', () => {
 
         const opening = router.navigateByUrl('/orders/17?tab=lines');
         await settle();
-        TestBed.inject(HttpTestingController)
-            .expectOne(SESSION)
-            .flush(null, { status: 401, statusText: 'Unauthorized' });
+        TestBed.inject(HttpTestingController).expectOne(SESSION).flush(null, { status: 401, statusText: 'Unauthorized' });
         await opening;
 
         expect(router.url).toBe('/sign-in?next=%2Forders%2F17%3Ftab%3Dlines');
@@ -68,9 +66,7 @@ describe('signedInGuard', () => {
     it('lets a failure other than 401 through, without deciding the person is signed out', async () => {
         const opening = TestBed.inject(Router).navigateByUrl('/orders');
         await settle();
-        TestBed.inject(HttpTestingController)
-            .expectOne(SESSION)
-            .flush(null, { status: 503, statusText: 'Service Unavailable' });
+        TestBed.inject(HttpTestingController).expectOne(SESSION).flush(null, { status: 503, statusText: 'Service Unavailable' });
 
         await expect(opening).rejects.toMatchObject({ status: 503 });
         expect(TestBed.inject(Session).state()).toEqual({ state: 'unknown' });
@@ -99,9 +95,7 @@ describe('sessionInterceptor', () => {
         TestBed.inject(Session).signedIn('ada');
 
         const orders = firstValueFrom(TestBed.inject(HttpClient).get('/api/orders'));
-        TestBed.inject(HttpTestingController)
-            .expectOne('/api/orders')
-            .flush(null, { status: 401, statusText: 'Unauthorized' });
+        TestBed.inject(HttpTestingController).expectOne('/api/orders').flush(null, { status: 401, statusText: 'Unauthorized' });
 
         await expect(orders).rejects.toMatchObject({ status: 401 });
         await settle();
@@ -114,9 +108,7 @@ describe('sessionInterceptor', () => {
         await router.navigateByUrl('/open');
 
         const refreshed = TestBed.inject(Session).refresh();
-        TestBed.inject(HttpTestingController)
-            .expectOne(SESSION)
-            .flush(null, { status: 401, statusText: 'Unauthorized' });
+        TestBed.inject(HttpTestingController).expectOne(SESSION).flush(null, { status: 401, statusText: 'Unauthorized' });
 
         expect(await refreshed).toEqual({ state: 'signedOut' });
         await settle();
@@ -129,9 +121,7 @@ describe('sessionInterceptor', () => {
         TestBed.inject(Session).signedIn('ada');
 
         const map = firstValueFrom(TestBed.inject(HttpClient).get('https://maps.example/tiles'));
-        TestBed.inject(HttpTestingController)
-            .expectOne('https://maps.example/tiles')
-            .flush(null, { status: 401, statusText: 'Unauthorized' });
+        TestBed.inject(HttpTestingController).expectOne('https://maps.example/tiles').flush(null, { status: 401, statusText: 'Unauthorized' });
 
         await expect(map).rejects.toMatchObject({ status: 401 });
         await settle();
@@ -144,9 +134,7 @@ describe('sessionInterceptor', () => {
         await router.navigateByUrl('/open');
 
         const orders = firstValueFrom(TestBed.inject(HttpClient).get('/api/orders'));
-        TestBed.inject(HttpTestingController)
-            .expectOne('/api/orders')
-            .flush(null, { status: 403, statusText: 'Forbidden' });
+        TestBed.inject(HttpTestingController).expectOne('/api/orders').flush(null, { status: 403, statusText: 'Forbidden' });
 
         await expect(orders).rejects.toMatchObject({ status: 403 });
         await settle();

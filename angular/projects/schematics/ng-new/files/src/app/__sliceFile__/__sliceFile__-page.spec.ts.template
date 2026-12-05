@@ -24,9 +24,7 @@ describe('<%= classify(slice) %>Page', () => {
     it('lists what the API answers, with when each was written', async () => {
         const { container, http } = await renderPage();
 
-        http.expectOne(ADDRESS).flush([
-            { id: 1, text: 'The first', writtenAt: new Date(NOW - 5 * 60_000).toISOString() },
-        ]);
+        http.expectOne(ADDRESS).flush([{ id: 1, text: 'The first', writtenAt: new Date(NOW - 5 * 60_000).toISOString() }]);
 
         expect(await screen.findByText('The first')).toBeTruthy();
         expect(screen.getByText('Written 5 minutes ago')).toBeTruthy();

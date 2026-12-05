@@ -7,12 +7,9 @@ describe('isOwnPlace', () => {
         expect(isOwnPlace(place)).toBe(true);
     });
 
-    it.each(['//evil.example', '/\\evil.example', '/\t/evil.example', 'https://evil.example', 'orders', '/a b'])(
-        'refuses %s',
-        (place) => {
-            expect(isOwnPlace(place)).toBe(false);
-        },
-    );
+    it.each(['//evil.example', '/\\evil.example', '/\t/evil.example', 'https://evil.example', 'orders', '/a b'])('refuses %s', (place) => {
+        expect(isOwnPlace(place)).toBe(false);
+    });
 
     it('refuses anything a browser could read as another host', () => {
         fc.assert(

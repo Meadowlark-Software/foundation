@@ -16,6 +16,33 @@ public sealed class TypeShapeAnalyzerTests
     }
 
     [Fact]
+    public async Task TestsDoNotCountTowardTheMethodLimitButTheirHelpersDo()
+    {
+        var tests = string.Concat(Enumerable.Range(1, TypeShapeAnalyzer.MaxMethods)
+            .Select(i => $"[Xunit.Fact] public void F{i}() {{ }} [Xunit.Theory] public void T{i}() {{ }} "));
+        var helpers = string.Concat(Enumerable.Range(1, TypeShapeAnalyzer.MaxMethods + 1).Select(i => $"private void H{i}() {{ }} "));
+        var source = $$"""
+            namespace Xunit { public class FactAttribute : System.Attribute { } public sealed class TheoryAttribute : FactAttribute { } }
+            public sealed class ManyTests { {{tests}} }
+            public sealed class ManyHelpers { {{tests}}{{helpers}} }
+            """;
+
+        Assert.Equal(["ManyHelpers"], await Snippet.ReportedTextAsync(Analyzer, source));
+    }
+
+    [Fact]
+    public async Task AnAttributeNamedFactOutsideXunitDoesNotMakeATest()
+    {
+        var methods = string.Concat(Enumerable.Range(1, TypeShapeAnalyzer.MaxMethods + 1).Select(i => $"[Fact] public void M{i}() {{ }} "));
+        var source = $$"""
+            public sealed class FactAttribute : System.Attribute { }
+            public sealed class Busy { {{methods}} }
+            """;
+
+        Assert.Equal(["Busy"], await Snippet.ReportedTextAsync(Analyzer, source));
+    }
+
+    [Fact]
     public async Task AClassWithTooManyConstructorParametersIsReportedButARecordIsNot()
     {
         var parameters = string.Join(", ", Enumerable.Range(1, TypeShapeAnalyzer.MaxConstructorParameters + 1).Select(i => $"int p{i}"));

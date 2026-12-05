@@ -7,7 +7,8 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Meadowlark.Foundation.Build.Analyzers;
 
 // Each declaration is measured, so the parts of a partial type are measured apart. Records are exempt from the
-// constructor limit: their parameters are data, not dependencies.
+// constructor limit: their parameters are data, not dependencies. Tests are exempt from the method limit, since one test
+// per behavior makes a long class that still reads clearly; the line limit bounds them, and their helpers still count.
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
 {
@@ -28,8 +29,8 @@ public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
         category: "Design",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A type stays under 800 lines, 20 methods and 6 constructor dependencies, and a method under 150 "
-            + "lines. Never build a dependency with new or make it optional to stay under.",
+        description: "A type stays under 800 lines, 20 methods other than tests and 6 constructor dependencies, and a "
+            + "method under 150 lines. Never build a dependency with new or make it optional to stay under.",
         helpLinkUri: HelpLink.To("size-limits"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
@@ -57,7 +58,8 @@ public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
             Report(context, type.Identifier, name, $"has {lines} lines; the limit is {MaxTypeLines}");
         }
 
-        var methods = type.Members.OfType<MethodDeclarationSyntax>().Count();
+        var methods = type.Members.OfType<MethodDeclarationSyntax>()
+            .Count(method => !IsTest(context.SemanticModel, method, context.CancellationToken));
         if (methods > MaxMethods)
         {
             Report(context, type.Identifier, name, $"has {methods} methods; the limit is {MaxMethods}");
@@ -90,6 +92,25 @@ public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
                 Report(context, methodName, methodName.ValueText, $"has {methodLines} lines; the limit is {MaxMethodLines}");
             }
         }
+    }
+
+    // A test is a method with xUnit's Fact attribute or one derived from it, as Theory is.
+    private static bool IsTest(SemanticModel model, MethodDeclarationSyntax method, CancellationToken cancellationToken) =>
+        method.AttributeLists.Count > 0
+        && model.GetDeclaredSymbol(method, cancellationToken) is { } symbol
+        && symbol.GetAttributes().Any(attribute => DerivesFromFact(attribute.AttributeClass));
+
+    private static bool DerivesFromFact(INamedTypeSymbol? type)
+    {
+        for (var current = type; current is not null; current = current.BaseType)
+        {
+            if (current is { Name: "FactAttribute", ContainingNamespace: { Name: "Xunit", ContainingNamespace.IsGlobalNamespace: true } })
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static void Report(SyntaxNodeAnalysisContext context, SyntaxToken identifier, string name, string breach) =>

@@ -32,9 +32,7 @@ describe('loadable', () => {
     it('keeps the last value when a later load fails', () => {
         const answers = [new Subject<typeof ORDER>()];
         let failing = false;
-        const load = TestBed.runInInjectionContext(() =>
-            loadable(() => (failing ? throwError(() => new HttpErrorResponse({ status: 503 })) : answers[0]!)),
-        );
+        const load = TestBed.runInInjectionContext(() => loadable(() => (failing ? throwError(() => new HttpErrorResponse({ status: 503 })) : answers[0]!)));
         load.reload();
         answers[0]!.next(ORDER);
 

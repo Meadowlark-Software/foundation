@@ -8,9 +8,7 @@ import { failureOf } from './failure';
 
 /** Where a load stands: under way, done, or failed. */
 export type LoadState<T> =
-    | { readonly state: 'loading' }
-    | { readonly state: 'ready'; readonly value: T }
-    | { readonly state: 'failed'; readonly failure: Failure };
+    { readonly state: 'loading' } | { readonly state: 'ready'; readonly value: T } | { readonly state: 'failed'; readonly failure: Failure };
 
 /** One thing a page loads, as signals. */
 export interface Loadable<T, A> {
@@ -32,10 +30,7 @@ export interface LoadableOptions<T> {
  * is asked until the first `reload`, so a page can wait for what the request needs. Call it where `inject` may be
  * called; the load stops when the component goes.
  */
-export function loadable<T, A = void>(
-    request: (argument: A) => Observable<T>,
-    options: LoadableOptions<T> = {},
-): Loadable<T, A> {
+export function loadable<T, A = void>(request: (argument: A) => Observable<T>, options: LoadableOptions<T> = {}): Loadable<T, A> {
     const requests = new Subject<A>();
     const state = signal<LoadState<T>>({ state: 'loading' });
     const value = signal<T | null>(null);
