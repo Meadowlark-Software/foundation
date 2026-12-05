@@ -53,6 +53,20 @@ public sealed class MigrationJobTests
     }
 
     [Fact]
+    public async Task TheApplicationRoleMayReadTheMigrationHistoryButNotChangeIt()
+    {
+        var database = await _server.CreateDatabaseAsync(Token);
+        var role = $"{RoleName}_history";
+
+        await RunAsync(TestHosts.MigrationHost(database, Role(role, FirstPassword)));
+
+        var asRole = As(database, role, FirstPassword);
+        Assert.NotEmpty(await ScalarsAsync(asRole, """SELECT "MigrationId" FROM orders."__EFMigrationsHistory" """));
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(asRole, """DELETE FROM orders."__EFMigrationsHistory" """));
+        Assert.Equal(InsufficientPrivilege, refused.SqlState);
+    }
+
+    [Fact]
     public async Task RunningAgainSetsTheRolesPasswordAgain()
     {
         var database = await _server.CreateDatabaseAsync(Token);

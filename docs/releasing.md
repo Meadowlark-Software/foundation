@@ -13,8 +13,8 @@ key that lasts an hour from GitHub's OIDC token, so no nuget.org API key is stor
    git push origin Meadowlark.Foundation.Build/v0.1.0
    ```
 
-3. The `pack` job builds, tests and packs that one package. It fails if the tag's version differs from the project's
-   (`scripts/find-tagged-package.sh`).
+3. The `pack` job builds, tests and packs that one package. It fails if the tagged commit is not on `main`, or if the
+   tag's version differs from the project's (`scripts/find-tagged-package.sh`).
 4. Approve the `release` environment in the workflow run. The `publish` job then pushes the package to nuget.org.
 5. On a branch, move the lines of the package's `PublicAPI.Unshipped.txt` to the end of `PublicAPI.Shipped.txt`, so
    the next version's changes to its public surface show on their own, and set `<PackageValidationBaselineVersion>`
@@ -47,8 +47,9 @@ The npm packages are released the same way, by `.github/workflows/release-npm.ym
    git push origin @meadowlark-software/angular/v0.1.0
    ```
 
-3. The `pack` job lints, tests, builds and packs that one package. It fails if the tag's version differs from the
-   package's (`scripts/find-tagged-npm-package.sh`), or if the package's public API differs from its API reports.
+3. The `pack` job lints, tests, builds and packs that one package. It fails if the tagged commit is not on `main`, if
+   the tag's version differs from the package's (`scripts/find-tagged-npm-package.sh`), or if the package's public API
+   differs from its API reports.
 4. Approve the `release` environment in the workflow run. The `publish` job then publishes the package to npmjs.com,
    with provenance, through Trusted Publishing.
 
@@ -76,7 +77,11 @@ These steps are done by the maintainer, on nuget.org and GitHub, not by an agent
    `meadowlark-software`, which owns the `@meadowlark-software` scope.
 5. **Release tags for npm.** In the `release` environment, add the deployment tag pattern `@meadowlark-software/*/v*`
    beside `*/v*`, which does not match a tag with two slashes.
-6. **ID prefix reservation (optional).** Email `account@nuget.org` from the organization's account, asking to reserve
+6. **Who may tag a release.** In the repository's Settings, Rules, Rulesets, add a tag ruleset for `*/v*` and
+   `@meadowlark-software/*/v*` that restricts creation, update and deletion, with yourself as the only bypass. The
+   workflows already refuse a tag that is not on `main`; this stops anyone else with write access from starting a
+   release at all, or moving a released tag.
+7. **ID prefix reservation (optional).** Email `account@nuget.org` from the organization's account, asking to reserve
    the `Meadowlark.` prefix for the organization. Reserved IDs show a verified mark and cannot be taken by others.
 
 ## If the first push of a new package ID is refused

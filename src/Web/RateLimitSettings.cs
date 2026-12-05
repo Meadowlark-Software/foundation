@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Http;
@@ -54,7 +56,34 @@ internal sealed record RateLimitSettings
         return context.User.Identity?.IsAuthenticated == true && person is not null ? $"person:{person}" : Address(context);
     }
 
-    private static string Address(HttpContext context) => $"address:{context.Connection.RemoteIpAddress}";
+    private static string Address(HttpContext context) => $"address:{AddressKey(context.Connection.RemoteIpAddress)}";
+
+    /// <summary>
+    /// What an address is counted by. An IPv6 address counts by its first 64 bits, since a home or a server is given that
+    /// many at once and could otherwise take a fresh address, and a fresh limit, for every request. An IPv4 address
+    /// written as IPv6 counts as itself.
+    /// </summary>
+    internal static string AddressKey(IPAddress? address)
+    {
+        if (address is null)
+        {
+            return "unknown";
+        }
+
+        if (address.IsIPv4MappedToIPv6)
+        {
+            return address.MapToIPv4().ToString();
+        }
+
+        if (address.AddressFamily != AddressFamily.InterNetworkV6)
+        {
+            return address.ToString();
+        }
+
+        var bytes = address.GetAddressBytes();
+        bytes.AsSpan(8).Clear();
+        return $"{new IPAddress(bytes)}/64";
+    }
 
     private static FixedWindowRateLimiterOptions PerMinute(int permits) => new()
     {

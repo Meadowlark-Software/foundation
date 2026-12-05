@@ -11,6 +11,9 @@ internal interface IContextMigration
     /// <summary>The context's database, for statements run after migrating.</summary>
     DatabaseFacade Database { get; }
 
+    /// <summary>The name of the table that records which of the context's migrations are applied.</summary>
+    string HistoryTable { get; }
+
     /// <summary>Applies the pending migrations and returns the context's default schema, if it has one.</summary>
     Task<string?> MigrateAsync(CancellationToken cancellationToken);
 }

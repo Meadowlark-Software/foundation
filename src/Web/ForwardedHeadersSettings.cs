@@ -12,6 +12,13 @@ internal sealed record ForwardedHeadersSettings
 {
     public const string SectionName = "ForwardedHeaders";
 
+    /// <summary>
+    /// The setting by which ASP.NET reads the forwarded headers itself, <c>ASPNETCORE_FORWARDEDHEADERS_ENABLED</c>, as
+    /// Aspire has it do on Azure Container Apps. ASP.NET then forgets that it trusts the machine itself, and trusts every
+    /// sender when no proxy is listed.
+    /// </summary>
+    public const string AspNetReadsHeaders = "FORWARDEDHEADERS_ENABLED";
+
     /// <summary>Single proxies by address, such as <c>10.0.0.5</c>.</summary>
     public IReadOnlyList<string> KnownProxies { get; init; } = [];
 
@@ -24,15 +31,34 @@ internal sealed record ForwardedHeadersSettings
     /// </summary>
     public int ForwardLimit { get; init; } = 1;
 
-    /// <exception cref="InvalidOperationException">An entry is not an address or a network, or the limit is below 1.</exception>
-    public void ThrowIfInvalid()
+    /// <summary>
+    /// Whether, when ASP.NET reads the headers itself and no proxy is listed, every sender's word is taken. Set it only
+    /// where nothing but the platform's ingress can reach the API, as on Azure Container Apps, whose ingress has no fixed
+    /// address; anywhere else, a client could name any address and claim HTTPS.
+    /// </summary>
+    public bool TrustAnyProxy { get; init; }
+
+    /// <param name="aspNetReadsHeaders">Whether <see cref="AspNetReadsHeaders"/> is set.</param>
+    /// <exception cref="InvalidOperationException">
+    /// An entry is not an address or a network, the limit is below 1, or ASP.NET reads the headers with no proxy listed
+    /// and <see cref="TrustAnyProxy"/> is not set.
+    /// </exception>
+    public void ThrowIfInvalid(bool aspNetReadsHeaders)
     {
-        _ = Proxies();
-        _ = Networks();
+        var proxies = Proxies();
+        var networks = Networks();
         if (ForwardLimit < 1)
         {
             throw new InvalidOperationException(
                 $"{SectionName}:{nameof(ForwardLimit)} is {ForwardLimit}; expected the number of proxies in front of the API, at least 1.");
+        }
+
+        if (aspNetReadsHeaders && proxies.Count == 0 && networks.Count == 0 && !TrustAnyProxy)
+        {
+            throw new InvalidOperationException(
+                $"ASPNETCORE_{AspNetReadsHeaders} is set and no proxy is listed, so ASP.NET would take any sender's word for its address and scheme. "
+                + $"List the proxies in {SectionName}:{nameof(KnownProxies)} or {nameof(KnownNetworks)}, or, where nothing but the "
+                + $"platform's ingress can reach the API, set {SectionName}:{nameof(TrustAnyProxy)} to true.");
         }
     }
 

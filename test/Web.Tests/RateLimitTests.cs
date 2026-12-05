@@ -55,6 +55,32 @@ public sealed class RateLimitTests
         Assert.All(others, status => Assert.Equal(HttpStatusCode.NoContent, status));
     }
 
+    [Fact]
+    public async Task AddressesInOneIpv6NetworkShareALimit()
+    {
+        await using var site = await StartAsync(permitsPerMinute: 100, signInPermitsPerMinute: 2, readProxies: true);
+
+        var sameNetwork = new List<HttpStatusCode>();
+        foreach (var address in (string[])["2001:db8:1:2::1", "2001:db8:1:2::2", "2001:db8:1:2:ffff::3"])
+        {
+            sameNetwork.Add(await SignInFromAsync(site, address));
+        }
+
+        var otherNetwork = await SignInFromAsync(site, "2001:db8:1:3::1");
+
+        Assert.Equal([HttpStatusCode.NoContent, HttpStatusCode.NoContent, HttpStatusCode.TooManyRequests], sameNetwork);
+        Assert.Equal(HttpStatusCode.NoContent, otherNetwork);
+    }
+
+    [Theory]
+    [InlineData("203.0.113.7", "203.0.113.7")]
+    [InlineData("::ffff:203.0.113.7", "203.0.113.7")]
+    [InlineData("2001:db8:1:2:3:4:5:6", "2001:db8:1:2::/64")]
+    public void AnAddressIsCountedByItsNetwork(string address, string key)
+    {
+        Assert.Equal(key, RateLimitSettings.AddressKey(IPAddress.Parse(address)));
+    }
+
     [Theory]
     [InlineData("0", "10")]
     [InlineData("300", "0")]
@@ -72,11 +98,17 @@ public sealed class RateLimitTests
         Assert.Contains("must be at least 1", exception.Message, StringComparison.Ordinal);
     }
 
-    private static async Task<LoopbackSite> StartAsync(int permitsPerMinute, int signInPermitsPerMinute = 10)
+    private static async Task<LoopbackSite> StartAsync(int permitsPerMinute, int signInPermitsPerMinute = 10, bool readProxies = false)
     {
         var site = WebSite.Create(
             app =>
             {
+                // The test's requests come from the machine itself, which is always a listed proxy, so they can name an address.
+                if (readProxies)
+                {
+                    app.UseTransportSecurity();
+                }
+
                 app.UseProblemAnswers();
                 app.UseRouting();
 
@@ -102,6 +134,14 @@ public sealed class RateLimitTests
             });
         await site.StartAsync(Token);
         return site;
+    }
+
+    private static async Task<HttpStatusCode> SignInFromAsync(LoopbackSite site, string address)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, SignIn);
+        request.Headers.Add("X-Forwarded-For", address);
+        using var response = await site.Client.SendAsync(request, Token);
+        return response.StatusCode;
     }
 
     private static async Task<List<HttpStatusCode>> SendAsync(LoopbackSite site, HttpMethod method, string path, string? person, int times)

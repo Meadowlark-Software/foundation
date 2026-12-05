@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
 
@@ -21,6 +22,10 @@ internal sealed class ContextMigration<TContext> : IContextMigration
     public string Name => typeof(TContext).Name;
 
     public DatabaseFacade Database => _context.Database;
+
+    public string HistoryTable =>
+        RelationalOptionsExtension.Extract(_context.GetService<IDbContextOptions>()).MigrationsHistoryTableName
+        ?? HistoryRepository.DefaultTableName;
 
     public async Task<string?> MigrateAsync(CancellationToken cancellationToken)
     {

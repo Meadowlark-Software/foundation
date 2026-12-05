@@ -32,12 +32,16 @@ var api = builder
     .WithHealthProbes();
 
 // The client's development server serves the pages and sends /api on to the API, so the site is one origin, as it is
-// when the API serves the client's build.
-builder
-    .AddJavaScriptApp("starling-client", "../../angular-app", "start")
-    .WithReference(api)
-    .WaitFor(api)
-    .WithHttpEndpoint(env: "PORT")
-    .WithExternalHttpEndpoints();
+// when the API serves the client's build. It runs only here: a deployment serves the client's build from the API, and
+// must never publish a development server.
+if (builder.ExecutionContext.IsRunMode)
+{
+    builder
+        .AddJavaScriptApp("starling-client", "../../angular-app", "start")
+        .WithReference(api)
+        .WaitFor(api)
+        .WithHttpEndpoint(env: "PORT")
+        .WithExternalHttpEndpoints();
+}
 
 await builder.Build().RunAsync();
