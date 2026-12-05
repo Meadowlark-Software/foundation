@@ -74,6 +74,9 @@ describe('ng-new', () => {
         const pinned = { ...manifest.dependencies, ...manifest.devDependencies };
         const ours: Readonly<Record<string, string>> = workspace.devDependencies;
 
+        for (const [name, version] of Object.entries(pinned)) {
+            expect({ name, version }).toEqual({ name, version: expect.stringMatching(/^\d+\.\d+\.\d+$/) });
+        }
         expect(pinned['@meadowlark-software/angular']).toBe(library.version);
         expect(pinned['@meadowlark-software/angular-config']).toBe(config.version);
         const shared = Object.keys(pinned).filter((name) => name in ours);
