@@ -2,8 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.Architecture.Tests;
 
-/// <summary>Types for the reflection-based checks to inspect.</summary>
-/// <remarks>Static because it only groups nested sample types.</remarks>
+// Static because it only groups nested sample types.
 public static class Samples
 {
     public interface IBehavior

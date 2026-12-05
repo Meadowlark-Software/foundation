@@ -6,14 +6,9 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Meadowlark.Foundation.Build.Analyzers;
 
-/// <summary>
-/// Reports a class whose primary constructor parameter is used anywhere but in the arguments to its base class, where it
-/// becomes hidden state instead of a <c>private readonly</c> field. Tests and libraries only tests use are skipped.
-/// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class PrimaryConstructorAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>The diagnostic's ID.</summary>
     public const string DiagnosticId = "MF0008";
 
     private static readonly DiagnosticDescriptor Rule = new(
@@ -27,10 +22,8 @@ public sealed class PrimaryConstructorAnalyzer : DiagnosticAnalyzer
             + "constructors are for records and for constructors that only pass arguments to a base.",
         helpLinkUri: HelpLink.To("primary-constructors"));
 
-    /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 
-    /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);

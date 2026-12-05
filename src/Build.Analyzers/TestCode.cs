@@ -2,8 +2,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Meadowlark.Foundation.Build.Analyzers;
 
-/// <summary>Tells whether a compilation is a test project or a library only tests use.</summary>
-/// <remarks>The Build package makes both MSBuild properties visible to the compiler.</remarks>
+// The Build package makes both MSBuild properties visible to the compiler.
 internal static class TestCode
 {
     public static bool Contains(AnalyzerOptions options) =>

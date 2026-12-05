@@ -2,7 +2,6 @@ using Meadowlark.Foundation.Platform.Testing;
 
 namespace Meadowlark.Foundation.Platform.Tests;
 
-/// <summary>An in-memory file system with a fixed clock, working in a directory under its root.</summary>
 public sealed class InMemorySubject : IFileSystemSubject
 {
     private static readonly DateTimeOffset StartOfTest = new(2026, 12, 3, 9, 30, 0, TimeSpan.Zero);

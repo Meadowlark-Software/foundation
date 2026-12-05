@@ -6,14 +6,11 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Meadowlark.Foundation.Build.Analyzers;
 
-/// <summary>Reports a positional record with more than three parameters.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class PositionalRecordAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>The diagnostic's ID.</summary>
     public const string DiagnosticId = "MF0006";
 
-    /// <summary>Most parameters of a positional record.</summary>
     public const int MaxParameters = 3;
 
     private static readonly DiagnosticDescriptor Rule = new(
@@ -26,10 +23,8 @@ public sealed class PositionalRecordAnalyzer : DiagnosticAnalyzer
         description: "Past three, positional arguments are read by position rather than name, and are easily swapped.",
         helpLinkUri: HelpLink.To("positional-records"));
 
-    /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 
-    /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);

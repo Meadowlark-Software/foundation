@@ -4,7 +4,6 @@ using Meadowlark.Foundation.Persistence.Postgres.Testing;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
-/// <summary>One Postgres server for the test run, with a fresh database for each test that asks.</summary>
 public sealed class PostgresServer : IAsyncLifetime
 {
     private const string Image = "postgres:18.6";

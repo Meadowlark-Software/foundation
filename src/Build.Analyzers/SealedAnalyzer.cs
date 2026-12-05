@@ -4,14 +4,10 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Meadowlark.Foundation.Build.Analyzers;
 
-/// <summary>
-/// Reports a class or record class declared in source that is neither sealed, abstract nor static. The class the compiler
-/// makes for top-level statements is not reported: no source declares it, so none can seal it.
-/// </summary>
+// The class the compiler makes for top-level statements is skipped: no source declares it, so none can seal it.
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SealedAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>The diagnostic's ID.</summary>
     public const string DiagnosticId = "MF0002";
 
     // xUnit v3 generates an unsealed entry point in every test project, without marking it as generated.
@@ -27,10 +23,8 @@ public sealed class SealedAnalyzer : DiagnosticAnalyzer
         description: "A class is sealed unless it is abstract or static, so inheritance is a decision, not a default.",
         helpLinkUri: HelpLink.To("sealed-classes"));
 
-    /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 
-    /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);

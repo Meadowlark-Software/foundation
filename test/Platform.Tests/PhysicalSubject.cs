@@ -1,6 +1,5 @@
 namespace Meadowlark.Foundation.Platform.Tests;
 
-/// <summary>The machine's file system, working in a new directory under the temporary directory.</summary>
 public sealed class PhysicalSubject : IFileSystemSubject
 {
     private readonly PhysicalFileSystem _fileSystem = new();

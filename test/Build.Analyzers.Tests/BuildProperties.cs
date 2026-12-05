@@ -4,7 +4,6 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Meadowlark.Foundation.Build.Analyzers.Tests;
 
-/// <summary>The MSBuild properties a snippet is compiled with, as the compiler sees them.</summary>
 internal sealed class BuildProperties : AnalyzerConfigOptionsProvider
 {
     private readonly Options _global;

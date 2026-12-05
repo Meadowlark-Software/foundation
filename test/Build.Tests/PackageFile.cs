@@ -2,7 +2,6 @@ using System.Reflection;
 
 namespace Meadowlark.Foundation.Build.Tests;
 
-/// <summary>Reads a file the build package ships, from the copy embedded in this assembly.</summary>
 internal static class PackageFile
 {
     public static IReadOnlyList<string> ReadLines(string name)

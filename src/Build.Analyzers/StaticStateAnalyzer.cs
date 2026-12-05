@@ -4,14 +4,9 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Meadowlark.Foundation.Build.Analyzers;
 
-/// <summary>
-/// Reports a static field that is neither <c>const</c> nor <c>readonly</c>, and a static property with a setter: state
-/// shared by everything in the process. Tests and libraries only tests use are skipped.
-/// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class StaticStateAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>The diagnostic's ID.</summary>
     public const string DiagnosticId = "MF0009";
 
     private static readonly DiagnosticDescriptor Rule = new(
@@ -25,10 +20,8 @@ public sealed class StaticStateAnalyzer : DiagnosticAnalyzer
             + "so no test or request sees another's changes.",
         helpLinkUri: HelpLink.To("static-state"));
 
-    /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 
-    /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);

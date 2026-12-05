@@ -1,6 +1,5 @@
 namespace Meadowlark.Foundation.Hosting.Tests;
 
-/// <summary>Two hosts sharing a lock, standing in for two processes of one service.</summary>
 public sealed class JobHostLockTests
 {
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);

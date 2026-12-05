@@ -7,11 +7,9 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace Meadowlark.Foundation.Build.Analyzers;
 
-/// <summary>Reports a comment or string literal that cites a shared or project rule by its number.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class CitationAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>The diagnostic's ID.</summary>
     public const string DiagnosticId = "MF0005";
 
     // A rule file's name, with or without .md, then a number and an optional letter, either right after the name
@@ -33,10 +31,8 @@ public sealed class CitationAnalyzer : DiagnosticAnalyzer
         description: "Rules are renumbered and documents move, so code says what it needs to in its own words.",
         helpLinkUri: HelpLink.To("citations"));
 
-    /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 
-    /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);

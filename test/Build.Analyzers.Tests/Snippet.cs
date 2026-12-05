@@ -5,18 +5,15 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Meadowlark.Foundation.Build.Analyzers.Tests;
 
-/// <summary>Compiles a piece of C# against the core library, as a program when it has top-level statements, and runs an analyzer over it.</summary>
 internal static class Snippet
 {
     private static readonly MetadataReference CoreLibrary = MetadataReference.CreateFromFile(typeof(object).Assembly.Location);
 
-    /// <summary>The text of each place the analyzer reports in <paramref name="source"/>, in source order.</summary>
     public static async Task<IReadOnlyList<string>> ReportedTextAsync(
         DiagnosticAnalyzer analyzer, string source, BuildProperties? properties = null) =>
         [.. (await DiagnosticsAsync(analyzer, source, properties)).Select(diagnostic => source.Substring(
             diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length))];
 
-    /// <summary>The analyzer's diagnostics for <paramref name="source"/>, in source order.</summary>
     public static async Task<IReadOnlyList<Diagnostic>> DiagnosticsAsync(
         DiagnosticAnalyzer analyzer, string source, BuildProperties? properties = null)
     {

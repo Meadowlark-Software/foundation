@@ -179,4 +179,4 @@ adds a second slice and checks them again, all against the packages in `artifact
 
 ## Existing code not to copy
 
-- XML docs in `src/Build.Analyzers/` and under `test/`: only packages have them (`csharp 21`).
+None.

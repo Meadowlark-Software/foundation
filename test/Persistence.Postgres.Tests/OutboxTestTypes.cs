@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
-/// <summary>A context with an outbox, in the <c>shop</c> schema; its tests create its tables from the model.</summary>
 public sealed class ShopContext : DbContext
 {
     public const string Schema = "shop";
@@ -18,13 +17,10 @@ public sealed class ShopContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.HasDefaultSchema(Schema).HasOutbox();
 }
 
-/// <summary>An event the shop's outbox carries.</summary>
 public sealed record ItemAdded(string ItemName, int Quantity);
 
-/// <summary>Another event the shop's outbox carries.</summary>
 public sealed record ItemRemoved(string ItemName);
 
-/// <summary>What the handlers were given, and the failures they are told to throw first.</summary>
 public sealed class Deliveries
 {
     private readonly List<object> _handled = [];
@@ -46,7 +42,6 @@ public sealed class Deliveries
     }
 }
 
-/// <summary>Records each <see cref="ItemAdded"/> in <see cref="Deliveries"/>.</summary>
 public sealed class ItemAddedHandler : IOutboxHandler<ItemAdded>
 {
     private readonly Deliveries _deliveries;
@@ -63,7 +58,6 @@ public sealed class ItemAddedHandler : IOutboxHandler<ItemAdded>
     }
 }
 
-/// <summary>Records each <see cref="ItemRemoved"/> in <see cref="Deliveries"/>.</summary>
 public sealed class ItemRemovedHandler : IOutboxHandler<ItemRemoved>
 {
     private readonly Deliveries _deliveries;

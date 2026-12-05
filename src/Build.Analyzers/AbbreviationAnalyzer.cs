@@ -6,14 +6,9 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Meadowlark.Foundation.Build.Analyzers;
 
-/// <summary>
-/// Reports a name declared in source that writes an abbreviation in capitals, such as <c>IOException</c> or
-/// <c>ParseURL</c>. Names another declaration dictates, overrides and interface implementations, are left alone.
-/// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class AbbreviationAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>The diagnostic's ID.</summary>
     public const string DiagnosticId = "MF0001";
 
     private static readonly DiagnosticDescriptor Rule = new(
@@ -49,10 +44,8 @@ public sealed class AbbreviationAnalyzer : DiagnosticAnalyzer
         SyntaxKind.CatchDeclaration,
     ];
 
-    /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 
-    /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);

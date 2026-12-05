@@ -3,7 +3,6 @@ using Meadowlark.Foundation.Platform;
 
 namespace Meadowlark.Foundation.Templates.Tests;
 
-/// <summary>Keeps what the templates create in step with this repository: its packages, its SDK and its rules.</summary>
 public sealed class TemplateVersionTests
 {
     private const string SolutionFile = "Foundation.slnx";

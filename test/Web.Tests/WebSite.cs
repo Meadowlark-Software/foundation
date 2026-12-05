@@ -5,7 +5,6 @@ using Microsoft.Extensions.FileProviders;
 
 namespace Meadowlark.Foundation.Web.Tests;
 
-/// <summary>Loopback sites with the web defaults and the client's build embedded, as a service's tests set theirs up.</summary>
 internal static class WebSite
 {
     public static LoopbackSite Create(

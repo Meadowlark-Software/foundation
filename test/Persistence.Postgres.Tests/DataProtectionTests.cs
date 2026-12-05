@@ -9,7 +9,6 @@ using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
-/// <summary>A context in the <c>vault</c> schema that holds data protection keys; its tests create its table from the model.</summary>
 public sealed class VaultContext : DbContext
 {
     public const string Schema = "vault";
@@ -74,7 +73,6 @@ public sealed class DataProtectionTests
     private static string ParentOf(string directory) =>
         Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(directory)) ?? throw new InvalidOperationException($"{directory} has no parent.");
 
-    /// <summary>A host as one process of a service would build it, in the folder given.</summary>
     private static IHost Process(string connectionString, string applicationName, string contentRoot)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings
