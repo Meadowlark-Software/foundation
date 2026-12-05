@@ -45,7 +45,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `Directory.Packages.props` | Every package version |
 | `docs/agents/` | Temporary copies of the shared agent rules |
 | `docs/releasing.md` | How a package version reaches nuget.org, and the one-time setup |
-| `.github/workflows/` | `ci.yml` runs the finish commands when started by hand and on Dependabot's pull requests; `release.yml` and `release-npm.yml` publish a tagged package |
+| `.github/workflows/` | `ci.yml` runs the finish commands on every pull request and push to `main`; `release.yml` and `release-npm.yml` publish a tagged package |
 | `.github/dependabot.yml` | Weekly updates of the SDK, packages and actions, here and in the repository template, and of the npm workspace |
 | `angular/` | The npm workspace: `angular.json`, the tools' versions in `package.json`, and the lock file |
 | `angular/projects/angular-config/` | `@meadowlark-software/angular-config`: the tsconfig, ESLint and Prettier settings `angular 1` names |
