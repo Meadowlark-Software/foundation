@@ -143,9 +143,10 @@ scripts/check-templates.sh
 ```
 
 `dotnet build` must report zero warnings. `dotnet pack` checks that each package still packs, that a released
-package's breaking changes match its version, and that a package still at its released version matches that release. `npm run check` lints, checks formatting, runs the tests, builds the
-library and the schematics, packs the npm packages into `artifacts/`, and fails when `@meadowlark-software/angular`'s
-public API differs from its reports in `api/`; `npm run api:update` rewrites them, and the change shows in review.
+package's breaking changes match its version, and that a package still at its released version matches that release.
+`npm run check` lints, checks formatting, runs the tests, builds the library and the schematics, packs the npm packages
+into `artifacts/`, and fails when `@meadowlark-software/angular`'s public API differs from its reports in `api/`;
+`npm run api:update` rewrites them, and the change shows in review.
 `scripts/check-templates.sh` makes a repository with the templates and its client with the schematics, checks both, then
 adds a second slice and checks them again, all against the packages in `artifacts/`, and last packs a small library
 with the Build package to check that comparison with a release; it needs Docker or Podman.
