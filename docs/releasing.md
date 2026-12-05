@@ -26,13 +26,19 @@ key that lasts an hour from GitHub's OIDC token, so no nuget.org API key is stor
 nuget.org validates a new version for a few minutes before it can be restored.
 
 A package that references another of this repository's projects depends on that project's package at its current
-version, so release the dependency first and wait until it can be restored. For the first release the order is
-`Meadowlark.Foundation.Build`, `Meadowlark.Foundation.Platform`, `Meadowlark.Foundation.Hosting`,
-`Meadowlark.Foundation.ServiceDefaults`, `Meadowlark.Foundation.Web` and
-`Meadowlark.Foundation.Persistence.Postgres.Testing` (in any order), then
-`Meadowlark.Foundation.Persistence.Postgres`, `Meadowlark.Foundation.Platform.Testing` and
-`Meadowlark.Foundation.Architecture`, then
-`Meadowlark.Foundation.Architecture.Xunit`.
+version, so release the dependency first and wait until it can be restored. For the first release the order is:
+
+1. `Meadowlark.Foundation.Build`, `Meadowlark.Foundation.Platform`, `Meadowlark.Foundation.Hosting`,
+   `Meadowlark.Foundation.ServiceDefaults`, `Meadowlark.Foundation.Web`, `Meadowlark.Foundation.Web.Testing` and
+   `Meadowlark.Foundation.Persistence.Postgres.Testing`, in any order;
+2. `Meadowlark.Foundation.Persistence.Postgres`, `Meadowlark.Foundation.Platform.Testing` and
+   `Meadowlark.Foundation.Architecture`;
+3. `Meadowlark.Foundation.Architecture.Xunit`;
+4. `Meadowlark.Foundation.Templates`, last, since a repository it makes restores every other package at the version it
+   pins.
+
+`Meadowlark.Foundation.Build` depends on no other package of this repository, so release it first, to try the whole
+path once.
 
 ## Release an npm package
 
