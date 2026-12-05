@@ -81,6 +81,86 @@
   </PropertyGroup>
 
   <!--
+    A package packed at the version it was last released at must be the package that was released: nuget.org keeps the
+    first package pushed under a number, so anything tested against a different one tests what no consumer gets. Package
+    validation compares only the public API, so this compares the rest that reaches a consumer's build: the nuspec's
+    dependencies and framework references, and each file outside lib, ref and runtimes except assemblies and symbols,
+    by its hash. Assemblies are left out because a build on another machine or SDK never reproduces them byte for byte;
+    the README, icon and other files at the package's root are left out because a consumer's build does not read them.
+    The baseline is the package restored for package validation, so this needs no network of its own.
+  -->
+  <Target Name="_MeadowlarkCompareWithReleasedPackage"
+          AfterTargets="Pack"
+          Condition="'$(IsPackable)' == 'true' and
+                     '$(PackageValidationBaselineVersion)' != '' and
+                     '$(PackageVersion)' == '$(PackageValidationBaselineVersion)' and
+                     '$(DisablePackageBaselineValidation)' != 'true'">
+    <PropertyGroup>
+      <_MeadowlarkReleasedName>$([MSBuild]::ValueOrDefault('$(PackageValidationBaselineName)', '$(PackageId)').ToLowerInvariant())</_MeadowlarkReleasedName>
+      <_MeadowlarkReleasedPackage>$(PackageValidationBaselinePath)</_MeadowlarkReleasedPackage>
+      <_MeadowlarkReleasedPackage Condition="'$(_MeadowlarkReleasedPackage)' == ''">$([MSBuild]::NormalizePath('$(NuGetPackageRoot)', '$(_MeadowlarkReleasedName)', '$(PackageValidationBaselineVersion)', '$(_MeadowlarkReleasedName).$(PackageValidationBaselineVersion).nupkg'))</_MeadowlarkReleasedPackage>
+      <_MeadowlarkComparison>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'MeadowlarkReleasedComparison'))</_MeadowlarkComparison>
+      <_MeadowlarkTransform>$(MSBuildThisFileDirectory)Meadowlark.Foundation.Build.Dependencies.xslt</_MeadowlarkTransform>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <_MeadowlarkPackedPackage Include="@(NuGetPackOutput)"
+                                Condition="'%(Extension)' == '.nupkg' and !$([System.String]::new('%(Identity)').EndsWith('.symbols.nupkg'))" />
+    </ItemGroup>
+
+    <Error Condition="!Exists('$(_MeadowlarkReleasedPackage)')"
+           Text="$(PackageId) $(PackageVersion) is the version in PackageValidationBaselineVersion, but the released package is not at '$(_MeadowlarkReleasedPackage)'. Restore the project, which downloads it." />
+
+    <RemoveDir Directories="$(_MeadowlarkComparison)" />
+    <Unzip SourceFiles="@(_MeadowlarkPackedPackage)" DestinationFolder="$(_MeadowlarkComparison)packed" />
+    <Unzip SourceFiles="$(_MeadowlarkReleasedPackage)" DestinationFolder="$(_MeadowlarkComparison)released" />
+
+    <ItemGroup>
+      <_MeadowlarkPackedNuspec Include="$(_MeadowlarkComparison)packed/*.nuspec" />
+      <_MeadowlarkReleasedNuspec Include="$(_MeadowlarkComparison)released/*.nuspec" />
+      <_MeadowlarkPackedFile Include="$(_MeadowlarkComparison)packed/*/**"
+                             Exclude="$(_MeadowlarkComparison)packed/lib/**;$(_MeadowlarkComparison)packed/ref/**;$(_MeadowlarkComparison)packed/runtimes/**;$(_MeadowlarkComparison)packed/_rels/**;$(_MeadowlarkComparison)packed/package/**;$(_MeadowlarkComparison)packed/**/*.dll;$(_MeadowlarkComparison)packed/**/*.pdb" />
+      <_MeadowlarkReleasedFile Include="$(_MeadowlarkComparison)released/*/**"
+                               Exclude="$(_MeadowlarkComparison)released/lib/**;$(_MeadowlarkComparison)released/ref/**;$(_MeadowlarkComparison)released/runtimes/**;$(_MeadowlarkComparison)released/_rels/**;$(_MeadowlarkComparison)released/package/**;$(_MeadowlarkComparison)released/**/*.dll;$(_MeadowlarkComparison)released/**/*.pdb" />
+    </ItemGroup>
+
+    <XslTransformation XmlInputPaths="@(_MeadowlarkPackedNuspec)" XslInputPath="$(_MeadowlarkTransform)" OutputPaths="$(_MeadowlarkComparison)packed.txt" />
+    <XslTransformation XmlInputPaths="@(_MeadowlarkReleasedNuspec)" XslInputPath="$(_MeadowlarkTransform)" OutputPaths="$(_MeadowlarkComparison)released.txt" />
+    <ReadLinesFromFile File="$(_MeadowlarkComparison)packed.txt">
+      <Output TaskParameter="Lines" ItemName="_MeadowlarkPackedLine" />
+    </ReadLinesFromFile>
+    <ReadLinesFromFile File="$(_MeadowlarkComparison)released.txt">
+      <Output TaskParameter="Lines" ItemName="_MeadowlarkReleasedLine" />
+    </ReadLinesFromFile>
+
+    <GetFileHash Files="@(_MeadowlarkPackedFile)">
+      <Output TaskParameter="Items" ItemName="_MeadowlarkPackedHash" />
+    </GetFileHash>
+    <GetFileHash Files="@(_MeadowlarkReleasedFile)">
+      <Output TaskParameter="Items" ItemName="_MeadowlarkReleasedHash" />
+    </GetFileHash>
+
+    <ItemGroup>
+      <_MeadowlarkPackedHash>
+        <Line>file $([MSBuild]::MakeRelative('$(_MeadowlarkComparison)packed/', '%(FullPath)').Replace('\', '/')) %(FileHash)</Line>
+      </_MeadowlarkPackedHash>
+      <_MeadowlarkReleasedHash>
+        <Line>file $([MSBuild]::MakeRelative('$(_MeadowlarkComparison)released/', '%(FullPath)').Replace('\', '/')) %(FileHash)</Line>
+      </_MeadowlarkReleasedHash>
+      <_MeadowlarkPackedLine Include="@(_MeadowlarkPackedHash->'%(Line)')" />
+      <_MeadowlarkReleasedLine Include="@(_MeadowlarkReleasedHash->'%(Line)')" />
+
+      <_MeadowlarkOnlyPacked Include="@(_MeadowlarkPackedLine)" />
+      <_MeadowlarkOnlyPacked Remove="@(_MeadowlarkReleasedLine)" />
+      <_MeadowlarkOnlyReleased Include="@(_MeadowlarkReleasedLine)" />
+      <_MeadowlarkOnlyReleased Remove="@(_MeadowlarkPackedLine)" />
+    </ItemGroup>
+
+    <Error Condition="'@(_MeadowlarkOnlyPacked)' != '' or '@(_MeadowlarkOnlyReleased)' != ''"
+           Text="$(PackageId) $(PackageVersion) differs from the package released as $(PackageVersion), so raise its Version. Packed but not released: @(_MeadowlarkOnlyPacked, '; '). Released but not packed: @(_MeadowlarkOnlyReleased, '; ')." />
+  </Target>
+
+  <!--
     dotnet ef writes each migration as <timestamp>_<Name>.cs, with an underscore in its class name, an unsealed class and
     constant arrays, and marks only the Designer file and the model snapshot as generated. A migration is regenerated,
     never edited, so the analyzers treat it as generated code too, through a global analyzer config naming each file.

@@ -136,3 +136,10 @@ removed member or a changed signature, fails the pack unless the version was rai
 ```
 
 The check covers the public API only, not behavior.
+
+A package packed at the very version it was last released at, with `Version` equal to `PackageValidationBaselineVersion`,
+must be the package that was released, since a feed keeps the first package pushed under a version. The pack fails if
+its dependencies or framework references differ from the release's, or a file outside `lib/`, `ref/` and `runtimes/`
+other than an assembly or symbol file does, such as one in `build/` or `content/`; the error lists both sides. A
+dependency on another package of the same repository whose version was raised is the usual cause: raise this package's
+version too. Assemblies are not compared, since a build elsewhere never reproduces them byte for byte.
