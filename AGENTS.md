@@ -51,6 +51,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `angular/projects/schematics/` | `@meadowlark-software/schematics`: the `ng-new` schematic, whose `files/` are the client it makes, and `build.mjs`, which compiles it into `dist/schematics` |
 | `angular/projects/angular/` | `@meadowlark-software/angular`: the clock, loads and paged loads, problems and form errors, the session and its guard, stale-chunk reload, page titles, theme and table sorting; `testing/` holds `FakeClock`, the problem answers for `HttpTestingController` and the axe check; `api/` holds the API reports |
 | `scripts/` | `find-tagged-package.sh` and `find-tagged-npm-package.sh`, which map a release tag to its project and check the version; `check-templates.sh`, which builds and tests what the templates create |
+| `assets/` | The packages' icon: `icon.svg`, Lucide's bird on an amber tile, and `icon.png`, rendered from it at 128×128; `THIRD-PARTY-NOTICES.md` at the root carries Lucide's license, and is packed with it |
 | `notes/` | Feedback on the shared rules, to take back to `documents`, and `backlog.md`, the additions still to make |
 
 ## Packages
