@@ -1,5 +1,12 @@
 <Project>
-  <!-- In targets because test frameworks set IsTestProject after the props files run. -->
+  <!--
+    xUnit v3 sets XunitTestProject but not IsTestProject, which the rules for tests read. In targets because a package's
+    props may load after this package's, and a project file may set IsTestProject to false to opt out.
+  -->
+  <PropertyGroup Condition="'$(IsTestProject)' == '' and '$(XunitTestProject)' == 'true'">
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
   <PropertyGroup Condition="'$(IsTestProject)' == 'true'">
     <!--
       CS1591: xUnit needs public test classes, and a test's name is its documentation.
@@ -7,6 +14,48 @@
     -->
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
+
+  <!--
+    MeadowlarkCountOnly turns the package's errors into warnings, so a repository being converted to the rules can build
+    every project and count what fails by rule. An error in one project would stop its dependents from building, and
+    TreatWarningsAsErrors alone leaves the severities the global analyzer config sets to error.
+    The compiler reads a copy of the config written to obj in either mode, rewritten in this one, rather than a second
+    shipped file that could drift. Since the copy changes when the mode does, the next build in the other mode compiles
+    again; otherwise a normal build after a count would find the project up to date and pass.
+  -->
+  <PropertyGroup Condition="'$(MeadowlarkCountOnly)' == 'true'">
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <CodeAnalysisTreatWarningsAsErrors>false</CodeAnalysisTreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <Target Name="_MeadowlarkWriteRulesConfig" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_MeadowlarkRulesConfig>$(MSBuildThisFileDirectory)Meadowlark.Foundation.Build.globalconfig</_MeadowlarkRulesConfig>
+      <_MeadowlarkBuiltRulesConfig>$(IntermediateOutputPath)Meadowlark.Rules.globalconfig</_MeadowlarkBuiltRulesConfig>
+    </PropertyGroup>
+
+    <ReadLinesFromFile File="$(_MeadowlarkRulesConfig)">
+      <Output TaskParameter="Lines" ItemName="_MeadowlarkRulesLine" />
+    </ReadLinesFromFile>
+
+    <ItemGroup Condition="'$(MeadowlarkCountOnly)' == 'true'">
+      <_MeadowlarkBuiltRulesLine Include="@(_MeadowlarkRulesLine->Replace('= error', '= warning')->Replace(':error', ':warning'))" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(MeadowlarkCountOnly)' != 'true'">
+      <_MeadowlarkBuiltRulesLine Include="@(_MeadowlarkRulesLine)" />
+    </ItemGroup>
+
+    <WriteLinesToFile
+      File="$(_MeadowlarkBuiltRulesConfig)"
+      Lines="@(_MeadowlarkBuiltRulesLine)"
+      Overwrite="true"
+      WriteOnlyWhenDifferent="true" />
+
+    <ItemGroup>
+      <EditorConfigFiles Remove="$(_MeadowlarkRulesConfig)" />
+      <EditorConfigFiles Include="$(_MeadowlarkBuiltRulesConfig)" />
+    </ItemGroup>
+  </Target>
 
   <!--
     A package that names the version it was last released at, in PackageValidationBaselineVersion, is compared with

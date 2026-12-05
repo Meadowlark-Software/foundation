@@ -7,16 +7,21 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace Meadowlark.Foundation.Build.Analyzers;
 
-/// <summary>Reports a comment or string literal that cites one of the shared rules by its ID.</summary>
+/// <summary>Reports a comment or string literal that cites a shared or project rule by its number.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class CitationAnalyzer : DiagnosticAnalyzer
 {
     /// <summary>The diagnostic's ID.</summary>
     public const string DiagnosticId = "MF0005";
 
-    // A shared rule file's name, a space, a number and an optional letter.
+    // A rule file's name, with or without .md, then a number and an optional letter, either right after the name
+    // ("csharp 16", "AGENTS.md, rule 8") or before it ("rule 8 (AGENTS.md)", "rule 8 of AGENTS.md").
+    private const string File = @"(?:AGENTS|csharp|angular|commits|writing-rules|conversion)(?:\.md)?";
+    private const string Number = @"\d+[a-z]?\b";
+
     private static readonly Regex RuleId = new(
-        @"\b(AGENTS|csharp|angular|commits|writing-rules|conversion)\s+\d+[a-z]?\b", RegexOptions.CultureInvariant);
+        $@"\b{File}(?:,?\s+[Rr]ules?)?\s+{Number}|\b[Rr]ules?\s+{Number}\s*(?:\(\s*{File}\s*\)|,?\s+(?:of|in)\s+(?:the\s+)?{File}\b)",
+        RegexOptions.CultureInvariant);
 
     private static readonly DiagnosticDescriptor Rule = new(
         DiagnosticId,

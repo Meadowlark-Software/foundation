@@ -12,3 +12,15 @@ Injectable seams for the file system and the process environment, so code never 
   name, such as a test finding the repository root from `AppContext.BaseDirectory` and the solution file.
 
 Register both with `services.AddPlatformServices()`.
+
+To let one instance serve two interfaces, register it by its own type and forward each interface to it:
+
+```csharp
+services.AddSingleton<ProductionCatalog>()
+    .Forward<IItemPrices, ProductionCatalog>()
+    .Forward<IOpenOrders, ProductionCatalog>();
+```
+
+A forward takes the lifetime of the implementation's registration, so register that first. Registering
+`ProductionCatalog` again for each interface would make one instance per interface. The registration check in
+`Meadowlark.Foundation.Architecture` accepts a forward, where it rejects a factory lambda doing the same.

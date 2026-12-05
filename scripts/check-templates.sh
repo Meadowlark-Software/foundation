@@ -51,6 +51,20 @@ echo "Checking a new repository"
 dotnet build
 dotnet test
 
+echo "Checking that the Build package counts xUnit v3 projects as tests"
+test "$(dotnet msbuild test/Architecture.Tests/Architecture.Tests.csproj -getProperty:IsTestProject)" = true
+test -z "$(dotnet msbuild src/Web.Api.Host/Web.Api.Host.csproj -getProperty:IsTestProject)"
+
+echo "Checking that MeadowlarkCountOnly reports the rules' errors as warnings, and that the next build fails again"
+printf 'namespace Meadowlark.Wren.Orders;\n\ninternal class CountOnlyProbe;\n' > src/Orders/CountOnlyProbe.cs
+dotnet build -tl:off -p:MeadowlarkCountOnly=true > "$work/count.log" 2>&1 || { cat "$work/count.log"; exit 1; }
+grep -q 'warning MF0002' "$work/count.log" || { cat "$work/count.log"; echo "The count reported no MF0002 warning."; exit 1; }
+if dotnet build -tl:off > "$work/plain.log" 2>&1 || ! grep -q 'error MF0002' "$work/plain.log"; then
+  cat "$work/plain.log"; echo "A normal build after the count did not fail with MF0002."; exit 1
+fi
+rm src/Orders/CountOnlyProbe.cs
+dotnet build
+
 echo "Checking its client"
 npx --yes -p "@angular/cli@$cli" -p "$schematics" ng new angular-app --collection @meadowlark-software/schematics \
   --product Wren --slice Orders --item Order --skip-install >/dev/null

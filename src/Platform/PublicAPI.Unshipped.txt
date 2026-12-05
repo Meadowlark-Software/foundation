@@ -1,1 +1,4 @@
 #nullable enable
+Meadowlark.Foundation.Platform.DependencyInjection.ServiceForwardingExtensions
+static Meadowlark.Foundation.Platform.DependencyInjection.ServiceForwardingExtensions.Forward<TService, TImplementation>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Meadowlark.Foundation.Platform.DependencyInjection.ServiceForwardingExtensions.IsForward(this Microsoft.Extensions.DependencyInjection.ServiceDescriptor! descriptor) -> bool
