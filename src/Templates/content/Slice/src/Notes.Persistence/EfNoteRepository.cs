@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Meadowlark.Starling.Notes.Persistence;
 
-/// <summary>Keeps notes in Postgres through <see cref="NotesContext"/>.</summary>
 internal sealed class EfNoteRepository : INoteRepository
 {
     private readonly NotesContext _context;

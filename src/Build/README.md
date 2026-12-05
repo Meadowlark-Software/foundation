@@ -2,7 +2,8 @@
 
 Shared build settings for Meadowlark .NET repositories. Referencing the package turns on:
 
-- warnings as errors, nullable reference types, the latest C# version and XML documentation files;
+- warnings as errors, nullable reference types and the latest C# version;
+- in a packable project, an XML documentation file, so a public member without docs fails the build;
 - the `Recommended` .NET analysis mode, with the naming, cancellation, logging and culture analyzers as errors;
 - C# code style and naming rules, enforced in the build, including Meadowlark's own analyzer for abbreviations;
 - Meadowlark's own design rules: classes are sealed, null is left to the compiler, types and methods stay small,
@@ -13,7 +14,9 @@ Shared build settings for Meadowlark .NET repositories. Referencing the package 
 - in a package that names its last released version, a pack that fails on a breaking change the version does not
   allow.
 
-Test projects (`IsTestProject` is `true`) may leave public test classes undocumented.
+A project that is not a package (`IsPackable` is `false`) or is a test project writes no documentation file, so its
+public members need no XML docs: in application code, names and design carry the meaning. A service repository sets
+`IsPackable` to `false` in its root `Directory.Build.props`.
 
 EF Core migrations, the files named for their timestamp such as `20261204151321_CreateOrders.cs`, are treated as
 generated code, so the analyzers pass over what `dotnet ef` writes.

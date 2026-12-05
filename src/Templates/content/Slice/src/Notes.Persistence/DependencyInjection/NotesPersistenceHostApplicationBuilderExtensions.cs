@@ -6,15 +6,9 @@ using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Starling.Notes.Persistence.DependencyInjection;
 
-/// <summary>Registers where the notes slice keeps its notes.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
 public static class NotesPersistenceHostApplicationBuilderExtensions
 {
-    /// <summary>
-    /// Registers <see cref="INoteRepository"/> on Postgres, through the connection string named
-    /// <paramref name="connectionStringName"/>.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">The connection string is not set.</exception>
     public static IHostApplicationBuilder AddNotesPersistence(this IHostApplicationBuilder builder, string connectionStringName)
     {
         builder.AddPostgresContext<NotesContext>(new PostgresContext
@@ -27,7 +21,7 @@ public static class NotesPersistenceHostApplicationBuilderExtensions
         return builder;
     }
 
-    /// <summary>Has the migration job bring the notes slice's tables up to date; call it only in the migration host.</summary>
+    // Only the migration host calls this.
     public static IServiceCollection AddNotesMigration(this IServiceCollection services) =>
         services.AddPostgresMigration<NotesContext>();
 }

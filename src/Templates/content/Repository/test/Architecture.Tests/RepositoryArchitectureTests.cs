@@ -4,7 +4,6 @@ using Meadowlark.Foundation.Platform;
 
 namespace Meadowlark.Starling.Architecture.Tests;
 
-/// <summary>Holds the repository to the dependency table in AGENTS.md and to its solution.</summary>
 public sealed class RepositoryArchitectureTests
 {
     private const string SolutionFile = "Starling.slnx";

@@ -8,11 +8,9 @@ using Microsoft.AspNetCore.Routing;
 
 namespace Meadowlark.Starling.Notes.WebApi;
 
-/// <summary>The signed-in person's notes, under <c>notes</c>.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
 public static class NoteEndpoints
 {
-    /// <summary>Maps the notes endpoints under <paramref name="api"/>, the group every slice is mapped under.</summary>
     public static RouteGroupBuilder MapNotes(this IEndpointRouteBuilder api)
     {
         var notes = api.MapGroup("notes").WithTags("Notes");

@@ -142,11 +142,9 @@
         "type": "object",
         "properties": {
           "text": {
-            "type": "string",
-            "description": "What it says; leading and trailing white space is dropped."
+            "type": "string"
           }
-        },
-        "description": "The note to write, as the client sends it."
+        }
       },
       "Note": {
         "required": [
@@ -162,20 +160,16 @@
               "integer",
               "string"
             ],
-            "description": "Its number, unique across every note.",
             "format": "int64"
           },
           "text": {
-            "type": "string",
-            "description": "What it says, without leading or trailing white space."
+            "type": "string"
           },
           "writtenAt": {
             "type": "string",
-            "description": "When it was written, in UTC.",
             "format": "date-time"
           }
-        },
-        "description": "One of someone's notes, as the API answers it."
+        }
       },
       "SessionAnswer": {
         "required": [

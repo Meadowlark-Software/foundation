@@ -2,10 +2,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Meadowlark.Starling.Notes.Persistence;
 
-/// <summary>The notes slice's tables, in the <c>notes</c> schema.</summary>
 internal sealed class NotesContext : DbContext
 {
-    /// <summary>The schema holding the slice's tables and its migrations history.</summary>
     public const string Schema = "notes";
 
     public NotesContext(DbContextOptions<NotesContext> options)

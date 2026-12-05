@@ -1,4 +1,4 @@
-<!-- Temporary copy of documents/agents/csharp.md (commit 33bf1ac, 2026-12-04), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/csharp.md (commit 41a5125, 2026-12-05), until the sync script exists. Edit it there, not here. -->
 
 # C# rules
 
@@ -24,7 +24,7 @@ registration and use static helpers and `new`.
 ## Structure
 
 4. **Project references follow the dependency table in the project's `AGENTS.md`.**
-   Every project is in the solution, and one the table marks package-free references no package.
+   Every project is in the solution, and a project the table gives no package references none.
    **Enforced by.** The dependency table, solution and package-free checks.
 
 5. **Only a composition root builds a container or resolves from one; a library registers its types in an
@@ -43,7 +43,7 @@ registration and use static helpers and `new`.
 ## Types
 
 7. **Classes are `sealed` by default and `internal` unless another project or a consuming repository uses them.**
-   `abstract` and `static` types say why in their docs. Records are `sealed` or the `abstract` base of sealed cases.
+   `abstract` and `static` types say why in a comment. Records are `sealed` or the `abstract` base of sealed cases.
    **Enforced by.** `MF0002`; CA1852.
 
 8. **A type with behavior is an interface plus a sealed implementation named for its mechanism, even with one
@@ -72,8 +72,7 @@ registration and use static helpers and `new`.
 
 12. **A `static` member is a pure function, a registration extension method, or a `readonly` lookup table; no static
     holds mutable state.**
-    A reader or parser of a format is never static: it takes its configuration through its constructor, which also
-    satisfies CA1822.
+    A reader or parser of a format is never static: it takes its configuration through its constructor.
     **Enforced by.** `MF0009`, for mutable state.
 
 13. **A type stays under 800 lines, 20 methods and 6 constructor dependencies, and a method under 150 lines, in tests
@@ -114,8 +113,7 @@ registration and use static helpers and `new`.
 
 19. **Each module binds its configuration to its own options record, validated at startup; only the composition root
     reads configuration.**
-    A registration method on `IHostApplicationBuilder` runs as part of the composition root, so it may bind its own
-    section.
+    A registration method on `IHostApplicationBuilder` is part of the composition root and may bind its own section.
     **Enforced by.** `ValidateOnStart`.
 
 20. **Libraries log through `ILogger<T>` with message templates; where logs go is the composition root's decision.**
@@ -123,9 +121,9 @@ registration and use static helpers and `new`.
 
 ## Documentation
 
-21. **XML docs are as short as the obligation allows: `<summary>` says what, `<remarks>` says only why the code is not
-    obvious.**
-    Public contracts document meaning, units and edge cases.
+21. **Only packages have XML docs: `<summary>` says what, `<remarks>` why the code is not obvious.**
+    They state meaning, units and edge cases; elsewhere, names and design carry the meaning.
+    **Enforced by.** CS1591, in packable projects.
 
 ## Persistence
 
