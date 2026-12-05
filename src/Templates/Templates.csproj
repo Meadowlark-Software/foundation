@@ -7,6 +7,8 @@
 
     <!-- The package carries only the templates' files, which build in the repositories they create, not here. -->
     <IncludeBuildOutput>false</IncludeBuildOutput>
+    <!-- It ships no assembly of its own, so it has no symbols. -->
+    <IncludeSymbols>false</IncludeSymbols>
     <IncludeContentInPack>true</IncludeContentInPack>
     <NoDefaultExcludes>true</NoDefaultExcludes>
     <EnableDefaultItems>false</EnableDefaultItems>
