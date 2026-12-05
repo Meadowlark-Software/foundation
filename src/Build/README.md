@@ -77,8 +77,9 @@ limit, split by responsibility; never build a dependency with `new` or make it o
 
 ## Citations
 
-`MF0005` reports a comment or string literal that cites a shared rule by its ID, such as a rule file's name followed by
-its number. Rules are renumbered and documents move, so code says what it needs to in its own words. A test that cites
+`MF0005` reports a comment or string literal that cites a rule by its number: a shared rule by its ID, such as
+`csharp 16`, or a project rule, such as `AGENTS.md rule 8`, `AGENTS.md, rule 8`, `rule 8 (AGENTS.md)` or `rule 8 of
+AGENTS.md`. A mention of a rule file without a rule number is not reported. Rules are renumbered and documents move, so code says what it needs to in its own words. A test that cites
 rules on purpose disables `MF0005` with a comment saying why.
 
 ## Positional records
