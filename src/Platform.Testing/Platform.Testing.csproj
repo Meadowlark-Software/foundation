@@ -2,7 +2,7 @@
   <PropertyGroup>
     <!-- Used only by tests, so the rules that skip tests skip it too. -->
     <IsTestSupportProject>true</IsTestSupportProject>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <PackageValidationBaselineVersion>0.1.0</PackageValidationBaselineVersion>
     <Description>In-memory doubles of the Meadowlark.Foundation.Platform seams, for tests.</Description>
     <PackageTags>filesystem;environment;testing;in-memory</PackageTags>
