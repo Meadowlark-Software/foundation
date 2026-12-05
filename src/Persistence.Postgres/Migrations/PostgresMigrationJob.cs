@@ -32,8 +32,14 @@ internal sealed partial class PostgresMigrationJob : IRunOnceJob
         }
 
         var schemas = new List<string>();
+        var historyTables = new List<string>();
         foreach (var migration in _migrations)
         {
+            if (!historyTables.Contains(migration.HistoryTable, StringComparer.Ordinal))
+            {
+                historyTables.Add(migration.HistoryTable);
+            }
+
             if (await migration.MigrateAsync(cancellationToken) is { } schema && !schemas.Contains(schema, StringComparer.Ordinal))
             {
                 schemas.Add(schema);
@@ -48,7 +54,7 @@ internal sealed partial class PostgresMigrationJob : IRunOnceJob
             return;
         }
 
-        await _role.EnsureAsync(_migrations[0].Database, schemas, cancellationToken);
+        await _role.EnsureAsync(_migrations[0].Database, schemas, historyTables, cancellationToken);
         var granted = string.Join(", ", schemas);
         LogRole(_logger, _settings.Name, granted);
     }

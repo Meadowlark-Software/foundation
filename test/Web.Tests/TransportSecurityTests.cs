@@ -65,6 +65,31 @@ public sealed class TransportSecurityTests
     }
 
     [Fact]
+    public void WhenAspNetReadsTheHeadersWithNoProxyListedTheStartStops()
+    {
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["FORWARDEDHEADERS_ENABLED"] = "true" });
+
+        var error = Assert.Throws<InvalidOperationException>(() => builder.AddWebDefaults());
+
+        Assert.Contains("TrustAnyProxy", error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("ForwardedHeaders:KnownNetworks:0", "10.0.0.0/8")]
+    [InlineData("ForwardedHeaders:TrustAnyProxy", "true")]
+    public void WhenAspNetReadsTheHeadersAListedProxyOrTrustingAnyLetsItStart(string key, string value)
+    {
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+        builder.Configuration.AddInMemoryCollection(
+            new Dictionary<string, string?> { ["FORWARDEDHEADERS_ENABLED"] = "true", [key] = value });
+
+        var error = Record.Exception(() => builder.AddWebDefaults());
+
+        Assert.Null(error);
+    }
+
+    [Fact]
     public void AnUnlistedProxyIsReportedOnceForItsAddress()
     {
         var logger = new FakeLogger<UnlistedProxyWarning>();

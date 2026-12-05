@@ -162,8 +162,9 @@ adds a second slice and checks them again, all against the packages in `artifact
    Exception: the first version of a new package ID, if nuget.org refuses it from the workflow, and of a new npm
    package, since npm sets up Trusted Publishing only for a package that exists ([`docs/releasing.md`](docs/releasing.md)).
    Proposed for the shared set.
-   **Enforced by.** `release.yml` and `release-npm.yml`, which reject a tag whose version differs from the project's;
-   for a released NuGet package, `dotnet pack`, which compares it with `PackageValidationBaselineVersion`.
+   **Enforced by.** `release.yml` and `release-npm.yml`, which reject a tag on a commit that is not on `main`, or whose
+   version differs from the project's; for a released NuGet package, `dotnet pack`, which compares it with
+   `PackageValidationBaselineVersion`.
 
 ## Overrides
 

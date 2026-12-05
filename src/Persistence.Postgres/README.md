@@ -20,8 +20,8 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
   Contexts are migrated in the order they are added. When it fails, the process exits with a non-zero code.
 - **Application role.** The migration job connects as the database owner. When `Persistence:ApplicationRole:Name` and
   `Password` are set, it then creates that role, or sets its password, and grants it use of each migrated schema and
-  read and write on its tables and sequences, and no more. Services connect as that role. Without a password the job
-  logs a warning and leaves roles alone.
+  read and write on its tables and sequences, except the migration history, which it may only read, and no more.
+  Services connect as that role. Without a password the job logs a warning and leaves roles alone.
 - **Job lock.** `builder.AddPostgresJobLock("jobs-db")` runs each scheduled job in one process of the service at a
   time, through a session-level advisory lock on the database `ConnectionStrings:jobs-db` names; every process must
   name the same one. A process holds a job's lock on a connection of its own, not pooled and with keepalives, so the

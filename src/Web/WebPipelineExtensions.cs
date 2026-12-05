@@ -14,9 +14,6 @@ namespace Meadowlark.Foundation.Web;
 /// <remarks>Static because extension methods must be.</remarks>
 public static class WebPipelineExtensions
 {
-    /// <summary>The setting by which ASP.NET reads the forwarded headers itself, <c>ASPNETCORE_FORWARDEDHEADERS_ENABLED</c>.</summary>
-    private const string AspNetReadsForwardedHeaders = "FORWARDEDHEADERS_ENABLED";
-
     /// <summary>
     /// Takes the scheme and client address from listed proxies, warns about unlisted ones, and outside development tells
     /// browsers to use HTTPS only and marks every cookie Secure. Goes first, so every later step sees the request as the
@@ -27,7 +24,7 @@ public static class WebPipelineExtensions
         // When ASP.NET reads the headers itself, as Aspire has it do on Azure Container Apps, reading them again would take
         // an entry a browser wrote after the one the proxy added.
         var configuration = app.ApplicationServices.GetRequiredService<IConfiguration>();
-        if (!string.Equals(configuration[AspNetReadsForwardedHeaders], "true", StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(configuration[ForwardedHeadersSettings.AspNetReadsHeaders], "true", StringComparison.OrdinalIgnoreCase))
         {
             app.UseForwardedHeaders();
         }
