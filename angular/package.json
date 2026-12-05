@@ -7,7 +7,7 @@
   ],
   "scripts": {
     "ng": "ng",
-    "build": "ng build angular",
+    "build": "ng build angular && node -e \"require('node:fs').copyFileSync('../LICENSE', 'dist/angular/LICENSE')\"",
     "build:schematics": "node projects/schematics/build.mjs",
     "test": "ng test angular --watch=false && npm run test:schematics",
     "test:schematics": "npm run build:schematics && vitest run --root projects/schematics",

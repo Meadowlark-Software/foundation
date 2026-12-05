@@ -7,6 +7,8 @@
     <Description>Shared build settings, analyzer severities and banned APIs for Meadowlark .NET repositories.</Description>
     <DevelopmentDependency>true</DevelopmentDependency>
     <IncludeBuildOutput>false</IncludeBuildOutput>
+    <!-- It ships no assembly of its own, so it has no symbols. -->
+    <IncludeSymbols>false</IncludeSymbols>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <!-- NU5128: the package has a dependency group but no lib folder, which is intended for a build-only package. -->
     <NoWarn>$(NoWarn);NU5128</NoWarn>
