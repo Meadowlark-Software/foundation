@@ -24,8 +24,8 @@
   </ItemGroup>
 
   <!--
-    Some of Meadowlark's analyzers skip tests and libraries only tests use. A test framework sets IsTestProject; such a
-    library sets IsTestSupportProject to true in its project file.
+    Some of Meadowlark's analyzers skip tests and libraries only tests use. A test framework, or for xUnit v3 this
+    package's targets, sets IsTestProject; such a library sets IsTestSupportProject to true in its project file.
   -->
   <ItemGroup>
     <CompilerVisibleProperty Include="IsTestProject" />

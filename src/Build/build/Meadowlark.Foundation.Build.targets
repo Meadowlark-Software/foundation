@@ -1,5 +1,12 @@
 <Project>
-  <!-- In targets because test frameworks set IsTestProject after the props files run. -->
+  <!--
+    xUnit v3 sets XunitTestProject but not IsTestProject, which the rules for tests read. In targets because a package's
+    props may load after this package's, and a project file may set IsTestProject to false to opt out.
+  -->
+  <PropertyGroup Condition="'$(IsTestProject)' == '' and '$(XunitTestProject)' == 'true'">
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
   <PropertyGroup Condition="'$(IsTestProject)' == 'true'">
     <!--
       CS1591: xUnit needs public test classes, and a test's name is its documentation.

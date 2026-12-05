@@ -13,7 +13,9 @@ Shared build settings for Meadowlark .NET repositories. Referencing the package 
 - in a package that names its last released version, a pack that fails on a breaking change the version does not
   allow.
 
-Test projects (`IsTestProject` is `true`) may leave public test classes undocumented.
+Test projects (`IsTestProject` is `true`) may leave public test classes undocumented. Most test frameworks set
+`IsTestProject`; xUnit v3 does not, so the package sets it for any project that references `xunit.v3`. A project that
+sets `IsTestProject` to `false` itself keeps that value.
 
 EF Core migrations, the files named for their timestamp such as `20261204151321_CreateOrders.cs`, are treated as
 generated code, so the analyzers pass over what `dotnet ef` writes.
@@ -71,7 +73,7 @@ than name and are easily swapped; give the record `required` or `init` propertie
 ## Test code
 
 `MF0007`, `MF0008` and `MF0009` skip tests, which may use static helpers and `new` freely. A project is test code when
-its test framework sets `IsTestProject`, or when it is a library only tests use and says so in its project file:
+`IsTestProject` is `true` (see above), or when it is a library only tests use and says so in its project file:
 
 ```xml
 <PropertyGroup>

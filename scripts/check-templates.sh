@@ -51,6 +51,10 @@ echo "Checking a new repository"
 dotnet build
 dotnet test
 
+echo "Checking that the Build package counts xUnit v3 projects as tests"
+test "$(dotnet msbuild test/Architecture.Tests/Architecture.Tests.csproj -getProperty:IsTestProject)" = true
+test -z "$(dotnet msbuild src/Web.Api.Host/Web.Api.Host.csproj -getProperty:IsTestProject)"
+
 echo "Checking its client"
 npx --yes -p "@angular/cli@$cli" -p "$schematics" ng new angular-app --collection @meadowlark-software/schematics \
   --product Wren --slice Orders --item Order --skip-install >/dev/null
