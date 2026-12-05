@@ -32,6 +32,8 @@
     "@eslint/js": "10.0.1",
     "@inlang/paraglide-js": "3.2.2",
     "@microsoft/api-extractor": "7.60.2",
+    "@testing-library/angular": "19.6.0",
+    "@testing-library/dom": "10.4.2",
     "angular-eslint": "22.8.0",
     "axe-core": "4.14.1",
     "eslint": "10.16.0",
@@ -39,11 +41,17 @@
     "fast-check": "4.11.0",
     "jsdom": "31.0.1",
     "ng-packagr": "22.3.0",
+    "openapi-typescript": "7.13.0",
     "prettier": "3.10.1",
     "rxjs": "7.8.2",
     "tslib": "2.9.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "vitest": "5.1.2"
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
   }
 }

@@ -17,8 +17,8 @@ dotnet new meadowlark -n Wren --slice Orders --item Order
   `src/Orders.WebApi` and `test/Orders.Tests`, against a real Postgres.
 - `test/Architecture.Tests`, which holds the repository to its dependency table, its solution and its API document.
 - `AGENTS.md` with the map, the dependency table, the finish commands and the project rules; copies of the shared rules
-  in `docs/agents/`; `scripts/add-migration.sh`; the CI workflow; and every package version in
-  `Directory.Packages.props`.
+  in `docs/agents/`; `scripts/add-migration.sh`; the CI workflow and Dependabot's weekly updates; and every package
+  version in `Directory.Packages.props`.
 
 The Angular client, in `angular-app/`, is made by `@meadowlark-software/schematics`, as the new repository's `README.md`
 says.

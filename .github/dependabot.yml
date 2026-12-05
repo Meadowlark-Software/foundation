@@ -1,0 +1,46 @@
+# Weekly version updates, one pull request per ecosystem, each run by ci.yml. The template pins the same SDK, packages
+# and actions as this repository, and Templates.Tests requires them to match, so each update covers both directories.
+# A version waits 7 days after its release before it is offered, so a release withdrawn in its first days never lands;
+# security updates do not wait.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directories: ["/", "/src/Templates/content/Repository"]
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      # The template pins this repository's own packages at the versions their projects set, which a test checks.
+      - dependency-name: "Meadowlark.Foundation.*"
+    groups:
+      nuget:
+        patterns: ["*"]
+
+  - package-ecosystem: dotnet-sdk
+    directories: ["/", "/src/Templates/content/Repository"]
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+
+  # The schematic's client takes these versions when the schematic is built, so it needs no updates of its own.
+  - package-ecosystem: npm
+    directory: "/angular"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directories: ["/", "/src/Templates/content/Repository"]
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

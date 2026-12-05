@@ -45,10 +45,11 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `Directory.Packages.props` | Every package version |
 | `docs/agents/` | Temporary copies of the shared agent rules |
 | `docs/releasing.md` | How a package version reaches nuget.org, and the one-time setup |
-| `.github/workflows/` | `ci.yml` runs the finish commands when started by hand; `release.yml` and `release-npm.yml` publish a tagged package |
+| `.github/workflows/` | `ci.yml` runs the finish commands when started by hand and on Dependabot's pull requests; `release.yml` and `release-npm.yml` publish a tagged package |
+| `.github/dependabot.yml` | Weekly updates of the SDK, packages and actions, here and in the repository template, and of the npm workspace |
 | `angular/` | The npm workspace: `angular.json`, the tools' versions in `package.json`, and the lock file |
 | `angular/projects/angular-config/` | `@meadowlark-software/angular-config`: the tsconfig, ESLint and Prettier settings, ported from `documents/templates/angular/` |
-| `angular/projects/schematics/` | `@meadowlark-software/schematics`: the `ng-new` schematic, whose `files/` are the client it makes, and `build.mjs`, which compiles it into `dist/schematics` |
+| `angular/projects/schematics/` | `@meadowlark-software/schematics`: the `ng-new` schematic, whose `files/` are the client it makes, and `build.mjs`, which compiles it into `dist/schematics` and gives the client the workspace's versions |
 | `angular/projects/angular/` | `@meadowlark-software/angular`: the clock, loads and paged loads, problems and form errors, the session and its guard, stale-chunk reload, page titles, theme and table sorting; `testing/` holds `FakeClock`, the problem answers for `HttpTestingController` and the axe check; `api/` holds the API reports |
 | `scripts/` | `find-tagged-package.sh` and `find-tagged-npm-package.sh`, which map a release tag to its project and check the version; `check-templates.sh`, which builds and tests what the templates create |
 | `assets/` | The packages' icon: `icon.svg`, Lucide's bird on an amber tile, and `icon.png`, rendered from it at 128×128; `THIRD-PARTY-NOTICES.md` at the root carries Lucide's license, and is packed with it |
