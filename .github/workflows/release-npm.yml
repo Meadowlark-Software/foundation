@@ -19,6 +19,8 @@ jobs:
         with:
           # All of main's history, to check that the tagged commit is on it.
           fetch-depth: 0
+          # The build runs packages' own code, which must not find the token in .git/config.
+          persist-credentials: false
       - name: Check the tag is on main
         run: |
           if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
@@ -28,8 +30,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: angular/.nvmrc
-          cache: npm
-          cache-dependency-path: angular/package-lock.json
+          # No cache: what is released is installed afresh, from nothing another run left behind.
       - name: Find the tagged package
         id: package
         run: ../scripts/find-tagged-npm-package.sh "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"

@@ -16,6 +16,8 @@ jobs:
         with:
           # All of main's history, to check that the tagged commit is on it.
           fetch-depth: 0
+          # The build runs packages' own code, which must not find the token in .git/config.
+          persist-credentials: false
       - name: Check the tag is on main
         run: |
           if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then

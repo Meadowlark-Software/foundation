@@ -123,6 +123,22 @@ describe('sessionInterceptor', () => {
         expect(router.url).toBe('/open');
     });
 
+    it("leaves another site's 401 alone", async () => {
+        const router = TestBed.inject(Router);
+        await router.navigateByUrl('/open');
+        TestBed.inject(Session).signedIn('ada');
+
+        const map = firstValueFrom(TestBed.inject(HttpClient).get('https://maps.example/tiles'));
+        TestBed.inject(HttpTestingController)
+            .expectOne('https://maps.example/tiles')
+            .flush(null, { status: 401, statusText: 'Unauthorized' });
+
+        await expect(map).rejects.toMatchObject({ status: 401 });
+        await settle();
+        expect(router.url).toBe('/open');
+        expect(TestBed.inject(Session).state()).toEqual({ state: 'signedIn', name: 'ada' });
+    });
+
     it('leaves other failures alone', async () => {
         const router = TestBed.inject(Router);
         await router.navigateByUrl('/open');

@@ -81,6 +81,29 @@ public sealed class ClientPagesTests : IAsyncLifetime
         Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
     }
 
+    [Theory]
+    [InlineData("POST")]
+    [InlineData("PUT")]
+    [InlineData("DELETE")]
+    public async Task APageAnswersOnlyGetAndHead(string method)
+    {
+        using var request = new HttpRequestMessage(new HttpMethod(method), "/concerts/42");
+
+        using var response = await _site.Client.SendAsync(request, Token);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task APageAnswersHead()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Head, "/concerts/42");
+
+        using var response = await _site.Client.SendAsync(request, Token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     [Fact]
     public void ABuildWithoutPrerenderingAnswersWithItsIndex()
     {
