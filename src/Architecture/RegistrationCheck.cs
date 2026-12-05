@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Meadowlark.Foundation.Platform.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.Architecture;
@@ -9,7 +10,9 @@ namespace Meadowlark.Foundation.Architecture;
 /// </summary>
 /// <remarks>
 /// A behavior type is a class that is not abstract and implements an interface declared among the given types. Only
-/// factories for the library's own service types count: the framework registers some of its own with factories.
+/// factories for the library's own service types count: the framework registers some of its own with factories. A
+/// forward, <c>services.Forward&lt;IService, Implementation&gt;()</c> from <c>Meadowlark.Foundation.Platform</c>, is not
+/// a factory lambda: it hands out the instance registered by type, so one instance can serve two interfaces.
 /// </remarks>
 public sealed class RegistrationCheck : IArchitectureCheck
 {
@@ -53,7 +56,8 @@ public sealed class RegistrationCheck : IArchitectureCheck
         var factories = services
             .Where(descriptor => own.Contains(descriptor.ServiceType.IsGenericType ? descriptor.ServiceType.GetGenericTypeDefinition() : descriptor.ServiceType))
             .Where(descriptor => descriptor.IsKeyedService ? descriptor.KeyedImplementationFactory is not null : descriptor.ImplementationFactory is not null)
-            .Select(descriptor => Breach(Named(descriptor.ServiceType), "is registered with a factory lambda; register the implementation type"));
+            .Where(descriptor => !descriptor.IsForward())
+            .Select(descriptor => Breach(Named(descriptor.ServiceType), "is registered with a factory lambda; register the implementation type, or forward to it with Forward<TService, TImplementation>"));
 
         return Task.FromResult(new CheckResult
         {

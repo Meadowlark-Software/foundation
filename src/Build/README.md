@@ -16,7 +16,9 @@ Shared build settings for Meadowlark .NET repositories. Referencing the package 
 
 A project that is not a package (`IsPackable` is `false`) or is a test project writes no documentation file, so its
 public members need no XML docs: in application code, names and design carry the meaning. A service repository sets
-`IsPackable` to `false` in its root `Directory.Build.props`.
+`IsPackable` to `false` in its root `Directory.Build.props`. Most test frameworks set `IsTestProject`; xUnit v3 does
+not, so the package sets it for any project that references `xunit.v3`. A project that sets `IsTestProject` to `false`
+itself keeps that value.
 
 EF Core migrations, the files named for their timestamp such as `20261204151321_CreateOrders.cs`, are treated as
 generated code, so the analyzers pass over what `dotnet ef` writes.
@@ -32,6 +34,22 @@ Reference the package from the repository's root `Directory.Build.props`, so eve
 ```
 
 The package's settings load after `Directory.Build.props`, so a repository cannot weaken them there.
+
+## Counting failures
+
+A repository being converted to these rules can first count what fails, by rule. `-p:TreatWarningsAsErrors=false`
+is not enough: the package sets its rules' severities to error, and an error in one project stops every project that
+references it from building, so most failures never show. `MeadowlarkCountOnly` reports the package's errors as
+warnings instead, so every project builds:
+
+```bash
+dotnet build --no-incremental -tl:off -p:MeadowlarkCountOnly=true 2>&1 \
+  | grep -E ': warning [A-Z]+[0-9]+:' | sort -u \
+  | grep -oE 'warning [A-Z]+[0-9]+' | sort | uniq -c | sort -rn
+```
+
+The build prints each warning twice, which `sort -u` drops. The next build without the property compiles again, and
+fails as before.
 
 ## Abbreviations
 
@@ -62,8 +80,9 @@ limit, split by responsibility; never build a dependency with `new` or make it o
 
 ## Citations
 
-`MF0005` reports a comment or string literal that cites a shared rule by its ID, such as a rule file's name followed by
-its number. Rules are renumbered and documents move, so code says what it needs to in its own words. A test that cites
+`MF0005` reports a comment or string literal that cites a rule by its number: a shared rule by its ID, such as
+`csharp 16`, or a project rule, such as `AGENTS.md rule 8`, `AGENTS.md, rule 8`, `rule 8 (AGENTS.md)` or `rule 8 of
+AGENTS.md`. A mention of a rule file without a rule number is not reported. Rules are renumbered and documents move, so code says what it needs to in its own words. A test that cites
 rules on purpose disables `MF0005` with a comment saying why.
 
 ## Positional records
@@ -74,7 +93,7 @@ than name and are easily swapped; give the record `required` or `init` propertie
 ## Test code
 
 `MF0007`, `MF0008` and `MF0009` skip tests, which may use static helpers and `new` freely. A project is test code when
-its test framework sets `IsTestProject`, or when it is a library only tests use and says so in its project file:
+`IsTestProject` is `true` (see above), or when it is a library only tests use and says so in its project file:
 
 ```xml
 <PropertyGroup>
@@ -84,8 +103,10 @@ its test framework sets `IsTestProject`, or when it is a library only tests use 
 
 ## Implementation names
 
-`MF0007` reports a class named for being an implementation, ending in `Impl` or `Implementation` or starting with
-`Default`, such as `DefaultPriceSource`. Name it for how it works instead: `HttpPriceSource`, `CachedPriceSource`.
+`MF0007` reports a class named for being an implementation: one ending in `Impl` or `Implementation`, or a
+`DefaultPriceSource` that implements `IPriceSource`. Name it for how it works instead: `HttpPriceSource`,
+`CachedPriceSource`. A `Default` class with no such interface, such as `DefaultBuilderBody`, may name a concept of the
+domain and is not reported, and neither are records, which are data rather than implementations.
 
 ## Primary constructors
 

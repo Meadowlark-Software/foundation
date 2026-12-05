@@ -5,16 +5,18 @@ namespace Meadowlark.Foundation.Architecture;
 /// <summary>Reads the dependency table out of a Markdown document.</summary>
 internal sealed partial class DependencyTableParser
 {
+    private const string OwnMarker = "its own";
+
     private readonly IReadOnlySet<string> _projectNames;
 
-    /// <summary>Creates a parser that counts only these names as projects in the allowed-references cells.</summary>
+    /// <summary>Creates a parser that counts only these names, and names with a wildcard or placeholder, as projects in the allowed-references cells.</summary>
     public DependencyTableParser(IReadOnlySet<string> projectNames)
     {
         _projectNames = projectNames;
     }
 
-    /// <summary>The allowed references of each project row, or null when the document has no table under a Dependencies heading.</summary>
-    public IReadOnlyDictionary<string, IReadOnlySet<string>>? Parse(string markdown)
+    /// <summary>The table's rows in order, or null when the document has no table under a Dependencies heading.</summary>
+    public IReadOnlyList<DependencyRow>? Parse(string markdown)
     {
         var lines = markdown.Split('\n').Select(line => line.TrimEnd('\r')).ToList();
         var heading = lines.FindIndex(line => HeadingPattern().IsMatch(line));
@@ -33,24 +35,34 @@ internal sealed partial class DependencyTableParser
             return null;
         }
 
-        var table = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal);
+        var table = new List<DependencyRow>();
         foreach (var cells in rows.Select(row => row.Trim().Trim('|').Split('|')))
         {
-            var project = Code(cells[0]).FirstOrDefault();
-            if (project is null)
+            var project = CodePattern().Match(cells[0]);
+            if (!project.Success)
             {
                 continue;
             }
 
-            table[project] = cells.Length > 1
-                ? Code(cells[1]).Where(_projectNames.Contains).ToHashSet(StringComparer.Ordinal)
-                : new HashSet<string>(StringComparer.Ordinal);
+            table.Add(new DependencyRow
+            {
+                Project = NamePattern.Parse(project.Groups[1].Value),
+                Allowed = cells.Length > 1 ? Allowed(cells[1]) : [],
+            });
         }
 
         return table;
     }
 
-    private static IEnumerable<string> Code(string cell) => CodePattern().Matches(cell).Select(match => match.Groups[1].Value);
+    private List<AllowedReference> Allowed(string cell)
+    {
+        // "its own `X`" binds the placeholder to the row's slice for the rest of the cell; before it, X is any slice.
+        var own = cell.IndexOf(OwnMarker, StringComparison.OrdinalIgnoreCase);
+        return [.. CodePattern().Matches(cell)
+            .Select(match => (Name: NamePattern.Parse(match.Groups[1].Value), match.Index))
+            .Where(code => !code.Name.IsExact || _projectNames.Contains(code.Name.Text))
+            .Select(code => new AllowedReference { Name = code.Name, OwnSlice = code.Name.HasSlice && own >= 0 && code.Index > own })];
+    }
 
     [GeneratedRegex(@"^#+\s+Dependencies\s*$", RegexOptions.CultureInvariant)]
     private static partial Regex HeadingPattern();
