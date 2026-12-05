@@ -16,7 +16,6 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
-/// <summary>A context in the <c>door</c> schema that keeps signed-in sessions; its tests create its table from the model.</summary>
 public sealed class DoorContext : DbContext
 {
     public const string Schema = "door";

@@ -1,9 +1,5 @@
 namespace Meadowlark.Foundation.Hosting.Tests;
 
-/// <summary>
-/// A lock shared by the hosts of a test, standing in for the processes of a service: one holder per job, which a test
-/// can take away, and attempts a test can wait for.
-/// </summary>
 internal sealed class TestJobLock : IJobLock
 {
     private readonly Lock _gate = new();
@@ -42,7 +38,6 @@ internal sealed class TestJobLock : IJobLock
         }
     }
 
-    /// <summary>Takes the job from whoever holds it and gives it to a process outside the test, as a lost connection would.</summary>
     public void TakeAway(string jobName)
     {
         lock (_gate)

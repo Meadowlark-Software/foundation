@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
-/// <summary>An order, to page through.</summary>
 public sealed class Order
 {
     public long Id { get; set; }
@@ -12,7 +11,6 @@ public sealed class Order
     public required string Customer { get; set; }
 }
 
-/// <summary>A context in the <c>ledger</c> schema, for paging; its tests create its table from the model.</summary>
 public sealed class LedgerContext : DbContext
 {
     public const string Schema = "ledger";

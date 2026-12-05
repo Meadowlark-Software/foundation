@@ -2,7 +2,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Meadowlark.Foundation.Hosting.Tests;
 
-/// <summary>A logger that keeps each entry's level and formatted message.</summary>
 internal sealed class RecordingLogger : ILogger
 {
     public LogLevel Enabled { get; set; } = LogLevel.Trace;

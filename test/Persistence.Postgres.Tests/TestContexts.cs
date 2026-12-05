@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
-/// <summary>A row of the test contexts.</summary>
 public sealed class Item
 {
     public int Id { get; set; }
@@ -13,7 +12,6 @@ public sealed class Item
     public required string ItemName { get; set; }
 }
 
-/// <summary>A context in the <c>orders</c> schema, with one migration.</summary>
 public sealed class OrdersContext : DbContext
 {
     public const string Schema = "orders";
@@ -32,7 +30,6 @@ public sealed class OrdersContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.HasDefaultSchema(Schema);
 }
 
-/// <summary>A context in the <c>stock</c> schema, with one migration.</summary>
 public sealed class StockContext : DbContext
 {
     public const string Schema = "stock";
@@ -50,7 +47,6 @@ public sealed class StockContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.HasDefaultSchema(Schema);
 }
 
-/// <summary>Creates the orders schema and its table.</summary>
 [DbContext(typeof(OrdersContext))]
 [Migration("20261203000000_CreateOrders")]
 public sealed class CreateOrders : Migration
@@ -58,7 +54,6 @@ public sealed class CreateOrders : Migration
     protected override void Up(MigrationBuilder migrationBuilder) => ItemsTable.Create(migrationBuilder, OrdersContext.Schema);
 }
 
-/// <summary>Creates the stock schema and its table.</summary>
 [DbContext(typeof(StockContext))]
 [Migration("20261203000000_CreateStock")]
 public sealed class CreateStock : Migration
@@ -66,7 +61,6 @@ public sealed class CreateStock : Migration
     protected override void Up(MigrationBuilder migrationBuilder) => ItemsTable.Create(migrationBuilder, StockContext.Schema);
 }
 
-/// <summary>The table both migrations create, in their own schemas.</summary>
 internal static class ItemsTable
 {
     public static void Create(MigrationBuilder migrationBuilder, string schema)

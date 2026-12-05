@@ -2,7 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.Hosting.Tests;
 
-/// <summary>Scopes whose providers resolve the instances given, by their own type, and that count how many were made and disposed.</summary>
 internal sealed class TestScopes : IServiceScopeFactory
 {
     private readonly IReadOnlyDictionary<Type, object> _services;

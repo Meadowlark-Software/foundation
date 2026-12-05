@@ -117,7 +117,6 @@ public sealed class JobHostPassTests
         return new JobRunner<TestJob>(new(TestJob.Schedule), new TestScopes(job), _board, _time, NullLogger<JobRunner<TestJob>>.Instance);
     }
 
-    /// <summary>A job whose pass takes a set time on the fake clock, and asks for the next ten minutes after it began.</summary>
     internal sealed class SlowJob : IScheduledJob
     {
         private readonly FakeTimeProvider _time;

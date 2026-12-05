@@ -1,12 +1,9 @@
 namespace Meadowlark.Starling.Notes.Services;
 
-/// <summary>Checks each note before it is kept, and stamps it with the time.</summary>
 internal sealed class NoteService : INoteService
 {
-    /// <summary>The most characters each note may hold.</summary>
     public const int MaxLength = 2000;
 
-    /// <summary>The most notes a list holds.</summary>
     public const int MostListed = 100;
 
     private readonly INoteRepository _repository;

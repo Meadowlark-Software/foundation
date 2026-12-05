@@ -6,30 +6,19 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Meadowlark.Foundation.Build.Analyzers;
 
-/// <summary>
-/// Reports a type over 800 lines or 20 methods, a class or struct whose constructor takes more than 6 parameters, and a
-/// method or constructor over 150 lines.
-/// </summary>
-/// <remarks>
-/// Measures each declaration, so the parts of a partial type are measured separately. Records are exempt from the
-/// constructor limit, since their parameters are data, not dependencies.
-/// </remarks>
+// Each declaration is measured, so the parts of a partial type are measured apart. Records are exempt from the
+// constructor limit: their parameters are data, not dependencies.
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>The diagnostic's ID.</summary>
     public const string DiagnosticId = "MF0004";
 
-    /// <summary>Most lines in one type declaration.</summary>
     public const int MaxTypeLines = 800;
 
-    /// <summary>Most methods declared in one type declaration.</summary>
     public const int MaxMethods = 20;
 
-    /// <summary>Most parameters of a class's or struct's constructor, which are its dependencies.</summary>
     public const int MaxConstructorParameters = 6;
 
-    /// <summary>Most lines in one method or constructor.</summary>
     public const int MaxMethodLines = 150;
 
     private static readonly DiagnosticDescriptor Rule = new(
@@ -43,10 +32,8 @@ public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
             + "lines. Never build a dependency with new or make it optional to stay under.",
         helpLinkUri: HelpLink.To("size-limits"));
 
-    /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 
-    /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);

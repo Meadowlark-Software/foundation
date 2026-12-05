@@ -147,7 +147,6 @@ public sealed class KeysetPagingTests : IAsyncLifetime
     private Task<Page<Order>?> PageAsync<TSort, TKey>(KeysetOrder<Order, TSort, TKey> order, PageRequest request) =>
         InLedger(context => context.Orders.AsNoTracking().ToPageAsync(order, request, Token));
 
-    /// <summary>Every order's ID in the order given, read in one query, to compare the pages with.</summary>
     private Task<List<long>> InOrderAsync<TSort, TKey>(KeysetOrder<Order, TSort, TKey> order) =>
         InLedger(context => (order.Descending
                 ? context.Orders.OrderByDescending(order.SortKey).ThenByDescending(order.UniqueKey)

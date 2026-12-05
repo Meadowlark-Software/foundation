@@ -4,7 +4,6 @@ using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
-/// <summary>Builds hosts the way a service's composition root would.</summary>
 internal static class TestHosts
 {
     public const string OrdersConnection = "orders-db";

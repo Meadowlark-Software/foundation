@@ -4,7 +4,6 @@ using Meadowlark.Foundation.Persistence.Postgres.Testing;
 
 namespace Meadowlark.Starling.Notes.Tests;
 
-/// <summary>One Postgres for the whole run, with an empty database for each test that asks.</summary>
 public sealed class PostgresServer : IAsyncLifetime
 {
     private readonly PostgresTestServer _server = new("postgres:18.6");

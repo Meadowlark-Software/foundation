@@ -3,7 +3,6 @@ using Meadowlark.Foundation.Platform.Testing;
 
 namespace Meadowlark.Foundation.Architecture.Tests;
 
-/// <summary>A repository held in an in-memory file system, for feeding checks small sources.</summary>
 public sealed class InMemoryRepository
 {
     private readonly InMemoryFileSystem _fileSystem = new(TimeProvider.System);

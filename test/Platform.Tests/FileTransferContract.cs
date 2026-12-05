@@ -1,7 +1,6 @@
 namespace Meadowlark.Foundation.Platform.Tests;
 
-/// <summary>What every <see cref="IFileSystem"/> does when moving and copying files.</summary>
-/// <remarks>Abstract so that each implementation runs the same tests through a sealed subclass.</remarks>
+// Abstract so that each implementation runs the same tests through a sealed subclass.
 public abstract class FileTransferContract<TSubject> : IDisposable
     where TSubject : IFileSystemSubject, new()
 {

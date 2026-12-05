@@ -7,12 +7,15 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(IsTestProject)' == 'true'">
-    <!--
-      CS1591: xUnit needs public test classes, and a test's name is its documentation.
-      A global analyzer config does not silence CS1591, so this uses NoWarn.
-    -->
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  <!--
+    Only a package documents its public surface, so only a packable project writes a documentation file, and only it
+    reports CS1591 for a public member without docs. Elsewhere names and design carry the meaning. In targets because a
+    project file may set IsPackable and test frameworks set IsTestProject after the props files run; DocumentationFile
+    is cleared too, because the SDK derives it from GenerateDocumentationFile before these targets are imported.
+  -->
+  <PropertyGroup Condition="'$(IsPackable)' == 'false' or '$(IsTestProject)' == 'true'">
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DocumentationFile />
   </PropertyGroup>
 
   <!--

@@ -6,14 +6,9 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Meadowlark.Foundation.Build.Analyzers;
 
-/// <summary>
-/// Reports guards against null that nullable reference types already make: <c>ArgumentNullException.ThrowIfNull</c>,
-/// <c>?? throw new ArgumentNullException</c>, and a null-forgiving <c>!</c> with no comment on its line or the line above.
-/// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class NullGuardAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>The diagnostic's ID.</summary>
     public const string DiagnosticId = "MF0003";
 
     private static readonly DiagnosticDescriptor Rule = new(
@@ -27,10 +22,8 @@ public sealed class NullGuardAnalyzer : DiagnosticAnalyzer
             + "and each ! says why the value cannot be null.",
         helpLinkUri: HelpLink.To("null-guards"));
 
-    /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 
-    /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);

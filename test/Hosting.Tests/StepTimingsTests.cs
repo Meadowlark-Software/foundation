@@ -131,7 +131,6 @@ public sealed class StepTimingsTests
         Assert.Empty(_log.Entries);
     }
 
-    /// <summary>A service that times a step of its own, then calls another that times a section within it.</summary>
     private async Task Prepare(ILogger logger)
     {
         using var timing = _timer.Start("prepare", logger, SlowAfter);

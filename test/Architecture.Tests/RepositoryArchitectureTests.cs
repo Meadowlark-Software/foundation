@@ -9,7 +9,6 @@ using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.Architecture.Tests;
 
-/// <summary>Holds this repository to the rules its own checks enforce.</summary>
 public sealed class RepositoryArchitectureTests
 {
     private const string SolutionFile = "Foundation.slnx";

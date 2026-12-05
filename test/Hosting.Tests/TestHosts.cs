@@ -3,7 +3,6 @@ using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.Hosting.Tests;
 
-/// <summary>Builds a job host the way the container would, from a job, a board and a clock.</summary>
 internal static class TestHosts
 {
     public static JobHost<TestJob> Host(

@@ -4,14 +4,9 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Meadowlark.Foundation.Build.Analyzers;
 
-/// <summary>
-/// Reports a class named for being an implementation rather than for its mechanism, such as <c>PriceSourceImpl</c>, or
-/// <c>DefaultPriceSource</c> implementing <c>IPriceSource</c>. Records, tests and libraries only tests use are skipped.
-/// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ImplementationNameAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>The diagnostic's ID.</summary>
     public const string DiagnosticId = "MF0007";
 
     private const string Default = "Default";
@@ -28,10 +23,8 @@ public sealed class ImplementationNameAnalyzer : DiagnosticAnalyzer
         description: "An implementation's name says what sets it apart from the others its interface could have.",
         helpLinkUri: HelpLink.To("implementation-names"));
 
-    /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 
-    /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);

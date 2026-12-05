@@ -1,6 +1,5 @@
 namespace Meadowlark.Foundation.Hosting.Tests;
 
-/// <summary>A scheduled job that records what the host asked of it and lets a test wait for a number of passes.</summary>
 internal sealed class TestJob : IScheduledJob
 {
     public const string JobName = "test";
