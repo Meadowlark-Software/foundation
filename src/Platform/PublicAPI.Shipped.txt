@@ -53,3 +53,6 @@ Meadowlark.Foundation.Platform.ProcessEnvironment.ProcessEnvironment() -> void
 Meadowlark.Foundation.Platform.ProcessEnvironment.TempDirectory.get -> string!
 static Meadowlark.Foundation.Platform.DependencyInjection.PlatformServiceCollectionExtensions.AddPlatformServices(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Meadowlark.Foundation.Platform.FileSystemExtensions.FindAncestorContaining(this Meadowlark.Foundation.Platform.IFileSystem! fileSystem, string! start, string! fileName) -> string?
+Meadowlark.Foundation.Platform.DependencyInjection.ServiceForwardingExtensions
+static Meadowlark.Foundation.Platform.DependencyInjection.ServiceForwardingExtensions.Forward<TService, TImplementation>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Meadowlark.Foundation.Platform.DependencyInjection.ServiceForwardingExtensions.IsForward(this Microsoft.Extensions.DependencyInjection.ServiceDescriptor! descriptor) -> bool

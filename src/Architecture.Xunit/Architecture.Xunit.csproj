@@ -3,7 +3,7 @@
     <!-- Used only by tests, so the rules that skip tests skip it too. -->
     <IsTestSupportProject>true</IsTestSupportProject>
     <Version>0.2.0</Version>
-    <PackageValidationBaselineVersion>0.1.0</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>0.2.0</PackageValidationBaselineVersion>
     <Description>xUnit v3 assertions for Meadowlark.Foundation.Architecture checks.</Description>
     <PackageTags>architecture;testing;xunit</PackageTags>
   </PropertyGroup>
