@@ -1,11 +1,11 @@
-<!-- Temporary copy of documents/agents/csharp.md (branch main, 2026-12-03), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/csharp.md (commit 33bf1ac, 2026-12-04), until the sync script exists. Edit it there, not here. -->
 
 # C# rules
 
-For every .NET project, with `AGENTS.md`. The build settings, analyzer severities and `BannedSymbols.txt` ship in the
-`Meadowlark.Foundation.Build` package, and the checks named here in `Meadowlark.Foundation.Architecture`. Rules 5, 8
-and 10 to 12 do not apply to tests or to libraries only tests use: those may skip registration and use static helpers
-and `new`.
+For every .NET project, with `AGENTS.md`. `Meadowlark.Foundation.Build` ships the build settings, `BannedSymbols.txt`
+and the `MF` analyzers; `Meadowlark.Foundation.Architecture`, the checks that read the whole repository. Rules 5, 8
+and 10 to 12 do not apply to tests or to libraries only tests use (`IsTestSupportProject`), which may skip
+registration and use static helpers and `new`.
 
 ## Build
 
@@ -24,8 +24,8 @@ and `new`.
 ## Structure
 
 4. **Project references follow the dependency table in the project's `AGENTS.md`.**
-   Change the table and its test together.
-   **Enforced by.** The dependency table check.
+   Every project is in the solution, and one the table marks package-free references no package.
+   **Enforced by.** The dependency table, solution and package-free checks.
 
 5. **Only a composition root builds a container or resolves from one; a library registers its types in an
    `Add<Project>Services` method in its own `DependencyInjection` folder.**
@@ -37,19 +37,24 @@ and `new`.
    Exceptions: a contract file holding a request, its response and the small types only they use; one file of EF entity
    types per context; nested and `file`-local types.
 
+6a. **A declared name writes an abbreviation of two or more letters as a word: `IoException`, `ParseUrl`.**
+    **Enforced by.** `MF0001`.
+
 ## Types
 
 7. **Classes are `sealed` by default and `internal` unless another project or a consuming repository uses them.**
    `abstract` and `static` types say why in their docs. Records are `sealed` or the `abstract` base of sealed cases.
-   **Enforced by.** The sealed check; CA1852.
+   **Enforced by.** `MF0002`; CA1852.
 
 8. **A type with behavior is an interface plus a sealed implementation named for its mechanism, even with one
    implementation.**
    `HttpPriceSource : IPriceSource`, never `PriceSourceImpl` or `DefaultPriceSource`. Data types get no interface.
+   **Enforced by.** `MF0007`, for the name.
 
 9. **Data is a `record` with `required` or `init` properties, updated with `with`.**
    Each request and result has its own record, with no shared base. Collections in contracts are `IReadOnlyList<T>` or
    `IReadOnlyDictionary<TKey, TValue>`. A positional record takes at most three parameters.
+   **Enforced by.** `MF0006`, for positional records.
 
 9a. **Expose only what a consumer uses: members only the library or its tests use are `internal`, a value with a few
     valid shapes is built only through named factories, and a writer only the library uses is internal behind a
@@ -59,6 +64,7 @@ and `new`.
 10. **A class with behavior takes its dependencies through its constructor into `private readonly _fields`.**
     Primary constructors are for records and for constructors that only pass arguments to a base.
     **Why.** A primary constructor parameter can be reassigned and is not a field, so it hides state.
+    **Enforced by.** `MF0008`.
 
 11. **A behavior instance comes from the container, never `new`; one that needs runtime input comes from a factory that
     only creates.**
@@ -68,19 +74,20 @@ and `new`.
     holds mutable state.**
     A reader or parser of a format is never static: it takes its configuration through its constructor, which also
     satisfies CA1822.
+    **Enforced by.** `MF0009`, for mutable state.
 
 13. **A type stays under 800 lines, 20 methods and 6 constructor dependencies, and a method under 150 lines, in tests
     too.**
     Methods count private and test methods, not properties or constructors. Past a limit, split by responsibility.
     Never build a dependency with `new` or make it optional to stay under.
-    **Enforced by.** The type shape check, whose list of exceptions only shrinks.
+    **Enforced by.** `MF0004`.
 
 ## Nulls and failures
 
 14. **Null is the compiler's to catch: no `ThrowIfNull` or `?? throw new ArgumentNullException`, and every `!` has a
     comment saying why the value cannot be null.**
     Other guards come first, using throw helpers such as `ArgumentOutOfRangeException.ThrowIfNegative`.
-    **Enforced by.** The null guard check.
+    **Enforced by.** `MF0003`.
 
 15. **An expected failure is a case of the union, or of the closed record hierarchy, that the operation returns; never
     `null`, a tuple, an `out` pair or a `default` union.**

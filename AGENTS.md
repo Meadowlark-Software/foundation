@@ -48,7 +48,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `.github/workflows/` | `ci.yml` runs the finish commands when started by hand and on Dependabot's pull requests; `release.yml` and `release-npm.yml` publish a tagged package |
 | `.github/dependabot.yml` | Weekly updates of the SDK, packages and actions, here and in the repository template, and of the npm workspace |
 | `angular/` | The npm workspace: `angular.json`, the tools' versions in `package.json`, and the lock file |
-| `angular/projects/angular-config/` | `@meadowlark-software/angular-config`: the tsconfig, ESLint and Prettier settings, ported from `documents/templates/angular/` |
+| `angular/projects/angular-config/` | `@meadowlark-software/angular-config`: the tsconfig, ESLint and Prettier settings `angular 1` names |
 | `angular/projects/schematics/` | `@meadowlark-software/schematics`: the `ng-new` schematic, whose `files/` are the client it makes, and `build.mjs`, which compiles it into `dist/schematics` and gives the client the workspace's versions |
 | `angular/projects/angular/` | `@meadowlark-software/angular`: the clock, loads and paged loads, problems and form errors, the session and its guard, stale-chunk reload, page titles, theme and table sorting; `testing/` holds `FakeClock`, the problem answers for `HttpTestingController` and the axe check; `api/` holds the API reports |
 | `scripts/` | `find-tagged-package.sh` and `find-tagged-npm-package.sh`, which map a release tag to its project and check the version; `check-templates.sh`, which builds and tests what the templates create |
@@ -59,7 +59,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 
 | Package | Purpose |
 | --- | --- |
-| `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `7`, `8`'s names, `9`'s positional records, `10`, `12`'s static state, `13`, `14`, `16`, `17`, `18` and `20`, and `AGENTS 9` and `13`, in a consuming repository |
+| `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `6a`, `7`, `8`'s names, `9`'s positional records, `10`, `12`'s static state, `13`, `14`, `16`, `17`, `18` and `20`, and `AGENTS 9` and `13`, in a consuming repository |
 | `Meadowlark.Foundation.Hosting` | Background work for a generic host: scheduled jobs, run in one process at a time, run-once jobs and step timings |
 | `Meadowlark.Foundation.Persistence.Postgres` | EF Core on Postgres: context registration, a migration job that keeps a least-privilege role in step, Serializable retry, a job lock, a transactional outbox, keyset paging, a readiness check, shared data protection keys and sessions kept on the server |
 | `Meadowlark.Foundation.Persistence.Postgres.Testing` | A Postgres container for tests, with an empty database per test; used only by tests |

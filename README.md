@@ -42,8 +42,8 @@ Most of the code here is written by AI coding agents, working to written rules a
 - [`AGENTS.md`](AGENTS.md) maps the repository and gives its own rules.
 - [`docs/agents/`](docs/agents/) holds the rules shared by every Meadowlark repository, for C# and for Angular. This
   repository is where they are tried first.
-- [`notes/instruction-feedback.md`](notes/instruction-feedback.md) records where a shared rule turned out unclear,
-  contradictory or wrong here, and what changed as a result.
+- [`notes/instruction-feedback.md`](notes/instruction-feedback.md) collects where a shared rule turns out unclear,
+  contradictory or wrong here, until the shared rules are changed to match.
 
 The rules are enforced by the build wherever they can be: analyzers, banned APIs and public API files for .NET, lint
 settings for Angular, and architecture tests that hold this repository to the checks it publishes.
