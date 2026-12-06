@@ -5,6 +5,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Fixed** MF0001 reads a capital before a digit as the start of a code, so `AP2Factory` ("a P2 factory") is no
+  longer reported; `MaxUTF8Length` still is.
+- **Fixed** MF0003 accepts the comment of a `!` at the end of a chain over several lines on the line of the `!` or the
+  line above it, as well as on the line above the chain.
+
 ## 0.4.1 (2026-12-06)
 
 - **Changed** MF0004 no longer counts test methods, those with xUnit's `Fact` attribute or one derived from it such as

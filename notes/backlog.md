@@ -31,12 +31,5 @@ its earlier conversion entries that those releases left open.
 
 7. **`MF0005` reports comments that cite a plan or a `docs/` file.** It catches `AGENTS.md rule N` now. Factor still
    has about 760 comments that cite plans and docs, which go stale as those files move.
-8. **`MF0001` does not read a one-letter word before a code as an abbreviation.** It flagged `AP2Factory` ("a P2
-   factory"), where "A" is the article before "P2".
 9. **`MF0003` finds `!` in local functions, and allows a deserialized request body passed on to code that validates
    it.** It misses some `!` in local functions. In the second case the `!` is the honest statement.
-
-## Angular config
-
-10. **`max-lines` 300 skips specs.** `angular 7` sets the limit for components, yet 31 of Factor's 38 long files are
-    specs.

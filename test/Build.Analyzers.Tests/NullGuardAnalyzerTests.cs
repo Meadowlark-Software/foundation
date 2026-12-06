@@ -48,6 +48,16 @@ public sealed class NullGuardAnalyzerTests
         }
         """;
 
+    private const string ExplainedSuppressionAtTheEndOfAChain = """
+        public sealed class Forgiving
+        {
+            public int Length() => this
+                .Find()!.Length; // Find never answers null here.
+
+            private string? Find() => string.Empty;
+        }
+        """;
+
     private const string OtherGuards = """
         using System;
 
@@ -76,6 +86,7 @@ public sealed class NullGuardAnalyzerTests
 
     [Theory]
     [InlineData(ExplainedSuppressions)]
+    [InlineData(ExplainedSuppressionAtTheEndOfAChain)]
     [InlineData(OtherGuards)]
     public async Task ASuppressionWithACommentAndOtherGuardsAreNotReported(string source) =>
         Assert.Empty(await Snippet.ReportedTextAsync(Analyzer, source));

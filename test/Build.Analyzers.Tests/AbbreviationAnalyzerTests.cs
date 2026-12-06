@@ -31,6 +31,7 @@ public sealed class AbbreviationAnalyzerTests
     [InlineData("public interface IFileSystem { }")]
     [InlineData("public sealed class Map<TKey, TValue> { }")]
     [InlineData("public static class Text { public const int MaxUtf8Length = 4; }")]
+    [InlineData("public sealed class AP2Factory { }")]
     public async Task SingleLetterWordsAndAbbreviationsWrittenAsWordsAreNotReported(string source) =>
         Assert.Empty(await Snippet.ReportedTextAsync(Analyzer, source));
 

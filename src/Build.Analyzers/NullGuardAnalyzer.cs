@@ -50,8 +50,7 @@ public sealed class NullGuardAnalyzer : DiagnosticAnalyzer
                     "?? throw new ArgumentNullException checks what nullable reference types already catch; remove it",
                 PostfixUnaryExpressionSyntax suppression
                     when suppression.IsKind(SyntaxKind.SuppressNullableWarningExpression)
-                        && !commentLines.Contains(LineOf(suppression))
-                        && !commentLines.Contains(LineOf(suppression) - 1) =>
+                        && !IsExplained(suppression, commentLines) =>
                     "Say in a comment, on this line or the line above, why the value before ! cannot be null",
                 _ => null,
             };
@@ -67,5 +66,13 @@ public sealed class NullGuardAnalyzer : DiagnosticAnalyzer
 
     private static int LineOf(SyntaxTrivia trivia) => trivia.GetLocation().GetLineSpan().StartLinePosition.Line;
 
-    private static int LineOf(SyntaxNode node) => node.GetLocation().GetLineSpan().StartLinePosition.Line;
+    // A chain over several lines may be explained on the line of its !, or above that line or above the chain.
+    private static bool IsExplained(PostfixUnaryExpressionSyntax suppression, HashSet<int> commentLines)
+    {
+        var operatorLine = suppression.OperatorToken.GetLocation().GetLineSpan().StartLinePosition.Line;
+        var startLine = suppression.GetLocation().GetLineSpan().StartLinePosition.Line;
+        return commentLines.Contains(operatorLine)
+            || commentLines.Contains(operatorLine - 1)
+            || commentLines.Contains(startLine - 1);
+    }
 }

@@ -1,6 +1,6 @@
 {
   "name": "@meadowlark-software/angular-config",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "The compiler, lint and format settings every Meadowlark Angular client builds with.",
   "license": "MIT",
   "author": "Meadowlark Software",

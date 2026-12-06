@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** `max-lines` no longer applies to `*.spec.ts` files, so a spec may run as long as its cases.
+
 ## 0.2.0 (2026-12-06)
 
 - **Changed** `@typescript-eslint/strict-boolean-expressions` rejects strings and numbers as conditions, since `''` and
