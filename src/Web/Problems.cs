@@ -14,6 +14,12 @@ public static class Problems
     public const string CodeMember = "code";
 
     /// <summary>
+    /// The member of a 429 problem that says how many seconds to wait before asking again, as its <c>Retry-After</c> header
+    /// does, for a client that reads only the body. Absent when the limit was on requests at once, which has no time to give.
+    /// </summary>
+    public const string RetryAfterSecondsMember = "retryAfterSeconds";
+
+    /// <summary>
     /// A failure with <paramref name="statusCode"/>, such as 409, named by <paramref name="code"/>, such as
     /// <c>orderShipped</c>, for the client to branch on.
     /// </summary>

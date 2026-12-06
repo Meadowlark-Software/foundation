@@ -35,6 +35,7 @@ public static class WebHostApplicationBuilderExtensions
         var rateLimits = builder.Configuration.GetSection(RateLimitSettings.SectionName).Get<RateLimitSettings>() ?? new RateLimitSettings();
         rateLimits.ThrowIfInvalid();
         builder.Services.AddRateLimiter(rateLimits.ApplyTo);
+        builder.Services.AddSingleton(rateLimits);
 
         builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ProblemShape.Apply);
 

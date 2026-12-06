@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -107,21 +108,45 @@ public static class WebPipelineExtensions
     }
 
     /// <summary>
-    /// Answers 429, with <c>Retry-After</c>, once a signed-in person, or an address not signed in, has made
-    /// <c>RateLimits:PermitsPerMinute</c> requests in a minute (300 unless set), and applies the stricter
-    /// <see cref="RateLimits.SignIn"/> to the endpoints that require it. Goes after <c>UseAuthentication</c>, so a person
+    /// Answers 429, with <c>Retry-After</c> and a problem saying the same, once a signed-in person, or an address not signed
+    /// in, has made <c>RateLimits:PermitsPerMinute</c> requests in a minute (300 unless set), or has
+    /// <c>RateLimits:RequestsAtOnce</c> under way (8 unless set) and <c>RateLimits:RequestsWaiting</c> more waiting for a
+    /// place (32 unless set); and applies the stricter <see cref="RateLimits.SignIn"/> and <see cref="RateLimits.Costly"/>
+    /// to the endpoints that require them. Goes after <c>UseAuthentication</c>, so a person
     /// is counted as themselves wherever they are, and before <c>UseAuthorization</c>.
     /// </summary>
     public static IApplicationBuilder UseRateLimits(this IApplicationBuilder app) => app.UseRateLimiter();
 
     /// <summary>
     /// Serves the client's built files from <c>wwwroot</c>, compressed when the browser accepts it. A file whose name holds
-    /// a content hash may be kept for a year; any other is checked again on each use. Goes before sign-in, which no script
-    /// or stylesheet needs, and before an explicit <c>UseRouting</c>: a <c>WebApplication</c> otherwise routes first, and a
-    /// request routed to the client's pages is never served a file.
+    /// a content hash may be kept for a year; any other is checked again on each use. Each address may fetch
+    /// <c>RateLimits:FilePermitsPerMinute</c> files a minute (300 unless set), as each is sent, and compressed, at the
+    /// service's cost. Goes before sign-in, which no script or stylesheet needs, and before an explicit <c>UseRouting</c>:
+    /// a <c>WebApplication</c> otherwise routes first, and a request routed to the client's pages is never served a file.
     /// </summary>
     public static IApplicationBuilder UseClientFiles(this IApplicationBuilder app)
     {
+        var files = app.ApplicationServices.GetRequiredService<IWebHostEnvironment>().WebRootFileProvider;
+        var limiter = app.ApplicationServices.GetRequiredService<RateLimitSettings>().FileLimiter();
+        app.Use(async (context, next) =>
+        {
+            // only what is served from wwwroot counts; anything else goes on to the other limits
+            if (!(HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method))
+                || files.GetFileInfo(context.Request.Path.Value ?? string.Empty) is not { Exists: true, IsDirectory: false })
+            {
+                await next(context).ConfigureAwait(false);
+                return;
+            }
+
+            using var lease = await limiter.AcquireAsync(context, cancellationToken: context.RequestAborted).ConfigureAwait(false);
+            if (lease.IsAcquired)
+            {
+                await next(context).ConfigureAwait(false);
+                return;
+            }
+
+            await TooManyRequests.AnswerAsync(context, lease).ConfigureAwait(false);
+        });
         app.UseResponseCompression();
         app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = ClientPages.CacheByName });
         return app;
