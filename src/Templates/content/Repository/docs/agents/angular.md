@@ -1,4 +1,4 @@
-<!-- Temporary copy of documents/agents/angular.md (commit 33bf1ac, 2026-12-04), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/angular.md (commit 44d79a7, 2026-12-05), until the sync script exists. Edit it there, not here. -->
 
 # Angular rules
 
@@ -31,6 +31,8 @@ peers are approved.
 6. **The app is zoneless: state reaches templates through signals, such as `toSignal`, never a `subscribe` that sets a
    field.**
 
+6a. **Templates use `@if`, `@for` and `@switch`, and every route but the root loads lazily.**
+
 7. **A component file stays under 300 lines, and its template and styles move to their own files past 100 lines.**
    **Enforced by.** ESLint `max-lines`, for the 300.
 
@@ -38,6 +40,9 @@ peers are approved.
 
 8. **An expected failure is a case of a union discriminated by `outcome`, and every switch over it is exhaustive.**
    **Enforced by.** `switch-exhaustiveness-check`.
+
+8a. **Conditions are booleans: compare strings and numbers explicitly.**
+    **Enforced by.** `strict-boolean-expressions`.
 
 9. **Identifiers are branded types, so one kind of ID cannot be passed as another.**
 

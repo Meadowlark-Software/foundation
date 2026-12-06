@@ -1,7 +1,7 @@
 # Meadowlark.Foundation.Persistence.Postgres changelog
 
-Each entry starts with **Added**, **Changed**, **Fixed**, **Removed** or **Upgrading**; an **Upgrading** entry says what a
-consumer changes to take the version. Changes waiting for a release are under **Unreleased**.
+Each entry starts with **Added**, **Changed**, **Fixed**, **Removed** or **Upgrading**; an **Upgrading** entry says
+what a consumer changes to take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 

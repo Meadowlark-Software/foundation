@@ -1,17 +1,16 @@
-<!-- Temporary copy of documents/agents/csharp.md (commit 5b01b23, 2026-12-05), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/csharp.md (commit 44d79a7, 2026-12-05), until the sync script exists. Edit it there, not here. -->
 
 # C# rules
 
 For every .NET project, with `AGENTS.md`. `Meadowlark.Foundation.Build` ships the build settings, `BannedSymbols.txt`
-and the `MF` analyzers; `Meadowlark.Foundation.Architecture`, the checks that read the whole repository. Rules 5, 8
-and 10 to 12 do not apply to tests or to libraries only tests use (`IsTestSupportProject`), which may skip
-registration and use static helpers and `new`.
+and the `MF` analyzers; `Meadowlark.Foundation.Architecture`, the whole-repository checks. Rules 5, 8,
+10 to 12 and 16's file seam do not apply to tests or to libraries only tests use (`IsTestSupportProject`).
 
 ## Build
 
 1. **Every project builds with `Meadowlark.Foundation.Build`, referenced from the root `Directory.Build.props`, and
    does not weaken its settings.**
-   `.editorconfig` holds only formatting; analyzer severities live in the package.
+   `.editorconfig` holds only formatting; analyzer severities live in the package. Lines run to 160 columns.
    **Enforced by.** The build.
 
 2. **Package versions live only in `Directory.Packages.props`, and tools, if any, in `.config/dotnet-tools.json`.**
@@ -23,7 +22,7 @@ registration and use static helpers and `new`.
 
 ## Structure
 
-4. **Project references follow the dependency table in the project's `AGENTS.md`.**
+4. **Project references follow the project's dependency table, in or linked from `AGENTS.md`.**
    Every project is in the solution, and a project the table gives no package references none.
    **Enforced by.** The dependency table, solution and package-free checks.
 
@@ -75,9 +74,8 @@ registration and use static helpers and `new`.
     A reader or parser of a format is never static: it takes its configuration through its constructor.
     **Enforced by.** `MF0009`, for mutable state.
 
-13. **A type stays under 800 lines, 20 methods and 6 constructor dependencies, and a method under 150 lines, in tests
-    too.**
-    Methods count private and test methods, not properties or constructors. Past a limit, split by responsibility.
+13. **A type stays under 800 lines, 20 methods and 6 constructor dependencies, and a method under 150 lines.**
+    Methods count private methods, not tests, properties or constructors. Past a limit, split by responsibility.
     Never build a dependency with `new` or make it optional to stay under.
     **Enforced by.** `MF0004`.
 
@@ -97,10 +95,9 @@ registration and use static helpers and `new`.
 
 16. **Get time from `TimeProvider`, files from `IFileSystem`, process and host facts from `IEnvironment`, and
     randomness from a `Random`, all injected.**
-    `BannedSymbols.txt` is the list of what this bans: clocks, timers and delays without a `TimeProvider`, file and
-    directory APIs, `Path` members that read the disk or environment, `Console`, `Process`, and unseeded `Random`.
-    Pure `Path` string functions and `Environment.NewLine` stay allowed. Store times as UTC `DateTimeOffset`. Tests
-    use `FakeTimeProvider` when time must advance; a fixed clock may be written by hand.
+    `BannedSymbols.txt` lists what this bans. Store times as UTC `DateTimeOffset`. The composition root registers
+    `TimeProvider.System`. Tests use `FakeTimeProvider` when time must advance, and a hand-written clock when it is
+    fixed or goes back.
     **Enforced by.** `BannedSymbols.txt` (RS0030).
 
 17. **Every async method that does I/O takes a `CancellationToken` and passes it on.**
