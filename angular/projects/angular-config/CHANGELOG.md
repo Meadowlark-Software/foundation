@@ -1,0 +1,16 @@
+# @meadowlark-software/angular-config changelog
+
+Each entry starts with **Added**, **Changed**, **Fixed**, **Removed** or **Upgrading**; an **Upgrading** entry says what a
+consumer changes to take the version. Changes waiting for a release are under **Unreleased**.
+
+## Unreleased
+
+- **Changed** `@typescript-eslint/strict-boolean-expressions` rejects strings and numbers as conditions, since `''` and
+  `0` would pass for missing.
+- **Changed** Prettier wraps at 160 columns instead of 120.
+- **Upgrading** Compare strings and numbers explicitly in conditions, such as `name !== ''` or `count > 0`, and run
+  Prettier to rewrap.
+
+## 0.1.0
+
+The changes up to this version are in the repository's commit history.

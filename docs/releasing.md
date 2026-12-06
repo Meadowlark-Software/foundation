@@ -7,8 +7,9 @@ workflow exchanges GitHub's OIDC token for a short-lived key, so no API key or t
 
 One run releases every package whose version is not on its registry yet, after one approval.
 
-1. Raise the version of each package to release, in its project file or its `package.json` under `angular/projects/`,
-   following project rule 1, and merge those changes to `main`.
+1. Each change to a package has already raised its version, in its project file or its `package.json` under
+   `angular/projects/`, following project rule 1, and added its entries under `## Unreleased` in its `CHANGELOG.md`,
+   following project rule 4. Read the Unreleased sections on `main`: they are the release's notes.
 2. Tag the merge commit `release/<name>`, such as `release/2026-12-05`, and push the tag:
 
    ```bash
@@ -18,19 +19,24 @@ One run releases every package whose version is not on its registry yet, after o
 
 3. The `pack-nuget` and `pack-npm` jobs each check that the tagged commit is on `main`, ask nuget.org or npmjs.com which
    of their packages' versions it lacks (`scripts/find-unreleased-packages.sh` and
-   `scripts/find-unreleased-npm-packages.sh`), and, if any, build, test and pack those. `pack-npm` also fails if
-   `@meadowlark-software/angular`'s public API differs from its API reports. Each job's log lists what it found.
+   `scripts/find-unreleased-npm-packages.sh`), and, if any, build, test and pack those, with each package's Unreleased
+   section as its release notes (`scripts/write-package-notes.sh`). They fail if a package to release has nothing
+   under Unreleased. `pack-npm` also fails if `@meadowlark-software/angular`'s public API differs from its API reports.
+   Each job's log lists what it found.
 4. Approve the `release` environment in the workflow run. The `publish` job then pushes the NuGet packages to nuget.org
-   and publishes the npm packages to npmjs.com, with provenance. It fails if no package needed releasing.
-5. On a branch, for each NuGet package released, move the lines of its `PublicAPI.Unshipped.txt` to the end of
-   `PublicAPI.Shipped.txt`, so the next version's changes to its public surface show on their own, and set
-   `<PackageValidationBaselineVersion>` in the project file to the version just released, so a later breaking change
-   fails `dotnet pack` unless the version is raised for it. For `Meadowlark.Foundation.Build`, also move the rules in
-   `src/Build.Analyzers/AnalyzerReleases.Unshipped.md` to `AnalyzerReleases.Shipped.md`, under a heading for the
-   release.
+   and publishes the npm packages to npmjs.com, with provenance. It fails if no package needed releasing. The `notes`
+   job then publishes a GitHub Release for the tag (`scripts/write-release-notes.sh`): every Upgrading entry first,
+   then each package's section.
+5. On a branch, run `scripts/mark-released.sh` and open a pull request with what it changes. For each package
+   published, it gives the Unreleased entries a heading `## <version> (<date>)`. For each NuGet
+   package, it also moves the lines of `PublicAPI.Unshipped.txt` to the end of `PublicAPI.Shipped.txt`, so the next
+   version's changes to its public surface show on their own, and sets `<PackageValidationBaselineVersion>` to the
+   version just released, so a later breaking change fails `dotnet pack` unless the version is raised for it. For
+   `Meadowlark.Foundation.Build`, it also moves the rules in `src/Build.Analyzers/AnalyzerReleases.Unshipped.md` to
+   `AnalyzerReleases.Shipped.md`, under a heading for the release.
 
-A rerun of a failed `publish` job skips what an earlier attempt published. A tag released once is not moved: tag the
-next commit with a new name.
+A rerun of a failed `publish` or `notes` job skips what an earlier attempt published. A tag released once is not
+moved: tag the next commit with a new name.
 
 nuget.org validates a new version for a few minutes before it can be restored, and its symbol package a little
 longer. `dotnet new install` finds a new version of the templates a few minutes after that, once nuget.org's
@@ -59,9 +65,10 @@ The error lists what was packed but not released, and what was released but not 
 and is still at its released version too.
 
 Assemblies are not compared, because a build on another machine or SDK never reproduces them byte for byte: package
-validation compares their public API, and a change to their code needs its version raised in review. Nor are the
-README, icon and notices at the package's root, which no consumer's build reads, or the nuspec's other metadata, such as
-the commit. Step 5 above changes none of what is compared, since `PublicAPI.*.txt` are not packed.
+validation compares their public API, and a change to their code needs its version raised in review. Nor are the README,
+changelog, icon and notices at the package's root, which no consumer's build reads, or the nuspec's other metadata, such
+as the commit. Step 5 above changes none of what is compared, since `PublicAPI.*.txt` are not packed and the changelog
+sits at the package's root.
 
 ## One-time setup
 

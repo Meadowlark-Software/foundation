@@ -39,19 +39,20 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `src/Web.Testing/` | `LoopbackSite`: a site on a loopback port of its own, whose logs are kept for assertions |
 | `src/Templates/` | The `dotnet new` templates: `content/Repository/`, a whole service repository, and `content/Slice/`, a slice to add to one, which the repository template also uses for its first slice |
 | `test/Templates.Tests/` | Tests that the templates use this repository's package versions, SDK and rules |
+| `test/Packages.Tests/` | Tests that each package's `CHANGELOG.md` is well formed and agrees with its version |
 | `test/Architecture.Tests/` | Tests of each check, and `RepositoryArchitectureTests`, which holds this repository to them |
 | `test/Directory.Build.props` | Settings shared by test projects: xUnit v3, NSubstitute and its analyzers |
 | `Directory.Build.props` | Repository settings; imports `src/Build/build/*.props`, so this repository builds with what it publishes |
 | `Directory.Packages.props` | Every package version |
 | `docs/agents/` | Temporary copies of the shared agent rules |
 | `docs/releasing.md` | How package versions reach nuget.org and npmjs.com, and the one-time setup |
-| `.github/workflows/` | `ci.yml` runs the finish commands on every pull request and push to `main`; `release.yml` publishes every unreleased package version when a `release/*` tag is pushed |
+| `.github/workflows/` | `ci.yml` runs the finish commands on every pull request and push to `main`; `changelogs.yml` fails a pull request that changes a package without a changelog entry; `release.yml` publishes every unreleased package version, and a GitHub Release of their notes, when a `release/*` tag is pushed |
 | `.github/dependabot.yml` | Weekly updates of the SDK, packages and actions, here and in the repository template, and of the npm workspace |
 | `angular/` | The npm workspace: `angular.json`, the tools' versions in `package.json`, and the lock file |
 | `angular/projects/angular-config/` | `@meadowlark-software/angular-config`: the tsconfig, ESLint and Prettier settings `angular 1` names |
 | `angular/projects/schematics/` | `@meadowlark-software/schematics`: the `ng-new` schematic, whose `files/` are the client it makes, and `build.mjs`, which compiles it into `dist/schematics` and gives the client the workspace's versions |
 | `angular/projects/angular/` | `@meadowlark-software/angular`: the clock, loads and paged loads, problems and form errors, the session and its guard, stale-chunk reload, page titles, theme and table sorting; `testing/` holds `FakeClock`, the problem answers for `HttpTestingController` and the axe check; `api/` holds the API reports |
-| `scripts/` | `find-unreleased-packages.sh` and `find-unreleased-npm-packages.sh`, which find the packages whose version nuget.org or npmjs.com lacks; `check-templates.sh`, which builds and tests what the templates create |
+| `scripts/` | `find-unreleased-packages.sh` and `find-unreleased-npm-packages.sh`, which find the packages whose version nuget.org or npmjs.com lacks; `write-package-notes.sh` and `write-release-notes.sh`, which make a release's notes; `check-changelogs.sh`, which `changelogs.yml` runs; `mark-released.sh`, for the pull request after a release; `check-templates.sh`, which builds and tests what the templates create |
 | `assets/` | The packages' icon: `icon.svg`, Lucide's bird on an amber tile, and `icon.png`, rendered from it at 128×128; `THIRD-PARTY-NOTICES.md` at the root carries Lucide's license, and is packed with it |
 | `notes/` | Feedback on the shared rules, to take back to `documents`, and `backlog.md`, the additions still to make |
 
@@ -78,9 +79,10 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 
 Packages are MIT licensed and published to nuget.org and npmjs.com; see [`docs/releasing.md`](docs/releasing.md). Each
 project under `src/` except `Build.Analyzers`, which ships inside the Build package, is a package and needs a
-`README.md` beside it, which is packed, and `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`, which
-PublicApiAnalyzers checks against the package's public surface. `@meadowlark-software/angular` declares its surface the
-same way, in the API Extractor reports under `angular/projects/angular/api/`.
+`README.md` and a `CHANGELOG.md` beside it, which are packed, and `PublicAPI.Shipped.txt` and
+`PublicAPI.Unshipped.txt`, which PublicApiAnalyzers checks against the package's public surface.
+`@meadowlark-software/angular` declares its surface the same way, in the API Extractor reports under
+`angular/projects/angular/api/`. Each npm package under `angular/projects/` has a `README.md` and a `CHANGELOG.md` too.
 
 A consumer adds `<PackageReference Include="Meadowlark.Foundation.Build" />` in its root `Directory.Build.props`, so
 every project references it directly; its `build/` files apply only to direct references. A package used only by
@@ -111,6 +113,7 @@ skip it.
 | `Persistence.Postgres.Tests` | `Persistence.Postgres`, `Persistence.Postgres.Testing`, `Web`, `Web.Testing`; the ASP.NET Core framework |
 | `Platform.Tests` | `Platform`, `Platform.Testing` |
 | `ServiceDefaults.Tests` | `ServiceDefaults` |
+| `Packages.Tests` | `Platform` |
 | `Templates.Tests` | `Platform` |
 | `Web.Tests` | `Web`, `Web.Testing` |
 
@@ -140,6 +143,7 @@ Then, from the root:
 
 ```bash
 scripts/check-templates.sh
+scripts/check-changelogs.sh origin/main
 ```
 
 `dotnet build` must report zero warnings. `dotnet pack` checks that each package still packs, that a released
@@ -171,6 +175,17 @@ with the Build package to check that comparison with a release; it needs Docker 
    **Enforced by.** `release.yml`, which rejects a tag on a commit that is not on `main` and publishes only versions
    nuget.org or npmjs.com lacks; for a released NuGet package, `dotnet pack`, which compares it with
    `PackageValidationBaselineVersion`.
+
+4. **A change to what a package ships adds an entry under `## Unreleased` in that package's `CHANGELOG.md`, starting
+   with `**Added**`, `**Changed**`, `**Fixed**`, `**Removed**` or `**Upgrading**`, and a breaking change adds an
+   `**Upgrading**` entry saying what a consumer changes.**
+   A change a consumer cannot notice, such as a refactor, needs no entry: label its pull request "no changelog". A
+   package with Unreleased entries is past its released version, so an entry also needs the version raised.
+   Proposed for the shared set.
+   **Why.** The entries become the release's notes and the package's release notes, so an upgrade is a read, not a
+   search.
+   **Enforced by.** `changelogs.yml` (`scripts/check-changelogs.sh`), for an entry; `ChangelogTests`, for its form and
+   the version.
 
 ## Overrides
 
