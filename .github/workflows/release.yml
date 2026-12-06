@@ -187,7 +187,8 @@ jobs:
               echo "$spec is already on npmjs.com."
               continue
             fi
-            npm publish "$package" --access public
+            # A path without ./ reads as a GitHub repository, such as artifacts/<name>.tgz for github.com/artifacts.
+            npm publish "./$package" --access public
           done
 
   notes:
