@@ -39,7 +39,6 @@ A class fixture or collection fixture can take it through its constructor too. C
 as a helper that makes a `DbContext`, is handed the fixture by the test rather than finding it through a static.
 
 Outside xUnit, create a `PostgresTestServer` with the image, call `StartAsync` once, and dispose it when the run ends.
-database of its own, as the server's administrator. The container, and every database in it, goes when the run ends.
 
 The connection string has pooling off (`Pooling=false`). Npgsql keeps a pool of idle connections for each connection
 string, so with pooling on, a run with a database per test could hold more connections than the server allows, 100 by
