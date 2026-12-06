@@ -119,6 +119,38 @@ public sealed class StepTimingsTests
     }
 
     [Fact]
+    public async Task ARunListsTheStepsMarkedWithinItWithTheirSectionsTimesAndNotes()
+    {
+        using var run = _timer.Start("test", _log, SlowAfter);
+
+        await Prepare(_log);
+        _timer.MarkCurrent("rank", "2 setups");
+
+        Assert.Equal(
+            [
+                new TimedStep("prepare.skills", TimeSpan.FromSeconds(1), null),
+                new TimedStep("prepare.inputs.quotes", TimeSpan.FromSeconds(2), "warm"),
+                new TimedStep("prepare.inputs", TimeSpan.FromSeconds(2), null),
+                new TimedStep("rank", TimeSpan.FromSeconds(3), "2 setups"),
+            ],
+            run.Steps);
+    }
+
+    [Fact]
+    public void AnEndedRunListsTheTimeAfterItsLastMarkAsRest()
+    {
+        var run = _timer.Start("test", _log, SlowAfter);
+        _clock.Advance(TimeSpan.FromMilliseconds(5));
+        run.Mark("only");
+        _clock.Advance(TimeSpan.FromMilliseconds(7));
+
+        run.Dispose();
+
+        Assert.Equal(["only", "rest"], run.Steps.Select(step => step.Name));
+        Assert.Equal(TimeSpan.FromMilliseconds(7), run.Steps[^1].Took);
+    }
+
+    [Fact]
     public void NothingIsLoggedAtALevelTheLoggerLeavesOut()
     {
         _log.Enabled = LogLevel.Information;

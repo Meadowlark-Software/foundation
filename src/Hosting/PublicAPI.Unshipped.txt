@@ -1,1 +1,18 @@
 #nullable enable
+Meadowlark.Foundation.Hosting.StepTimings.Steps.get -> System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Hosting.TimedStep!>!
+Meadowlark.Foundation.Hosting.TimedStep
+Meadowlark.Foundation.Hosting.TimedStep.<Clone>$() -> Meadowlark.Foundation.Hosting.TimedStep!
+Meadowlark.Foundation.Hosting.TimedStep.Deconstruct(out string! Name, out System.TimeSpan Took, out string? Note) -> void
+Meadowlark.Foundation.Hosting.TimedStep.Equals(Meadowlark.Foundation.Hosting.TimedStep? other) -> bool
+Meadowlark.Foundation.Hosting.TimedStep.Name.get -> string!
+Meadowlark.Foundation.Hosting.TimedStep.Name.init -> void
+Meadowlark.Foundation.Hosting.TimedStep.Note.get -> string?
+Meadowlark.Foundation.Hosting.TimedStep.Note.init -> void
+Meadowlark.Foundation.Hosting.TimedStep.TimedStep(string! Name, System.TimeSpan Took, string? Note) -> void
+Meadowlark.Foundation.Hosting.TimedStep.Took.get -> System.TimeSpan
+Meadowlark.Foundation.Hosting.TimedStep.Took.init -> void
+override Meadowlark.Foundation.Hosting.TimedStep.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Hosting.TimedStep.GetHashCode() -> int
+override Meadowlark.Foundation.Hosting.TimedStep.ToString() -> string!
+static Meadowlark.Foundation.Hosting.TimedStep.operator !=(Meadowlark.Foundation.Hosting.TimedStep? left, Meadowlark.Foundation.Hosting.TimedStep? right) -> bool
+static Meadowlark.Foundation.Hosting.TimedStep.operator ==(Meadowlark.Foundation.Hosting.TimedStep? left, Meadowlark.Foundation.Hosting.TimedStep? right) -> bool

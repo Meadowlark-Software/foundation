@@ -25,7 +25,10 @@ Background work for a .NET generic host, the same way in every service. Everythi
   A host has at most one; registering a second throws.
 - **Step timings.** `IStepTimer.Start` times the steps of a run and logs them as one line when the run is disposed:
   at Information when the run was slower than allowed, else at Debug. A service called within a run starts a section
-  of it, and `MarkCurrent` marks a step of whatever is under way in the async flow.
+  of it, and `MarkCurrent` marks a step of whatever is under way in the async flow. `StepTimings.Steps` lists the
+  steps marked so far, each a `TimedStep` with its name, prefixed by its sections (`prepare.skills`), how long it took
+  and its note, so a test can check them: take the `IStepTimer` from a container built with `AddHostingServices`, start
+  a run with it, call the service with that same timer, then read the run's `Steps`.
 
 Time comes from the registered `TimeProvider`; `AddHostingServices` registers `TimeProvider.System` when none is.
 Tests use `FakeTimeProvider`.

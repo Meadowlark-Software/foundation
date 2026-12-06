@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** Depends on `Meadowlark.Foundation.Hosting` 0.2.0.
+
 ## 0.1.0
 
 The changes up to this version are in the repository's commit history.
