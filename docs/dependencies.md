@@ -1,0 +1,36 @@
+# Dependencies
+
+Which project may reference which.
+
+| Project | May reference |
+| --- | --- |
+| `Architecture` | `Platform` |
+| `Architecture.Xunit` | `Architecture`; the `xunit.v3.assert` package |
+| `Build` | `Build.Analyzers`, packed as an analyzer; the `Microsoft.CodeAnalysis.BannedApiAnalyzers` package, passed on to consumers |
+| `Build.Analyzers` | No project; the `Microsoft.CodeAnalysis.CSharp` package |
+| `Hosting` | No project and no package |
+| `Persistence.Postgres` | `Hosting`; the ASP.NET Core framework; the `Npgsql.EntityFrameworkCore.PostgreSQL` and `EFCore.NamingConventions` packages |
+| `Persistence.Postgres.Testing` | No project; the `Npgsql` and `Testcontainers.PostgreSql` packages |
+| `Platform` | No project and no package |
+| `Platform.Testing` | `Platform` |
+| `ServiceDefaults` | No project; the ASP.NET Core framework, `Microsoft.Extensions.ServiceDiscovery` and the `OpenTelemetry` exporter, hosting and instrumentation packages |
+| `Web` | No project; the ASP.NET Core framework |
+| `Web.Testing` | No project; the ASP.NET Core framework and the `Microsoft.Extensions.Diagnostics.Testing` package |
+| `Templates` | No project and no package; the projects under `content/` belong to the repositories it creates, not to this one |
+| `Architecture.Tests` | `Architecture`, `Architecture.Xunit`, `Hosting`, `Persistence.Postgres`, `Platform.Testing`; the ASP.NET Core framework |
+| `Build.Analyzers.Tests` | `Build.Analyzers`; the `Microsoft.CodeAnalysis.CSharp` package |
+| `Build.Tests` | No project; it embeds `src/Build/build/*` instead |
+| `Hosting.Tests` | `Hosting` |
+| `Persistence.Postgres.Tests` | `Persistence.Postgres`, `Persistence.Postgres.Testing`, `Web`, `Web.Testing`; the ASP.NET Core framework |
+| `Platform.Tests` | `Platform`, `Platform.Testing` |
+| `ServiceDefaults.Tests` | `ServiceDefaults` |
+| `Packages.Tests` | `Platform` |
+| `Templates.Tests` | `Platform` |
+| `Web.Tests` | `Web`, `Web.Testing` |
+
+`RepositoryArchitectureTests` enforces this table. Every project also runs `Build.Analyzers` as an analyzer, through
+`Directory.Build.props`, as consumers run it from the Build package; the table does not list that. The npm packages are
+not in it: `@meadowlark-software/angular-config` has no dependencies of its own, only the tools it configures as peers,
+and `@meadowlark-software/angular` has only Angular, RxJS and `tslib`, and `axe-core` as an optional peer for its
+`testing` entry point, and `@meadowlark-software/schematics` has only `@angular-devkit/core` and
+`@angular-devkit/schematics`.

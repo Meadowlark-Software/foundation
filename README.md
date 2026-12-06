@@ -39,7 +39,8 @@ use anything here under the MIT licence, but expect no support, and expect break
 
 Most of the code here is written by AI coding agents, working to written rules and reviewed before it is merged:
 
-- [`AGENTS.md`](AGENTS.md) maps the repository and gives its own rules.
+- [`AGENTS.md`](AGENTS.md) gives the repository's own rules, and links [`docs/map.md`](docs/map.md),
+  [`docs/packages.md`](docs/packages.md) and [`docs/dependencies.md`](docs/dependencies.md).
 - [`docs/agents/`](docs/agents/) holds the rules shared by every Meadowlark repository, for C# and for Angular. This
   repository is where they are tried first.
 - [`notes/instruction-feedback.md`](notes/instruction-feedback.md) collects where a shared rule turns out unclear,

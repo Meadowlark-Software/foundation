@@ -1,0 +1,45 @@
+# Map
+
+What each folder of this repository holds.
+
+| Path | What it is |
+| --- | --- |
+| `src/Build/` | `Meadowlark.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
+| `src/Build.Analyzers/` | Meadowlark's own Roslyn analyzers, `MF0001` to `MF0010`; shipped inside the Build package, and run on this repository |
+| `src/Hosting/` | Scheduled jobs, their board and the lock that runs each in one process, run-once jobs, step timings, and `AddHostingServices` |
+| `src/Persistence.Postgres/` | EF Core contexts on Postgres, the migration job and its application role, Serializable retry, the advisory job lock, the outbox, keyset paging, the readiness check, data protection keys and sessions kept on the server |
+| `src/Persistence.Postgres.Testing/` | `PostgresTestServer`: a Postgres container with a database per test |
+| `src/Platform/` | `IFileSystem` and `IEnvironment`, their real implementations, `AddPlatformServices`, `Forward` and `FindAncestorContaining` |
+| `src/Platform.Testing/` | `InMemoryFileSystem` and `InMemoryEnvironment` |
+| `src/Architecture/` | Architecture checks that need a whole repository or a container, each returning what it inspected and its violations |
+| `src/Architecture.Xunit/` | `ArchitectureAssert.PassesAsync` for xUnit v3 |
+| `test/Build.Tests/` | Tests of the files the build package ships, read as embedded resources |
+| `test/Build.Analyzers.Tests/` | Tests of each analyzer on C# snippets compiled in memory |
+| `test/Hosting.Tests/` | Tests of the job hosts, the board and the step timer, on a fake clock |
+| `test/Persistence.Postgres.Tests/` | Tests against a real Postgres, started once per run with Testcontainers |
+| `test/Platform.Tests/` | Contract tests run against both file systems: the model for testing a seam and its double |
+| `test/ServiceDefaults.Tests/` | Tests of the health server over loopback HTTP, and of hosts built with the defaults |
+| `test/Web.Tests/` | Tests of each pipeline step on a loopback site, with a client build embedded in the assembly, and of the site itself |
+| `src/ServiceDefaults/` | `AddServiceDefaults`: OpenTelemetry, service discovery and the health server on its own port |
+| `src/Web/` | `AddWebDefaults` and the shared pipeline steps: forwarded headers, HSTS, cross-site guard, security headers, problem answers, cookie sign-in, rate limits, the client |
+| `src/Web.Testing/` | `LoopbackSite`: a site on a loopback port of its own, whose logs are kept for assertions |
+| `src/Templates/` | The `dotnet new` templates: `content/Repository/`, a whole service repository, and `content/Slice/`, a slice to add to one, which the repository template also uses for its first slice |
+| `test/Templates.Tests/` | Tests that the templates use this repository's package versions, SDK and rules |
+| `test/Packages.Tests/` | Tests that each package's `CHANGELOG.md` is well formed and agrees with its version |
+| `test/Architecture.Tests/` | Tests of each check, and `RepositoryArchitectureTests`, which holds this repository to them |
+| `test/Directory.Build.props` | Settings shared by test projects: xUnit v3, NSubstitute and its analyzers |
+| `Directory.Build.props` | Repository settings; imports `src/Build/build/*.props`, so this repository builds with what it publishes |
+| `Directory.Packages.props` | Every package version |
+| `docs/map.md`, `docs/packages.md`, `docs/dependencies.md` | This map, the packages, and the dependency table `RepositoryArchitectureTests` reads |
+| `docs/agents/` | Temporary copies of the shared agent rules, `packages.md` among them |
+| `docs/decisions/` | Decision records: the question, the choice, the reason, and when to revisit it |
+| `docs/releasing.md` | How package versions reach nuget.org and npmjs.com, and the one-time setup |
+| `.github/workflows/` | `ci.yml` runs the finish commands on every pull request and push to `main`; `changelogs.yml` fails a pull request that changes a package without a changelog entry; `release.yml` publishes every unreleased package version, and a GitHub Release of their notes, when a `release/*` tag is pushed |
+| `.github/dependabot.yml` | Weekly updates of the SDK, packages and actions, here and in the repository template, and of the npm workspace |
+| `angular/` | The npm workspace: `angular.json`, the tools' versions in `package.json`, and the lock file |
+| `angular/projects/angular-config/` | `@meadowlark-software/angular-config`: the tsconfig, ESLint and Prettier settings `angular 1` names |
+| `angular/projects/schematics/` | `@meadowlark-software/schematics`: the `ng-new` schematic, whose `files/` are the client it makes, and `build.mjs`, which compiles it into `dist/schematics` and gives the client the workspace's versions |
+| `angular/projects/angular/` | `@meadowlark-software/angular`: the clock, loads and paged loads, problems and form errors, the session and its guard, stale-chunk reload, page titles, theme and table sorting; `testing/` holds `FakeClock`, the problem answers for `HttpTestingController` and the axe check; `api/` holds the API reports |
+| `scripts/` | `find-unreleased-packages.sh` and `find-unreleased-npm-packages.sh`, which find the packages whose version nuget.org or npmjs.com lacks; `write-package-notes.sh` and `write-release-notes.sh`, which make a release's notes; `check-changelogs.sh`, which `changelogs.yml` runs; `mark-released.sh`, for the pull request after a release; `check-templates.sh`, which builds and tests what the templates create |
+| `assets/` | The packages' icon: `icon.svg`, Lucide's bird on an amber tile, and `icon.png`, rendered from it at 128×128; `THIRD-PARTY-NOTICES.md` at the root carries Lucide's license, and is packed with it |
+| `notes/` | Feedback on the shared rules, to take back to `documents`, and `backlog.md`, the additions still to make |

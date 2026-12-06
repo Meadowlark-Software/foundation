@@ -21,7 +21,7 @@ public sealed class RepositoryArchitectureTests
 
     [Fact]
     public Task ProjectReferencesFollowTheDependencyTable() => ArchitectureAssert.PassesAsync(
-        new DependencyTableCheck(FileSystem, RepositoryRoot.Value, "AGENTS.md", []), Token);
+        new DependencyTableCheck(FileSystem, RepositoryRoot.Value, "docs/dependencies.md", []), Token);
 
     [Fact]
     public Task EveryProjectIsInTheSolution() => ArchitectureAssert.PassesAsync(
