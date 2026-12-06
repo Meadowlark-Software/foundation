@@ -8,6 +8,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Changed** Depends on `Meadowlark.Foundation.Hosting` 0.2.0.
 - **Added** `services.MigratedContexts()` lists the contexts added with `AddPostgresMigration`, in the order the
   migration job migrates them, read from the registrations without building a container.
+- **Added** `services.AddPostgresContext<TContext>(configuration, context)` registers a context on an
+  `IServiceCollection`, reading its connection string from the configuration given, as the `IHostApplicationBuilder`
+  overload does, so code that registers on the services alone need not take the builder.
 
 ## 0.1.0
 

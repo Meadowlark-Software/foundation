@@ -1,6 +1,7 @@
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
@@ -70,6 +71,31 @@ public sealed class ContextRegistrationTests
         Assert.Equal(
             1,
             await context.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_schema = 'orders' AND table_name = 'ef_history'").SingleAsync(Token));
+    }
+
+    [Fact]
+    public async Task AContextRegisteredOnTheServicesConnectsAndIsCheckedForReadiness()
+    {
+        var builder = TestHosts.Builder(await _server.CreateDatabaseAsync(Token));
+        builder.Services.AddPostgresContext<OrdersContext>(builder.Configuration, TestHosts.Orders);
+        using var host = builder.Build();
+        await using var scope = host.Services.CreateAsyncScope();
+
+        Assert.True(await scope.ServiceProvider.GetRequiredService<OrdersContext>().Database.CanConnectAsync(Token));
+        var report = await host.Services.GetRequiredService<HealthCheckService>().CheckHealthAsync(Token);
+        Assert.Equal(["postgres-orders-db"], report.Entries.Keys);
+        Assert.Single(builder.Services, d => d.ServiceType == typeof(ISerializableWork));
+    }
+
+    [Fact]
+    public void AMissingConnectionStringIsRefusedByNameOnTheServicesToo()
+    {
+        var builder = TestHosts.Builder("Host=unused");
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => builder.Services.AddPostgresContext<OrdersContext>(builder.Configuration, new PostgresContext { ConnectionStringName = MissingConnection }));
+
+        Assert.Equal($"No connection string named {MissingConnection} is set for OrdersContext; expected ConnectionStrings:{MissingConnection}.", error.Message);
     }
 
     [Fact]

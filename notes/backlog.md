@@ -25,6 +25,10 @@ Persistence.Postgres 0.1.0 the same day, and items 10 and 11 from moving its per
 7. **`AddPostgresContext` takes an `IHostApplicationBuilder`, though it needs only the services and the
    configuration.** A service whose slices register themselves on an `IServiceCollection` must change every slice's
    signature to call it; Factor changed six. Add an overload on `IServiceCollection` that takes the configuration.
+6. **A test cannot list the contexts the migration job migrates.** `AddPostgresMigration` registers an internal
+   `IContextMigration` per context, so a service's test that checks no context was left out must match that internal
+   type by name, and breaks silently when it is renamed. Factor's `MigrationsHostTests` does that. Make the list
+   public, such as a read-only `MigratedContexts` the job's registration keeps.
 8. **The readiness check cannot be left out.** Each connection string gets a `postgres-` check, which duplicates the
    one Aspire's Npgsql integration adds, so a service that uses both checks the database twice on every probe. Let
    `PostgresContext` turn it off.
