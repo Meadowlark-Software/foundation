@@ -1,44 +1,27 @@
 using System.Data;
-using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 
 namespace Meadowlark.Foundation.Persistence.Postgres;
 
-/// <summary>Retries a collided attempt after a short wait that grows with each attempt.</summary>
+/// <summary>Opens a Serializable transaction for each attempt of a collision retry.</summary>
 internal sealed class RetryingSerializableWork : ISerializableWork
 {
-    /// <summary>The most attempts made; the last failure is thrown.</summary>
-    internal const int MaxAttempts = 5;
+    private readonly ICollisionRetry _retry;
 
-    // "could not serialize access" and "deadlock detected"
-    private static readonly string[] RetryableSqlStates = ["40001", "40P01"];
-
-    private static readonly TimeSpan WaitStep = TimeSpan.FromMilliseconds(20);
-
-    private readonly TimeProvider _time;
-
-    public RetryingSerializableWork(TimeProvider time)
+    public RetryingSerializableWork(ICollisionRetry retry)
     {
-        _time = time;
+        _retry = retry;
     }
 
-    public async Task<T> RunAsync<T>(DbContext context, Func<CancellationToken, Task<T>> body, CancellationToken cancellationToken)
-    {
-        for (var attempt = 1; ; attempt++)
-        {
-            try
+    public Task<T> RunAsync<T>(DbContext context, Func<CancellationToken, Task<T>> body, CancellationToken cancellationToken) =>
+        _retry.RunAsync(
+            context,
+            async token =>
             {
-                await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-                return await body(cancellationToken);
-            }
-            catch (Exception exception) when (attempt < MaxAttempts && IsSerializationFailure(exception))
-            {
-                // The failed attempt's changes must not be saved by the next one.
-                context.ChangeTracker.Clear();
-                await Task.Delay(WaitStep * attempt, _time, cancellationToken);
-            }
-        }
-    }
+                await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
+                return await body(token);
+            },
+            cancellationToken);
 
     public Task RunAsync(DbContext context, Func<CancellationToken, Task> body, CancellationToken cancellationToken) =>
         RunAsync(
@@ -49,17 +32,4 @@ internal sealed class RetryingSerializableWork : ISerializableWork
                 return true;
             },
             cancellationToken);
-
-    internal static bool IsSerializationFailure(Exception exception)
-    {
-        for (var inner = exception; inner is not null; inner = inner.InnerException)
-        {
-            if (inner is DbException { SqlState: { } state } && RetryableSqlStates.Contains(state, StringComparer.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
 }

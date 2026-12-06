@@ -20,9 +20,10 @@ public static class PostgresHostApplicationBuilderExtensions
 {
     /// <summary>
     /// Registers <typeparamref name="TContext"/> on Postgres as <paramref name="context"/> says, with its options as a
-    /// singleton, and <see cref="ISerializableWork"/>. Unless <see cref="PostgresContext.ReadinessCheck"/> is off, adds a
-    /// readiness check of its database, named <c>postgres-</c> and the connection string's name, once for contexts that
-    /// share one, which the health server's <c>/health/ready</c> runs.
+    /// singleton, and <see cref="ISerializableWork"/> and <see cref="ICollisionRetry"/>. Unless
+    /// <see cref="PostgresContext.ReadinessCheck"/> is off, adds a readiness check of its database, named <c>postgres-</c>
+    /// and the connection string's name, once for contexts that share one, which the health server's <c>/health/ready</c>
+    /// runs.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// The connection string is not set. Under <c>dotnet ef</c>, which builds the model without connecting, none is needed.
@@ -158,12 +159,13 @@ public static class PostgresHostApplicationBuilderExtensions
     }
 
     /// <summary>
-    /// Registers <see cref="ISerializableWork"/> as a singleton, and <see cref="TimeProvider.System"/> as the clock, unless
-    /// the container already has registrations for them.
+    /// Registers <see cref="ISerializableWork"/> and <see cref="ICollisionRetry"/> as singletons, and
+    /// <see cref="TimeProvider.System"/> as the clock, unless the container already has registrations for them.
     /// </summary>
     public static IServiceCollection AddPostgresServices(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<ICollisionRetry, BackoffCollisionRetry>();
         services.TryAddSingleton<ISerializableWork, RetryingSerializableWork>();
         return services;
     }

@@ -37,6 +37,11 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
   transaction and runs it again, up to five attempts, when Postgres reports a serialization failure or deadlock. The
   body commits with `context.Database.CommitTransactionAsync` when its work should stand.
   `AddPostgresContext` registers it; `services.AddPostgresServices()` registers it alone.
+- **Retry on a collision.** `ICollisionRetry.RunAsync(context, body, cancellationToken)` is the same retry without the
+  transaction: the body opens its own, at the isolation level it needs, such as Repeatable Read, and commits it, or runs
+  without one. Before the next attempt, the context's tracked changes are cleared and a transaction the body left open
+  is rolled back; one it committed stays, so each attempt must be safe to run again. It is registered beside
+  `ISerializableWork`.
 - **Data protection keys.** `builder.AddPostgresDataProtection<OrdersContext>()` keeps ASP.NET's data protection keys,
   which protect session cookies, in the context's `data_protection_keys` table, under the host's application name, so
   every process of a service reads what any of them protected, and another service's cannot. Call
