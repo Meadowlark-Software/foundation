@@ -94,13 +94,15 @@ public static class WebPipelineExtensions
     /// <summary>
     /// Answers every error as problem details (<c>application/problem+json</c>, with the request's <c>traceId</c>): an
     /// exception no endpoint caught is logged and answered 500, or a bad request's own status, without its message; and
-    /// an answer with an error status and no body, such as a 404 or the cross-site guard's 403, gets one. Goes after the
-    /// security headers and before every other step, so it answers their errors too.
+    /// an answer with an error status and no body, such as a 404, the cross-site guard's 403 or a status a service's own
+    /// <c>IExceptionHandler</c> set, gets one. Goes after the security headers and before every other step, so it answers
+    /// their errors too.
     /// </summary>
     public static IApplicationBuilder UseProblemAnswers(this IApplicationBuilder app)
     {
-        app.UseExceptionHandler();
+        // outside the exception handler, so it also sees the answer an exception handler gave
         app.UseStatusCodePages();
+        app.UseExceptionHandler();
         return app;
     }
 
