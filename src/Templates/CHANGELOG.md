@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.2.1 (2026-12-06)
+
 - **Changed** A new repository references `Meadowlark.Foundation.Build` 0.4.1.
 - **Changed** A new repository's copies of the shared rules in `docs/agents/` are those of `documents` 44d79a7: work
   started by a message, retry or schedule is safe to run twice (`AGENTS 5a`), decision records go in

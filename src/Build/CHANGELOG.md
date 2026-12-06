@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.4.1 (2026-12-06)
+
 - **Changed** MF0004 no longer counts test methods, those with xUnit's `Fact` attribute or one derived from it such as
   `Theory`, toward a type's method limit; helpers and the line limit still count.
 - **Changed** Test projects and packages used only by tests may use `System.IO.File`, `Directory`, `FileInfo`,
