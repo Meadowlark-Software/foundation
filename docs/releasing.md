@@ -116,5 +116,12 @@ npm publish ../artifacts/meadowlark-software-angular-0.1.0.tgz --access public
 ```
 
 Then, on npmjs.com, open the package's Settings, add a Trusted Publisher for GitHub Actions (owner
-`Meadowlark-Software`, repository `foundation`, workflow `release.yml`, environment `release`), and set publishing
-access to require two-factor authentication and disallow tokens. Later versions go through the workflow.
+`Meadowlark-Software`, repository `foundation`, workflow `release.yml`, environment `release`), and allow it to run
+`npm publish`, not only `npm stage publish`, which a new trusted publisher may be limited to. Set publishing access to
+require two-factor authentication and disallow tokens. Later versions go through the workflow.
+
+npm checks a trusted publisher only when the workflow publishes, and its fields cannot be edited: to fix one, delete it
+and add it again. If the `publish` job fails with "403 Forbidden ... OIDC permission denied for this action", the
+trusted publisher does not allow `npm publish`, or one of its fields differs from the run's: every field is
+case-sensitive, and the workflow is the file name alone. Fix it, then rerun the failed jobs of the same run; the job
+skips what is already published.
