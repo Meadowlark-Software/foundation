@@ -18,6 +18,8 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
   ```
 
   Contexts are migrated in the order they are added. When it fails, the process exits with a non-zero code.
+  `services.MigratedContexts()` lists them in that order, read from the registrations without building a container,
+  so a test can check that no context was left out.
 - **Application role.** The migration job connects as the database owner. When `Persistence:ApplicationRole:Name` and
   `Password` are set, it then creates that role, or sets its password, and grants it use of each migrated schema and
   read and write on its tables and sequences, except the migration history, which it may only read, and no more.

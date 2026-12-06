@@ -73,7 +73,7 @@ public static class PostgresHostApplicationBuilderExtensions
     public static IServiceCollection AddPostgresMigration<TContext>(this IServiceCollection services)
         where TContext : DbContext
     {
-        if (services.Any(descriptor => descriptor.ImplementationType == typeof(ContextMigration<TContext>)))
+        if (services.MigratedContexts().Contains(typeof(TContext)))
         {
             throw new InvalidOperationException($"{typeof(TContext).Name} is already added to the migration job.");
         }
@@ -81,6 +81,20 @@ public static class PostgresHostApplicationBuilderExtensions
         services.AddScoped<IContextMigration, ContextMigration<TContext>>();
         return services;
     }
+
+    /// <summary>
+    /// The contexts added with <see cref="AddPostgresMigration{TContext}"/>, in the order the migration job migrates them,
+    /// read from the registrations without building a container, so a test can check that none was left out.
+    /// </summary>
+    public static IReadOnlyList<Type> MigratedContexts(this IServiceCollection services) =>
+    [
+        .. services
+            .Where(descriptor => descriptor.ServiceType == typeof(IContextMigration))
+            .Select(descriptor => descriptor.ImplementationType)
+            .OfType<Type>()
+            .Where(type => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ContextMigration<>))
+            .Select(type => type.GenericTypeArguments[0]),
+    ];
 
     /// <summary>
     /// Makes this host the migration host: it migrates the contexts added with <see cref="AddPostgresMigration{TContext}"/>,
