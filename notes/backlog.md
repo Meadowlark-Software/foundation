@@ -29,9 +29,6 @@ its earlier conversion entries that those releases left open.
 
 ## Build
 
-6. **CA1062 is off, CA1848 and CA1873 are suggestions, and CA1716 is off.** CA1062 contradicts `csharp 14`, which
-   trusts the nullable annotations. CA1848 and CA1873 ask for the `LoggerMessage` ceremony. CA1716 guards Visual Basic
-   keywords. Factor turns off all four as an override.
 7. **`MF0005` reports comments that cite a plan or a `docs/` file.** It catches `AGENTS.md rule N` now. Factor still
    has about 760 comments that cite plans and docs, which go stale as those files move.
 8. **`MF0001` does not read a one-letter word before a code as an abbreviation.** It flagged `AP2Factory` ("a P2

@@ -32,6 +32,18 @@ public sealed class AnalyzerSeverityTests
         Assert.Contains($"dotnet_diagnostic.{diagnosticId}.severity = error", lines);
     }
 
+    [Theory]
+    [InlineData("CA1062", "none")]
+    [InlineData("CA1716", "none")]
+    [InlineData("CA1848", "suggestion")]
+    [InlineData("CA1873", "suggestion")]
+    public void EachAnalyzerTheRulesContradictIsLowered(string diagnosticId, string severity)
+    {
+        var lines = PackageFile.ReadLines(GlobalConfig);
+
+        Assert.Contains($"dotnet_diagnostic.{diagnosticId}.severity = {severity}", lines);
+    }
+
     // MeadowlarkCountOnly rewrites "= error" and ":error" to warnings; an error written any other way would stay one.
     [Fact]
     public void EveryErrorIsWrittenInAFormTheCountRewrites()

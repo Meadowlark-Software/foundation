@@ -35,6 +35,17 @@ dotnet_diagnostic.CA1309.severity = error
 dotnet_diagnostic.CA1310.severity = error
 dotnet_diagnostic.CA1311.severity = error
 
+# Trust the nullable annotations instead of guarding public arguments; Recommended leaves it off, and so must a
+# stricter mode a project chooses.
+dotnet_diagnostic.CA1062.severity = none
+
+# The LoggerMessage source generator is worth it on a hot path, not on every log call, so these only suggest it.
+dotnet_diagnostic.CA1848.severity = suggestion
+dotnet_diagnostic.CA1873.severity = suggestion
+
+# Names that are keywords in Visual Basic, which no consumer writes.
+dotnet_diagnostic.CA1716.severity = none
+
 # Banned APIs, listed in BannedSymbols.txt.
 dotnet_diagnostic.RS0030.severity = error
 
