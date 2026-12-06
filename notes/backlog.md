@@ -3,8 +3,9 @@
 Things to add to Foundation, roughly in order. Remove an item when the change that delivers it is merged.
 
 Items 1 and 2 come from moving Factor onto Web 0.1.0 on 2026-12-06, item 3 from moving its tests onto Web.Testing
-0.1.0 the same day, items 4 and 5 from moving its jobs onto Hosting 0.1.0 the same day, and items 6 to 9 from moving its persistence onto
-Persistence.Postgres 0.1.0 the same day.
+0.1.0 the same day, items 4 and 5 from moving its jobs onto Hosting 0.1.0 the same day, items 6 to 9 from moving its persistence onto
+Persistence.Postgres 0.1.0 the same day, and items 10 and 11 from moving its persistence tests onto Persistence.Postgres.Testing
+0.1.0 the same day.
 
 ## Web
 
@@ -51,3 +52,13 @@ Persistence.Postgres 0.1.0 the same day.
 9. **Retrying needs a Serializable transaction.** `ISerializableWork` is the only way to retry on a serialization
    failure or a deadlock, so work that must retry under a weaker isolation, or that opens its own transaction, cannot
    reuse it. Factor needs none yet. Offer the retry on its own, or take the isolation level.
+
+## Persistence.Postgres.Testing
+
+10. **Every consumer writes the same assembly fixture.** The package has no xUnit fixture, so each repository copies the
+    README's wrapper that starts the server and hands out databases; Factor's is `PostgresServer`, in its
+    `TestUtilities.Persistence`. Ship that fixture, in this package or a small xUnit one beside it.
+11. **A pooled connection string can run the server out of connections.** `CreateDatabaseAsync` returns a pooled
+    connection string, and each database keeps its own pool of idle connections, so a suite with a database per test
+    can pass Postgres's default limit of 100. Factor adds `Pooling=false`, so this has not been seen to fail. Turn
+    pooling off in the returned string, or say in the README to.
