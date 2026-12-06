@@ -19,6 +19,7 @@
     <Project Path="test/Build.Analyzers.Tests/Build.Analyzers.Tests.csproj" />
     <Project Path="test/Build.Tests/Build.Tests.csproj" />
     <Project Path="test/Hosting.Tests/Hosting.Tests.csproj" />
+    <Project Path="test/Packages.Tests/Packages.Tests.csproj" />
     <Project Path="test/Persistence.Postgres.Tests/Persistence.Postgres.Tests.csproj" />
     <Project Path="test/Platform.Tests/Platform.Tests.csproj" />
     <Project Path="test/ServiceDefaults.Tests/ServiceDefaults.Tests.csproj" />

@@ -28,6 +28,7 @@
     "tsconfig.json",
     "prettier.json",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "peerDependencies": {

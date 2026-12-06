@@ -1,0 +1,33 @@
+name: Changelogs
+
+# Fails a pull request that changes what a package ships without an entry in that package's CHANGELOG.md. A change a
+# consumer would not notice, such as a refactor, takes the "no changelog" label instead, which reruns this check.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  group: changelogs-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Skip, as the pull request is labeled "no changelog"
+        if: contains(github.event.pull_request.labels.*.name, 'no changelog')
+        run: echo "Labeled 'no changelog'; no entry is needed."
+      - if: "!contains(github.event.pull_request.labels.*.name, 'no changelog')"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The base branch's history, to find what the pull request changed.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check each changed package has a changelog entry
+        if: "!contains(github.event.pull_request.labels.*.name, 'no changelog')"
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: scripts/check-changelogs.sh "$BASE"

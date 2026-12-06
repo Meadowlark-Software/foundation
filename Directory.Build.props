@@ -35,8 +35,18 @@
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
 
+  <!--
+    The release notes are the changelog's Unreleased section, which is what a release publishes: the section is given
+    its version heading only after the release.
+  -->
+  <PropertyGroup Condition="'$(IsPackable)' == 'true' and Exists('$(MSBuildProjectDirectory)/CHANGELOG.md')">
+    <_MeadowlarkUnreleased>$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/CHANGELOG.md')), '(?s)^.*?\n## Unreleased[ \t]*\r?\n(.*?)(\r?\n## .*)?$', '$1').Trim())</_MeadowlarkUnreleased>
+    <PackageReleaseNotes Condition="'$(_MeadowlarkUnreleased)' != ''">$(_MeadowlarkUnreleased)</PackageReleaseNotes>
+  </PropertyGroup>
+
   <ItemGroup Condition="'$(IsPackable)' == 'true'">
     <None Include="$(MSBuildProjectDirectory)/README.md" Pack="true" PackagePath="/" />
+    <None Include="$(MSBuildProjectDirectory)/CHANGELOG.md" Pack="true" PackagePath="/" />
     <!-- The icon draws a Lucide icon, whose license asks that its notice go with every copy. -->
     <None Include="$(MSBuildThisFileDirectory)assets/icon.png" Pack="true" PackagePath="/" Visible="false" />
     <None Include="$(MSBuildThisFileDirectory)THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="/" Visible="false" />
