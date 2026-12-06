@@ -34,6 +34,8 @@ public sealed class NullGuardAnalyzer : DiagnosticAnalyzer
     private static void Analyze(SyntaxTreeAnalysisContext context)
     {
         var root = context.Tree.GetRoot(context.CancellationToken);
+        // In a test the line before a ! usually sets up or asserts the value, so tests need no comment on it.
+        var explainsSuppressions = !TestCode.Contains(context.Options);
         var commentLines = new HashSet<int>(root.DescendantTrivia()
             .Where(trivia => trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
             .Select(LineOf));
@@ -49,7 +51,8 @@ public sealed class NullGuardAnalyzer : DiagnosticAnalyzer
                     when binary.IsKind(SyntaxKind.CoalesceExpression) && IsArgumentNullException(creation.Type) =>
                     "?? throw new ArgumentNullException checks what nullable reference types already catch; remove it",
                 PostfixUnaryExpressionSyntax suppression
-                    when suppression.IsKind(SyntaxKind.SuppressNullableWarningExpression)
+                    when explainsSuppressions
+                        && suppression.IsKind(SyntaxKind.SuppressNullableWarningExpression)
                         && !IsExplained(suppression, commentLines) =>
                     "Say in a comment, on this line or the line above, why the value before ! cannot be null",
                 _ => null,

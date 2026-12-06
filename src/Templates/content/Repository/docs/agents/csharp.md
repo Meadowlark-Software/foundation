@@ -1,10 +1,10 @@
-<!-- Temporary copy of documents/agents/csharp.md (commit 44d79a7, 2026-12-05), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/csharp.md (commit c529556, 2026-12-05), until the sync script exists. Edit it there, not here. -->
 
 # C# rules
 
 For every .NET project, with `AGENTS.md`. `Meadowlark.Foundation.Build` ships the build settings, `BannedSymbols.txt`
-and the `MF` analyzers; `Meadowlark.Foundation.Architecture`, the whole-repository checks. Rules 5, 8,
-10 to 12 and 16's file seam do not apply to tests or to libraries only tests use (`IsTestSupportProject`).
+and the `MF` analyzers; `Meadowlark.Foundation.Architecture`, the whole-repository checks. Rules 5, 8, 10 to 12,
+14's `!` comment and 16's file seam do not apply to tests or libraries only tests use (`IsTestSupportProject`).
 
 ## Build
 

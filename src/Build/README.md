@@ -73,7 +73,8 @@ are skipped.
 `MF0003` reports `ArgumentNullException.ThrowIfNull` and `?? throw new ArgumentNullException`, which check at run time
 what nullable reference types catch at compile time, and a null-forgiving `!` with no comment on its line, the line
 above it or the line above its expression saying why the value cannot be null. Other guards, such as
-`ArgumentOutOfRangeException.ThrowIfNegative`, stay.
+`ArgumentOutOfRangeException.ThrowIfNegative`, stay. Tests and libraries only tests use need no comment on a `!`,
+since the line before it usually sets up or asserts the value; they still drop null guards.
 
 ## Size limits
 

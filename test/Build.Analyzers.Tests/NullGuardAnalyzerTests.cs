@@ -90,4 +90,16 @@ public sealed class NullGuardAnalyzerTests
     [InlineData(OtherGuards)]
     public async Task ASuppressionWithACommentAndOtherGuardsAreNotReported(string source) =>
         Assert.Empty(await Snippet.ReportedTextAsync(Analyzer, source));
+
+    [Theory]
+    [MemberData(nameof(TestCodeTheories.MarkingProperties), MemberType = typeof(TestCodeTheories))]
+    public async Task TestCodeNeedsNoCommentOnASuppression(string property) =>
+        Assert.Empty(await Snippet.ReportedTextAsync(Analyzer, BareSuppression, TestCodeTheories.Marking(property)));
+
+    [Theory]
+    [MemberData(nameof(TestCodeTheories.MarkingProperties), MemberType = typeof(TestCodeTheories))]
+    public async Task TestCodeStillDropsNullGuards(string property) =>
+        Assert.Equal(
+            ["ArgumentNullException.ThrowIfNull(value)"],
+            await Snippet.ReportedTextAsync(Analyzer, ThrowIfNull, TestCodeTheories.Marking(property)));
 }
