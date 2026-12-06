@@ -6,6 +6,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 ## Unreleased
 
 - **Changed** Depends on `Meadowlark.Foundation.Hosting` 0.2.0.
+- **Added** `services.MigratedContexts()` lists the contexts added with `AddPostgresMigration`, in the order the
+  migration job migrates them, read from the registrations without building a container.
 
 ## 0.1.0
 

@@ -146,6 +146,23 @@ public sealed class MigrationJobTests
         Assert.Contains(nameof(OrdersContext), error.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void TheMigratedContextsAreListedInTheOrderTheyWereAdded()
+    {
+        var services = new ServiceCollection().AddPostgresMigration<StockContext>().AddPostgresMigration<OrdersContext>();
+
+        Assert.Equal([typeof(StockContext), typeof(OrdersContext)], services.MigratedContexts());
+    }
+
+    [Fact]
+    public void AContextRegisteredButNotAddedToTheMigrationJobIsNotListed()
+    {
+        var builder = TestHosts.Builder("Host=unused");
+        builder.AddPostgresContext<OrdersContext>(TestHosts.Orders);
+
+        Assert.Empty(builder.Services.MigratedContexts());
+    }
+
     private static Dictionary<string, string?> Role(string name, string password) => new()
     {
         ["Persistence:ApplicationRole:Name"] = name,
