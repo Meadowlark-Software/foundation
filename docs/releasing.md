@@ -8,8 +8,8 @@ workflow exchanges GitHub's OIDC token for a short-lived key, so no API key or t
 One run releases every package whose version is not on its registry yet, after one approval.
 
 1. Each change to a package has already raised its version, in its project file or its `package.json` under
-   `angular/projects/`, following project rule 1, and added its entries under `## Unreleased` in its `CHANGELOG.md`,
-   following project rule 4. Read the Unreleased sections on `main`: they are the release's notes.
+   `angular/projects/`, following `packages 1`, and added its entries under `## Unreleased` in its `CHANGELOG.md`,
+   following `packages 3`. Read the Unreleased sections on `main`: they are the release's notes.
 2. Tag the merge commit `release/<name>`, such as `release/2026-12-05`, and push the tag:
 
    ```bash
@@ -61,7 +61,7 @@ restore downloads for package validation, and fails if:
   such as the Build package's `build/` files or the templates' `content/`.
 
 The error lists what was packed but not released, and what was released but not packed. Raise the package's
-`<Version>`, following project rule 1. So when a project's version is raised, raise every package that references it
+`<Version>`, following `packages 1`. So when a project's version is raised, raise every package that references it
 and is still at its released version too.
 
 Assemblies are not compared, because a build on another machine or SDK never reproduces them byte for byte: package

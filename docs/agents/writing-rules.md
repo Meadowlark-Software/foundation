@@ -1,4 +1,4 @@
-<!-- Temporary copy of documents/agents/writing-rules.md (commit 33bf1ac, 2026-12-04), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/writing-rules.md (commit 44d79a7, 2026-12-05), until the sync script exists. Edit it there, not here. -->
 
 # Writing rules
 
@@ -82,6 +82,6 @@ changing a rule, not before following one.
 
 17. **The shared files a session loads (`AGENTS.md`, `csharp.md`, `angular.md`) stay under 15 KiB (15,360 bytes)
     together, and a project's `AGENTS.md` under 6 KiB (6,144 bytes).**
-    They load into every agent session. This file, `commits.md` and `conversion.md` are read only when needed, so they
-    are outside the budget. A file over its budget is cut: move detail to `docs/` or an on-demand file, replace prose
-    with enforcement, or remove rules that no longer catch anything.
+    They load into every agent session. This file, `commits.md`, `packages.md` and `conversion.md` are read only when
+    needed, so they are outside the budget. A file over its budget is cut: move detail to `docs/` or an on-demand file,
+    replace prose with enforcement, or remove rules that no longer catch anything.

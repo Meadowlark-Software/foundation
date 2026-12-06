@@ -1,4 +1,4 @@
-<!-- Temporary copy of documents/agents/AGENTS.md (commit 33bf1ac, 2026-12-04), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/AGENTS.md (commit 44d79a7, 2026-12-05), until the sync script exists. Edit it there, not here. -->
 
 # Shared agent rules
 
@@ -30,6 +30,8 @@ rules and overrides. The bold sentence binds, and `writing-rules.md` says how ru
 5. **Validate data from outside the process where it enters; the rest of the code sees only validated types.**
    Outside means requests, responses, storage, files, configuration, URLs and messages.
 
+5a. **Work a message, retry or schedule starts is safe to run twice.**
+
 6. **Time, randomness and the environment come in as dependencies, never from ambient statics.**
    **Enforced by.** `BannedSymbols.txt` (csharp); ESLint bans on `Date` and `Math.random` (angular).
 
@@ -46,7 +48,7 @@ rules and overrides. The bold sentence binds, and `writing-rules.md` says how ru
    Test inputs for a check that finds citations are exempt.
    **Enforced by.** `MF0005` (csharp), for citations.
 
-10. **Each kind of fact has one home and is linked, not copied: rules in `AGENTS.md`, reasons in decision records,
+10. **Each kind of fact has one home and is linked, not copied: rules in `AGENTS.md`, reasons in `docs/decisions/`,
     operations in `docs/`, upcoming work in plans.**
 
 11. **A choice between real alternatives, or a change to a boundary, gets a decision record: the question, the choice,
@@ -60,8 +62,7 @@ rules and overrides. The bold sentence binds, and `writing-rules.md` says how ru
     **Enforced by.** CA1707, in tests too (csharp).
 
 14. **Test a contract where it can break: real files for a file format, a real database engine for persistence.**
-    Reach real files through the real implementation of the project's file seam. Substitute a dependency only to test
-    the code above it.
+    Substitute a dependency only to test the code above it.
 
 15. **Tests never touch the network or depend on files outside the repository; third-party responses are recorded in
     it.**

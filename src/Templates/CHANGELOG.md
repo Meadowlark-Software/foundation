@@ -1,11 +1,15 @@
 # Meadowlark.Foundation.Templates changelog
 
-Each entry starts with **Added**, **Changed**, **Fixed**, **Removed** or **Upgrading**; an **Upgrading** entry says what a
-consumer changes to take the version. Changes waiting for a release are under **Unreleased**.
+Each entry starts with **Added**, **Changed**, **Fixed**, **Removed** or **Upgrading**; an **Upgrading** entry says
+what a consumer changes to take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
 - **Changed** A new repository references `Meadowlark.Foundation.Build` 0.4.1.
+- **Changed** A new repository's copies of the shared rules in `docs/agents/` are those of `documents` 44d79a7: work
+  started by a message, retry or schedule is safe to run twice (`AGENTS 5a`), decision records go in
+  `docs/decisions/`, templates use the built-in control flow with lazy routes (`angular 6a`), conditions are booleans
+  (`angular 8a`), tests are exempt from the method limit and the file seam, and only packages have XML docs.
 
 ## 0.2.0
 

@@ -7,7 +7,8 @@ This repository is also where the shared agent rules are first tried out.
 Read [`docs/agents/AGENTS.md`](docs/agents/AGENTS.md) and [`docs/agents/csharp.md`](docs/agents/csharp.md) before
 changing anything; they bind here, with the project rules and overrides below. Read
 [`docs/agents/commits.md`](docs/agents/commits.md) before committing, [`docs/agents/angular.md`](docs/agents/angular.md)
-before changing anything under `angular/`, and
+before changing anything under `angular/`, [`docs/agents/packages.md`](docs/agents/packages.md) before changing a
+package's version, its changelog or how it is released, and
 [`docs/agents/writing-rules.md`](docs/agents/writing-rules.md) before changing a rule. The files in `docs/agents/` are
 temporary copies from the `documents` repository: change them there, never here.
 
@@ -44,7 +45,8 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | `test/Directory.Build.props` | Settings shared by test projects: xUnit v3, NSubstitute and its analyzers |
 | `Directory.Build.props` | Repository settings; imports `src/Build/build/*.props`, so this repository builds with what it publishes |
 | `Directory.Packages.props` | Every package version |
-| `docs/agents/` | Temporary copies of the shared agent rules |
+| `docs/agents/` | Temporary copies of the shared agent rules, `packages.md` among them |
+| `docs/decisions/` | Decision records: the question, the choice, the reason, and when to revisit it |
 | `docs/releasing.md` | How package versions reach nuget.org and npmjs.com, and the one-time setup |
 | `.github/workflows/` | `ci.yml` runs the finish commands on every pull request and push to `main`; `changelogs.yml` fails a pull request that changes a package without a changelog entry; `release.yml` publishes every unreleased package version, and a GitHub Release of their notes, when a `release/*` tag is pushed |
 | `.github/dependabot.yml` | Weekly updates of the SDK, packages and actions, here and in the repository template, and of the npm workspace |
@@ -83,6 +85,12 @@ project under `src/` except `Build.Analyzers`, which ships inside the Build pack
 `PublicAPI.Unshipped.txt`, which PublicApiAnalyzers checks against the package's public surface.
 `@meadowlark-software/angular` declares its surface the same way, in the API Extractor reports under
 `angular/projects/angular/api/`. Each npm package under `angular/projects/` has a `README.md` and a `CHANGELOG.md` too.
+
+Here, `dotnet pack` enforces `packages 1` for a NuGet package still at its released version, whose dependencies and
+build files must match that release's; for `Build`, a new banned symbol or a stricter severity is a breaking change.
+`release.yml` enforces `packages 2`: a `release/<name>` tag on `main` releases every package whose version nuget.org or
+npmjs.com lacks ([`docs/releasing.md`](docs/releasing.md)). `changelogs.yml` and `ChangelogTests` enforce `packages 3`;
+a pull request that changes nothing a consumer can notice takes the `no changelog` label.
 
 A consumer adds `<PackageReference Include="Meadowlark.Foundation.Build" />` in its root `Directory.Build.props`, so
 every project references it directly; its `build/` files apply only to direct references. A package used only by
@@ -157,35 +165,15 @@ with the Build package to check that comparison with a release; it needs Docker 
 
 ## Project rules
 
-1. **Each package's version is set in its own project file or `package.json`, and a change that can fail a consumer's build or change
-   its behavior raises it: the minor version before 1.0, the major after.**
-   For `Build`, a new banned symbol or a stricter severity is such a change. Proposed for the shared set.
-   **Enforced by.** `dotnet pack`, for a NuGet package still at its released version, whose dependencies and build
-   files must match that release's.
+1. **RESCINDED.** Replaced by `packages 1`.
 
 2. **Analyzer severities and build settings are set only in `src/Build/build/`, never in `Directory.Build.props`, a
    project file or `.editorconfig`.**
    **Why.** This repository must build under exactly the settings it publishes.
 
-3. **A package is released only by pushing a tag `release/<name>` on a commit of `main`, which releases every package
-   whose version is not yet published, never by `dotnet nuget push` or `npm publish` from a machine.**
-   Exception: the first version of a new package ID, if nuget.org refuses it from the workflow, and of a new npm
-   package, since npm sets up Trusted Publishing only for a package that exists ([`docs/releasing.md`](docs/releasing.md)).
-   Proposed for the shared set.
-   **Enforced by.** `release.yml`, which rejects a tag on a commit that is not on `main` and publishes only versions
-   nuget.org or npmjs.com lacks; for a released NuGet package, `dotnet pack`, which compares it with
-   `PackageValidationBaselineVersion`.
+3. **RESCINDED.** Replaced by `packages 2`.
 
-4. **A change to what a package ships adds an entry under `## Unreleased` in that package's `CHANGELOG.md`, starting
-   with `**Added**`, `**Changed**`, `**Fixed**`, `**Removed**` or `**Upgrading**`, and a breaking change adds an
-   `**Upgrading**` entry saying what a consumer changes.**
-   A change a consumer cannot notice, such as a refactor, needs no entry: label its pull request "no changelog". A
-   package with Unreleased entries is past its released version, so an entry also needs the version raised.
-   Proposed for the shared set.
-   **Why.** The entries become the release's notes and the package's release notes, so an upgrade is a read, not a
-   search.
-   **Enforced by.** `changelogs.yml` (`scripts/check-changelogs.sh`), for an entry; `ChangelogTests`, for its form and
-   the version.
+4. **RESCINDED.** Replaced by `packages 3`.
 
 ## Overrides
 
