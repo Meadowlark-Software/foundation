@@ -7,6 +7,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 - **Added** `StepTimings.Steps` lists the steps marked in a run so far, each a `TimedStep` with its name, time and
   note, so a test can check which steps a service marked and with what notes.
+- **Added** `AddJobSettings` on `IHostApplicationBuilder` reads the `Jobs` section, where a job is now also switched
+  off by its own `Jobs:<name>:Enabled=false`, which a later settings file adds to instead of overwriting `Jobs:Off`
+  by position. A name no registered job has, or an `Enabled` that is neither true nor false, stops the host at
+  startup.
 
 ## 0.1.0
 

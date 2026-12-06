@@ -29,7 +29,7 @@ internal sealed class JobHost<TJob> : BackgroundService
         _lock = jobLock;
         _time = time;
         _logger = logger;
-        _switchedOff = settings.Value.Off.Contains(_schedule.Name, StringComparer.Ordinal);
+        _switchedOff = settings.Value.SwitchesOff(_schedule.Name);
     }
 
     private bool Enabled => _schedule.Enabled && !_switchedOff;
