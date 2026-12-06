@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.2.1 (2026-12-06)
+
 - **Changed** `max-lines` no longer applies to `*.spec.ts` files, so a spec may run as long as its cases.
 - **Upgrading** Delete each `eslint-disable max-lines` comment from a spec: it no longer disables anything, and ESLint
   reports an unused disable comment.

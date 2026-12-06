@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.5.0 (2026-12-06)
+
 - **Changed** MF0003 no longer asks for a comment on a `!` in tests and libraries only tests use, which `csharp 14` no
   longer requires there; it still reports null guards in them. A repository that turned MF0003 off in its tests can
   turn it back on.
