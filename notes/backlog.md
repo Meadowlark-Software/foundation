@@ -3,7 +3,8 @@
 Things to add to Foundation, roughly in order. Remove an item when the change that delivers it is merged.
 
 Items 1 and 2 come from moving Factor onto Web 0.1.0 on 2026-12-06, item 3 from moving its tests onto Web.Testing
-0.1.0 the same day, and items 4 and 5 from moving its jobs onto Hosting 0.1.0 the same day.
+0.1.0 the same day, items 4 and 5 from moving its jobs onto Hosting 0.1.0 the same day, and items 6 to 9 from moving its persistence onto
+Persistence.Postgres 0.1.0 the same day.
 
 ## Web
 
@@ -34,3 +35,19 @@ Items 1 and 2 come from moving Factor onto Web 0.1.0 on 2026-12-06, item 3 from 
    entry, so `Jobs:Off:0` in a developer's local file replaces the base file's first entry instead of adding to it.
    Factor switches a job off with `Jobs:<name>:Enabled=false`, which merges, and turns those into the package's list
    through an in-memory configuration it binds `JobSettings` to. Read that form as well, or instead.
+
+## Persistence.Postgres
+
+6. **A test cannot list the contexts the migration job migrates.** `AddPostgresMigration` registers an internal
+   `IContextMigration` per context, so a service's test that checks no context was left out must match that internal
+   type by name, and breaks silently when it is renamed. Factor's `MigrationsHostTests` does that. Make the list
+   public, such as a read-only `MigratedContexts` the job's registration keeps.
+7. **`AddPostgresContext` takes an `IHostApplicationBuilder`, though it needs only the services and the
+   configuration.** A service whose slices register themselves on an `IServiceCollection` must change every slice's
+   signature to call it; Factor changed six. Add an overload on `IServiceCollection` that takes the configuration.
+8. **The readiness check cannot be left out.** Each connection string gets a `postgres-` check, which duplicates the
+   one Aspire's Npgsql integration adds, so a service that uses both checks the database twice on every probe. Let
+   `PostgresContext` turn it off.
+9. **Retrying needs a Serializable transaction.** `ISerializableWork` is the only way to retry on a serialization
+   failure or a deadlock, so work that must retry under a weaker isolation, or that opens its own transaction, cannot
+   reuse it. Factor needs none yet. Offer the retry on its own, or take the isolation level.
