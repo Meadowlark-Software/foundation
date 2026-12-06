@@ -30,15 +30,33 @@ public static class PostgresHostApplicationBuilderExtensions
     public static IHostApplicationBuilder AddPostgresContext<TContext>(this IHostApplicationBuilder builder, PostgresContext context)
         where TContext : DbContext
     {
-        var connectionString = builder.Configuration.GetConnectionString(context.ConnectionStringName);
+        builder.Services.AddPostgresContext<TContext>(builder.Configuration, context);
+        return builder;
+    }
+
+    /// <summary>
+    /// Registers <typeparamref name="TContext"/> as <see cref="AddPostgresContext{TContext}(IHostApplicationBuilder, PostgresContext)"/>
+    /// does, reading its connection string from <paramref name="configuration"/>, for code that registers on an
+    /// <see cref="IServiceCollection"/>.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// The connection string is not set. Under <c>dotnet ef</c>, which builds the model without connecting, none is needed.
+    /// </exception>
+    public static IServiceCollection AddPostgresContext<TContext>(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        PostgresContext context)
+        where TContext : DbContext
+    {
+        var connectionString = configuration.GetConnectionString(context.ConnectionStringName);
         if (string.IsNullOrEmpty(connectionString) && !EF.IsDesignTime)
         {
             throw new InvalidOperationException(
                 $"No connection string named {context.ConnectionStringName} is set for {typeof(TContext).Name}; expected ConnectionStrings:{context.ConnectionStringName}.");
         }
 
-        builder.Services.AddPostgresServices();
-        builder.Services.AddDbContext<TContext>(
+        services.AddPostgresServices();
+        services.AddDbContext<TContext>(
             options =>
             {
                 if (string.IsNullOrEmpty(connectionString))
@@ -59,14 +77,14 @@ public static class PostgresHostApplicationBuilderExtensions
 
         if (!string.IsNullOrEmpty(connectionString))
         {
-            AddReadinessCheck(builder.Services, context.ConnectionStringName, connectionString);
+            AddReadinessCheck(services, context.ConnectionStringName, connectionString);
         }
 
-        return builder;
+        return services;
     }
 
     /// <summary>
-    /// Has the migration job migrate <typeparamref name="TContext"/>, registered with <see cref="AddPostgresContext{TContext}"/>.
+    /// Has the migration job migrate <typeparamref name="TContext"/>, registered with <c>AddPostgresContext</c>.
     /// Contexts are migrated in the order they are added.
     /// </summary>
     /// <exception cref="InvalidOperationException">The context is already added.</exception>
@@ -165,7 +183,7 @@ public static class PostgresHostApplicationBuilderExtensions
 
     /// <summary>
     /// Keeps ASP.NET's data protection keys, which protect session cookies and anything else a service protects, in the
-    /// keys table of <typeparamref name="TContext"/>, registered with <see cref="AddPostgresContext{TContext}"/>, under the
+    /// keys table of <typeparamref name="TContext"/>, registered with <c>AddPostgresContext</c>, under the
     /// host's application name, so every process of the service reads what any of them protected. The context's model
     /// must call <see cref="DataProtectionModelBuilderExtensions.HasDataProtectionKeys"/>.
     /// </summary>
