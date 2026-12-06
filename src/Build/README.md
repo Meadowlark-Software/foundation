@@ -4,7 +4,9 @@ Shared build settings for Meadowlark .NET repositories. Referencing the package 
 
 - warnings as errors, nullable reference types and the latest C# version;
 - in a packable project, an XML documentation file, so a public member without docs fails the build;
-- the `Recommended` .NET analysis mode, with the naming, cancellation, logging and culture analyzers as errors;
+- the `Recommended` .NET analysis mode, with the naming, cancellation, logging and culture analyzers as errors, and
+  without the rules that guard public arguments against null (CA1062), demand `LoggerMessage` delegates (CA1848 and
+  CA1873, which only suggest) or avoid Visual Basic keywords in names (CA1716);
 - C# code style and naming rules, enforced in the build, including Meadowlark's own analyzer for abbreviations;
 - Meadowlark's own design rules: classes are sealed, null is left to the compiler, types and methods stay small,
   code cites no rule, and positional records stay short; and, outside test code, implementations are named for their
