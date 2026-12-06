@@ -21,12 +21,6 @@ its earlier conversion entries that those releases left open.
 4. **The README's example table covers every project.** Every project must match a row, test projects included. Factor
    needed `*Test*` and a final `*` row for the projects it never restricted. Show both in the example.
 
-## Platform
-
-5. **The README says `Forward` needs the implementation registered by its own type.** A forward to an interface is not
-   possible, so Factor's `IItemPrices` forward to `IProductionInputs` became `BusProductionInputs` registered by type
-   and forwarded twice.
-
 ## Build
 
 7. **`MF0005` reports comments that cite a plan or a `docs/` file.** It catches `AGENTS.md rule N` now. Factor still
