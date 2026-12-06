@@ -58,12 +58,18 @@ app.MapClientPages("api");
   protection keys, or a session from one is refused by another: `AddPostgresDataProtection` there keeps them in its
   database.
 - **Rate limits.** A signed-in person, or an address not signed in, may make `RateLimits:PermitsPerMinute` requests a
-  minute (300 unless set); past that they are answered 429 with `Retry-After`. An endpoint that signs people in, or
-  checks a code or a password, adds `.RequireRateLimiting(RateLimits.SignIn)`, which allows each address
-  `RateLimits:SignInPermitsPerMinute` (10 unless set). The client's files are not counted. Addresses are those the
-  listed proxies give, so behind an unlisted proxy every person shares the proxy's. An IPv6 address counts by its first
-  64 bits, which one home or server is given at once. Each process counts on its own, so a service run in three
-  processes allows up to three times each limit; one that needs a hard limit sets it at its gateway.
+  minute (300 unless set), and have `RateLimits:RequestsAtOnce` under way at once (8 unless set), with
+  `RateLimits:RequestsWaiting` more waiting for a place, oldest first (32 unless set). Past that they are answered 429
+  with `Retry-After` and a problem whose `retryAfterSeconds` says the same, for a client that reads only the body; a
+  refusal for too many at once has no time to give, as a place frees when another request ends. An endpoint that signs
+  people in, or checks a code or a password, adds `.RequireRateLimiting(RateLimits.SignIn)`, which allows each address
+  `RateLimits:SignInPermitsPerMinute` (10 unless set). One that costs much more than a read, such as a search across
+  many rows or a call to another service, adds `.RequireRateLimiting(RateLimits.Costly)`, which allows each person or
+  address `RateLimits:CostlyPermitsPerMinute` (30 unless set). The client's files are counted on their own, by address,
+  as they are served before sign-in is read: `RateLimits:FilePermitsPerMinute` a minute (300 unless set). Addresses are
+  those the listed proxies give, so behind an unlisted proxy every person shares the proxy's. An IPv6 address counts by
+  its first 64 bits, which one home or server is given at once. Each process counts on its own, so a service run in
+  three processes allows up to three times each limit; one that needs a hard limit sets it at its gateway.
 - **The client.** The client's build in `wwwroot` is served compressed. A file whose name holds a content hash, such as
   `main-RWNBKTSF.js`, may be kept for a year; the pages are checked again on each use. Any other path is a page: the
   prerendered `privacy/index.html` for `/privacy`, else `index.csr.html` or `index.html`. A missing file or API route is

@@ -1,1 +1,3 @@
 #nullable enable
+const Meadowlark.Foundation.Web.Problems.RetryAfterSecondsMember = "retryAfterSeconds" -> string!
+const Meadowlark.Foundation.Web.RateLimits.Costly = "costly" -> string!
