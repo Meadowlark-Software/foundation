@@ -37,8 +37,9 @@ an exact row can widen or narrow one project's references. An exact row whose se
 `X` row makes a slice, never every one-part project.
 
 Only backticked names of projects count in the second cell; words such as "anything" allow nothing, so a cell that
-names no project must say "none" or "no project". A pattern row that names a project it covers is reported, since every
-project the row covers could then reference it: give that exception its own row. A pattern that matches no project is
+names no project must say "none" or "no project". A slice row, such as `X.Services`, that names a project it covers is
+reported, since every slice's project could then reference it: give that exception its own row. A wildcard row, such as
+`*` for the rest, may name a project it covers, such as `Shared`. A pattern that matches no project is
 reported, as an exact row for a project that does not exist is.
 
 These need a whole repository or a running container. Rules a single file can show, such as sealed classes, null

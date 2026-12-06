@@ -102,8 +102,9 @@ public sealed class DependencyTableCheck : IArchitectureCheck
             }
         }
 
-        // A pattern row naming a project it covers lets every project it covers reference that one; Factor meant an exception.
-        foreach (var row in table.Where(row => !row.Project.IsExact))
+        // A slice row naming a project it covers lets every slice's project reference that one, as when Factor meant an
+        // exception for one slice; a wildcard row such as "*" (the rest) may name a project it covers, such as Shared.
+        foreach (var row in table.Where(row => row.Project.HasSlice))
         {
             foreach (var covered in row.Allowed.Where(allowed => allowed.Name.IsExact && RowMatches(row, slices, allowed.Name.Text)))
             {

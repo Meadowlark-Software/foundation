@@ -200,7 +200,7 @@ public sealed class DependencyTableCheckTests
     }
 
     [Fact]
-    public async Task APatternRowAllowingAProjectItAlsoCoversIsAViolation()
+    public async Task ASliceRowAllowingAProjectItAlsoCoversIsAViolation()
     {
         var instructions = PatternInstructions.Replace(
             "| `X.Services` | any slice's `X`, `Shared` |",
@@ -213,6 +213,17 @@ public sealed class DependencyTableCheckTests
         Assert.Equal(
             ["allows Orders.Services in AGENTS.md", "allows Invoices.Services in AGENTS.md"],
             result.Violations.Select(violation => violation.Message.Split(',')[0]));
+    }
+
+    [Fact]
+    public async Task AWildcardRowMayAllowAProjectItAlsoCovers()
+    {
+        var instructions = PatternInstructions.Replace("| `Shared` | No project |\n", string.Empty, StringComparison.Ordinal)
+            + "\n| `*` (the rest) | `Shared` |";
+
+        var result = await RunAsync(await PatternRepositoryAsync(instructions));
+
+        Assert.True(result.Passed, string.Join("; ", result.Violations));
     }
 
     [Fact]
