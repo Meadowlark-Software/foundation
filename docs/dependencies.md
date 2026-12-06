@@ -10,7 +10,7 @@ Which project may reference which.
 | `Build.Analyzers` | No project; the `Microsoft.CodeAnalysis.CSharp` package |
 | `Hosting` | No project and no package |
 | `Persistence.Postgres` | `Hosting`; the ASP.NET Core framework; the `Npgsql.EntityFrameworkCore.PostgreSQL` and `EFCore.NamingConventions` packages |
-| `Persistence.Postgres.Testing` | No project; the `Npgsql` and `Testcontainers.PostgreSql` packages |
+| `Persistence.Postgres.Testing` | No project; the `Npgsql`, `Testcontainers.PostgreSql` and `xunit.v3.extensibility.core` packages |
 | `Platform` | No project and no package |
 | `Platform.Testing` | `Platform` |
 | `ServiceDefaults` | No project; the ASP.NET Core framework, `Microsoft.Extensions.ServiceDiscovery` and the `OpenTelemetry` exporter, hosting and instrumentation packages |

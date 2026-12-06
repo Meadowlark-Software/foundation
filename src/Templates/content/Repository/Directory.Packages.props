@@ -7,7 +7,7 @@
     <PackageVersion Include="Meadowlark.Foundation.Architecture.Xunit" Version="0.2.1" />
     <PackageVersion Include="Meadowlark.Foundation.Build" Version="0.5.0" />
     <PackageVersion Include="Meadowlark.Foundation.Persistence.Postgres" Version="0.2.0" />
-    <PackageVersion Include="Meadowlark.Foundation.Persistence.Postgres.Testing" Version="0.1.0" />
+    <PackageVersion Include="Meadowlark.Foundation.Persistence.Postgres.Testing" Version="0.2.0" />
     <PackageVersion Include="Meadowlark.Foundation.Platform" Version="0.1.1" />
     <PackageVersion Include="Meadowlark.Foundation.ServiceDefaults" Version="0.1.0" />
     <PackageVersion Include="Meadowlark.Foundation.Web" Version="0.2.0" />
