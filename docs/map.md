@@ -8,7 +8,7 @@ What each folder of this repository holds.
 | `src/Build.Analyzers/` | Meadowlark's own Roslyn analyzers, `MF0001` to `MF0010`; shipped inside the Build package, and run on this repository |
 | `src/Hosting/` | Scheduled jobs, their board and the lock that runs each in one process, run-once jobs, step timings, and `AddHostingServices` |
 | `src/Persistence.Postgres/` | EF Core contexts on Postgres, the migration job and its application role, Serializable retry, the advisory job lock, the outbox, keyset paging, the readiness check, data protection keys and sessions kept on the server |
-| `src/Persistence.Postgres.Testing/` | `PostgresTestServer`: a Postgres container with a database per test |
+| `src/Persistence.Postgres.Testing/` | `PostgresTestServer`: a Postgres container with a database per test, and `PostgresServerFixture`, the xUnit assembly fixture that holds one |
 | `src/Platform/` | `IFileSystem` and `IEnvironment`, their real implementations, `AddPlatformServices`, `Forward` and `FindAncestorContaining` |
 | `src/Platform.Testing/` | `InMemoryFileSystem` and `InMemoryEnvironment` |
 | `src/Architecture/` | Architecture checks that need a whole repository or a container, each returning what it inspected and its violations |

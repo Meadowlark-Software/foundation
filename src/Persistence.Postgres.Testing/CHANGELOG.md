@@ -5,6 +5,14 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `PostgresServerFixture`, an xUnit v3 assembly fixture that starts one `PostgresTestServer` for a test
+  assembly, removes it after the last test, and creates a database for each test that asks. A test assembly derives a
+  sealed class that names its image and declares it with `[assembly: AssemblyFixture(...)]`. The package now depends
+  on `xunit.v3.extensibility.core`.
+- **Upgrading** A test assembly that copied the README's wrapper around `PostgresTestServer` can replace it with
+  `public sealed class PostgresServer() : PostgresServerFixture("<image>");`, keeping its `AssemblyFixture`
+  declaration and the tests that take it through their constructors. Nothing changes for one that keeps its own.
+
 ## 0.1.0
 
 The changes up to this version are in the repository's commit history.

@@ -8,6 +8,7 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Changed** A new repository references `Meadowlark.Foundation.Web` 0.2.0.
 - **Changed** A new repository references `Meadowlark.Foundation.Web.Testing` 0.2.0.
 - **Changed** A new repository references `Meadowlark.Foundation.Persistence.Postgres` 0.2.0.
+- **Changed** A new repository references `Meadowlark.Foundation.Persistence.Postgres.Testing` 0.2.0.
 
 ## 0.2.2 (2026-12-06)
 
