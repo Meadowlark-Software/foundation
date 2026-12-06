@@ -13,6 +13,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
   overload does, so code that registers on the services alone need not take the builder.
 - **Added** `PostgresContext.ReadinessCheck`, on by default: turned off, the context's database gets no `postgres-`
   readiness check, such as when Aspire's Npgsql integration already adds one.
+- **Added** `ICollisionRetry` runs work again on a serialization failure or deadlock, as `ISerializableWork` does,
+  but opens no transaction: the body opens its own at the isolation level it needs, or runs without one.
+  `AddPostgresServices`, and so `AddPostgresContext`, registers it.
 
 ## 0.1.0
 

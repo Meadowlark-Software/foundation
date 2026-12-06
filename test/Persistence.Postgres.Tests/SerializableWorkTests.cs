@@ -12,7 +12,7 @@ public sealed class SerializableWorkTests : IAsyncLifetime
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
     private readonly PostgresServer _server;
-    private readonly RetryingSerializableWork _work = new(TimeProvider.System);
+    private readonly RetryingSerializableWork _work = new(new BackoffCollisionRetry(TimeProvider.System));
     private IHost? _host;
 
     public SerializableWorkTests(PostgresServer server)
@@ -106,12 +106,12 @@ public sealed class SerializableWorkTests : IAsyncLifetime
         }));
 
         Assert.Equal(SerializationFailure, error.SqlState);
-        Assert.Equal(RetryingSerializableWork.MaxAttempts, attempts);
+        Assert.Equal(BackoffCollisionRetry.MaxAttempts, attempts);
     }
 
     [Fact]
     public void ACollisionIsFoundInsideTheExceptionsEntityFrameworkWrapsItIn() =>
-        Assert.True(RetryingSerializableWork.IsSerializationFailure(new DbUpdateException("save failed", Collision())));
+        Assert.True(BackoffCollisionRetry.IsCollision(new DbUpdateException("save failed", Collision())));
 
     private static PostgresException Collision() =>
         new("could not serialize access", "ERROR", "ERROR", SerializationFailure);
