@@ -12,6 +12,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Upgrading** A test assembly that copied the README's wrapper around `PostgresTestServer` can replace it with
   `public sealed class PostgresServer() : PostgresServerFixture("<image>");`, keeping its `AssemblyFixture`
   declaration and the tests that take it through their constructors. Nothing changes for one that keeps its own.
+- **Changed** `PostgresTestServer.CreateDatabaseAsync` returns a connection string with pooling off
+  (`Pooling=false`), so a run that creates a database per test no longer keeps a pool of idle connections for each
+  and cannot pass the server's connection limit.
+- **Upgrading** A consumer that appended `;Pooling=false` to the connection string can drop it; keeping it changes
+  nothing. One that relied on pooling across a test's connections now opens a new connection each time.
 
 ## 0.1.0
 
