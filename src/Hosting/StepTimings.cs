@@ -31,8 +31,15 @@ public sealed partial class StepTimings : IDisposable
 
     internal bool Ended { get; private set; }
 
-    /// <summary>The steps marked in the whole run so far, in the order they ended.</summary>
-    internal IReadOnlyList<TimedStep> Steps
+    /// <summary>
+    /// The steps marked in the whole run so far, in the order they ended, each named with the sections it is in, such as
+    /// <c>prepare.skills</c>, and with <c>rest</c> last once the run has ended after its last mark.
+    /// </summary>
+    /// <remarks>
+    /// The same list from a run and from any section of it. A copy, so a test can start a run, call the code that marks
+    /// its steps, and check which steps it marked and with what notes.
+    /// </remarks>
+    public IReadOnlyList<TimedStep> Steps
     {
         get
         {

@@ -11,10 +11,6 @@ Persistence.Postgres 0.1.0 the same day, and items 10 and 11 from moving its per
 
 ## Hosting
 
-4. **A test cannot read the steps of a run.** `StepTimings.Steps` is internal, so a service's test cannot check which
-   steps it marked and with what notes; it can only read them back out of the logged line. Factor's tests check the
-   steps of five services that way, so Factor keeps its own step timings. Make the steps public, or give tests an
-   `IStepTimer` that keeps every run it started.
 5. **`JobSettings.Off` is a list, which a later settings file overwrites by position.** .NET merges a list entry by
    entry, so `Jobs:Off:0` in a developer's local file replaces the base file's first entry instead of adding to it.
    Factor switches a job off with `Jobs:<name>:Enabled=false`, which merges, and turns those into the package's list
