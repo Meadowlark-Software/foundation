@@ -1,4 +1,4 @@
-<!-- Temporary copy of documents/agents/AGENTS.md (commit 44d79a7, 2026-12-05), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/AGENTS.md (commit c529556, 2026-12-05), until the sync script exists. Edit it there, not here. -->
 
 # Shared agent rules
 
@@ -46,7 +46,7 @@ rules and overrides. The bold sentence binds, and `writing-rules.md` says how ru
    plan, decision, rule ID or ticket.**
    Never restate the code or tell how it evolved. Messages and test names cite nothing either.
    Test inputs for a check that finds citations are exempt.
-   **Enforced by.** `MF0005` (csharp), for citations.
+   **Enforced by.** `MF0005` and `MF0010` (csharp).
 
 10. **Each kind of fact has one home and is linked, not copied: rules in `AGENTS.md`, reasons in `docs/decisions/`,
     operations in `docs/`, upcoming work in plans.**

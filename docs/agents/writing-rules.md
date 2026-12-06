@@ -1,4 +1,4 @@
-<!-- Temporary copy of documents/agents/writing-rules.md (commit 44d79a7, 2026-12-05), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/writing-rules.md (commit c529556, 2026-12-05), until the sync script exists. Edit it there, not here. -->
 
 # Writing rules
 
@@ -84,4 +84,6 @@ changing a rule, not before following one.
     together, and a project's `AGENTS.md` under 6 KiB (6,144 bytes).**
     They load into every agent session. This file, `commits.md`, `packages.md` and `conversion.md` are read only when
     needed, so they are outside the budget. A file over its budget is cut: move detail to `docs/` or an on-demand file,
-    replace prose with enforcement, or remove rules that no longer catch anything.
+    replace prose with enforcement, or remove rules that no longer catch anything. A project's map and its tables, of
+    packages or dependencies, are detail: past the budget they move to `docs/`, which `AGENTS.md` links and sums up in a
+    line each, and a check that reads a table reads it there.

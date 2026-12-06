@@ -5,6 +5,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** MF0003 no longer asks for a comment on a `!` in tests and libraries only tests use, which `csharp 14` no
+  longer requires there; it still reports null guards in them. A repository that turned MF0003 off in its tests can
+  turn it back on.
+
 - **Added** MF0010 reports a comment that cites a plan or a decision record by its file or folder, such as
   `docs/plan-deletion.md` or `docs/decisions/`, an error like MF0005.
 - **Upgrading** Rewrite each comment MF0010 reports to say the fact the plan or record holds. To do that over time, add

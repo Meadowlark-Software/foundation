@@ -7,6 +7,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 - **Changed** A new repository references `Meadowlark.Foundation.Build` 0.5.0 and
   `Meadowlark.Foundation.Architecture.Xunit` 0.2.1.
+- **Changed** A new repository's copies of the shared rules in `docs/agents/` are those of `documents` c529556: a
+  project's map and tables move to `docs/` when `AGENTS.md` passes its budget, a test's `!` needs no comment, and
+  `MF0010` enforces `AGENTS 9` beside `MF0005`.
 
 ## 0.2.1 (2026-12-06)
 
