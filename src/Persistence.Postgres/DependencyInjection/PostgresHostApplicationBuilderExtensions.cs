@@ -20,9 +20,9 @@ public static class PostgresHostApplicationBuilderExtensions
 {
     /// <summary>
     /// Registers <typeparamref name="TContext"/> on Postgres as <paramref name="context"/> says, with its options as a
-    /// singleton, and <see cref="ISerializableWork"/>. Adds a readiness check of its database, named
-    /// <c>postgres-</c> and the connection string's name, once for contexts that share one, which the health server's
-    /// <c>/health/ready</c> runs.
+    /// singleton, and <see cref="ISerializableWork"/>. Unless <see cref="PostgresContext.ReadinessCheck"/> is off, adds a
+    /// readiness check of its database, named <c>postgres-</c> and the connection string's name, once for contexts that
+    /// share one, which the health server's <c>/health/ready</c> runs.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// The connection string is not set. Under <c>dotnet ef</c>, which builds the model without connecting, none is needed.
@@ -75,7 +75,7 @@ public static class PostgresHostApplicationBuilderExtensions
             },
             optionsLifetime: ServiceLifetime.Singleton);
 
-        if (!string.IsNullOrEmpty(connectionString))
+        if (context.ReadinessCheck && !string.IsNullOrEmpty(connectionString))
         {
             AddReadinessCheck(services, context.ConnectionStringName, connectionString);
         }

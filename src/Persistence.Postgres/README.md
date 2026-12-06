@@ -54,7 +54,8 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
 - **Readiness.** `AddPostgresContext` adds a health check of its database, `postgres-` and the connection string's name,
   once for contexts that share one. It connects as the service does and has five seconds to answer. The health
   server's `/health/ready` runs it, and `/health/live` does not, so a database outage takes processes out of rotation
-  without restarting them.
+  without restarting them. `PostgresContext { ReadinessCheck = false }` leaves it out, such as when Aspire's Npgsql
+  integration already checks the same database; a database shared by contexts is checked if any of them leaves it on.
 
 - **Outbox.** Events written with the data they describe, in the same transaction, and delivered after it commits.
   Types are in `Meadowlark.Foundation.Persistence.Postgres.Outbox`:
