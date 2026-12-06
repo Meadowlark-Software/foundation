@@ -91,9 +91,10 @@ function angularConfig({ tsconfigRootDir, prefix = 'app', ignores = [] }) {
             },
         },
         {
-            // test doubles use mocks and loosely typed fixtures
+            // test doubles use mocks and loosely typed fixtures; a spec runs as long as the cases of what it tests
             files: ['**/*.spec.ts'],
             rules: {
+                'max-lines': 'off',
                 '@typescript-eslint/no-unsafe-assignment': 'off',
                 '@typescript-eslint/no-unsafe-member-access': 'off',
                 '@typescript-eslint/no-unsafe-call': 'off',

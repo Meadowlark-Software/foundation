@@ -34,6 +34,6 @@ Its peer dependencies (`eslint`, `@eslint/js`, `typescript-eslint`, `angular-esl
   ```
 
 Beyond the recommended rules, the lint settings ban browser APIs newer than Angular's target browsers, reading the time
-anywhere but `Clock` from `@meadowlark-software/angular`, `Math.random`, a `default` arm on a switch over a union, a file over 300 lines, a
-message looked up by a computed key, and a string or number as a condition: write `name !== ''` or `count !== 0`, since
-`''` and `0` are rarely meant as missing. Prettier wraps at 160 columns.
+anywhere but `Clock` from `@meadowlark-software/angular`, `Math.random`, a `default` arm on a switch over a union, a
+file other than a spec over 300 lines, a message looked up by a computed key, and a string or number as a condition:
+write `name !== ''` or `count !== 0`, since `''` and `0` are rarely meant as missing. Prettier wraps at 160 columns.

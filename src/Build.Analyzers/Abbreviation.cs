@@ -2,7 +2,8 @@ namespace Meadowlark.Foundation.Build.Analyzers;
 
 internal static class Abbreviation
 {
-    // A run's last capital starts the next word: IOException holds IO, and ADirectory holds nothing.
+    // A run's last capital starts the next word or code: IOException holds IO, and ADirectory and AP2Factory, whose
+    // P2 is a code, hold nothing.
     public static string? FindIn(string name, int start)
     {
         var index = start;
@@ -21,7 +22,7 @@ internal static class Abbreviation
             }
 
             var length = index - runStart;
-            if (index < name.Length && char.IsLower(name[index]))
+            if (index < name.Length && (char.IsLower(name[index]) || char.IsDigit(name[index])))
             {
                 length--;
             }

@@ -57,8 +57,9 @@ fails as before.
 
 `MF0001` reports a name declared in source that writes an abbreviation of two or more letters in capitals, and says how
 to write it as a word: `IoException`, `ParseUrl`, `MaxUtf8Length`. A one-letter word is not an abbreviation, so
-`CreatingADirectory` passes, and the `I` of an interface is a prefix. Overrides and interface implementations take
-their names from elsewhere and are not reported. Rider reports these names too, so the IDE and the build agree.
+`CreatingADirectory` and `AP2Factory` pass, and the `I` of an interface is a prefix. Overrides and interface
+implementations take their names from elsewhere and are not reported. Rider reports these names too, so the IDE and the
+build agree.
 
 ## Sealed classes
 
@@ -70,8 +71,9 @@ are skipped.
 ## Null guards
 
 `MF0003` reports `ArgumentNullException.ThrowIfNull` and `?? throw new ArgumentNullException`, which check at run time
-what nullable reference types catch at compile time, and a null-forgiving `!` with no comment on its line or the line
-above saying why the value cannot be null. Other guards, such as `ArgumentOutOfRangeException.ThrowIfNegative`, stay.
+what nullable reference types catch at compile time, and a null-forgiving `!` with no comment on its line, the line
+above it or the line above its expression saying why the value cannot be null. Other guards, such as
+`ArgumentOutOfRangeException.ThrowIfNegative`, stay.
 
 ## Size limits
 

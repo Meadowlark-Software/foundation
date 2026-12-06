@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A new repository references `Meadowlark.Foundation.Build` 0.4.2.
+
 ## 0.2.1 (2026-12-06)
 
 - **Changed** A new repository references `Meadowlark.Foundation.Build` 0.4.1.
