@@ -2,8 +2,8 @@
 
 Things to add to Foundation, roughly in order. Remove an item when the change that delivers it is merged.
 
-Items 1 and 2 come from moving Factor onto Web 0.1.0 on 2026-12-06, and item 3 from moving its tests onto
-Web.Testing 0.1.0 the same day.
+Items 1 and 2 come from moving Factor onto Web 0.1.0 on 2026-12-06, item 3 from moving its tests onto Web.Testing
+0.1.0 the same day, and items 4 and 5 from moving its jobs onto Hosting 0.1.0 the same day.
 
 ## Web
 
@@ -23,3 +23,14 @@ Web.Testing 0.1.0 the same day.
    only in `Development`, which an IDE sets and the command line does not, so a site in `Production`, the default,
    can pass with a missing service on one and fail on the other. Factor turns on `ValidateOnBuild` and
    `ValidateScopes` itself in `Register`. Turn them on in `LoopbackSite` in every environment.
+
+## Hosting
+
+4. **A test cannot read the steps of a run.** `StepTimings.Steps` is internal, so a service's test cannot check which
+   steps it marked and with what notes; it can only read them back out of the logged line. Factor's tests check the
+   steps of five services that way, so Factor keeps its own step timings. Make the steps public, or give tests an
+   `IStepTimer` that keeps every run it started.
+5. **`JobSettings.Off` is a list, which a later settings file overwrites by position.** .NET merges a list entry by
+   entry, so `Jobs:Off:0` in a developer's local file replaces the base file's first entry instead of adding to it.
+   Factor switches a job off with `Jobs:<name>:Enabled=false`, which merges, and turns those into the package's list
+   through an in-memory configuration it binds `JobSettings` to. Read that form as well, or instead.
