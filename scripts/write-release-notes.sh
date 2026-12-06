@@ -9,6 +9,13 @@ if (( $# == 0 )); then
   exit 1
 fi
 
+for part in "$@"; do
+  if [[ "$(head -n 1 "$part")" != "## "* ]]; then
+    echo "$part does not start with a '## <name> <version>' heading, so write-package-notes.sh did not write it." >&2
+    exit 1
+  fi
+done
+
 upgrading="$(for part in "$@"; do
   awk '
     NR == 1 { package = substr($0, 4); next }
