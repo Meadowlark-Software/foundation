@@ -5,6 +5,12 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** Depends on `Meadowlark.Foundation.Architecture` 0.6.0, whose dependency table check reads several
+  projects in a row, adds "also" rows to their pattern row, and reports cells that name no project without saying
+  "none".
+- **Upgrading** As for `Meadowlark.Foundation.Architecture` 0.6.0: write "none" in each references cell that names no
+  project, and give an exception inside a pattern row's cell a row of its own.
+
 ## 0.2.0
 
 The changes up to this version are in the repository's commit history.

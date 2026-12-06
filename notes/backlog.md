@@ -5,22 +5,6 @@ Things to add to Foundation, roughly in order. Remove an item when the change th
 Items 1 to 10 come from Factor's upgrade to Build 0.4.0, Architecture 0.5.0 and Platform 0.1.1 on 2026-12-05, and from
 its earlier conversion entries that those releases left open.
 
-## Architecture
-
-1. **`DependencyTableCheck` reads every name in a row's first cell.** It reads only the first today: in Factor,
-   `` `Messaging`, `Shared` | none `` checked `Messaging` and reported `Shared` as missing from the table. Factor needed
-   a separate row for each project. Accept several names, or report the names it ignores.
-2. **A references cell whose words name no project is reported, unless it says "none".** Factor's "anything" and "any
-   slice's contracts" silently allowed nothing. The opposite also happens: every backticked name counts, so a trailing
-   "; `NeoEsi.Services` also `NeoEsi.OpenApi.Generated`" let every `X.Services` project reference the generated client.
-   The README should say that an exception to a pattern row needs its own exact row.
-3. **A row can add to the pattern row its project matches.** An exact row must now repeat all of its pattern row's
-   references to add one. In Factor that took `NeoEsi.Services` and `Persistence.Migrations.Host` rows, and the
-   checkable table grew from 6 rows to 11. It pushed `AGENTS.md` 104 bytes past its 6 KiB budget, so Factor moved
-   the table to `docs/`. A row that only adds ("also `X`") would keep such a table short enough for `AGENTS.md`.
-4. **The README's example table covers every project.** Every project must match a row, test projects included. Factor
-   needed `*Test*` and a final `*` row for the projects it never restricted. Show both in the example.
-
 ## Build
 
 7. **`MF0005` reports comments that cite a plan or a `docs/` file.** It catches `AGENTS.md rule N` now. Factor still
