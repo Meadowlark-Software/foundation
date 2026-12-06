@@ -9,11 +9,6 @@ Persistence.Postgres 0.1.0 the same day, and items 10 and 11 from moving its per
 
 ## Web.Testing
 
-3. **`LoopbackSite` does not check the registrations when it builds the site.** ASP.NET checks them, and scope use,
-   only in `Development`, which an IDE sets and the command line does not, so a site in `Production`, the default,
-   can pass with a missing service on one and fail on the other. Factor turns on `ValidateOnBuild` and
-   `ValidateScopes` itself in `Register`. Turn them on in `LoopbackSite` in every environment.
-
 ## Hosting
 
 4. **A test cannot read the steps of a run.** `StepTimings.Steps` is internal, so a service's test cannot check which

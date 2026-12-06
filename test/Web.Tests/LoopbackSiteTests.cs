@@ -98,6 +98,47 @@ public sealed partial class LoopbackSiteTests
     }
 
     [Fact]
+    public void ASiteInProductionWithAServiceThatCannotBeBuiltFailsWhenItIsBuilt()
+    {
+        var thrown = Assert.Throws<AggregateException>(() => new LoopbackSite(new LoopbackSiteOptions
+        {
+            Register = builder => builder.Services.AddSingleton<Welcome>(),
+            Pipeline = MapEnvironment,
+        }));
+
+        Assert.Contains(thrown.InnerExceptions, inner => inner.Message.Contains(nameof(Greeting), StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AScopedServiceResolvedFromTheRootFailsInProduction()
+    {
+        await using var site = new LoopbackSite(new LoopbackSiteOptions
+        {
+            Register = builder => builder.Services.AddScoped(_ => new Greeting("hello")),
+            Pipeline = MapEnvironment,
+        });
+
+        Assert.Throws<InvalidOperationException>(() => site.Services.GetRequiredService<Greeting>());
+    }
+
+    [Fact]
+    public async Task ASiteThatSetsItsOwnServiceProviderOptionsKeepsThem()
+    {
+        await using var site = new LoopbackSite(new LoopbackSiteOptions
+        {
+            Register = builder =>
+            {
+                builder.Host.UseDefaultServiceProvider(provider => provider.ValidateOnBuild = false);
+                builder.Services.AddSingleton<Welcome>();
+            },
+            Pipeline = MapEnvironment,
+        });
+        await site.StartAsync(Token);
+
+        Assert.Equal("Production", await site.Client.GetStringAsync("/environment", Token));
+    }
+
+    [Fact]
     public async Task TheSiteHasNoAddressUntilItStarts()
     {
         await using var site = new LoopbackSite(new LoopbackSiteOptions { Pipeline = MapEnvironment });
@@ -109,6 +150,8 @@ public sealed partial class LoopbackSiteTests
         app.MapGet("/environment", (IHostEnvironment environment) => environment.EnvironmentName);
 
     private sealed record Greeting(string Text);
+
+    private sealed record Welcome(Greeting Greeting);
 
     private static partial class OrderLog
     {

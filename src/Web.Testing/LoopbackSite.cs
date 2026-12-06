@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 
@@ -13,7 +14,10 @@ namespace Meadowlark.Foundation.Web.Testing;
 /// </summary>
 /// <remarks>
 /// Unlike an in-memory test server, it runs Kestrel, so what the pipeline does with connections, addresses and headers
-/// is what production does. Each site takes a free port, so tests run in parallel.
+/// is what production does. Each site takes a free port, so tests run in parallel. It checks every registration when it
+/// builds, and refuses a scoped service resolved from the root, in every environment: ASP.NET does both only in
+/// <c>Development</c>, which an IDE sets and the command line does not, so a missing service would otherwise fail a test
+/// on one machine and pass it on another.
 /// </remarks>
 public sealed class LoopbackSite : IAsyncDisposable
 {
@@ -23,12 +27,20 @@ public sealed class LoopbackSite : IAsyncDisposable
     private Uri? _address;
 
     /// <summary>Builds the site, running the registrations and the pipeline; nothing listens until <see cref="StartAsync"/>.</summary>
+    /// <exception cref="AggregateException">A registered service needs one that is not registered.</exception>
     public LoopbackSite(LoopbackSiteOptions options)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = options.Environment });
         builder.WebHost.UseUrls(Loopback);
         builder.Configuration.AddInMemoryCollection(options.Settings);
         builder.Logging.ClearProviders().AddFakeLogging();
+
+        // Before Register, so a site that sets its own service provider options replaces these.
+        builder.Host.UseDefaultServiceProvider(provider =>
+        {
+            provider.ValidateOnBuild = true;
+            provider.ValidateScopes = true;
+        });
         options.Register?.Invoke(builder);
 
         _app = builder.Build();
