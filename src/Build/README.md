@@ -88,8 +88,15 @@ limit, split by responsibility; never build a dependency with `new` or make it o
 
 `MF0005` reports a comment or string literal that cites a rule by its number: a shared rule by its ID, such as
 `csharp 16`, or a project rule, such as `AGENTS.md rule 8`, `AGENTS.md, rule 8`, `rule 8 (AGENTS.md)` or `rule 8 of
-AGENTS.md`. A mention of a rule file without a rule number is not reported. Rules are renumbered and documents move, so code says what it needs to in its own words. A test that cites
-rules on purpose disables `MF0005` with a comment saying why.
+AGENTS.md`. A mention of a rule file without a rule number is not reported. Rules are renumbered and documents move, so
+code says what it needs to in its own words. A test that cites rules on purpose disables `MF0005` with a comment saying
+why.
+
+`MF0010` reports a comment that cites a plan or a decision record by its file or folder: `docs/plan-deletion.md`,
+`decision-serving-the-client.md`, `docs/decisions/2026-12-05-batch-releases.md` or `plans/`. Plans finish and records
+move, so the comment says the fact it points at. It reads comments only, since a string holding such a path is usually
+one the code reads, and other files under `docs/`, such as operations guides, are not reported. A repository with many
+such comments can turn `MF0010` off while it rewrites them, and keep `MF0005`.
 
 ## Positional records
 

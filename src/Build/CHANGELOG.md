@@ -5,6 +5,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** MF0010 reports a comment that cites a plan or a decision record by its file or folder, such as
+  `docs/plan-deletion.md` or `docs/decisions/`, an error like MF0005.
+- **Upgrading** Rewrite each comment MF0010 reports to say the fact the plan or record holds. To do that over time, add
+  `MF0010` to `NoWarn` where the comments are, and list them as existing code not to copy.
+
 - **Fixed** MF0001 reads a capital before a digit as the start of a code, so `AP2Factory` ("a P2 factory") is no
   longer reported; `MaxUTF8Length` still is.
 - **Fixed** MF0003 accepts the comment of a `!` at the end of a chain over several lines on the line of the `!` or the

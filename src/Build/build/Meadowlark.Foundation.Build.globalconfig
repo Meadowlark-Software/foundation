@@ -5,12 +5,14 @@ global_level = 100
 dotnet_diagnostic.CA1707.severity = error
 dotnet_diagnostic.MF0001.severity = error
 
-# Meadowlark's own rules: sealed classes, no null guards, size limits, no rule citations, short positional records.
+# Meadowlark's own rules: sealed classes, no null guards, size limits, no rule, plan or decision citations, short
+# positional records.
 dotnet_diagnostic.MF0002.severity = error
 dotnet_diagnostic.MF0003.severity = error
 dotnet_diagnostic.MF0004.severity = error
 dotnet_diagnostic.MF0005.severity = error
 dotnet_diagnostic.MF0006.severity = error
+dotnet_diagnostic.MF0010.severity = error
 
 # Outside tests and libraries only tests use: implementations named for their mechanism, dependencies in fields, no
 # mutable static state.

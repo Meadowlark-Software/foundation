@@ -7,7 +7,5 @@ its earlier conversion entries that those releases left open.
 
 ## Build
 
-7. **`MF0005` reports comments that cite a plan or a `docs/` file.** It catches `AGENTS.md rule N` now. Factor still
-   has about 760 comments that cite plans and docs, which go stale as those files move.
 9. **`MF0003` finds `!` in local functions, and allows a deserialized request body passed on to code that validates
    it.** It misses some `!` in local functions. In the second case the `!` is the honest statement.
