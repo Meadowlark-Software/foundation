@@ -32,6 +32,18 @@ public sealed class JobHostLifecycleTests
     }
 
     [Fact]
+    public async Task AJobWhoseOwnEnabledSettingIsFalseIsShownSoAndNeverRuns()
+    {
+        var job = new TestJob();
+        var settings = new JobSettings { EnabledByJob = new Dictionary<string, string> { [TestJob.JobName] = "false" } };
+
+        await RunUntilDone(Host(job, settings: settings));
+
+        Assert.Equal((0, 0, 0), (job.Passes, job.Starts, job.Stops));
+        Assert.False(Assert.Single(_board.Snapshot()).Enabled);
+    }
+
+    [Fact]
     public async Task AnotherJobSwitchedOffLeavesThisOneOn()
     {
         var job = new TestJob();

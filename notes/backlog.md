@@ -16,6 +16,10 @@ Persistence.Postgres 0.1.0 the same day, and items 10 and 11 from moving its per
    Factor switches a job off with `Jobs:<name>:Enabled=false`, which merges, and turns those into the package's list
    through an in-memory configuration it binds `JobSettings` to. Read that form as well, or instead.
 
+4. **A test cannot read the steps of a run.** `StepTimings.Steps` is internal, so a service's test cannot check which
+   steps it marked and with what notes; it can only read them back out of the logged line. Factor's tests check the
+   steps of five services that way, so Factor keeps its own step timings. Make the steps public, or give tests an
+   `IStepTimer` that keeps every run it started.
 ## Persistence.Postgres
 
 6. **A test cannot list the contexts the migration job migrates.** `AddPostgresMigration` registers an internal
