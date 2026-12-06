@@ -20,7 +20,7 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 | Path | What it is |
 | --- | --- |
 | `src/Build/` | `Meadowlark.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
-| `src/Build.Analyzers/` | Meadowlark's own Roslyn analyzers, `MF0001` to `MF0009`; shipped inside the Build package, and run on this repository |
+| `src/Build.Analyzers/` | Meadowlark's own Roslyn analyzers, `MF0001` to `MF0010`; shipped inside the Build package, and run on this repository |
 | `src/Hosting/` | Scheduled jobs, their board and the lock that runs each in one process, run-once jobs, step timings, and `AddHostingServices` |
 | `src/Persistence.Postgres/` | EF Core contexts on Postgres, the migration job and its application role, Serializable retry, the advisory job lock, the outbox, keyset paging, the readiness check, data protection keys and sessions kept on the server |
 | `src/Persistence.Postgres.Testing/` | `PostgresTestServer`: a Postgres container with a database per test |
