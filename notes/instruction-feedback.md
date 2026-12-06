@@ -21,3 +21,14 @@ repository with many such comments, as Factor has about 760, can turn it off whi
 
 **Suggestion.** Change the rule's line to "**Enforced by.** `MF0005` (csharp), for rule citations, and `MF0010`
 (csharp), for plan and decision files."
+
+## `csharp 14`: whether a test's `!` needs a comment
+
+**What happened.** Factor's tests hold about a thousand null-forgiving `!` with no comment, mostly on a value the test
+has just set up or asserted, such as `result.Value!` after `Assert.NotNull(result.Value)`. A comment on each would say
+what the line above already shows, so Factor turned `MF0003` off in all its tests, which also stops it reporting
+`ThrowIfNull` there. Backlog item 9, that `MF0003` misses `!` in local functions, came from this: a bare `!` in a local
+function is reported, and Factor saw none only because the analyzer was off.
+
+**Suggestion.** Add "14's comment on `!`" to the rules that do not apply to tests, and have `MF0003` skip that part in
+test code, so tests still drop null guards.
