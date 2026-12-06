@@ -22,5 +22,8 @@ services.AddSingleton<ProductionCatalog>()
 ```
 
 A forward takes the lifetime of the implementation's registration, so register that first. Registering
-`ProductionCatalog` again for each interface would make one instance per interface. The registration check in
-`Meadowlark.Foundation.Architecture` accepts a forward, where it rejects a factory lambda doing the same.
+`ProductionCatalog` again for each interface would make one instance per interface. Forward to the class registered by
+its own type, not to another interface it implements: `Forward<IItemPrices, IProductionInputs>()` compiles only if
+`IProductionInputs` derives from `IItemPrices`, and a class serving two unrelated interfaces is forwarded twice, as
+above. The registration check in `Meadowlark.Foundation.Architecture` accepts a forward, where it rejects a factory
+lambda doing the same.
