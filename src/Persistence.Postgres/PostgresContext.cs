@@ -23,4 +23,11 @@ public sealed record PostgresContext
     /// renames everything in the next migration.
     /// </summary>
     public bool SnakeCaseNames { get; init; }
+
+    /// <summary>
+    /// Whether its database gets the <c>postgres-</c> readiness check, on by default. Turn it off when another check of
+    /// the same database is registered, such as the one Aspire's Npgsql integration adds. A database shared by several
+    /// contexts is checked when any of them leaves it on.
+    /// </summary>
+    public bool ReadinessCheck { get; init; } = true;
 }

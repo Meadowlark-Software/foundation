@@ -1,3 +1,5 @@
 #nullable enable
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.MigratedContexts(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> System.Collections.Generic.IReadOnlyList<System.Type!>!
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresContext<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Microsoft.Extensions.Configuration.IConfiguration! configuration, Meadowlark.Foundation.Persistence.Postgres.PostgresContext! context) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Meadowlark.Foundation.Persistence.Postgres.PostgresContext.ReadinessCheck.get -> bool
+Meadowlark.Foundation.Persistence.Postgres.PostgresContext.ReadinessCheck.init -> void

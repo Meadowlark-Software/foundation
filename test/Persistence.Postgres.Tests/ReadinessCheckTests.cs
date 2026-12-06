@@ -52,6 +52,30 @@ public sealed class ReadinessCheckTests
         Assert.Empty(report.Entries);
     }
 
+    [Fact]
+    public async Task AContextCanLeaveItsDatabaseUnchecked()
+    {
+        var builder = TestHosts.Builder(await _server.CreateDatabaseAsync(Token));
+        builder.AddPostgresContext<OrdersContext>(TestHosts.Orders with { ReadinessCheck = false });
+        builder.AddPostgresContext<StockContext>(TestHosts.Stock);
+
+        var report = await CheckAsync(builder);
+
+        Assert.Equal(["postgres-stock-db"], report.Entries.Keys);
+    }
+
+    [Fact]
+    public async Task ADatabaseSharedByContextsIsCheckedWhenAnyOfThemAsks()
+    {
+        var builder = TestHosts.Builder(await _server.CreateDatabaseAsync(Token));
+        builder.AddPostgresContext<OrdersContext>(TestHosts.Orders with { ReadinessCheck = false });
+        builder.AddPostgresContext<ShopContext>(new PostgresContext { ConnectionStringName = TestHosts.OrdersConnection });
+
+        var report = await CheckAsync(builder);
+
+        Assert.Equal(["postgres-orders-db"], report.Entries.Keys);
+    }
+
     private static async Task<HealthReport> CheckAsync(HostApplicationBuilder builder, Func<HealthCheckRegistration, bool>? predicate = null)
     {
         using var host = builder.Build();

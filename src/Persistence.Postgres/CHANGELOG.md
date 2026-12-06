@@ -11,6 +11,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Added** `services.AddPostgresContext<TContext>(configuration, context)` registers a context on an
   `IServiceCollection`, reading its connection string from the configuration given, as the `IHostApplicationBuilder`
   overload does, so code that registers on the services alone need not take the builder.
+- **Added** `PostgresContext.ReadinessCheck`, on by default: turned off, the context's database gets no `postgres-`
+  readiness check, such as when Aspire's Npgsql integration already adds one.
 
 ## 0.1.0
 

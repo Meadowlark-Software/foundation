@@ -32,6 +32,9 @@ Persistence.Postgres 0.1.0 the same day, and items 10 and 11 from moving its per
 8. **The readiness check cannot be left out.** Each connection string gets a `postgres-` check, which duplicates the
    one Aspire's Npgsql integration adds, so a service that uses both checks the database twice on every probe. Let
    `PostgresContext` turn it off.
+7. **`AddPostgresContext` takes an `IHostApplicationBuilder`, though it needs only the services and the
+   configuration.** A service whose slices register themselves on an `IServiceCollection` must change every slice's
+   signature to call it; Factor changed six. Add an overload on `IServiceCollection` that takes the configuration.
 9. **Retrying needs a Serializable transaction.** `ISerializableWork` is the only way to retry on a serialization
    failure or a deadlock, so work that must retry under a weaker isolation, or that opens its own transaction, cannot
    reuse it. Factor needs none yet. Offer the retry on its own, or take the isolation level.
