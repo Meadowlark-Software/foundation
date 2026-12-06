@@ -1,50 +1,46 @@
-# Releasing a package
+# Releasing packages
 
-Packages are published to nuget.org by `.github/workflows/release.yml`, using Trusted Publishing: the workflow gets a
-key that lasts an hour from GitHub's OIDC token, so no nuget.org API key is stored anywhere.
+Packages are published to nuget.org and npmjs.com by `.github/workflows/release.yml`, using Trusted Publishing: the
+workflow exchanges GitHub's OIDC token for a short-lived key, so no API key or token is stored anywhere.
 
-## Release a version
+## Release a batch
 
-1. Raise `<Version>` in the package's project file, following project rule 1, and merge that change to `main`.
-2. Tag the merge commit `<PackageId>/v<Version>` and push the tag:
+One run releases every package whose version is not on its registry yet, after one approval.
+
+1. Raise the version of each package to release, in its project file or its `package.json` under `angular/projects/`,
+   following project rule 1, and merge those changes to `main`.
+2. Tag the merge commit `release/<name>`, such as `release/2026-12-05`, and push the tag:
 
    ```bash
-   git tag Meadowlark.Foundation.Build/v0.1.0
-   git push origin Meadowlark.Foundation.Build/v0.1.0
+   git tag release/2026-12-05
+   git push origin release/2026-12-05
    ```
 
-3. The `pack` job builds, tests and packs that one package. It fails if the tagged commit is not on `main`, or if the
-   tag's version differs from the project's (`scripts/find-tagged-package.sh`).
-4. Approve the `release` environment in the workflow run. The `publish` job then pushes the package to nuget.org.
-5. On a branch, move the lines of the package's `PublicAPI.Unshipped.txt` to the end of `PublicAPI.Shipped.txt`, so
-   the next version's changes to its public surface show on their own, and set `<PackageValidationBaselineVersion>`
-   in the project file to the version just released, so a later breaking change fails `dotnet pack` unless the version
-   is raised for it. For `Meadowlark.Foundation.Build`, also move the rules in
+3. The `pack-nuget` and `pack-npm` jobs each check that the tagged commit is on `main`, ask nuget.org or npmjs.com which
+   of their packages' versions it lacks (`scripts/find-unreleased-packages.sh` and
+   `scripts/find-unreleased-npm-packages.sh`), and, if any, build, test and pack those. `pack-npm` also fails if
+   `@meadowlark-software/angular`'s public API differs from its API reports. Each job's log lists what it found.
+4. Approve the `release` environment in the workflow run. The `publish` job then pushes the NuGet packages to nuget.org
+   and publishes the npm packages to npmjs.com, with provenance. It fails if no package needed releasing.
+5. On a branch, for each NuGet package released, move the lines of its `PublicAPI.Unshipped.txt` to the end of
+   `PublicAPI.Shipped.txt`, so the next version's changes to its public surface show on their own, and set
+   `<PackageValidationBaselineVersion>` in the project file to the version just released, so a later breaking change
+   fails `dotnet pack` unless the version is raised for it. For `Meadowlark.Foundation.Build`, also move the rules in
    `src/Build.Analyzers/AnalyzerReleases.Unshipped.md` to `AnalyzerReleases.Shipped.md`, under a heading for the
    release.
+
+A rerun of a failed `publish` job skips what an earlier attempt published. A tag released once is not moved: tag the
+next commit with a new name.
 
 nuget.org validates a new version for a few minutes before it can be restored, and its symbol package a little
 longer. `dotnet new install` finds a new version of the templates a few minutes after that, once nuget.org's
 registration index lists it.
 
-Push at most three tags at a time: GitHub starts no workflow for a push that creates more than three tags, so the tags
-of a larger push stay without a release run. If that happens, delete those tags from `origin` and push them again, a few
-at a time.
-
 A package that references another of this repository's projects depends on that project's package at its current
-version, so release the dependency first and wait until it can be restored. For the first release the order is:
-
-1. `Meadowlark.Foundation.Build`, `Meadowlark.Foundation.Platform`, `Meadowlark.Foundation.Hosting`,
-   `Meadowlark.Foundation.ServiceDefaults`, `Meadowlark.Foundation.Web`, `Meadowlark.Foundation.Web.Testing` and
-   `Meadowlark.Foundation.Persistence.Postgres.Testing`, in any order;
-2. `Meadowlark.Foundation.Persistence.Postgres`, `Meadowlark.Foundation.Platform.Testing` and
-   `Meadowlark.Foundation.Architecture`;
-3. `Meadowlark.Foundation.Architecture.Xunit`;
-4. `Meadowlark.Foundation.Templates`, last, since a repository it makes restores every other package at the version it
-   pins.
-
-`Meadowlark.Foundation.Build` depends on no other package of this repository, so release it first, to try the whole
-path once.
+version, and `Meadowlark.Foundation.Templates` and `@meadowlark-software/schematics` pin the versions of the other
+packages that what they create installs. Release such a package in the same batch as the versions it depends on, or
+after them, never before. nuget.org accepts a package before the packages it depends on, so a batch pushes in any
+order; until every package in it is validated, a consumer may fail to restore the newest ones.
 
 ## A package still at its released version
 
@@ -67,29 +63,6 @@ validation compares their public API, and a change to their code needs its versi
 README, icon and notices at the package's root, which no consumer's build reads, or the nuspec's other metadata, such as
 the commit. Step 5 above changes none of what is compared, since `PublicAPI.*.txt` are not packed.
 
-## Release an npm package
-
-The npm packages are released the same way, by `.github/workflows/release-npm.yml`, with a tag named after the package:
-
-1. Raise `"version"` in the package's `package.json` under `angular/projects/`, following project rule 1, and merge
-   that change to `main`.
-2. Tag the merge commit `<name>/v<Version>` and push the tag:
-
-   ```bash
-   git tag @meadowlark-software/angular/v0.1.0
-   git push origin @meadowlark-software/angular/v0.1.0
-   ```
-
-3. The `pack` job lints, tests, builds and packs that one package. It fails if the tagged commit is not on `main`, if
-   the tag's version differs from the package's (`scripts/find-tagged-npm-package.sh`), or if the package's public API
-   differs from its API reports.
-4. Approve the `release` environment in the workflow run. The `publish` job then publishes the package to npmjs.com,
-   with provenance, through Trusted Publishing.
-
-`@meadowlark-software/angular` and `@meadowlark-software/angular-config` depend on each other only in Foundation's own
-workspace, so they can be released in any order. `Meadowlark.Foundation.Templates` and `@meadowlark-software/schematics`
-pin the versions of the other packages that what they create installs, so release those packages first.
-
 ## One-time setup
 
 These steps are done by the maintainer, on nuget.org and GitHub, not by an agent.
@@ -104,30 +77,29 @@ These steps are done by the maintainer, on nuget.org and GitHub, not by an agent
    - Environment: `release`
 3. **GitHub environment.** In the repository's Settings, Environments, create `release`:
    - add yourself as a required reviewer;
-   - limit deployment tags to the pattern `*/v*`;
+   - limit deployment tags to the pattern `release/*`;
    - add the environment secret `NUGET_USER`: your nuget.org username (profile name, not your email).
 4. **npm organization.** Sign in to npmjs.com, enable two-factor authentication, and create the free organization
    `meadowlark-software`, which owns the `@meadowlark-software` scope.
-5. **Release tags for npm.** In the `release` environment, add the deployment tag pattern `@meadowlark-software/*/v*`
-   beside `*/v*`, which does not match a tag with two slashes.
-6. **Who may tag a release.** In the repository's Settings, Rules, Rulesets, add a tag ruleset for `*/v*` and
-   `@meadowlark-software/*/v*` that restricts creation, update and deletion, with yourself as the only bypass. The
-   workflows already refuse a tag that is not on `main`; this stops anyone else with write access from starting a
-   release at all, or moving a released tag.
-7. **ID prefix reservation (optional).** Email `account@nuget.org` from the organization's account, asking to reserve
+5. **Who may tag a release.** In the repository's Settings, Rules, Rulesets, add a tag ruleset for `release/*` that
+   restricts creation, update and deletion, with yourself as the only bypass. The workflow already refuses a tag that
+   is not on `main`; this stops anyone else with write access from starting a release at all, or moving a released
+   tag.
+6. **ID prefix reservation (optional).** Email `account@nuget.org` from the organization's account, asking to reserve
    the `Meadowlark.` prefix for the organization. Reserved IDs show a verified mark and cannot be taken by others.
 
 ## If the first push of a new package ID is refused
 
 nuget.org's documentation does not say whether Trusted Publishing can create a package ID that does not exist yet. If
 the first release of a package fails for that reason, push that one version by hand with an API key scoped to the
-organization and the `Meadowlark.*` glob, expiring in one day, then delete the key. Later versions go through the
-workflow.
+organization and the `Meadowlark.*` glob, expiring in one day, then delete the key, and rerun the `publish` job for the
+rest of the batch. Later versions go through the workflow.
 
 ## The first version of a new npm package
 
 npm sets up Trusted Publishing on a package's own settings page, so a package that does not exist yet cannot be
-published from the workflow. Publish its first version by hand, from a clean checkout of the tagged commit:
+published from the workflow. Publish its first version by hand, from a clean checkout of the commit to release, before
+tagging the batch, which then finds it released and skips it:
 
 ```bash
 cd angular
@@ -137,5 +109,5 @@ npm publish ../artifacts/meadowlark-software-angular-0.1.0.tgz --access public
 ```
 
 Then, on npmjs.com, open the package's Settings, add a Trusted Publisher for GitHub Actions (owner
-`Meadowlark-Software`, repository `foundation`, workflow `release-npm.yml`, environment `release`), and set publishing
+`Meadowlark-Software`, repository `foundation`, workflow `release.yml`, environment `release`), and set publishing
 access to require two-factor authentication and disallow tokens. Later versions go through the workflow.
