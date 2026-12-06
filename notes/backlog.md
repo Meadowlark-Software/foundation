@@ -45,3 +45,6 @@ Persistence.Postgres 0.1.0 the same day, and items 10 and 11 from moving its per
     connection string, and each database keeps its own pool of idle connections, so a suite with a database per test
     can pass Postgres's default limit of 100. Factor adds `Pooling=false`, so this has not been seen to fail. Turn
     pooling off in the returned string, or say in the README to.
+10. **Every consumer writes the same assembly fixture.** The package has no xUnit fixture, so each repository copies the
+    README's wrapper that starts the server and hands out databases; Factor's is `PostgresServer`, in its
+    `TestUtilities.Persistence`. Ship that fixture, in this package or a small xUnit one beside it.

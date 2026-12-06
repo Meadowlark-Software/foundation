@@ -4,6 +4,9 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
 public sealed class PostgresTestServerTests
 {
+    private const int MaxPolls = 50;
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(100);
+
     private readonly PostgresServer _server;
 
     public PostgresTestServerTests(PostgresServer server)
@@ -22,6 +25,27 @@ public sealed class PostgresTestServerTests
 
         Assert.NotEqual(new NpgsqlConnectionStringBuilder(first).Database, new NpgsqlConnectionStringBuilder(second).Database);
         Assert.Equal(0L, await ExecuteAsync(second, "SELECT count(*) FROM information_schema.tables WHERE table_name = 'marker'"));
+    }
+
+    [Fact]
+    public async Task AClosedConnectionLeavesNoIdleConnectionOnTheServer()
+    {
+        var used = await _server.CreateDatabaseAsync(Token);
+        var observer = await _server.CreateDatabaseAsync(Token);
+        await ExecuteAsync(used, "SELECT 1");
+
+        var database = new NpgsqlConnectionStringBuilder(used).Database;
+        var count = $"SELECT count(*) FROM pg_stat_activity WHERE datname = '{database}'";
+
+        // A closed connection's backend exits a moment after the client goes, so wait for it; a pooled one never would.
+        var connections = await ExecuteAsync(observer, count);
+        for (var attempt = 0; attempt < MaxPolls && !Equals(connections, 0L); attempt++)
+        {
+            await Task.Delay(PollInterval, TimeProvider.System, Token);
+            connections = await ExecuteAsync(observer, count);
+        }
+
+        Assert.Equal(0L, connections);
     }
 
     private static async Task<object?> ExecuteAsync(string connectionString, string sql)

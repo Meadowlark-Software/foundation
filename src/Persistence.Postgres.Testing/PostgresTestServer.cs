@@ -21,7 +21,14 @@ public sealed class PostgresTestServer : IAsyncDisposable
     /// <summary>Starts the container and waits until the server accepts connections.</summary>
     public Task StartAsync(CancellationToken cancellationToken) => _container.StartAsync(cancellationToken);
 
-    /// <summary>Creates an empty database and returns a connection string for it, as the server's administrator.</summary>
+    /// <summary>
+    /// Creates an empty database and returns a connection string for it, as the server's administrator, with pooling off.
+    /// </summary>
+    /// <remarks>
+    /// Npgsql keeps a pool of idle connections for each connection string, so with pooling on, a run that creates a
+    /// database per test could hold more connections than the server's limit, 100 by default. With it off, each
+    /// connection closes when disposed.
+    /// </remarks>
     public async Task<string> CreateDatabaseAsync(CancellationToken cancellationToken)
     {
         var name = $"test_{Interlocked.Increment(ref _databases)}";
@@ -36,7 +43,7 @@ public sealed class PostgresTestServer : IAsyncDisposable
             }
         }
 
-        return new NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = name }.ConnectionString;
+        return new NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = name, Pooling = false }.ConnectionString;
     }
 
     /// <summary>Stops and removes the container, and every database in it.</summary>
