@@ -2,7 +2,8 @@
 
 Things to add to Foundation, roughly in order. Remove an item when the change that delivers it is merged.
 
-Items 1 and 2 come from moving Factor onto Web 0.1.0 on 2026-12-06.
+Items 1 and 2 come from moving Factor onto Web 0.1.0 on 2026-12-06, and item 3 from moving its tests onto
+Web.Testing 0.1.0 the same day.
 
 ## Web
 
@@ -15,3 +16,10 @@ Items 1 and 2 come from moving Factor onto Web 0.1.0 on 2026-12-06.
    every worker handler; a limit of its own on the client's files; and a 429 whose body says how many seconds to wait,
    which its client reads. It sets its own `RateLimiterOptions` after `AddWebDefaults`, which leaves the package's
    `sign-in` policy registered and unused. Add these, or let a service replace the limits outright.
+
+## Web.Testing
+
+3. **`LoopbackSite` does not check the registrations when it builds the site.** ASP.NET checks them, and scope use,
+   only in `Development`, which an IDE sets and the command line does not, so a site in `Production`, the default,
+   can pass with a missing service on one and fail on the other. Factor turns on `ValidateOnBuild` and
+   `ValidateScopes` itself in `Register`. Turn them on in `LoopbackSite` in every environment.
