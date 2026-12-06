@@ -9,10 +9,6 @@ Persistence.Postgres 0.1.0 the same day, and items 10 and 11 from moving its per
 
 ## Web
 
-1. **`UseProblemAnswers` leaves a bare error from an `IExceptionHandler` without a body.** It runs the status code pages
-   inside the exception handler, so a handler that sets only a status, such as Factor's 503 for a worker that did not
-   answer, goes out empty, against the README's promise. Run the status code pages outside it, as Factor did, and test
-   it with a handler of a consumer's own.
 2. **The rate limits are too few for Factor, which replaces them.** Factor also needs a named limit for costly work,
    counted per person; a cap on how many of one client's requests are under way at once, so one client cannot hold
    every worker handler; a limit of its own on the client's files; and a 429 whose body says how many seconds to wait,

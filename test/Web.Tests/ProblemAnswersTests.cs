@@ -2,7 +2,9 @@ using System.Net;
 using System.Text.Json;
 using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Meadowlark.Foundation.Web.Tests;
@@ -26,8 +28,10 @@ public sealed class ProblemAnswersTests : IAsyncLifetime
             ["Customer.EmailAddress"] = ["taken"],
             ["Items[2].Name"] = ["required"],
         }));
+        app.MapGet("/api/slow", string () => throw new TimeoutException("The worker did not answer."));
         app.MapClientPages("api");
-    });
+    },
+    register: builder => builder.Services.AddExceptionHandler<TimeoutAnswer>());
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -57,6 +61,18 @@ public sealed class ProblemAnswersTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
         Assert.Equal(413, problem.GetProperty("status").GetInt32());
+    }
+
+    [Fact]
+    public async Task AServicesOwnExceptionHandlerThatSetsOnlyAStatusGetsAProblem()
+    {
+        using var response = await _site.Client.GetAsync("/api/slow", Token);
+        var (problem, text) = await ProblemOfAsync(response);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal(503, problem.GetProperty("status").GetInt32());
+        Assert.False(string.IsNullOrEmpty(problem.GetProperty("traceId").GetString()));
+        Assert.DoesNotContain("worker", text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -126,5 +142,20 @@ public sealed class ProblemAnswersTests : IAsyncLifetime
         Assert.Equal(ProblemType, response.Content.Headers.ContentType?.MediaType);
         var text = await response.Content.ReadAsStringAsync(Token);
         return (JsonElement.Parse(text), text);
+    }
+
+    /// <summary>A service's own handler, which answers a worker that did not answer with a bare 503.</summary>
+    private sealed class TimeoutAnswer : IExceptionHandler
+    {
+        public ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
+        {
+            if (exception is not TimeoutException)
+            {
+                return ValueTask.FromResult(false);
+            }
+
+            httpContext.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            return ValueTask.FromResult(true);
+        }
     }
 }
