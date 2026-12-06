@@ -4,12 +4,15 @@ namespace Meadowlark.Foundation.Architecture;
 
 /// <summary>Checks project references against the dependency table in a repository's agent instructions.</summary>
 /// <remarks>
-/// The table sits under a heading named <c>Dependencies</c>. Each row names a project in backticks in its first cell, and
-/// the projects it may reference in backticks in its second; other backticked words, such as package names, are ignored.
+/// The table sits under a heading named <c>Dependencies</c>. Each row names one or more projects in backticks in its first
+/// cell, and the projects they may reference in backticks in its second; other backticked words, such as package names,
+/// are ignored, and a second cell that names no project must say "none" or "no project".
 /// A project is a <c>*.csproj</c> file outside <c>bin</c> and <c>obj</c>, named by its file name.
 /// A name may hold <c>*</c>, any run of characters, and the part <c>X</c>, a slice: one part that a row such as
 /// <c>X.Services</c> matches. In a row's second cell, <c>X</c> is any slice until the words "its own", and the row's
-/// own slice after them. A project takes the row naming it exactly, or else the first row whose pattern matches it.
+/// own slice after them. A project takes the row naming it exactly, or else the first row whose pattern matches it. A row
+/// naming one project whose second cell starts with "also" adds its references to those of the first pattern row that
+/// matches the project.
 /// </remarks>
 public sealed class DependencyTableCheck : IArchitectureCheck
 {
@@ -42,7 +45,7 @@ public sealed class DependencyTableCheck : IArchitectureCheck
             .ReadAllTextAsync(Path.Combine(_repositoryRoot, _instructionsFile), cancellationToken)
             .ConfigureAwait(false);
         var projects = await ReadProjectsAsync(cancellationToken).ConfigureAwait(false);
-        var table = new DependencyTableParser(projects.Keys.ToHashSet(StringComparer.Ordinal)).Parse(instructions);
+        var table = new DependencyTableParser(projects.Keys.ToHashSet(StringComparer.Ordinal), _instructionsFile).Parse(instructions);
 
         var violations = new List<Violation>();
         if (table is null)
@@ -51,7 +54,8 @@ public sealed class DependencyTableCheck : IArchitectureCheck
         }
         else
         {
-            violations.AddRange(Compare(table, projects));
+            violations.AddRange(table.Problems);
+            violations.AddRange(Compare(table.Rows, projects));
         }
 
         return new CheckResult
@@ -75,12 +79,35 @@ public sealed class DependencyTableCheck : IArchitectureCheck
             }
 
             matched.Add(row);
-            foreach (var reference in references.Where(reference => !row.Allowed.Any(allowed => Allows(allowed, slice, slices, reference))))
+            var allowedReferences = row.Allowed;
+            if (row.Adds)
             {
-                var expected = row.Allowed.Count == 0
+                if (FindPatternRow(table, slices, project) is not var (patternRow, patternSlice))
+                {
+                    yield return Breach(project, $"adds to a pattern row with \"also\" in {_instructionsFile}, but no pattern row matches it");
+                    continue;
+                }
+
+                matched.Add(patternRow);
+                slice = patternSlice;
+                allowedReferences = [.. patternRow.Allowed, .. row.Allowed];
+            }
+
+            foreach (var reference in references.Where(reference => !allowedReferences.Any(allowed => Allows(allowed, slice, slices, reference))))
+            {
+                var expected = allowedReferences.Count == 0
                     ? "no project"
-                    : string.Join(", ", row.Allowed.Select(allowed => allowed.OwnSlice ? allowed.Name.Bind(slice) : allowed.Name.Text));
+                    : string.Join(", ", allowedReferences.Select(allowed => allowed.OwnSlice ? allowed.Name.Bind(slice) : allowed.Name.Text));
                 yield return Breach(project, $"references {reference}, but the table allows {expected}");
+            }
+        }
+
+        // A pattern row naming a project it covers lets every project it covers reference that one; Factor meant an exception.
+        foreach (var row in table.Where(row => !row.Project.IsExact))
+        {
+            foreach (var covered in row.Allowed.Where(allowed => allowed.Name.IsExact && RowMatches(row, slices, allowed.Name.Text)))
+            {
+                yield return Breach(row.Project.Text, $"allows {covered.Name.Text} in {_instructionsFile}, which this row also covers, so every project it covers may reference it; give an exception its own row");
             }
         }
 
@@ -103,11 +130,11 @@ public sealed class DependencyTableCheck : IArchitectureCheck
     private static (DependencyRow Row, string Slice)? FindRow(IReadOnlyList<DependencyRow> table, HashSet<string> slices, string project)
     {
         var exact = table.FirstOrDefault(row => row.Project.IsExact && row.Project.Text == project);
-        if (exact is not null)
-        {
-            return (exact, string.Empty);
-        }
+        return exact is not null ? (exact, string.Empty) : FindPatternRow(table, slices, project);
+    }
 
+    private static (DependencyRow Row, string Slice)? FindPatternRow(IReadOnlyList<DependencyRow> table, HashSet<string> slices, string project)
+    {
         foreach (var row in table.Where(row => !row.Project.IsExact && RowMatches(row, slices, project)))
         {
             return (row, row.Project.Match(project) ?? string.Empty);

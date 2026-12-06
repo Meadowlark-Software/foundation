@@ -160,6 +160,102 @@ public sealed class DependencyTableCheckTests
         Assert.Equal("references Shared, but the table allows Registration*", Assert.Single(result.Violations).Message);
     }
 
+    [Fact]
+    public async Task ARowMayNameSeveralProjects()
+    {
+        var instructions = Instructions.Replace("| `Core` | No project;", "| `Core`, `Tools` | No project;", StringComparison.Ordinal);
+
+        var result = await RunAsync(await RepositoryAsync(instructions, ("Tools", ["Web"])));
+
+        var violation = Assert.Single(result.Violations);
+        Assert.Equal("Tools", violation.Subject);
+        Assert.Equal("references Web, but the table allows no project", violation.Message);
+    }
+
+    [Theory]
+    [InlineData("anything")]
+    [InlineData("any slice's contracts")]
+    [InlineData("the `Some.Package` package")]
+    public async Task AReferencesCellNamingNoProjectMustSayNone(string cell)
+    {
+        var instructions = Instructions.Replace("| `Web` | `Core` |", $"| `Web` | {cell} |", StringComparison.Ordinal);
+
+        var result = await RunAsync(await RepositoryAsync(instructions));
+
+        var problem = Assert.Single(result.Violations, violation => violation.Message.Contains("names no project", StringComparison.Ordinal));
+        Assert.Equal("Web", problem.Subject);
+    }
+
+    [Theory]
+    [InlineData("none")]
+    [InlineData("None; only packages")]
+    [InlineData("No project and no package")]
+    public async Task AReferencesCellSayingNoneAllowsNoProject(string cell)
+    {
+        var instructions = Instructions.Replace("| `Core` | No project; the `Some.Package` package |", $"| `Core` | {cell} |", StringComparison.Ordinal);
+
+        var result = await RunAsync(await RepositoryAsync(instructions));
+
+        Assert.True(result.Passed, string.Join("; ", result.Violations));
+    }
+
+    [Fact]
+    public async Task APatternRowAllowingAProjectItAlsoCoversIsAViolation()
+    {
+        var instructions = PatternInstructions.Replace(
+            "| `X.Services` | any slice's `X`, `Shared` |",
+            "| `X.Services` | any slice's `X`, `Shared`; `Orders.Services` also `Invoices.Services` |",
+            StringComparison.Ordinal);
+
+        var result = await RunAsync(await PatternRepositoryAsync(instructions));
+
+        Assert.All(result.Violations, violation => Assert.Equal("X.Services", violation.Subject));
+        Assert.Equal(
+            ["allows Orders.Services in AGENTS.md", "allows Invoices.Services in AGENTS.md"],
+            result.Violations.Select(violation => violation.Message.Split(',')[0]));
+    }
+
+    [Fact]
+    public async Task ARowStartingWithAlsoAddsToItsPatternRow()
+    {
+        var instructions = PatternInstructions + "\n| `Invoices.Services` | also `Shared` |";
+
+        var result = await RunAsync(await PatternRepositoryAsync(instructions, ("Invoices.Services", ["Invoices", "Orders", "Shared"])));
+
+        Assert.True(result.Passed, string.Join("; ", result.Violations));
+    }
+
+    [Fact]
+    public async Task ARowStartingWithAlsoStillLimitsItsProject()
+    {
+        var instructions = PatternInstructions + "\n| `Invoices.Persistence` | also `Orders.Services` |";
+
+        var result = await RunAsync(await PatternRepositoryAsync(instructions, ("Invoices.Persistence", ["Invoices.Services", "Orders.Services", "Orders.Persistence"])));
+
+        var violation = Assert.Single(result.Violations);
+        Assert.Equal("references Orders.Persistence, but the table allows Invoices, Invoices.Services, Shared, Orders.Services", violation.Message);
+    }
+
+    [Fact]
+    public async Task ARowStartingWithAlsoNeedsAPatternRowToAddTo()
+    {
+        var instructions = Instructions.Replace("| `Web` | `Core` |", "| `Web` | also `Core` |", StringComparison.Ordinal);
+
+        var result = await RunAsync(await RepositoryAsync(instructions));
+
+        Assert.Contains("no pattern row matches it", Assert.Single(result.Violations).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task APatternRowCannotStartWithAlso()
+    {
+        var instructions = PatternInstructions.Replace("| `*.Host` | `Registration*` |", "| `*.Host` | also `Registration*` |", StringComparison.Ordinal);
+
+        var result = await RunAsync(await PatternRepositoryAsync(instructions));
+
+        Assert.Contains("which only a row naming one project may do", Assert.Single(result.Violations).Message, StringComparison.Ordinal);
+    }
+
     private static async Task<InMemoryRepository> PatternRepositoryAsync(string instructions, params (string Name, string[] References)[] replaced)
     {
         var repository = await new InMemoryRepository().WithFileAsync("AGENTS.md", instructions);

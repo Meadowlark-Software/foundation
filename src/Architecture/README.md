@@ -13,23 +13,33 @@ say) fails instead of passing.
 
 ## Dependency table patterns
 
-A row of the dependency table names one project, or many through a pattern, so a repository with many slices keeps
-its table short. `*` matches any run of characters, dots included. A part that is exactly `X` is a slice: the one part a
-row such as `X.Services` matches. In a row's second cell, `X` is any slice, until the words "its own", after which it is
-the row's own slice:
+A row of the dependency table names one or more projects, or many through a pattern, so a repository with many slices
+keeps its table short. `*` matches any run of characters, dots included. A part that is exactly `X` is a slice: the one
+part a row such as `X.Services` matches. In a row's second cell, `X` is any slice, until the words "its own", after
+which it is the row's own slice. Every project must match a row, test projects and tools included, so a table usually
+ends with rows for them:
 
 | Project | May reference |
 | --- | --- |
+| `Shared` | none |
 | `X` (contracts) | `Shared` |
 | `X.Services` | any slice's `X`, `Shared` |
 | `X.Persistence` | its own `X` and `X.Services`, `Persistence`, `Shared` |
+| `Orders.Persistence` | also `Invoices.Services` |
 | `*.Host` | `Registration*` |
 | `Registration*` | `*` |
+| `*Test*` | `*` |
+| `*` | none |
 
 A project takes the row naming it exactly, or else the first row, in the table's order, whose pattern matches it, so
-an exact row can widen or narrow one project's references. `X` alone matches only names some other `X` row makes a
-slice, never every one-part project. A pattern that matches no project is reported, as an exact row for a project that
-does not exist is.
+an exact row can widen or narrow one project's references. An exact row whose second cell starts with "also", like
+`Orders.Persistence` above, keeps its pattern row's references and adds its own. `X` alone matches only names some other
+`X` row makes a slice, never every one-part project.
+
+Only backticked names of projects count in the second cell; words such as "anything" allow nothing, so a cell that
+names no project must say "none" or "no project". A pattern row that names a project it covers is reported, since every
+project the row covers could then reference it: give that exception its own row. A pattern that matches no project is
+reported, as an exact row for a project that does not exist is.
 
 These need a whole repository or a running container. Rules a single file can show, such as sealed classes, null
 guards, size limits and rule citations, are analyzers in `Meadowlark.Foundation.Build` instead, so they are reported
