@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.2.1 (2026-12-06)
+
 - **Changed** Depends on `Meadowlark.Foundation.Architecture` 0.6.0, whose dependency table check reads several
   projects in a row, adds "also" rows to their pattern row, and reports cells that name no project without saying
   "none".

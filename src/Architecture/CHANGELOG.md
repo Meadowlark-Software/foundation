@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.6.0 (2026-12-06)
+
 - **Added** A dependency table row may name several projects in its first cell, such as `` `Messaging`, `Shared` ``;
   each gets the row's references. Before, only the first was read.
 - **Added** An exact row whose references cell starts with "also" adds to the references of the pattern row its project

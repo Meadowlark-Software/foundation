@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.2.2 (2026-12-06)
+
 - **Changed** A new repository references `Meadowlark.Foundation.Build` 0.5.0 and
   `Meadowlark.Foundation.Architecture.Xunit` 0.2.1.
 - **Changed** A new repository's copies of the shared rules in `docs/agents/` are those of `documents` c529556: a

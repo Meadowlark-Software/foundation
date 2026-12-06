@@ -16,3 +16,11 @@ MF0006  | Design        | Error    | PositionalRecordAnalyzer, at most three pos
 MF0007  | Naming        | Error    | ImplementationNameAnalyzer, implementations named for their mechanism
 MF0008  | Design        | Error    | PrimaryConstructorAnalyzer, no state in primary constructor parameters
 MF0009  | Design        | Error    | StaticStateAnalyzer, no mutable static state
+
+## Release 0.5.0
+
+### New Rules
+
+Rule ID | Category      | Severity | Notes
+--------|---------------|----------|--------------------------------------------------
+MF0010  | Documentation | Error    | CitationAnalyzer, code cites no plan or decision
