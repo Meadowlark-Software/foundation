@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.4.0 (2026-12-07)
+
 - **Added** `WebDefaults.OwnRateLimits`, a service's own rate limits, applied after the package's, so what it sets,
   such as its own `GlobalLimiter` or `OnRejected`, wins. `RateLimits.SignIn`, `RateLimits.Costly` and the limit on the
   client's files stay. Before, a service replaced the package's limiter only by calling `AddRateLimiter` after

@@ -141,3 +141,5 @@ static Meadowlark.Foundation.Web.DependencyInjection.OpenIdSignInHostApplication
 static Meadowlark.Foundation.Web.DependencyInjection.OpenIdSignInHostApplicationBuilderExtensions.AddOpenIdSignIn(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Func<Meadowlark.Foundation.Web.OpenIdSignInSettings!, Meadowlark.Foundation.Web.OpenIdSignInSettings!>! configure, System.Action<Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectOptions!>? configureOpenId = null) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Web.OpenIdSignInSettings.operator !=(Meadowlark.Foundation.Web.OpenIdSignInSettings? left, Meadowlark.Foundation.Web.OpenIdSignInSettings? right) -> bool
 static Meadowlark.Foundation.Web.OpenIdSignInSettings.operator ==(Meadowlark.Foundation.Web.OpenIdSignInSettings? left, Meadowlark.Foundation.Web.OpenIdSignInSettings? right) -> bool
+Meadowlark.Foundation.Web.WebDefaults.OwnRateLimits.get -> System.Action<Microsoft.AspNetCore.RateLimiting.RateLimiterOptions!>?
+Meadowlark.Foundation.Web.WebDefaults.OwnRateLimits.init -> void

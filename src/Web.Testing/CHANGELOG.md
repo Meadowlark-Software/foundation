@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.4.0 (2026-12-07)
+
 - **Changed** Depends on `Meadowlark.Foundation.Web` 0.4.0, so an `ApiSite` compresses the client's pages as the
   service does.
 
