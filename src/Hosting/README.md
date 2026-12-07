@@ -45,6 +45,23 @@ that registers on the services alone.
   and its note, so a test can check them: take the `IStepTimer` from a container built with `AddHostingServices`, start
   a run with it, call the service with that same timer, then read the run's `Steps`.
 
+- **A service's own settings.** `var market = builder.AddSettings<MarketSettings>("Market")` binds the section to a
+  record whose properties hold the defaults, checks it, registers it as a singleton and returns it, for the composition
+  root to read as it registers the rest; `AddSettings<MarketSettings>("Market", market => market with { ... })` changes
+  values in code, which win over configuration and are checked the same way. The host stops, naming every mistake by
+  its configuration key in one message, when the section holds a key no property reads, at any depth, such as
+  `Market:ScanIntervalMinute`, which binding would ignore; when a value breaks a data annotation, such as
+  `[Range(1, 60)]`; or when the record, implementing `ICheckedSettings`, refuses it:
+
+  ```csharp
+  public void Check(SettingsCheck check) =>
+      check.Require(ScanIntervalMinutes >= 5, nameof(ScanIntervalMinutes), "at least 5, because ESI keeps orders for five minutes")
+          .Each(nameof(Locations), Locations)
+          .Within(nameof(Sweep), Sweep);
+  ```
+
+  `Each` and `Within` check what a list or a nested record holds, under its key, such as `Market:Locations:0:Name`.
+  A dictionary's keys are the service's own, so only its values are checked.
 - **Who is signed in.** `user.PersonKey()` is the key a signed-in person is known by: their `NameIdentifier` claim,
   such as an OpenID Connect provider's `sub`, else their `Name`; `user.RequiredPersonKey()` throws when no one is.
   Keep a person's data under it, as the Web package's rate limits and the Postgres package's sessions do, never under

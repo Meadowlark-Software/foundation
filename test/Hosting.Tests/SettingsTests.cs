@@ -1,0 +1,139 @@
+using System.ComponentModel.DataAnnotations;
+using Meadowlark.Foundation.Hosting.DependencyInjection;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+namespace Meadowlark.Foundation.Hosting.Tests;
+
+public sealed class SettingsTests
+{
+    [Fact]
+    public void SettingsAreBoundFromTheirSectionKeepTheirDefaultsAndAreRegistered()
+    {
+        var builder = Builder(new() { ["Market:ScanIntervalMinutes"] = "10", ["Market:Locations:0:Name"] = "Jita" });
+
+        var market = builder.AddSettings<MarketSettings>("Market");
+
+        Assert.Equal(10, market.ScanIntervalMinutes);
+        Assert.Equal(30, market.RequestsPerMinute);
+        Assert.Equal("Jita", Assert.Single(market.Locations).Name);
+        using var services = builder.Services.BuildServiceProvider();
+        Assert.Same(market, services.GetRequiredService<MarketSettings>());
+    }
+
+    [Fact]
+    public void ASectionLeftOutKeepsEveryDefault()
+    {
+        var market = Builder([]).AddSettings<MarketSettings>("Market");
+
+        Assert.Equal(new MarketSettings().ScanIntervalMinutes, market.ScanIntervalMinutes);
+        Assert.Empty(market.Locations);
+    }
+
+    [Fact]
+    public void AValueSetInCodeWinsAndIsCheckedAsConfigurationWouldBe()
+    {
+        var builder = Builder(new() { ["Market:RequestsPerMinute"] = "20" });
+
+        var market = builder.AddSettings<MarketSettings>("Market", settings => settings with { ScanIntervalMinutes = 15 });
+        var refused = Assert.Throws<InvalidOperationException>(() =>
+            Builder([]).AddSettings<MarketSettings>("Market", settings => settings with { ScanIntervalMinutes = 1 }));
+
+        Assert.Equal(15, market.ScanIntervalMinutes);
+        Assert.Equal(20, market.RequestsPerMinute);
+        Assert.Contains("Market:ScanIntervalMinutes must be at least 5", refused.Message, StringComparison.Ordinal);
+    }
+
+    // Binding ignores a key no property reads, so a misspelling would change nothing without a word.
+    [Fact]
+    public void AKeyNoSettingReadsAtAnyDepthStopsTheStartNamingIt()
+    {
+        var builder = Builder(new()
+        {
+            ["Market:ScanIntervalMinute"] = "10",
+            ["Market:Locations:0:Nmae"] = "Jita",
+            ["Market:Sweep:Pages"] = "3",
+            ["Market:Limits:jita"] = "5",
+        });
+
+        var refused = Assert.Throws<InvalidOperationException>(() => builder.AddSettings<MarketSettings>("Market"));
+
+        Assert.Contains("Market:Locations:0:Nmae is not a setting MarketSettings reads", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Market:ScanIntervalMinute is not a setting", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Market:Sweep:Pages is not a setting", refused.Message, StringComparison.Ordinal);
+
+        // A dictionary's keys are the service's own.
+        Assert.DoesNotContain("jita", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void EveryWrongValueIsNamedByItsKeyInOneMessage()
+    {
+        var builder = Builder(new()
+        {
+            ["Market:ScanIntervalMinutes"] = "1",
+            ["Market:RequestsPerMinute"] = "500",
+            ["Market:Locations:0:Name"] = "Jita",
+            ["Market:Locations:1:Name"] = string.Empty,
+            ["Market:Sweep:MaxPages"] = "0",
+        });
+
+        var refused = Assert.Throws<InvalidOperationException>(() => builder.AddSettings<MarketSettings>("Market"));
+
+        Assert.StartsWith("The Market settings are wrong, so the host does not start: ", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Market:ScanIntervalMinutes must be at least 5, because the source keeps orders for five minutes", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Market:RequestsPerMinute: The field RequestsPerMinute must be between 1 and 60.", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Market:Locations:1:Name must be set", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Market:Sweep:MaxPages must be at least 1", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ASettingsTypeIsAddedOnce()
+    {
+        var builder = Builder([]);
+        builder.AddSettings<MarketSettings>("Market");
+
+        Assert.Throws<InvalidOperationException>(() => builder.AddSettings<MarketSettings>("Market"));
+    }
+
+    private static HostApplicationBuilder Builder(Dictionary<string, string?> settings)
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        builder.Configuration.AddInMemoryCollection(settings);
+        return builder;
+    }
+
+    internal sealed record MarketSettings : ICheckedSettings
+    {
+        public int ScanIntervalMinutes { get; init; } = 5;
+
+        [Range(1, 60)]
+        public int RequestsPerMinute { get; init; } = 30;
+
+        public IReadOnlyList<Location> Locations { get; init; } = [];
+
+        public SweepSettings? Sweep { get; init; }
+
+        public Dictionary<string, int> Limits { get; init; } = [];
+
+        public void Check(SettingsCheck check) =>
+            check.Require(ScanIntervalMinutes >= 5, nameof(ScanIntervalMinutes), "at least 5, because the source keeps orders for five minutes")
+                .Each(nameof(Locations), Locations)
+                .Within(nameof(Sweep), Sweep);
+    }
+
+    internal sealed record Location : ICheckedSettings
+    {
+        public string Name { get; init; } = string.Empty;
+
+        public void Check(SettingsCheck check) => check.Require(Name.Length > 0, nameof(Name), "set");
+    }
+
+    internal sealed record SweepSettings : ICheckedSettings
+    {
+        public int MaxPages { get; init; } = 10;
+
+        public void Check(SettingsCheck check) => check.Require(MaxPages >= 1, nameof(MaxPages), "at least 1");
+    }
+}

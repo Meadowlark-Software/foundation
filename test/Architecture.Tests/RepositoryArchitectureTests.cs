@@ -20,10 +20,11 @@ public sealed class RepositoryArchitectureTests
     public Task EveryProjectIsInTheSolution() => ArchitectureAssert.PassesAsync(
         new SolutionCheck(FileSystem, RepositoryRoot, SolutionFile, []), Token);
 
-    // The dependency table says these reference no package.
+    // The dependency table says Platform references no package. Hosting references only
+    // Microsoft.Extensions.Configuration.Binder, for AddSettings.
     [Fact]
-    public Task HostingAndPlatformStandAlone() => ArchitectureAssert.PassesAsync(
-        new PackageFreeCheck(FileSystem, RepositoryRoot, ["Hosting", "Platform"]), Token);
+    public Task PlatformStandsAlone() => ArchitectureAssert.PassesAsync(
+        new PackageFreeCheck(FileSystem, RepositoryRoot, ["Platform"]), Token);
 
     // Only Platform, Hosting and Persistence.Postgres are checked: Platform.Testing, Architecture, Architecture.Xunit and
     // Persistence.Postgres.Testing are used only by tests, which create their types with new, and AppHost, ServiceDefaults

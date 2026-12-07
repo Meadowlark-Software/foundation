@@ -10,7 +10,7 @@ Which project may reference which.
 | `Build` | `Build.Analyzers`, packed as an analyzer; the `Microsoft.CodeAnalysis.BannedApiAnalyzers` package, passed on to consumers |
 | `Build.Analyzers` | No project; the `Microsoft.CodeAnalysis.CSharp` package |
 | `DataProtection` | No project; the ASP.NET Core framework |
-| `Hosting` | No project and no package |
+| `Hosting` | No project; the `Microsoft.Extensions.Configuration.Binder` package, for `AddSettings` |
 | `Persistence.Postgres` | `DataProtection`, `Hosting`; the ASP.NET Core framework; the `Npgsql.EntityFrameworkCore.PostgreSQL` and `EFCore.NamingConventions` packages |
 | `Persistence.Postgres.Testing` | No project; the `Npgsql`, `Testcontainers.PostgreSql` and `xunit.v3.extensibility.core` packages |
 | `Platform` | No project and no package |

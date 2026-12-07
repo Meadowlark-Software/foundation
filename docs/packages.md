@@ -57,4 +57,6 @@ service says only where it differs. Where it differs comes from one of two place
 | Persistence.Postgres | `ConnectionStrings`; `Persistence:ApplicationRole` | `PostgresContext`, `OutboxSettings` |
 | AppHost | The application role's password, generated and kept in the app host's user secrets | `ServiceDatabaseOptions`, and the resources `AddServiceDatabase` returns |
 
-A package that adds a setting puts it in one column by this rule, and a row here.
+A package that adds a setting puts it in one column by this rule, and a row here. A service's own settings follow the same rule
+through `AddSettings` in `Meadowlark.Foundation.Hosting`, which binds, checks and registers them as the packages do
+theirs.
