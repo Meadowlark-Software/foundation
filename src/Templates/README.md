@@ -19,7 +19,8 @@ dotnet new meadowlark -n Wren --slice Orders --item Order
 - `src/AppHost`, an Aspire host that runs Postgres, the migration job, the API and the client.
 - The slice: `src/Orders` (its contracts), `src/Orders.Services`, `src/Orders.Persistence` with its first migration,
   `src/Orders.WebApi` and `test/Orders.Tests`, against a real Postgres.
-- `test/Architecture.Tests`, which holds the repository to its dependency table, its solution and its API document.
+- `test/Architecture.Tests`, which holds the repository to its dependency table, its solution and its API document,
+  and checks that the migration job migrates the context of every `*.Persistence` project.
 - `AGENTS.md` with the map, the dependency table, the finish commands and the project rules; copies of the shared rules
   in `docs/agents/`; `scripts/add-migration.sh`; the CI workflow and Dependabot's weekly updates; and every package
   version in `Directory.Packages.props`.

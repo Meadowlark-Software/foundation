@@ -25,7 +25,7 @@ Angular → Web.Api.Host (endpoints from X.WebApi) → X.Services → X.Persiste
 | `src/X.Persistence/` | Slice X's `DbContext`, in a schema of its own, its migrations, its repository, and `AddX` and `AddXMigration`, the hosts' calls |
 | `src/X.WebApi/` | Slice X's endpoints, mapped by `MapX`, such as `/api/notes` |
 | `test/X.Tests/` | Slice X's tests: its service, its repository against a real Postgres, and its endpoints |
-| `test/Architecture.Tests/` | Holds the repository to the dependency table below, and the committed API document to the API |
+| `test/Architecture.Tests/` | Holds the repository to the dependency table below, the committed API document to the API, and the migration job to every context |
 | `openapi/` | The API's OpenAPI document, committed; the client's types are generated from it |
 | `angular-app/` | The Angular client, made by `@meadowlark-software/schematics` |
 | `scripts/` | `add-migration.sh` and `update-api.sh` |
@@ -39,7 +39,7 @@ Angular → Web.Api.Host (endpoints from X.WebApi) → X.Services → X.Persiste
 | `Web.Api.Host` | `Host.Persistence`, `X.Persistence`, `X.WebApi`; the `ServiceDefaults`, `Web` and OpenAPI packages |
 | `Persistence.Migrations.Host` | `Host.Persistence`, `X.Persistence`; the `ServiceDefaults` and EF design packages |
 | `Host.Persistence` | No project; the `Persistence.Postgres`, Azure Key Vault data protection and `Azure.Identity` packages |
-| `Architecture.Tests` | No project; the `Architecture.Xunit` and `Platform` packages |
+| `Architecture.Tests` | `Persistence.Migrations.Host`; the `Architecture.Xunit` and `Platform` packages |
 | `X` | No project and no package |
 | `X.Services` | its own `X` |
 | `X.Persistence` | its own `X.Services`; the `Persistence.Postgres` package |
