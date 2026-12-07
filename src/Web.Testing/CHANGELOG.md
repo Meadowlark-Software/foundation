@@ -5,6 +5,12 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `ApiSite`, a loopback site that runs a service's endpoints behind `UseWebDefaults`, as the service does,
+  with a test sign-in in place of the session cookie: `site.ClientSignedInAs(key, name)` sends requests as that person,
+  and `site.Client` as no one. A slice's endpoint tests no longer build a pipeline of their own, which lacked the
+  cross-site guard, the security headers and the rate limits.
+- **Changed** The package depends on `Meadowlark.Foundation.Web` 0.3.0, whose defaults an `ApiSite` runs.
+
 ## 0.2.0 (2026-12-07)
 
 - **Changed** A site checks every registration when it is built, and refuses a scoped service resolved from the root,

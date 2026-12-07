@@ -15,6 +15,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
   `var api = app.MapApi("api")`, from `Meadowlark.Foundation.Web` 0.3.0, which says the prefix once. A repository made
   by an earlier version may replace `app.MapGroup("api")`, `app.MapSession("api/session")` and
   `app.MapClientPages("api")` in `src/Web.Api.Host/Program.cs` with it; they do the same.
+- **Changed** A new slice's endpoint tests run its endpoints behind the service's own pipeline, with an `ApiSite` from
+  `Meadowlark.Foundation.Web.Testing` 0.3.0, in place of a pipeline of their own with a hand-written sign-in. A
+  repository made by an earlier version may do the same in each slice's `*EndpointsTests`.
+
 - **Changed** A new repository's API takes its pipeline with `app.UseWebDefaults()`, from `Meadowlark.Foundation.Web`
   0.3.0, in place of nine steps in a fixed order. A repository made by an earlier version may replace the steps from
   `app.UseTransportSecurity()` to `app.UseAuthorization()` in `src/Web.Api.Host/Program.cs` with it; they do the same.

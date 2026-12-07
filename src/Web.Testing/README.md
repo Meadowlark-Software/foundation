@@ -1,6 +1,9 @@
 # Meadowlark.Foundation.Web.Testing
 
-A web site on a loopback port of its own, for tests that send real HTTP through a service's whole pipeline.
+A web site on a loopback port of its own, for tests that send real HTTP through a service's whole pipeline, and an API
+site that runs a slice's endpoints behind the same defaults, with a test sign-in.
+
+## LoopbackSite
 
 ```csharp
 await using var site = new LoopbackSite(new LoopbackSiteOptions
@@ -30,3 +33,33 @@ Assert.Contains(site.Logs.GetSnapshot(), logged => logged.Level == LogLevel.Warn
   `Information` up; nothing is written out.
 - `Client` sends relative requests to the site and keeps no cookies, so each test carries the ones it means to.
 - `WebRoot` serves static files from any file provider, such as a client build embedded in the test assembly.
+
+## ApiSite
+
+A slice's endpoint tests run its endpoints behind `UseWebDefaults` from `Meadowlark.Foundation.Web`, as the service
+does, signed in as whoever the test says:
+
+```csharp
+await using var site = new ApiSite(new ApiSiteOptions
+{
+    Register = builder => builder.Services.AddSingleton(notes),
+    Map = api => api.MapNotes(),
+});
+await site.StartAsync(cancellationToken);
+
+var ada = site.ClientSignedInAs(key: "4f1c2a9e", name: "Ada");
+using var created = await ada.PostAsJsonAsync("/api/notes", new NewNote { Text = "Buy milk" }, cancellationToken);
+using var refused = await site.Client.GetAsync("/api/notes", cancellationToken);
+```
+
+- It is a `LoopbackSite`, with the same `Settings`, `Environment`, `Logs` and `Services`, that registers
+  `AddWebDefaults`, a test sign-in and the fallback policy `AddCookieSignIn` sets, so every endpoint needs a signed-in
+  person unless it allows anonymous requests; then `Register`. It takes `UseWebDefaults` without the client's files,
+  and `Map` maps the endpoints under `Prefix`, `api` unless set. The endpoints thus run behind the cross-site guard,
+  the security headers, the problem answers and the rate limits, as in the service.
+- `ClientSignedInAs(key, name)` gives a client whose requests come from the person with that `NameIdentifier` and
+  `Name`; either may be left out, and a name need not be ASCII. `Client` sends requests from no one, which an endpoint
+  that needs a person answers 401. The site disposes the clients it gave.
+- `Register` adds no sign-in of its own, such as `AddCookieSignIn`, which would replace the test's.
+- Its clients send no `Sec-Fetch-Site`, which the cross-site guard lets through as it does any caller that is not a
+  browser. A test of a cross-site refusal sets the header on its request, such as `Sec-Fetch-Site: cross-site`.
