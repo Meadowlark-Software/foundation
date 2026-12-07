@@ -5,6 +5,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** `ContextsWithPendingModelChanges` throws an `InvalidOperationException` naming the context and its
+  `PostgresContext.MigrationsAssembly` when that assembly cannot be loaded, because the project calling it does not
+  reference it, instead of EF's `FileNotFoundException`, which named only the assembly.
+
 ## 0.4.0 (2026-12-07)
 
 - **Added** `IServiceProvider.ContextsWithPendingModelChanges()`, the contexts the migration job migrates whose model
