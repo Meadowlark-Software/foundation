@@ -43,6 +43,14 @@ says how:
 To protect them another way, add an entry to `Ways` in `src/Host.Persistence/KeyProtection.cs` that reads its own
 settings from the `DataProtection` section.
 
+## Publishing
+
+The API serves the client's pages from its `wwwroot`. `dotnet publish src/Web.Api.Host`, which `aspire publish` and
+`aspire deploy` run for the API, builds the client first, with `npm ci` and `npm run build` in `angular-app/`, and puts
+its build, `angular-app/dist/starling-app/browser/`, in the published `wwwroot`. A CI job that has already built the
+client passes `-p:BuildClient=false`, or sets `BuildClient=false` in the environment, and its build is taken as it is.
+`dotnet build` never runs npm: in development, `aspire run` serves the pages from the client's development server.
+
 ## Day to day
 
 - **A new slice.** `dotnet new meadowlark-slice -n Orders --item Order --product Starling` adds `src/Orders`, `Orders.Services`,
