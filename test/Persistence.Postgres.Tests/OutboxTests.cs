@@ -8,43 +8,27 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
-public sealed class OutboxTests : IAsyncLifetime
+public sealed class OutboxTests : ContextHostTests<ShopContext>
 {
     private const int BatchSize = 3;
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
     private static readonly PostgresContext Shop = new() { ConnectionStringName = TestHosts.OrdersConnection };
 
-    private readonly PostgresServer _server;
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 3, 9, 0, 0, TimeSpan.Zero));
     private readonly Deliveries _deliveries = new();
-    private IHost? _host;
 
     public OutboxTests(PostgresServer server)
+        : base(server, Shop)
     {
-        _server = server;
     }
 
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
-
-    private IHost Host => _host ?? throw new InvalidOperationException("The host is made in InitializeAsync.");
-
-    public async ValueTask InitializeAsync()
+    protected override void Register(HostApplicationBuilder builder)
     {
-        var builder = TestHosts.Builder(await _server.CreateDatabaseAsync(Token));
         builder.Services.AddSingleton<TimeProvider>(_time);
         builder.Services.AddSingleton(_deliveries);
-        builder.AddPostgresContext<ShopContext>(Shop);
         builder.Services.AddOutbox<ShopContext>(new OutboxSettings { JobName = "shop-outbox", PollInterval = PollInterval, BatchSize = BatchSize });
         builder.Services.AddOutboxEvent<ShopContext, ItemAdded, ItemAddedHandler>("item-added");
         builder.Services.AddOutboxEvent<ShopContext, ItemRemoved, ItemRemovedHandler>("item-removed");
-        _host = builder.Build();
-        await InScope((services, token) => services.GetRequiredService<ShopContext>().Database.EnsureCreatedAsync(token));
-    }
-
-    public ValueTask DisposeAsync()
-    {
-        _host?.Dispose();
-        return ValueTask.CompletedTask;
     }
 
     [Fact]
@@ -200,9 +184,6 @@ public sealed class OutboxTests : IAsyncLifetime
             .OrderBy(message => message.Id)
             .ToListAsync(token));
 
-    private async Task<T> InScope<T>(Func<IServiceProvider, CancellationToken, Task<T>> body)
-    {
-        await using var scope = Host.Services.CreateAsyncScope();
-        return await body(scope.ServiceProvider, Token);
-    }
+    protected override Task PrepareAsync(ShopContext context, CancellationToken cancellationToken) =>
+        context.Database.EnsureCreatedAsync(cancellationToken);
 }

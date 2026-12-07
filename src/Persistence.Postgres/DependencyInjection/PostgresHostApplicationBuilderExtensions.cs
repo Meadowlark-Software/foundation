@@ -52,8 +52,7 @@ public static class PostgresHostApplicationBuilderExtensions
         var connectionString = configuration.GetConnectionString(context.ConnectionStringName);
         if (string.IsNullOrEmpty(connectionString) && !EF.IsDesignTime)
         {
-            throw new InvalidOperationException(
-                $"No connection string named {context.ConnectionStringName} is set for {typeof(TContext).Name}; expected ConnectionStrings:{context.ConnectionStringName}.");
+            throw NoConnectionString(context.ConnectionStringName, typeof(TContext).Name);
         }
 
         services.AddPostgresServices();
@@ -122,12 +121,7 @@ public static class PostgresHostApplicationBuilderExtensions
     /// <exception cref="InvalidOperationException">The application role's settings are not valid.</exception>
     public static IHostApplicationBuilder AddPostgresMigrationJob(this IHostApplicationBuilder builder)
     {
-        var section = builder.Configuration.GetSection(ApplicationRoleSettings.SectionName);
-        var role = new ApplicationRoleSettings
-        {
-            Name = section[nameof(ApplicationRoleSettings.Name)],
-            Password = section[nameof(ApplicationRoleSettings.Password)],
-        };
+        var role = builder.Configuration.GetSection(ApplicationRoleSettings.SectionName).Get<ApplicationRoleSettings>() ?? new();
         role.ThrowIfInvalid();
 
         builder.Services.AddSingleton(role);
@@ -148,8 +142,7 @@ public static class PostgresHostApplicationBuilderExtensions
         var connectionString = builder.Configuration.GetConnectionString(connectionStringName);
         if (string.IsNullOrEmpty(connectionString))
         {
-            throw new InvalidOperationException(
-                $"No connection string named {connectionStringName} is set for the job lock; expected ConnectionStrings:{connectionStringName}.");
+            throw NoConnectionString(connectionStringName, "the job lock");
         }
 
         builder.Services.AddHostingServices();
@@ -169,6 +162,9 @@ public static class PostgresHostApplicationBuilderExtensions
         services.TryAddSingleton<ISerializableWork, RetryingSerializableWork>();
         return services;
     }
+
+    private static InvalidOperationException NoConnectionString(string name, string user) =>
+        new($"No connection string named {name} is set for {user}; expected ConnectionStrings:{name}.");
 
     private static void Configure(NpgsqlDbContextOptionsBuilder npgsql, PostgresContext context)
     {

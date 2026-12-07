@@ -24,12 +24,5 @@ internal sealed class RetryingSerializableWork : ISerializableWork
             cancellationToken);
 
     public Task RunAsync(DbContext context, Func<CancellationToken, Task> body, CancellationToken cancellationToken) =>
-        RunAsync(
-            context,
-            async token =>
-            {
-                await body(token);
-                return true;
-            },
-            cancellationToken);
+        RunAsync(context, WorkBody.Returning(body), cancellationToken);
 }
