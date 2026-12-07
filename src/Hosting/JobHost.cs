@@ -116,18 +116,8 @@ internal sealed class JobHost<TJob> : BackgroundService
         }
     }
 
-    private async Task<IJobLease?> TryTakeAsync(CancellationToken stoppingToken)
-    {
-        try
-        {
-            return await _lock.TryTakeAsync(_schedule.Name, stoppingToken);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
-        {
-            JobHostLog.LockFailed(_logger, exception, _schedule.Name);
-            return null;
-        }
-    }
+    private Task<IJobLease?> TryTakeAsync(CancellationToken stoppingToken) =>
+        AskLockAsync(token => _lock.TryTakeAsync(_schedule.Name, token), null, stoppingToken);
 
     private async Task RunWhileHeldAsync(IJobLease lease, CancellationToken stoppingToken)
     {
@@ -147,16 +137,23 @@ internal sealed class JobHost<TJob> : BackgroundService
         }
     }
 
-    private async Task<bool> IsHeldAsync(IJobLease lease, CancellationToken stoppingToken)
+    private Task<bool> IsHeldAsync(IJobLease lease, CancellationToken stoppingToken) =>
+        AskLockAsync(lease.IsHeldAsync, false, stoppingToken);
+
+    /// <summary>
+    /// Asks the lock something, answering <paramref name="failed"/> when it fails so the job stands by rather than the
+    /// host stopping; only the host's stopping is let through.
+    /// </summary>
+    private async Task<T> AskLockAsync<T>(Func<CancellationToken, Task<T>> ask, T failed, CancellationToken stoppingToken)
     {
         try
         {
-            return await lease.IsHeldAsync(stoppingToken);
+            return await ask(stoppingToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
         {
             JobHostLog.LockFailed(_logger, exception, _schedule.Name);
-            return false;
+            return failed;
         }
     }
 
