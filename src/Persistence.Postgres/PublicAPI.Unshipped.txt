@@ -24,3 +24,8 @@ override Meadowlark.Foundation.Persistence.Postgres.Outbox.StuckOutboxMessage.Ge
 override Meadowlark.Foundation.Persistence.Postgres.Outbox.StuckOutboxMessage.ToString() -> string!
 static Meadowlark.Foundation.Persistence.Postgres.Outbox.StuckOutboxMessage.operator !=(Meadowlark.Foundation.Persistence.Postgres.Outbox.StuckOutboxMessage? left, Meadowlark.Foundation.Persistence.Postgres.Outbox.StuckOutboxMessage? right) -> bool
 static Meadowlark.Foundation.Persistence.Postgres.Outbox.StuckOutboxMessage.operator ==(Meadowlark.Foundation.Persistence.Postgres.Outbox.StuckOutboxMessage? left, Meadowlark.Foundation.Persistence.Postgres.Outbox.StuckOutboxMessage? right) -> bool
+Meadowlark.Foundation.Persistence.Postgres.Concurrency.RowVersionContextExtensions
+Meadowlark.Foundation.Persistence.Postgres.Concurrency.RowVersionModelBuilderExtensions
+static Meadowlark.Foundation.Persistence.Postgres.Concurrency.RowVersionContextExtensions.ExpectVersion<TEntity>(this Microsoft.EntityFrameworkCore.DbContext! context, TEntity! entity, uint version) -> void
+static Meadowlark.Foundation.Persistence.Postgres.Concurrency.RowVersionContextExtensions.SaveUnlessChangedAsync(this Microsoft.EntityFrameworkCore.DbContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static Meadowlark.Foundation.Persistence.Postgres.Concurrency.RowVersionModelBuilderExtensions.HasRowVersion<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, System.Linq.Expressions.Expression<System.Func<TEntity!, uint>!>! version) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
