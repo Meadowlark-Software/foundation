@@ -47,6 +47,27 @@ internal sealed class PostgresApplicationRole : IApplicationRole
         $$;
         """;
 
+    // Read before the grants, in their transaction, so a role that would keep more than the grants give is refused rather
+    // than given a new password; its rights cannot be stripped safely, since it may be the administrator itself.
+    private const string Excess = """
+        SELECT reason AS "Value"
+        FROM pg_roles AS role
+        CROSS JOIN LATERAL (VALUES
+            (CASE WHEN pg_has_role(role.oid, (SELECT oid FROM pg_roles WHERE rolname = current_user), 'MEMBER')
+                THEN 'it is, or is a member of, ' || quote_ident(current_user) || ', the role the migrations connect as' END),
+            (CASE WHEN role.rolsuper THEN 'it has SUPERUSER' END),
+            (CASE WHEN role.rolcreaterole THEN 'it has CREATEROLE' END),
+            (CASE WHEN role.rolcreatedb THEN 'it has CREATEDB' END),
+            (CASE WHEN role.rolbypassrls THEN 'it has BYPASSRLS' END),
+            (CASE WHEN role.rolreplication THEN 'it has REPLICATION' END),
+            ((SELECT 'it owns, or is a member of the owner of, schema ' || string_agg(quote_ident(schema.nspname), ', ' ORDER BY schema.nspname)
+                FROM pg_namespace AS schema
+                WHERE schema.nspname = ANY (string_to_array(current_setting('meadowlark.role_schemas'), ','))
+                    AND pg_has_role(role.oid, schema.nspowner, 'MEMBER')))
+        ) AS reasons (reason)
+        WHERE role.rolname = current_setting('meadowlark.role_name') AND reason IS NOT NULL
+        """;
+
     // As Postgres makes them by default.
     private const int Iterations = 4096;
     private const int SaltLength = 16;
@@ -75,6 +96,15 @@ internal sealed class PostgresApplicationRole : IApplicationRole
         await database.ExecuteSqlAsync($"SELECT set_config('meadowlark.role_verifier', {verifier}, true)", cancellationToken);
         await database.ExecuteSqlAsync($"SELECT set_config('meadowlark.role_schemas', {schemaList}, true)", cancellationToken);
         await database.ExecuteSqlAsync($"SELECT set_config('meadowlark.history_tables', {historyList}, true)", cancellationToken);
+        var excess = await database.SqlQueryRaw<string>(Excess).ToListAsync(cancellationToken);
+        if (excess.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"{ApplicationRoleSettings.SectionName}:{nameof(ApplicationRoleSettings.Name)} names the role {_settings.Name}, but "
+                + $"{string.Join("; ", excess)}; expected a role made for the application alone, which the migration job makes when it "
+                + "does not exist.");
+        }
+
         await database.ExecuteSqlRawAsync(Grant, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }

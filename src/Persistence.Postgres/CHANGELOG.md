@@ -19,6 +19,12 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Fixed** Signing in on a request that already carries a session, which the cookie handler renews rather than
   replaces, now moves the session to the person signing in, so `IPersonSessions.EndAllAsync` ends it for them and no
   longer for whoever signed in on it before.
+- **Fixed** The migration job fails, naming `Persistence:ApplicationRole:Name`, when that role already exists with more
+  rights than the grants give it: when it is, or is a member of, the role the job connects as, owns a migrated schema
+  or is a member of its owner, or has `SUPERUSER`, `CREATEROLE`, `CREATEDB`, `BYPASSRLS` or `REPLICATION`. It set
+  such a role's password and kept its rights, so the services ran with them.
+- **Upgrading** If the migration job now fails naming `Persistence:ApplicationRole:Name`, set it to a role made for
+  the application alone, or a name no role has yet so the job makes one, or take the rights the error names from it.
 
 ## 0.1.0
 
