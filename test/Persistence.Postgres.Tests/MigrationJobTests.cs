@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Meadowlark.Foundation.Persistence.Postgres.DataProtection;
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
@@ -184,6 +185,50 @@ public sealed class MigrationJobTests
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => RunAsync(TestHosts.MigrationHost(database, Role(role, SecondPassword))));
 
         Assert.Contains("it owns, or is a member of the owner of, schema stock", error.Message, StringComparison.Ordinal);
+        Assert.Equal(["1"], await ScalarsAsync(As(database, role, FirstPassword), "SELECT 1::text"));
+    }
+
+    // Membership of a predefined role was not checked, so a role that could read or write every table, or the server's
+    // files, was given a password and the services ran with those rights.
+    [Theory]
+    [InlineData("pg_read_all_data")]
+    [InlineData("pg_write_all_data")]
+    [InlineData("pg_read_server_files")]
+    [InlineData("pg_write_server_files")]
+    [InlineData("pg_execute_server_program")]
+    [InlineData("pg_signal_backend")]
+    [InlineData("pg_monitor")]
+    [InlineData("pg_checkpoint")]
+    [InlineData("pg_create_subscription")]
+    public async Task AMemberOfAPredefinedRoleIsRefusedAndKeepsItsPassword(string predefined)
+    {
+        var database = await _server.CreateDatabaseAsync(Token);
+        var role = $"{RoleName}_{predefined}";
+        await ExecuteAsync(database, $"CREATE ROLE {role} LOGIN PASSWORD '{FirstPassword}' IN ROLE {predefined}");
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => RunAsync(TestHosts.MigrationHost(database, Role(role, SecondPassword))));
+
+        Assert.Contains($"it is a member of {predefined}", error.Message, StringComparison.Ordinal);
+        Assert.Equal(["1"], await ScalarsAsync(As(database, role, FirstPassword), "SELECT 1::text"));
+    }
+
+    // Ownership of the objects in a migrated schema was not checked, so an owner kept the right to alter, drop or grant
+    // them while the log said it could only change rows.
+    [Theory]
+    [InlineData("table", """ALTER TABLE stock."Items" OWNER TO {0}""", "table, view or sequence stock.\"Items\"")]
+    [InlineData("sequence", "CREATE SEQUENCE stock.tickets; ALTER SEQUENCE stock.tickets OWNER TO {0}", "table, view or sequence stock.tickets")]
+    [InlineData("view", "CREATE VIEW stock.names AS SELECT 1 AS one; ALTER VIEW stock.names OWNER TO {0}", "table, view or sequence stock.names")]
+    [InlineData("function", "CREATE FUNCTION stock.one() RETURNS int LANGUAGE sql AS 'SELECT 1'; ALTER FUNCTION stock.one() OWNER TO {0}", "function stock.one")]
+    public async Task TheOwnerOfAnObjectInAMigratedSchemaIsRefused(string kind, string makeOwner, string owned)
+    {
+        var database = await _server.CreateDatabaseAsync(Token);
+        var role = $"{RoleName}_owns_{kind}";
+        await RunAsync(TestHosts.MigrationHost(database, Role(role, FirstPassword)));
+        await ExecuteAsync(database, string.Format(CultureInfo.InvariantCulture, makeOwner, role));
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => RunAsync(TestHosts.MigrationHost(database, Role(role, SecondPassword))));
+
+        Assert.Contains($"it owns, or is a member of the owner of, {owned}", error.Message, StringComparison.Ordinal);
         Assert.Equal(["1"], await ScalarsAsync(As(database, role, FirstPassword), "SELECT 1::text"));
     }
 

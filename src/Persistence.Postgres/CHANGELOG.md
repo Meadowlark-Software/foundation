@@ -10,6 +10,13 @@ what a consumer changes to take the version. Changes waiting for a release are u
   through SQL injection or with the role's password, could replace a stored key with an unencrypted one they knew,
   which ASP.NET accepts even when `ProtectKeysWith…` encrypts its own, and forge sessions with it, or delete every key.
   It can still add such a key; the README says what that means for the role's password.
+- **Fixed** The migration job also fails, naming `Persistence:ApplicationRole:Name`, when that role owns, or is a
+  member of the owner of, a table, view, sequence or function in a migrated schema, or is a member of
+  `pg_read_all_data`, `pg_write_all_data`, `pg_read_server_files`, `pg_write_server_files`,
+  `pg_execute_server_program`, `pg_signal_backend`, `pg_monitor`, `pg_checkpoint` or `pg_create_subscription`. It set
+  such a role's password and kept those rights, so the services ran with them.
+- **Upgrading** If the migration job now fails naming `Persistence:ApplicationRole:Name`, give the objects the error
+  names to the role the migrations connect as, or take the predefined roles it names from the application role.
 
 ## 0.2.0 (2026-12-07)
 

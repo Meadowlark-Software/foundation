@@ -27,10 +27,12 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
   read and write on its tables and sequences, except the migration history, which it may only read, and the
   `data_protection_keys` table, which it may only read and add to, and no more. It
   fails, changing nothing, when the role already exists with more than that: when it is, or is a member of, the role the
-  job connects as, owns a migrated schema or is a member of its owner, or has `SUPERUSER`, `CREATEROLE`, `CREATEDB`,
-  `BYPASSRLS` or `REPLICATION`. Services connect as that role. The server is sent only the password's SCRAM-SHA-256
-  hash, never the password, so its statement log cannot hold it; the password must therefore be printable ASCII. Without
-  a password the job logs a warning and leaves roles alone.
+  job connects as; owns, or is a member of the owner of, a migrated schema or a table, view, sequence or function in
+  one; is a member of a predefined role that reads or writes every table, the server's files or programs, or other
+  sessions, such as `pg_read_all_data`, `pg_write_all_data` or `pg_monitor`; or has `SUPERUSER`, `CREATEROLE`,
+  `CREATEDB`, `BYPASSRLS` or `REPLICATION`. Services connect as that role. The server is sent only the password's
+  SCRAM-SHA-256 hash, never the password, so its statement log cannot hold it; the password must therefore be printable
+  ASCII. Without a password the job logs a warning and leaves roles alone.
 - **Job lock.** `builder.AddPostgresJobLock("jobs-db")` runs each scheduled job in one process of the service at a
   time, through a session-level advisory lock on the database `ConnectionStrings:jobs-db` names; every process must
   name the same one. A process holds a job's lock on a connection of its own, not pooled and with keepalives, so the
