@@ -1,3 +1,4 @@
 #nullable enable
 const Meadowlark.Foundation.Web.Problems.RetryAfterSecondsMember = "retryAfterSeconds" -> string!
 const Meadowlark.Foundation.Web.RateLimits.Costly = "costly" -> string!
+static Meadowlark.Foundation.Web.DependencyInjection.SignInHostApplicationBuilderExtensions.AddCookieSignIn(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Action<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions!>! configure) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!

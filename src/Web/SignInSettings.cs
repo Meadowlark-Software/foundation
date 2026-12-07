@@ -42,17 +42,44 @@ internal sealed record SignInSettings
         options.Cookie.IsEssential = true;
         options.ExpireTimeSpan = IdleTimeout;
         options.SlidingExpiration = true;
+    }
+
+    /// <summary>
+    /// Sets the events the package needs, around any a service set itself, whichever it configured first: a service's
+    /// <c>OnValidatePrincipal</c> runs only for a session still within its age limit, and its <c>OnSigningIn</c> after the
+    /// time of signing in is recorded. The redirects stay the package's, since an API has no page to send anyone to.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The service set <c>EventsType</c>, which would skip the age limit.</exception>
+    public void ApplyEventsTo(CookieAuthenticationOptions options, TimeProvider time)
+    {
+        if (options.EventsType is not null)
+        {
+            throw new InvalidOperationException(
+                "Set the session cookie's events on options.Events, not options.EventsType, which would skip the session's age limit.");
+        }
 
         // An API answers with a status for the client to act on, never a redirect to a sign-in page it does not have.
         // ASP.NET already does for endpoints that answer JSON; these cover the rest, such as a file download.
         options.Events.OnRedirectToLogin = context => Answer(context.Response, StatusCodes.Status401Unauthorized);
         options.Events.OnRedirectToAccessDenied = context => Answer(context.Response, StatusCodes.Status403Forbidden);
+
+        var signingIn = options.Events.OnSigningIn;
         options.Events.OnSigningIn = context =>
         {
             context.Properties.Items.TryAdd(SignedInAtItem, time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture));
-            return Task.CompletedTask;
+            return signingIn(context);
         };
-        options.Events.OnValidatePrincipal = context => EndIfTooOldAsync(context, time);
+
+        var validatePrincipal = options.Events.OnValidatePrincipal;
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            if (await EndIfTooOldAsync(context, time).ConfigureAwait(false))
+            {
+                return;
+            }
+
+            await validatePrincipal(context).ConfigureAwait(false);
+        };
     }
 
     private static Task Answer(HttpResponse response, int statusCode)
@@ -61,7 +88,8 @@ internal sealed record SignInSettings
         return Task.CompletedTask;
     }
 
-    private async Task EndIfTooOldAsync(CookieValidatePrincipalContext context, TimeProvider time)
+    /// <summary>Ends the session if it is past its age limit, and says whether it did.</summary>
+    private async Task<bool> EndIfTooOldAsync(CookieValidatePrincipalContext context, TimeProvider time)
     {
         var signedInAt = context.Properties.Items.TryGetValue(SignedInAtItem, out var text)
             && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at)
@@ -71,6 +99,9 @@ internal sealed record SignInSettings
         {
             context.RejectPrincipal();
             await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme).ConfigureAwait(false);
+            return true;
         }
+
+        return false;
     }
 }

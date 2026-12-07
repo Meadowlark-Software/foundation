@@ -21,6 +21,9 @@ public sealed class SignInTests : IAsyncLifetime
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero));
     private readonly LoopbackSite _site;
 
+    /// <summary>Who the service's own check of each session no longer lets in.</summary>
+    private readonly HashSet<string> _barred = new(StringComparer.Ordinal);
+
     public SignInTests()
     {
         _site = WebSite.Create(
@@ -41,7 +44,15 @@ public sealed class SignInTests : IAsyncLifetime
             register: builder =>
             {
                 builder.Services.AddSingleton<TimeProvider>(_time);
-                builder.AddCookieSignIn();
+                builder.AddCookieSignIn(options => options.Events.OnValidatePrincipal = context =>
+                {
+                    if (_barred.Contains(context.Principal?.Identity?.Name ?? string.Empty))
+                    {
+                        context.RejectPrincipal();
+                    }
+
+                    return Task.CompletedTask;
+                });
             });
     }
 
@@ -145,6 +156,17 @@ public sealed class SignInTests : IAsyncLifetime
         }
 
         _time.Advance(TimeSpan.FromMinutes(40));
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(Orders, cookie));
+    }
+
+    [Fact]
+    public async Task TheServicesOwnCheckOfASessionCanEndIt()
+    {
+        var cookie = await SignInAsync();
+        Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(Orders, cookie));
+
+        _barred.Add("ada");
+
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(Orders, cookie));
     }
 
