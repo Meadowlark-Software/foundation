@@ -201,6 +201,12 @@ public static class PostgresHostApplicationBuilderExtensions
     /// <c>ProtectKeysWithAzureKeyVault</c> or <c>ProtectKeysWithCertificate</c>, so reading the table is not enough to
     /// forge a session or read one: the key that encrypts them is held elsewhere.
     /// </summary>
+    /// <remarks>
+    /// Writing the table is still enough: ASP.NET accepts a key stored unencrypted even when it encrypts its own, so
+    /// whoever can add a row, such as through SQL injection or with the application role's password, can add a key they
+    /// know and forge sessions with it. The migration job's application role may only read and add keys, so it cannot
+    /// rewrite or delete the keys already stored, but it can still add one.
+    /// </remarks>
     public static IHostApplicationBuilder AddPostgresDataProtection<TContext>(
         this IHostApplicationBuilder builder,
         Action<IDataProtectionBuilder> protect)

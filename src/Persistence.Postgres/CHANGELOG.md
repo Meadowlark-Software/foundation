@@ -5,6 +5,12 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Fixed** The migration job's application role may only read and add rows of a migrated schema's
+  `data_protection_keys` table, no longer update or delete them. Whoever could write as the application, such as
+  through SQL injection or with the role's password, could replace a stored key with an unencrypted one they knew,
+  which ASP.NET accepts even when `ProtectKeysWith…` encrypts its own, and forge sessions with it, or delete every key.
+  It can still add such a key; the README says what that means for the role's password.
+
 ## 0.2.0 (2026-12-07)
 
 - **Changed** Depends on `Meadowlark.Foundation.Hosting` 0.2.0.
