@@ -5,6 +5,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `IHostApplicationBuilder` forms of `AddPostgresMigration<TContext>`, `AddPostgresServices`,
+  `AddOutbox<TContext>` and `AddOutboxEvent<TContext, TEvent, THandler>`, which return the builder, so a composition
+  root registers everything on the builder, beside `AddPostgresContext` and `AddPostgresMigrationJob`. The
+  `IServiceCollection` forms stay, for library code.
 - **Changed** `PostgresContext.SnakeCaseNames` is on by default, so a context's tables, columns, keys and indexes get
   snake_case names unless it is turned off.
 - **Changed** When `PostgresContext.HistorySchema` is null, a context's migrations history table goes in the schema

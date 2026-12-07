@@ -316,6 +316,18 @@ public sealed class MigrationJobTests
     }
 
     [Fact]
+    public void AContextAddedOnTheBuilderIsMigratedAndTheBuilderReturned()
+    {
+        var builder = TestHosts.Builder("Host=unused");
+
+        var returned = builder.AddPostgresMigration<StockContext>().AddPostgresMigration<OrdersContext>();
+
+        Assert.Same(builder, returned);
+        Assert.Equal([typeof(StockContext), typeof(OrdersContext)], builder.Services.MigratedContexts());
+        Assert.Throws<InvalidOperationException>(builder.AddPostgresMigration<OrdersContext>);
+    }
+
+    [Fact]
     public void TheMigratedContextsAreListedInTheOrderTheyWereAdded()
     {
         var services = new ServiceCollection().AddPostgresMigration<StockContext>().AddPostgresMigration<OrdersContext>();

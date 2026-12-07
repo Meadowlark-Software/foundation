@@ -30,8 +30,8 @@ internal static class TestHosts
         var builder = Builder(connectionString, settings);
         builder.AddPostgresContext<OrdersContext>(Orders);
         builder.AddPostgresContext<StockContext>(Stock);
-        builder.Services.AddPostgresMigration<OrdersContext>();
-        builder.Services.AddPostgresMigration<StockContext>();
+        builder.AddPostgresMigration<OrdersContext>();
+        builder.AddPostgresMigration<StockContext>();
         builder.AddPostgresMigrationJob();
         return builder;
     }

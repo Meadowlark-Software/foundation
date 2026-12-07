@@ -8,6 +8,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Changed** A new repository's API takes its pipeline with `app.UseWebDefaults()`, from `Meadowlark.Foundation.Web`
   0.3.0, in place of nine steps in a fixed order. A repository made by an earlier version may replace the steps from
   `app.UseTransportSecurity()` to `app.UseAuthorization()` in `src/Web.Api.Host/Program.cs` with it; they do the same.
+- **Changed** A new repository adds its contexts to the migration job with `builder.AddPostgresMigration<TContext>()`,
+  on the builder like its other registrations, in place of `builder.Services.AddPostgresMigration<TContext>()`.
 - **Changed** A new repository's contexts no longer set `HistorySchema` and `SnakeCaseNames`:
   `Meadowlark.Foundation.Persistence.Postgres` 0.3.0 gives the same by default, so its database and migrations are
   unchanged.

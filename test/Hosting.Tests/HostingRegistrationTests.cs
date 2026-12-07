@@ -98,4 +98,31 @@ public sealed class HostingRegistrationTests
 
         Assert.StartsWith($"{nameof(RunOnceHostTests.Job)} is already registered", error.Message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void TheBuildersFormsRegisterOnItsServicesAndReturnIt()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+
+        var returned = builder.AddHostingServices()
+            .AddScheduledJob<TestJob>(TestJob.Schedule)
+            .AddRunOnceJob<RunOnceHostTests.Job>();
+
+        Assert.Same(builder, returned);
+        Assert.Single(builder.Services, d => d.ServiceType == typeof(IJobBoard));
+        Assert.Equal(
+            [typeof(JobHost<TestJob>), typeof(RunOnceHost<RunOnceHostTests.Job>)],
+            builder.Services.Where(d => d.ServiceType == typeof(IHostedService)).Select(d => d.ImplementationType));
+    }
+
+    [Fact]
+    public void TheBuildersFormsRefuseWhatTheServicesFormsRefuse()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings())
+            .AddScheduledJob<TestJob>(TestJob.Schedule)
+            .AddRunOnceJob<RunOnceHostTests.Job>();
+
+        Assert.Throws<InvalidOperationException>(() => builder.AddScheduledJob<TestJob>(TestJob.Schedule with { Name = "again" }));
+        Assert.Throws<InvalidOperationException>(() => builder.AddRunOnceJob<RunOnceHostTests.OtherJob>());
+    }
 }

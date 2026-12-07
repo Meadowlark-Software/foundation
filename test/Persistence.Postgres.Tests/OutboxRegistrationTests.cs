@@ -51,4 +51,17 @@ public sealed class OutboxRegistrationTests
 
         Assert.Equal("ShopContext already has an outbox.", exception.Message);
     }
+
+    [Fact]
+    public void TheBuildersFormsRegisterTheOutboxAndItsEventsOnItsServicesAndReturnIt()
+    {
+        var builder = TestHosts.Builder("Host=unused");
+
+        var returned = builder.AddOutbox<ShopContext>(new OutboxSettings { JobName = "shop-outbox" })
+            .AddOutboxEvent<ShopContext, ItemAdded, ItemAddedHandler>("item-added");
+
+        Assert.Same(builder, returned);
+        Assert.Single(builder.Services, d => d.ServiceType == typeof(IOutbox<ShopContext>));
+        Assert.Equal(typeof(ItemAddedHandler), Assert.Single(builder.Services, d => d.ServiceType == typeof(IOutboxHandler<ItemAdded>)).ImplementationType);
+    }
 }
