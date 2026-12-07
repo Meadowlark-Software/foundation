@@ -18,6 +18,7 @@ public sealed class ClientPagesTests : IAsyncLifetime
         app.UseClientFiles();
         app.UseRouting();
         app.MapGet("/api/items", () => Results.Ok());
+        app.MapGet("/api/text", () => Results.Text("<p>an answer of the API's own</p>", "text/html"));
         app.MapClientPages("api");
     });
 
@@ -61,6 +62,20 @@ public sealed class ClientPagesTests : IAsyncLifetime
 
         Assert.Equal("public, max-age=31536000, immutable", response.Headers.CacheControl?.ToString());
         Assert.Equal("br", Assert.Single(response.Content.Headers.ContentEncoding));
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/api/text")]
+    public async Task APageOrAnApiAnswerIsNotCompressed(string path)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.AcceptEncoding.ParseAdd("br");
+
+        using var response = await _site.Client.SendAsync(request, Token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Empty(response.Content.Headers.ContentEncoding);
     }
 
     [Fact]

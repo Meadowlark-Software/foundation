@@ -17,8 +17,7 @@ internal static partial class ClientPages
     public const string IndexPage = "index.html";
 
     /// <summary>
-    /// The compressed types: text that shrinks several times over and holds nothing about anyone. JSON is not among them,
-    /// because compressing a secret next to something an attacker can put in the same answer (BREACH) gives it away.
+    /// The types of the client's files that are compressed: text that shrinks several times over.
     /// </summary>
     public static readonly IReadOnlyList<string> CompressedTypes =
         ["text/html", "text/css", "text/javascript", "application/javascript", "image/svg+xml"];

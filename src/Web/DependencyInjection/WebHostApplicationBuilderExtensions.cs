@@ -44,7 +44,8 @@ public static class WebHostApplicationBuilderExtensions
 
         builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ProblemShape.Apply);
 
-        // Over HTTPS too, which ASP.NET leaves off because of BREACH; the compressed types are chosen so it cannot apply.
+        // Over HTTPS too, which ASP.NET leaves off because of BREACH: UseClientFiles compresses only the client's own
+        // files, which hold nothing about anyone, so it cannot apply.
         builder.Services.AddResponseCompression(options =>
         {
             options.EnableForHttps = true;

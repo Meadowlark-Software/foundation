@@ -83,7 +83,7 @@ Keep the steps in this order. The app refuses to start, with a message naming th
   those the listed proxies give. An IPv6 address counts by
   its first 64 bits, which one home or server is given at once. Each process counts on its own, so a service run in
   three processes allows up to three times each limit; one that needs a hard limit sets it at its gateway.
-- **The client.** The client's build in `wwwroot` is served compressed. A file whose name holds a content hash, such as
-  `main-RWNBKTSF.js`, may be kept for a year; the pages are checked again on each use. Any other path is a page: the
-  prerendered `privacy/index.html` for `/privacy`, else `index.csr.html` or `index.html`. A missing file or API route is
-  a 404, never a page, and so is any method but GET and HEAD.
+- **The client.** The client's build in `wwwroot` is served compressed; the pages and the API's answers are not. A
+  file whose name holds a content hash, such as `main-RWNBKTSF.js`, may be kept for a year; the pages are checked again
+  on each use. Any other path is a page: the prerendered `privacy/index.html` for `/privacy`, else `index.csr.html` or
+  `index.html`. A missing file or API route is a 404, never a page, and so is any method but GET and HEAD.

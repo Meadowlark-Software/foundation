@@ -15,6 +15,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Changed** The cross-site guard logs a refusal at most once a minute, with a count of those not logged since, and
   cuts the path past 200 characters and `Sec-Fetch-Site` past 32. It logged every refusal in full, so a page that sent
   many could fill the log.
+- **Changed** `UseClientFiles` compresses only the client's files in `wwwroot`. It compressed every answer after it of a
+  compressed type, so an endpoint's `text/html` answer that held a secret beside what the request put in it could give
+  the secret away (BREACH). The pages, such as `index.html`, are no longer compressed either.
 
 ## 0.2.0 (2026-12-07)
 
