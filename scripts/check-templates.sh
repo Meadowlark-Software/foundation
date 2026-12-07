@@ -85,6 +85,17 @@ echo "Checking a new repository"
 dotnet build
 dotnet test
 
+echo "Checking that the architecture tests fail when the migration job leaves a slice out"
+cp src/Persistence.Migrations.Host/Program.cs "$work/MigrationsProgram.cs"
+replace_in src/Persistence.Migrations.Host/Program.cs \
+  $'using Meadowlark.Wren.Orders.Persistence.DependencyInjection;\n' '' \
+  $'        builder.AddOrdersMigration(Database);\n' ''
+if dotnet test test/Architecture.Tests > "$work/migrations.log" 2>&1 \
+  || ! grep -q 'TheMigrationJobMigratesTheContextOfEveryPersistenceProject' "$work/migrations.log"; then
+  cat "$work/migrations.log"; echo "The architecture tests passed, or failed in another test, with no AddOrdersMigration."; exit 1
+fi
+cp "$work/MigrationsProgram.cs" src/Persistence.Migrations.Host/Program.cs
+
 echo "Checking that the Build package counts xUnit v3 projects as tests"
 test "$(dotnet msbuild test/Architecture.Tests/Architecture.Tests.csproj -getProperty:IsTestProject)" = true
 test -z "$(dotnet msbuild src/Web.Api.Host/Web.Api.Host.csproj -getProperty:IsTestProject)"
@@ -134,7 +145,8 @@ replace_in src/Web.Api.Host/Program.cs \
 replace_in src/Persistence.Migrations.Host/Program.cs \
   $'using Meadowlark.Wren.Orders.Persistence.DependencyInjection;\n' \
   $'using Meadowlark.Wren.Invoices.Persistence.DependencyInjection;\nusing Meadowlark.Wren.Orders.Persistence.DependencyInjection;\n' \
-  $'builder.AddOrdersMigration(Database);\n' $'builder.AddOrdersMigration(Database);\nbuilder.AddInvoicesMigration(Database);\n'
+  $'        builder.AddOrdersMigration(Database);\n' \
+  $'        builder.AddOrdersMigration(Database);\n        builder.AddInvoicesMigration(Database);\n'
 scripts/update-api.sh
 dotnet test
 (cd angular-app && npx ng generate slice --slice Invoices --item Invoice && npm run check)

@@ -15,6 +15,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
   with `npm ci` and `npm run build` in `angular-app/` and puts its build in the published `wwwroot`. Before, nothing
   put it there, so a published API served no pages. `-p:BuildClient=false` takes a client CI has already built;
   `dotnet build` still runs no npm.
+- **Added** A new repository's architecture tests fail when the migration job leaves out the context of a
+  `*.Persistence` project, such as a slice whose `builder.AddXMigration(Database)` was never added. Before, every
+  finish command passed, since a slice's tests migrate their own context, and the slice's schema was never made where
+  the service runs. The migration host's calls are in `Program.AddMigrations`, in the same `Program.cs`, which the
+  tests read without building a container; `Architecture.Tests` references `Persistence.Migrations.Host` for it.
 
 ## 0.2.3 (2026-12-07)
 
