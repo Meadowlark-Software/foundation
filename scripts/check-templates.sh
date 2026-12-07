@@ -20,6 +20,56 @@ cli="$(node -p "require('$root/angular/package.json').devDependencies['@angular/
 hive="$work/hive"
 repository="$work/Wren"
 
+# Writes nuget.config in the current folder: Meadowlark.Foundation.* from artifacts/, the rest from nuget.org, and, if
+# given, a source's key, its folder and the patterns of the packages taken from it.
+write_nuget_config() {
+  local sources="" mappings=""
+  if (($# > 0)); then
+    sources="    <add key=\"$1\" value=\"$2\" />"$'\n'
+    mappings="    <packageSource key=\"$1\">"$'\n'
+    local pattern
+    for pattern in "${@:3}"; do
+      mappings+="      <package pattern=\"$pattern\" />"$'\n'
+    done
+    mappings+="    </packageSource>"$'\n'
+  fi
+  cat > nuget.config <<EOF
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="artifacts" value="$root/artifacts" />
+${sources}    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+  </packageSources>
+  <packageSourceMapping>
+    <packageSource key="artifacts">
+      <package pattern="Meadowlark.Foundation.*" />
+    </packageSource>
+${mappings}    <packageSource key="nuget.org">
+      <package pattern="*" />
+    </packageSource>
+  </packageSourceMapping>
+</configuration>
+EOF
+}
+
+# Replaces the first of each old text in a file with its new one: replace_in <path> <old> <new> [<old> <new>]...
+# Fails, naming the text, when the file no longer holds one, so a change to what it edits shows here.
+replace_in() {
+  python3 - "$@" <<'EOF'
+import sys
+path, pairs = sys.argv[1], sys.argv[2:]
+with open(path) as file:
+    text = file.read()
+for old, new in zip(pairs[::2], pairs[1::2]):
+    if old not in text:
+        raise SystemExit(f"{path} no longer holds {old!r}; update this script to match")
+    text = text.replace(old, new, 1)
+with open(path, "w") as file:
+    file.write(text)
+EOF
+}
+
 # Packages are not versioned per change, so a cache of their own keeps an earlier pack of the same version out, and
 # the build servers are stopped because they keep a package's files by timestamp, which a deterministic pack repeats.
 export NUGET_PACKAGES="$work/packages"
@@ -29,24 +79,7 @@ dotnet new install "$template" --debug:custom-hive "$hive" >/dev/null
 dotnet new meadowlark -n Wren --slice Orders --item Order -o "$repository" --debug:custom-hive "$hive" >/dev/null
 
 cd "$repository"
-cat > nuget.config <<EOF
-<?xml version="1.0" encoding="utf-8"?>
-<configuration>
-  <packageSources>
-    <clear />
-    <add key="artifacts" value="$root/artifacts" />
-    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
-  </packageSources>
-  <packageSourceMapping>
-    <packageSource key="artifacts">
-      <package pattern="Meadowlark.Foundation.*" />
-    </packageSource>
-    <packageSource key="nuget.org">
-      <package pattern="*" />
-    </packageSource>
-  </packageSourceMapping>
-</configuration>
-EOF
+write_nuget_config
 
 echo "Checking a new repository"
 dotnet build
@@ -86,39 +119,25 @@ dotnet reference add src/Invoices.Persistence/Invoices.Persistence.csproj src/In
   --project src/Web.Api.Host/Web.Api.Host.csproj >/dev/null
 dotnet reference add src/Invoices.Persistence/Invoices.Persistence.csproj \
   --project src/Persistence.Migrations.Host/Persistence.Migrations.Host.csproj >/dev/null
-python3 - <<'EOF'
-def edit(path, *pairs):
-    with open(path) as file:
-        text = file.read()
-    for old, new in pairs:
-        if old not in text:
-            raise SystemExit(f"{path} no longer holds {old!r}; update this script to match the template")
-        text = text.replace(old, new, 1)
-    with open(path, "w") as file:
-        file.write(text)
-
-edit("src/Web.Api.Host/Program.cs",
-     ("using Meadowlark.Wren.Orders.WebApi;\n",
-      "using Meadowlark.Wren.Orders.WebApi;\nusing Meadowlark.Wren.Invoices.Persistence.DependencyInjection;\n"
-      "using Meadowlark.Wren.Invoices.Services.DependencyInjection;\nusing Meadowlark.Wren.Invoices.WebApi;\n"),
-     ("builder.Services.AddOrdersServices();\n", "builder.Services.AddOrdersServices();\nbuilder.Services.AddInvoicesServices();\n"),
-     ("    builder.AddOrdersPersistence(Database);\n", "    builder.AddOrdersPersistence(Database);\n    builder.AddInvoicesPersistence(Database);\n"),
-     ("api.MapOrders();\n", "api.MapOrders();\napi.MapInvoices();\n"))
-edit("src/Persistence.Migrations.Host/Program.cs",
-     ("using Meadowlark.Wren.Orders.Persistence.DependencyInjection;\n",
-      "using Meadowlark.Wren.Invoices.Persistence.DependencyInjection;\nusing Meadowlark.Wren.Orders.Persistence.DependencyInjection;\n"),
-     ("builder.Services.AddOrdersMigration();\n",
-      "builder.Services.AddOrdersMigration();\nbuilder.AddInvoicesPersistence(Database);\nbuilder.Services.AddInvoicesMigration();\n"))
-edit("AGENTS.md",
-     ("| `Web.Api.Host` | `Orders.Persistence`, `Orders.WebApi`;",
-      "| `Web.Api.Host` | `Orders.Persistence`, `Orders.WebApi`, `Invoices.Persistence`, `Invoices.WebApi`;"),
-     ("| `Persistence.Migrations.Host` | `Orders.Persistence`;", "| `Persistence.Migrations.Host` | `Orders.Persistence`, `Invoices.Persistence`;"),
-     ("| `Architecture.Tests` |",
-      "| `Invoices` | No project and no package |\n| `Invoices.Services` | `Invoices` |\n"
-      "| `Invoices.Persistence` | `Invoices.Services` |\n| `Invoices.WebApi` | `Invoices.Services` |\n"
-      "| `Invoices.Tests` | `Invoices.Persistence`, `Invoices.WebApi` |\n| `Architecture.Tests` |"))
-edit("test/Architecture.Tests/RepositoryArchitectureTests.cs", ('["Orders"]', '["Orders", "Invoices"]'))
-EOF
+replace_in src/Web.Api.Host/Program.cs \
+  $'using Meadowlark.Wren.Orders.WebApi;\n' \
+  $'using Meadowlark.Wren.Orders.WebApi;\nusing Meadowlark.Wren.Invoices.Persistence.DependencyInjection;\nusing Meadowlark.Wren.Invoices.Services.DependencyInjection;\nusing Meadowlark.Wren.Invoices.WebApi;\n' \
+  $'builder.Services.AddOrdersServices();\n' $'builder.Services.AddOrdersServices();\nbuilder.Services.AddInvoicesServices();\n' \
+  $'    builder.AddOrdersPersistence(Database);\n' $'    builder.AddOrdersPersistence(Database);\n    builder.AddInvoicesPersistence(Database);\n' \
+  $'api.MapOrders();\n' $'api.MapOrders();\napi.MapInvoices();\n'
+replace_in src/Persistence.Migrations.Host/Program.cs \
+  $'using Meadowlark.Wren.Orders.Persistence.DependencyInjection;\n' \
+  $'using Meadowlark.Wren.Invoices.Persistence.DependencyInjection;\nusing Meadowlark.Wren.Orders.Persistence.DependencyInjection;\n' \
+  $'builder.Services.AddOrdersMigration();\n' \
+  $'builder.Services.AddOrdersMigration();\nbuilder.AddInvoicesPersistence(Database);\nbuilder.Services.AddInvoicesMigration();\n'
+replace_in AGENTS.md \
+  '| `Web.Api.Host` | `Orders.Persistence`, `Orders.WebApi`;' \
+  '| `Web.Api.Host` | `Orders.Persistence`, `Orders.WebApi`, `Invoices.Persistence`, `Invoices.WebApi`;' \
+  '| `Persistence.Migrations.Host` | `Orders.Persistence`;' \
+  '| `Persistence.Migrations.Host` | `Orders.Persistence`, `Invoices.Persistence`;' \
+  '| `Architecture.Tests` |' \
+  $'| `Invoices` | No project and no package |\n| `Invoices.Services` | `Invoices` |\n| `Invoices.Persistence` | `Invoices.Services` |\n| `Invoices.WebApi` | `Invoices.Services` |\n| `Invoices.Tests` | `Invoices.Persistence`, `Invoices.WebApi` |\n| `Architecture.Tests` |'
+replace_in test/Architecture.Tests/RepositoryArchitectureTests.cs '["Orders"]' '["Orders", "Invoices"]'
 scripts/update-api.sh
 dotnet test
 (cd angular-app && npm run check)
@@ -130,29 +149,7 @@ build_version="${build_version#Meadowlark.Foundation.Build.}"
 lark="$work/Lark"
 mkdir -p "$lark/released" "$lark/Lark" "$lark/Lark.Testing/build"
 cd "$lark"
-cat > nuget.config <<EOF
-<?xml version="1.0" encoding="utf-8"?>
-<configuration>
-  <packageSources>
-    <clear />
-    <add key="artifacts" value="$root/artifacts" />
-    <add key="released" value="$lark/released" />
-    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
-  </packageSources>
-  <packageSourceMapping>
-    <packageSource key="artifacts">
-      <package pattern="Meadowlark.Foundation.*" />
-    </packageSource>
-    <packageSource key="released">
-      <package pattern="Lark.*" />
-      <package pattern="Lark" />
-    </packageSource>
-    <packageSource key="nuget.org">
-      <package pattern="*" />
-    </packageSource>
-  </packageSourceMapping>
-</configuration>
-EOF
+write_nuget_config released "$lark/released" "Lark.*" Lark
 cat > Directory.Build.props <<EOF
 <Project>
   <PropertyGroup>
@@ -200,29 +197,17 @@ pack_lark() {
     grep -qF "$2" "$work/lark.log" || { cat "$work/lark.log"; echo "The error did not name '$2'."; exit 1; }
   fi
 }
-edit_lark() {
-  python3 - "$@" <<'EOF'
-import sys
-path, old, new = sys.argv[1:]
-with open(path) as file:
-    text = file.read()
-if old not in text:
-    raise SystemExit(f"{path} no longer holds {old!r}")
-with open(path, "w") as file:
-    file.write(text.replace(old, new, 1))
-EOF
-}
 
-edit_lark Lark.Testing/Lark.Testing.csproj '<Version>1.0.0</Version>' \
+replace_in Lark.Testing/Lark.Testing.csproj '<Version>1.0.0</Version>' \
   '<Version>1.0.0</Version><PackageValidationBaselineVersion>1.0.0</PackageValidationBaselineVersion>'
 pack_lark passes "" "naming the released version as the baseline changes nothing the package contains."
 printf '<Project>\n  <PropertyGroup />\n</Project>\n' > Lark.Testing/build/Lark.Testing.props
 pack_lark fails "Packed but not released: file build/Lark.Testing.props" "a file in build/ changed."
 printf '<Project />\n' > Lark.Testing/build/Lark.Testing.props
-edit_lark Lark/Lark.csproj '<Version>1.0.0</Version>' '<Version>1.1.0</Version>'
+replace_in Lark/Lark.csproj '<Version>1.0.0</Version>' '<Version>1.1.0</Version>'
 pack_lark fails "Packed but not released: dependency Lark 1.1.0 for net11.0, exclude Build,Analyzers. Released but not packed: dependency Lark 1.0.0" \
   "Lark.Testing depends on a newer Lark."
-edit_lark Lark.Testing/Lark.Testing.csproj '<Version>1.0.0</Version>' '<Version>1.0.1</Version>'
+replace_in Lark.Testing/Lark.Testing.csproj '<Version>1.0.0</Version>' '<Version>1.0.1</Version>'
 pack_lark passes "" "Lark.Testing's version is raised past the release."
 
 echo "The templates' repository, client and slice build and pass their checks, and a package packed at its released version must match it."
