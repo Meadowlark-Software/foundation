@@ -39,6 +39,12 @@ public sealed record OpenIdSignInSettings
     /// </summary>
     public string NameClaim { get; init; } = "name";
 
+    /// <summary>
+    /// The claim of the provider's ID token that holds the person's roles, such as <c>roles</c> for Microsoft Entra ID's
+    /// app roles; each of its values is kept in the session as a <c>Role</c> claim. Unset, no role comes from the provider.
+    /// </summary>
+    public string? RoleClaim { get; init; }
+
     /// <summary>Whether people sign in through the provider, rather than by name in development.</summary>
     internal bool HasProvider => Authority is not null;
 
@@ -151,8 +157,8 @@ public sealed record OpenIdSignInSettings
     }
 
     /// <summary>
-    /// Replaces the provider's claims with the two every slice reads, so the session holds no more of the person than it
-    /// uses. A token with no <c>sub</c> fails, as the person would have no key.
+    /// Replaces the provider's claims with the two every slice reads, and the roles <see cref="RoleClaim"/> names, so the
+    /// session holds no more of the person than it uses. A token with no <c>sub</c> fails, as the person would have no key.
     /// </summary>
     private void KeepKeyAndName(TokenValidatedContext context)
     {
@@ -173,6 +179,15 @@ public sealed record OpenIdSignInSettings
             identity.AddClaim(new Claim(ClaimTypes.Name, name));
         }
 
+        if (!string.IsNullOrEmpty(RoleClaim))
+        {
+            identity.AddClaims(principal.FindAll(RoleClaim)
+                .Select(claim => claim.Value)
+                .Where(role => !string.IsNullOrWhiteSpace(role))
+                .Distinct(StringComparer.Ordinal)
+                .Select(role => new Claim(ClaimTypes.Role, role)));
+        }
+
         context.Principal = new ClaimsPrincipal(identity);
     }
 
@@ -180,7 +195,8 @@ public sealed record OpenIdSignInSettings
     private bool PrintMembers(StringBuilder builder)
     {
         builder.Append(CultureInfo.InvariantCulture, $"{nameof(Authority)} = {Authority}, {nameof(ClientId)} = {ClientId}, ");
-        builder.Append(CultureInfo.InvariantCulture, $"{nameof(ClientSecret)} = {(ClientSecret is null ? "not set" : "set")}, {nameof(NameClaim)} = {NameClaim}");
+        builder.Append(CultureInfo.InvariantCulture, $"{nameof(ClientSecret)} = {(ClientSecret is null ? "not set" : "set")}, {nameof(NameClaim)} = {NameClaim}, ");
+        builder.Append(CultureInfo.InvariantCulture, $"{nameof(RoleClaim)} = {RoleClaim}");
         return true;
     }
 }

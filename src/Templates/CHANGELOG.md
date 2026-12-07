@@ -9,7 +9,7 @@ what a consumer changes to take the version. Changes waiting for a release are u
   `Meadowlark.Foundation.Hosting`, instead of its own copy of the rule.
 - **Changed** A new repository takes `Meadowlark.Foundation.Persistence.Postgres` 0.5.0, whose
   `ContextsWithPendingModelChanges` says which context's migrations assembly a test cannot load, and
-  `Meadowlark.Foundation.Web` and `Web.Testing` 0.4.1.
+  `Meadowlark.Foundation.Web` and `Web.Testing` 0.5.0, with roles.
 
 ## 0.4.0 (2026-12-07)
 

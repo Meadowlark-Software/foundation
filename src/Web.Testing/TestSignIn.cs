@@ -22,6 +22,7 @@ internal sealed class TestSignIn(IOptionsMonitor<AuthenticationSchemeOptions> op
     public const string SchemeName = "Test";
     public const string KeyHeader = "X-Test-Person-Key";
     public const string NameHeader = "X-Test-Person-Name";
+    public const string RolesHeader = "X-Test-Person-Roles";
 
     /// <summary>
     /// Signs people in by the test headers and, with the fallback policy <c>AddCookieSignIn</c> sets, lets no one else
@@ -52,7 +53,11 @@ internal sealed class TestSignIn(IOptionsMonitor<AuthenticationSchemeOptions> op
             return Task.FromResult(AuthenticateResult.NoResult());
         }
 
-        var person = new ClaimsPrincipal(new ClaimsIdentity(claims, SchemeName));
+        // Each role percent-encoded on its own, joined by commas, which encoding never leaves in a role.
+        claims.AddRange(Request.Headers[RolesHeader].ToString()
+            .Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(role => new Claim(ClaimTypes.Role, Uri.UnescapeDataString(role))));
+        var person = new ClaimsPrincipal(new ClaimsIdentity(claims, SchemeName, ClaimTypes.Name, ClaimTypes.Role));
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(person, SchemeName)));
     }
 }

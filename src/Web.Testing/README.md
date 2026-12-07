@@ -57,8 +57,9 @@ using var refused = await site.Client.GetAsync("/api/notes", cancellationToken);
   person unless it allows anonymous requests; then `Register`. It takes `UseWebDefaults` without the client's files,
   and `Map` maps the endpoints under `Prefix`, `api` unless set. The endpoints thus run behind the cross-site guard,
   the security headers, the problem answers and the rate limits, as in the service.
-- `ClientSignedInAs(key, name)` gives a client whose requests come from the person with that `NameIdentifier` and
-  `Name`; either may be left out, and a name need not be ASCII. `Client` sends requests from no one, which an endpoint
+- `ClientSignedInAs(key, name, roles)` gives a client whose requests come from the person with that `NameIdentifier`
+  and `Name`, and those `Role` claims, beside any `AddPersonRoles` in `Register` gives them; any may be left out but
+  not both the key and the name, and a name need not be ASCII. `Client` sends requests from no one, which an endpoint
   that needs a person answers 401. The site disposes the clients it gave.
 - `Register` adds no sign-in of its own, such as `AddCookieSignIn`, which would replace the test's.
 - Its clients send no `Sec-Fetch-Site`, which the cross-site guard lets through as it does any caller that is not a

@@ -173,7 +173,8 @@
       },
       "SessionAnswer": {
         "required": [
-          "name"
+          "name",
+          "roles"
         ],
         "type": "object",
         "properties": {
@@ -182,6 +183,12 @@
               "null",
               "string"
             ]
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       }

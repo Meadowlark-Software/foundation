@@ -5,6 +5,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** Roles. `builder.AddPersonRoles<TRoles>()` gives each request's person the roles the service's own
+  `IPersonRoles` says they have; `SignIn:OpenId:RoleClaim` keeps a provider's roles in the session; and
+  `.RequireRole("admin")` on an endpoint or group answers anyone else signed in 403. The session endpoint answers the
+  roles as `{ "name": ..., "roles": [...] }`, and the development sign-in by name answers them too.
 - **Changed** Depends on `Meadowlark.Foundation.Hosting` 0.4.0, and counts a signed-in person's requests under
   `PersonKey()`, the same rule as before.
 - **Added** `WebDefaults.OwnRateLimitSettings`, the type a service binds its own settings in the `RateLimits` section
