@@ -6,7 +6,6 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
 public sealed class SerializableWorkTests : ContextHostTests<OrdersContext>
 {
-    private const string SerializationFailure = "40001";
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
     private readonly RetryingSerializableWork _work = new(new BackoffCollisionRetry(TimeProvider.System));
@@ -79,22 +78,16 @@ public sealed class SerializableWorkTests : ContextHostTests<OrdersContext>
         var error = await Assert.ThrowsAsync<PostgresException>(() => Serialized<int>((_, _) =>
         {
             attempts++;
-            throw Collision();
+            throw PostgresErrors.Collision(PostgresErrors.SerializationFailure);
         }));
 
-        Assert.Equal(SerializationFailure, error.SqlState);
+        Assert.Equal(PostgresErrors.SerializationFailure, error.SqlState);
         Assert.Equal(BackoffCollisionRetry.MaxAttempts, attempts);
     }
 
     [Fact]
     public void ACollisionIsFoundInsideTheExceptionsEntityFrameworkWrapsItIn() =>
-        Assert.True(BackoffCollisionRetry.IsCollision(new DbUpdateException("save failed", Collision())));
-
-    private static PostgresException Collision() =>
-        new("could not serialize access", "ERROR", "ERROR", SerializationFailure);
-
-    protected override Task PrepareAsync(OrdersContext context, CancellationToken cancellationToken) =>
-        context.Database.MigrateAsync(cancellationToken);
+        Assert.True(BackoffCollisionRetry.IsCollision(new DbUpdateException("save failed", PostgresErrors.Collision(PostgresErrors.SerializationFailure))));
 
     private Task<T> Serialized<T>(Func<OrdersContext, CancellationToken, Task<T>> body) =>
         InScope((services, token) =>

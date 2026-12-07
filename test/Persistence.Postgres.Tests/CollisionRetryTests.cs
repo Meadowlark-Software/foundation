@@ -8,8 +8,6 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
 public sealed class CollisionRetryTests : ContextHostTests<OrdersContext>
 {
-    private const string Deadlock = "40P01";
-    private const string SerializationFailure = "40001";
     private const string Seed = "seed";
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
@@ -65,7 +63,7 @@ public sealed class CollisionRetryTests : ContextHostTests<OrdersContext>
             await context.SaveChangesAsync(token);
             if (attempts == 1)
             {
-                throw Collision(SerializationFailure);
+                throw PostgresErrors.Collision(PostgresErrors.SerializationFailure);
             }
 
             await transaction.CommitAsync(token);
@@ -83,10 +81,10 @@ public sealed class CollisionRetryTests : ContextHostTests<OrdersContext>
         var error = await Assert.ThrowsAsync<PostgresException>(() => Retried<int>((_, _) =>
         {
             attempts++;
-            throw Collision(Deadlock);
+            throw PostgresErrors.Collision(PostgresErrors.Deadlock);
         }));
 
-        Assert.Equal(Deadlock, error.SqlState);
+        Assert.Equal(PostgresErrors.Deadlock, error.SqlState);
         Assert.Equal(BackoffCollisionRetry.MaxAttempts, attempts);
     }
 
@@ -106,7 +104,7 @@ public sealed class CollisionRetryTests : ContextHostTests<OrdersContext>
 
     [Fact]
     public void ADeadlockIsACollision() =>
-        Assert.True(BackoffCollisionRetry.IsCollision(new DbUpdateException("save failed", Collision(Deadlock))));
+        Assert.True(BackoffCollisionRetry.IsCollision(new DbUpdateException("save failed", PostgresErrors.Collision(PostgresErrors.Deadlock))));
 
     [Fact]
     public void AddingPostgresServicesRegistersTheRetry()
@@ -115,12 +113,6 @@ public sealed class CollisionRetryTests : ContextHostTests<OrdersContext>
 
         Assert.Equal(typeof(BackoffCollisionRetry), Assert.Single(services, d => d.ServiceType == typeof(ICollisionRetry)).ImplementationType);
     }
-
-    private static PostgresException Collision(string sqlState) =>
-        new("collided", "ERROR", "ERROR", sqlState);
-
-    protected override Task PrepareAsync(OrdersContext context, CancellationToken cancellationToken) =>
-        context.Database.MigrateAsync(cancellationToken);
 
     private Task<T> Retried<T>(Func<OrdersContext, CancellationToken, Task<T>> body) =>
         InScope((services, token) =>
