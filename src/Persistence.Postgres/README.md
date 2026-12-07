@@ -1,7 +1,10 @@
 # Meadowlark.Foundation.Persistence.Postgres
 
 EF Core on Postgres, the same way in every service. Types are in `Meadowlark.Foundation.Persistence.Postgres`;
-registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjection`.
+registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjection`. A composition root registers
+everything on its `IHostApplicationBuilder`, as below, and each call returns the builder; `AddPostgresContext`,
+`AddPostgresMigration`, `AddPostgresServices`, `AddOutbox` and `AddOutboxEvent` also have `IServiceCollection` forms,
+for library code that registers on the services alone.
 
 - **Contexts.** `builder.AddPostgresContext<OrdersContext>(new PostgresContext { ConnectionStringName = "orders-db" })`
   registers the context on Npgsql with the connection string `ConnectionStrings:orders-db`, and throws at startup when
@@ -18,7 +21,7 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
   ```csharp
   var builder = Host.CreateApplicationBuilder(args);
   builder.AddPostgresContext<OrdersContext>(orders);
-  builder.Services.AddPostgresMigration<OrdersContext>();
+  builder.AddPostgresMigration<OrdersContext>();
   builder.AddPostgresMigrationJob();
   await builder.Build().RunAsync();
   ```
@@ -45,7 +48,7 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
 - **Serializable work.** `ISerializableWork.RunAsync(context, body, cancellationToken)` runs `body` in a Serializable
   transaction and runs it again, up to five attempts, when Postgres reports a serialization failure or deadlock. The
   body commits with `context.Database.CommitTransactionAsync` when its work should stand.
-  `AddPostgresContext` registers it; `services.AddPostgresServices()` registers it alone.
+  `AddPostgresContext` registers it; `builder.AddPostgresServices()` registers it alone.
 - **Retry on a collision.** `ICollisionRetry.RunAsync(context, body, cancellationToken)` is the same retry without the
   transaction: the body opens its own, at the isolation level it needs, such as Repeatable Read, and commits it, or runs
   without one. Before the next attempt, the context's tracked changes are cleared and a transaction the body left open
@@ -86,8 +89,8 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
   Types are in `Meadowlark.Foundation.Persistence.Postgres.Outbox`:
 
   ```csharp
-  builder.Services.AddOutbox<OrdersContext>(new OutboxSettings { JobName = "orders-outbox" });
-  builder.Services.AddOutboxEvent<OrdersContext, OrderPlaced, OrderPlacedHandler>("order-placed");
+  builder.AddOutbox<OrdersContext>(new OutboxSettings { JobName = "orders-outbox" });
+  builder.AddOutboxEvent<OrdersContext, OrderPlaced, OrderPlacedHandler>("order-placed");
 
   // In OrdersContext.OnModelCreating, then add a migration:
   modelBuilder.HasOutbox();

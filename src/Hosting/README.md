@@ -2,9 +2,12 @@
 
 Background work for a .NET generic host, the same way in every service. Everything is in the
 `Meadowlark.Foundation.Hosting` namespace; registration is in `Meadowlark.Foundation.Hosting.DependencyInjection`.
+A composition root registers on its `IHostApplicationBuilder`, as below, and each call returns the builder;
+`AddScheduledJob`, `AddRunOnceJob` and `AddHostingServices` also have `IServiceCollection` forms, for library code
+that registers on the services alone.
 
 - **Scheduled jobs.** Implement `IScheduledJob` and register it with
-  `services.AddScheduledJob<TJob>(new JobSchedule { Name = "market-sweeper", Description = "...", RetryAfterFailure = ... })`.
+  `builder.AddScheduledJob<TJob>(new JobSchedule { Name = "market-sweeper", Description = "...", RetryAfterFailure = ... })`.
   The job is resolved from a scope of its own for each pass, so it takes its dependencies through its constructor;
   state kept between passes belongs in a singleton it depends on. Each pass returns `JobPass.After`, `Every` or
   `Again`. The host waits `StartDelay`, runs the job's optional start step, then its passes; a failed pass is logged,
@@ -26,7 +29,7 @@ Background work for a .NET generic host, the same way in every service. Everythi
   the base file's first entry instead of adding to it, while each job's `Enabled` merges on its own. Settings switch a
   job off, never on. A name no registered job has, in either form, or an `Enabled` that is neither true nor false,
   stops the host at startup. A container without `IConfiguration`, as in a test, has no `Jobs` settings.
-- **Run-once jobs.** Implement `IRunOnceJob` and register it with `services.AddRunOnceJob<TJob>()`. The host runs it
+- **Run-once jobs.** Implement `IRunOnceJob` and register it with `builder.AddRunOnceJob<TJob>()`. The host runs it
   once in a scope and then stops. When it throws, the host's `Run` rethrows, so the process exits with a non-zero code.
   A host has at most one; registering a second throws.
 - **Step timings.** `IStepTimer.Start` times the steps of a run and logs them as one line when the run is disposed:

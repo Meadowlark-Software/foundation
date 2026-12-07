@@ -95,6 +95,19 @@ public static class PostgresHostApplicationBuilderExtensions
     /// Contexts are migrated in the order they are added.
     /// </summary>
     /// <exception cref="InvalidOperationException">The context is already added.</exception>
+    public static IHostApplicationBuilder AddPostgresMigration<TContext>(this IHostApplicationBuilder builder)
+        where TContext : DbContext
+    {
+        builder.Services.AddPostgresMigration<TContext>();
+        return builder;
+    }
+
+    /// <summary>
+    /// Has the migration job migrate <typeparamref name="TContext"/>, as
+    /// <see cref="AddPostgresMigration{TContext}(IHostApplicationBuilder)"/> does, for code that registers on an
+    /// <see cref="IServiceCollection"/>.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The context is already added.</exception>
     public static IServiceCollection AddPostgresMigration<TContext>(this IServiceCollection services)
         where TContext : DbContext
     {
@@ -108,7 +121,7 @@ public static class PostgresHostApplicationBuilderExtensions
     }
 
     /// <summary>
-    /// The contexts added with <see cref="AddPostgresMigration{TContext}"/>, in the order the migration job migrates them,
+    /// The contexts added with <see cref="AddPostgresMigration{TContext}(IHostApplicationBuilder)"/>, in the order the migration job migrates them,
     /// read from the registrations without building a container, so a test can check that none was left out.
     /// </summary>
     public static IReadOnlyList<Type> MigratedContexts(this IServiceCollection services) =>
@@ -122,7 +135,7 @@ public static class PostgresHostApplicationBuilderExtensions
     ];
 
     /// <summary>
-    /// Makes this host the migration host: it migrates the contexts added with <see cref="AddPostgresMigration{TContext}"/>,
+    /// Makes this host the migration host: it migrates the contexts added with <see cref="AddPostgresMigration{TContext}(IHostApplicationBuilder)"/>,
     /// keeps the application role from the <c>Persistence:ApplicationRole</c> section in step, and stops.
     /// </summary>
     /// <exception cref="InvalidOperationException">The application role's settings are not valid.</exception>
@@ -155,6 +168,16 @@ public static class PostgresHostApplicationBuilderExtensions
         builder.Services.AddHostingServices();
         builder.Services.AddSingleton(new JobLockConnection(connectionString));
         builder.Services.Replace(ServiceDescriptor.Singleton<IJobLock, PostgresJobLock>());
+        return builder;
+    }
+
+    /// <summary>
+    /// Registers <see cref="ISerializableWork"/> and <see cref="ICollisionRetry"/> as singletons, and
+    /// <see cref="TimeProvider.System"/> as the clock, unless the container already has registrations for them.
+    /// </summary>
+    public static IHostApplicationBuilder AddPostgresServices(this IHostApplicationBuilder builder)
+    {
+        builder.Services.AddPostgresServices();
         return builder;
     }
 

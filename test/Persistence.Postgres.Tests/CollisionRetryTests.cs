@@ -114,6 +114,15 @@ public sealed class CollisionRetryTests : ContextHostTests<OrdersContext>
         Assert.Equal(typeof(BackoffCollisionRetry), Assert.Single(services, d => d.ServiceType == typeof(ICollisionRetry)).ImplementationType);
     }
 
+    [Fact]
+    public void AddingPostgresServicesOnTheBuilderRegistersTheRetryAndReturnsTheBuilder()
+    {
+        var builder = TestHosts.Builder("Host=unused");
+
+        Assert.Same(builder, builder.AddPostgresServices());
+        Assert.Equal(typeof(BackoffCollisionRetry), Assert.Single(builder.Services, d => d.ServiceType == typeof(ICollisionRetry)).ImplementationType);
+    }
+
     private Task<T> Retried<T>(Func<OrdersContext, CancellationToken, Task<T>> body) =>
         InScope((services, token) =>
         {

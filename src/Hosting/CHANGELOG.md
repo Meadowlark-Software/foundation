@@ -5,6 +5,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `IHostApplicationBuilder` forms of `AddScheduledJob<TJob>`, `AddRunOnceJob<TJob>` and
+  `AddHostingServices`, which return the builder, so a composition root registers everything on the builder. The
+  `IServiceCollection` forms stay, for library code.
 - **Added** `JobStatus.LockUnreachable`: whether the process stands by because its `IJobLock` failed, such as during
   a database outage, rather than because another process holds the job.
 - **Fixed** A process whose job lock failed logged that another process ran the job and showed `HeldElsewhere` on its

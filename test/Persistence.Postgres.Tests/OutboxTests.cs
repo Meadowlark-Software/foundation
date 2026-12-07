@@ -26,9 +26,9 @@ public sealed class OutboxTests : ContextHostTests<ShopContext>
     {
         builder.Services.AddSingleton<TimeProvider>(_time);
         builder.Services.AddSingleton(_deliveries);
-        builder.Services.AddOutbox<ShopContext>(new OutboxSettings { JobName = "shop-outbox", PollInterval = PollInterval, BatchSize = BatchSize });
-        builder.Services.AddOutboxEvent<ShopContext, ItemAdded, ItemAddedHandler>("item-added");
-        builder.Services.AddOutboxEvent<ShopContext, ItemRemoved, ItemRemovedHandler>("item-removed");
+        builder.AddOutbox<ShopContext>(new OutboxSettings { JobName = "shop-outbox", PollInterval = PollInterval, BatchSize = BatchSize });
+        builder.AddOutboxEvent<ShopContext, ItemAdded, ItemAddedHandler>("item-added");
+        builder.AddOutboxEvent<ShopContext, ItemRemoved, ItemRemovedHandler>("item-removed");
     }
 
     [Fact]

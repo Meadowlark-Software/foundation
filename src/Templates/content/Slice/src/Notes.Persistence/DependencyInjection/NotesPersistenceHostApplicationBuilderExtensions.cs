@@ -28,7 +28,7 @@ public static class NotesPersistenceHostApplicationBuilderExtensions
     public static IHostApplicationBuilder AddNotesMigration(this IHostApplicationBuilder builder, string connectionStringName)
     {
         builder.AddNotesPersistence(connectionStringName);
-        builder.Services.AddPostgresMigration<NotesContext>();
+        builder.AddPostgresMigration<NotesContext>();
         return builder;
     }
 }

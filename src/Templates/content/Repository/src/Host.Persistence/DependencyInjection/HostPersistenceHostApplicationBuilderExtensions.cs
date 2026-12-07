@@ -45,7 +45,7 @@ public static class HostPersistenceHostApplicationBuilderExtensions
     public static IHostApplicationBuilder AddHostMigration(this IHostApplicationBuilder builder, string connectionStringName)
     {
         AddContext(builder, connectionStringName);
-        builder.Services.AddPostgresMigration<HostContext>();
+        builder.AddPostgresMigration<HostContext>();
         builder.AddPostgresDataProtectionKeys<HostContext>(Protection(builder));
         return builder;
     }
