@@ -11,6 +11,9 @@ namespace Meadowlark.Foundation.Web;
 /// <remarks>Static because extension methods must be.</remarks>
 public static class SessionEndpointExtensions
 {
+    /// <summary>Where <c>MapApi</c> maps the session, under the API's prefix.</summary>
+    internal const string SessionSegment = "session";
+
     /// <summary>
     /// Maps <paramref name="pattern"/>, such as <c>api/session</c>: GET answers who is signed in, as <c>{ "name": ... }</c>,
     /// or 401; DELETE ends the session and answers 204, whether or not there was one. Signing in is the app's own, by

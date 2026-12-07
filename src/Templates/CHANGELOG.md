@@ -5,6 +5,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A new repository's API maps its endpoints, its session and the client's pages with
+  `var api = app.MapApi("api")`, from `Meadowlark.Foundation.Web` 0.3.0, which says the prefix once. A repository made
+  by an earlier version may replace `app.MapGroup("api")`, `app.MapSession("api/session")` and
+  `app.MapClientPages("api")` in `src/Web.Api.Host/Program.cs` with it; they do the same.
 - **Changed** A new repository's API takes its pipeline with `app.UseWebDefaults()`, from `Meadowlark.Foundation.Web`
   0.3.0, in place of nine steps in a fixed order. A repository made by an earlier version may replace the steps from
   `app.UseTransportSecurity()` to `app.UseAuthorization()` in `src/Web.Api.Host/Program.cs` with it; they do the same.
