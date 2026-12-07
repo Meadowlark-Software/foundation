@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -27,8 +26,7 @@ public static class WebPipelineExtensions
 
         // When ASP.NET reads the headers itself, as Aspire has it do on Azure Container Apps, reading them again would take
         // an entry a browser wrote after the one the proxy added.
-        var configuration = app.ApplicationServices.GetRequiredService<IConfiguration>();
-        if (!string.Equals(configuration[ForwardedHeadersSettings.AspNetReadsHeaders], "true", StringComparison.OrdinalIgnoreCase))
+        if (!app.ApplicationServices.GetRequiredService<ForwardedHeadersReading>().ByAspNet)
         {
             app.UseForwardedHeaders();
         }
