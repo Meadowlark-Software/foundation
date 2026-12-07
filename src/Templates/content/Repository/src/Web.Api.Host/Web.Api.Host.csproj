@@ -10,6 +10,7 @@
     <PackageReference Include="Meadowlark.Foundation.Web" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
+    <ProjectReference Include="../Host.Persistence/Host.Persistence.csproj" />
     <ProjectReference Include="../Notes.Persistence/Notes.Persistence.csproj" />
     <ProjectReference Include="../Notes.WebApi/Notes.WebApi.csproj" />
   </ItemGroup>

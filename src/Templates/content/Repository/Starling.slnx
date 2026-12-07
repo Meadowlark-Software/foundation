@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/AppHost/AppHost.csproj" />
+    <Project Path="src/Host.Persistence/Host.Persistence.csproj" />
     <Project Path="src/Notes/Notes.csproj" />
     <Project Path="src/Notes.Persistence/Notes.Persistence.csproj" />
     <Project Path="src/Notes.Services/Notes.Services.csproj" />

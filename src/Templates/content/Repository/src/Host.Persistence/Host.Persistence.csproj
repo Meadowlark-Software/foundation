@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Meadowlark.Foundation.Persistence.Postgres" />
+  </ItemGroup>
+</Project>
