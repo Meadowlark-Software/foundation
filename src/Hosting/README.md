@@ -12,7 +12,9 @@ that registers on the services alone.
   state kept between passes belongs in a singleton it depends on. Each pass returns `JobPass.After`, `Every` or
   `Again`. The host waits `StartDelay`, runs the job's optional start step, then its passes; a failed pass is logged,
   recorded and retried after `RetryAfterFailure`. `WaitBeforePass` lets a job hold off during a source's maintenance
-  window. `IJobBoard.Snapshot()` shows what each job did last, for a status page.
+  window. `IJobBoard.Snapshot()` shows what each job did last, for a status page. The
+  `Meadowlark.Foundation.Hosting` meter counts passes as `meadowlark.job.passes`, tagged by job and outcome
+  (`succeeded` or `failed`), and records how long each took in `meadowlark.job.pass.duration`, in seconds.
 - **One process at a time.** A service with several processes runs each job in only one of them. A process holds
   the job through `IJobLock` for as long as it runs it, and checks before each pass that it still does; the others
   stand by, show `HeldElsewhere` on their boards, and try again every `RetryWhileHeldElsewhere` (30 seconds unless

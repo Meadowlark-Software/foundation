@@ -5,6 +5,15 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** An outbox event whose handler has failed `OutboxSettings.MaxAttempts` times, 80 unless set (about three days), is stuck: it
+  is logged once as critical and no longer tried, but stays in the table. Before, every event was tried for ever.
+- **Added** `IStuckOutboxMessages<TContext>`, registered by `AddOutbox`, lists stuck events with their last error, and
+  sends one, or all, back to be tried at once.
+- **Added** Metrics on the `Meadowlark.Foundation.Persistence.Postgres` meter: `meadowlark.outbox.deliveries`, counted
+  by outbox, event and outcome, and `meadowlark.outbox.delivery.wait`, how long a delivered event waited.
+- **Upgrading** An outbox whose events may fail for longer than about three days before someone fixes the handler sets
+  `MaxAttempts` higher; otherwise, watch for the critical log or the `stuck` outcome and retry with
+  `IStuckOutboxMessages`.
 - **Changed** Depends on `Meadowlark.Foundation.Hosting` 0.4.0, and keys each session by `PersonKey()`, the same rule
   as before.
 - **Changed** `ContextsWithPendingModelChanges` throws an `InvalidOperationException` naming the context and its

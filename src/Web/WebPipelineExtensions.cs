@@ -90,6 +90,7 @@ public static class WebPipelineExtensions
         }
 
         var unlistedProxies = app.ApplicationServices.GetRequiredService<UnlistedProxyGuard>();
+        var metrics = app.ApplicationServices.GetService<WebMetrics>() ?? new WebMetrics();
         app.Use(async (context, next) =>
         {
             if (unlistedProxies.Allows(context))
@@ -97,6 +98,8 @@ public static class WebPipelineExtensions
                 await next(context).ConfigureAwait(false);
                 return;
             }
+
+            metrics.UnlistedProxyRefused();
 
             // written here, as the problem answers come later in the pipeline
             context.Response.StatusCode = StatusCodes.Status400BadRequest;
@@ -128,6 +131,7 @@ public static class WebPipelineExtensions
         var refusals = new CrossSiteRefusalLog(
             app.ApplicationServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(CrossSiteRequestGuard)),
             app.ApplicationServices.GetService<TimeProvider>() ?? TimeProvider.System);
+        var metrics = app.ApplicationServices.GetService<WebMetrics>() ?? new WebMetrics();
         return app.Use(async (context, next) =>
         {
             if (CrossSiteRequestGuard.Allows(context.Request))
@@ -138,6 +142,7 @@ public static class WebPipelineExtensions
 
             var site = context.Request.Headers[CrossSiteRequestGuard.HeaderName].ToString();
             refusals.Refused(context.Request.Method, context.Request.Path.ToString(), site);
+            metrics.CrossSiteRefused();
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
         });
     }

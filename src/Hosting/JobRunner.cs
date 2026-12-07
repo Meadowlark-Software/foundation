@@ -10,14 +10,22 @@ internal sealed class JobRunner<TJob>
     private readonly JobSchedule _schedule;
     private readonly IServiceScopeFactory _scopes;
     private readonly IJobRecorder _recorder;
+    private readonly HostingMetrics _metrics;
     private readonly TimeProvider _time;
     private readonly ILogger<JobRunner<TJob>> _logger;
 
-    public JobRunner(JobRegistration<TJob> registration, IServiceScopeFactory scopes, IJobRecorder recorder, TimeProvider time, ILogger<JobRunner<TJob>> logger)
+    public JobRunner(
+        JobRegistration<TJob> registration,
+        IServiceScopeFactory scopes,
+        IJobRecorder recorder,
+        HostingMetrics metrics,
+        TimeProvider time,
+        ILogger<JobRunner<TJob>> logger)
     {
         _schedule = registration.Schedule;
         _scopes = scopes;
         _recorder = recorder;
+        _metrics = metrics;
         _time = time;
         _logger = logger;
     }
@@ -48,6 +56,7 @@ internal sealed class JobRunner<TJob>
             var pass = await job.RunPassAsync(cancellationToken);
             var took = _time.GetElapsedTime(clock);
             _recorder.Passed(_schedule.Name, started, took, pass.Summary);
+            _metrics.Passed(_schedule.Name, took, succeeded: true);
 
             return pass.WaitAfter(took);
         }
@@ -55,7 +64,9 @@ internal sealed class JobRunner<TJob>
         {
             // One bad pass must not stop the job for good.
             JobHostLog.PassFailed(_logger, exception, _schedule.Name);
-            _recorder.Failed(_schedule.Name, started, _time.GetElapsedTime(clock), $"{exception.GetType().Name}: {exception.Message}");
+            var took = _time.GetElapsedTime(clock);
+            _recorder.Failed(_schedule.Name, started, took, $"{exception.GetType().Name}: {exception.Message}");
+            _metrics.Passed(_schedule.Name, took, succeeded: false);
 
             return _schedule.RetryAfterFailure;
         }

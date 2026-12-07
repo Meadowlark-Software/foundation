@@ -37,9 +37,9 @@ public sealed class RepositoryArchitectureTests
     public Task TheHostingRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(
         new RegistrationCheck(typeof(IScheduledJob).Assembly.GetTypes(), services => services.AddHostingServices(), []), Token);
 
-    // ContextMigration<TContext>, ChangeTrackerOutbox<TContext>, HandlerOutboxRoute<TContext, TEvent> and
-    // ContextPersonSessions<TContext> are registered closed, for each context AddPostgresMigration, AddOutbox and
-    // AddPostgresSessions are given, and each event AddOutboxEvent is given.
+    // ContextMigration<TContext>, ChangeTrackerOutbox<TContext>, ContextStuckOutboxMessages<TContext>,
+    // HandlerOutboxRoute<TContext, TEvent> and ContextPersonSessions<TContext> are registered closed, for each context
+    // AddPostgresMigration, AddOutbox and AddPostgresSessions are given, and each event AddOutboxEvent is given.
     [Fact]
     public Task ThePostgresRegistrationMethodsRegisterEachBehaviorType() => ArchitectureAssert.PassesAsync(
         new RegistrationCheck(
@@ -57,6 +57,7 @@ public sealed class RepositoryArchitectureTests
             [
                 "Meadowlark.Foundation.Persistence.Postgres.Migrations.ContextMigration`1",
                 "Meadowlark.Foundation.Persistence.Postgres.Outbox.ChangeTrackerOutbox`1",
+                "Meadowlark.Foundation.Persistence.Postgres.Outbox.ContextStuckOutboxMessages`1",
                 "Meadowlark.Foundation.Persistence.Postgres.Outbox.HandlerOutboxRoute`2",
                 "Meadowlark.Foundation.Persistence.Postgres.Sessions.ContextPersonSessions`1",
             ]),
