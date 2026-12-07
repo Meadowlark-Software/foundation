@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.Hosting.Tests;
@@ -46,6 +47,15 @@ public sealed class ConfiguredJobSettingsFactoryTests
     }
 
     [Fact]
+    public void NoConfigurationSwitchesNothingOff()
+    {
+        var settings = Factory(null).Create(Options.DefaultName);
+
+        Assert.Empty(settings.Off);
+        Assert.Empty(settings.EnabledByJob);
+    }
+
+    [Fact]
     public void AnEnabledNamingNoRegisteredJobStopsTheStartAlongsideTheNamesThatExist()
     {
         var error = Assert.Throws<OptionsValidationException>(() => Create(new() { [$"Jobs:{Misspelt}:Enabled"] = "false" }));
@@ -69,14 +79,12 @@ public sealed class ConfiguredJobSettingsFactoryTests
         Assert.Equal($"Jobs:Off names {Misspelt}, which no registered job has; expected one of: slow, test.", error.Message);
     }
 
-    private static JobSettings Create(Dictionary<string, string?> values)
-    {
-        var jobs = new DictionaryConfiguration(values).GetSection(JobSettings.SectionName);
-        var factory = new ConfiguredJobSettingsFactory(
-            new JobsConfiguration(jobs),
-            [],
-            [],
-            [new JobSettingsValidator([TestJob.Schedule, JobHostPassTests.SlowJob.Schedule])]);
-        return factory.Create(Options.DefaultName);
-    }
+    private static JobSettings Create(Dictionary<string, string?> values) =>
+        Factory(new ConfigurationBuilder().AddInMemoryCollection(values).Build()).Create(Options.DefaultName);
+
+    private static ConfiguredJobSettingsFactory Factory(IConfiguration? configuration) => new(
+        [],
+        [],
+        [new JobSettingsValidator([TestJob.Schedule, JobHostPassTests.SlowJob.Schedule])],
+        configuration);
 }

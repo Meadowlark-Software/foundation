@@ -7,10 +7,15 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 - **Added** `StepTimings.Steps` lists the steps marked in a run so far, each a `TimedStep` with its name, time and
   note, so a test can check which steps a service marked and with what notes.
-- **Added** `AddJobSettings` on `IHostApplicationBuilder` reads the `Jobs` section, where a job is now also switched
-  off by its own `Jobs:<name>:Enabled=false`, which a later settings file adds to instead of overwriting `Jobs:Off`
-  by position. A name no registered job has, or an `Enabled` that is neither true nor false, stops the host at
-  startup.
+- **Changed** Registering a scheduled job now reads the host configuration's `Jobs` section, with no other call,
+  where 0.1.0 read it only when the composition root bound it to `JobSettings`: a job is switched off by its name in
+  `Jobs:Off`, or by its own `Jobs:<name>:Enabled=false`, which a later settings file adds to instead of overwriting
+  `Jobs:Off` by position. A name no registered job has, or an `Enabled` that is neither true nor false, stops the host
+  at startup.
+- **Upgrading** Check the `Jobs` section of each host's settings, which now takes effect whether or not the host bound
+  it: a `Jobs:<name>:Enabled`, which 0.1.0 ignored, switches its job off when false, and stops the host if it names no
+  registered job or is neither true nor false. A binding of the section to `JobSettings` of your own, such as
+  `services.Configure<JobSettings>(configuration.GetSection("Jobs"))`, is no longer needed and can go.
 
 ## 0.1.0
 

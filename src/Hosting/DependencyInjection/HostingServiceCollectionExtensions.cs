@@ -12,8 +12,17 @@ public static class HostingServiceCollectionExtensions
     /// <summary>
     /// Registers <see cref="IJobBoard"/> and <see cref="IStepTimer"/> as singletons, an <see cref="IJobLock"/> that grants
     /// every job to this process, and <see cref="TimeProvider.System"/> as the clock, unless the container already has
-    /// registrations for them; and the <see cref="JobSettings"/> options, checked at startup against the jobs registered.
+    /// registrations for them; and the <see cref="JobSettings"/> options, read from the host configuration's
+    /// <see cref="JobSettings.SectionName"/> section and checked at startup against the jobs registered.
     /// </summary>
+    /// <remarks>
+    /// A job is off when its own <c>Jobs:&lt;name&gt;:Enabled</c> is false, such as
+    /// <c>Jobs:market-sweeper:Enabled=false</c>, or when its name is in <c>Jobs:Off</c>, such as
+    /// <c>Jobs:Off:0=market-sweeper</c>. The per-job form exists because .NET merges a list entry by entry:
+    /// <c>Jobs:Off:0</c> in a later settings file replaces an earlier file's first entry, while each job's
+    /// <c>Enabled</c> merges on its own. Other keys under a job's name are left alone. The host refuses to start when
+    /// either form names a job that is not registered, or when an <c>Enabled</c> is neither true nor false.
+    /// </remarks>
     public static IServiceCollection AddHostingServices(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
@@ -22,29 +31,9 @@ public static class HostingServiceCollectionExtensions
         services.TryAddSingleton<IStepTimer, AsyncLocalStepTimer>();
         services.TryAddSingleton<IJobLock, UncontestedJobLock>();
         services.AddOptions<JobSettings>().ValidateOnStart();
+        services.TryAddTransient<IOptionsFactory<JobSettings>, ConfiguredJobSettingsFactory>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<JobSettings>, JobSettingsValidator>());
         return services;
-    }
-
-    /// <summary>
-    /// Reads <see cref="JobSettings"/> from the configuration's <see cref="JobSettings.SectionName"/> section, in both its
-    /// forms, and calls <see cref="AddHostingServices"/>. A job is off when its name is in <c>Jobs:Off</c>, such as
-    /// <c>Jobs:Off:0=market-sweeper</c>, or when its own <c>Jobs:&lt;name&gt;:Enabled</c> is false, such as
-    /// <c>Jobs:market-sweeper:Enabled=false</c>.
-    /// </summary>
-    /// <remarks>
-    /// The per-job form exists because .NET merges a list entry by entry: <c>Jobs:Off:0</c> in a later settings file
-    /// replaces an earlier file's first entry, while each job's <c>Enabled</c> merges on its own. Other keys under a job's
-    /// name are left alone. The host refuses to start when either form names a job that is not registered, or when an
-    /// <c>Enabled</c> is neither true nor false. Use this instead of binding the section to <see cref="JobSettings"/>,
-    /// which reads only <c>Jobs:Off</c>.
-    /// </remarks>
-    public static IHostApplicationBuilder AddJobSettings(this IHostApplicationBuilder builder)
-    {
-        builder.Services.AddHostingServices();
-        builder.Services.TryAddSingleton(new JobsConfiguration(builder.Configuration.GetSection(JobSettings.SectionName)));
-        builder.Services.TryAddTransient<IOptionsFactory<JobSettings>, ConfiguredJobSettingsFactory>();
-        return builder;
     }
 
     /// <summary>

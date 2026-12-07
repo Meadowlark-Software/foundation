@@ -18,13 +18,13 @@ Background work for a .NET generic host, the same way in every service. Everythi
   every process, for a service that runs as one; `AddPostgresJobLock` in `Meadowlark.Foundation.Persistence.Postgres`
   replaces it with one that uses a Postgres advisory lock.
 - **Switching jobs off.** A job is off when its schedule says `Enabled = false`, typically worked out from its own
-  configuration, or when the `Jobs` settings switch it off. The composition root calls `builder.AddJobSettings()`,
-  which reads the `Jobs` section in two forms: a job's own `Jobs:<name>:Enabled=false`, such as
+  configuration, or when the `Jobs` settings switch it off. Registering a job reads the host configuration's `Jobs`
+  section, with no other call, in two forms: a job's own `Jobs:<name>:Enabled=false`, such as
   `Jobs__market-sweeper__Enabled=false`, or its name in the list `Jobs:Off`, such as `Jobs__Off__0=market-sweeper`.
   Prefer the first: .NET merges a list entry by entry, so `Jobs:Off:0` in a developer's local settings file replaces
   the base file's first entry instead of adding to it, while each job's `Enabled` merges on its own. Settings switch a
   job off, never on. A name no registered job has, in either form, or an `Enabled` that is neither true nor false,
-  stops the host at startup. Binding the section to `JobSettings` yourself still works, but reads only `Jobs:Off`.
+  stops the host at startup. A container without `IConfiguration`, as in a test, has no `Jobs` settings.
 - **Run-once jobs.** Implement `IRunOnceJob` and register it with `services.AddRunOnceJob<TJob>()`. The host runs it
   once in a scope and then stops. When it throws, the host's `Run` rethrows, so the process exits with a non-zero code.
   A host has at most one; registering a second throws.
