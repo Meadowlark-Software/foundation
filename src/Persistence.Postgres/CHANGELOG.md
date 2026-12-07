@@ -5,6 +5,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `HasRowVersion`, `ExpectVersion` and `SaveUnlessChangedAsync`, in the `Concurrency` namespace: an entity's
+  version is the row's `xmin`, an edit says which version it was made to, and a save of a row changed since answers
+  false instead of overwriting it, for the endpoint to answer 409.
 - **Changed** An outbox event whose handler has failed `OutboxSettings.MaxAttempts` times, 80 unless set (about three days), is stuck: it
   is logged once as critical and no longer tried, but stays in the table. Before, every event was tried for ever.
 - **Added** `IStuckOutboxMessages<TContext>`, registered by `AddOutbox`, lists stuck events with their last error, and

@@ -144,4 +144,22 @@ for library code that registers on the services alone.
   50 unless asked and never more than 200, and `Next`, the cursor to the next page, null after the last. The cursor
   names its order, so one from another order, or text that is not a cursor, gives null for the endpoint to refuse.
 
+- **Edits that would overwrite someone else's.** Give an entity a `uint` version with `HasRowVersion` and it is the
+  row's `xmin`, which Postgres changes on every update, so no migration adds a column. An endpoint sends the version
+  with what it reads and takes it back with an edit; the save fails if the row has moved on since. Types are in
+  `Meadowlark.Foundation.Persistence.Postgres.Concurrency`:
+
+  ```csharp
+  modelBuilder.Entity<Note>().HasRowVersion(note => note.Version);
+
+  var note = await context.Notes.SingleOrDefaultAsync(note => note.Id == id, cancellationToken);
+  if (note is null) return Problems.Failed(404, "notFound");
+  context.ExpectVersion(note, edit.Version);
+  note.Text = edit.Text;
+  return await context.SaveUnlessChangedAsync(cancellationToken) ? TypedResults.NoContent() : Problems.Failed(409, "changed");
+  ```
+
+  `SaveUnlessChangedAsync` saves nothing and answers false when a row it updates or deletes was changed or deleted
+  since the version expected; the context keeps its changes. `ExpectVersion` throws for a type with no row version.
+
 Retry waits use the registered `TimeProvider`; `AddPostgresServices` registers `TimeProvider.System` when none is.
