@@ -9,6 +9,7 @@ what a consumer changes to take the version. Changes waiting for a release are u
   request whose scheme an unlisted proxy forwarded.
 - **Changed** A new repository references `Meadowlark.Foundation.Web` 0.3.0, which logs cross-site refusals at most once
   a minute.
+- **Changed** A new repository references `Meadowlark.Foundation.Web` 0.3.0, which compresses only the client's files.
 
 ## 0.2.3 (2026-12-07)
 

@@ -148,7 +148,8 @@ public static class WebPipelineExtensions
     }
 
     /// <summary>
-    /// Serves the client's built files from <c>wwwroot</c>, compressed when the browser accepts it. A file whose name holds
+    /// Serves the client's built files from <c>wwwroot</c>, compressed when the browser accepts it; nothing else is
+    /// compressed. A file whose name holds
     /// a content hash may be kept for a year; any other is checked again on each use. Each address may fetch
     /// <c>RateLimits:FilePermitsPerMinute</c> files a minute (300 unless set), as each is sent, and compressed, at the
     /// service's cost. Goes before sign-in, which no script or stylesheet needs, and before an explicit <c>UseRouting</c>:
@@ -164,26 +165,28 @@ public static class WebPipelineExtensions
         PipelineOrder.CheckClientFiles(app);
         var files = app.ApplicationServices.GetRequiredService<IWebHostEnvironment>().WebRootFileProvider;
         var limiter = app.ApplicationServices.GetRequiredService<RateLimitSettings>().FileLimiter();
-        app.Use(async (context, next) =>
-        {
-            // only what is served from wwwroot counts; anything else goes on to the other limits
-            if (!(HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method))
-                || files.GetFileInfo(context.Request.Path.Value ?? string.Empty) is not { Exists: true, IsDirectory: false })
-            {
-                await next(context).ConfigureAwait(false);
-                return;
-            }
 
-            using var lease = await limiter.AcquireAsync(context, cancellationToken: context.RequestAborted).ConfigureAwait(false);
-            if (lease.IsAcquired)
+        // Only what is served from wwwroot is counted and compressed. Anything else, the pages and the API's answers
+        // included, goes on to the other limits uncompressed, so a secret is never compressed beside what a request put in
+        // the same answer (BREACH).
+        app.UseWhen(
+            context => (HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method))
+                && files.GetFileInfo(context.Request.Path.Value ?? string.Empty) is { Exists: true, IsDirectory: false },
+            file =>
             {
-                await next(context).ConfigureAwait(false);
-                return;
-            }
+                file.Use(async (context, next) =>
+                {
+                    using var lease = await limiter.AcquireAsync(context, cancellationToken: context.RequestAborted).ConfigureAwait(false);
+                    if (lease.IsAcquired)
+                    {
+                        await next(context).ConfigureAwait(false);
+                        return;
+                    }
 
-            await TooManyRequests.AnswerAsync(context, lease).ConfigureAwait(false);
-        });
-        app.UseResponseCompression();
+                    await TooManyRequests.AnswerAsync(context, lease).ConfigureAwait(false);
+                });
+                file.UseResponseCompression();
+            });
         app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = ClientPages.CacheByName });
         return app;
     }
