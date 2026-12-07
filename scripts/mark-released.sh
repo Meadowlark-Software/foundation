@@ -10,24 +10,10 @@ set -euo pipefail
 
 date="${1:-$(date -u +%F)}"
 cd "$(dirname "$0")/.."
-
-# Answers whether a registry lists a version: 200 when it does, 404 when it does not.
-published() {
-  local url="$1" status
-  status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$url")"
-  case "$status" in
-    200) return 0 ;;
-    404) return 1 ;;
-    *)
-      echo "$url answered $status; expected 200 or 404." >&2
-      exit 1
-      ;;
-  esac
-}
-
-has_unreleased() {
-  awk '/^## Unreleased[ \t]*$/ { inside = 1; next } /^## / { inside = 0 } inside && NF { found = 1 } END { exit !found }' "$1"
-}
+# shellcheck source=scripts/registry.sh
+source scripts/registry.sh
+# shellcheck source=scripts/changelog.sh
+source scripts/changelog.sh
 
 mark_changelog() {
   local changelog="$1" version="$2" marked
@@ -58,11 +44,10 @@ marked=0
 for project in src/*/*.csproj; do
   directory="$(dirname "$project")"
   [[ -f "$directory/CHANGELOG.md" ]] && has_unreleased "$directory/CHANGELOG.md" || continue
-  id="$(dotnet msbuild "$project" -getProperty:PackageId)"
-  version="$(dotnet msbuild "$project" -getProperty:Version)"
-  lower_id="$(tr '[:upper:]' '[:lower:]' <<< "$id")"
-  lower_version="$(tr '[:upper:]' '[:lower:]' <<< "$version")"
-  published "https://api.nuget.org/v3-flatcontainer/$lower_id/$lower_version/$lower_id.nuspec" || continue
+  properties="$(dotnet msbuild "$project" -getProperty:PackageId -getProperty:Version)"
+  id="$(jq -r .Properties.PackageId <<< "$properties")"
+  version="$(jq -r .Properties.Version <<< "$properties")"
+  nuget_has "$id" "$version" || continue
 
   mark_changelog "$directory/CHANGELOG.md" "$version"
   mark_public_api "$directory"
@@ -78,9 +63,8 @@ done
 for manifest in angular/projects/*/package.json; do
   directory="$(dirname "$manifest")"
   [[ -f "$directory/CHANGELOG.md" ]] && has_unreleased "$directory/CHANGELOG.md" || continue
-  name="$(node -p "require('./$manifest').name")"
-  version="$(node -p "require('./$manifest').version")"
-  published "https://registry.npmjs.org/$name/$version" || continue
+  read -r name version <<< "$(node -p "const p = require('./$manifest'); p.name + ' ' + p.version")"
+  npm_has "$name" "$version" || continue
 
   mark_changelog "$directory/CHANGELOG.md" "$version"
   echo "Marked $name $version as released."

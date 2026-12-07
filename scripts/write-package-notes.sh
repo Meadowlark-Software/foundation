@@ -8,8 +8,10 @@ name="${1:?usage: write-package-notes.sh <name> <version> <CHANGELOG.md>}"
 version="${2:?usage: write-package-notes.sh <name> <version> <CHANGELOG.md>}"
 changelog="${3:?usage: write-package-notes.sh <name> <version> <CHANGELOG.md>}"
 
-section="$(awk '/^## Unreleased[ \t]*$/ { inside = 1; next } /^## / { inside = 0 } inside' "$changelog" \
-  | sed -e '/./,$!d' | sed -e ':a' -e '/^\n*$/{$d;N;ba' -e '}')"
+# shellcheck source=scripts/changelog.sh
+source "$(dirname "$0")/changelog.sh"
+
+section="$(unreleased_section "$changelog" | sed -e '/./,$!d' | sed -e ':a' -e '/^\n*$/{$d;N;ba' -e '}')"
 if [[ -z "$section" ]]; then
   echo "$changelog has nothing under Unreleased, but $name $version is being released." >&2
   exit 1
