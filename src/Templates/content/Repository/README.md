@@ -22,7 +22,9 @@ You need the .NET SDK named in `global.json`, Node.js, the [Aspire CLI](https://
    ```
 
 Sign-in is yours to add: `AddCookieSignIn` keeps the session once the app has checked who someone is and called
-`HttpContext.SignInAsync`, naming them in the `Name` claim; call `HttpContext.SignOutAsync` first, so a sign-in on a
+`HttpContext.SignInAsync`. Put a key that never changes, such as their user ID, in the `NameIdentifier` claim: each
+slice keeps a person's data under it, as the sessions and rate limits do, falling back to the `Name` claim only when
+there is none, and the client shows the `Name` claim. Call `HttpContext.SignOutAsync` first, so a sign-in on a
 browser that already holds a session gets a new one. Until then every API endpoint answers 401. Each session is kept in
 the `host` schema of the database (`AddPostgresSessions` on `HostContext`), so signing out ends it in every browser that
 holds a copy of the cookie, and `IPersonSessions.EndAllAsync` ends every session of a person, such as one who changes
