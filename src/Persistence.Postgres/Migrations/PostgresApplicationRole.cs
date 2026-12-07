@@ -77,7 +77,28 @@ internal sealed class PostgresApplicationRole : IApplicationRole
             ((SELECT 'it owns, or is a member of the owner of, schema ' || string_agg(quote_ident(schema.nspname), ', ' ORDER BY schema.nspname)
                 FROM pg_namespace AS schema
                 WHERE schema.nspname = ANY (string_to_array(current_setting('meadowlark.role_schemas'), ','))
-                    AND pg_has_role(role.oid, schema.nspowner, 'MEMBER')))
+                    AND pg_has_role(role.oid, schema.nspowner, 'MEMBER'))),
+            -- An owner may alter, drop or grant its object whatever the grants say.
+            ((SELECT 'it owns, or is a member of the owner of, table, view or sequence '
+                    || string_agg(quote_ident(schema.nspname) || '.' || quote_ident(relation.relname), ', ' ORDER BY schema.nspname, relation.relname)
+                FROM pg_class AS relation
+                JOIN pg_namespace AS schema ON schema.oid = relation.relnamespace
+                WHERE schema.nspname = ANY (string_to_array(current_setting('meadowlark.role_schemas'), ','))
+                    AND relation.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')
+                    AND pg_has_role(role.oid, relation.relowner, 'MEMBER'))),
+            ((SELECT 'it owns, or is a member of the owner of, function '
+                    || string_agg(quote_ident(schema.nspname) || '.' || quote_ident(function.proname), ', ' ORDER BY schema.nspname, function.proname)
+                FROM pg_proc AS function
+                JOIN pg_namespace AS schema ON schema.oid = function.pronamespace
+                WHERE schema.nspname = ANY (string_to_array(current_setting('meadowlark.role_schemas'), ','))
+                    AND pg_has_role(role.oid, function.proowner, 'MEMBER'))),
+            -- Each reads or changes what the grants leave out, or acts on the server. Not every version has them all, so
+            -- only those that exist are checked.
+            ((SELECT 'it is a member of ' || string_agg(predefined.rolname, ', ' ORDER BY predefined.rolname)
+                FROM pg_roles AS predefined
+                WHERE predefined.rolname IN ('pg_read_all_data', 'pg_write_all_data', 'pg_read_server_files', 'pg_write_server_files',
+                        'pg_execute_server_program', 'pg_signal_backend', 'pg_monitor', 'pg_checkpoint', 'pg_create_subscription')
+                    AND pg_has_role(role.oid, predefined.oid, 'MEMBER')))
         ) AS reasons (reason)
         WHERE role.rolname = current_setting('meadowlark.role_name') AND reason IS NOT NULL
         """;
