@@ -23,6 +23,12 @@ app.MapSession("api/session");
 app.MapClientPages("api");
 ```
 
+Keep the steps in this order. The app refuses to start, with a message naming the step and where it goes, when:
+- `UseClientFiles` is not followed by an explicit `UseRouting`;
+- `UseRateLimits` is not after `UseRouting` and, with sign-in, `UseAuthentication`, or is not before `UseAuthorization`;
+- a step runs without `AddWebDefaults`;
+- `MapSession` runs without `AddCookieSignIn`.
+
 - **Forwarded headers.** Only listed proxies may say how a request reached them: `ForwardedHeaders:KnownProxies`,
   `KnownNetworks` (such as `ForwardedHeaders__KnownNetworks__0=10.0.0.0/8`) and `ForwardLimit`, the number of proxies in
   front of the API. A mistyped entry stops the start. Headers from an unlisted proxy are ignored, and its address is

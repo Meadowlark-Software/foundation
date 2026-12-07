@@ -20,8 +20,11 @@ public static class WebPipelineExtensions
     /// browsers to use HTTPS only and marks every cookie Secure. Goes first, so every later step sees the request as the
     /// browser sent it.
     /// </summary>
+    /// <exception cref="InvalidOperationException"><c>AddWebDefaults</c> was not called.</exception>
     public static IApplicationBuilder UseTransportSecurity(this IApplicationBuilder app)
     {
+        PipelineOrder.RequireWebDefaults(app, nameof(UseTransportSecurity));
+
         // When ASP.NET reads the headers itself, as Aspire has it do on Azure Container Apps, reading them again would take
         // an entry a browser wrote after the one the proxy added.
         var configuration = app.ApplicationServices.GetRequiredService<IConfiguration>();
@@ -99,8 +102,11 @@ public static class WebPipelineExtensions
     /// <c>IExceptionHandler</c> set, gets one. Goes after the security headers and before every other step, so it answers
     /// their errors too.
     /// </summary>
+    /// <exception cref="InvalidOperationException"><c>AddWebDefaults</c> was not called.</exception>
     public static IApplicationBuilder UseProblemAnswers(this IApplicationBuilder app)
     {
+        PipelineOrder.RequireWebDefaults(app, nameof(UseProblemAnswers));
+
         // outside the exception handler, so it also sees the answer an exception handler gave
         app.UseStatusCodePages();
         app.UseExceptionHandler();
@@ -112,10 +118,19 @@ public static class WebPipelineExtensions
     /// in, has made <c>RateLimits:PermitsPerMinute</c> requests in a minute (300 unless set), or has
     /// <c>RateLimits:RequestsAtOnce</c> under way (8 unless set) and <c>RateLimits:RequestsWaiting</c> more waiting for a
     /// place (32 unless set); and applies the stricter <see cref="RateLimits.SignIn"/> and <see cref="RateLimits.Costly"/>
-    /// to the endpoints that require them. Goes after <c>UseAuthentication</c>, so a person
-    /// is counted as themselves wherever they are, and before <c>UseAuthorization</c>.
+    /// to the endpoints that require them. Goes after an explicit <c>UseRouting</c>, so an endpoint's own limit applies,
+    /// after <c>UseAuthentication</c>, so a person is counted as themselves wherever they are, and before
+    /// <c>UseAuthorization</c>, so a request it refuses is counted too.
     /// </summary>
-    public static IApplicationBuilder UseRateLimits(this IApplicationBuilder app) => app.UseRateLimiter();
+    /// <exception cref="InvalidOperationException">
+    /// <c>AddWebDefaults</c> was not called, or the step is out of that order; the order is checked as the app is built.
+    /// </exception>
+    public static IApplicationBuilder UseRateLimits(this IApplicationBuilder app)
+    {
+        PipelineOrder.RequireWebDefaults(app, nameof(UseRateLimits));
+        PipelineOrder.CheckRateLimits(app);
+        return app.UseRateLimiter();
+    }
 
     /// <summary>
     /// Serves the client's built files from <c>wwwroot</c>, compressed when the browser accepts it. A file whose name holds
@@ -124,8 +139,14 @@ public static class WebPipelineExtensions
     /// service's cost. Goes before sign-in, which no script or stylesheet needs, and before an explicit <c>UseRouting</c>:
     /// a <c>WebApplication</c> otherwise routes first, and a request routed to the client's pages is never served a file.
     /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// <c>AddWebDefaults</c> was not called, or no explicit <c>UseRouting</c> follows; the order is checked as the app is
+    /// built.
+    /// </exception>
     public static IApplicationBuilder UseClientFiles(this IApplicationBuilder app)
     {
+        PipelineOrder.RequireWebDefaults(app, nameof(UseClientFiles));
+        PipelineOrder.CheckClientFiles(app);
         var files = app.ApplicationServices.GetRequiredService<IWebHostEnvironment>().WebRootFileProvider;
         var limiter = app.ApplicationServices.GetRequiredService<RateLimitSettings>().FileLimiter();
         app.Use(async (context, next) =>
