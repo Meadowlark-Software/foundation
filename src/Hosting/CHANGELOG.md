@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.2.0 (2026-12-07)
+
 - **Added** `StepTimings.Steps` lists the steps marked in a run so far, each a `TimedStep` with its name, time and
   note, so a test can check which steps a service marked and with what notes.
 - **Changed** Registering a scheduled job now reads the host configuration's `Jobs` section, with no other call,

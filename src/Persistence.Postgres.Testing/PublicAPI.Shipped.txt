@@ -4,3 +4,8 @@ Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresTestServer.CreateData
 Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresTestServer.DisposeAsync() -> System.Threading.Tasks.ValueTask
 Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresTestServer.PostgresTestServer(string! image) -> void
 Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresTestServer.StartAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresServerFixture
+Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresServerFixture.CreateDatabaseAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
+Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresServerFixture.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresServerFixture.InitializeAsync() -> System.Threading.Tasks.ValueTask
+Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresServerFixture.PostgresServerFixture(string! image) -> void

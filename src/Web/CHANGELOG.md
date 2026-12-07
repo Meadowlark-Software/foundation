@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.2.0 (2026-12-07)
+
 - **Added** `RateLimits.Costly`, a policy for endpoints that cost much more than a read: `RateLimits:CostlyPermitsPerMinute`
   requests a minute from each person or address, 30 unless set.
 - **Added** A cap on how many of one person's, or address's, requests are under way at once: `RateLimits:RequestsAtOnce`

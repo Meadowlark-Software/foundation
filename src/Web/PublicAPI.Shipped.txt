@@ -22,3 +22,6 @@ static Meadowlark.Foundation.Web.WebPipelineExtensions.UseProblemAnswers(this Mi
 static Meadowlark.Foundation.Web.WebPipelineExtensions.UseRateLimits(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 static Meadowlark.Foundation.Web.WebPipelineExtensions.UseSecurityHeaders(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app, string! contentSecurityPolicy) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 static Meadowlark.Foundation.Web.WebPipelineExtensions.UseTransportSecurity(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
+const Meadowlark.Foundation.Web.Problems.RetryAfterSecondsMember = "retryAfterSeconds" -> string!
+const Meadowlark.Foundation.Web.RateLimits.Costly = "costly" -> string!
+static Meadowlark.Foundation.Web.DependencyInjection.SignInHostApplicationBuilderExtensions.AddCookieSignIn(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Action<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions!>! configure) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!

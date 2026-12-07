@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.2.3 (2026-12-07)
+
 - **Changed** A new repository references `Meadowlark.Foundation.Web` 0.2.0.
 - **Changed** A new repository references `Meadowlark.Foundation.Web.Testing` 0.2.0.
 - **Changed** A new repository references `Meadowlark.Foundation.Persistence.Postgres` 0.2.0.

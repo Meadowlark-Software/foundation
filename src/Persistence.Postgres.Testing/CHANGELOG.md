@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.2.0 (2026-12-07)
+
 - **Added** `PostgresServerFixture`, an xUnit v3 assembly fixture that starts one `PostgresTestServer` for a test
   assembly, removes it after the last test, and creates a database for each test that asks. A test assembly derives a
   sealed class that names its image and declares it with `[assembly: AssemblyFixture(...)]`. The package now depends

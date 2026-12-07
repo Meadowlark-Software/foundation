@@ -1,9 +1,1 @@
 #nullable enable
-static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.MigratedContexts(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> System.Collections.Generic.IReadOnlyList<System.Type!>!
-static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresContext<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Microsoft.Extensions.Configuration.IConfiguration! configuration, Meadowlark.Foundation.Persistence.Postgres.PostgresContext! context) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-Meadowlark.Foundation.Persistence.Postgres.PostgresContext.ReadinessCheck.get -> bool
-Meadowlark.Foundation.Persistence.Postgres.PostgresContext.ReadinessCheck.init -> void
-Meadowlark.Foundation.Persistence.Postgres.ICollisionRetry
-Meadowlark.Foundation.Persistence.Postgres.ICollisionRetry.RunAsync(Microsoft.EntityFrameworkCore.DbContext! context, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! body, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Meadowlark.Foundation.Persistence.Postgres.ICollisionRetry.RunAsync<T>(Microsoft.EntityFrameworkCore.DbContext! context, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>!>! body, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T>!
-static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresDataProtection<TContext>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Action<Microsoft.AspNetCore.DataProtection.IDataProtectionBuilder!>! protect) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
