@@ -1,3 +1,4 @@
+using Meadowlark.Foundation.DataProtection;
 using Meadowlark.Foundation.Persistence.Postgres;
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Microsoft.AspNetCore.DataProtection;
@@ -18,7 +19,7 @@ public static class HostPersistenceHostApplicationBuilderExtensions
     public static IHostApplicationBuilder AddHostPersistence(this IHostApplicationBuilder builder, string connectionStringName)
     {
         AddContext(builder, connectionStringName);
-        builder.AddPostgresDataProtection<HostContext>(KeyProtection.For(builder));
+        builder.AddPostgresDataProtection<HostContext>(Protection(builder));
         AddSessions(builder, connectionStringName);
         return builder;
     }
@@ -45,9 +46,13 @@ public static class HostPersistenceHostApplicationBuilderExtensions
     {
         AddContext(builder, connectionStringName);
         builder.Services.AddPostgresMigration<HostContext>();
-        builder.AddPostgresDataProtectionKeys<HostContext>(KeyProtection.For(builder));
+        builder.AddPostgresDataProtectionKeys<HostContext>(Protection(builder));
         return builder;
     }
+
+    // The API and the migration job protect the keys alike; only the API protects anything with them, under its own name.
+    private static SharedDataProtection Protection(IHostApplicationBuilder builder) =>
+        new() { Protect = KeyProtection.For(builder) };
 
     private static void AddContext(IHostApplicationBuilder builder, string connectionStringName) =>
         builder.AddPostgresContext<HostContext>(new PostgresContext

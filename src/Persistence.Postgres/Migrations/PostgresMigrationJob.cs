@@ -1,5 +1,5 @@
 using Meadowlark.Foundation.Hosting;
-using Meadowlark.Foundation.Persistence.Postgres.DataProtection;
+using Meadowlark.Foundation.DataProtection;
 using Microsoft.Extensions.Logging;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
@@ -15,14 +15,14 @@ internal sealed partial class PostgresMigrationJob : IRunOnceJob
     private readonly IReadOnlyList<IContextMigration> _migrations;
     private readonly ApplicationRoleSettings _settings;
     private readonly IApplicationRole _role;
-    private readonly IReadOnlyList<DataProtectionKeyStock> _keys;
+    private readonly IReadOnlyList<IDataProtectionKeyStock> _keys;
     private readonly ILogger<PostgresMigrationJob> _logger;
 
     public PostgresMigrationJob(
         IEnumerable<IContextMigration> migrations,
         ApplicationRoleSettings settings,
         IApplicationRole role,
-        IEnumerable<DataProtectionKeyStock> keys,
+        IEnumerable<IDataProtectionKeyStock> keys,
         ILogger<PostgresMigrationJob> logger)
     {
         _migrations = [.. migrations];

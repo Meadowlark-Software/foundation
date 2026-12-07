@@ -53,7 +53,12 @@ for project in src/*/*.csproj; do
 
   mark_changelog "$directory/CHANGELOG.md" "$version"
   mark_public_api "$directory"
-  sed -i.bak "s|<PackageValidationBaselineVersion>.*</PackageValidationBaselineVersion>|<PackageValidationBaselineVersion>$version</PackageValidationBaselineVersion>|" "$project"
+  if grep -q '<PackageValidationBaselineVersion>' "$project"; then
+    sed -i.bak "s|<PackageValidationBaselineVersion>.*</PackageValidationBaselineVersion>|<PackageValidationBaselineVersion>$version</PackageValidationBaselineVersion>|" "$project"
+  else
+    # a package's first release: from now on it is compared with it
+    sed -i.bak "s|^\( *\)<Version>\(.*\)</Version>|&\n\1<PackageValidationBaselineVersion>$version</PackageValidationBaselineVersion>|" "$project"
+  fi
   rm "$project.bak"
   if [[ "$directory" == src/Build ]]; then
     mark_analyzer_releases "$version"

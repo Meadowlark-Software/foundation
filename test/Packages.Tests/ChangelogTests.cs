@@ -30,7 +30,11 @@ public sealed class ChangelogTests
         var changelog = await ReadChangelogAsync(package);
 
         Assert.True(changelog.Headings.Count > 0 && changelog.Headings[0] == "## Unreleased", $"{package}/{Changelog.FileName} does not start its sections with '## Unreleased'.");
-        Assert.True(changelog.LastReleased is not null, $"{package}/{Changelog.FileName} has no '## <version>' heading after Unreleased.");
+
+        // A package never released has no version yet; its first release gives the Unreleased entries one.
+        Assert.True(
+            changelog.LastReleased is not null || changelog.Unreleased.Count > 0,
+            $"{package}/{Changelog.FileName} has no '## <version>' heading after Unreleased, and no Unreleased entries for a first release.");
     }
 
     [Theory]

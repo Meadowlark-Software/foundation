@@ -1,0 +1,20 @@
+#nullable enable
+Meadowlark.Foundation.DataProtection.DependencyInjection.DataProtectionHostApplicationBuilderExtensions
+Meadowlark.Foundation.DataProtection.IDataProtectionKeyStock
+Meadowlark.Foundation.DataProtection.IDataProtectionKeyStock.Fill() -> void
+Meadowlark.Foundation.DataProtection.SharedDataProtection
+Meadowlark.Foundation.DataProtection.SharedDataProtection.<Clone>$() -> Meadowlark.Foundation.DataProtection.SharedDataProtection!
+Meadowlark.Foundation.DataProtection.SharedDataProtection.ApplicationName.get -> string?
+Meadowlark.Foundation.DataProtection.SharedDataProtection.ApplicationName.init -> void
+Meadowlark.Foundation.DataProtection.SharedDataProtection.Equals(Meadowlark.Foundation.DataProtection.SharedDataProtection? other) -> bool
+Meadowlark.Foundation.DataProtection.SharedDataProtection.Protect.get -> System.Action<Microsoft.AspNetCore.DataProtection.IDataProtectionBuilder!>?
+Meadowlark.Foundation.DataProtection.SharedDataProtection.Protect.init -> void
+Meadowlark.Foundation.DataProtection.SharedDataProtection.SharedDataProtection() -> void
+override Meadowlark.Foundation.DataProtection.SharedDataProtection.Equals(object? obj) -> bool
+override Meadowlark.Foundation.DataProtection.SharedDataProtection.GetHashCode() -> int
+override Meadowlark.Foundation.DataProtection.SharedDataProtection.ToString() -> string!
+static Meadowlark.Foundation.DataProtection.DependencyInjection.DataProtectionHostApplicationBuilderExtensions.AddDataProtectionKeyStock(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, Meadowlark.Foundation.DataProtection.SharedDataProtection! protection, System.Func<System.IServiceProvider!, Microsoft.AspNetCore.DataProtection.Repositories.IXmlRepository!>! keys) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+static Meadowlark.Foundation.DataProtection.DependencyInjection.DataProtectionHostApplicationBuilderExtensions.AddDataProtectionKeyStock(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, Meadowlark.Foundation.DataProtection.SharedDataProtection! protection, System.Func<System.IServiceProvider!, Microsoft.AspNetCore.DataProtection.Repositories.IXmlRepository!>! keys, System.Func<System.IServiceProvider!, Microsoft.AspNetCore.DataProtection.Repositories.IXmlRepository!>! importFrom) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+static Meadowlark.Foundation.DataProtection.DependencyInjection.DataProtectionHostApplicationBuilderExtensions.AddSharedDataProtection(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, Meadowlark.Foundation.DataProtection.SharedDataProtection! protection, System.Func<System.IServiceProvider!, Microsoft.AspNetCore.DataProtection.Repositories.IXmlRepository!>! keys) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+static Meadowlark.Foundation.DataProtection.SharedDataProtection.operator !=(Meadowlark.Foundation.DataProtection.SharedDataProtection? left, Meadowlark.Foundation.DataProtection.SharedDataProtection? right) -> bool
+static Meadowlark.Foundation.DataProtection.SharedDataProtection.operator ==(Meadowlark.Foundation.DataProtection.SharedDataProtection? left, Meadowlark.Foundation.DataProtection.SharedDataProtection? right) -> bool
