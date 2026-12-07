@@ -1,1 +1,3 @@
 #nullable enable
+Meadowlark.Foundation.Web.WebDefaults.OwnRateLimits.get -> System.Action<Microsoft.AspNetCore.RateLimiting.RateLimiterOptions!>?
+Meadowlark.Foundation.Web.WebDefaults.OwnRateLimits.init -> void

@@ -5,6 +5,18 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `WebDefaults.OwnRateLimits`, a service's own rate limits, applied after the package's, so what it sets,
+  such as its own `GlobalLimiter` or `OnRejected`, wins. `RateLimits.SignIn`, `RateLimits.Costly` and the limit on the
+  client's files stay. Before, a service replaced the package's limiter only by calling `AddRateLimiter` after
+  `AddWebDefaults`, which worked because of the order of the calls.
+- **Changed** `AddWebDefaults` stops the start when the `ForwardedHeaders`, `Hsts` or `RateLimits` section holds a key
+  that is none of the package's settings, naming it. Binding ignored it, so a misspelled limit changed nothing. The
+  `RateLimits` section may hold any key when `OwnRateLimits` is set.
+- **Upgrading** A service whose `ForwardedHeaders`, `Hsts` or `RateLimits` section holds other keys corrects or
+  removes them; the error names each. One that keeps its own rate limits in the `RateLimits` section and applies them
+  with `AddRateLimiter` after `AddWebDefaults` moves that call into
+  `AddWebDefaults(web => web with { OwnRateLimits = options => ... })`.
+
 - **Fixed** The page `MapClientPages` answers with, for a reload or a bookmark of one of the client's paths, is
   compressed again when the browser accepts it. 0.3.0 compressed only what `UseClientFiles` served, so the page went
   out whole. It is a file from `wwwroot` and holds nothing from the request; the API's answers stay uncompressed.

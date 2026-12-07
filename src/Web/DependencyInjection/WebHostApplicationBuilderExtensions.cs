@@ -18,8 +18,9 @@ public static class WebHostApplicationBuilderExtensions
     /// <c>UseRateLimits</c> applies, from the <c>RateLimits</c> section.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    /// A listed proxy is not an address or a network, the forward limit or a rate limit is below 1, or ASP.NET reads the
-    /// forwarded headers itself with no proxy listed and <c>TrustAnyProxy</c> not set.
+    /// A listed proxy is not an address or a network, the forward limit or a rate limit is below 1, ASP.NET reads the
+    /// forwarded headers itself with no proxy listed and <c>TrustAnyProxy</c> not set, or one of those sections holds a
+    /// key the package does not read, which would change nothing.
     /// </exception>
     public static IHostApplicationBuilder AddWebDefaults(this IHostApplicationBuilder builder) => builder.AddWebDefaults(web => web);
 
@@ -30,8 +31,9 @@ public static class WebHostApplicationBuilderExtensions
     /// configuration; one it leaves keeps what configuration says.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    /// The settings <paramref name="configure"/> returns are invalid, as for
-    /// <see cref="AddWebDefaults(IHostApplicationBuilder)"/>; the message names each setting by its configuration key.
+    /// The settings <paramref name="configure"/> returns are invalid, or a section holds a key the package does not read,
+    /// as for <see cref="AddWebDefaults(IHostApplicationBuilder)"/>, except that the <c>RateLimits</c> section may hold
+    /// any when <see cref="WebDefaults.OwnRateLimits"/> is set; the message names each setting by its configuration key.
     /// </exception>
     public static IHostApplicationBuilder AddWebDefaults(this IHostApplicationBuilder builder, Func<WebDefaults, WebDefaults> configure)
     {
@@ -43,6 +45,16 @@ public static class WebHostApplicationBuilderExtensions
             RateLimits = builder.Configuration.GetSection(RateLimitSettings.SectionName).Get<RateLimitSettings>() ?? new RateLimitSettings(),
         };
         var web = configure(configured);
+        SettingsSection.ThrowIfUnknown<ForwardedHeadersSettings>(builder.Configuration, ForwardedHeadersSettings.SectionName);
+        SettingsSection.ThrowIfUnknown<HstsSettings>(builder.Configuration, HstsSettings.SectionName);
+        if (web.OwnRateLimits is null)
+        {
+            SettingsSection.ThrowIfUnknown<RateLimitSettings>(
+                builder.Configuration,
+                RateLimitSettings.SectionName,
+                $" A service with rate limits of its own applies them with {nameof(WebDefaults)}.{nameof(WebDefaults.OwnRateLimits)}, and may then keep its settings in that section.");
+        }
+
 
         var forwarded = web.ForwardedHeaders;
         var reading = new ForwardedHeadersReading(
@@ -58,7 +70,11 @@ public static class WebHostApplicationBuilderExtensions
 
         var rateLimits = web.RateLimits;
         rateLimits.ThrowIfInvalid();
-        builder.Services.AddRateLimiter(rateLimits.ApplyTo);
+        builder.Services.AddRateLimiter(options =>
+        {
+            rateLimits.ApplyTo(options);
+            web.OwnRateLimits?.Invoke(options);
+        });
         builder.Services.AddSingleton(rateLimits);
 
         builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ProblemShape.Apply);

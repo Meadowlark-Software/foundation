@@ -1,4 +1,5 @@
 using System.Net;
+using System.Threading.RateLimiting;
 using Meadowlark.Foundation.Web.DependencyInjection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -13,6 +14,7 @@ namespace Meadowlark.Foundation.Web.Tests;
 public sealed class WebDefaultsTests
 {
     private const string Things = "/api/things";
+    private const string Costly = "/api/costly";
     private const string ConfiguredPermits = "100";
     private const int PermitsSetInCode = 1;
     private const string ConfiguredCostlyPermits = "7";
@@ -88,6 +90,68 @@ public sealed class WebDefaultsTests
         var error = Record.Exception(() => builder.AddWebDefaults(web => web with { RateLimits = web.RateLimits with { RequestsAtOnce = 4 } }));
 
         Assert.Null(error);
+    }
+
+    // Factor kept its own limits in the RateLimits section, under keys the package ignored, and its own limiter
+    // replaced the package's only because it was registered after it.
+    [Theory]
+    [InlineData("RateLimits:Everything:Burst", "RateLimits:Everything is not a setting")]
+    [InlineData("Hsts:MaxAge", "Hsts:MaxAge is not a setting")]
+    [InlineData("ForwardedHeaders:KnownProxy:0", "ForwardedHeaders:KnownProxy is not a setting")]
+    public void AKeyThePackageDoesNotReadStopsTheStartNamingIt(string key, string expected)
+    {
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { [key] = "1" });
+
+        var error = Assert.Throws<InvalidOperationException>(() => builder.AddWebDefaults());
+
+        Assert.StartsWith(expected, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ASettingSpelledInAnotherCaseIsKnown()
+    {
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["RateLimits:permitsperminute"] = ConfiguredPermits });
+
+        var error = Record.Exception(() => builder.AddWebDefaults());
+
+        Assert.Null(error);
+    }
+
+    [Fact]
+    public async Task OwnRateLimitsWinOverThePackagesAndMayKeepTheirSettingsInItsSection()
+    {
+        await using var site = WebSite.Create(
+            app =>
+            {
+                app.UseRateLimits();
+                app.MapGet(Things, () => TypedResults.NoContent());
+                app.MapGet(Costly, () => TypedResults.NoContent()).RequireRateLimiting(RateLimits.Costly);
+            },
+            settings: new Dictionary<string, string?>
+            {
+                ["RateLimits:PermitsPerMinute"] = ConfiguredPermits,
+                ["RateLimits:Everything:PerMinute"] = "2",
+            },
+            defaults: web => web with
+            {
+                OwnRateLimits = options => options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(_ =>
+                    RateLimitPartition.GetFixedWindowLimiter("everyone", _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 2,
+                        Window = TimeSpan.FromMinutes(1),
+                    })),
+            });
+        await site.StartAsync(Token);
+
+        using var allowed = await site.Client.GetAsync(Things, Token);
+        using var costly = await site.Client.GetAsync(Costly, Token);
+        using var refused = await site.Client.GetAsync(Things, Token);
+
+        Assert.Equal(HttpStatusCode.NoContent, allowed.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, costly.StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
     }
 
     [Fact]
