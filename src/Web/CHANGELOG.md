@@ -5,6 +5,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** Every endpoint on `MapApi`'s group refuses a request whose arguments break their types' data annotations
+  or `IValidatableObject` checks, before it runs, as `Problems.Invalid` does, with a code for each rule, such as
+  `required` or `tooLong`, under each field's JSON path; `.ValidateRequests()` does the same for another group.
+- **Upgrading** An endpoint under `MapApi` whose request type already carries data annotations now answers 400 for a
+  request that breaks them, instead of running; remove an annotation the endpoint means to accept.
 - **Added** Roles. `builder.AddPersonRoles<TRoles>()` gives each request's person the roles the service's own
   `IPersonRoles` says they have; `SignIn:OpenId:RoleClaim` keeps a provider's roles in the session; and
   `.RequireRole("admin")` on an endpoint or group answers anyone else signed in 403. The session endpoint answers the

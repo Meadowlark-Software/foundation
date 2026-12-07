@@ -12,7 +12,8 @@ public static class ApiEndpointExtensions
     /// maps on the group it returns; the session under it, as <see cref="SessionEndpointExtensions.MapSession"/> maps
     /// <c>&lt;prefix&gt;/session</c>; and the client's pages for every other path, as
     /// <see cref="ClientEndpointExtensions.MapClientPages"/> does. A path under the prefix with no endpoint is a 404, never a
-    /// page.
+    /// page. Every endpoint on the group refuses a request that breaks its type's data annotations, as
+    /// <see cref="RequestValidationEndpointConventionBuilderExtensions.ValidateRequests"/> says.
     /// </summary>
     /// <remarks>
     /// The three must agree on the prefix, or a page would answer an API route the client mistyped, and the client would
@@ -32,7 +33,7 @@ public static class ApiEndpointExtensions
             throw new ArgumentException($"The API's prefix must name a segment, such as \"api\", not \"{prefix}\", which would take every path from the client's pages.", nameof(prefix));
         }
 
-        var api = endpoints.MapGroup(trimmed);
+        var api = endpoints.MapGroup(trimmed).ValidateRequests();
         api.MapSession(SessionEndpointExtensions.SessionSegment);
         endpoints.MapClientPages(trimmed);
         return api;

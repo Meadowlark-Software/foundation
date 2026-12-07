@@ -9,3 +9,5 @@ Meadowlark.Foundation.Web.OpenIdSignInSettings.RoleClaim.init -> void
 Meadowlark.Foundation.Web.RoleEndpointConventionBuilderExtensions
 static Meadowlark.Foundation.Web.DependencyInjection.PersonRolesHostApplicationBuilderExtensions.AddPersonRoles<TRoles>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Web.RoleEndpointConventionBuilderExtensions.RequireRole<TBuilder>(this TBuilder builder, params string![]! roles) -> TBuilder
+Meadowlark.Foundation.Web.RequestValidationEndpointConventionBuilderExtensions
+static Meadowlark.Foundation.Web.RequestValidationEndpointConventionBuilderExtensions.ValidateRequests<TBuilder>(this TBuilder builder) -> TBuilder
