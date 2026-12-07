@@ -83,6 +83,25 @@ describe('pagedLoadable', () => {
         expect(asked[2]).toMatchObject({ after: 'c2' });
     });
 
+    it('reports a failed first page with no rows, and asks again only when reloaded', () => {
+        const { asked, load } = setUp();
+
+        load.reload('-placed');
+        asked[0]?.answer.error(new HttpErrorResponse({ status: 503 }));
+
+        expect(load.state()).toMatchObject({ state: 'failed', failure: { reason: 'unavailable' } });
+        expect(load.items()).toEqual([]);
+        expect(load.hasMore()).toBe(false);
+        expect(load.loadingMore()).toBe(false);
+
+        load.loadMore();
+        expect(asked).toHaveLength(1);
+
+        load.reload('-placed');
+        expect(load.state()).toEqual({ state: 'loading' });
+        expect(asked[1]).toMatchObject({ argument: '-placed', after: null });
+    });
+
     it('starts again from the first page when reloaded with another order, dropping a page under way', () => {
         const { asked, load } = setUp();
 
