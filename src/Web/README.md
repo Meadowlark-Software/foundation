@@ -41,7 +41,9 @@ Keep the steps in this order. The app refuses to start, with a message naming th
 - **HTTPS only.** Outside development, browsers are told to use HTTPS for a year and every cookie is Secure.
   `Hsts:IncludeSubDomains=true` covers subdomains too; set it only on a domain of your own.
 - **Cross-site requests.** A request that changes something is refused with 403 when the browser's `Sec-Fetch-Site` says
-  it came from anywhere but the site's own pages, which SameSite cookies alone do not stop for a sibling subdomain.
+  it came from anywhere but the site's own pages, which SameSite cookies alone do not stop for a sibling subdomain. A
+  refusal is logged as a warning at most once a minute, with a count of those not logged since, so a page that sends
+  many cannot fill the log.
 - **Security headers.** Every answer, an error's included, carries the given content security policy and headers that
   forbid MIME sniffing, framing and device access. `SecurityHeaders.SameOriginPolicy` allows only the site itself.
 - **Problem details.** Every error is answered as `application/problem+json`, with the request's `traceId` to find it
