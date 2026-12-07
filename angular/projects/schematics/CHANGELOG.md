@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.2.0 (2026-12-07)
+
 - **Added** `ng generate slice --slice Invoices --item Invoice`, run in a client, adds a slice's page: the page, its
   API client and tests, its messages, and its entry in `src/app/slices.ts`, from which the shell makes its routes and
   links. The client lists `@meadowlark-software/schematics` in its devDependencies and in `angular.json`'s
