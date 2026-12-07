@@ -33,7 +33,9 @@ One run releases every package whose version is not on its registry yet, after o
    version's changes to its public surface show on their own, and sets `<PackageValidationBaselineVersion>` to the
    version just released, so a later breaking change fails `dotnet pack` unless the version is raised for it. For
    `Meadowlark.Foundation.Build`, it also moves the rules in `src/Build.Analyzers/AnalyzerReleases.Unshipped.md` to
-   `AnalyzerReleases.Shipped.md`, under a heading for the release.
+   `AnalyzerReleases.Shipped.md`, under a heading for the release. A package with Unreleased entries whose version its
+   registry does not list yet, as nuget.org for a few minutes after the push, is named and the script fails; run it
+   again once nuget.org lists them.
 
 A rerun of a failed `publish` or `notes` job skips what an earlier attempt published. A tag released once is not
 moved: tag the next commit with a new name.
