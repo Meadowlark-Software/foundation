@@ -4,6 +4,7 @@ Which project may reference which.
 
 | Project | May reference |
 | --- | --- |
+| `AppHost` | No project; the `Aspire.Hosting`, `Aspire.Hosting.Dotnet` and `Aspire.Hosting.PostgreSQL` packages |
 | `Architecture` | `Platform` |
 | `Architecture.Xunit` | `Architecture`; the `xunit.v3.assert` package |
 | `Build` | `Build.Analyzers`, packed as an analyzer; the `Microsoft.CodeAnalysis.BannedApiAnalyzers` package, passed on to consumers |
@@ -18,6 +19,7 @@ Which project may reference which.
 | `Web` | `Hosting`; the ASP.NET Core framework; the `Microsoft.AspNetCore.Authentication.OpenIdConnect` package |
 | `Web.Testing` | `Web`; the ASP.NET Core framework and the `Microsoft.Extensions.Diagnostics.Testing` package |
 | `Templates` | No project and no package; the projects under `content/` belong to the repositories it creates, not to this one |
+| `AppHost.Tests` | `AppHost`, `Platform`, `ServiceDefaults`, which says where the probes must ask |
 | `Architecture.Tests` | `Architecture`, `Architecture.Xunit`, `Hosting`, `Persistence.Postgres`, `Platform.Testing`; the ASP.NET Core framework |
 | `Build.Analyzers.Tests` | `Build.Analyzers`; the `Microsoft.CodeAnalysis.CSharp` package |
 | `Build.Tests` | No project; it embeds `src/Build/build/*` instead |

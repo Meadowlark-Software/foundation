@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/AppHost/AppHost.csproj" />
+    <ProjectReference Include="../../src/Platform/Platform.csproj" />
+    <ProjectReference Include="../../src/ServiceDefaults/ServiceDefaults.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../RepositoryFiles.cs" Link="RepositoryFiles.cs" />
+  </ItemGroup>
+</Project>

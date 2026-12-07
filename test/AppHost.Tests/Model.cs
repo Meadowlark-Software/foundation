@@ -1,0 +1,39 @@
+using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
+using Microsoft.Extensions.Logging.Abstractions;
+using static Meadowlark.Foundation.Tests.RepositoryFiles;
+
+namespace Meadowlark.Foundation.AppHost.Tests;
+
+/// <summary>
+/// An app host's model, built without running it, in the repository template's app host directory, so the projects it
+/// adds are the template's own; and what its resources would be given when published.
+/// </summary>
+/// <remarks>Static because it holds only pure helpers.</remarks>
+internal static class Model
+{
+    public const string MigrationsProject = "../Persistence.Migrations.Host/Persistence.Migrations.Host.csproj";
+    public const string ApiProject = "../Web.Api.Host/Web.Api.Host.csproj";
+
+    public static IDistributedApplicationBuilder CreateBuilder() =>
+        DistributedApplication.CreateBuilder(new DistributedApplicationOptions
+        {
+            Args = [],
+            DisableDashboard = true,
+            ProjectDirectory = Path.Combine(RepositoryRoot, "src", "Templates", "content", "Repository", "src", "AppHost"),
+        });
+
+    // Publishing writes each value as the expression a deployment resolves, so nothing has to be started or allocated.
+    public static async Task<IReadOnlyDictionary<string, string>> EnvironmentAsync(IResource resource)
+    {
+        var configuration = await ExecutionConfigurationBuilder.Create(resource)
+            .WithEnvironmentVariablesConfig()
+            .BuildAsync(new DistributedApplicationExecutionContext(DistributedApplicationOperation.Publish), NullLogger.Instance, Token);
+        Assert.Null(configuration.Exception);
+        return configuration.EnvironmentVariables.ToDictionary(variable => variable.Key, variable => variable.Value, StringComparer.Ordinal);
+    }
+
+    // Aspire makes every .NET project wait for the build of the projects, an internal resource that is not ours to check.
+    public static IReadOnlyList<WaitAnnotation> Waits(IResource resource) =>
+        [.. resource.Annotations.OfType<WaitAnnotation>().Where(wait => wait.Resource.GetType().Name != "DotnetProjectBuildResource")];
+}

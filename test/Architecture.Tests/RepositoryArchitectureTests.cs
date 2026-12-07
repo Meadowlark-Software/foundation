@@ -26,8 +26,8 @@ public sealed class RepositoryArchitectureTests
         new PackageFreeCheck(FileSystem, RepositoryRoot, ["Hosting", "Platform"]), Token);
 
     // Only Platform, Hosting and Persistence.Postgres are checked: Platform.Testing, Architecture, Architecture.Xunit and
-    // Persistence.Postgres.Testing are used only by tests, which create their types with new, and ServiceDefaults and Web
-    // declare no interface of their own.
+    // Persistence.Postgres.Testing are used only by tests, which create their types with new, and AppHost, ServiceDefaults
+    // and Web declare no interface of their own.
     [Fact]
     public Task ThePlatformRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(
         new RegistrationCheck(typeof(IFileSystem).Assembly.GetTypes(), services => services.AddPlatformServices(), []), Token);

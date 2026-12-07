@@ -4,6 +4,7 @@ What each folder of this repository holds.
 
 | Path | What it is |
 | --- | --- |
+| `src/AppHost/` | What a service's Aspire app host shares: `AddServiceDatabase`, Postgres with its migration job and the application role, `WithServiceDatabase`, and `WithHealthProbes` |
 | `src/Build/` | `Meadowlark.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
 | `src/Build.Analyzers/` | Meadowlark's own Roslyn analyzers, `MF0001` to `MF0010`; shipped inside the Build package, and run on this repository |
 | `src/DataProtection/` | Data protection keys whose store another package gives: `SharedDataProtection`, read by hand or from the `DataProtection` section, the services' read-only key ring, and `IDataProtectionKeyStock`, which stores a year of keys ahead and copies them once from an old store |
@@ -14,6 +15,7 @@ What each folder of this repository holds.
 | `src/Platform.Testing/` | `InMemoryFileSystem` and `InMemoryEnvironment` |
 | `src/Architecture/` | Architecture checks that need a whole repository or a container, each returning what it inspected and its violations |
 | `src/Architecture.Xunit/` | `ArchitectureAssert.PassesAsync` for xUnit v3 |
+| `test/AppHost.Tests/` | Tests of the app host model the package builds, without running it, in the repository template's app host directory, so the projects it adds are the template's |
 | `test/Build.Tests/` | Tests of the files the build package ships, read as embedded resources |
 | `test/Build.Analyzers.Tests/` | Tests of each analyzer on C# snippets compiled in memory |
 | `test/DataProtection.Tests/` | Tests of the key stock, the copy, the shared application name and the `DataProtection` section, on keys held in memory and a fake clock |
@@ -29,7 +31,7 @@ What each folder of this repository holds.
 | `test/Templates.Tests/` | Tests that the templates use this repository's package versions, SDK and rules |
 | `test/Packages.Tests/` | Tests that each package's `CHANGELOG.md` is well formed and agrees with its version |
 | `test/Architecture.Tests/` | Tests of each check, and `RepositoryArchitectureTests`, which holds this repository to them |
-| `test/RepositoryFiles.cs` | The repository root, its file system and project versions, for the tests that read this repository's own files; `Architecture.Tests`, `Packages.Tests` and `Templates.Tests` link it |
+| `test/RepositoryFiles.cs` | The repository root, its file system and project versions, for the tests that read this repository's own files; `AppHost.Tests`, `Architecture.Tests`, `Packages.Tests` and `Templates.Tests` link it |
 | `test/Directory.Build.props` | Settings shared by test projects: xUnit v3, NSubstitute and its analyzers |
 | `Directory.Build.props` | Repository settings; imports `src/Build/build/*.props`, so this repository builds with what it publishes |
 | `Directory.Packages.props` | Every package version |
