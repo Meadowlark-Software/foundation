@@ -2,12 +2,15 @@ using Microsoft.AspNetCore.HttpsPolicy;
 
 namespace Meadowlark.Foundation.Web;
 
-/// <summary>How browsers are told to reach the site only over HTTPS: for a year, renewed by each visit.</summary>
-internal sealed record HstsSettings
+/// <summary>
+/// How browsers are told to reach the site only over HTTPS, bound from the <c>Hsts</c> section: for a year, renewed by
+/// each visit.
+/// </summary>
+public sealed record HstsSettings
 {
-    public const string SectionName = "Hsts";
+    internal const string SectionName = "Hsts";
 
-    public static readonly TimeSpan MaxAge = TimeSpan.FromDays(365);
+    internal static readonly TimeSpan MaxAge = TimeSpan.FromDays(365);
 
     /// <summary>
     /// Whether every subdomain of the site's host is held to HTTPS too. Off unless set, because it binds names the site
@@ -15,7 +18,7 @@ internal sealed record HstsSettings
     /// </summary>
     public bool IncludeSubDomains { get; init; }
 
-    public void ApplyTo(HstsOptions options)
+    internal void ApplyTo(HstsOptions options)
     {
         options.MaxAge = MaxAge;
         options.IncludeSubDomains = IncludeSubDomains;

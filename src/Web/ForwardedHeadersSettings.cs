@@ -5,29 +5,31 @@ using Microsoft.AspNetCore.HttpOverrides;
 namespace Meadowlark.Foundation.Web;
 
 /// <summary>
-/// The proxies whose word is taken for how a request reached them. Only a proxy listed here, or the machine itself, may
-/// say the request came over HTTPS or from another address; anyone else could otherwise claim it.
+/// The proxies whose word is taken for how a request reached them, bound from the <c>ForwardedHeaders</c> section. Only a
+/// proxy listed here, or the machine itself, may say the request came over HTTPS or from another address; anyone else
+/// could otherwise claim it.
 /// </summary>
-internal sealed record ForwardedHeadersSettings
+public sealed record ForwardedHeadersSettings
 {
-    public const string SectionName = "ForwardedHeaders";
+    internal const string SectionName = "ForwardedHeaders";
 
     /// <summary>
     /// The setting by which ASP.NET reads the forwarded headers itself, <c>ASPNETCORE_FORWARDEDHEADERS_ENABLED</c>, as
     /// Aspire has it do on Azure Container Apps. ASP.NET then forgets that it trusts the machine itself, and trusts every
     /// sender when no proxy is listed.
     /// </summary>
-    public const string AspNetReadsHeaders = "FORWARDEDHEADERS_ENABLED";
+    internal const string AspNetReadsHeaders = "FORWARDEDHEADERS_ENABLED";
 
-    /// <summary>Single proxies by address, such as <c>10.0.0.5</c>.</summary>
+    /// <summary>Single proxies by address, such as <c>10.0.0.5</c>. An entry that is not an address stops the start.</summary>
     public IReadOnlyList<string> KnownProxies { get; init; } = [];
 
-    /// <summary>Networks of proxies, such as <c>10.0.0.0/8</c>.</summary>
+    /// <summary>Networks of proxies, such as <c>10.0.0.0/8</c>. An entry that is not a network stops the start.</summary>
     public IReadOnlyList<string> KnownNetworks { get; init; } = [];
 
     /// <summary>
     /// How many proxies stand between the browser and the API: 1 for an ingress alone, 2 for a CDN in front of it. Too
     /// few, and every visitor seems to come from the nearest proxy; too many, and a browser could name its own address.
+    /// 1 unless set; below 1 stops the start.
     /// </summary>
     public int ForwardLimit { get; init; } = 1;
 
@@ -43,7 +45,7 @@ internal sealed record ForwardedHeadersSettings
     /// An entry is not an address or a network, the limit is below 1, or ASP.NET reads the headers with no proxy listed
     /// and <see cref="TrustAnyProxy"/> is not set.
     /// </exception>
-    public void ThrowIfInvalid(bool aspNetReadsHeaders)
+    internal void ThrowIfInvalid(bool aspNetReadsHeaders)
     {
         var proxies = Proxies();
         var networks = Networks();
@@ -62,7 +64,7 @@ internal sealed record ForwardedHeadersSettings
         }
     }
 
-    public void ApplyTo(ForwardedHeadersOptions options)
+    internal void ApplyTo(ForwardedHeadersOptions options)
     {
         options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
         options.ForwardLimit = ForwardLimit;

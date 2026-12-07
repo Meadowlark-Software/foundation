@@ -26,9 +26,27 @@ public static class SignInHostApplicationBuilderExtensions
     /// The redirect events stay the package's.
     /// </remarks>
     /// <exception cref="InvalidOperationException">The idle timeout is not above zero, or is longer than the age limit.</exception>
-    public static IHostApplicationBuilder AddCookieSignIn(this IHostApplicationBuilder builder)
+    public static IHostApplicationBuilder AddCookieSignIn(this IHostApplicationBuilder builder) =>
+        builder.AddCookieSignIn(signIn => signIn);
+
+    /// <summary>
+    /// Signs people in as <see cref="AddCookieSignIn(IHostApplicationBuilder)"/> does, with the settings
+    /// <paramref name="configure"/> returns from those bound from the <c>SignIn</c> section, such as
+    /// <c>signIn =&gt; signIn with { IdleTimeout = TimeSpan.FromMinutes(20) }</c>; then, if given,
+    /// <paramref name="configureCookie"/> adds to the session cookie's options, as
+    /// <see cref="AddCookieSignIn(IHostApplicationBuilder, Action{CookieAuthenticationOptions})"/> says. A value
+    /// <paramref name="configure"/> sets wins over configuration; one it leaves keeps what configuration says.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// The idle timeout <paramref name="configure"/> returns is not above zero, or is longer than the age limit; the message
+    /// names each setting by its configuration key.
+    /// </exception>
+    public static IHostApplicationBuilder AddCookieSignIn(
+        this IHostApplicationBuilder builder,
+        Func<SignInSettings, SignInSettings> configure,
+        Action<CookieAuthenticationOptions>? configureCookie = null)
     {
-        var settings = builder.Configuration.GetSection(SignInSettings.SectionName).Get<SignInSettings>() ?? new SignInSettings();
+        var settings = configure(builder.Configuration.GetSection(SignInSettings.SectionName).Get<SignInSettings>() ?? new SignInSettings());
         settings.ThrowIfInvalid();
 
         builder.Services.AddSingleton(settings);
@@ -39,6 +57,11 @@ public static class SignInHostApplicationBuilderExtensions
             .PostConfigure<TimeProvider>(settings.ApplyEventsTo);
         builder.Services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+        if (configureCookie is not null)
+        {
+            builder.Services.Configure(CookieAuthenticationDefaults.AuthenticationScheme, configureCookie);
+        }
+
         return builder;
     }
 
@@ -48,10 +71,6 @@ public static class SignInHostApplicationBuilderExtensions
     /// checks the person may still sign in. Its events run with the package's, as that method says.
     /// </summary>
     /// <exception cref="InvalidOperationException">The idle timeout is not above zero, or is longer than the age limit.</exception>
-    public static IHostApplicationBuilder AddCookieSignIn(this IHostApplicationBuilder builder, Action<CookieAuthenticationOptions> configure)
-    {
-        builder.AddCookieSignIn();
-        builder.Services.Configure(CookieAuthenticationDefaults.AuthenticationScheme, configure);
-        return builder;
-    }
+    public static IHostApplicationBuilder AddCookieSignIn(this IHostApplicationBuilder builder, Action<CookieAuthenticationOptions> configure) =>
+        builder.AddCookieSignIn(signIn => signIn, configure);
 }

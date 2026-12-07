@@ -21,10 +21,30 @@ public static class WebHostApplicationBuilderExtensions
     /// A listed proxy is not an address or a network, the forward limit or a rate limit is below 1, or ASP.NET reads the
     /// forwarded headers itself with no proxy listed and <c>TrustAnyProxy</c> not set.
     /// </exception>
-    public static IHostApplicationBuilder AddWebDefaults(this IHostApplicationBuilder builder)
+    public static IHostApplicationBuilder AddWebDefaults(this IHostApplicationBuilder builder) => builder.AddWebDefaults(web => web);
+
+    /// <summary>
+    /// Registers what <see cref="AddWebDefaults(IHostApplicationBuilder)"/> does, with the settings
+    /// <paramref name="configure"/> returns from those bound from configuration, such as
+    /// <c>web =&gt; web with { RateLimits = web.RateLimits with { PermitsPerMinute = 600 } }</c>. A value it sets wins over
+    /// configuration; one it leaves keeps what configuration says.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// The settings <paramref name="configure"/> returns are invalid, as for
+    /// <see cref="AddWebDefaults(IHostApplicationBuilder)"/>; the message names each setting by its configuration key.
+    /// </exception>
+    public static IHostApplicationBuilder AddWebDefaults(this IHostApplicationBuilder builder, Func<WebDefaults, WebDefaults> configure)
     {
-        var forwarded = builder.Configuration.GetSection(ForwardedHeadersSettings.SectionName).Get<ForwardedHeadersSettings>()
-            ?? new ForwardedHeadersSettings();
+        var configured = new WebDefaults
+        {
+            ForwardedHeaders = builder.Configuration.GetSection(ForwardedHeadersSettings.SectionName).Get<ForwardedHeadersSettings>()
+                ?? new ForwardedHeadersSettings(),
+            Hsts = builder.Configuration.GetSection(HstsSettings.SectionName).Get<HstsSettings>() ?? new HstsSettings(),
+            RateLimits = builder.Configuration.GetSection(RateLimitSettings.SectionName).Get<RateLimitSettings>() ?? new RateLimitSettings(),
+        };
+        var web = configure(configured);
+
+        var forwarded = web.ForwardedHeaders;
         var reading = new ForwardedHeadersReading(
             string.Equals(builder.Configuration[ForwardedHeadersSettings.AspNetReadsHeaders], "true", StringComparison.OrdinalIgnoreCase));
         forwarded.ThrowIfInvalid(reading.ByAspNet);
@@ -34,10 +54,9 @@ public static class WebHostApplicationBuilderExtensions
             services.GetRequiredService<ILogger<UnlistedProxyGuard>>(),
             refuses: !services.GetRequiredService<IHostEnvironment>().IsDevelopment()));
 
-        var hsts = builder.Configuration.GetSection(HstsSettings.SectionName).Get<HstsSettings>() ?? new HstsSettings();
-        builder.Services.Configure<HstsOptions>(hsts.ApplyTo);
+        builder.Services.Configure<HstsOptions>(web.Hsts.ApplyTo);
 
-        var rateLimits = builder.Configuration.GetSection(RateLimitSettings.SectionName).Get<RateLimitSettings>() ?? new RateLimitSettings();
+        var rateLimits = web.RateLimits;
         rateLimits.ThrowIfInvalid();
         builder.Services.AddRateLimiter(rateLimits.ApplyTo);
         builder.Services.AddSingleton(rateLimits);

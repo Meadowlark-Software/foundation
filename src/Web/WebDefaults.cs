@@ -1,0 +1,21 @@
+namespace Meadowlark.Foundation.Web;
+
+/// <summary>
+/// The settings <c>AddWebDefaults</c> reads, one property for each configuration section, for a composition root to
+/// change in code: <c>builder.AddWebDefaults(web =&gt; web with { Hsts = web.Hsts with { IncludeSubDomains = true } })</c>.
+/// </summary>
+/// <remarks>
+/// Each section is bound from configuration first, so a value set in code wins over the same value in configuration,
+/// and one not set in code keeps what configuration says. The result is checked as a whole, as configuration alone is.
+/// </remarks>
+public sealed record WebDefaults
+{
+    /// <summary>The proxies whose word is taken for how a request reached them: the <c>ForwardedHeaders</c> section.</summary>
+    public required ForwardedHeadersSettings ForwardedHeaders { get; init; }
+
+    /// <summary>Whether HSTS covers subdomains: the <c>Hsts</c> section.</summary>
+    public required HstsSettings Hsts { get; init; }
+
+    /// <summary>The rate limits: the <c>RateLimits</c> section.</summary>
+    public required RateLimitSettings RateLimits { get; init; }
+}
