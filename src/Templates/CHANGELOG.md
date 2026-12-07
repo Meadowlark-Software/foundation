@@ -11,6 +11,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
   a minute.
 - **Changed** A new repository references `Meadowlark.Foundation.Web` 0.3.0, which compresses only the client's files.
 - **Changed** A new repository references `Meadowlark.Foundation.Persistence.Postgres` 0.3.0.
+- **Fixed** `dotnet publish` of a new repository's API, and so `aspire publish` and `aspire deploy`, builds the client
+  with `npm ci` and `npm run build` in `angular-app/` and puts its build in the published `wwwroot`. Before, nothing
+  put it there, so a published API served no pages. `-p:BuildClient=false` takes a client CI has already built;
+  `dotnet build` still runs no npm.
 
 ## 0.2.3 (2026-12-07)
 

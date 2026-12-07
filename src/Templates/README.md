@@ -9,8 +9,9 @@ dotnet new meadowlark -n Wren --slice Orders --item Order
 
 `meadowlark` creates a repository named for the product, with its first slice:
 
-- `src/Web.Api.Host`, the API on `AddServiceDefaults` and `AddWebDefaults`, serving the client's files and its
-  OpenAPI document, written to `openapi/` at build time by `scripts/update-api.sh`.
+- `src/Web.Api.Host`, the API on `AddServiceDefaults` and `AddWebDefaults`, serving the client's files, which
+  `dotnet publish` builds into its `wwwroot`, and its OpenAPI document, written to `openapi/` at build time by
+  `scripts/update-api.sh`.
 - `src/Persistence.Migrations.Host`, the migration job, which keeps the application role in step.
 - `src/Host.Persistence`, with `HostContext` and its first migration, in the `host` schema, where the API keeps
   ASP.NET's data protection keys, so a restart or a deploy signs no one out and every replica reads the others'

@@ -111,6 +111,18 @@ npx --yes -p "@angular/cli@$cli" -p "$schematics" ng new angular-app --collectio
   npm run check
 )
 
+echo "Checking that publishing the API builds the client into its wwwroot"
+dotnet publish src/Web.Api.Host -o "$work/published"
+test -f "$work/published/wwwroot/index.html" || { echo "The published API has no wwwroot/index.html."; exit 1; }
+rm -rf "$work/published" angular-app/dist
+if dotnet publish src/Web.Api.Host -p:BuildClient=false -o "$work/published" > "$work/publish.log" 2>&1 \
+  || ! grep -q 'index.html is missing' "$work/publish.log"; then
+  cat "$work/publish.log"; echo "Publishing with BuildClient=false and no client build did not fail naming index.html."; exit 1
+fi
+(cd angular-app && npm run build >/dev/null)
+dotnet publish src/Web.Api.Host -p:BuildClient=false -o "$work/published-prebuilt" >/dev/null
+test -f "$work/published-prebuilt/wwwroot/index.html" || { echo "BuildClient=false left out the client's build."; exit 1; }
+
 echo "Checking a second slice"
 # What a developer does, as the slice template's instructions say: it adds the projects to the solution and the hosts.
 dotnet new meadowlark-slice -n Invoices --item Invoice --product Wren --allow-scripts yes --debug:custom-hive "$hive" >/dev/null
