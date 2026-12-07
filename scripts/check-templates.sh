@@ -104,43 +104,28 @@ npx --yes -p "@angular/cli@$cli" -p "$schematics" ng new angular-app --collectio
   --product Wren --slice Orders --item Order --skip-install >/dev/null
 (
   cd angular-app
-  npm pkg set "dependencies.@meadowlark-software/angular=file:$library" "devDependencies.@meadowlark-software/angular-config=file:$config"
+  npm pkg set "dependencies.@meadowlark-software/angular=file:$library" "devDependencies.@meadowlark-software/angular-config=file:$config" \
+    "devDependencies.@meadowlark-software/schematics=file:$schematics"
   npm install --no-audit --no-fund
   npm run api:types
   npm run check
 )
 
 echo "Checking a second slice"
-dotnet new meadowlark-slice -n Invoices --item Invoice --product Wren --debug:custom-hive "$hive" >/dev/null
-dotnet sln add --include-references false src/Invoices/Invoices.csproj src/Invoices.Services/Invoices.Services.csproj \
-  src/Invoices.Persistence/Invoices.Persistence.csproj src/Invoices.WebApi/Invoices.WebApi.csproj \
-  test/Invoices.Tests/Invoices.Tests.csproj >/dev/null
-dotnet reference add src/Invoices.Persistence/Invoices.Persistence.csproj src/Invoices.WebApi/Invoices.WebApi.csproj \
-  --project src/Web.Api.Host/Web.Api.Host.csproj >/dev/null
-dotnet reference add src/Invoices.Persistence/Invoices.Persistence.csproj \
-  --project src/Persistence.Migrations.Host/Persistence.Migrations.Host.csproj >/dev/null
+# What a developer does, as the slice template's instructions say: it adds the projects to the solution and the hosts.
+dotnet new meadowlark-slice -n Invoices --item Invoice --product Wren --allow-scripts yes --debug:custom-hive "$hive" >/dev/null
 replace_in src/Web.Api.Host/Program.cs \
   $'using Meadowlark.Wren.Orders.WebApi;\n' \
-  $'using Meadowlark.Wren.Orders.WebApi;\nusing Meadowlark.Wren.Invoices.Persistence.DependencyInjection;\nusing Meadowlark.Wren.Invoices.Services.DependencyInjection;\nusing Meadowlark.Wren.Invoices.WebApi;\n' \
-  $'builder.Services.AddOrdersServices();\n' $'builder.Services.AddOrdersServices();\nbuilder.Services.AddInvoicesServices();\n' \
-  $'    builder.AddOrdersPersistence(Database);\n' $'    builder.AddOrdersPersistence(Database);\n    builder.AddInvoicesPersistence(Database);\n' \
+  $'using Meadowlark.Wren.Orders.WebApi;\nusing Meadowlark.Wren.Invoices.Persistence.DependencyInjection;\nusing Meadowlark.Wren.Invoices.WebApi;\n' \
+  $'builder.AddOrders(Database);\n' $'builder.AddOrders(Database);\nbuilder.AddInvoices(Database);\n' \
   $'api.MapOrders();\n' $'api.MapOrders();\napi.MapInvoices();\n'
 replace_in src/Persistence.Migrations.Host/Program.cs \
   $'using Meadowlark.Wren.Orders.Persistence.DependencyInjection;\n' \
   $'using Meadowlark.Wren.Invoices.Persistence.DependencyInjection;\nusing Meadowlark.Wren.Orders.Persistence.DependencyInjection;\n' \
-  $'builder.Services.AddOrdersMigration();\n' \
-  $'builder.Services.AddOrdersMigration();\nbuilder.AddInvoicesPersistence(Database);\nbuilder.Services.AddInvoicesMigration();\n'
-replace_in AGENTS.md \
-  '| `Web.Api.Host` | `Host.Persistence`, `Orders.Persistence`, `Orders.WebApi`;' \
-  '| `Web.Api.Host` | `Host.Persistence`, `Orders.Persistence`, `Orders.WebApi`, `Invoices.Persistence`, `Invoices.WebApi`;' \
-  '| `Persistence.Migrations.Host` | `Host.Persistence`, `Orders.Persistence`;' \
-  '| `Persistence.Migrations.Host` | `Host.Persistence`, `Orders.Persistence`, `Invoices.Persistence`;' \
-  '| `Architecture.Tests` |' \
-  $'| `Invoices` | No project and no package |\n| `Invoices.Services` | `Invoices` |\n| `Invoices.Persistence` | `Invoices.Services` |\n| `Invoices.WebApi` | `Invoices.Services` |\n| `Invoices.Tests` | `Invoices.Persistence`, `Invoices.WebApi` |\n| `Architecture.Tests` |'
-replace_in test/Architecture.Tests/RepositoryArchitectureTests.cs '["Orders"]' '["Orders", "Invoices"]'
+  $'builder.AddOrdersMigration(Database);\n' $'builder.AddOrdersMigration(Database);\nbuilder.AddInvoicesMigration(Database);\n'
 scripts/update-api.sh
 dotnet test
-(cd angular-app && npm run check)
+(cd angular-app && npx ng generate slice --slice Invoices --item Invoice && npm run check)
 
 echo "Checking that a package packed at its released version must match that release"
 build_package="$(ls "$root"/artifacts/Meadowlark.Foundation.Build.*.nupkg)"

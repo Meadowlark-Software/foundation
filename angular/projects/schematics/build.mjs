@@ -8,7 +8,7 @@ const output = new URL('../../dist/schematics/', import.meta.url);
 
 rmSync(output, { recursive: true, force: true });
 execFileSync('npx', ['tsc', '-p', new URL('tsconfig.build.json', source).pathname], { stdio: 'inherit' });
-for (const path of ['package.json', 'README.md', 'CHANGELOG.md', 'collection.json', 'ng-new/schema.json', 'ng-new/files']) {
+for (const path of ['package.json', 'README.md', 'CHANGELOG.md', 'collection.json', 'ng-new/schema.json', 'ng-new/files', 'slice/schema.json', 'slice/files']) {
     cpSync(new URL(path, source), new URL(path, output), { recursive: true });
 }
 cpSync(new URL('../../../LICENSE', source), new URL('LICENSE', output));

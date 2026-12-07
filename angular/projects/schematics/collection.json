@@ -5,6 +5,11 @@
       "description": "Makes a Meadowlark client: its first slice's page, sign-in, messages, the shared settings and the finish commands.",
       "factory": "./ng-new/index#ngNew",
       "schema": "./ng-new/schema.json"
+    },
+    "slice": {
+      "description": "Adds a slice's page to a Meadowlark client: the page, its API client and tests, its messages, and its route and link.",
+      "factory": "./slice/index#slice",
+      "schema": "./slice/schema.json"
     }
   }
 }

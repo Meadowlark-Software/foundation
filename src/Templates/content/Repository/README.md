@@ -34,7 +34,10 @@ reads the cookies any of them wrote.
 ## Day to day
 
 - **A new slice.** `dotnet new meadowlark-slice -n Orders --item Order --product Starling` adds `src/Orders`, `Orders.Services`,
-  `Orders.Persistence`, `Orders.WebApi` and `test/Orders.Tests`, and lists the steps that wire it in.
+  `Orders.Persistence`, `Orders.WebApi` and `test/Orders.Tests`, adds them to the solution and references them from the
+  hosts. Then call `builder.AddOrders(Database)` and `api.MapOrders()` in `src/Web.Api.Host/Program.cs` and
+  `builder.AddOrdersMigration(Database)` in `src/Persistence.Migrations.Host/Program.cs`, run `scripts/update-api.sh`,
+  and add the client's page with `npx ng generate slice --slice Orders --item Order` in `angular-app/`.
 - **A migration.** `scripts/add-migration.sh Notes AddTags`; the migration job applies it on the next start.
 - **An API change.** `scripts/update-api.sh` commits the new OpenAPI document and the client's types; a test fails
   until it has run.

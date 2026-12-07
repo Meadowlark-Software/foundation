@@ -1,0 +1,12 @@
+import type { Type } from '@angular/core';
+import { m } from '../paraglide/messages.js';
+
+/** A slice's page: its route, the words its link and tab show, and its component, loaded when it is first opened. */
+export interface SlicePage {
+    readonly path: string;
+    readonly title: () => string;
+    readonly load: () => Promise<Type<unknown>>;
+}
+
+/** Each slice's page, in the order the shell links to them; `ng generate slice` adds one. */
+export const slicePages: readonly SlicePage[] = [];

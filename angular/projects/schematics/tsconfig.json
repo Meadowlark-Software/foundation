@@ -6,5 +6,5 @@
     "types": []
   },
   "include": ["**/*.ts"],
-  "exclude": ["ng-new/files/**"]
+  "exclude": ["ng-new/files/**", "slice/files/**"]
 }

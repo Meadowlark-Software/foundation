@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema",
+  "$id": "MeadowlarkSlice",
+  "title": "A slice's page in a Meadowlark client",
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "The client's folder, relative to where it runs: empty when run in the client, as ng generate is.",
+      "default": ""
+    },
+    "slice": {
+      "type": "string",
+      "description": "The slice, as named to dotnet new meadowlark-slice, such as Invoices.",
+      "pattern": "^[A-Z][A-Za-z0-9]*$",
+      "x-prompt": "What is the slice called, as named to dotnet new meadowlark-slice?"
+    },
+    "item": {
+      "type": "string",
+      "description": "One of the slice's items, as named to dotnet new meadowlark-slice, such as Invoice.",
+      "pattern": "^[A-Z][A-Za-z0-9]*$",
+      "x-prompt": "What is one of the slice's items called?"
+    }
+  },
+  "required": ["slice", "item"]
+}

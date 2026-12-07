@@ -35,9 +35,15 @@ chosen at random. Run `dotnet build` and `dotnet test`, with Docker or Podman ru
 dotnet new meadowlark-slice -n Invoices --item Invoice --product Wren
 ```
 
-It creates the slice's five projects and then prints what to do by hand: add them to the solution, reference them from
-the hosts, call their registrations, add their rows to `AGENTS.md` and run `scripts/update-api.sh`. The template engine
-cannot be trusted to change a project it did not create, so nothing outside the new folders is touched.
+It creates the slice's five projects, adds them to the solution and references them from the API and migration hosts,
+through `dotnet sln add` and `dotnet reference add`; if either fails, it prints the command to run instead. `dotnet new`
+asks before it runs `dotnet sln add`, which it runs as a command (`--allow-scripts yes` skips the question), since its
+own action follows references and fails on a project two others reference. Then it prints the three lines to add by
+hand, which the template engine cannot write into a file it did not create: `builder.AddInvoices(Database)` and
+`api.MapInvoices()` in the API host, and `builder.AddInvoicesMigration(Database)` in the migration host. `AGENTS.md`'s
+dependency table and the architecture tests cover every slice by name pattern, so neither changes. Last,
+`scripts/update-api.sh` updates the API document, and `ng generate slice` from `@meadowlark-software/schematics` adds
+the slice's page to the client.
 
 The package versions in a new repository are those this release of the templates was tested with. Raise them as any
 repository does.

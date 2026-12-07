@@ -1,0 +1,109 @@
+import { strings } from '@angular-devkit/core';
+import type { Rule, Tree } from '@angular-devkit/schematics';
+import { SchematicsException, apply, applyTemplates, chain, mergeWith, move, url } from '@angular-devkit/schematics';
+
+/** What `ng generate @meadowlark-software/schematics:slice` takes. */
+export interface SliceOptions {
+    /** The client's folder, relative to the workspace: empty for the client itself, as `ng generate` runs in it. */
+    readonly path: string;
+    /** The slice, as named to `dotnet new meadowlark-slice`, such as `Invoices`. */
+    readonly slice: string;
+    /** One of the slice's items, such as `Invoice`. */
+    readonly item: string;
+}
+
+/** The declaration in `src/app/slices.ts` that each slice's page is added to. */
+const PAGES_DECLARATION = 'export const slicePages: readonly SlicePage[] = [';
+
+/**
+ * Adds a slice's page to a client made by `ng-new`: its page, client service and tests in `src/app/<slice>/`, its words
+ * in `messages/en.json`, and its entry in `src/app/slices.ts`, from which the shell's routes and links are made.
+ */
+export function slice(options: SliceOptions): Rule {
+    return (tree) => {
+        const root = options.path === '' ? '' : `${options.path}/`;
+        const sliceFile = strings.dasherize(options.slice);
+        const sliceKey = strings.underscore(options.slice);
+        if (tree.exists(`${root}src/app/${sliceFile}/${sliceFile}-page.ts`)) {
+            throw new SchematicsException(`The client already has the ${options.slice} slice's page, in ${root}src/app/${sliceFile}/.`);
+        }
+
+        return chain([
+            mergeWith(
+                apply(url('./files'), [
+                    applyTemplates({
+                        ...strings,
+                        slice: options.slice,
+                        item: options.item,
+                        // The names dotnet new gives the API's document and the slice's path, which lower case each name.
+                        productLower: productLowerOf(tree, root),
+                        sliceLower: options.slice.toLowerCase(),
+                        sliceFile,
+                        sliceKey,
+                    }),
+                    move(`${root}src/app`),
+                ]),
+            ),
+            addMessages(`${root}messages/en.json`, options.slice, sliceKey),
+            addPage(`${root}src/app/slices.ts`, options.slice, sliceFile, sliceKey),
+        ]);
+    };
+}
+
+/** The product's name in lower case, as `ng-new` named the client's package after it: `<product>-app`. */
+function productLowerOf(tree: Tree, root: string): string {
+    const path = `${root}package.json`;
+    const manifest = tree.readJson(path) as { readonly name?: unknown };
+    const name = typeof manifest.name === 'string' ? manifest.name : '';
+    if (!name.endsWith('-app')) {
+        throw new SchematicsException(`${path} names the client ${JSON.stringify(manifest.name)}; expected <product>-app, as ng-new names it.`);
+    }
+
+    return name.slice(0, -'-app'.length);
+}
+
+function addMessages(path: string, slice: string, key: string): Rule {
+    return (tree) => {
+        const messages = tree.readJson(path) as Record<string, unknown>;
+        const added: Readonly<Record<string, string>> = {
+            [`${key}_title`]: slice,
+            [`${key}_loading`]: 'Loading…',
+            [`${key}_failed`]: 'These could not be loaded. Try again in a moment.',
+            [`${key}_none`]: 'There are none yet.',
+            [`${key}_written`]: 'Written {ago}',
+            [`${key}_text_label`]: 'Text',
+            [`${key}_text_required`]: 'Write something first.',
+            [`${key}_text_too_long`]: 'That is too long.',
+            [`${key}_write`]: 'Write',
+            [`${key}_write_failed`]: 'It could not be written. Try again in a moment.',
+        };
+        const taken = Object.keys(added).filter((name) => name in messages);
+        if (taken.length > 0) {
+            throw new SchematicsException(`${path} already has ${taken.join(', ')}; expected no messages for the ${slice} slice yet.`);
+        }
+
+        tree.overwrite(path, `${JSON.stringify({ ...messages, ...added }, null, 2)}\n`);
+    };
+}
+
+function addPage(path: string, slice: string, file: string, key: string): Rule {
+    return (tree) => {
+        const text = tree.readText(path);
+        const start = text.indexOf(PAGES_DECLARATION);
+        const end = start < 0 ? -1 : text.indexOf('];', start);
+        if (end < 0) {
+            throw new SchematicsException(`${path} has no "${PAGES_DECLARATION} ... ];" to add the ${slice} page to.`);
+        }
+
+        const before = text.slice(0, end);
+        const page = [
+            '    {',
+            `        path: '${file}',`,
+            `        title: () => m.${key}_title(),`,
+            `        load: async () => (await import('./${file}/${file}-page')).${strings.classify(slice)}Page,`,
+            '    },',
+            '',
+        ].join('\n');
+        tree.overwrite(path, `${before}${before.endsWith('[') ? '\n' : ''}${page}${text.slice(end)}`);
+    };
+}

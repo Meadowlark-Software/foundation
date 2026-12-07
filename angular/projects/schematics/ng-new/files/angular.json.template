@@ -3,7 +3,8 @@
   "version": 1,
   "cli": {
     "packageManager": "npm",
-    "analytics": false
+    "analytics": false,
+    "schematicCollections": ["@meadowlark-software/schematics", "@schematics/angular"]
   },
   "newProjectRoot": "projects",
   "projects": {

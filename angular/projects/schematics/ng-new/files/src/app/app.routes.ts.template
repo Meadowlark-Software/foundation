@@ -1,15 +1,11 @@
 import type { Routes } from '@angular/router';
 import { signedInGuard } from '@meadowlark-software/angular';
 import { m } from '../paraglide/messages.js';
+import { slicePages } from './slices';
 
 export const routes: Routes = [
     { path: '', pathMatch: 'full', redirectTo: '<%= sliceFile %>' },
-    {
-        path: '<%= sliceFile %>',
-        title: m.<%= sliceKey %>_title(),
-        canActivate: [signedInGuard],
-        loadComponent: async () => (await import('./<%= sliceFile %>/<%= sliceFile %>-page')).<%= classify(slice) %>Page,
-    },
+    ...slicePages.map((page) => ({ path: page.path, title: page.title(), canActivate: [signedInGuard], loadComponent: page.load })),
     {
         path: 'sign-in',
         title: m.sign_in_title(),
