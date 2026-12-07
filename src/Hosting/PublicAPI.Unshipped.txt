@@ -16,4 +16,3 @@ override Meadowlark.Foundation.Hosting.TimedStep.GetHashCode() -> int
 override Meadowlark.Foundation.Hosting.TimedStep.ToString() -> string!
 static Meadowlark.Foundation.Hosting.TimedStep.operator !=(Meadowlark.Foundation.Hosting.TimedStep? left, Meadowlark.Foundation.Hosting.TimedStep? right) -> bool
 static Meadowlark.Foundation.Hosting.TimedStep.operator ==(Meadowlark.Foundation.Hosting.TimedStep? left, Meadowlark.Foundation.Hosting.TimedStep? right) -> bool
-static Meadowlark.Foundation.Hosting.DependencyInjection.HostingServiceCollectionExtensions.AddJobSettings(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!

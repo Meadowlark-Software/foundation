@@ -1,37 +1,47 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.Hosting;
 
 /// <summary>
-/// Creates <see cref="JobSettings"/> from the <see cref="JobSettings.SectionName"/> section, reading both
-/// <c>Jobs:Off:&lt;i&gt;</c> and each <c>Jobs:&lt;name&gt;:Enabled</c>, then configures and validates them as the default
-/// factory does.
+/// Creates <see cref="JobSettings"/> from the host configuration's <see cref="JobSettings.SectionName"/> section, reading
+/// both <c>Jobs:Off:&lt;i&gt;</c> and each <c>Jobs:&lt;name&gt;:Enabled</c>, then configures and validates them as the
+/// default factory does.
 /// </summary>
 /// <remarks>
-/// Read here rather than by the configuration binder, which cannot gather keys named after jobs into one property, and
-/// which this package does not depend on. Other keys under a job's name are left to the service.
+/// The configuration comes from the container, where the generic host always registers it, so the section takes effect
+/// with nothing more than a job's registration: a call the composition root had to remember would leave jobs running,
+/// silently, when it forgot. A container without configuration, as in a test, gets empty settings. Read here rather
+/// than by the configuration binder, which cannot gather keys named after jobs into one property, and which this
+/// package does not depend on. Other keys under a job's name are left to the service.
 /// </remarks>
 internal sealed class ConfiguredJobSettingsFactory : OptionsFactory<JobSettings>
 {
     private const string EnabledKey = "Enabled";
 
-    private readonly JobsConfiguration _jobs;
+    private readonly IConfiguration? _configuration;
 
     public ConfiguredJobSettingsFactory(
-        JobsConfiguration jobs,
         IEnumerable<IConfigureOptions<JobSettings>> setups,
         IEnumerable<IPostConfigureOptions<JobSettings>> postConfigures,
-        IEnumerable<IValidateOptions<JobSettings>> validations)
+        IEnumerable<IValidateOptions<JobSettings>> validations,
+        IConfiguration? configuration = null)
         : base(setups, postConfigures, validations)
     {
-        _jobs = jobs;
+        _configuration = configuration;
     }
 
     protected override JobSettings CreateInstance(string name)
     {
-        var off = _jobs.Section.GetSection(nameof(JobSettings.Off)).GetChildren().Select(entry => entry.Value).OfType<string>().ToList();
+        if (_configuration is null)
+        {
+            return new JobSettings();
+        }
+
+        var section = _configuration.GetSection(JobSettings.SectionName);
+        var off = section.GetSection(nameof(JobSettings.Off)).GetChildren().Select(entry => entry.Value).OfType<string>().ToList();
         var enabled = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var job in _jobs.Section.GetChildren())
+        foreach (var job in section.GetChildren())
         {
             if (!string.Equals(job.Key, nameof(JobSettings.Off), StringComparison.Ordinal) && job[EnabledKey] is { } value)
             {

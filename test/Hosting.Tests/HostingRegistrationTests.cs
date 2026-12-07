@@ -1,10 +1,8 @@
 using Meadowlark.Foundation.Hosting.DependencyInjection;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
-using NSubstitute;
 
 namespace Meadowlark.Foundation.Hosting.Tests;
 
@@ -35,21 +33,13 @@ public sealed class HostingRegistrationTests
     }
 
     [Fact]
-    public void TheJobSettingsAreReadFromTheJobsSectionOfTheBuildersConfiguration()
+    public void TheJobSettingsAreReadByTheirOwnFactory()
     {
-        var jobs = new DictionaryConfiguration(new Dictionary<string, string?>()).GetSection(JobSettings.SectionName);
-        var builder = Substitute.For<IHostApplicationBuilder>();
-        builder.Services.Returns(new ServiceCollection());
-        builder.Configuration.GetSection(JobSettings.SectionName).Returns(jobs);
+        var services = new ServiceCollection().AddHostingServices();
 
-        builder.AddJobSettings();
-
-        var services = builder.Services;
-        Assert.Same(jobs, Assert.IsType<JobsConfiguration>(Assert.Single(services, d => d.ServiceType == typeof(JobsConfiguration)).ImplementationInstance).Section);
         Assert.Equal(
             typeof(ConfiguredJobSettingsFactory),
             Assert.Single(services, d => d.ServiceType == typeof(IOptionsFactory<JobSettings>)).ImplementationType);
-        Assert.Single(services, d => d.ServiceType == typeof(IJobBoard));
     }
 
     [Fact]
