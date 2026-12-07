@@ -29,7 +29,7 @@ internal static class KeyProtection
         };
 
     // Outside development the keys must be protected, so a deployment without the setting refuses to start rather than
-    // store them in the clear.
+    // store them in the clear. The API and the migration job both call this, and need the same settings.
     public static Action<IDataProtectionBuilder> For(IHostApplicationBuilder builder)
     {
         var section = builder.Configuration.GetSection(SectionName);

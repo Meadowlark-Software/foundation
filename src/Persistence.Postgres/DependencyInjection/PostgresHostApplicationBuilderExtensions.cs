@@ -19,6 +19,9 @@ namespace Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 /// <remarks>Static because extension methods must be.</remarks>
 public static class PostgresHostApplicationBuilderExtensions
 {
+    // ASP.NET's own, internal, so named.
+    private const string DataProtectionStartup = "Microsoft.AspNetCore.DataProtection.Internal.DataProtectionHostedService";
+
     /// <summary>
     /// Registers <typeparamref name="TContext"/> on Postgres as <paramref name="context"/> says, with its options as a
     /// singleton, and <see cref="ISerializableWork"/> and <see cref="ICollisionRetry"/>. Unless
@@ -181,44 +184,89 @@ public static class PostgresHostApplicationBuilderExtensions
     }
 
     /// <summary>
-    /// Keeps ASP.NET's data protection keys, which protect session cookies and anything else a service protects, in the
-    /// keys table of <typeparamref name="TContext"/>, registered with <c>AddPostgresContext</c>, under the
-    /// host's application name, so every process of the service reads what any of them protected. The context's model
-    /// must call <see cref="DataProtectionModelBuilderExtensions.HasDataProtectionKeys"/>; the host fails to start, with
-    /// an <see cref="OptionsValidationException"/> naming it, when it does not.
+    /// Reads ASP.NET's data protection keys, which protect session cookies and anything else a service protects, from the
+    /// keys table of <typeparamref name="TContext"/>, registered with <c>AddPostgresContext</c>, under the host's
+    /// application name, so every process of the service reads what any of them protected. The service makes no keys:
+    /// the migration job stores them, with <see cref="AddPostgresDataProtectionKeys{TContext}(IHostApplicationBuilder)"/>,
+    /// and the application role may only read them, so whoever writes as the service cannot add a key they know and
+    /// forge sessions with it. The context's model must call
+    /// <see cref="DataProtectionModelBuilderExtensions.HasDataProtectionKeys"/>; the host fails to start, with an
+    /// <see cref="OptionsValidationException"/> naming it, when it does not.
     /// </summary>
     public static IHostApplicationBuilder AddPostgresDataProtection<TContext>(this IHostApplicationBuilder builder)
+        where TContext : DbContext
+    {
+        AddKeysTable<TContext>(builder);
+        return builder;
+    }
+
+    /// <summary>
+    /// Reads the data protection keys as <see cref="AddPostgresDataProtection{TContext}(IHostApplicationBuilder)"/> does,
+    /// decrypting them as <paramref name="protect"/> says, such as with <c>ProtectKeysWithAzureKeyVault</c> or
+    /// <c>ProtectKeysWithCertificate</c>; the migration job must encrypt them the same way. Reading the table, or a backup
+    /// of it, is then not enough to forge a session or read one: the key that decrypts them is held elsewhere.
+    /// </summary>
+    public static IHostApplicationBuilder AddPostgresDataProtection<TContext>(
+        this IHostApplicationBuilder builder,
+        Action<IDataProtectionBuilder> protect)
+        where TContext : DbContext
+    {
+        AddKeysTable<TContext>(builder);
+        protect(builder.Services.AddDataProtection());
+        return builder;
+    }
+
+    /// <summary>
+    /// Has the migration job store the data protection keys the services read with
+    /// <see cref="AddPostgresDataProtection{TContext}(IHostApplicationBuilder)"/>, in the keys table of
+    /// <typeparamref name="TContext"/>, after migrating it: enough for a year ahead, each key taking over two days before
+    /// the one before it expires, so the keys go on rotating between deploys. A service whose keys have all expired cannot
+    /// protect anything, so the job must run at least once a year. Call <c>AddPostgresMigrationJob</c> too.
+    /// </summary>
+    public static IHostApplicationBuilder AddPostgresDataProtectionKeys<TContext>(this IHostApplicationBuilder builder)
+        where TContext : DbContext =>
+        builder.AddPostgresDataProtectionKeys<TContext>(_ => { });
+
+    /// <summary>
+    /// Stores the data protection keys as <see cref="AddPostgresDataProtectionKeys{TContext}(IHostApplicationBuilder)"/>
+    /// does, encrypting each as <paramref name="protect"/> says, the same way the services decrypt them.
+    /// </summary>
+    public static IHostApplicationBuilder AddPostgresDataProtectionKeys<TContext>(
+        this IHostApplicationBuilder builder,
+        Action<IDataProtectionBuilder> protect)
+        where TContext : DbContext
+    {
+        AddKeysTable<TContext>(builder);
+        protect(builder.Services.AddDataProtection());
+        builder.Services.TryAddSingleton(TimeProvider.System);
+        builder.Services.TryAddSingleton<DataProtectionKeyStock>();
+
+        // ASP.NET reads the keys as the host starts, before the job has made their table, and logs the failure; the job
+        // protects nothing, so it has no use for them read early.
+        foreach (var startup in builder.Services
+            .Where(descriptor => descriptor.ServiceType == typeof(IHostedService) && descriptor.ImplementationType?.FullName == DataProtectionStartup)
+            .ToList())
+        {
+            builder.Services.Remove(startup);
+        }
+        return builder;
+    }
+
+    // Neither a service nor the job makes keys as ASP.NET would, when it finds none it can use: a service may not, and the
+    // job stores them itself, after the migration that makes the table.
+    private static void AddKeysTable<TContext>(IHostApplicationBuilder builder)
         where TContext : DbContext
     {
         builder.Services.AddDataProtection().SetApplicationName(builder.Environment.ApplicationName);
         builder.Services.AddSingleton<ContextXmlRepository<TContext>>();
         builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<KeyManagementOptions>, ContextKeysValidation<TContext>>());
         builder.Services.AddOptions<KeyManagementOptions>()
-            .Configure<ContextXmlRepository<TContext>>((options, repository) => options.XmlRepository = repository)
+            .Configure<ContextXmlRepository<TContext>>((options, repository) =>
+            {
+                options.XmlRepository = repository;
+                options.AutoGenerateKeys = false;
+            })
             .ValidateOnStart();
-        return builder;
-    }
-
-    /// <summary>
-    /// Keeps the data protection keys as <see cref="AddPostgresDataProtection{TContext}(IHostApplicationBuilder)"/> does,
-    /// and lets <paramref name="protect"/> encrypt each key before it is stored, such as with
-    /// <c>ProtectKeysWithAzureKeyVault</c> or <c>ProtectKeysWithCertificate</c>, so reading the table is not enough to
-    /// forge a session or read one: the key that encrypts them is held elsewhere.
-    /// </summary>
-    /// <remarks>
-    /// Writing the table is still enough: ASP.NET accepts a key stored unencrypted even when it encrypts its own, so
-    /// whoever can add a row, such as through SQL injection or with the application role's password, can add a key they
-    /// know and forge sessions with it. The migration job's application role may only read and add keys, so it cannot
-    /// rewrite or delete the keys already stored, but it can still add one.
-    /// </remarks>
-    public static IHostApplicationBuilder AddPostgresDataProtection<TContext>(
-        this IHostApplicationBuilder builder,
-        Action<IDataProtectionBuilder> protect)
-        where TContext : DbContext
-    {
-        builder.AddPostgresDataProtection<TContext>();
-        protect(builder.Services.AddDataProtection());
-        return builder;
     }
 
     private static void AddReadinessCheck(IServiceCollection services, string connectionStringName, string connectionString)

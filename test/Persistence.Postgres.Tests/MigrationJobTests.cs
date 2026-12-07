@@ -90,10 +90,10 @@ public sealed class MigrationJobTests
         Assert.Equal(["1"], await ScalarsAsync(As(database, role, SecondPassword), "SELECT 1::text"));
     }
 
-    // The role could rewrite or delete any row of every granted table, so whoever could write as the application could
-    // swap a stored key for an unencrypted one they knew, which ASP.NET accepts even when it encrypts its own keys.
+    // The role could change any row of every granted table, so whoever could write as the application could add a key
+    // they knew, which ASP.NET accepts even when it encrypts its own keys, and forge sessions with it.
     [Fact]
-    public async Task TheApplicationRoleMayReadAndAddDataProtectionKeysButNotRewriteOrDeleteThem()
+    public async Task TheApplicationRoleMayOnlyReadTheDataProtectionKeys()
     {
         var database = await _server.CreateDatabaseAsync(Token);
         var role = $"{RoleName}_keys";
@@ -101,9 +101,14 @@ public sealed class MigrationJobTests
         await RunAsync(KeyringMigrationHost(database, role));
 
         var asRole = As(database, role, FirstPassword);
-        await ExecuteAsync(asRole, $"INSERT INTO {Keys} (xml) VALUES ('<key />')");
-        Assert.Equal(["<key />"], await ScalarsAsync(asRole, $"SELECT xml FROM {Keys}"));
-        foreach (var change in new[] { $"UPDATE {Keys} SET xml = '<planted />'", $"DELETE FROM {Keys}", $"TRUNCATE {Keys}" })
+        Assert.NotEmpty(await ScalarsAsync(asRole, $"SELECT xml FROM {Keys}"));
+        foreach (var change in new[]
+        {
+            $"INSERT INTO {Keys} (xml) VALUES ('<key />')",
+            $"UPDATE {Keys} SET xml = '<planted />'",
+            $"DELETE FROM {Keys}",
+            $"TRUNCATE {Keys}",
+        })
         {
             var refused = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(asRole, change));
             Assert.Equal(InsufficientPrivilege, refused.SqlState);
@@ -111,7 +116,7 @@ public sealed class MigrationJobTests
     }
 
     [Fact]
-    public async Task AsTheApplicationRoleKeysAreMadeAndRevokedAndSessionsKeptRenewedAndEnded()
+    public async Task AsTheApplicationRoleTheJobsKeysProtectAndSessionsAreKeptRenewedAndEnded()
     {
         var database = await _server.CreateDatabaseAsync(Token);
         var role = $"{RoleName}_keyring";
@@ -138,7 +143,6 @@ public sealed class MigrationJobTests
         }
 
         Assert.Null(await store.RetrieveAsync(other, Token));
-        host.Services.GetRequiredService<IKeyManager>().RevokeAllKeys(TimeProvider.System.GetUtcNow(), nameof(MigrationJobTests));
     }
 
     // The job set a new password on any role it was named and kept the role's rights, so a name such as an
@@ -333,6 +337,7 @@ public sealed class MigrationJobTests
         var builder = TestHosts.Builder(database, Role(role, FirstPassword));
         builder.AddPostgresContext<KeyringContext>(Keyring);
         builder.Services.AddPostgresMigration<KeyringContext>();
+        builder.AddPostgresDataProtectionKeys<KeyringContext>();
         builder.AddPostgresMigrationJob();
         return builder;
     }

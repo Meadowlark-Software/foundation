@@ -47,15 +47,15 @@ internal sealed class PostgresApplicationRole : IApplicationRole
                 EXECUTE format('REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON %I.%I FROM %I', history.schemaname, history.tablename, role_name);
             END LOOP;
 
-            -- ASP.NET only reads and adds data protection keys; revoking one adds a revocation element. A role that could
-            -- rewrite a key could swap an encrypted key for one it knows, which ASP.NET accepts unencrypted, and one that
-            -- could delete them could make every cookie and protected value unreadable. The sessions table keeps every
-            -- right: its store adds, renews and ends sessions, and a ticket is only read once a key unprotects it.
+            -- The services only read the data protection keys, which this job stores. A role that could add one could add
+            -- a key it knew, which ASP.NET accepts even when it encrypts its own, and so forge sessions; one that could
+            -- delete them could make every cookie and protected value unreadable. The sessions table keeps every right: its
+            -- store adds, renews and ends sessions, and a ticket is only read once a key unprotects it.
             FOR keys IN
                 SELECT schemaname, tablename FROM pg_tables
                 WHERE schemaname = ANY (schema_names) AND tablename = keys_name
             LOOP
-                EXECUTE format('REVOKE UPDATE, DELETE, TRUNCATE ON %I.%I FROM %I', keys.schemaname, keys.tablename, role_name);
+                EXECUTE format('REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON %I.%I FROM %I', keys.schemaname, keys.tablename, role_name);
             END LOOP;
         END
         $$;
