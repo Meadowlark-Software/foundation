@@ -5,6 +5,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `builder.AddSettings<TSettings>("Market")` binds a service's own section to a record, checks it and
+  registers it: a key no property reads, at any depth, a value that breaks a data annotation, or one that
+  `ICheckedSettings.Check` refuses through `SettingsCheck.Require`, `Within` and `Each` stops the start, every mistake
+  named by its configuration key in one message. Hosting now depends on `Microsoft.Extensions.Configuration.Binder`.
 - **Added** `ClaimsPrincipal.PersonKey()` and `RequiredPersonKey()`, the key a signed-in person is known by: their
   `NameIdentifier` claim, else their `Name`. The Web package's rate limits and the Postgres package's sessions read it,
   so a service that keeps a person's data under it agrees with both.
