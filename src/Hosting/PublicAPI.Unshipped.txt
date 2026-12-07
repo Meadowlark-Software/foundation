@@ -1,1 +1,3 @@
 #nullable enable
+Meadowlark.Foundation.Hosting.JobStatus.LockUnreachable.get -> bool
+Meadowlark.Foundation.Hosting.JobStatus.LockUnreachable.init -> void

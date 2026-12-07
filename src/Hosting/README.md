@@ -13,7 +13,8 @@ Background work for a .NET generic host, the same way in every service. Everythi
 - **One process at a time.** A service with several processes runs each job in only one of them. A process holds
   the job through `IJobLock` for as long as it runs it, and checks before each pass that it still does; the others
   stand by, show `HeldElsewhere` on their boards, and try again every `RetryWhileHeldElsewhere` (30 seconds unless
-  the schedule says otherwise). The process that takes a job over runs its start step and its first pass at once, and
+  the schedule says otherwise). A process whose lock fails, such as during a database outage, logs the failure, shows
+  `LockUnreachable` instead, and tries again as often. The process that takes a job over runs its start step and its first pass at once, and
   only the process holding a job runs its stop step. `AddHostingServices` registers a lock that grants every job to
   every process, for a service that runs as one; `AddPostgresJobLock` in `Meadowlark.Foundation.Persistence.Postgres`
   replaces it with one that uses a Postgres advisory lock.

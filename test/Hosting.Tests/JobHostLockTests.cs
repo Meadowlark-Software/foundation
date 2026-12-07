@@ -68,22 +68,55 @@ public sealed class JobHostLockTests
         Assert.True(Assert.Single(_firstBoard.Snapshot()).HeldElsewhere);
     }
 
+    // A lock that failed was taken for one held by another process: the log said another process ran the job and the
+    // board showed it held elsewhere, so during a database outage a service of one process seemed to have a twin.
     [Fact]
-    public async Task ALockThatFailsIsTriedAgainAndTheJobWaitsMeanwhile()
+    public async Task ALockThatFailsIsTriedAgainAndTheJobWaitsMeanwhileShownAsUnreachableNotHeldElsewhere()
     {
         var job = new TestJob();
-        var host = TestHosts.Host(job, _firstBoard, _time, _lock);
+        var log = new RecordingLogger();
+        var host = TestHosts.Host(job, _firstBoard, _time, _lock, log: log);
         _lock.Failing = true;
 
         await host.StartAsync(Token);
-        await _lock.Attempted(1).WaitAsync(Patience, TimeProvider.System, Token);
+        await AdvanceUntil(_lock.Attempted(2), TestJob.Schedule.RetryWhileHeldElsewhere);
         Assert.Equal(0, job.Starts);
+        var standingBy = Assert.Single(_firstBoard.Snapshot());
+        Assert.True(standingBy.LockUnreachable);
+        Assert.False(standingBy.HeldElsewhere);
+        Assert.Contains(log.Entries, entry => entry.Message == $"The lock for the {TestJob.JobName} job failed");
+        Assert.DoesNotContain(log.Entries, entry => entry.Message.StartsWith("Another process runs", StringComparison.Ordinal));
 
         _lock.Failing = false;
         await AdvanceUntil(job.Passed(1), TestJob.Schedule.RetryWhileHeldElsewhere);
         await host.StopAsync(Token);
 
         Assert.Equal(1, job.Starts);
+        Assert.False(Assert.Single(_firstBoard.Snapshot()).LockUnreachable);
+    }
+
+    [Fact]
+    public async Task AProcessWhoseLockFailedThenFindsTheJobHeldElsewhereShowsItHeldElsewhere()
+    {
+        var (first, second) = (new TestJob(), new TestJob());
+        var firstHost = TestHosts.Host(first, _firstBoard, _time, _lock);
+        await firstHost.StartAsync(Token);
+        await first.Passed(1).WaitAsync(Patience, TimeProvider.System, Token);
+        var log = new RecordingLogger();
+        var secondHost = TestHosts.Host(second, _secondBoard, _time, _lock, log: log);
+        _lock.Failing = true;
+        await secondHost.StartAsync(Token);
+        await _lock.Attempted(2).WaitAsync(Patience, TimeProvider.System, Token);
+
+        _lock.Failing = false;
+        await AdvanceUntil(_lock.Attempted(4), TestJob.Schedule.RetryWhileHeldElsewhere);
+        await secondHost.StopAsync(Token);
+        await firstHost.StopAsync(Token);
+
+        var standingBy = Assert.Single(_secondBoard.Snapshot());
+        Assert.True(standingBy.HeldElsewhere);
+        Assert.False(standingBy.LockUnreachable);
+        Assert.Contains(log.Entries, entry => entry.Message == $"Another process runs the {TestJob.JobName} job; this one stands by");
     }
 
     [Fact]

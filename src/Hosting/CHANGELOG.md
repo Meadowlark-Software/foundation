@@ -5,6 +5,12 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `JobStatus.LockUnreachable`: whether the process stands by because its `IJobLock` failed, such as during
+  a database outage, rather than because another process holds the job.
+- **Fixed** A process whose job lock failed logged that another process ran the job and showed `HeldElsewhere` on its
+  board, so during a database outage a service of one process seemed to have another. It now logs only the lock's
+  failure and shows `LockUnreachable`.
+
 ## 0.2.0 (2026-12-07)
 
 - **Added** `StepTimings.Steps` lists the steps marked in a run so far, each a `TimedStep` with its name, time and

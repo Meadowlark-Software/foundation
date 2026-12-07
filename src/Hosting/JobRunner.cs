@@ -25,8 +25,8 @@ internal sealed class JobRunner<TJob>
     /// <summary>Puts the job on the board.</summary>
     public void Register(bool enabled) => _recorder.Register(_schedule, enabled);
 
-    /// <summary>Shows on the board whether another process runs the job.</summary>
-    public void HeldElsewhere(bool held) => _recorder.HeldElsewhere(_schedule.Name, held);
+    /// <summary>Shows on the board why the job is not running here, if it is not.</summary>
+    public void StandsBy(JobStandby standby) => _recorder.StandsBy(_schedule.Name, standby);
 
     /// <summary>Runs one pass and says how long to wait for the next.</summary>
     public async Task<TimeSpan> Pass(CancellationToken cancellationToken)
