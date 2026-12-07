@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.RateLimiting;
+
 namespace Meadowlark.Foundation.Web;
 
 /// <summary>
@@ -18,4 +20,14 @@ public sealed record WebDefaults
 
     /// <summary>The rate limits: the <c>RateLimits</c> section.</summary>
     public required RateLimitSettings RateLimits { get; init; }
+
+    /// <summary>
+    /// A service's own rate limits, applied after the package's, so what it sets wins, such as its own
+    /// <see cref="RateLimiterOptions.GlobalLimiter"/> in place of the limits of <see cref="RateLimits"/> on every request,
+    /// or its own <see cref="RateLimiterOptions.OnRejected"/>; the policies it adds sit beside
+    /// <see cref="Web.RateLimits.SignIn"/> and <see cref="Web.RateLimits.Costly"/>, which stay for the endpoints that
+    /// require them, with the limit on the client's files. Null, unless set, applies the package's alone. Set, the
+    /// <c>RateLimits</c> section may hold the service's own settings beside the package's.
+    /// </summary>
+    public Action<RateLimiterOptions>? OwnRateLimits { get; init; }
 }

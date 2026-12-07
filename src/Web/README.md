@@ -64,7 +64,8 @@ builder.AddCookieSignIn(signIn => signIn with { IdleTimeout = TimeSpan.FromMinut
 ```
 
 A value set in code wins over configuration, and one it leaves keeps what configuration says, so a setting that differs
-between environments stays in configuration.
+between environments stays in configuration. A key in the `ForwardedHeaders`, `Hsts` or `RateLimits` section that is
+none of the settings below, such as a misspelled one, stops the start, naming it, rather than changing nothing.
 
 - **Forwarded headers.** Only listed proxies may say how a request reached them: `ForwardedHeaders:KnownProxies`,
   `KnownNetworks` (such as `ForwardedHeaders__KnownNetworks__0=10.0.0.0/8`) and `ForwardLimit`, the number of proxies in
@@ -149,7 +150,10 @@ between environments stays in configuration.
   as they are served before sign-in is read: `RateLimits:FilePermitsPerMinute` a minute (300 unless set). Addresses are
   those the listed proxies give. An IPv6 address counts by
   its first 64 bits, which one home or server is given at once. Each process counts on its own, so a service run in
-  three processes allows up to three times each limit; one that needs a hard limit sets it at its gateway.
+  three processes allows up to three times each limit; one that needs a hard limit sets it at its gateway. A service
+  with limits of its own applies them with `web with { OwnRateLimits = options => ... }`, after the package's, so what
+  it sets wins, such as its own `GlobalLimiter` or `OnRejected`; `RateLimits.SignIn`, `RateLimits.Costly` and the limit
+  on the client's files stay, and the `RateLimits` section may then hold the service's own settings beside these.
 - **The client.** The client's build in `wwwroot`, its pages included, is served compressed; the API's answers are
   not, so a secret is never compressed beside what a request put in the same answer (BREACH). A
   file whose name holds a content hash, such as `main-RWNBKTSF.js`, may be kept for a year; the pages are checked again
