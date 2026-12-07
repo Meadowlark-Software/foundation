@@ -1,1 +1,22 @@
 #nullable enable
+Meadowlark.Foundation.Web.Testing.ApiSite
+Meadowlark.Foundation.Web.Testing.ApiSite.Address.get -> System.Uri!
+Meadowlark.Foundation.Web.Testing.ApiSite.ApiSite(Meadowlark.Foundation.Web.Testing.ApiSiteOptions! options) -> void
+Meadowlark.Foundation.Web.Testing.ApiSite.Client.get -> System.Net.Http.HttpClient!
+Meadowlark.Foundation.Web.Testing.ApiSite.ClientSignedInAs(string? key = null, string? name = null) -> System.Net.Http.HttpClient!
+Meadowlark.Foundation.Web.Testing.ApiSite.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Meadowlark.Foundation.Web.Testing.ApiSite.Logs.get -> Microsoft.Extensions.Logging.Testing.FakeLogCollector!
+Meadowlark.Foundation.Web.Testing.ApiSite.Services.get -> System.IServiceProvider!
+Meadowlark.Foundation.Web.Testing.ApiSite.StartAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Meadowlark.Foundation.Web.Testing.ApiSiteOptions
+Meadowlark.Foundation.Web.Testing.ApiSiteOptions.ApiSiteOptions() -> void
+Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Environment.get -> string!
+Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Environment.init -> void
+Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Map.get -> System.Action<Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!>!
+Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Map.init -> void
+Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Prefix.get -> string!
+Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Prefix.init -> void
+Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Register.get -> System.Action<Microsoft.AspNetCore.Builder.WebApplicationBuilder!>?
+Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Register.init -> void
+Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Settings.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string?>!
+Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Settings.init -> void

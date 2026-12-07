@@ -13,7 +13,7 @@
     <PackageVersion Include="Meadowlark.Foundation.Platform" Version="0.1.1" />
     <PackageVersion Include="Meadowlark.Foundation.ServiceDefaults" Version="0.1.0" />
     <PackageVersion Include="Meadowlark.Foundation.Web" Version="0.3.0" />
-    <PackageVersion Include="Meadowlark.Foundation.Web.Testing" Version="0.2.0" />
+    <PackageVersion Include="Meadowlark.Foundation.Web.Testing" Version="0.3.0" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.0" />

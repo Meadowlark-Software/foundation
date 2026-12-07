@@ -16,7 +16,7 @@ Which project may reference which.
 | `Platform.Testing` | `Platform` |
 | `ServiceDefaults` | No project; the ASP.NET Core framework, `Microsoft.Extensions.ServiceDiscovery` and the `OpenTelemetry` exporter, hosting and instrumentation packages |
 | `Web` | `Hosting`; the ASP.NET Core framework; the `Microsoft.AspNetCore.Authentication.OpenIdConnect` package |
-| `Web.Testing` | No project; the ASP.NET Core framework and the `Microsoft.Extensions.Diagnostics.Testing` package |
+| `Web.Testing` | `Web`; the ASP.NET Core framework and the `Microsoft.Extensions.Diagnostics.Testing` package |
 | `Templates` | No project and no package; the projects under `content/` belong to the repositories it creates, not to this one |
 | `Architecture.Tests` | `Architecture`, `Architecture.Xunit`, `Hosting`, `Persistence.Postgres`, `Platform.Testing`; the ASP.NET Core framework |
 | `Build.Analyzers.Tests` | `Build.Analyzers`; the `Microsoft.CodeAnalysis.CSharp` package |
