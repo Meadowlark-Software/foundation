@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.3.0 (2026-12-07)
+
 - **Changed** A new repository's API signs people in with `builder.AddOpenIdSignIn()`, from
   `Meadowlark.Foundation.Web` 0.3.0, in place of `AddCookieSignIn()`, so its first `aspire run` signs someone in: in
   development with no provider, the client's sign-in page signs in the name it is given. Before, nothing signed anyone

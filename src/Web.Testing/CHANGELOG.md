@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.3.0 (2026-12-07)
+
 - **Added** `ApiSite`, a loopback site that runs a service's endpoints behind `UseWebDefaults`, as the service does,
   with a test sign-in in place of the session cookie: `site.ClientSignedInAs(key, name)` sends requests as that person,
   and `site.Client` as no one. A slice's endpoint tests no longer build a pipeline of their own, which lacked the

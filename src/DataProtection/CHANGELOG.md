@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.1.0 (2026-12-07)
+
 - **Added** `AddSharedDataProtection`, for the processes that read the data protection keys and make none, and
   `AddDataProtectionKeyStock` with `IDataProtectionKeyStock`, for the one that stores them a year ahead and copies them
   once from the store they were kept in before. `SharedDataProtection` names the application and how the keys are

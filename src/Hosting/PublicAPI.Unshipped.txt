@@ -1,9 +1,1 @@
 #nullable enable
-Meadowlark.Foundation.Hosting.JobStatus.LockUnreachable.get -> bool
-Meadowlark.Foundation.Hosting.JobStatus.LockUnreachable.init -> void
-Meadowlark.Foundation.Hosting.DependencyInjection.HostingHostApplicationBuilderExtensions
-static Meadowlark.Foundation.Hosting.DependencyInjection.HostingHostApplicationBuilderExtensions.AddHostingServices(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
-static Meadowlark.Foundation.Hosting.DependencyInjection.HostingHostApplicationBuilderExtensions.AddRunOnceJob<TJob>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
-static Meadowlark.Foundation.Hosting.DependencyInjection.HostingHostApplicationBuilderExtensions.AddScheduledJob<TJob>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, Meadowlark.Foundation.Hosting.JobSchedule! schedule) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
-Meadowlark.Foundation.Hosting.ApiDocumentBuild
-static Meadowlark.Foundation.Hosting.ApiDocumentBuild.IsRunning.get -> bool
