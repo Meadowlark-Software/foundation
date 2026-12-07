@@ -3,15 +3,5 @@
   "app_name": "<%= product %>",
   "nav_label": "Main",
   "sign_in_title": "Sign in",
-  "sign_in_missing": "Signing in is not set up yet.",
-  "<%= sliceKey %>_title": "<%= slice %>",
-  "<%= sliceKey %>_loading": "Loading…",
-  "<%= sliceKey %>_failed": "These could not be loaded. Try again in a moment.",
-  "<%= sliceKey %>_none": "There are none yet.",
-  "<%= sliceKey %>_written": "Written {ago}",
-  "<%= sliceKey %>_text_label": "Text",
-  "<%= sliceKey %>_text_required": "Write something first.",
-  "<%= sliceKey %>_text_too_long": "That is too long.",
-  "<%= sliceKey %>_write": "Write",
-  "<%= sliceKey %>_write_failed": "It could not be written. Try again in a moment."
+  "sign_in_missing": "Signing in is not set up yet."
 }

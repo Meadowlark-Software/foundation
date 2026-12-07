@@ -9,6 +9,6 @@
     "rootDir": ".",
     "outDir": "../../dist/schematics"
   },
-  "include": ["ng-new/index.ts"],
+  "include": ["ng-new/index.ts", "slice/index.ts"],
   "exclude": []
 }

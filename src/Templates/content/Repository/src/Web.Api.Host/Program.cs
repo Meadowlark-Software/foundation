@@ -4,7 +4,6 @@ using Meadowlark.Foundation.Web;
 using Meadowlark.Foundation.Web.DependencyInjection;
 using Meadowlark.Starling.Host.Persistence.DependencyInjection;
 using Meadowlark.Starling.Notes.Persistence.DependencyInjection;
-using Meadowlark.Starling.Notes.Services.DependencyInjection;
 using Meadowlark.Starling.Notes.WebApi;
 
 const string Database = "starling-db";
@@ -15,14 +14,15 @@ builder.AddWebDefaults();
 builder.AddCookieSignIn();
 builder.Services.AddOpenApi();
 
-builder.Services.AddNotesServices();
-
-// The build writes the OpenAPI document by running this file, with no database to connect to.
-if (Assembly.GetEntryAssembly()?.GetName().Name != "GetDocument.Insider")
+// The build writes the OpenAPI document by running this file without starting it, and has no database; nothing
+// connects to this address, which only lets each context register.
+if (Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider")
 {
-    builder.AddHostPersistence(Database);
-    builder.AddNotesPersistence(Database);
+    builder.Configuration[$"ConnectionStrings:{Database}"] = "Host=localhost";
 }
+
+builder.AddHostPersistence(Database);
+builder.AddNotes(Database);
 
 var app = builder.Build();
 

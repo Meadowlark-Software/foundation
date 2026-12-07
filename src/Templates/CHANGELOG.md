@@ -15,6 +15,12 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Fixed** A new repository's API keeps ASP.NET's data protection keys in Postgres, in `HostContext` of the new
   `src/Host.Persistence`, which the migration job migrates. Before, each process made its own keys, which a new
   container loses, so every deploy or restart signed everyone out, and two replicas refused each other's cookies.
+- **Changed** Adding a slice takes three lines by hand instead of about nine steps. `dotnet new meadowlark-slice` adds
+  the slice's projects to the solution and references them from the hosts. Each slice has one call for the API host,
+  `builder.AddX(Database)`, beside `api.MapX()`, and one for the migration host, `builder.AddXMigration(Database)`,
+  which replaces `builder.Services.AddXMigration()`. `AGENTS.md`'s dependency table names slices by the pattern `X`,
+  and the architecture test finds each slice's contracts project by its services project, so neither lists slices.
+  The API host gives the OpenAPI build a placeholder connection string instead of skipping persistence.
 
 ## 0.2.2 (2026-12-06)
 

@@ -5,6 +5,7 @@ import nvmrc from '../../../.nvmrc?raw';
 import workspace from '../../../package.json' with { type: 'json' };
 import library from '../../angular/package.json' with { type: 'json' };
 import config from '../../angular-config/package.json' with { type: 'json' };
+import schematics from '../package.json' with { type: 'json' };
 
 // The built collection, as a consumer loads it.
 const runner = new SchematicTestRunner('@meadowlark-software/schematics', new URL('../../../dist/schematics/collection.json', import.meta.url).pathname);
@@ -62,6 +63,14 @@ describe('ng-new', () => {
         expect(tree.readContent('/angular-app/messages/en.json')).toContain('"line_items_title": "LineItems"');
     });
 
+    it('adds the first slice the way the slice schematic adds the next', async () => {
+        const tree = await client();
+
+        expect(tree.readContent('/angular-app/src/app/slices.ts')).toContain("load: async () => (await import('./orders/orders-page')).OrdersPage,");
+        expect(tree.readContent('/angular-app/src/app/app.routes.ts')).toContain("redirectTo: 'orders'");
+        expect(JSON.parse(tree.readContent('/angular-app/angular.json')).cli.schematicCollections).toContain('@meadowlark-software/schematics');
+    });
+
     it('pins the versions this workspace builds and tests with', async () => {
         const manifest = manifestOf(await client());
         const pinned = { ...manifest.dependencies, ...manifest.devDependencies };
@@ -72,6 +81,7 @@ describe('ng-new', () => {
         }
         expect(pinned['@meadowlark-software/angular']).toBe(library.version);
         expect(pinned['@meadowlark-software/angular-config']).toBe(config.version);
+        expect(pinned['@meadowlark-software/schematics']).toBe(schematics.version);
         const shared = Object.keys(pinned).filter((name) => name in ours);
         expect(shared).toContain('@angular/core');
         for (const name of shared) {

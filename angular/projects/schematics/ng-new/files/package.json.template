@@ -33,6 +33,7 @@
     "@eslint/js": "$workspace",
     "@inlang/paraglide-js": "$workspace",
     "@meadowlark-software/angular-config": "$workspace",
+    "@meadowlark-software/schematics": "$workspace",
     "@testing-library/angular": "$workspace",
     "@testing-library/dom": "$workspace",
     "angular-eslint": "$workspace",
