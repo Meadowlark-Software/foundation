@@ -16,8 +16,10 @@ namespace Meadowlark.Starling.Notes.Tests;
 public sealed class NoteEndpointsTests : IAsyncLifetime
 {
     private const string Notes = "/api/notes";
-    private const string Ada = "ada";
-    private const string PersonHeader = "X-Test-Person";
+    private const string AdaKey = "4f1c2a9e";
+    private const string AdaName = "Ada";
+    private const string KeyHeader = "X-Test-Key";
+    private const string NameHeader = "X-Test-Name";
 
     private static readonly Note BuyMilk = new() { Id = 7, Text = "Buy milk", WrittenAt = new(2026, 12, 4, 9, 0, 0, TimeSpan.Zero) };
 
@@ -39,13 +41,23 @@ public sealed class NoteEndpointsTests : IAsyncLifetime
                 app.UseProblemAnswers();
                 app.UseRouting();
 
-                // Stands in for sign-in: the person a test names in a header is the signed-in person.
+                // Stands in for sign-in: the key and name a test gives in headers are the signed-in person's claims.
                 app.Use((context, next) =>
                 {
-                    var person = context.Request.Headers[PersonHeader].ToString();
-                    if (person.Length > 0)
+                    var claims = new List<Claim>();
+                    if (context.Request.Headers[KeyHeader].ToString() is { Length: > 0 } key)
                     {
-                        context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, person)], "test"));
+                        claims.Add(new Claim(ClaimTypes.NameIdentifier, key));
+                    }
+
+                    if (context.Request.Headers[NameHeader].ToString() is { Length: > 0 } name)
+                    {
+                        claims.Add(new Claim(ClaimTypes.Name, name));
+                    }
+
+                    if (claims.Count > 0)
+                    {
+                        context.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
                     }
 
                     return next(context);
@@ -62,10 +74,12 @@ public sealed class NoteEndpointsTests : IAsyncLifetime
 
     public ValueTask DisposeAsync() => _site.DisposeAsync();
 
+    // Notes were once kept under the person's name, so two people of the same name shared them.
     [Fact]
-    public async Task TheSignedInPersonsNotesAreListed()
+    public async Task TheSignedInPersonsNotesAreListedByTheirKeyNotTheirName()
     {
-        _notes.ListAsync(Ada, Arg.Any<CancellationToken>()).Returns([BuyMilk]);
+        _notes.ListAsync(AdaKey, Arg.Any<CancellationToken>()).Returns([BuyMilk]);
+        _notes.ListAsync(AdaName, Arg.Any<CancellationToken>()).Returns([]);
 
         using var response = await SendAsync(new HttpRequestMessage(HttpMethod.Get, Notes));
 
@@ -76,9 +90,24 @@ public sealed class NoteEndpointsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task APersonSignedInWithNoKeyIsKnownByTheirName()
+    {
+        _notes.ListAsync(AdaName, Arg.Any<CancellationToken>()).Returns([BuyMilk]);
+        using var request = new HttpRequestMessage(HttpMethod.Get, Notes);
+        request.Headers.Add(NameHeader, AdaName);
+
+        using var response = await _site.Client.SendAsync(request, Token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var listed = await response.Content.ReadFromJsonAsync<Note[]>(Token);
+        Assert.NotNull(listed);
+        Assert.Equal([BuyMilk], listed);
+    }
+
+    [Fact]
     public async Task TheNoteWrittenIsAnsweredAsCreated()
     {
-        _notes.WriteAsync(Ada, new NewNote { Text = "Buy milk" }, Arg.Any<CancellationToken>()).Returns(new WriteNoteOutcome.Written(BuyMilk));
+        _notes.WriteAsync(AdaKey, new NewNote { Text = "Buy milk" }, Arg.Any<CancellationToken>()).Returns(new WriteNoteOutcome.Written(BuyMilk));
 
         using var response = await SendAsync(new HttpRequestMessage(HttpMethod.Post, Notes) { Content = JsonContent.Create(new NewNote { Text = "Buy milk" }) });
 
@@ -89,7 +118,7 @@ public sealed class NoteEndpointsTests : IAsyncLifetime
     [Fact]
     public async Task TheRefusedNoteIsAnsweredAsAProblemWithTheFieldAndItsCode()
     {
-        _notes.WriteAsync(Ada, Arg.Any<NewNote>(), Arg.Any<CancellationToken>()).Returns(new WriteNoteOutcome.Refused("tooLong"));
+        _notes.WriteAsync(AdaKey, Arg.Any<NewNote>(), Arg.Any<CancellationToken>()).Returns(new WriteNoteOutcome.Refused("tooLong"));
 
         using var response = await SendAsync(new HttpRequestMessage(HttpMethod.Post, Notes) { Content = JsonContent.Create(new NewNote { Text = "long" }) });
 
@@ -102,7 +131,8 @@ public sealed class NoteEndpointsTests : IAsyncLifetime
     {
         using (request)
         {
-            request.Headers.Add(PersonHeader, Ada);
+            request.Headers.Add(KeyHeader, AdaKey);
+            request.Headers.Add(NameHeader, AdaName);
             return await _site.Client.SendAsync(request, Token);
         }
     }

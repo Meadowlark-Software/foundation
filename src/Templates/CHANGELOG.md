@@ -20,6 +20,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
   finish command passed, since a slice's tests migrate their own context, and the slice's schema was never made where
   the service runs. The migration host's calls are in `Program.AddMigrations`, in the same `Program.cs`, which the
   tests read without building a container; `Architecture.Tests` references `Persistence.Migrations.Host` for it.
+- **Fixed** A new slice keeps a person's data under their `NameIdentifier` claim, else their `Name`, as the sessions
+  and rate limits do. Before, it used `Name` alone, so two people with the same name shared their notes, and a person
+  who changed their name lost them. The README says to put a key that never changes in `NameIdentifier`.
+- **Upgrading** In a slice made by an earlier version, whose people sign in with a `NameIdentifier` claim, take each
+  person's key from `NameIdentifier`, as a new slice's `AuthorOf` does, and move the rows kept under their name to it.
 
 ## 0.2.3 (2026-12-07)
 
