@@ -6,31 +6,24 @@ using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Meadowlark.Foundation.Platform;
 using Meadowlark.Foundation.Platform.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using static Meadowlark.Foundation.Tests.RepositoryFiles;
 
 namespace Meadowlark.Foundation.Architecture.Tests;
 
 public sealed class RepositoryArchitectureTests
 {
-    private const string SolutionFile = "Foundation.slnx";
-
-    private static readonly PhysicalFileSystem FileSystem = new();
-
-    private static readonly Lazy<string> RepositoryRoot = new(FindRepositoryRoot);
-
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
-
     [Fact]
     public Task ProjectReferencesFollowTheDependencyTable() => ArchitectureAssert.PassesAsync(
-        new DependencyTableCheck(FileSystem, RepositoryRoot.Value, "docs/dependencies.md", []), Token);
+        new DependencyTableCheck(FileSystem, RepositoryRoot, "docs/dependencies.md", []), Token);
 
     [Fact]
     public Task EveryProjectIsInTheSolution() => ArchitectureAssert.PassesAsync(
-        new SolutionCheck(FileSystem, RepositoryRoot.Value, SolutionFile, []), Token);
+        new SolutionCheck(FileSystem, RepositoryRoot, SolutionFile, []), Token);
 
     // The dependency table says these reference no package.
     [Fact]
     public Task HostingAndPlatformStandAlone() => ArchitectureAssert.PassesAsync(
-        new PackageFreeCheck(FileSystem, RepositoryRoot.Value, ["Hosting", "Platform"]), Token);
+        new PackageFreeCheck(FileSystem, RepositoryRoot, ["Hosting", "Platform"]), Token);
 
     // Only Platform, Hosting and Persistence.Postgres are checked: Platform.Testing, Architecture, Architecture.Xunit and
     // Persistence.Postgres.Testing are used only by tests, which create their types with new, and ServiceDefaults and Web
@@ -67,8 +60,4 @@ public sealed class RepositoryArchitectureTests
                 "Meadowlark.Foundation.Persistence.Postgres.Sessions.ContextPersonSessions`1",
             ]),
         Token);
-
-    private static string FindRepositoryRoot() =>
-        FileSystem.FindAncestorContaining(AppContext.BaseDirectory, SolutionFile)
-        ?? throw new InvalidOperationException($"No directory above '{AppContext.BaseDirectory}' contains {SolutionFile}.");
 }

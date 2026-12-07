@@ -27,6 +27,7 @@ What each folder of this repository holds.
 | `test/Templates.Tests/` | Tests that the templates use this repository's package versions, SDK and rules |
 | `test/Packages.Tests/` | Tests that each package's `CHANGELOG.md` is well formed and agrees with its version |
 | `test/Architecture.Tests/` | Tests of each check, and `RepositoryArchitectureTests`, which holds this repository to them |
+| `test/RepositoryFiles.cs` | The repository root, its file system and project versions, for the tests that read this repository's own files; `Architecture.Tests`, `Packages.Tests` and `Templates.Tests` link it |
 | `test/Directory.Build.props` | Settings shared by test projects: xUnit v3, NSubstitute and its analyzers |
 | `Directory.Build.props` | Repository settings; imports `src/Build/build/*.props`, so this repository builds with what it publishes |
 | `Directory.Packages.props` | Every package version |

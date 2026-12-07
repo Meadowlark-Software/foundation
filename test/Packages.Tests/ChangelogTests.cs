@@ -1,27 +1,16 @@
 using System.Text.Json;
-using System.Xml.Linq;
-using Meadowlark.Foundation.Platform;
+using static Meadowlark.Foundation.Tests.RepositoryFiles;
 
 namespace Meadowlark.Foundation.Packages.Tests;
 
 public sealed class ChangelogTests
 {
-    private const string SolutionFile = "Foundation.slnx";
-
-    private static readonly PhysicalFileSystem FileSystem = new();
-
-    private static readonly Lazy<string> RepositoryRoot = new(() =>
-        FileSystem.FindAncestorContaining(AppContext.BaseDirectory, SolutionFile)
-        ?? throw new InvalidOperationException($"No directory above '{AppContext.BaseDirectory}' contains {SolutionFile}."));
-
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
-
     // Every project under src is a package except Build.Analyzers, which ships inside the Build package.
     public static TheoryData<string> Packages => new(
-        FileSystem.GetDirectories(Path.Combine(RepositoryRoot.Value, "src"), "*", recursive: false)
+        FileSystem.GetDirectories(Path.Combine(RepositoryRoot, "src"), "*", recursive: false)
             .Where(directory => Path.GetFileName(directory) != "Build.Analyzers")
-            .Concat(FileSystem.GetDirectories(Path.Combine(RepositoryRoot.Value, "angular", "projects"), "*", recursive: false))
-            .Select(directory => Path.GetRelativePath(RepositoryRoot.Value, directory).Replace('\\', '/'))
+            .Concat(FileSystem.GetDirectories(Path.Combine(RepositoryRoot, "angular", "projects"), "*", recursive: false))
+            .Select(directory => Path.GetRelativePath(RepositoryRoot, directory).Replace('\\', '/'))
             .Order(StringComparer.Ordinal));
 
     [Fact]
@@ -76,13 +65,13 @@ public sealed class ChangelogTests
     [MemberData(nameof(Packages))]
     public async Task ANuGetPackageComparesWithTheVersionItsChangelogLastReleased(string package)
     {
-        var project = Path.Combine(RepositoryRoot.Value, package, $"{Path.GetFileName(package)}.csproj");
+        var project = Path.Combine(RepositoryRoot, package, $"{Path.GetFileName(package)}.csproj");
         if (!FileSystem.FileExists(project))
         {
             return;
         }
 
-        var baseline = (await ProjectAsync(project)).Descendants("PackageValidationBaselineVersion").SingleOrDefault()?.Value;
+        var baseline = (await ReadProjectAsync(project)).Descendants("PackageValidationBaselineVersion").SingleOrDefault()?.Value;
         var changelog = await ReadChangelogAsync(package);
 
         Assert.True(baseline == changelog.LastReleased, $"{package} compares with {baseline}, but its changelog last released {changelog.LastReleased}.");
@@ -90,24 +79,21 @@ public sealed class ChangelogTests
 
     private static async Task<Changelog> ReadChangelogAsync(string package)
     {
-        var path = Path.Combine(RepositoryRoot.Value, package, Changelog.FileName);
+        var path = Path.Combine(RepositoryRoot, package, Changelog.FileName);
         Assert.True(FileSystem.FileExists(path), $"{package} has no {Changelog.FileName}.");
         return Changelog.Parse(await FileSystem.ReadAllTextAsync(path, Token));
     }
 
     private static async Task<string> VersionAsync(string package)
     {
-        var project = Path.Combine(RepositoryRoot.Value, package, $"{Path.GetFileName(package)}.csproj");
+        var project = Path.Combine(RepositoryRoot, package, $"{Path.GetFileName(package)}.csproj");
         if (FileSystem.FileExists(project))
         {
-            return (await ProjectAsync(project)).Descendants("Version").Single().Value;
+            return await ReadVersionAsync(project);
         }
 
-        using var manifest = JsonDocument.Parse(await FileSystem.ReadAllTextAsync(Path.Combine(RepositoryRoot.Value, package, "package.json"), Token));
+        using var manifest = JsonDocument.Parse(await FileSystem.ReadAllTextAsync(Path.Combine(RepositoryRoot, package, "package.json"), Token));
         return manifest.RootElement.GetProperty("version").GetString()
             ?? throw new InvalidOperationException($"{package}/package.json has no version.");
     }
-
-    private static async Task<XDocument> ProjectAsync(string project) =>
-        XDocument.Parse(await FileSystem.ReadAllTextAsync(project, Token));
 }

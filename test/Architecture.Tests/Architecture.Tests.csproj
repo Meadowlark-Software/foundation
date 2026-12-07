@@ -8,4 +8,7 @@
     <!-- The Postgres registration test builds a host, as a service's composition root would. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../RepositoryFiles.cs" Link="RepositoryFiles.cs" />
+  </ItemGroup>
 </Project>

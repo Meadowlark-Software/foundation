@@ -1,21 +1,12 @@
 using System.Xml.Linq;
-using Meadowlark.Foundation.Platform;
+using static Meadowlark.Foundation.Tests.RepositoryFiles;
 
 namespace Meadowlark.Foundation.Templates.Tests;
 
 public sealed class TemplateVersionTests
 {
-    private const string SolutionFile = "Foundation.slnx";
     private const string Template = "src/Templates/content/Repository";
     private const string PackagePrefix = "Meadowlark.Foundation.";
-
-    private static readonly PhysicalFileSystem FileSystem = new();
-
-    private static readonly Lazy<string> RepositoryRoot = new(() =>
-        FileSystem.FindAncestorContaining(AppContext.BaseDirectory, SolutionFile)
-        ?? throw new InvalidOperationException($"No directory above '{AppContext.BaseDirectory}' contains {SolutionFile}."));
-
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task EachFoundationPackageTheTemplateUsesIsAtTheVersionThisRepositoryBuilds()
@@ -27,9 +18,9 @@ public sealed class TemplateVersionTests
         Assert.NotEmpty(used);
         foreach (var (package, version) in used)
         {
-            var project = Path.Combine(RepositoryRoot.Value, "src", package[PackagePrefix.Length..], $"{package[PackagePrefix.Length..]}.csproj");
+            var project = Path.Combine(RepositoryRoot, "src", package[PackagePrefix.Length..], $"{package[PackagePrefix.Length..]}.csproj");
             Assert.True(FileSystem.FileExists(project), $"The template uses {package}, which no project under src builds.");
-            var built = XDocument.Parse(await FileSystem.ReadAllTextAsync(project, Token)).Descendants("Version").Single().Value;
+            var built = await ReadVersionAsync(project);
             Assert.True(built == version, $"The template uses {package} {version}, but this repository builds {built}.");
         }
     }
@@ -60,12 +51,12 @@ public sealed class TemplateVersionTests
     [InlineData("docs/agents/writing-rules.md")]
     public async Task TheTemplateCarriesThisRepositorysCopyOf(string file) =>
         Assert.Equal(
-            await FileSystem.ReadAllTextAsync(Path.Combine(RepositoryRoot.Value, file), Token),
-            await FileSystem.ReadAllTextAsync(Path.Combine(RepositoryRoot.Value, Template, file), Token));
+            await FileSystem.ReadAllTextAsync(Path.Combine(RepositoryRoot, file), Token),
+            await FileSystem.ReadAllTextAsync(Path.Combine(RepositoryRoot, Template, file), Token));
 
     private static async Task<IReadOnlyDictionary<string, string>> VersionsAsync(string file)
     {
-        var props = XDocument.Parse(await FileSystem.ReadAllTextAsync(Path.Combine(RepositoryRoot.Value, file), Token));
+        var props = XDocument.Parse(await FileSystem.ReadAllTextAsync(Path.Combine(RepositoryRoot, file), Token));
         return props.Descendants("PackageVersion").ToDictionary(
             package => (string?)package.Attribute("Include") ?? throw new InvalidOperationException($"A PackageVersion in {file} names no package."),
             package => (string?)package.Attribute("Version") ?? throw new InvalidOperationException($"A PackageVersion in {file} has no version."),
