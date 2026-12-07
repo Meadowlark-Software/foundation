@@ -31,8 +31,10 @@ Keep the steps in this order. The app refuses to start, with a message naming th
 
 - **Forwarded headers.** Only listed proxies may say how a request reached them: `ForwardedHeaders:KnownProxies`,
   `KnownNetworks` (such as `ForwardedHeaders__KnownNetworks__0=10.0.0.0/8`) and `ForwardLimit`, the number of proxies in
-  front of the API. A mistyped entry stops the start. Headers from an unlisted proxy are ignored, and its address is
-  logged once as a warning. When `ASPNETCORE_FORWARDEDHEADERS_ENABLED` is set, ASP.NET reads them itself, with the same
+  front of the API. A mistyped entry stops the start. Outside development, a request whose scheme an unlisted proxy
+  forwarded is answered 400, and the proxy's address is logged once as an error, rather than answered as if every
+  visitor came from the proxy over plain HTTP; in development its headers are ignored and its address is logged once as
+  a warning. A forwarded address alone is not refused, as a proxy in front of the browser may add it. When `ASPNETCORE_FORWARDEDHEADERS_ENABLED` is set, ASP.NET reads them itself, with the same
   options, except that it no longer trusts the machine itself and, with no proxy listed, would trust every sender; so then
   the start stops unless a proxy is listed or `ForwardedHeaders:TrustAnyProxy=true`. Set that only where nothing but the
   platform's ingress can reach the API, as on Azure Container Apps, whose ingress has no fixed address.
@@ -76,7 +78,7 @@ Keep the steps in this order. The app refuses to start, with a message naming th
   many rows or a call to another service, adds `.RequireRateLimiting(RateLimits.Costly)`, which allows each person or
   address `RateLimits:CostlyPermitsPerMinute` (30 unless set). The client's files are counted on their own, by address,
   as they are served before sign-in is read: `RateLimits:FilePermitsPerMinute` a minute (300 unless set). Addresses are
-  those the listed proxies give, so behind an unlisted proxy every person shares the proxy's. An IPv6 address counts by
+  those the listed proxies give. An IPv6 address counts by
   its first 64 bits, which one home or server is given at once. Each process counts on its own, so a service run in
   three processes allows up to three times each limit; one that needs a hard limit sets it at its gateway.
 - **The client.** The client's build in `wwwroot` is served compressed. A file whose name holds a content hash, such as

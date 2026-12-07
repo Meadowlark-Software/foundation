@@ -3,6 +3,7 @@ using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using System.Net;
 
@@ -90,28 +91,66 @@ public sealed class TransportSecurityTests
     }
 
     [Fact]
-    public void AnUnlistedProxyIsReportedOnceForItsAddress()
+    public void InDevelopmentAnUnlistedProxyIsReportedOnceForItsAddressAndItsRequestsGoOn()
     {
-        var logger = new FakeLogger<UnlistedProxyWarning>();
-        var warning = new UnlistedProxyWarning(logger);
+        var logger = new FakeLogger<UnlistedProxyGuard>();
+        var guard = new UnlistedProxyGuard(logger, refuses: false);
 
-        warning.Check(FromProxy(ContainerProxy));
-        warning.Check(FromProxy(ContainerProxy));
+        Assert.True(guard.Allows(FromProxy(ContainerProxy)));
+        Assert.True(guard.Allows(FromProxy(ContainerProxy)));
 
         Assert.Contains(ContainerProxy, Assert.Single(logger.Collector.GetSnapshot()).Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void AListedProxyIsNotReported()
+    public void OutsideDevelopmentAnUnlistedProxysRequestsAreRefusedAndItsAddressLoggedOnce()
     {
-        var logger = new FakeLogger<UnlistedProxyWarning>();
-        var warning = new UnlistedProxyWarning(logger);
+        var logger = new FakeLogger<UnlistedProxyGuard>();
+        var guard = new UnlistedProxyGuard(logger, refuses: true);
+
+        Assert.False(guard.Allows(FromProxy(ContainerProxy)));
+        Assert.False(guard.Allows(FromProxy(ContainerProxy)));
+
+        var logged = Assert.Single(logger.Collector.GetSnapshot());
+        Assert.Equal(LogLevel.Error, logged.Level);
+        Assert.Contains(ContainerProxy, logged.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AListedProxyIsNeitherReportedNorRefused(bool refuses)
+    {
+        var logger = new FakeLogger<UnlistedProxyGuard>();
+        var guard = new UnlistedProxyGuard(logger, refuses);
         var context = FromProxy(ContainerProxy);
         context.Request.Headers["X-Original-Proto"] = "http";
 
-        warning.Check(context);
-
+        Assert.True(guard.Allows(context));
         Assert.Empty(logger.Collector.GetSnapshot());
+    }
+
+    [Fact]
+    public void AForwardedAddressAloneIsNotRefused()
+    {
+        var logger = new FakeLogger<UnlistedProxyGuard>();
+        var guard = new UnlistedProxyGuard(logger, refuses: true);
+        var context = new DefaultHttpContext();
+        context.Connection.RemoteIpAddress = IPAddress.Parse(ContainerProxy);
+        context.Request.Headers["X-Forwarded-For"] = "203.0.113.9";
+
+        Assert.True(guard.Allows(context));
+    }
+
+    [Fact]
+    public async Task OutsideDevelopmentARequestFromAnUnlistedProxyIsAnsweredWithAProblem()
+    {
+        await using var site = await StartAsync("Production", fromAddress: ContainerProxy);
+
+        using var response = await SendAsync(site, forwardedProto: "https");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
 
     private static DefaultHttpContext FromProxy(string address)
@@ -122,11 +161,24 @@ public sealed class TransportSecurityTests
         return context;
     }
 
-    private static async Task<LoopbackSite> StartAsync(string environment, Dictionary<string, string?>? settings = null)
+    private static async Task<LoopbackSite> StartAsync(
+        string environment,
+        Dictionary<string, string?>? settings = null,
+        string? fromAddress = null)
     {
         var site = WebSite.Create(
             app =>
             {
+                // the requests come from the machine itself, which is always listed; this stands in for a proxy elsewhere
+                if (fromAddress is not null)
+                {
+                    app.Use((context, next) =>
+                    {
+                        context.Connection.RemoteIpAddress = IPAddress.Parse(fromAddress);
+                        return next(context);
+                    });
+                }
+
                 app.UseTransportSecurity();
                 app.MapGet("/scheme", (HttpRequest request) => request.Scheme);
             },
