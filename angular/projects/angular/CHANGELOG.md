@@ -5,6 +5,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `Session.signInThroughProvider(next)`, which sends the browser to the API's sign-in through its OpenID
+  Connect provider (`AddOpenIdSignIn` in `Meadowlark.Foundation.Web`), to come back signed in to `next` or home; and
+  `Session.signsInByName()` and `Session.signInByName(name)`, for the sign-in by name the API offers in development
+  with no provider. A client had no way to sign anyone in.
+
 ## 0.1.1 (2026-12-06)
 
 - **Changed** Formatted with the stricter `@meadowlark-software/angular-config` 0.2.0; no behavior changed.

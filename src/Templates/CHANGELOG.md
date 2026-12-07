@@ -5,6 +5,12 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A new repository's API signs people in with `builder.AddOpenIdSignIn()`, from
+  `Meadowlark.Foundation.Web` 0.3.0, in place of `AddCookieSignIn()`, so its first `aspire run` signs someone in: in
+  development with no provider, the client's sign-in page signs in the name it is given. Before, nothing signed anyone
+  in, and every call the client made was answered 401. A deployment sets `SignIn:OpenId:Authority`, `ClientId` and,
+  if the provider gave one, `ClientSecret`, and registers `https://<host>/signin-oidc` with the provider; the README
+  says how. A repository made by an earlier version may make the same change in `src/Web.Api.Host/Program.cs`.
 - **Changed** A new repository's API maps its endpoints, its session and the client's pages with
   `var api = app.MapApi("api")`, from `Meadowlark.Foundation.Web` 0.3.0, which says the prefix once. A repository made
   by an earlier version may replace `app.MapGroup("api")`, `app.MapSession("api/session")` and

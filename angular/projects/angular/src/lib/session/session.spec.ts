@@ -6,11 +6,25 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { BrowserNavigation } from '../navigation/browser-navigation';
 import { Session, placeAfterSignIn, provideSession, sessionInterceptor, signedInGuard } from './session';
 
 const SESSION = '/api/session';
+const DEVELOPMENT = '/api/session/development';
+
+/** Where the session sent the browser, in place of leaving the test's page. */
+const navigation = {
+    visited: [] as string[],
+    goTo(url: string): void {
+        navigation.visited.push(url);
+    },
+    currentPlace(): string {
+        return '/';
+    },
+};
 
 function setUp(platform = 'browser'): void {
+    navigation.visited = [];
     TestBed.configureTestingModule({
         providers: [
             provideHttpClient(withInterceptors([sessionInterceptor])),
@@ -22,6 +36,7 @@ function setUp(platform = 'browser'): void {
             ]),
             provideSession({ url: SESSION, signInPath: '/sign-in' }),
             { provide: PLATFORM_ID, useValue: platform },
+            { provide: BrowserNavigation, useValue: navigation },
         ],
     });
 }
@@ -160,6 +175,70 @@ describe('Session', () => {
 
         expect(session.state()).toEqual({ state: 'signedOut' });
         expect(TestBed.inject(Router).url).toBe('/sign-in');
+    });
+});
+
+describe('Session signing in', () => {
+    beforeEach(() => {
+        setUp();
+    });
+
+    it("sends the browser to the API's sign-in through its provider, to come back to the place it was going", () => {
+        TestBed.inject(Session).signInThroughProvider('/orders/17?tab=lines');
+
+        expect(navigation.visited).toEqual(['/api/session/sign-in?returnUrl=%2Forders%2F17%3Ftab%3Dlines']);
+    });
+
+    it.each([['//evil.example'], ['https://evil.example'], [null]])('sends the browser back home, never to %s', (next) => {
+        TestBed.inject(Session).signInThroughProvider(next);
+
+        expect(navigation.visited).toEqual(['/api/session/sign-in?returnUrl=%2F']);
+    });
+
+    it('learns the API signs in by name when its development endpoint answers', async () => {
+        const asking = TestBed.inject(Session).signsInByName();
+        TestBed.inject(HttpTestingController).expectOne(DEVELOPMENT).flush(null, { status: 204, statusText: 'No Content' });
+
+        expect(await asking).toBe(true);
+    });
+
+    it('learns the API does not sign in by name when it has no development endpoint', async () => {
+        const asking = TestBed.inject(Session).signsInByName();
+        TestBed.inject(HttpTestingController).expectOne(DEVELOPMENT).flush(null, { status: 404, statusText: 'Not Found' });
+
+        expect(await asking).toBe(false);
+    });
+
+    it('lets another failure through when asking whether the API signs in by name', async () => {
+        const asking = TestBed.inject(Session).signsInByName();
+        TestBed.inject(HttpTestingController).expectOne(DEVELOPMENT).flush(null, { status: 503, statusText: 'Service Unavailable' });
+
+        await expect(asking).rejects.toMatchObject({ status: 503 });
+    });
+
+    it('signs in by name and records the session the API answers with', async () => {
+        const session = TestBed.inject(Session);
+
+        const signingIn = session.signInByName('Ada');
+        const request = TestBed.inject(HttpTestingController).expectOne(DEVELOPMENT);
+        expect(request.request.method).toBe('POST');
+        expect(request.request.body).toEqual({ name: 'Ada' });
+        request.flush({ name: 'Ada' });
+
+        expect(await signingIn).toEqual({ state: 'signedIn', name: 'Ada' });
+        expect(session.state()).toEqual({ state: 'signedIn', name: 'Ada' });
+    });
+
+    it('leaves the person signed out when the API refuses the name', async () => {
+        const session = TestBed.inject(Session);
+
+        const signingIn = session.signInByName('');
+        TestBed.inject(HttpTestingController)
+            .expectOne(DEVELOPMENT)
+            .flush({ errors: { name: ['required'] } }, { status: 400, statusText: 'Bad Request' });
+
+        await expect(signingIn).rejects.toMatchObject({ status: 400 });
+        expect(session.state()).toEqual({ state: 'unknown' });
     });
 });
 

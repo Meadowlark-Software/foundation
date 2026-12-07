@@ -1,0 +1,186 @@
+using System.Globalization;
+using System.Security.Claims;
+using System.Text;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.Extensions.Logging;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+
+namespace Meadowlark.Foundation.Web;
+
+/// <summary>
+/// The OpenID Connect provider people sign in through, bound from the <c>SignIn:OpenId</c> section. With no
+/// <see cref="Authority"/>, development signs people in by name instead, and anywhere else the start stops.
+/// </summary>
+public sealed record OpenIdSignInSettings
+{
+    internal const string SectionName = "SignIn:OpenId";
+
+    /// <summary>
+    /// The provider's address, whose <c>/.well-known/openid-configuration</c> says where to send people and fetch keys,
+    /// such as <c>https://login.microsoftonline.com/&lt;tenant&gt;/v2.0</c>. HTTPS outside development; unset, only
+    /// development starts, with its own sign-in by name.
+    /// </summary>
+    public Uri? Authority { get; init; }
+
+    /// <summary>The client ID the provider gave the service; needed when <see cref="Authority"/> is set.</summary>
+    public string? ClientId { get; init; }
+
+    /// <summary>
+    /// The secret the provider gave the service, for a provider that requires one. Keep it in a secret store or the
+    /// environment, never in a tracked file; it is left out of <see cref="ToString"/>.
+    /// </summary>
+    public string? ClientSecret { get; init; }
+
+    /// <summary>
+    /// The claim of the provider's ID token that holds the name to show, <c>name</c> unless set; when the token lacks it,
+    /// <c>preferred_username</c> is taken instead.
+    /// </summary>
+    public string NameClaim { get; init; } = "name";
+
+    /// <summary>Whether people sign in through the provider, rather than by name in development.</summary>
+    internal bool HasProvider => Authority is not null;
+
+    /// <param name="development">Whether the host runs in development, where a provider over plain HTTP is allowed.</param>
+    /// <param name="documentBuild">Whether this is the build that writes the API's OpenAPI document, which signs no one in.</param>
+    /// <exception cref="InvalidOperationException">
+    /// No provider is set outside development; the provider has no client ID or name claim; or its address is not
+    /// absolute, or not HTTPS outside development. The message names each setting by its configuration key.
+    /// </exception>
+    internal void ThrowIfInvalid(bool development, bool documentBuild)
+    {
+        if (Authority is null)
+        {
+            if (development || documentBuild)
+            {
+                return;
+            }
+
+            throw new InvalidOperationException(
+                $"{SectionName}:{nameof(Authority)} is not set, so no one could sign in. Set {SectionName}:{nameof(Authority)} and "
+                + $"{SectionName}:{nameof(ClientId)}, and {SectionName}:{nameof(ClientSecret)} if the provider gave one, to the "
+                + "provider's; only development signs people in by name without them.");
+        }
+
+        if (!Authority.IsAbsoluteUri || (Authority.Scheme != Uri.UriSchemeHttps && !(development && Authority.Scheme == Uri.UriSchemeHttp)))
+        {
+            throw new InvalidOperationException(
+                $"{SectionName}:{nameof(Authority)} is '{Authority.OriginalString}'; expected the provider's absolute HTTPS address"
+                + (development ? ", or HTTP in development." : "."));
+        }
+
+        if (string.IsNullOrWhiteSpace(ClientId))
+        {
+            throw new InvalidOperationException(
+                $"{SectionName}:{nameof(ClientId)} is not set; expected the client ID the provider at {Authority} gave the service.");
+        }
+
+        if (string.IsNullOrWhiteSpace(NameClaim))
+        {
+            throw new InvalidOperationException($"{SectionName}:{nameof(NameClaim)} is empty; expected the claim that holds the name to show, such as name.");
+        }
+    }
+
+    /// <summary>
+    /// Sets the provider's options: the authorization code flow with PKCE, its answer in the query, the session cookie
+    /// signing the person in, and no tokens kept, as the session needs none of them.
+    /// </summary>
+    /// <remarks>
+    /// The answer comes back in the query, not as <c>form_post</c>, because that would be a cross-site POST, which the
+    /// cross-site guard refuses before any sign-in sees it; a GET passes, as a link from another site does.
+    /// </remarks>
+    internal void ApplyTo(OpenIdConnectOptions options, bool development)
+    {
+        options.Authority = Authority?.OriginalString;
+        options.ClientId = ClientId;
+        options.ClientSecret = ClientSecret;
+        options.ResponseType = OpenIdConnectResponseType.Code;
+        options.ResponseMode = OpenIdConnectResponseMode.Query;
+        options.UsePkce = true;
+        options.SignInScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+        options.Scope.Clear();
+        options.Scope.Add(OpenIdConnectScope.OpenId);
+        options.Scope.Add("profile");
+        options.MapInboundClaims = false;
+        options.SaveTokens = false;
+        options.RequireHttpsMetadata = !development;
+        options.TokenValidationParameters.NameClaimType = ClaimTypes.Name;
+        options.TokenValidationParameters.RoleClaimType = ClaimTypes.Role;
+    }
+
+    /// <summary>
+    /// Sets the events the package needs, around any a service set itself: the person signed in is their <c>sub</c> as
+    /// <see cref="ClaimTypes.NameIdentifier"/> and their name as <see cref="ClaimTypes.Name"/>, before a service's
+    /// <c>OnTokenValidated</c> runs; and a sign-in that failed at the provider, or on the way back, is logged and sent back
+    /// to the place it started from, signed out, unless a service's <c>OnRemoteFailure</c> answered it.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The service set <c>EventsType</c>, which would skip these.</exception>
+    internal void ApplyEventsTo(OpenIdConnectOptions options, ILogger logger)
+    {
+        if (options.EventsType is not null)
+        {
+            throw new InvalidOperationException(
+                "Set the OpenID Connect events on options.Events, not options.EventsType, which would skip the package's own: "
+                + "the person's key and name, and a failed sign-in sent back to the client.");
+        }
+
+        var tokenValidated = options.Events.OnTokenValidated;
+        options.Events.OnTokenValidated = async context =>
+        {
+            KeepKeyAndName(context);
+            if (context.Result is null)
+            {
+                await tokenValidated(context).ConfigureAwait(false);
+            }
+        };
+
+        var remoteFailure = options.Events.OnRemoteFailure;
+        options.Events.OnRemoteFailure = async context =>
+        {
+            await remoteFailure(context).ConfigureAwait(false);
+            if (context.Result is not null)
+            {
+                return;
+            }
+
+            WebLog.OpenIdSignInFailed(logger, context.Failure?.Message ?? "no reason given");
+            context.Response.Redirect(context.Properties?.RedirectUri is { } place && OwnPlace.Is(place) ? place : "/");
+            context.HandleResponse();
+        };
+    }
+
+    /// <summary>
+    /// Replaces the provider's claims with the two every slice reads, so the session holds no more of the person than it
+    /// uses. A token with no <c>sub</c> fails, as the person would have no key.
+    /// </summary>
+    private void KeepKeyAndName(TokenValidatedContext context)
+    {
+        var principal = context.Principal;
+        var subject = principal?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (principal is null || string.IsNullOrEmpty(subject))
+        {
+            context.Fail("The provider's ID token has no sub claim, so the person has no key to keep their data under.");
+            return;
+        }
+
+        var name = principal.FindFirst(NameClaim)?.Value ?? principal.FindFirst(JwtRegisteredClaimNames.PreferredUsername)?.Value;
+        var identity = new ClaimsIdentity(
+            principal.Identity?.AuthenticationType ?? OpenIdConnectDefaults.AuthenticationScheme, ClaimTypes.Name, ClaimTypes.Role);
+        identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, subject));
+        if (!string.IsNullOrEmpty(name))
+        {
+            identity.AddClaim(new Claim(ClaimTypes.Name, name));
+        }
+
+        context.Principal = new ClaimsPrincipal(identity);
+    }
+
+    // The secret stays out of anything that prints the settings, such as a log of the options.
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.InvariantCulture, $"{nameof(Authority)} = {Authority}, {nameof(ClientId)} = {ClientId}, ");
+        builder.Append(CultureInfo.InvariantCulture, $"{nameof(ClientSecret)} = {(ClientSecret is null ? "not set" : "set")}, {nameof(NameClaim)} = {NameClaim}");
+        return true;
+    }
+}

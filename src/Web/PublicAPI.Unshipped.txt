@@ -95,3 +95,23 @@ static Meadowlark.Foundation.Web.WebPipelineExtensions.UseWebDefaults(this Micro
 static Meadowlark.Foundation.Web.WebPipelineExtensions.UseWebDefaults(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app, Meadowlark.Foundation.Web.WebPipeline! pipeline) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 Meadowlark.Foundation.Web.ApiEndpointExtensions
 static Meadowlark.Foundation.Web.ApiEndpointExtensions.MapApi(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! prefix) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
+Meadowlark.Foundation.Web.DependencyInjection.OpenIdSignInHostApplicationBuilderExtensions
+Meadowlark.Foundation.Web.OpenIdSignInSettings
+Meadowlark.Foundation.Web.OpenIdSignInSettings.<Clone>$() -> Meadowlark.Foundation.Web.OpenIdSignInSettings!
+Meadowlark.Foundation.Web.OpenIdSignInSettings.Authority.get -> System.Uri?
+Meadowlark.Foundation.Web.OpenIdSignInSettings.Authority.init -> void
+Meadowlark.Foundation.Web.OpenIdSignInSettings.ClientId.get -> string?
+Meadowlark.Foundation.Web.OpenIdSignInSettings.ClientId.init -> void
+Meadowlark.Foundation.Web.OpenIdSignInSettings.ClientSecret.get -> string?
+Meadowlark.Foundation.Web.OpenIdSignInSettings.ClientSecret.init -> void
+Meadowlark.Foundation.Web.OpenIdSignInSettings.Equals(Meadowlark.Foundation.Web.OpenIdSignInSettings? other) -> bool
+Meadowlark.Foundation.Web.OpenIdSignInSettings.NameClaim.get -> string!
+Meadowlark.Foundation.Web.OpenIdSignInSettings.NameClaim.init -> void
+Meadowlark.Foundation.Web.OpenIdSignInSettings.OpenIdSignInSettings() -> void
+override Meadowlark.Foundation.Web.OpenIdSignInSettings.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Web.OpenIdSignInSettings.GetHashCode() -> int
+override Meadowlark.Foundation.Web.OpenIdSignInSettings.ToString() -> string!
+static Meadowlark.Foundation.Web.DependencyInjection.OpenIdSignInHostApplicationBuilderExtensions.AddOpenIdSignIn(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+static Meadowlark.Foundation.Web.DependencyInjection.OpenIdSignInHostApplicationBuilderExtensions.AddOpenIdSignIn(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Func<Meadowlark.Foundation.Web.OpenIdSignInSettings!, Meadowlark.Foundation.Web.OpenIdSignInSettings!>! configure, System.Action<Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectOptions!>? configureOpenId = null) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+static Meadowlark.Foundation.Web.OpenIdSignInSettings.operator !=(Meadowlark.Foundation.Web.OpenIdSignInSettings? left, Meadowlark.Foundation.Web.OpenIdSignInSettings? right) -> bool
+static Meadowlark.Foundation.Web.OpenIdSignInSettings.operator ==(Meadowlark.Foundation.Web.OpenIdSignInSettings? left, Meadowlark.Foundation.Web.OpenIdSignInSettings? right) -> bool

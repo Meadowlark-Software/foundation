@@ -5,6 +5,16 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `builder.AddOpenIdSignIn()`, which signs people in through the OpenID Connect provider the `SignIn:OpenId`
+  section names (`Authority`, `ClientId`, `ClientSecret`), by the authorization code flow with PKCE, into the session
+  `AddCookieSignIn` keeps, with the provider's `sub` as the person's key. `MapApi` and `MapSession` map
+  `<session>/sign-in?returnUrl=/a/place`, which sends the browser to the provider and back to that place on this site,
+  and refuses a place on another site. In development with no provider, `<session>/development` signs in the name it
+  is given instead, with a warning in the log; outside development with none, the app refuses to start. A new service
+  had no way to sign anyone in, so every call its client made was answered 401. `AddOpenIdSignIn(configure,
+  configureOpenId)` changes the settings in code and adds scopes and events; a change to the flow's essentials stops
+  the start. The package now depends on `Microsoft.AspNetCore.Authentication.OpenIdConnect` and
+  `Meadowlark.Foundation.Hosting`.
 - **Added** `app.MapApi("api")`, which maps the group the API's endpoints go on and returns it, the session under it
   at `api/session`, and the client's pages for every path outside it. A service wrote its prefix three times, for
   `MapGroup`, `MapSession` and `MapClientPages`, and a page answered an API route if one of them differed.

@@ -10,7 +10,7 @@ const string Database = "starling-db";
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.AddWebDefaults();
-builder.AddCookieSignIn();
+builder.AddOpenIdSignIn();
 builder.Services.AddOpenApi();
 builder.AddHostPersistence(Database);
 builder.AddNotes(Database);

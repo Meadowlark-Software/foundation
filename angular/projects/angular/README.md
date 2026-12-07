@@ -32,7 +32,10 @@ error); })` shows each code the API gave a field as an error of that kind on it,
   sends anyone else to `/sign-in?next=...`; `provideHttpClient(withInterceptors([sessionInterceptor]))` does the same
   when the API answers 401 because a session has ended; another site's 401 is left to whoever asked. `Session` holds the
   state as a signal, records a sign-in, and signs out. The sign-in page goes on to `placeAfterSignIn(next)`, which is
-  never another site.
+  never another site. With the API's `AddOpenIdSignIn`, the sign-in page's button calls
+  `session.signInThroughProvider(next)`, which leaves the app for the API's `sign-in` and comes back signed in to
+  `next`. In development with no provider, `await session.signsInByName()` is true, and the page shows a form whose
+  name `session.signInByName(name)` signs in; a name the API refuses rejects with its answer, for `serverErrorsOf`.
 - **Reload after a deploy.** A deploy renames the app's files, so a tab opened before it fails to load a page.
   `provideRouter(routes, withNavigationErrorHandler(reloadOnStaleChunk))` loads that address afresh, once, and never
   another site's.

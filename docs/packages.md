@@ -12,7 +12,7 @@ What each package is for, and how a consumer takes them up.
 | `Meadowlark.Foundation.Platform` | The seams `csharp 16` requires: `IFileSystem` and `IEnvironment` |
 | `Meadowlark.Foundation.Platform.Testing` | In-memory doubles of those seams; used only by tests |
 | `Meadowlark.Foundation.ServiceDefaults` | What every service shares: telemetry, service discovery and health probes on their own port |
-| `Meadowlark.Foundation.Web` | What every web API that serves its own client shares: trusted proxies, HTTPS only, a cross-site guard, security headers, problem details, sign-in by a session cookie, rate limits and the client's files |
+| `Meadowlark.Foundation.Web` | What every web API that serves its own client shares: trusted proxies, HTTPS only, a cross-site guard, security headers, problem details, sign-in through an OpenID Connect provider into a session cookie, rate limits and the client's files |
 | `Meadowlark.Foundation.Web.Testing` | A loopback site for tests of a service's pipeline over real HTTP, with its logs kept; used only by tests |
 | `Meadowlark.Foundation.Architecture` | The checks `csharp 4` and `5` name, and the solution check; used only by tests |
 | `Meadowlark.Foundation.Architecture.Xunit` | xUnit v3 assertions for those checks; used only by tests |
@@ -21,7 +21,7 @@ What each package is for, and how a consumer takes them up.
 | npm package | Purpose |
 | --- | --- |
 | `@meadowlark-software/angular-config` | Enforcement for `angular 1`, `2`, `7`, `8`, `10` and `13` in a consuming client |
-| `@meadowlark-software/angular` | What every Angular client shares: the clock `angular 13` names, loads and paged loads as signals, server errors on form fields, a sign-in guard, a reload after a deploy, page titles, the theme and table sorting; and for its tests, a fake clock, fake problem answers and an accessibility check |
+| `@meadowlark-software/angular` | What every Angular client shares: the clock `angular 13` names, loads and paged loads as signals, server errors on form fields, a sign-in guard and sign-in through the API's provider or, in development, by name, a reload after a deploy, page titles, the theme and table sorting; and for its tests, a fake clock, fake problem answers and an accessibility check |
 | `@meadowlark-software/schematics` | `ng new --collection @meadowlark-software/schematics`: the Angular client of a repository made by `dotnet new meadowlark`, with the shared packages, its first slice's page and the finish commands in place; and `ng generate slice`, which adds the page of a slice made by `dotnet new meadowlark-slice` |
 
 A consumer adds `<PackageReference Include="Meadowlark.Foundation.Build" />` in its root `Directory.Build.props`, so

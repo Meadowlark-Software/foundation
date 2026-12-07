@@ -52,6 +52,16 @@ describe('ng-new', () => {
         expect(tree.readContent('/angular-app/proxy.conf.js')).toContain("process.env['services__wren-api__http__0']");
     });
 
+    it("signs in through the API's provider, whose answer the development server sends on to the API", async () => {
+        const tree = await client();
+
+        const page = tree.readContent('/angular-app/src/app/sign-in/sign-in-page.ts');
+        expect(page).toContain('this.session.signInThroughProvider(');
+        expect(page).toContain('this.session.signInByName(');
+        expect(tree.files).toContain('/angular-app/src/app/sign-in/sign-in-page.spec.ts');
+        expect(tree.readContent('/angular-app/proxy.conf.js')).toContain("'/signin-oidc': api");
+    });
+
     it('names a slice of more than one word as dotnet new and Angular each do', async () => {
         const tree = await client({ slice: 'LineItems', item: 'LineItem' });
 

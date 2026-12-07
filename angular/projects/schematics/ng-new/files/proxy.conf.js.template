@@ -1,8 +1,15 @@
 // Under aspire run, the API's address comes from Aspire's service discovery; the client's pages and the API are then
 // one origin, as they are when the API serves the client's build.
+const api = {
+    target: process.env['services__<%= productLower %>-api__https__0'] ?? process.env['services__<%= productLower %>-api__http__0'],
+    secure: process.env['NODE_ENV'] !== 'development',
+    // Tells the API the browser came over plain HTTP to this server, so the address an OpenID Connect provider is asked
+    // to send the browser back to is this server's, not the API's own scheme on this host.
+    xfwd: true,
+};
+
 module.exports = {
-    '/api/**': {
-        target: process.env['services__<%= productLower %>-api__https__0'] ?? process.env['services__<%= productLower %>-api__http__0'],
-        secure: process.env['NODE_ENV'] !== 'development',
-    },
+    '/api/**': api,
+    // Where an OpenID Connect provider sends the browser back to, which the API answers.
+    '/signin-oidc': api,
 };

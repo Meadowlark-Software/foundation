@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Meadowlark.Foundation.Web;
 
@@ -16,8 +17,11 @@ public static class SessionEndpointExtensions
 
     /// <summary>
     /// Maps <paramref name="pattern"/>, such as <c>api/session</c>: GET answers who is signed in, as <c>{ "name": ... }</c>,
-    /// or 401; DELETE ends the session and answers 204, whether or not there was one. Signing in is the app's own, by
-    /// <c>HttpContext.SignInAsync</c> with a principal from its own check of who the person is.
+    /// or 401; DELETE ends the session and answers 204, whether or not there was one. With <c>AddOpenIdSignIn</c>, it also
+    /// maps <c>sign-in?returnUrl=/a/place</c> under it, which sends the browser to the provider and back to that place, or,
+    /// in development with no provider, <c>development</c>, where a POST of <c>{ "name": ... }</c> signs that name in and a
+    /// GET answers 204 to say it can. Without it, signing in is the app's own, by <c>HttpContext.SignInAsync</c> with a
+    /// principal from its own check of who the person is.
     /// </summary>
     /// <exception cref="InvalidOperationException"><c>AddCookieSignIn</c> was not called.</exception>
     public static IEndpointRouteBuilder MapSession(this IEndpointRouteBuilder endpoints, string pattern)
@@ -33,6 +37,11 @@ public static class SessionEndpointExtensions
 
         // Anonymous because ending a session that has already ended, or lapsed, is no failure.
         session.MapDelete(string.Empty, SignOutAsync).AllowAnonymous();
+        if (endpoints.ServiceProvider.GetService<OpenIdSignIn>() is { } signIn)
+        {
+            SignInEndpoints.Map(session, signIn, endpoints.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger<OpenIdSignIn>());
+        }
+
         return endpoints;
     }
 

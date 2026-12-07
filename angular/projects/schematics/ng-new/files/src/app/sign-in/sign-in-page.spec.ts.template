@@ -1,0 +1,78 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { BrowserNavigation, provideSession } from '@meadowlark-software/angular';
+import { assertAccessible, flushInvalid } from '@meadowlark-software/angular/testing';
+import { fireEvent, render, screen, waitFor } from '@testing-library/angular';
+import { afterEach, describe, expect, it } from 'vitest';
+import { SignInPage } from './sign-in-page';
+
+const DEVELOPMENT = '/api/session/development';
+
+async function renderPage(signsInByName: boolean) {
+    const visited: string[] = [];
+    const rendered = await render(SignInPage, {
+        inputs: { next: '/<%= sliceFile %>' },
+        providers: [
+            provideHttpClient(),
+            provideHttpClientTesting(),
+            provideRouter([{ path: '<%= sliceFile %>', children: [] }]),
+            provideSession({ url: '/api/session', signInPath: '/sign-in' }),
+            {
+                provide: BrowserNavigation,
+                useValue: {
+                    goTo: (url: string) => {
+                        visited.push(url);
+                    },
+                    currentPlace: () => '/sign-in',
+                },
+            },
+        ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    await waitFor(() => {
+        http.expectOne(DEVELOPMENT).flush(null, signsInByName ? { status: 204, statusText: 'No Content' } : { status: 404, statusText: 'Not Found' });
+    });
+    return { ...rendered, http, visited };
+}
+
+describe('SignInPage', () => {
+    afterEach(() => {
+        TestBed.inject(HttpTestingController).verify();
+    });
+
+    it("sends the browser to the API's provider, to come back to where it was going", async () => {
+        const { container, visited } = await renderPage(false);
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
+
+        expect(visited).toEqual(['/api/session/sign-in?returnUrl=%2F<%= sliceFile %>']);
+        await assertAccessible(container);
+    });
+
+    it('signs in by name in development, then goes where it was going', async () => {
+        const { container, http } = await renderPage(true);
+        await assertAccessible(container);
+
+        fireEvent.input(await screen.findByLabelText('Name'), { target: { value: 'Ada' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+        const signIn = http.expectOne({ method: 'POST', url: DEVELOPMENT });
+        expect(signIn.request.body).toEqual({ name: 'Ada' });
+        signIn.flush({ name: 'Ada' });
+
+        await waitFor(() => {
+            expect(TestBed.inject(Router).url).toBe('/<%= sliceFile %>');
+        });
+    });
+
+    it('shows the code the API gave the name on the field', async () => {
+        const { http } = await renderPage(true);
+
+        fireEvent.input(await screen.findByLabelText('Name'), { target: { value: 'Ada' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+        flushInvalid(http.expectOne({ method: 'POST', url: DEVELOPMENT }), { name: ['tooLong'] });
+
+        expect(await screen.findByText('That name is too long.')).toBeTruthy();
+    });
+});

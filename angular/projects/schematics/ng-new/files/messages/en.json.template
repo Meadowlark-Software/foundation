@@ -3,5 +3,11 @@
   "app_name": "<%= product %>",
   "nav_label": "Main",
   "sign_in_title": "Sign in",
-  "sign_in_missing": "Signing in is not set up yet."
+  "sign_in_submit": "Sign in",
+  "sign_in_loading": "Loading…",
+  "sign_in_failed": "Signing in failed. Try again.",
+  "sign_in_by_name_hint": "In development, anyone may sign in by giving a name.",
+  "sign_in_name_label": "Name",
+  "sign_in_name_required": "Give a name.",
+  "sign_in_name_too_long": "That name is too long."
 }

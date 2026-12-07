@@ -21,14 +21,30 @@ You need the .NET SDK named in `global.json`, Node.js, the [Aspire CLI](https://
    aspire run
    ```
 
-Sign-in is yours to add: `AddCookieSignIn` keeps the session once the app has checked who someone is and called
-`HttpContext.SignInAsync`. Put a key that never changes, such as their user ID, in the `NameIdentifier` claim: each
-slice keeps a person's data under it, as the sessions and rate limits do, falling back to the `Name` claim only when
-there is none, and the client shows the `Name` claim. Call `HttpContext.SignOutAsync` first, so a sign-in on a
-browser that already holds a session gets a new one. Until then every API endpoint answers 401. Each session is kept in
-the `host` schema of the database (`AddPostgresSessions` on `HostContext`), so signing out ends it in every browser that
-holds a copy of the cookie, and `IPersonSessions.EndAllAsync` ends every session of a person, such as one who changes
-their password.
+People sign in through an OpenID Connect provider (`AddOpenIdSignIn` in `src/Web.Api.Host/Program.cs`), such as
+Microsoft Entra ID, Google, Auth0 or Keycloak. Under `aspire run` none is needed: in development with no provider set,
+the client's sign-in page asks only for a name, and signs that name in, as the same person each time, with a warning in
+the API's log. Each slice keeps a person's data under the `NameIdentifier` claim, the provider's `sub`, and the client
+shows the `Name` claim. Each session is kept in the `host` schema of the database (`AddPostgresSessions` on
+`HostContext`), so signing out ends it in every browser that holds a copy of the cookie, and
+`IPersonSessions.EndAllAsync` ends every session of a person, such as one the provider has removed.
+
+To deploy, register the API with the provider as a web application whose redirect URI is
+`https://<the API's host>/signin-oidc`, and give the API these settings, the secret from a secret store or the
+environment, never a tracked file:
+
+- `SignIn:OpenId:Authority`: the provider's address, such as `https://login.microsoftonline.com/<tenant>/v2.0`, whose
+  `/.well-known/openid-configuration` it serves.
+- `SignIn:OpenId:ClientId`: the client ID the provider gave the API.
+- `SignIn:OpenId:ClientSecret`: its secret, if the provider gave one, such as `SignIn__OpenId__ClientSecret` in the
+  environment or a Key Vault reference.
+- `SignIn:OpenId:NameClaim`, if the provider's ID token names people in a claim other than `name`.
+
+Outside development the API refuses to start until `Authority` and `ClientId` are set. To sign in through the provider
+under `aspire run` too, set them on the API in `src/AppHost/Program.cs`, the secret as a parameter with `secret: true`,
+and register `http://localhost:<the client's port>/signin-oidc` with the provider as well; the client's development
+server sends `/signin-oidc` on to the API with the rest of `/api`. Signing out ends the session here, not at the
+provider.
 
 The API reads ASP.NET's data protection keys, which protect the session cookie and the sessions, from the same schema,
 so a restart or a deploy signs no one out, and every process of the API reads the cookies any of them wrote. The
