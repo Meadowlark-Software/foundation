@@ -5,7 +5,8 @@
 # version. For each, it gives the Unreleased entries a heading of their own, "## <version> (<date>)"; for a NuGet
 # package, it also moves PublicAPI.Unshipped.txt to the end of PublicAPI.Shipped.txt and sets
 # PackageValidationBaselineVersion to the version; for the Build package, it moves the analyzer releases too. A package
-# already marked, or not published, is left as it is, so running it twice changes nothing more.
+# already marked, or not published, is left as it is, so running it twice changes nothing more. It names each package
+# with Unreleased entries whose version is not listed yet, such as one nuget.org is still validating, and then fails.
 set -euo pipefail
 
 date="${1:-$(date -u +%F)}"
@@ -47,13 +48,18 @@ mark_analyzer_releases() {
 }
 
 marked=0
+waiting=0
 for project in src/*/*.csproj; do
   directory="$(dirname "$project")"
   [[ -f "$directory/CHANGELOG.md" ]] && has_unreleased "$directory/CHANGELOG.md" || continue
   package="$(nuget_package "$project")"
   [[ -n "$package" ]] || continue
   read -r id version <<< "$package"
-  nuget_has "$id" "$version" || continue
+  if ! nuget_has "$id" "$version"; then
+    echo "Not on nuget.org yet: $id $version."
+    waiting=$((waiting + 1))
+    continue
+  fi
 
   mark_changelog "$directory/CHANGELOG.md" "$version"
   mark_public_api "$directory"
@@ -76,7 +82,11 @@ for manifest in angular/projects/*/package.json; do
   [[ -f "$directory/CHANGELOG.md" ]] && has_unreleased "$directory/CHANGELOG.md" || continue
   package="$(npm_package "$manifest")"
   read -r name version <<< "$package"
-  npm_has "$name" "$version" || continue
+  if ! npm_has "$name" "$version"; then
+    echo "Not on npmjs.com yet: $name $version."
+    waiting=$((waiting + 1))
+    continue
+  fi
 
   mark_changelog "$directory/CHANGELOG.md" "$version"
   echo "Marked $name $version as released."
@@ -84,3 +94,8 @@ for manifest in angular/projects/*/package.json; do
 done
 
 echo "Marked $marked packages as released."
+if ((waiting > 0)); then
+  echo "$waiting packages with Unreleased entries are not listed at their version. nuget.org lists a version a few" \
+    "minutes after it is pushed: once the release's publish job has passed, run this again; it marks only what it has not." >&2
+  exit 1
+fi
