@@ -64,6 +64,23 @@ public sealed class PendingModelChangesTests
         Assert.Empty(host.Services.ContextsWithPendingModelChanges());
     }
 
+    // EF's own error names only the assembly it could not load, from deep inside the container.
+    [Fact]
+    public void AContextWhoseMigrationsCannotBeLoadedNamesTheContextAndTheAssembly()
+    {
+        using var host = MigrationHost(new PostgresContext
+        {
+            ConnectionStringName = TestHosts.OrdersConnection,
+            SnakeCaseNames = false,
+            MigrationsAssembly = "Journal.Migrations",
+        });
+
+        var exception = Assert.Throws<InvalidOperationException>(() => host.Services.ContextsWithPendingModelChanges());
+
+        Assert.Contains("JournalContext's migrations are in Journal.Migrations, which cannot be loaded here", exception.Message, StringComparison.Ordinal);
+        Assert.IsType<FileNotFoundException>(exception.InnerException);
+    }
+
     // Registering a context needs a connection string; the check reads only the model and the snapshot.
     private static IHost MigrationHost(PostgresContext journal)
     {

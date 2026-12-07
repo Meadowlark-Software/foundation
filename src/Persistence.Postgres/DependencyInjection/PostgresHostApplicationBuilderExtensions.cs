@@ -2,6 +2,7 @@ using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.Hosting.DependencyInjection;
 using Meadowlark.Foundation.Persistence.Postgres.Migrations;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -147,15 +148,36 @@ public static class PostgresHostApplicationBuilderExtensions
     /// the deploy, whose migration job refuses a model with no migration for it. Nothing connects to the database.
     /// </summary>
     /// <param name="services">The migration host's services, such as <c>builder.Build().Services</c>.</param>
+    /// <exception cref="InvalidOperationException">
+    /// A context's migrations assembly, <see cref="PostgresContext.MigrationsAssembly"/>, cannot be loaded: the project
+    /// calling this does not reference it.
+    /// </exception>
     public static IReadOnlyList<Type> ContextsWithPendingModelChanges(this IServiceProvider services)
     {
         using var scope = services.CreateScope();
         return
         [
             .. scope.ServiceProvider.GetServices<IContextMigration>()
-                .Where(migration => migration.Database.HasPendingModelChanges())
+                .Where(HasPendingModelChanges)
                 .Select(migration => migration.Context),
         ];
+    }
+
+    private static bool HasPendingModelChanges(IContextMigration migration)
+    {
+        try
+        {
+            return migration.Database.HasPendingModelChanges();
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or FileLoadException)
+        {
+            var assembly = RelationalOptionsExtension.Extract(migration.Database.GetService<IDbContextOptions>()).MigrationsAssembly
+                ?? migration.Context.Assembly.GetName().Name;
+            throw new InvalidOperationException(
+                $"{migration.Name}'s migrations are in {assembly}, which cannot be loaded here; the project that checks the " +
+                $"migration host's contexts references the project {assembly} is built from, as the migration host does.",
+                exception);
+        }
     }
 
     /// <summary>

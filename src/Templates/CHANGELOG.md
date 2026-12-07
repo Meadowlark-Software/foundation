@@ -5,6 +5,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A new repository takes `Meadowlark.Foundation.Persistence.Postgres` 0.5.0, whose
+  `ContextsWithPendingModelChanges` says which context's migrations assembly a test cannot load.
+
 ## 0.4.0 (2026-12-07)
 
 - **Added** A new repository's `MigrationJobTests` checks that every context the migration job migrates matches its
