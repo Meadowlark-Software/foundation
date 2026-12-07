@@ -19,6 +19,12 @@ public static class SignInHostApplicationBuilderExtensions
     /// it allows anonymous requests, as the client's pages do. Call <c>UseAuthentication</c> and <c>UseAuthorization</c>
     /// after <c>UseRouting</c>.
     /// </summary>
+    /// <remarks>
+    /// A service's own cookie events, set with the overload that takes <c>configure</c> or with
+    /// <c>Configure&lt;CookieAuthenticationOptions&gt;</c> on the cookie scheme, run with the package's:
+    /// <c>OnValidatePrincipal</c> only for a session within its age limit, and <c>OnSigningIn</c> after the package's.
+    /// The redirect events stay the package's.
+    /// </remarks>
     /// <exception cref="InvalidOperationException">The idle timeout is not above zero, or is longer than the age limit.</exception>
     public static IHostApplicationBuilder AddCookieSignIn(this IHostApplicationBuilder builder)
     {
@@ -29,9 +35,23 @@ public static class SignInHostApplicationBuilderExtensions
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie();
         builder.Services.AddOptions<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme)
-            .Configure<TimeProvider>(settings.ApplyTo);
+            .Configure<TimeProvider>(settings.ApplyTo)
+            .PostConfigure<TimeProvider>(settings.ApplyEventsTo);
         builder.Services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+        return builder;
+    }
+
+    /// <summary>
+    /// Signs people in as <see cref="AddCookieSignIn(IHostApplicationBuilder)"/> does, then lets
+    /// <paramref name="configure"/> add to the session cookie's options, such as an <c>OnValidatePrincipal</c> event that
+    /// checks the person may still sign in. Its events run with the package's, as that method says.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The idle timeout is not above zero, or is longer than the age limit.</exception>
+    public static IHostApplicationBuilder AddCookieSignIn(this IHostApplicationBuilder builder, Action<CookieAuthenticationOptions> configure)
+    {
+        builder.AddCookieSignIn();
+        builder.Services.Configure(CookieAuthenticationDefaults.AuthenticationScheme, configure);
         return builder;
     }
 }

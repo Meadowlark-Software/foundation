@@ -29,6 +29,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
   which call is missing, instead of naming an internal type.
 - **Upgrading** A pipeline with these steps out of order now fails to start: put them in the README's order. With
   sign-in, call `UseAuthentication` yourself before `UseRateLimits`, rather than leaving it to the `WebApplication`.
+- **Added** `AddCookieSignIn(configure)`, to set the session cookie's options, such as an `OnValidatePrincipal` that
+  checks a person may still sign in.
+- **Fixed** Cookie events a service sets run with the package's, whether it sets them before or after
+  `AddCookieSignIn`. Before, one set first was dropped, and one set after replaced the package's, so a session outlived
+  its age limit. `EventsType`, whose events would skip that limit, is refused.
 
 ## 0.1.0
 
