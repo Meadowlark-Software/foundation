@@ -5,6 +5,12 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** The app refuses to start, naming each change, when a service changed the session cookie's name, path,
+  domain, `SecurePolicy`, `HttpOnly` or `SameSite`, with `AddCookieSignIn(configure)` or `Configure` on the cookie's
+  options. Before, the change went through, and the cookie lost what its `__Host-` name promises, or was dropped by the
+  browser and ended every session.
+- **Upgrading** A service that changed any of those cookie options drops the change; set only the cookie's events in
+  `AddCookieSignIn(configure)`.
 - **Added** `app.UseWebDefaults()`, which takes every step of the pipeline in the order they need, with authentication
   and authorization only when they are registered, and `WebPipeline`, for a service's own content security policy or
   an API that serves no client files. A service had to call nine steps itself, in an order only the README gave. The
