@@ -31,6 +31,13 @@ what a consumer changes to take the version. Changes waiting for a release are u
   there, so a developer with a Postgres on port 5432 got a real connection. That build now calls
   `AddHostPersistenceForApiDocument`, which keeps the keys in memory and turns the job off, and `Program.cs` is the one
   place that asks whether the build is writing the document.
+- **Fixed** A new repository's README shows how to add a slice with placeholder names, `<Slices>` and `<Slice>`.
+  Before, it named `Orders`, which told a repository whose first slice was `Orders` to add it again.
+- **Fixed** A new repository's README and `scripts/update-api.sh` say that the script copies the OpenAPI document to
+  `openapi/` and regenerates the client's types, for the developer to commit; it never committed them.
+- **Added** A new repository's README says how to remove a slice: its calls and `using` lines in the hosts, the
+  hosts' references, its projects, the client's page, and the schema and grants it leaves in the database.
+- **Fixed** The steps `dotnet new meadowlark-slice` prints after it runs name the `using` lines the three calls need.
 
 ## 0.2.3 (2026-12-07)
 

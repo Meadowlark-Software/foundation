@@ -55,11 +55,29 @@ client passes `-p:BuildClient=false`, or sets `BuildClient=false` in the environ
 
 ## Day to day
 
-- **A new slice.** `dotnet new meadowlark-slice -n Orders --item Order --product Starling` adds `src/Orders`, `Orders.Services`,
-  `Orders.Persistence`, `Orders.WebApi` and `test/Orders.Tests`, adds them to the solution and references them from the
-  hosts. Then call `builder.AddOrders(Database)` and `api.MapOrders()` in `src/Web.Api.Host/Program.cs` and
-  `builder.AddOrdersMigration(Database)` in `src/Persistence.Migrations.Host/Program.cs`, run `scripts/update-api.sh`,
-  and add the client's page with `npx ng generate slice --slice Orders --item Order` in `angular-app/`.
+- **A new slice.** `dotnet new meadowlark-slice -n <Slices> --item <Slice> --product Starling`, with the new slice's
+  plural and singular names, such as `Invoices` and `Invoice`, adds `src/<Slices>`, `<Slices>.Services`,
+  `<Slices>.Persistence`, `<Slices>.WebApi` and `test/<Slices>.Tests`, adds them to the solution and references them
+  from the hosts. Then call `builder.Add<Slices>(Database)` and `api.Map<Slices>()` in `src/Web.Api.Host/Program.cs` and
+  `builder.Add<Slices>Migration(Database)` in `src/Persistence.Migrations.Host/Program.cs`, with the `using` lines they
+  need, run `scripts/update-api.sh`, and add the client's page with
+  `npx ng generate slice --slice <Slices> --item <Slice>` in `angular-app/`.
 - **A migration.** `scripts/add-migration.sh Notes AddTags`; the migration job applies it on the next start.
-- **An API change.** `scripts/update-api.sh` commits the new OpenAPI document and the client's types; a test fails
-  until it has run.
+- **An API change.** `scripts/update-api.sh` rebuilds the API, copies its new OpenAPI document to `openapi/` and
+  regenerates the client's types; commit them with the change. A test fails until it has run.
+- **Removing a slice.** Undo what adding it did, then clear what it left in the database:
+  1. Remove the `builder.Add<Slices>(Database)` and `api.Map<Slices>()` calls and their `using` lines from
+     `src/Web.Api.Host/Program.cs`, and `builder.Add<Slices>Migration(Database)` and its `using` line from
+     `src/Persistence.Migrations.Host/Program.cs`.
+  2. Remove the hosts' references to it: `dotnet reference remove src/<Slices>.Persistence/<Slices>.Persistence.csproj
+     src/<Slices>.WebApi/<Slices>.WebApi.csproj --project src/Web.Api.Host/Web.Api.Host.csproj`, and
+     `dotnet reference remove src/<Slices>.Persistence/<Slices>.Persistence.csproj --project
+     src/Persistence.Migrations.Host/Persistence.Migrations.Host.csproj`.
+  3. Take its five projects out of the solution with `dotnet sln remove`, then delete `src/<Slices>`,
+     `src/<Slices>.Services`, `src/<Slices>.Persistence`, `src/<Slices>.WebApi` and `test/<Slices>.Tests`.
+  4. Run `scripts/update-api.sh`. In `angular-app/`, delete the slice's folder in `src/app/`, its entry in
+     `src/app/slices.ts`, and its messages, those whose keys start with its name, in `messages/en.json`.
+  5. The migration job never drops a schema, so the slice's schema, with its tables, its migration history and the
+     application role's grants on them, stays in each database the job ran against. Once no deployed code uses it,
+     drop it as the database's administrator, which drops the grants with it: `DROP SCHEMA <name> CASCADE;`, with the
+     name in `<Slices>Context.Schema`.
