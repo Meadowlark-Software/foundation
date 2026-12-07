@@ -24,7 +24,8 @@ public static class OpenIdSignInHostApplicationBuilderExtensions
     /// answered 401, never a redirect.
     /// <para>
     /// In development with no <c>Authority</c>, it signs people in by name instead, at <c>&lt;session&gt;/development</c>,
-    /// and logs a warning as the endpoint is mapped; that endpoint exists only then.
+    /// and logs a warning as the endpoint is mapped; that endpoint exists only then, and answers only this machine, at a
+    /// loopback address, so a host started as Development by mistake lets no one else sign in.
     /// </para>
     /// </summary>
     /// <remarks>

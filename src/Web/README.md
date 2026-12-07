@@ -133,7 +133,9 @@ between environments stays in configuration.
   ID token's checks, the sign-in scheme or, outside development, HTTPS for the metadata stops the start, naming it. In
   development with no `SignIn:OpenId:Authority`, it signs people in by name instead, with a warning in the log: a POST
   of `{ "name": "Ada" }` to `api/session/development` signs in `Ada`, whose key is `development:Ada`, and a GET there
-  answers 204, for the client to show its form. That endpoint exists only then; outside development, with no provider,
+  answers 204, for the client to show its form. That endpoint exists only then, and answers only a request from a
+  loopback address, as the client's development server's are, so a host started as Development by mistake, where others
+  can reach it, lets none of them sign in; to anyone else it answers 404. Outside development, with no provider,
   the app refuses to start, except in the build that writes the OpenAPI document, which signs no one in.
 - **Rate limits.** A signed-in person, or an address not signed in, may make `RateLimits:PermitsPerMinute` requests a
   minute (300 unless set), and have `RateLimits:RequestsAtOnce` under way at once (8 unless set), with

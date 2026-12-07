@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -40,9 +41,15 @@ internal static class SignInEndpoints
                 break;
             case SignInWay.Development:
                 // Anonymous because it is how a person without a session gets one; the GET says it is on, for the client.
-                session.MapGet("development", () => TypedResults.NoContent()).AllowAnonymous().ExcludeFromDescription();
+                // Only for this machine: a host started as Development by mistake, somewhere others can reach, must not
+                // let them sign in as anyone.
+                session.MapGet("development", () => TypedResults.NoContent())
+                    .AllowAnonymous()
+                    .AddEndpointFilter(OnlyFromThisMachine)
+                    .ExcludeFromDescription();
                 session.MapPost("development", SignInByNameAsync)
                     .AllowAnonymous()
+                    .AddEndpointFilter(OnlyFromThisMachine)
                     .RequireRateLimiting(RateLimits.SignIn)
                     .ExcludeFromDescription();
                 WebLog.DevelopmentSignIn(logger, "the session's development endpoint");
@@ -51,6 +58,16 @@ internal static class SignInEndpoints
                 break;
         }
     }
+
+    /// <summary>
+    /// Answers 404, as if the endpoint were not there, unless the request comes from a loopback address: the browser on this
+    /// machine, or the client's development server on it. The address is the one <c>UseTransportSecurity</c> took from
+    /// a listed proxy, so a header a browser wrote cannot claim to be local.
+    /// </summary>
+    private static ValueTask<object?> OnlyFromThisMachine(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next) =>
+        invocation.HttpContext.Connection.RemoteIpAddress is { } address && IPAddress.IsLoopback(address)
+            ? next(invocation)
+            : ValueTask.FromResult<object?>(TypedResults.NotFound());
 
     /// <summary>
     /// Sends the browser to the provider, to come back to <paramref name="returnUrl"/>, a place on this site, or its root.

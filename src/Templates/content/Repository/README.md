@@ -24,7 +24,7 @@ You need the .NET SDK named in `global.json`, Node.js, the [Aspire CLI](https://
 People sign in through an OpenID Connect provider (`AddOpenIdSignIn` in `src/Web.Api.Host/Program.cs`), such as
 Microsoft Entra ID, Google, Auth0 or Keycloak. Under `aspire run` none is needed: in development with no provider set,
 the client's sign-in page asks only for a name, and signs that name in, as the same person each time, with a warning in
-the API's log. Each slice keeps a person's data under the `NameIdentifier` claim, the provider's `sub`, and the client
+the API's log; only a browser on the same machine may sign in this way. Each slice keeps a person's data under the `NameIdentifier` claim, the provider's `sub`, and the client
 shows the `Name` claim. Each session is kept in the `host` schema of the database (`AddPostgresSessions` on
 `HostContext`), so signing out ends it in every browser that holds a copy of the cookie, and
 `IPersonSessions.EndAllAsync` ends every session of a person, such as one the provider has removed.

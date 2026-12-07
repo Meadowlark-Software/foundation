@@ -10,7 +10,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
   `AddCookieSignIn` keeps, with the provider's `sub` as the person's key. `MapApi` and `MapSession` map
   `<session>/sign-in?returnUrl=/a/place`, which sends the browser to the provider and back to that place on this site,
   and refuses a place on another site. In development with no provider, `<session>/development` signs in the name it
-  is given instead, with a warning in the log; outside development with none, the app refuses to start. A new service
+  is given instead, only to a request from this machine, with a warning in the log; outside development with none,
+  the app refuses to start. A new service
   had no way to sign anyone in, so every call its client made was answered 401. `AddOpenIdSignIn(configure,
   configureOpenId)` changes the settings in code and adds scopes and events; a change to the flow's essentials stops
   the start. The package now depends on `Microsoft.AspNetCore.Authentication.OpenIdConnect` and

@@ -12,6 +12,9 @@ namespace Meadowlark.Foundation.Web.Tests;
 public sealed class DevelopmentSignInTests
 {
     private const string DevelopmentSignIn = "/api/session/development";
+
+    // An address from the documentation range, as a proxy on this machine would forward it.
+    private const string OtherMachine = "203.0.113.7";
     private const string Provider = "https://id.example";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -92,6 +95,25 @@ public sealed class DevelopmentSignInTests
 
         Assert.Contains("SignIn:OpenId:Authority is not set", refused.Message, StringComparison.Ordinal);
         Assert.Contains("SignIn:OpenId:ClientId", refused.Message, StringComparison.Ordinal);
+    }
+
+    // A host started as Development by mistake, where others can reach it, must not let them sign in as anyone.
+    [Fact]
+    public async Task TheDevelopmentSignInIsAbsentToAnotherMachine()
+    {
+        await using var site = await StartAsync("Development", authority: null);
+
+        using var asked = new HttpRequestMessage(HttpMethod.Get, DevelopmentSignIn);
+        asked.Headers.Add("X-Forwarded-For", OtherMachine);
+        using var askedAnswer = await site.Client.SendAsync(asked, Token);
+        using var signIn = new HttpRequestMessage(HttpMethod.Post, DevelopmentSignIn) { Content = JsonContent.Create(new { name = "Ada" }) };
+        signIn.Headers.Add("Sec-Fetch-Site", "same-origin");
+        signIn.Headers.Add("X-Forwarded-For", OtherMachine);
+        using var signInAnswer = await site.Client.SendAsync(signIn, Token);
+
+        Assert.Equal(HttpStatusCode.NotFound, askedAnswer.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, signInAnswer.StatusCode);
+        Assert.False(signInAnswer.Headers.Contains("Set-Cookie"));
     }
 
     private static LoopbackSite Site(string environment, string? authority) =>
