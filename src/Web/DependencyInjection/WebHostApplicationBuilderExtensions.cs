@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Meadowlark.Foundation.Web.DependencyInjection;
 
@@ -29,7 +30,9 @@ public static class WebHostApplicationBuilderExtensions
         forwarded.ThrowIfInvalid(reading.ByAspNet);
         builder.Services.Configure<ForwardedHeadersOptions>(forwarded.ApplyTo);
         builder.Services.AddSingleton(reading);
-        builder.Services.AddSingleton<UnlistedProxyWarning>();
+        builder.Services.AddSingleton(services => new UnlistedProxyGuard(
+            services.GetRequiredService<ILogger<UnlistedProxyGuard>>(),
+            refuses: !services.GetRequiredService<IHostEnvironment>().IsDevelopment()));
 
         var hsts = builder.Configuration.GetSection(HstsSettings.SectionName).Get<HstsSettings>() ?? new HstsSettings();
         builder.Services.Configure<HstsOptions>(hsts.ApplyTo);

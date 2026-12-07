@@ -5,6 +5,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A new repository references `Meadowlark.Foundation.Web` 0.3.0, which, outside development, refuses a
+  request whose scheme an unlisted proxy forwarded.
+
 ## 0.2.3 (2026-12-07)
 
 - **Changed** A new repository references `Meadowlark.Foundation.Web` 0.2.0.

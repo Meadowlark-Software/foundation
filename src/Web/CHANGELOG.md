@@ -5,6 +5,14 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** Outside development, a request whose `X-Forwarded-Proto` came from a proxy not listed in
+  `ForwardedHeaders:KnownProxies` or `KnownNetworks` is answered 400 with a problem, and the proxy's address is logged
+  once as an error. It was answered as if it came from the proxy over plain HTTP, with only a warning.
+- **Upgrading** A service behind a proxy lists it in `ForwardedHeaders:KnownProxies` or `KnownNetworks`, or, where
+  only the platform's ingress can reach it, sets `ForwardedHeaders:TrustAnyProxy=true` with
+  `ASPNETCORE_FORWARDEDHEADERS_ENABLED`, before taking this version. A warning naming the proxy in its log says it needs
+  to.
+
 ## 0.2.0 (2026-12-07)
 
 - **Added** `RateLimits.Costly`, a policy for endpoints that cost much more than a read: `RateLimits:CostlyPermitsPerMinute`

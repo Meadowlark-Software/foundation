@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -15,9 +16,10 @@ namespace Meadowlark.Foundation.Web;
 public static class WebPipelineExtensions
 {
     /// <summary>
-    /// Takes the scheme and client address from listed proxies, warns about unlisted ones, and outside development tells
-    /// browsers to use HTTPS only and marks every cookie Secure. Goes first, so every later step sees the request as the
-    /// browser sent it.
+    /// Takes the scheme and client address from listed proxies, and outside development tells browsers to use HTTPS only and
+    /// marks every cookie Secure. A request whose scheme an unlisted proxy forwarded is answered 400 outside development,
+    /// and its address logged once as an error; in development the address is logged once as a warning and the request goes
+    /// on. Goes first, so every later step sees the request as the browser sent it.
     /// </summary>
     /// <exception cref="InvalidOperationException"><c>AddWebDefaults</c> was not called.</exception>
     public static IApplicationBuilder UseTransportSecurity(this IApplicationBuilder app)
@@ -31,11 +33,24 @@ public static class WebPipelineExtensions
             app.UseForwardedHeaders();
         }
 
-        var unlistedProxies = app.ApplicationServices.GetRequiredService<UnlistedProxyWarning>();
-        app.Use((context, next) =>
+        var unlistedProxies = app.ApplicationServices.GetRequiredService<UnlistedProxyGuard>();
+        app.Use(async (context, next) =>
         {
-            unlistedProxies.Check(context);
-            return next(context);
+            if (unlistedProxies.Allows(context))
+            {
+                await next(context).ConfigureAwait(false);
+                return;
+            }
+
+            // written here, as the problem answers come later in the pipeline
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            await context.RequestServices.GetRequiredService<IProblemDetailsService>()
+                .WriteAsync(new ProblemDetailsContext
+                {
+                    HttpContext = context,
+                    ProblemDetails = new ProblemDetails { Status = StatusCodes.Status400BadRequest },
+                })
+                .ConfigureAwait(false);
         });
 
         if (!app.ApplicationServices.GetRequiredService<IHostEnvironment>().IsDevelopment())

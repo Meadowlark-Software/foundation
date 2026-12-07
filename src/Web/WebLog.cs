@@ -16,4 +16,10 @@ internal static partial class WebLog
         Level = LogLevel.Warning,
         Message = "Refused {Method} {Path}: the browser said it came from {SecFetchSite}, not the site's own pages")]
     public static partial void CrossSiteRefused(ILogger logger, string method, string path, string secFetchSite);
+
+    [LoggerMessage(
+        EventId = 3,
+        Level = LogLevel.Error,
+        Message = "Refused requests forwarded by {Address}, as it is not a listed proxy and its headers were not read; list it in ForwardedHeaders:KnownProxies or KnownNetworks")]
+    public static partial void UnlistedProxyRefused(ILogger logger, string address);
 }
