@@ -53,9 +53,11 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
   random key. Ending a session deletes its row, so a copy of the cookie stops working too, and
   `IPersonSessions.EndAllAsync(person, cancellationToken)` ends every session of one person, such as after a password
   change: `person` is their `NameIdentifier` claim at signing in, or their `Name` when they have none. Each request
-  reads its session's row. The rows hold the person's claims protected by data protection, so every process must share
-  its keys, as `AddPostgresDataProtection` does. A job named `session-sweeper` removes lapsed rows hourly. Call
-  `modelBuilder.HasSessions()` in the context and add a migration.
+  reads its session's row. Signing in on a request that already carries a session keeps that session's key and gives it
+  to whoever signs in, so call `HttpContext.SignOutAsync` first, which ends it, and the sign-in then gets a new key that
+  a cookie planted beforehand does not hold. The rows hold the person's claims protected by data protection, so every
+  process must share its keys, as `AddPostgresDataProtection` does. A job named `session-sweeper` removes lapsed rows
+  hourly. Call `modelBuilder.HasSessions()` in the context and add a migration.
 - **Readiness.** `AddPostgresContext` adds a health check of its database, `postgres-` and the connection string's name,
   once for contexts that share one. It connects as the service does and has five seconds to answer. The health
   server's `/health/ready` runs it, and `/health/live` does not, so a database outage takes processes out of rotation
