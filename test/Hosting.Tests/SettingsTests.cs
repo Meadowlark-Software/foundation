@@ -97,6 +97,57 @@ public sealed class SettingsTests
         Assert.Throws<InvalidOperationException>(() => builder.AddSettings<MarketSettings>("Market"));
     }
 
+    [Fact]
+    public void TheReaderReadsAndChecksASectionWithoutRegisteringIt()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Market:ScanIntervalMinutes"] = "10",
+            ["Market:Locations:0:Name"] = "Jita",
+        }).Build();
+
+        var settings = SettingsReader.Read<MarketSettings>(configuration, "Market");
+
+        Assert.Equal(10, settings.ScanIntervalMinutes);
+        Assert.Equal("Jita", Assert.Single(settings.Locations).Name);
+    }
+
+    [Fact]
+    public void TheReaderRefusesAKeyNoSettingReadsAndAWrongValueAsAddSettingsDoes()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Market:ScanIntervalMinute"] = "10",
+            ["Market:Sweep:MaxPages"] = "0",
+        }).Build();
+
+        var refused = Assert.Throws<InvalidOperationException>(() => SettingsReader.Read<MarketSettings>(configuration, "Market"));
+
+        Assert.StartsWith("The Market settings are wrong, so the host does not start: ", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Market:ScanIntervalMinute is not a setting MarketSettings reads", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Market:Sweep:MaxPages must be at least 1", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SettingsMadeInCodeSayWhatIsWrongWithThemByKey()
+    {
+        var settings = new MarketSettings
+        {
+            ScanIntervalMinutes = 1,
+            RequestsPerMinute = 0,
+            Locations = [new Location { Name = "Jita" }, new Location()],
+        };
+
+        Assert.Equal(
+            [
+                "Market:RequestsPerMinute: The field RequestsPerMinute must be between 1 and 60.",
+                "Market:ScanIntervalMinutes must be at least 5, because the source keeps orders for five minutes",
+                "Market:Locations:1:Name must be set",
+            ],
+            SettingsReader.ProblemsOf(settings, "Market"));
+        Assert.Empty(SettingsReader.ProblemsOf(new MarketSettings(), "Market"));
+    }
+
     private static HostApplicationBuilder Builder(Dictionary<string, string?> settings)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
