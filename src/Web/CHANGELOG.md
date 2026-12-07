@@ -5,6 +5,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `WebDefaults.OwnRateLimitSettings`, the type a service binds its own settings in the `RateLimits` section
+  to. With `OwnRateLimits` set, a key in that section that is neither its property nor the package's setting stops the
+  start, naming it, as without `OwnRateLimits`; left null, the section is not checked, as in 0.4.0.
+
 ## 0.4.0 (2026-12-07)
 
 - **Added** `WebDefaults.OwnRateLimits`, a service's own rate limits, applied after the package's, so what it sets,

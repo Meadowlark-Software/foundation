@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace Meadowlark.Foundation.Web;
@@ -27,7 +28,16 @@ public sealed record WebDefaults
     /// or its own <see cref="RateLimiterOptions.OnRejected"/>; the policies it adds sit beside
     /// <see cref="Web.RateLimits.SignIn"/> and <see cref="Web.RateLimits.Costly"/>, which stay for the endpoints that
     /// require them, with the limit on the client's files. Null, unless set, applies the package's alone. Set, the
-    /// <c>RateLimits</c> section may hold the service's own settings beside the package's.
+    /// <c>RateLimits</c> section may hold the service's own settings beside the package's, which
+    /// <see cref="OwnRateLimitSettings"/> names.
     /// </summary>
     public Action<RateLimiterOptions>? OwnRateLimits { get; init; }
+
+    /// <summary>
+    /// The type a service binds its own settings in the <c>RateLimits</c> section to, beside <see cref="RateLimitSettings"/>,
+    /// such as <c>typeof(MyRateLimits)</c>, so a key that neither has a property for still stops the start: a misspelled
+    /// limit of either. Null, unless set, leaves the section unchecked when <see cref="OwnRateLimits"/> is set.
+    /// </summary>
+    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)]
+    public Type? OwnRateLimitSettings { get; init; }
 }

@@ -153,7 +153,9 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   three processes allows up to three times each limit; one that needs a hard limit sets it at its gateway. A service
   with limits of its own applies them with `web with { OwnRateLimits = options => ... }`, after the package's, so what
   it sets wins, such as its own `GlobalLimiter` or `OnRejected`; `RateLimits.SignIn`, `RateLimits.Costly` and the limit
-  on the client's files stay, and the `RateLimits` section may then hold the service's own settings beside these.
+  on the client's files stay, and the `RateLimits` section may then hold the service's own settings beside these. Naming
+  the type it binds them to, `OwnRateLimitSettings = typeof(MyRateLimits)`, keeps a key that is neither its setting nor
+  the package's stopping the start; without it, the section is not checked.
 - **The client.** The client's build in `wwwroot`, its pages included, is served compressed; the API's answers are
   not, so a secret is never compressed beside what a request put in the same answer (BREACH). A
   file whose name holds a content hash, such as `main-RWNBKTSF.js`, may be kept for a year; the pages are checked again
