@@ -9,11 +9,14 @@ set -euo pipefail
 cd "$(dirname "$0")/../angular"
 # shellcheck source=scripts/registry.sh
 source ../scripts/registry.sh
+# shellcheck source=scripts/packages.sh
+source ../scripts/packages.sh
 
 echo "packages<<END_OF_PACKAGES"
 for manifest in projects/*/package.json; do
   project="$(dirname "$manifest")"
-  read -r name version <<< "$(node -p "const p = require('./$manifest'); p.name + ' ' + p.version")"
+  package="$(npm_package "$manifest")"
+  read -r name version <<< "$package"
 
   if npm_has "$name" "$version"; then
     continue
