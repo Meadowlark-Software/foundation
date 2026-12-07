@@ -5,6 +5,12 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** Each violation names its subject once: `Location` names it, and `Message` no longer repeats it, so a
+  failure reads "src/Tools/Tools.csproj: is not in …" rather than "src/Tools/Tools.csproj: src/Tools/Tools.csproj is
+  not in …". The registration, solution and package-free checks' messages lose their leading subject.
+- **Upgrading** A test that asserts on a violation's `Message` from the registration, solution or package-free check
+  drops the subject from the start of the expected text, or asserts on `ToString()`, which still starts with it.
+
 ## 0.6.0 (2026-12-06)
 
 - **Added** A dependency table row may name several projects in its first cell, such as `` `Messaging`, `Shared` ``;

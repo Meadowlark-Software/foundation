@@ -36,15 +36,13 @@ public sealed class PackageFreeCheck : IArchitectureCheck
             .ToList();
 
         var missing = _projects.Where(name => !projects.Any(project => string.Equals(project.Name, name, StringComparison.Ordinal)))
-            .Select(name => new Violation { Subject = name, Location = name, Message = $"{name} is to be checked, but no such project exists" });
+            .Select(name => Violation.Of(name, "is to be checked, but no such project exists"));
         var references = projects.SelectMany(project => project.Xml.Descendants()
             .Where(element => element.Name.LocalName is "PackageReference" or "FrameworkReference")
-            .Select(element => new Violation
-            {
-                Subject = project.Name,
-                Location = project.RelativePath,
-                Message = $"{project.Name} references the {element.Name.LocalName.Replace("Reference", "", StringComparison.Ordinal).ToLowerInvariant()} {(string?)element.Attribute("Include")}, but must stand alone",
-            }));
+            .Select(element => Violation.Of(
+                project.Name,
+                $"references the {element.Name.LocalName.Replace("Reference", "", StringComparison.Ordinal).ToLowerInvariant()} {(string?)element.Attribute("Include")}, but must stand alone",
+                project.RelativePath)));
 
         return new CheckResult
         {

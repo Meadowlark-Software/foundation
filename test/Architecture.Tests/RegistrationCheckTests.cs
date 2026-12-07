@@ -20,6 +20,16 @@ public sealed class RegistrationCheckTests
     }
 
     [Fact]
+    public async Task AViolationNamesTheTypeOnceBeforeItsMessage()
+    {
+        var result = await new RegistrationCheck(SampleTypes, services => Samples.AddSampleServices(services), []).RunAsync(Token);
+
+        Assert.Equal(
+            $"{typeof(Samples.UnregisteredBehavior).FullName}: is a behavior type but the registration method does not register it",
+            Assert.Single(result.Violations).ToString());
+    }
+
+    [Fact]
     public async Task RegisteringEveryBehaviorTypePasses()
     {
         var result = await new RegistrationCheck(

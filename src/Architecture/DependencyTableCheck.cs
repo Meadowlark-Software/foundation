@@ -50,7 +50,7 @@ public sealed class DependencyTableCheck : IArchitectureCheck
         var violations = new List<Violation>();
         if (table is null)
         {
-            violations.Add(Breach(_instructionsFile, $"has no table under a 'Dependencies' heading; expected a row for each project ({projects.Count} found)"));
+            violations.Add(Violation.Of(_instructionsFile, $"has no table under a 'Dependencies' heading; expected a row for each project ({projects.Count} found)"));
         }
         else
         {
@@ -74,7 +74,7 @@ public sealed class DependencyTableCheck : IArchitectureCheck
         {
             if (FindRow(table, slices, project) is not var (row, slice))
             {
-                yield return Breach(project, $"is not in the dependency table in {_instructionsFile}");
+                yield return Violation.Of(project, $"is not in the dependency table in {_instructionsFile}");
                 continue;
             }
 
@@ -84,7 +84,7 @@ public sealed class DependencyTableCheck : IArchitectureCheck
             {
                 if (FindPatternRow(table, slices, project) is not var (patternRow, patternSlice))
                 {
-                    yield return Breach(project, $"adds to a pattern row with \"also\" in {_instructionsFile}, but no pattern row matches it");
+                    yield return Violation.Of(project, $"adds to a pattern row with \"also\" in {_instructionsFile}, but no pattern row matches it");
                     continue;
                 }
 
@@ -98,7 +98,7 @@ public sealed class DependencyTableCheck : IArchitectureCheck
                 var expected = allowedReferences.Count == 0
                     ? "no project"
                     : string.Join(", ", allowedReferences.Select(allowed => allowed.OwnSlice ? allowed.Name.Bind(slice) : allowed.Name.Text));
-                yield return Breach(project, $"references {reference}, but the table allows {expected}");
+                yield return Violation.Of(project, $"references {reference}, but the table allows {expected}");
             }
         }
 
@@ -108,15 +108,15 @@ public sealed class DependencyTableCheck : IArchitectureCheck
         {
             foreach (var covered in row.Allowed.Where(allowed => allowed.Name.IsExact && RowMatches(row, slices, allowed.Name.Text)))
             {
-                yield return Breach(row.Project.Text, $"allows {covered.Name.Text} in {_instructionsFile}, which this row also covers, so every project it covers may reference it; give an exception its own row");
+                yield return Violation.Of(row.Project.Text, $"allows {covered.Name.Text} in {_instructionsFile}, which this row also covers, so every project it covers may reference it; give an exception its own row");
             }
         }
 
         foreach (var row in table.Where(row => !matched.Contains(row) && !projects.Keys.Any(project => RowMatches(row, slices, project))))
         {
             yield return row.Project.IsExact
-                ? Breach(row.Project.Text, $"is in the dependency table in {_instructionsFile} but no such project exists")
-                : Breach(row.Project.Text, $"is a pattern in the dependency table in {_instructionsFile} that matches no project");
+                ? Violation.Of(row.Project.Text, $"is in the dependency table in {_instructionsFile} but no such project exists")
+                : Violation.Of(row.Project.Text, $"is a pattern in the dependency table in {_instructionsFile} that matches no project");
         }
     }
 
@@ -161,7 +161,4 @@ public sealed class DependencyTableCheck : IArchitectureCheck
         var projects = await new ProjectReader(_fileSystem, _repositoryRoot).ReadAsync(cancellationToken).ConfigureAwait(false);
         return projects.ToDictionary(project => project.Name, project => project.ProjectReferences, StringComparer.Ordinal);
     }
-
-    private static Violation Breach(string subject, string message) =>
-        new() { Subject = subject, Location = subject, Message = message };
 }

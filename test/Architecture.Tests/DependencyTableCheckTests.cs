@@ -106,7 +106,7 @@ public sealed class DependencyTableCheckTests
     {
         var result = await RunAsync(await PatternRepositoryAsync(PatternInstructions));
 
-        Assert.True(result.Passed, string.Join("; ", result.Violations.Select(violation => $"{violation.Subject} {violation.Message}")));
+        Assert.True(result.Passed, string.Join("; ", result.Violations));
         Assert.Equal(SliceProjects.Length, result.Inspected.Count);
     }
 

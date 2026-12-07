@@ -13,12 +13,7 @@ internal static class KnownExceptions
         var kept = all.Where(violation => !exceptions.Contains(violation.Subject, StringComparer.Ordinal));
         var stale = exceptions
             .Where(exception => !all.Any(violation => string.Equals(violation.Subject, exception, StringComparison.Ordinal)))
-            .Select(exception => new Violation
-            {
-                Subject = exception,
-                Location = exception,
-                Message = "is listed as an exception but no longer breaks the rule; remove it from the list",
-            });
+            .Select(exception => Violation.Of(exception, "is listed as an exception but no longer breaks the rule; remove it from the list"));
         return [.. kept, .. stale];
     }
 }
