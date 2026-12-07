@@ -21,6 +21,12 @@ what a consumer changes to take the version. Changes waiting for a release are u
   which replaces `builder.Services.AddXMigration()`. `AGENTS.md`'s dependency table names slices by the pattern `X`,
   and the architecture test finds each slice's contracts project by its services project, so neither lists slices.
   The API host gives the OpenAPI build a placeholder connection string instead of skipping persistence.
+- **Changed** A new repository keeps each session in Postgres, in `HostContext`, with `AddPostgresSessions`, so
+  signing out ends a session in every browser that holds a copy of its cookie, and every session of a person can be
+  ended at once. One process at a time removes the lapsed ones, through `AddPostgresJobLock`.
+- **Changed** Outside development, a new repository's API encrypts its data protection keys before it stores them, and
+  refuses to start until `DataProtection:Protection` says how: `Certificate`, from a PFX file, or `AzureKeyVault`, with
+  a key in Azure Key Vault. Another way is one entry in `src/Host.Persistence/KeyProtection.cs`.
 
 ## 0.2.2 (2026-12-06)
 
