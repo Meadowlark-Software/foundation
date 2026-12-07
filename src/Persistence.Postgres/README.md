@@ -47,9 +47,11 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
 - **Data protection keys.** `builder.AddPostgresDataProtection<OrdersContext>()` keeps ASP.NET's data protection keys,
   which protect session cookies, in the context's `data_protection_keys` table, under the host's application name, so
   every process of a service reads what any of them protected, and another service's cannot. Call
-  `modelBuilder.HasDataProtectionKeys()` in the context and add a migration. The keys are stored as ASP.NET writes
-  them, unencrypted, so whoever can read the table can forge a session: only the migration owner and the application
-  role should.
+  `modelBuilder.HasDataProtectionKeys()` in the context and add a migration. Unless protected, the keys are stored as
+  ASP.NET writes them, unencrypted, so whoever can read the table, or a backup of it, can forge a session or read one
+  kept by `AddPostgresSessions`. Outside development, encrypt them with a key held elsewhere:
+  `AddPostgresDataProtection<OrdersContext>(protection => protection.ProtectKeysWithAzureKeyVault(keyId, credential))`,
+  from the `Azure.Extensions.AspNetCore.DataProtection.Keys` package, or `protection.ProtectKeysWithCertificate(...)`.
 - **Sessions.** `builder.AddPostgresSessions<OrdersContext>()` keeps the sessions of the cookie sign-in, such as
   `AddCookieSignIn`'s in `Meadowlark.Foundation.Web`, in the context's `sessions` table, so the cookie holds only a
   random key. Ending a session deletes its row, so a copy of the cookie stops working too, and

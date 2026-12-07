@@ -25,6 +25,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
   such a role's password and kept its rights, so the services ran with them.
 - **Upgrading** If the migration job now fails naming `Persistence:ApplicationRole:Name`, set it to a role made for
   the application alone, or a name no role has yet so the job makes one, or take the rights the error names from it.
+- **Added** `AddPostgresDataProtection<TContext>(protect)`, which encrypts each data protection key before it is
+  stored, such as with Azure Key Vault or a certificate, so reading the keys table is not enough to forge a session.
 
 ## 0.1.0
 
