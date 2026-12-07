@@ -64,12 +64,27 @@ public sealed class ClientPagesTests : IAsyncLifetime
         Assert.Equal("br", Assert.Single(response.Content.Headers.ContentEncoding));
     }
 
+    // Web 0.3.0 compressed only what UseClientFiles served, so the page for a reload or a bookmark went out whole.
     [Theory]
     [InlineData("/")]
-    [InlineData("/api/text")]
-    public async Task APageOrAnApiAnswerIsNotCompressed(string path)
+    [InlineData("/concerts/42")]
+    [InlineData("/privacy")]
+    public async Task APageIsCompressed(string path)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.AcceptEncoding.ParseAdd("br");
+
+        using var response = await _site.Client.SendAsync(request, Token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("br", Assert.Single(response.Content.Headers.ContentEncoding));
+        Assert.Contains("Accept-Encoding", response.Headers.Vary);
+    }
+
+    [Fact]
+    public async Task AnApiAnswerIsNotCompressed()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/text");
         request.Headers.AcceptEncoding.ParseAdd("br");
 
         using var response = await _site.Client.SendAsync(request, Token);

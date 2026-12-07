@@ -5,6 +5,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Fixed** The page `MapClientPages` answers with, for a reload or a bookmark of one of the client's paths, is
+  compressed again when the browser accepts it. 0.3.0 compressed only what `UseClientFiles` served, so the page went
+  out whole. It is a file from `wwwroot` and holds nothing from the request; the API's answers stay uncompressed.
+
 ## 0.3.0 (2026-12-07)
 
 - **Added** `builder.AddOpenIdSignIn()`, which signs people in through the OpenID Connect provider the `SignIn:OpenId`
