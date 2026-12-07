@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.Web;
 using Meadowlark.Starling.Notes.Services;
 using Microsoft.AspNetCore.Builder;
@@ -30,9 +31,7 @@ public static class NoteEndpoints
             WriteNoteOutcome.Refused refused => Problems.Invalid(("text", refused.Code)),
         };
 
-    // Every endpoint needs a signed-in person. They are known by their NameIdentifier claim, else their Name, as their
-    // sessions and rate limits are, so two people of the same name never share notes, and a renamed one keeps theirs.
-    private static string AuthorOf(ClaimsPrincipal user) =>
-        user.FindFirstValue(ClaimTypes.NameIdentifier) ?? user.Identity?.Name
-        ?? throw new InvalidOperationException("The signed-in person has neither a NameIdentifier nor a Name claim.");
+    // Every endpoint needs a signed-in person, known by the key their sessions and rate limits are, so two people of the
+    // same name never share notes, and a renamed one keeps theirs.
+    private static string AuthorOf(ClaimsPrincipal user) => user.RequiredPersonKey();
 }

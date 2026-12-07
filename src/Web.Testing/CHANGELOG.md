@@ -5,6 +5,7 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** Depends on `Meadowlark.Foundation.Hosting` 0.4.0, through `Meadowlark.Foundation.Web`.
 - **Changed** Depends on `Meadowlark.Foundation.Web` 0.4.1.
 
 ## 0.4.0 (2026-12-07)

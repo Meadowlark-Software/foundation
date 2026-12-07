@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** Depends on `Meadowlark.Foundation.Hosting` 0.4.0, and counts a signed-in person's requests under
+  `PersonKey()`, the same rule as before.
 - **Added** `WebDefaults.OwnRateLimitSettings`, the type a service binds its own settings in the `RateLimits` section
   to. With `OwnRateLimits` set, a key in that section that is neither its property nor the package's setting stops the
   start, naming it, as without `OwnRateLimits`; left null, the section is not checked, as in 0.4.0.

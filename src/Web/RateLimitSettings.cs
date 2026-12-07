@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
+using Meadowlark.Foundation.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -92,7 +93,7 @@ public sealed record RateLimitSettings
     /// <summary>Who is asking: the signed-in person, else the address the request came from, as the listed proxies give it.</summary>
     private static string Requester(HttpContext context)
     {
-        var person = context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? context.User.Identity?.Name;
+        var person = context.User.PersonKey();
         return context.User.Identity?.IsAuthenticated == true && person is not null ? $"person:{person}" : Address(context);
     }
 

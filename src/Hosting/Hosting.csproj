@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
     <PackageValidationBaselineVersion>0.3.0</PackageValidationBaselineVersion>
     <Description>Background work for a generic host: scheduled jobs with a status board, work that runs once and stops the host, and step timings logged as one line.</Description>
     <PackageTags>hosting;background-service;jobs;timing</PackageTags>

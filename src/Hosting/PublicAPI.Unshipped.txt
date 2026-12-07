@@ -1,1 +1,4 @@
 #nullable enable
+Meadowlark.Foundation.Hosting.PersonClaims
+static Meadowlark.Foundation.Hosting.PersonClaims.PersonKey(this System.Security.Claims.ClaimsPrincipal! principal) -> string?
+static Meadowlark.Foundation.Hosting.PersonClaims.RequiredPersonKey(this System.Security.Claims.ClaimsPrincipal! principal) -> string!

@@ -45,5 +45,10 @@ that registers on the services alone.
   and its note, so a test can check them: take the `IStepTimer` from a container built with `AddHostingServices`, start
   a run with it, call the service with that same timer, then read the run's `Steps`.
 
+- **Who is signed in.** `user.PersonKey()` is the key a signed-in person is known by: their `NameIdentifier` claim,
+  such as an OpenID Connect provider's `sub`, else their `Name`; `user.RequiredPersonKey()` throws when no one is.
+  Keep a person's data under it, as the Web package's rate limits and the Postgres package's sessions do, never under
+  their name alone.
+
 Time comes from the registered `TimeProvider`; `AddHostingServices` registers `TimeProvider.System` when none is.
 Tests use `FakeTimeProvider`.
