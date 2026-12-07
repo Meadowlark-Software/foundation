@@ -19,9 +19,7 @@ var app = builder.Build();
 
 app.UseWebDefaults();
 
-var api = app.MapGroup("api");
+var api = app.MapApi("api");
 api.MapNotes();
-app.MapSession("api/session");
-app.MapClientPages("api");
 
 await app.RunAsync();

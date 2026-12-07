@@ -10,10 +10,13 @@ builder.AddCookieSignIn();
 var app = builder.Build();
 
 app.UseWebDefaults();
-// the API's endpoints
-app.MapSession("api/session");
-app.MapClientPages("api");
+var api = app.MapApi("api");
+// the API's endpoints, on api
 ```
+
+`MapApi("api")` maps the group the API's endpoints go on, the session under it at `api/session`, and the client's
+pages for every path outside it, so the three agree on the prefix. A service that needs them apart calls
+`app.MapSession("api/session")` and `app.MapClientPages("api")` itself, with `app.MapGroup("api")` for its endpoints.
 
 `UseWebDefaults` takes every step below in the order they need, with authentication and authorization only when they
 are registered, as `AddCookieSignIn` does. Where a service differs, it says so with a `WebPipeline`: its own content
@@ -42,7 +45,7 @@ The app refuses to start, with a message naming the step and where it goes, when
 - `UseClientFiles` is not followed by an explicit `UseRouting`;
 - `UseRateLimits` is not after `UseRouting` and, with sign-in, `UseAuthentication`, or is not before `UseAuthorization`;
 - a step runs without `AddWebDefaults`;
-- `MapSession` runs without `AddCookieSignIn`.
+- `MapApi` or `MapSession` runs without `AddCookieSignIn`.
 
 Every setting below is read from configuration, and the composition root may change any of them in code, on top of
 what configuration says; the result is checked as configuration alone is, so a value that would stop the start still
@@ -92,7 +95,7 @@ between environments stays in configuration.
   however much it is used. Every endpoint needs a signed-in person unless it allows anonymous requests (`csharp 26`);
   the client's pages do. A request without a session is answered 401, and one its person may not make 403, never a
   redirect. The app signs a person in itself, with `HttpContext.SignInAsync` once it has checked who they are;
-  `MapSession("api/session")` answers who is signed in, as `{ "name": ... }`, and ends the session on DELETE. The
+  `MapApi("api")`, or `MapSession("api/session")`, answers at `api/session` who is signed in, as `{ "name": ... }`, and ends the session on DELETE. The
   session is kept only in the cookie unless the service keeps it on the server, so ending it clears the browser's copy
   and no other: a copy taken before then still works until it times out. `AddPostgresSessions` in
   `Meadowlark.Foundation.Persistence.Postgres` keeps it in the service's database instead, so ending it ends every copy,

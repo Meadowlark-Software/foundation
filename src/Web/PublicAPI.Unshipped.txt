@@ -93,3 +93,5 @@ static Meadowlark.Foundation.Web.WebPipeline.operator !=(Meadowlark.Foundation.W
 static Meadowlark.Foundation.Web.WebPipeline.operator ==(Meadowlark.Foundation.Web.WebPipeline? left, Meadowlark.Foundation.Web.WebPipeline? right) -> bool
 static Meadowlark.Foundation.Web.WebPipelineExtensions.UseWebDefaults(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 static Meadowlark.Foundation.Web.WebPipelineExtensions.UseWebDefaults(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app, Meadowlark.Foundation.Web.WebPipeline! pipeline) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
+Meadowlark.Foundation.Web.ApiEndpointExtensions
+static Meadowlark.Foundation.Web.ApiEndpointExtensions.MapApi(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! prefix) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!

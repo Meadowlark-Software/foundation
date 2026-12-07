@@ -5,6 +5,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `app.MapApi("api")`, which maps the group the API's endpoints go on and returns it, the session under it
+  at `api/session`, and the client's pages for every path outside it. A service wrote its prefix three times, for
+  `MapGroup`, `MapSession` and `MapClientPages`, and a page answered an API route if one of them differed.
+  `MapSession` and `MapClientPages` stay public for a service that needs them apart.
 - **Changed** The app refuses to start, naming each change, when a service changed the session cookie's name, path,
   domain, `SecurePolicy`, `HttpOnly` or `SameSite`, with `AddCookieSignIn(configure)` or `Configure` on the cookie's
   options. Before, the change went through, and the cookie lost what its `__Host-` name promises, or was dropped by the
