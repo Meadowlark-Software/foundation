@@ -6,8 +6,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-scratch="$(mktemp -d)"
-trap 'rm -rf "$scratch"' EXIT
+# shellcheck source=scripts/registry.sh
+source scripts/registry.sh
 
 projects=()
 for project in src/*/*.csproj; do
@@ -18,24 +18,11 @@ for project in src/*/*.csproj; do
   id="$(jq -r .Properties.PackageId <<< "$properties")"
   version="$(jq -r .Properties.Version <<< "$properties")"
 
-  # nuget.org's flat container lists every version of an ID, normalized to lower case, and answers 404 for an ID it
-  # has never seen.
-  lower_id="$(tr '[:upper:]' '[:lower:]' <<< "$id")"
-  status="$(curl --silent --show-error --output "$scratch/index.json" --write-out '%{http_code}' \
-    "https://api.nuget.org/v3-flatcontainer/$lower_id/index.json")"
-  case "$status" in
-    200) released="$(jq -r --arg v "$(tr '[:upper:]' '[:lower:]' <<< "$version")" '.versions | index($v) != null' "$scratch/index.json")" ;;
-    404) released=false ;;
-    *)
-      echo "nuget.org answered $status for $id; expected 200 or 404." >&2
-      exit 1
-      ;;
-  esac
-
-  if [[ "$released" == "false" ]]; then
+  if ! nuget_has "$id" "$version"; then
     echo "$id $version is not on nuget.org yet." >&2
     projects+=("$project")
   fi
 done
 
-echo "projects=${projects[*]}"
+# The - keeps an empty list from reading as unset under set -u in bash before 4.4.
+echo "projects=${projects[*]-}"
