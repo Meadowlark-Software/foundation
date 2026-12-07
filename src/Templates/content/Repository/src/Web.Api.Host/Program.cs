@@ -30,15 +30,7 @@ builder.AddNotes(Database);
 
 var app = builder.Build();
 
-app.UseTransportSecurity();
-app.UseSecurityHeaders(SecurityHeaders.SameOriginPolicy);
-app.UseProblemAnswers();
-app.UseCrossSiteProtection();
-app.UseClientFiles();
-app.UseRouting();
-app.UseAuthentication();
-app.UseRateLimits();
-app.UseAuthorization();
+app.UseWebDefaults();
 
 var api = app.MapGroup("api");
 api.MapNotes();

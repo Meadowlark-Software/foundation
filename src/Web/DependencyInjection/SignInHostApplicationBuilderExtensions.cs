@@ -16,8 +16,8 @@ public static class SignInHostApplicationBuilderExtensions
     /// never to scripts. A session ends after <c>SignIn:IdleTimeout</c> unused (an hour unless set) and
     /// <c>SignIn:MaxAge</c> after signing in (twelve hours unless set). A request that needs a session and has none is
     /// answered 401, and one its person may not make 403, never a redirect. Every endpoint needs a signed-in person unless
-    /// it allows anonymous requests, as the client's pages do. Call <c>UseAuthentication</c> and <c>UseAuthorization</c>
-    /// after <c>UseRouting</c>.
+    /// it allows anonymous requests, as the client's pages do. <c>UseWebDefaults</c> then calls <c>UseAuthentication</c>
+    /// and <c>UseAuthorization</c>; a pipeline of its own calls them after <c>UseRouting</c>.
     /// </summary>
     /// <remarks>
     /// A service's own cookie events, set with the overload that takes <c>configure</c> or with

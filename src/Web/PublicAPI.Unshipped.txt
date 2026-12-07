@@ -51,6 +51,14 @@ Meadowlark.Foundation.Web.WebDefaults.Hsts.init -> void
 Meadowlark.Foundation.Web.WebDefaults.RateLimits.get -> Meadowlark.Foundation.Web.RateLimitSettings!
 Meadowlark.Foundation.Web.WebDefaults.RateLimits.init -> void
 Meadowlark.Foundation.Web.WebDefaults.WebDefaults() -> void
+Meadowlark.Foundation.Web.WebPipeline
+Meadowlark.Foundation.Web.WebPipeline.<Clone>$() -> Meadowlark.Foundation.Web.WebPipeline!
+Meadowlark.Foundation.Web.WebPipeline.ContentSecurityPolicy.get -> string!
+Meadowlark.Foundation.Web.WebPipeline.ContentSecurityPolicy.init -> void
+Meadowlark.Foundation.Web.WebPipeline.Equals(Meadowlark.Foundation.Web.WebPipeline? other) -> bool
+Meadowlark.Foundation.Web.WebPipeline.ServesClientFiles.get -> bool
+Meadowlark.Foundation.Web.WebPipeline.ServesClientFiles.init -> void
+Meadowlark.Foundation.Web.WebPipeline.WebPipeline() -> void
 override Meadowlark.Foundation.Web.ForwardedHeadersSettings.Equals(object? obj) -> bool
 override Meadowlark.Foundation.Web.ForwardedHeadersSettings.GetHashCode() -> int
 override Meadowlark.Foundation.Web.ForwardedHeadersSettings.ToString() -> string!
@@ -66,6 +74,9 @@ override Meadowlark.Foundation.Web.SignInSettings.ToString() -> string!
 override Meadowlark.Foundation.Web.WebDefaults.Equals(object? obj) -> bool
 override Meadowlark.Foundation.Web.WebDefaults.GetHashCode() -> int
 override Meadowlark.Foundation.Web.WebDefaults.ToString() -> string!
+override Meadowlark.Foundation.Web.WebPipeline.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Web.WebPipeline.GetHashCode() -> int
+override Meadowlark.Foundation.Web.WebPipeline.ToString() -> string!
 static Meadowlark.Foundation.Web.DependencyInjection.SignInHostApplicationBuilderExtensions.AddCookieSignIn(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Func<Meadowlark.Foundation.Web.SignInSettings!, Meadowlark.Foundation.Web.SignInSettings!>! configure, System.Action<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions!>? configureCookie = null) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Web.DependencyInjection.WebHostApplicationBuilderExtensions.AddWebDefaults(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Func<Meadowlark.Foundation.Web.WebDefaults!, Meadowlark.Foundation.Web.WebDefaults!>! configure) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Web.ForwardedHeadersSettings.operator !=(Meadowlark.Foundation.Web.ForwardedHeadersSettings? left, Meadowlark.Foundation.Web.ForwardedHeadersSettings? right) -> bool
@@ -78,3 +89,7 @@ static Meadowlark.Foundation.Web.SignInSettings.operator !=(Meadowlark.Foundatio
 static Meadowlark.Foundation.Web.SignInSettings.operator ==(Meadowlark.Foundation.Web.SignInSettings? left, Meadowlark.Foundation.Web.SignInSettings? right) -> bool
 static Meadowlark.Foundation.Web.WebDefaults.operator !=(Meadowlark.Foundation.Web.WebDefaults? left, Meadowlark.Foundation.Web.WebDefaults? right) -> bool
 static Meadowlark.Foundation.Web.WebDefaults.operator ==(Meadowlark.Foundation.Web.WebDefaults? left, Meadowlark.Foundation.Web.WebDefaults? right) -> bool
+static Meadowlark.Foundation.Web.WebPipeline.operator !=(Meadowlark.Foundation.Web.WebPipeline? left, Meadowlark.Foundation.Web.WebPipeline? right) -> bool
+static Meadowlark.Foundation.Web.WebPipeline.operator ==(Meadowlark.Foundation.Web.WebPipeline? left, Meadowlark.Foundation.Web.WebPipeline? right) -> bool
+static Meadowlark.Foundation.Web.WebPipelineExtensions.UseWebDefaults(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
+static Meadowlark.Foundation.Web.WebPipelineExtensions.UseWebDefaults(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app, Meadowlark.Foundation.Web.WebPipeline! pipeline) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
