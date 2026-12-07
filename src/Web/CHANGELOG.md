@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `MapJobBoard(pattern, roles)` maps a GET that answers what each scheduled job of the process did last,
+  from `IJobBoard`, to a person with one of the roles only, with the last pass's time in milliseconds.
 - **Added** Metrics on the `Meadowlark.Foundation.Web` meter: `meadowlark.web.refusals`, each request refused as
   cross-site or from an unlisted proxy, tagged by `reason`.
 - **Added** Every endpoint on `MapApi`'s group refuses a request whose arguments break their types' data annotations

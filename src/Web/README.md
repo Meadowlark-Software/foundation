@@ -155,6 +155,11 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   `.RequireRole("admin")`, or several roles, any of which lets a person in: anyone else signed in is answered 403 and no
   one signed in 401, each as a problem. `api/session` answers the roles in order, `{ "name": ..., "roles": [...] }`,
   for the client to show only what the person may use; the API still checks each request.
+- **Job board.** `api.MapJobBoard("jobs", "admin")` answers a GET of `api/jobs` with what each scheduled job of the
+  process did last, from Hosting's `IJobBoard`, to a person with one of the roles given; it needs at least one, as a
+  failure's error names its exception. The last pass's time is in `lastTookMilliseconds`; the Angular package's
+  `JobOnBoard` is the client's type. Each process answers for itself, so behind a load balancer the board is the one
+  process's that answered.
 - **Rate limits.** A signed-in person, or an address not signed in, may make `RateLimits:PermitsPerMinute` requests a
   minute (300 unless set), and have `RateLimits:RequestsAtOnce` under way at once (8 unless set), with
   `RateLimits:RequestsWaiting` more waiting for a place, oldest first (32 unless set). Past that they are answered 429

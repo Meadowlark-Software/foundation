@@ -40,6 +40,8 @@ error); })` shows each code the API gave a field as an error of that kind on it,
   `session.hasRole('admin')` shows only what the person may use, and `canActivate: [roleGuard('admin', 'owner')]`
   opens a route only to a person with one of those roles, sending anyone not signed in to sign in, and anyone else to
   `provideSession({ ..., noAccessPath: '/no-access' })`, or home. The API still checks every request.
+- **Job board.** `JobOnBoard` is one job as the API's `MapJobBoard` answers it, for an operator's page behind a role:
+  `http.get<readonly JobOnBoard[]>('/api/jobs')`.
 - **Reload after a deploy.** A deploy renames the app's files, so a tab opened before it fails to load a page.
   `provideRouter(routes, withNavigationErrorHandler(reloadOnStaleChunk))` loads that address afresh, once, and never
   another site's.
