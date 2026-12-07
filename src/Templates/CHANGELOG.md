@@ -9,6 +9,7 @@ what a consumer changes to take the version. Changes waiting for a release are u
   migrations, with `ContextsWithPendingModelChanges` from `Meadowlark.Foundation.Persistence.Postgres` 0.4.0, so a
   change to how a context is registered fails `dotnet test` instead of the deploy. A repository made by an earlier
   version may add the test from the template.
+- **Changed** A new repository takes `Meadowlark.Foundation.Web` and `Web.Testing` 0.4.0, whose client pages are compressed again.
 
 ## 0.3.0 (2026-12-07)
 

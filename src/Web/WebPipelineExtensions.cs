@@ -205,7 +205,7 @@ public static class WebPipelineExtensions
 
     /// <summary>
     /// Serves the client's built files from <c>wwwroot</c>, compressed when the browser accepts it; nothing else is
-    /// compressed. A file whose name holds
+    /// compressed but the pages <c>MapClientPages</c> answers with, which are such files. A file whose name holds
     /// a content hash may be kept for a year; any other is checked again on each use. Each address may fetch
     /// <c>RateLimits:FilePermitsPerMinute</c> files a minute (300 unless set), as each is sent, and compressed, at the
     /// service's cost. Goes before sign-in, which no script or stylesheet needs, and before an explicit <c>UseRouting</c>:
@@ -222,9 +222,9 @@ public static class WebPipelineExtensions
         var files = app.ApplicationServices.GetRequiredService<IWebHostEnvironment>().WebRootFileProvider;
         var limiter = app.ApplicationServices.GetRequiredService<RateLimitSettings>().FileLimiter();
 
-        // Only what is served from wwwroot is counted and compressed. Anything else, the pages and the API's answers
-        // included, goes on to the other limits uncompressed, so a secret is never compressed beside what a request put in
-        // the same answer (BREACH).
+        // Only what is served from wwwroot is counted and compressed here. Anything else, the API's answers included,
+        // goes on to the other limits uncompressed, so a secret is never compressed beside what a request put in the same
+        // answer (BREACH); MapClientPages compresses the pages it answers with, which are files from wwwroot too.
         app.UseWhen(
             context => (HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method))
                 && files.GetFileInfo(context.Request.Path.Value ?? string.Empty) is { Exists: true, IsDirectory: false },
