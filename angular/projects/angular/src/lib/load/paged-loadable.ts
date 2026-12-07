@@ -1,10 +1,9 @@
 import type { Signal } from '@angular/core';
 import { computed, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { Observable } from 'rxjs';
-import { Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
+import { map } from 'rxjs';
 import type { Failure } from './failure';
-import { failureOf } from './failure';
+import { loadable } from './loadable';
 
 /** One page of rows as the API answers it: the rows, and the cursor to the next page, or null after the last. */
 export interface Page<T> {
@@ -36,12 +35,6 @@ interface PageRequest<A> {
     readonly after: string | null;
 }
 
-interface Step<T> {
-    readonly page: Page<T> | null;
-    readonly state: PageState;
-    readonly after: string | null;
-}
-
 /**
  * Rows the API pages through by cursor, as `ToPageAsync` in Meadowlark.Foundation.Persistence.Postgres answers, loaded a page at a time and
  * kept together. The API orders them: pass the order as the argument, such as `sortOrderFrom` of the address, and
@@ -49,59 +42,47 @@ interface Step<T> {
  * is asked until the first `reload`. Call it where `inject` may be called; loads stop when the component goes.
  */
 export function pagedLoadable<T, A = void>(request: (argument: A, after: string | null) => Observable<Page<T>>): PagedLoadable<T, A> {
-    const requests = new Subject<PageRequest<A>>();
-    const state = signal<PageState>({ state: 'loading' });
     const items = signal<readonly T[]>([]);
     const next = signal<string | null>(null);
     const current = signal<PageRequest<A> | null>(null);
-
-    requests
-        .pipe(
-            switchMap((asked) =>
-                request(asked.argument, asked.after).pipe(
-                    map((page): Step<T> => ({ page, state: { state: 'ready' }, after: asked.after })),
-                    catchError((error: unknown) =>
-                        of<Step<T>>({
-                            page: null,
-                            state: { state: 'failed', failure: failureOf(error) },
-                            after: asked.after,
-                        }),
-                    ),
-                    startWith<Step<T>>({ page: null, state: { state: 'loading' }, after: asked.after }),
-                ),
-            ),
-            takeUntilDestroyed(),
-        )
-        // the subscription is the loadable's own and ends with the component; pages read the signals
-        .subscribe((step) => {
-            state.set(step.state);
-            if (step.page !== null) {
-                const page = step.page;
-                items.update((loaded) => (step.after === null ? page.items : [...loaded, ...page.items]));
-                next.set(page.next);
-            }
-        });
+    const pages = loadable((asked: PageRequest<A>) => request(asked.argument, asked.after).pipe(map((page) => ({ page, after: asked.after }))), {
+        onReady: ({ page, after }) => {
+            items.update((loaded) => (after === null ? page.items : [...loaded, ...page.items]));
+            next.set(page.next);
+        },
+    });
+    const state = computed((): PageState => {
+        const loaded = pages.state();
+        switch (loaded.state) {
+            case 'loading':
+                return { state: 'loading' };
+            case 'ready':
+                return { state: 'ready' };
+            case 'failed':
+                return { state: 'failed', failure: loaded.failure };
+        }
+    });
 
     return {
-        state: state.asReadonly(),
+        state,
         items: items.asReadonly(),
         hasMore: computed(() => next() !== null),
         loadingMore: computed(() => state().state === 'loading' && items().length > 0),
         reload: (argument: A) => {
-            const asked = { argument, after: null };
-            current.set(asked);
+            const first = { argument, after: null };
+            current.set(first);
             items.set([]);
             next.set(null);
-            requests.next(asked);
+            pages.reload(first);
         },
         loadMore: () => {
-            const asked = current();
+            const first = current();
             const after = next();
-            if (asked === null || after === null || state().state === 'loading') {
+            if (first === null || after === null || state().state === 'loading') {
                 return;
             }
 
-            requests.next({ argument: asked.argument, after });
+            pages.reload({ argument: first.argument, after });
         },
     };
 }
