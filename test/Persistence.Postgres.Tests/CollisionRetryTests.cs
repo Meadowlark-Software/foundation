@@ -2,49 +2,26 @@ using System.Data;
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Npgsql;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
-public sealed class CollisionRetryTests : IAsyncLifetime
+public sealed class CollisionRetryTests : ContextHostTests<OrdersContext>
 {
     private const string Deadlock = "40P01";
     private const string SerializationFailure = "40001";
     private const string Seed = "seed";
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
-    private readonly PostgresServer _server;
-    private IHost? _host;
-
     public CollisionRetryTests(PostgresServer server)
+        : base(server, TestHosts.Orders)
     {
-        _server = server;
-    }
-
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
-
-    private IHost Host => _host ?? throw new InvalidOperationException("The host is made in InitializeAsync.");
-
-    public async ValueTask InitializeAsync()
-    {
-        var builder = TestHosts.Builder(await _server.CreateDatabaseAsync(Token));
-        builder.AddPostgresContext<OrdersContext>(TestHosts.Orders);
-        _host = builder.Build();
-        await using var scope = _host.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<OrdersContext>().Database.MigrateAsync(Token);
-    }
-
-    public ValueTask DisposeAsync()
-    {
-        _host?.Dispose();
-        return ValueTask.CompletedTask;
     }
 
     [Fact]
     public async Task WorkUnderRepeatableReadThatCollidesIsRunAgainUntilBothGetThrough()
     {
-        await InScope(async (context, token) =>
+        await Retried(async (context, token) =>
         {
             context.Items.Add(new Item { ItemName = Seed });
             return await context.SaveChangesAsync(token);
@@ -70,9 +47,9 @@ public sealed class CollisionRetryTests : IAsyncLifetime
             return true;
         }
 
-        await Task.WhenAll(InScope(Append), InScope(Append));
+        await Task.WhenAll(Retried(Append), Retried(Append));
 
-        Assert.Equal($"{Seed}++", await InScope((context, token) => context.Items.Select(item => item.ItemName).SingleAsync(token)));
+        Assert.Equal($"{Seed}++", await Retried((context, token) => context.Items.Select(item => item.ItemName).SingleAsync(token)));
         Assert.Equal(3, attempts);
     }
 
@@ -81,7 +58,7 @@ public sealed class CollisionRetryTests : IAsyncLifetime
     {
         var attempts = 0;
 
-        await InScope(async (context, token) =>
+        await Retried(async (context, token) =>
         {
             var transaction = await context.Database.BeginTransactionAsync(token);
             context.Items.Add(new Item { ItemName = $"attempt {++attempts}" });
@@ -95,7 +72,7 @@ public sealed class CollisionRetryTests : IAsyncLifetime
             return true;
         });
 
-        Assert.Equal(["attempt 2"], await InScope((context, token) => context.Items.Select(item => item.ItemName).ToListAsync(token)));
+        Assert.Equal(["attempt 2"], await Retried((context, token) => context.Items.Select(item => item.ItemName).ToListAsync(token)));
     }
 
     [Fact]
@@ -103,7 +80,7 @@ public sealed class CollisionRetryTests : IAsyncLifetime
     {
         var attempts = 0;
 
-        var error = await Assert.ThrowsAsync<PostgresException>(() => InScope<int>((_, _) =>
+        var error = await Assert.ThrowsAsync<PostgresException>(() => Retried<int>((_, _) =>
         {
             attempts++;
             throw Collision(Deadlock);
@@ -118,7 +95,7 @@ public sealed class CollisionRetryTests : IAsyncLifetime
     {
         var attempts = 0;
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => InScope<int>((_, _) =>
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Retried<int>((_, _) =>
         {
             attempts++;
             throw new InvalidOperationException("not a collision");
@@ -142,11 +119,13 @@ public sealed class CollisionRetryTests : IAsyncLifetime
     private static PostgresException Collision(string sqlState) =>
         new("collided", "ERROR", "ERROR", sqlState);
 
-    private async Task<T> InScope<T>(Func<OrdersContext, CancellationToken, Task<T>> body)
-    {
-        await using var scope = Host.Services.CreateAsyncScope();
-        var context = scope.ServiceProvider.GetRequiredService<OrdersContext>();
-        var retry = scope.ServiceProvider.GetRequiredService<ICollisionRetry>();
-        return await retry.RunAsync(context, token => body(context, token), Token);
-    }
+    protected override Task PrepareAsync(OrdersContext context, CancellationToken cancellationToken) =>
+        context.Database.MigrateAsync(cancellationToken);
+
+    private Task<T> Retried<T>(Func<OrdersContext, CancellationToken, Task<T>> body) =>
+        InScope((services, token) =>
+        {
+            var context = services.GetRequiredService<OrdersContext>();
+            return services.GetRequiredService<ICollisionRetry>().RunAsync(context, attempt => body(context, attempt), token);
+        });
 }

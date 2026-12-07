@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Meadowlark.Foundation.Persistence.Postgres;
 
@@ -9,8 +10,7 @@ internal sealed class BackoffCollisionRetry : ICollisionRetry
     /// <summary>The most attempts made; the last failure is thrown.</summary>
     internal const int MaxAttempts = 5;
 
-    // "could not serialize access" and "deadlock detected"
-    private static readonly string[] RetryableSqlStates = ["40001", "40P01"];
+    private static readonly string[] RetryableSqlStates = [PostgresErrorCodes.SerializationFailure, PostgresErrorCodes.DeadlockDetected];
 
     private static readonly TimeSpan WaitStep = TimeSpan.FromMilliseconds(20);
 
@@ -45,14 +45,7 @@ internal sealed class BackoffCollisionRetry : ICollisionRetry
     }
 
     public Task RunAsync(DbContext context, Func<CancellationToken, Task> body, CancellationToken cancellationToken) =>
-        RunAsync(
-            context,
-            async token =>
-            {
-                await body(token);
-                return true;
-            },
-            cancellationToken);
+        RunAsync(context, WorkBody.Returning(body), cancellationToken);
 
     internal static bool IsCollision(Exception exception)
     {

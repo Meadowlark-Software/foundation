@@ -33,6 +33,7 @@ internal sealed class PostgresJobLock : IJobLock
     public async Task<IJobLease?> TryTakeAsync(string jobName, CancellationToken cancellationToken)
     {
         var connection = new NpgsqlConnection(_connectionString);
+        PostgresJobLease? lease = null;
         try
         {
             await connection.OpenAsync(cancellationToken);
@@ -40,16 +41,18 @@ internal sealed class PostgresJobLock : IJobLock
             command.Parameters.AddWithValue("key", KeyOf(jobName));
             if (await command.ExecuteScalarAsync(cancellationToken) is true)
             {
-                return new PostgresJobLease(connection, KeyOf(jobName));
+                lease = new PostgresJobLease(connection, KeyOf(jobName));
+            }
+
+            return lease;
+        }
+        finally
+        {
+            // The lease holds the connection from here on; without one, nothing does.
+            if (lease is null)
+            {
+                await connection.DisposeAsync();
             }
         }
-        catch
-        {
-            await connection.DisposeAsync();
-            throw;
-        }
-
-        await connection.DisposeAsync();
-        return null;
     }
 }

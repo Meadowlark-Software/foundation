@@ -1,12 +1,10 @@
-using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Meadowlark.Foundation.Persistence.Postgres.Paging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
-public sealed class KeysetPagingTests : IAsyncLifetime
+public sealed class KeysetPagingTests : ContextHostTests<LedgerContext>
 {
     private static readonly DateTimeOffset Monday = new(2026, 11, 30, 9, 0, 0, TimeSpan.Zero);
     private static readonly PostgresContext Ledger = new() { ConnectionStringName = TestHosts.OrdersConnection };
@@ -14,42 +12,9 @@ public sealed class KeysetPagingTests : IAsyncLifetime
     private static readonly KeysetOrder<Order, DateTimeOffset, long> Newest = new(order => order.PlacedAt, order => order.Id, Descending: true);
     private static readonly KeysetOrder<Order, string, long> ByCustomer = new(order => order.Customer, order => order.Id);
 
-    private readonly PostgresServer _server;
-    private IHost? _host;
-
     public KeysetPagingTests(PostgresServer server)
+        : base(server, Ledger)
     {
-        _server = server;
-    }
-
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
-
-    private IHost Host => _host ?? throw new InvalidOperationException("The host is made in InitializeAsync.");
-
-    public async ValueTask InitializeAsync()
-    {
-        var builder = TestHosts.Builder(await _server.CreateDatabaseAsync(Token));
-        builder.AddPostgresContext<LedgerContext>(Ledger);
-        _host = builder.Build();
-        await InLedger(async context =>
-        {
-            await context.Database.EnsureCreatedAsync(Token);
-
-            // Every third order shares its time with the one before, so ties must be broken by ID.
-            context.Orders.AddRange(Enumerable.Range(1, 10).Select(number => new Order
-            {
-                PlacedAt = Monday.AddHours(number - (number % 3 == 0 ? 1 : 0)),
-                Customer = $"customer {(char)('a' + (number % 4))}",
-            }));
-            await context.SaveChangesAsync(Token);
-            return true;
-        });
-    }
-
-    public ValueTask DisposeAsync()
-    {
-        _host?.Dispose();
-        return ValueTask.CompletedTask;
     }
 
     [Fact]
@@ -154,9 +119,19 @@ public sealed class KeysetPagingTests : IAsyncLifetime
             .Select(row => row.Id)
             .ToListAsync(Token));
 
-    private async Task<TResult> InLedger<TResult>(Func<LedgerContext, Task<TResult>> body)
+    protected override async Task PrepareAsync(LedgerContext context, CancellationToken cancellationToken)
     {
-        await using var scope = Host.Services.CreateAsyncScope();
-        return await body(scope.ServiceProvider.GetRequiredService<LedgerContext>());
+        await context.Database.EnsureCreatedAsync(cancellationToken);
+
+        // Every third order shares its time with the one before, so ties must be broken by ID.
+        context.Orders.AddRange(Enumerable.Range(1, 10).Select(number => new Order
+        {
+            PlacedAt = Monday.AddHours(number - (number % 3 == 0 ? 1 : 0)),
+            Customer = $"customer {(char)('a' + (number % 4))}",
+        }));
+        await context.SaveChangesAsync(cancellationToken);
     }
+
+    private Task<TResult> InLedger<TResult>(Func<LedgerContext, Task<TResult>> body) =>
+        InScope((services, _) => body(services.GetRequiredService<LedgerContext>()));
 }
