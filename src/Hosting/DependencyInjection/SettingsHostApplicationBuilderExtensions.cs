@@ -1,6 +1,4 @@
-using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -43,33 +41,8 @@ public static class SettingsHostApplicationBuilderExtensions
             throw new InvalidOperationException($"{typeof(TSettings).Name} is already registered; call AddSettings once for each settings type.");
         }
 
-        var configuration = builder.Configuration.GetSection(section);
-        var settings = configure(configuration.Get<TSettings>() ?? new TSettings());
-        var problems = new List<string>(SettingsKeys.Unknown(configuration, typeof(TSettings)).Select(key => $"{key} is not a setting {typeof(TSettings).Name} reads"));
-        Annotated(settings, section, problems);
-        if (settings is ICheckedSettings checkedSettings)
-        {
-            var check = new SettingsCheck(section);
-            checkedSettings.Check(check);
-            problems.AddRange(check.Problems);
-        }
-
-        if (problems.Count > 0)
-        {
-            throw new InvalidOperationException($"The {section} settings are wrong, so the host does not start: {string.Join("; ", problems)}.");
-        }
-
+        var settings = SettingsReader.Read(builder.Configuration, section, configure);
         builder.Services.AddSingleton(settings);
         return settings;
-    }
-
-    /// <summary>Each value of <paramref name="settings"/> that breaks a data annotation on its property, named by its key.</summary>
-    [RequiresUnreferencedCode("Reads the data annotations of the settings' properties.")]
-    private static void Annotated(object settings, string section, List<string> problems)
-    {
-        var results = new List<ValidationResult>();
-        Validator.TryValidateObject(settings, new ValidationContext(settings), results, validateAllProperties: true);
-        problems.AddRange(results.SelectMany(result => result.MemberNames.DefaultIfEmpty(string.Empty), (result, member) =>
-            $"{section}{(member.Length == 0 ? string.Empty : ":" + member)}: {result.ErrorMessage}"));
     }
 }

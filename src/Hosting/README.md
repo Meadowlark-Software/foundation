@@ -64,6 +64,10 @@ that registers on the services alone.
 
   `Each` and `Within` check what a list or a nested record holds, under its key, such as `Market:Locations:0:Name`.
   A dictionary's keys are the service's own, so only its values are checked.
+  `SettingsReader.Read<MarketSettings>(configuration, "Market")` reads and checks a section the same way without
+  registering it, for code that has the configuration but no builder, or settings read more than once. A test of the
+  settings themselves asks `SettingsReader.ProblemsOf(settings, "Market")`, which lists what is wrong with settings made
+  in code, each as the host would name it, and is empty when nothing is.
 - **Who is signed in.** `user.PersonKey()` is the key a signed-in person is known by: their `NameIdentifier` claim,
   such as an OpenID Connect provider's `sub`, else their `Name`; `user.RequiredPersonKey()` throws when no one is.
   Keep a person's data under it, as the Web package's rate limits and the Postgres package's sessions do, never under

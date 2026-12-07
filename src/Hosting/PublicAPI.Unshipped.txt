@@ -11,3 +11,7 @@ Meadowlark.Foundation.Hosting.SettingsCheck.Require(bool holds, string! setting,
 Meadowlark.Foundation.Hosting.SettingsCheck.Within(string! setting, Meadowlark.Foundation.Hosting.ICheckedSettings? settings) -> Meadowlark.Foundation.Hosting.SettingsCheck!
 static Meadowlark.Foundation.Hosting.DependencyInjection.SettingsHostApplicationBuilderExtensions.AddSettings<TSettings>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, string! section) -> TSettings!
 static Meadowlark.Foundation.Hosting.DependencyInjection.SettingsHostApplicationBuilderExtensions.AddSettings<TSettings>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, string! section, System.Func<TSettings!, TSettings!>! configure) -> TSettings!
+Meadowlark.Foundation.Hosting.SettingsReader
+static Meadowlark.Foundation.Hosting.SettingsReader.ProblemsOf(object! settings, string! section) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Meadowlark.Foundation.Hosting.SettingsReader.Read<TSettings>(Microsoft.Extensions.Configuration.IConfiguration! configuration, string! section) -> TSettings!
+static Meadowlark.Foundation.Hosting.SettingsReader.Read<TSettings>(Microsoft.Extensions.Configuration.IConfiguration! configuration, string! section, System.Func<TSettings!, TSettings!>! configure) -> TSettings!
