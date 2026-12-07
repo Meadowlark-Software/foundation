@@ -33,3 +33,28 @@ skip it.
 An Aspire app host adds `<PackageReference Include="Meadowlark.Foundation.AppHost" />` beside `Aspire.Hosting.AppHost`
 and calls `AddServiceDatabase`, `WithServiceDatabase` and `WithHealthProbes`, as its README shows; it brings
 `Aspire.Hosting.Dotnet` and `Aspire.Hosting.PostgreSQL` with it.
+## Defaults and deviations
+
+Every package works with no settings at all: what it does unasked is the choice every service should make, and a
+service says only where it differs. Where it differs comes from one of two places, by one rule:
+
+- **What varies by deployment comes from configuration**, such as a port, the proxies in front, a rate limit, a
+  connection string, a key's protection or a job left off on one machine. Where code may also change it, the
+  registration call takes a `configure` that is given the settings bound from configuration and returns them changed,
+  with `with`; what it leaves keeps what configuration says, and the result is checked as configuration alone would
+  be. Secrets, such as the application role's password or a sign-in provider's client secret, come only from
+  configuration.
+- **What shapes the service comes from code**, in the record the registration call takes, such as a context's
+  connection string name and schema, an outbox's job name, batch and interval, or a job's schedule: these are the same
+  in every deployment, and reviewed with the code that relies on them.
+
+| Package | From configuration | From code |
+| --- | --- | --- |
+| ServiceDefaults | `Health:Port`; `OTEL_EXPORTER_OTLP_ENDPOINT` | — |
+| Web | `ForwardedHeaders`, `Hsts`, `RateLimits`, `SignIn` and `SignIn:OpenId`, each changeable by `AddWebDefaults(configure)`, `AddCookieSignIn(configure)` or `AddOpenIdSignIn(configure)`; the provider's client secret only from configuration | `WebPipeline`, for `UseWebDefaults`; the prefix `MapApi` takes |
+| Hosting | `Jobs`: jobs left off | `JobSchedule` |
+| DataProtection | `DataProtection`, through `SharedDataProtection.FromConfiguration` | `SharedDataProtection`, `KeyProtectionWay` |
+| Persistence.Postgres | `ConnectionStrings`; `Persistence:ApplicationRole` | `PostgresContext`, `OutboxSettings` |
+| AppHost | The application role's password, generated and kept in the app host's user secrets | `ServiceDatabaseOptions`, and the resources `AddServiceDatabase` returns |
+
+A package that adds a setting puts it in one column by this rule, and a row here.
