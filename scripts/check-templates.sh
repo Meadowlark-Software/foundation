@@ -81,8 +81,11 @@ dotnet new meadowlark -n Wren --slice Orders --item Order -o "$repository" --deb
 cd "$repository"
 write_nuget_config
 
-echo "Checking a new repository"
-dotnet build
+echo "Checking a new repository, whose build, which writes the OpenAPI document, fails nothing and reaches no database"
+dotnet build -tl:off > "$work/build.log" 2>&1 || { cat "$work/build.log"; exit 1; }
+if grep -E 'fail:|Npgsql' "$work/build.log"; then
+  echo "Building a new repository logged a failure or reached for Postgres."; exit 1
+fi
 dotnet test
 
 echo "Checking that the architecture tests fail when the migration job leaves a slice out"

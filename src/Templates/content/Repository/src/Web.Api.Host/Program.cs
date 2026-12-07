@@ -14,14 +14,18 @@ builder.AddWebDefaults();
 builder.AddCookieSignIn();
 builder.Services.AddOpenApi();
 
-// The build writes the OpenAPI document by running this file without starting it, and has no database; nothing
-// connects to this address, which only lets each context register.
+// The build writes the OpenAPI document by running this file, which starts the host, and must reach no database.
+// Nothing connects to this address, which only lets each context register, and the host's keys and jobs keep off it.
 if (Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider")
 {
     builder.Configuration[$"ConnectionStrings:{Database}"] = "Host=localhost";
+    builder.AddHostPersistenceForApiDocument(Database);
+}
+else
+{
+    builder.AddHostPersistence(Database);
 }
 
-builder.AddHostPersistence(Database);
 builder.AddNotes(Database);
 
 var app = builder.Build();
