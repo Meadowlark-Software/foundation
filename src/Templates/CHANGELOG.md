@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A new slice reads the signed-in person with `RequiredPersonKey()` from
+  `Meadowlark.Foundation.Hosting`, instead of its own copy of the rule.
 - **Changed** A new repository takes `Meadowlark.Foundation.Persistence.Postgres` 0.5.0, whose
   `ContextsWithPendingModelChanges` says which context's migrations assembly a test cannot load, and
   `Meadowlark.Foundation.Web` and `Web.Testing` 0.4.1.

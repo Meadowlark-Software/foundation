@@ -1,6 +1,7 @@
 using System.Buffers.Text;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using Meadowlark.Foundation.Hosting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
@@ -33,9 +34,8 @@ internal sealed class ContextTicketStore<TContext> : ITicketStore
         _time = time;
     }
 
-    /// <summary>Who a ticket's session belongs to: their <c>NameIdentifier</c> claim, else their <c>Name</c>.</summary>
-    internal static string? PersonOf(ClaimsPrincipal principal) =>
-        principal.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? principal.Identity?.Name;
+    /// <summary>Who a ticket's session belongs to, as <see cref="PersonClaims.PersonKey"/> reads it.</summary>
+    internal static string? PersonOf(ClaimsPrincipal principal) => principal.PersonKey();
 
     public Task<string> StoreAsync(AuthenticationTicket ticket) => StoreAsync(ticket, CancellationToken.None);
 

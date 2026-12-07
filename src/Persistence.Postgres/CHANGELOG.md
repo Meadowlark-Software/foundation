@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** Depends on `Meadowlark.Foundation.Hosting` 0.4.0, and keys each session by `PersonKey()`, the same rule
+  as before.
 - **Changed** `ContextsWithPendingModelChanges` throws an `InvalidOperationException` naming the context and its
   `PostgresContext.MigrationsAssembly` when that assembly cannot be loaded, because the project calling it does not
   reference it, instead of EF's `FileNotFoundException`, which named only the assembly.

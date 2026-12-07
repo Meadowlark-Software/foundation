@@ -5,6 +5,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `ClaimsPrincipal.PersonKey()` and `RequiredPersonKey()`, the key a signed-in person is known by: their
+  `NameIdentifier` claim, else their `Name`. The Web package's rate limits and the Postgres package's sessions read it,
+  so a service that keeps a person's data under it agrees with both.
+
 ## 0.3.0 (2026-12-07)
 
 - **Added** `IHostApplicationBuilder` forms of `AddScheduledJob<TJob>`, `AddRunOnceJob<TJob>` and
