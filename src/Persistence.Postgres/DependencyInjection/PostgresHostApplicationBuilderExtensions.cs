@@ -195,6 +195,22 @@ public static class PostgresHostApplicationBuilderExtensions
         return builder;
     }
 
+    /// <summary>
+    /// Keeps the data protection keys as <see cref="AddPostgresDataProtection{TContext}(IHostApplicationBuilder)"/> does,
+    /// and lets <paramref name="protect"/> encrypt each key before it is stored, such as with
+    /// <c>ProtectKeysWithAzureKeyVault</c> or <c>ProtectKeysWithCertificate</c>, so reading the table is not enough to
+    /// forge a session or read one: the key that encrypts them is held elsewhere.
+    /// </summary>
+    public static IHostApplicationBuilder AddPostgresDataProtection<TContext>(
+        this IHostApplicationBuilder builder,
+        Action<IDataProtectionBuilder> protect)
+        where TContext : DbContext
+    {
+        builder.AddPostgresDataProtection<TContext>();
+        protect(builder.Services.AddDataProtection());
+        return builder;
+    }
+
     private static void AddReadinessCheck(IServiceCollection services, string connectionStringName, string connectionString)
     {
         var name = PostgresReadinessCheck.NamePrefix + connectionStringName;

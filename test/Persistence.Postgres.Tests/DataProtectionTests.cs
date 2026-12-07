@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Meadowlark.Foundation.Persistence.Postgres.DataProtection;
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Microsoft.AspNetCore.DataProtection;
@@ -59,6 +60,37 @@ public sealed class DataProtectionTests
         Assert.ThrowsAny<CryptographicException>(() => Protector(stock).Unprotect(protectedText));
     }
 
+    [Fact]
+    public async Task KeysProtectedBeforeTheyAreStoredAreUnreadableInTheTable()
+    {
+        using var certificate = SelfSignedCertificate();
+        var database = await CreateVaultAsync();
+        using var first = Process(database, "shop", AppContext.BaseDirectory, certificate);
+        using var second = Process(database, "shop", ParentOf(AppContext.BaseDirectory), certificate);
+
+        var protectedText = Protector(first).Protect("ada");
+
+        Assert.Equal("ada", Protector(second).Unprotect(protectedText));
+        var stored = await StoredKeyAsync(first);
+        Assert.Contains("encryptedSecret", stored, StringComparison.Ordinal);
+        Assert.DoesNotContain("<value>", stored, StringComparison.Ordinal);
+    }
+
+    private static X509Certificate2 SelfSignedCertificate()
+    {
+        using var rsa = RSA.Create(2048);
+        var request = new CertificateRequest("CN=data protection test", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        return request.CreateSelfSigned(TimeProvider.System.GetUtcNow().AddDays(-1), TimeProvider.System.GetUtcNow().AddDays(1));
+    }
+
+    private static async Task<string> StoredKeyAsync(IHost host)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<VaultContext>().Database
+            .SqlQueryRaw<string>($"select xml as \"Value\" from {VaultContext.Schema}.{DataProtectionModelBuilderExtensions.TableName}")
+            .SingleAsync(Token);
+    }
+
     private static IDataProtector Protector(IHost host) =>
         host.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose);
 
@@ -73,7 +105,7 @@ public sealed class DataProtectionTests
     private static string ParentOf(string directory) =>
         Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(directory)) ?? throw new InvalidOperationException($"{directory} has no parent.");
 
-    private static IHost Process(string connectionString, string applicationName, string contentRoot)
+    private static IHost Process(string connectionString, string applicationName, string contentRoot, X509Certificate2? certificate = null)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings
         {
@@ -85,7 +117,15 @@ public sealed class DataProtectionTests
             [$"ConnectionStrings:{TestHosts.OrdersConnection}"] = connectionString,
         });
         builder.AddPostgresContext<VaultContext>(new PostgresContext { ConnectionStringName = TestHosts.OrdersConnection });
-        builder.AddPostgresDataProtection<VaultContext>();
+        if (certificate is null)
+        {
+            builder.AddPostgresDataProtection<VaultContext>();
+        }
+        else
+        {
+            builder.AddPostgresDataProtection<VaultContext>(protection => protection.ProtectKeysWithCertificate(certificate));
+        }
+
         return builder.Build();
     }
 
