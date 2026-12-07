@@ -5,8 +5,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `ApiSite.ClientSignedInAs(key, name, roles)` gives the test person `Role` claims, for an endpoint that
+  requires a role. Code compiled against 0.4 is rebuilt, as the method gained a parameter.
 - **Changed** Depends on `Meadowlark.Foundation.Hosting` 0.4.0, through `Meadowlark.Foundation.Web`.
-- **Changed** Depends on `Meadowlark.Foundation.Web` 0.4.1.
+- **Changed** Depends on `Meadowlark.Foundation.Web` 0.5.0.
 
 ## 0.4.0 (2026-12-07)
 

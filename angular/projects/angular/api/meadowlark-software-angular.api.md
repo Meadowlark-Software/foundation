@@ -174,6 +174,9 @@ export function relativeTime(timeMs: number, nowMs: number, locale: string): str
 export function reloadOnStaleChunk(error: NavigationError): void;
 
 // @public
+export function roleGuard(...roles: readonly string[]): CanActivateFn;
+
+// @public
 export type Scheme = 'light' | 'dark';
 
 // @public
@@ -182,9 +185,11 @@ export function serverErrorsOf(form: ReadonlyFieldTree<unknown>, error: unknown)
 // @public
 export class Session {
     ended(place: string): Promise<boolean>;
+    hasRole(role: string): boolean;
     isSessionRequest(url: string): boolean;
+    noAccessPage(): UrlTree;
     refresh(): Promise<SessionState>;
-    signedIn(name: string | null): void;
+    signedIn(name: string | null, roles?: readonly string[]): void;
     signInByName(name: string): Promise<SessionState>;
     signInPage(place: string): UrlTree;
     signInThroughProvider(next: string | null): void;
@@ -202,6 +207,7 @@ export const sessionInterceptor: HttpInterceptorFn;
 
 // @public
 export interface SessionSettings {
+    readonly noAccessPath?: string;
     readonly signInPath: string;
     readonly url: string;
 }
@@ -212,6 +218,7 @@ export type SessionState = {
 } | {
     readonly state: 'signedIn';
     readonly name: string | null;
+    readonly roles: readonly string[];
 } | {
     readonly state: 'signedOut';
 };

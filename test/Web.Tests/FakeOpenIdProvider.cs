@@ -24,6 +24,9 @@ internal sealed class FakeOpenIdProvider : IAsyncDisposable
     private readonly LoopbackSite _site;
     private readonly string _clientId;
     private readonly string _clientSecret;
+    // Each kept once, in order, when the site's RoleClaim names them.
+    private static readonly string[] Roles = ["reader", "admin", "reader"];
+
     private readonly string _subject;
     private readonly string _name;
     private readonly TimeProvider _time;
@@ -129,6 +132,7 @@ internal sealed class FakeOpenIdProvider : IAsyncDisposable
             {
                 ["sub"] = _subject,
                 ["name"] = _name,
+                ["roles"] = Roles,
                 ["nonce"] = _authorization["nonce"],
             },
             SigningCredentials = new SigningCredentials(SigningKey(), SecurityAlgorithms.RsaSha256),

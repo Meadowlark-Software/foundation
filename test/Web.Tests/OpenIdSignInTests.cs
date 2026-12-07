@@ -85,7 +85,11 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, who.StatusCode);
         Assert.Equal(Subject, await who.Content.ReadFromJsonAsync<string>(Token));
         using var answer = await SendAsync(HttpMethod.Get, Site.Address, "/api/session", "same-origin", cookie);
-        Assert.Equal(PersonName, (await answer.Content.ReadFromJsonAsync<SessionEndpointExtensions.SessionAnswer>(Token))?.Name);
+        var signedIn = await answer.Content.ReadFromJsonAsync<SessionEndpointExtensions.SessionAnswer>(Token);
+        Assert.Equal(PersonName, signedIn?.Name);
+
+        // The roles the provider's RoleClaim gives, each once, in order.
+        Assert.Equal(["admin", "reader"], signedIn?.Roles);
     }
 
     [Fact]
@@ -207,6 +211,7 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
                 ["SignIn:OpenId:Authority"] = authority,
                 ["SignIn:OpenId:ClientId"] = ClientId,
                 ["SignIn:OpenId:ClientSecret"] = FakeClientSecret,
+                ["SignIn:OpenId:RoleClaim"] = "roles",
             },
             register: builder => builder.AddOpenIdSignIn(openId => openId, configureOpenId));
 

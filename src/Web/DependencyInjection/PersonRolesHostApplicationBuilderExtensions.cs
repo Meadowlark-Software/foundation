@@ -1,0 +1,31 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+namespace Meadowlark.Foundation.Web.DependencyInjection;
+
+/// <summary>Registers where a signed-in person's roles come from.</summary>
+/// <remarks>Static because extension methods must be.</remarks>
+public static class PersonRolesHostApplicationBuilderExtensions
+{
+    /// <summary>
+    /// Gives each request's signed-in person the roles <typeparamref name="TRoles"/> says they have, as <c>Role</c>
+    /// claims, asked once a request, from its scope, so it may read the service's database. <c>RequireRole</c> and
+    /// <c>User.IsInRole</c> then read them, and the session endpoint answers them, for the client to show only what the
+    /// person may use. Roles from the provider, by <c>SignIn:OpenId:RoleClaim</c>, stay beside them.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">It was called before, with these roles or others.</exception>
+    public static IHostApplicationBuilder AddPersonRoles<TRoles>(this IHostApplicationBuilder builder)
+        where TRoles : class, IPersonRoles
+    {
+        if (builder.Services.Any(descriptor => descriptor.ServiceType == typeof(IPersonRoles)))
+        {
+            throw new InvalidOperationException("AddPersonRoles was called twice; a person's roles come from one place.");
+        }
+
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddScoped<IPersonRoles, TRoles>();
+        builder.Services.AddScoped<IClaimsTransformation, PersonRolesTransformation>();
+        return builder;
+    }
+}
