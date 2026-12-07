@@ -5,6 +5,13 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** Roles. `Session`'s signed-in state holds the roles the API's session endpoint answers, `session.hasRole(role)`
+  says whether the person has one, and `canActivate: [roleGuard('admin')]` opens a route only to a person with one of its
+  roles, sending anyone else signed in to `noAccessPath` in `provideSession`, or home. `Session.signedIn(name, roles)`
+  takes the roles too.
+- **Upgrading** The `signedIn` state of `SessionState` has `roles`; code that builds one, such as a test's expected
+  state, adds `roles: []`.
+
 ## 0.2.0 (2026-12-07)
 
 - **Added** `Session.signInThroughProvider(next)`, which sends the browser to the API's sign-in through its OpenID

@@ -18,10 +18,24 @@ export interface SessionSettings {
     readonly url: string;
     /** The app's sign-in page, such as `/sign-in`; it is given the place to come back to as `next`. */
     readonly signInPath: string;
+    /**
+     * Where `roleGuard` sends a signed-in person who lacks the route's role, such as `/no-access`; home unless set. The
+     * API refuses their requests either way: the guard only spares them a page they cannot use.
+     */
+    readonly noAccessPath?: string;
 }
 
-/** Whether the person is signed in: not yet known, signed in with the name the API gave, or signed out. */
-export type SessionState = { readonly state: 'unknown' } | { readonly state: 'signedIn'; readonly name: string | null } | { readonly state: 'signedOut' };
+/** Whether the person is signed in: not yet known, signed in with the name and roles the API gave, or signed out. */
+export type SessionState =
+    | { readonly state: 'unknown' }
+    | { readonly state: 'signedIn'; readonly name: string | null; readonly roles: readonly string[] }
+    | { readonly state: 'signedOut' };
+
+/** Who is signed in, as the API's session endpoint answers. */
+interface SessionAnswer {
+    readonly name?: string | null;
+    readonly roles?: readonly string[] | null;
+}
 
 const SESSION_SETTINGS = new InjectionToken<SessionSettings>('Where the session endpoint and the sign-in page are');
 
@@ -45,8 +59,8 @@ export class Session {
     /** Asks the API whether the person is signed in; a failure other than 401 leaves the state as it was, and rejects. */
     async refresh(): Promise<SessionState> {
         try {
-            const answer = await firstValueFrom(this.http.get<{ readonly name?: string | null }>(this.settings.url));
-            this.current.set({ state: 'signedIn', name: answer.name ?? null });
+            const answer = await firstValueFrom(this.http.get<SessionAnswer>(this.settings.url));
+            this.signedIn(answer.name ?? null, answer.roles ?? []);
         } catch (error) {
             if (!(error instanceof HttpErrorResponse && error.status === 401)) {
                 throw error;
@@ -88,14 +102,29 @@ export class Session {
      * answers with. A refusal, such as a 400 naming the `name` field, rejects with the API's answer.
      */
     async signInByName(name: string): Promise<SessionState> {
-        const answer = await firstValueFrom(this.http.post<{ readonly name?: string | null }>(this.developmentUrl(), { name }));
-        this.signedIn(answer.name ?? null);
+        const answer = await firstValueFrom(this.http.post<SessionAnswer>(this.developmentUrl(), { name }));
+        this.signedIn(answer.name ?? null, answer.roles ?? []);
         return this.current();
     }
 
-    /** Records that the person has just signed in, as the sign-in page does once the API accepts them. */
-    signedIn(name: string | null): void {
-        this.current.set({ state: 'signedIn', name });
+    /** Records that the person has just signed in, with the roles the API gave them, as the sign-in page does once the API accepts them. */
+    signedIn(name: string | null, roles: readonly string[] = []): void {
+        this.current.set({ state: 'signedIn', name, roles });
+    }
+
+    /**
+     * Whether the signed-in person has `role`, as the API last said, for showing only what they may use; false when no
+     * one is. It reads the state, so a template or `computed` that calls it follows the session. The API still checks
+     * every request.
+     */
+    hasRole(role: string): boolean {
+        const known = this.current();
+        return known.state === 'signedIn' && known.roles.includes(role);
+    }
+
+    /** Where `roleGuard` sends a signed-in person who lacks a route's role. */
+    noAccessPage(): UrlTree {
+        return this.router.parseUrl(this.settings.noAccessPath ?? '/');
     }
 
     /** Ends the session with the API, then goes to the sign-in page. */
@@ -139,6 +168,31 @@ export const signedInGuard: CanActivateFn = async (_route, state) => {
     const known = session.state().state === 'unknown' ? await session.refresh() : session.state();
     return known.state === 'signedIn' ? true : session.signInPage(state.url);
 };
+
+/**
+ * Lets a route open only for a signed-in person with at least one of `roles`, such as
+ * `canActivate: [roleGuard('admin')]`. Anyone not signed in is sent to sign in and come back, as `signedInGuard` does,
+ * and anyone else to `noAccessPath`, or home. On the server it lets every route open, as `signedInGuard` does.
+ */
+export function roleGuard(...roles: readonly string[]): CanActivateFn {
+    if (roles.length === 0) {
+        throw new Error('roleGuard needs at least one role, or it would open the route to no one.');
+    }
+
+    return async (_route, state) => {
+        if (isPlatformServer(inject(PLATFORM_ID))) {
+            return true;
+        }
+
+        const session = inject(Session);
+        const known = session.state().state === 'unknown' ? await session.refresh() : session.state();
+        if (known.state !== 'signedIn') {
+            return session.signInPage(state.url);
+        }
+
+        return roles.some((role) => known.roles.includes(role)) ? true : session.noAccessPage();
+    };
+}
 
 /**
  * Sends the person to sign in when the API answers 401 because their session has ended, to come back to where they

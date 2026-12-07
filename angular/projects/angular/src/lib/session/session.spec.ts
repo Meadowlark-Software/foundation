@@ -7,7 +7,7 @@ import { Router, provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BrowserNavigation } from '../navigation/browser-navigation';
-import { Session, placeAfterSignIn, provideSession, sessionInterceptor, signedInGuard } from './session';
+import { Session, placeAfterSignIn, provideSession, roleGuard, sessionInterceptor, signedInGuard } from './session';
 
 const SESSION = '/api/session';
 const DEVELOPMENT = '/api/session/development';
@@ -60,7 +60,7 @@ describe('signedInGuard', () => {
         http.expectOne(SESSION).flush({ name: 'ada' });
 
         expect(await first).toBe(true);
-        expect(TestBed.inject(Session).state()).toEqual({ state: 'signedIn', name: 'ada' });
+        expect(TestBed.inject(Session).state()).toEqual({ state: 'signedIn', name: 'ada', roles: [] });
         expect(await router.navigateByUrl('/orders/17')).toBe(true);
         expect(router.url).toBe('/orders/17');
         http.verify();
@@ -141,7 +141,7 @@ describe('sessionInterceptor', () => {
         await expect(map).rejects.toMatchObject({ status: 401 });
         await settle();
         expect(router.url).toBe('/open');
-        expect(TestBed.inject(Session).state()).toEqual({ state: 'signedIn', name: 'ada' });
+        expect(TestBed.inject(Session).state()).toEqual({ state: 'signedIn', name: 'ada', roles: [] });
     });
 
     it('leaves other failures alone', async () => {
@@ -223,10 +223,10 @@ describe('Session signing in', () => {
         const request = TestBed.inject(HttpTestingController).expectOne(DEVELOPMENT);
         expect(request.request.method).toBe('POST');
         expect(request.request.body).toEqual({ name: 'Ada' });
-        request.flush({ name: 'Ada' });
+        request.flush({ name: 'Ada', roles: ['admin'] });
 
-        expect(await signingIn).toEqual({ state: 'signedIn', name: 'Ada' });
-        expect(session.state()).toEqual({ state: 'signedIn', name: 'Ada' });
+        expect(await signingIn).toEqual({ state: 'signedIn', name: 'Ada', roles: ['admin'] });
+        expect(session.state()).toEqual({ state: 'signedIn', name: 'Ada', roles: ['admin'] });
     });
 
     it('leaves the person signed out when the API refuses the name', async () => {
@@ -239,6 +239,70 @@ describe('Session signing in', () => {
 
         await expect(signingIn).rejects.toMatchObject({ status: 400 });
         expect(session.state()).toEqual({ state: 'unknown' });
+    });
+});
+
+describe('roles', () => {
+    beforeEach(() => {
+        navigation.visited = [];
+        TestBed.configureTestingModule({
+            providers: [
+                provideHttpClient(),
+                provideHttpClientTesting(),
+                provideRouter([
+                    { path: 'sign-in', children: [] },
+                    { path: 'no-access', children: [] },
+                    { path: 'admin', canActivate: [roleGuard('admin', 'owner')], children: [] },
+                ]),
+                provideSession({ url: SESSION, signInPath: '/sign-in', noAccessPath: '/no-access' }),
+                { provide: PLATFORM_ID, useValue: 'browser' },
+                { provide: BrowserNavigation, useValue: navigation },
+            ],
+        });
+    });
+
+    it('opens a route for a person with any of its roles, which the session keeps from the API', async () => {
+        const router = TestBed.inject(Router);
+
+        const opening = router.navigateByUrl('/admin');
+        await settle();
+        TestBed.inject(HttpTestingController)
+            .expectOne(SESSION)
+            .flush({ name: 'ada', roles: ['owner', 'reader'] });
+
+        expect(await opening).toBe(true);
+        expect(router.url).toBe('/admin');
+        const session = TestBed.inject(Session);
+        expect(session.hasRole('owner')).toBe(true);
+        expect(session.hasRole('admin')).toBe(false);
+    });
+
+    it('sends a signed-in person without the role to the no-access page', async () => {
+        const router = TestBed.inject(Router);
+
+        const opening = router.navigateByUrl('/admin');
+        await settle();
+        TestBed.inject(HttpTestingController).expectOne(SESSION).flush({ name: 'bob' });
+        await opening;
+
+        expect(router.url).toBe('/no-access');
+        expect(TestBed.inject(Session).state()).toEqual({ state: 'signedIn', name: 'bob', roles: [] });
+    });
+
+    it('sends a person who is not signed in to sign in and come back', async () => {
+        const router = TestBed.inject(Router);
+
+        const opening = router.navigateByUrl('/admin');
+        await settle();
+        TestBed.inject(HttpTestingController).expectOne(SESSION).flush(null, { status: 401, statusText: 'Unauthorized' });
+        await opening;
+
+        expect(router.url).toBe('/sign-in?next=%2Fadmin');
+        expect(TestBed.inject(Session).hasRole('admin')).toBe(false);
+    });
+
+    it('refuses a guard with no role, which would open the route to no one', () => {
+        expect(() => roleGuard()).toThrow('at least one role');
     });
 });
 

@@ -61,12 +61,13 @@ public sealed class ApiSite : IAsyncDisposable
 
     /// <summary>
     /// A client whose relative requests go to the site signed in as the person with <paramref name="key"/> as their
-    /// <c>NameIdentifier</c> claim and <paramref name="name"/> as their <c>Name</c>, each left out when not given. The site
+    /// <c>NameIdentifier</c> claim and <paramref name="name"/> as their <c>Name</c>, each left out when not given, and
+    /// <paramref name="roles"/> as their <c>Role</c> claims, beside any <c>AddPersonRoles</c> gives them. The site
     /// disposes it.
     /// </summary>
     /// <exception cref="ArgumentException">Neither a key nor a name is given; <see cref="Client"/> sends requests from no one.</exception>
     /// <exception cref="InvalidOperationException">The site has not started.</exception>
-    public HttpClient ClientSignedInAs(string? key = null, string? name = null)
+    public HttpClient ClientSignedInAs(string? key = null, string? name = null, IReadOnlyCollection<string>? roles = null)
     {
         if (string.IsNullOrEmpty(key) && string.IsNullOrEmpty(name))
         {
@@ -82,6 +83,11 @@ public sealed class ApiSite : IAsyncDisposable
         if (!string.IsNullOrEmpty(name))
         {
             client.DefaultRequestHeaders.Add(TestSignIn.NameHeader, Uri.EscapeDataString(name));
+        }
+
+        if (roles is { Count: > 0 })
+        {
+            client.DefaultRequestHeaders.Add(TestSignIn.RolesHeader, string.Join(',', roles.Select(Uri.EscapeDataString)));
         }
 
         lock (_people)

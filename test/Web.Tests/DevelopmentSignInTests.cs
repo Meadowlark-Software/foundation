@@ -26,7 +26,11 @@ public sealed class DevelopmentSignInTests
 
         using var signIn = await PostNameAsync(site, " Ada ");
         Assert.Equal(HttpStatusCode.OK, signIn.StatusCode);
-        Assert.Equal("Ada", (await signIn.Content.ReadFromJsonAsync<SessionEndpointExtensions.SessionAnswer>(Token))?.Name);
+        var answered = await signIn.Content.ReadFromJsonAsync<SessionEndpointExtensions.SessionAnswer>(Token);
+        Assert.Equal("Ada", answered?.Name);
+
+        // The roles come with the sign-in's own answer, as the request that signs in carries no session yet.
+        Assert.Equal(["admin"], answered?.Roles);
         var cookie = Assert.Single(signIn.Headers.GetValues("Set-Cookie"), set => set.StartsWith("__Host-session=", StringComparison.Ordinal)).Split(';')[0];
 
         using var who = new HttpRequestMessage(HttpMethod.Get, "/api/who");
@@ -126,7 +130,11 @@ public sealed class DevelopmentSignInTests
             },
             environment,
             new Dictionary<string, string?> { ["SignIn:OpenId:Authority"] = authority, ["SignIn:OpenId:ClientId"] = "orders-client" },
-            register: builder => builder.AddOpenIdSignIn());
+            register: builder =>
+            {
+                builder.AddOpenIdSignIn();
+                builder.AddPersonRoles<AdaIsAdmin>();
+            });
 
     private static async Task<LoopbackSite> StartAsync(string environment, string? authority)
     {
@@ -140,5 +148,12 @@ public sealed class DevelopmentSignInTests
         using var request = new HttpRequestMessage(HttpMethod.Post, DevelopmentSignIn) { Content = JsonContent.Create(new { name }) };
         request.Headers.Add("Sec-Fetch-Site", "same-origin");
         return await site.Client.SendAsync(request, Token);
+    }
+
+    /// <summary>Gives the person signed in as Ada in development the admin role.</summary>
+    internal sealed class AdaIsAdmin : IPersonRoles
+    {
+        public ValueTask<IReadOnlyCollection<string>> RolesOfAsync(string person, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyCollection<string>>(person == "development:Ada" ? ["admin"] : []);
     }
 }

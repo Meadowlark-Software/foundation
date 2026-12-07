@@ -36,6 +36,10 @@ error); })` shows each code the API gave a field as an error of that kind on it,
   `session.signInThroughProvider(next)`, which leaves the app for the API's `sign-in` and comes back signed in to
   `next`. In development with no provider, `await session.signsInByName()` is true, and the page shows a form whose
   name `session.signInByName(name)` signs in; a name the API refuses rejects with its answer, for `serverErrorsOf`.
+- **Roles.** The signed-in state holds the roles the API answers, from its `AddPersonRoles` or its provider.
+  `session.hasRole('admin')` shows only what the person may use, and `canActivate: [roleGuard('admin', 'owner')]`
+  opens a route only to a person with one of those roles, sending anyone not signed in to sign in, and anyone else to
+  `provideSession({ ..., noAccessPath: '/no-access' })`, or home. The API still checks every request.
 - **Reload after a deploy.** A deploy renames the app's files, so a tab opened before it fails to load a page.
   `provideRouter(routes, withNavigationErrorHandler(reloadOnStaleChunk))` loads that address afresh, once, and never
   another site's.

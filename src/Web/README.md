@@ -98,7 +98,7 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   however much it is used. Every endpoint needs a signed-in person unless it allows anonymous requests (`csharp 26`);
   the client's pages do. A request without a session is answered 401, and one its person may not make 403, never a
   redirect. `AddOpenIdSignIn`, below, signs people in; without it the app does, with `HttpContext.SignInAsync` once it has checked who they are;
-  `MapApi("api")`, or `MapSession("api/session")`, answers at `api/session` who is signed in, as `{ "name": ... }`, and ends the session on DELETE. The
+  `MapApi("api")`, or `MapSession("api/session")`, answers at `api/session` who is signed in, as `{ "name": ..., "roles": [...] }`, and ends the session on DELETE. The
   session is kept only in the cookie unless the service keeps it on the server, so ending it clears the browser's copy
   and no other: a copy taken before then still works until it times out. `AddPostgresSessions` in
   `Meadowlark.Foundation.Persistence.Postgres` keeps it in the service's database instead, so ending it ends every copy,
@@ -138,6 +138,13 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   loopback address, as the client's development server's are, so a host started as Development by mistake, where others
   can reach it, lets none of them sign in; to anyone else it answers 404. Outside development, with no provider,
   the app refuses to start, except in the build that writes the OpenAPI document, which signs no one in.
+- **Roles.** `builder.AddPersonRoles<AdminTable>()` gives each request's person the roles an `IPersonRoles` of the
+  service's own says they have, asked once a request from its scope, so it may read the service's database and a change
+  counts from the person's next request; the session cookie never holds them. `SignIn:OpenId:RoleClaim`, such as
+  `roles` for Microsoft Entra ID's app roles, keeps the provider's roles in the session too. An endpoint or a group adds
+  `.RequireRole("admin")`, or several roles, any of which lets a person in: anyone else signed in is answered 403 and no
+  one signed in 401, each as a problem. `api/session` answers the roles in order, `{ "name": ..., "roles": [...] }`,
+  for the client to show only what the person may use; the API still checks each request.
 - **Rate limits.** A signed-in person, or an address not signed in, may make `RateLimits:PermitsPerMinute` requests a
   minute (300 unless set), and have `RateLimits:RequestsAtOnce` under way at once (8 unless set), with
   `RateLimits:RequestsWaiting` more waiting for a place, oldest first (32 unless set). Past that they are answered 429

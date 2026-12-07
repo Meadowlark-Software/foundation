@@ -20,4 +20,4 @@ export { ThemeService, applyStoredTheme } from './lib/theme/theme';
 export type { SortOrder } from './lib/table/sort';
 export { nextOrder, sortOrderFrom, sortParamOf, sortRows } from './lib/table/sort';
 export type { SessionSettings, SessionState } from './lib/session/session';
-export { Session, placeAfterSignIn, provideSession, sessionInterceptor, signedInGuard } from './lib/session/session';
+export { Session, placeAfterSignIn, provideSession, roleGuard, sessionInterceptor, signedInGuard } from './lib/session/session';

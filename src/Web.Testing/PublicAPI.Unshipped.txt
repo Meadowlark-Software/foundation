@@ -1,1 +1,3 @@
 #nullable enable
+*REMOVED*Meadowlark.Foundation.Web.Testing.ApiSite.ClientSignedInAs(string? key = null, string? name = null) -> System.Net.Http.HttpClient!
+Meadowlark.Foundation.Web.Testing.ApiSite.ClientSignedInAs(string? key = null, string? name = null, System.Collections.Generic.IReadOnlyCollection<string!>? roles = null) -> System.Net.Http.HttpClient!
