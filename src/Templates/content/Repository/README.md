@@ -30,16 +30,19 @@ the `host` schema of the database (`AddPostgresSessions` on `HostContext`), so s
 holds a copy of the cookie, and `IPersonSessions.EndAllAsync` ends every session of a person, such as one who changes
 their password.
 
-The API keeps ASP.NET's data protection keys, which protect the session cookie and the sessions, in the same schema, so
-a restart or a deploy signs no one out, and every process of the API reads the cookies any of them wrote. Outside
-development they are encrypted before they are stored, and the API refuses to start until `DataProtection:Protection`
-says how:
+The API reads ASP.NET's data protection keys, which protect the session cookie and the sessions, from the same schema,
+so a restart or a deploy signs no one out, and every process of the API reads the cookies any of them wrote. The
+migration job stores them, a year ahead, and the API may only read them, so whoever could write as the API cannot add a
+key they know and forge sessions with it. The job runs at each deploy; a service left a year without one stops being
+able to sign anyone in until it runs again. Outside development the keys are encrypted before they are stored, and the
+API and the migration job each refuse to start until `DataProtection:Protection` says how, with the same settings for
+both:
 
 - `Certificate`: `DataProtection:CertificatePath` names a PFX file, such as a mounted secret, and
   `DataProtection:CertificatePassword` its password.
 - `AzureKeyVault`: `DataProtection:KeyId` names an RSA key in Azure Key Vault, such as
-  `https://<vault>.vault.azure.net/keys/data-protection`, that the API's identity may wrap and unwrap keys with (the
-  Key Vault Crypto Service Encryption User role). Make the key once, with
+  `https://<vault>.vault.azure.net/keys/data-protection`, that the identities of the migration job, which wraps keys,
+  and the API, which unwraps them, may use (the Key Vault Crypto Service Encryption User role). Make the key once, with
   `az keyvault key create --vault-name <vault> --name data-protection --kty RSA --size 3072`.
 
 To protect them another way, add an entry to `Ways` in `src/Host.Persistence/KeyProtection.cs` that reads its own

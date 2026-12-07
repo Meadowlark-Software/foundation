@@ -19,7 +19,9 @@ public sealed class MigrationJobTests
     [Fact]
     public void TheMigrationJobMigratesTheContextOfEveryPersistenceProject()
     {
-        var builder = GenericHost.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        // In development, as the job then stores its keys unencrypted and needs no settings for how to encrypt them.
+        var builder = GenericHost.CreateEmptyApplicationBuilder(
+            new HostApplicationBuilderSettings { EnvironmentName = Environments.Development });
         // Registering a context needs a connection string; no container is built, so nothing connects to it.
         builder.Configuration[$"ConnectionStrings:{Program.Database}"] = "Host=localhost";
 

@@ -1,10 +1,12 @@
 using Meadowlark.Foundation.Hosting;
+using Meadowlark.Foundation.Persistence.Postgres.DataProtection;
 using Microsoft.Extensions.Logging;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
 
 /// <summary>
-/// Migrates every context added to it, in order, then keeps the application role in step with their schemas. A failure
+/// Migrates every context added to it, in order, stores the data protection keys ahead when it keeps them, then keeps the
+/// application role in step with their schemas. A failure
 /// stops the host with a non-zero exit code, so the services that wait on it do not start against a database in an
 /// unknown state.
 /// </summary>
@@ -13,13 +15,20 @@ internal sealed partial class PostgresMigrationJob : IRunOnceJob
     private readonly IReadOnlyList<IContextMigration> _migrations;
     private readonly ApplicationRoleSettings _settings;
     private readonly IApplicationRole _role;
+    private readonly IReadOnlyList<DataProtectionKeyStock> _keys;
     private readonly ILogger<PostgresMigrationJob> _logger;
 
-    public PostgresMigrationJob(IEnumerable<IContextMigration> migrations, ApplicationRoleSettings settings, IApplicationRole role, ILogger<PostgresMigrationJob> logger)
+    public PostgresMigrationJob(
+        IEnumerable<IContextMigration> migrations,
+        ApplicationRoleSettings settings,
+        IApplicationRole role,
+        IEnumerable<DataProtectionKeyStock> keys,
+        ILogger<PostgresMigrationJob> logger)
     {
         _migrations = [.. migrations];
         _settings = settings;
         _role = role;
+        _keys = [.. keys];
         _logger = logger;
     }
 
@@ -48,6 +57,12 @@ internal sealed partial class PostgresMigrationJob : IRunOnceJob
             LogMigrated(_logger, migration.Name);
         }
 
+        // After the migrations, which make the keys table.
+        foreach (var keys in _keys)
+        {
+            keys.Fill();
+        }
+
         if (string.IsNullOrEmpty(_settings.Password))
         {
             LogNoRole(_logger);
@@ -65,6 +80,6 @@ internal sealed partial class PostgresMigrationJob : IRunOnceJob
     [LoggerMessage(Level = LogLevel.Warning, Message = "No application role password is set, so no role is made; the services connect as whoever their connection strings name")]
     private static partial void LogNoRole(ILogger logger);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "The application role {Role} may change the rows of {Schemas}")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "The application role {Role} may change the rows of {Schemas}, but only read the data protection keys")]
     private static partial void LogRole(ILogger logger, string? role, string schemas);
 }

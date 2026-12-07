@@ -5,11 +5,16 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
-- **Fixed** The migration job's application role may only read and add rows of a migrated schema's
-  `data_protection_keys` table, no longer update or delete them. Whoever could write as the application, such as
-  through SQL injection or with the role's password, could replace a stored key with an unencrypted one they knew,
-  which ASP.NET accepts even when `ProtectKeysWith…` encrypts its own, and forge sessions with it, or delete every key.
-  It can still add such a key; the README says what that means for the role's password.
+- **Changed** A service no longer makes data protection keys, and the migration job's application role may only read
+  a migrated schema's `data_protection_keys` table. Whoever could write as the application, such as through SQL
+  injection or with the role's password, could add a key they knew, which ASP.NET accepts even when
+  `ProtectKeysWith…` encrypts its own, and forge sessions with it, or rewrite or delete every key.
+- **Added** `builder.AddPostgresDataProtectionKeys<TContext>()`, and an overload taking `protect`, for the migration
+  host: after migrating, the job stores data protection keys for a year ahead, each taking over two days before the
+  one before it expires, encrypted as `protect` says.
+- **Upgrading** In the migration host, call `AddPostgresDataProtectionKeys` with the context, and the same `protect`,
+  given to the service's `AddPostgresDataProtection`, and run the job at least once a year. A service with no key
+  that has not expired cannot protect anything until the job has run.
 - **Fixed** The migration job also fails, naming `Persistence:ApplicationRole:Name`, when that role owns, or is a
   member of the owner of, a table, view, sequence or function in a migrated schema, or is a member of
   `pg_read_all_data`, `pg_write_all_data`, `pg_read_server_files`, `pg_write_server_files`,

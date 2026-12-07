@@ -1,1 +1,3 @@
 #nullable enable
+static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresDataProtectionKeys<TContext>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresDataProtectionKeys<TContext>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Action<Microsoft.AspNetCore.DataProtection.IDataProtectionBuilder!>! protect) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
