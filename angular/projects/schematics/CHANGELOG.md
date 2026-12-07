@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.3.0 (2026-12-07)
+
 - **Added** The client `ng-new` makes signs people in: its sign-in page has a button that goes to the API's sign-in
   through its OpenID Connect provider and comes back to where the person was going, or, when the API signs in by name,
   as `AddOpenIdSignIn` does in development with no provider, a form for the name. Its development server sends

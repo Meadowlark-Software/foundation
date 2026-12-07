@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.3.0 (2026-12-07)
+
 - **Changed** `AddPostgresDataProtection` and `AddPostgresDataProtectionKeys` moved to
   `PostgresDataProtectionHostApplicationBuilderExtensions`, in the same namespace, so a call compiles as it is; code
   built against 0.2 is rebuilt.

@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.3.0 (2026-12-07)
+
 - **Added** `IHostApplicationBuilder` forms of `AddScheduledJob<TJob>`, `AddRunOnceJob<TJob>` and
   `AddHostingServices`, which return the builder, so a composition root registers everything on the builder. The
   `IServiceCollection` forms stay, for library code.

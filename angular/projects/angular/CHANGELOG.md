@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.2.0 (2026-12-07)
+
 - **Added** `Session.signInThroughProvider(next)`, which sends the browser to the API's sign-in through its OpenID
   Connect provider (`AddOpenIdSignIn` in `Meadowlark.Foundation.Web`), to come back signed in to `next` or home; and
   `Session.signsInByName()` and `Session.signInByName(name)`, for the sign-in by name the API offers in development

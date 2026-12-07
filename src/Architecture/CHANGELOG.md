@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.7.0 (2026-12-07)
+
 - **Changed** Each violation names its subject once: `Location` names it, and `Message` no longer repeats it, so a
   failure reads "src/Tools/Tools.csproj: is not in …" rather than "src/Tools/Tools.csproj: src/Tools/Tools.csproj is
   not in …". The registration, solution and package-free checks' messages lose their leading subject.

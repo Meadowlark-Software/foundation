@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <Version>0.1.0</Version>
+    <PackageValidationBaselineVersion>0.1.0</PackageValidationBaselineVersion>
     <Description>What every Meadowlark service's Aspire app host shares: a Postgres database whose migration job runs first and keeps a least-privilege role in step, services that connect as that role, and health probes on the port the service defaults answer them on.</Description>
     <PackageTags>aspire;apphost;postgres;health-checks</PackageTags>
   </PropertyGroup>

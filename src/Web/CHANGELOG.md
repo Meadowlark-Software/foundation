@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.3.0 (2026-12-07)
+
 - **Added** `builder.AddOpenIdSignIn()`, which signs people in through the OpenID Connect provider the `SignIn:OpenId`
   section names (`Authority`, `ClientId`, `ClientSecret`), by the authorization code flow with PKCE, into the session
   `AddCookieSignIn` keeps, with the provider's `sub` as the person's key. `MapApi` and `MapSession` map

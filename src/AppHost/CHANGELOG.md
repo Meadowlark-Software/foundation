@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.1.0 (2026-12-07)
+
 - **Added** `builder.AddServiceDatabase(name, migrations)`, for an Aspire app host: a Postgres container with its data
   in a volume, its database, a generated secret for the application role's password, kept in the app host's user
   secrets, and the migration job, which waits for the database, migrates it as the administrator and keeps the role in
