@@ -87,37 +87,52 @@ internal sealed class JobHost<TJob> : BackgroundService
         }
     }
 
-    /// <summary>Waits until this process holds the job, showing on the board while another does.</summary>
+    /// <summary>
+    /// Waits until this process holds the job, showing on the board while another does or while the lock cannot be
+    /// reached.
+    /// </summary>
     private async Task<IJobLease> TakeAsync(CancellationToken stoppingToken)
     {
-        var standingBy = false;
+        var shown = JobStandby.None;
         while (true)
         {
-            var lease = await TryTakeAsync(stoppingToken);
-            if (lease is not null)
+            switch (await TryTakeAsync(stoppingToken))
             {
-                if (standingBy)
-                {
-                    JobHostLog.TookOver(_logger, _schedule.Name);
-                    _runner.HeldElsewhere(false);
-                }
+                case TakeAttempt.Taken taken:
+                    if (shown != JobStandby.None)
+                    {
+                        JobHostLog.TookOver(_logger, _schedule.Name);
+                        _runner.StandsBy(JobStandby.None);
+                    }
 
-                return lease;
-            }
+                    return taken.Lease;
+                case TakeAttempt.Refused refused:
+                    if (refused.Standby != shown)
+                    {
+                        // A lock that failed has logged why; saying another process runs the job would mislead.
+                        if (refused.Standby == JobStandby.HeldElsewhere)
+                        {
+                            JobHostLog.HeldElsewhere(_logger, _schedule.Name);
+                        }
 
-            if (!standingBy)
-            {
-                standingBy = true;
-                JobHostLog.HeldElsewhere(_logger, _schedule.Name);
-                _runner.HeldElsewhere(true);
+                        shown = refused.Standby;
+                        _runner.StandsBy(shown);
+                    }
+
+                    break;
             }
 
             await Task.Delay(_schedule.RetryWhileHeldElsewhere, _time, stoppingToken);
         }
     }
 
-    private Task<IJobLease?> TryTakeAsync(CancellationToken stoppingToken) =>
-        AskLockAsync(token => _lock.TryTakeAsync(_schedule.Name, token), null, stoppingToken);
+    private Task<TakeAttempt> TryTakeAsync(CancellationToken stoppingToken) =>
+        AskLockAsync<TakeAttempt>(
+            async token => await _lock.TryTakeAsync(_schedule.Name, token) is { } lease
+                ? new TakeAttempt.Taken(lease)
+                : new TakeAttempt.Refused(JobStandby.HeldElsewhere),
+            new TakeAttempt.Refused(JobStandby.LockUnreachable),
+            stoppingToken);
 
     private async Task RunWhileHeldAsync(IJobLease lease, CancellationToken stoppingToken)
     {
@@ -155,6 +170,13 @@ internal sealed class JobHost<TJob> : BackgroundService
             JobHostLog.LockFailed(_logger, exception, _schedule.Name);
             return failed;
         }
+    }
+
+    private closed record TakeAttempt
+    {
+        public sealed record Taken(IJobLease Lease) : TakeAttempt;
+
+        public sealed record Refused(JobStandby Standby) : TakeAttempt;
     }
 
     private async Task ReleaseAsync()

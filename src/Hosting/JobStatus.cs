@@ -15,6 +15,12 @@ public sealed record JobStatus
     /// <summary>Whether another process runs the job, so this one stands by.</summary>
     public bool HeldElsewhere { get; init; }
 
+    /// <summary>
+    /// Whether this process stands by because the lock could not be asked for the job, such as during a database outage,
+    /// rather than because another process holds it; the job may then run in no process until the lock answers again.
+    /// </summary>
+    public bool LockUnreachable { get; init; }
+
     /// <summary>Whether a pass is under way now.</summary>
     public bool Running { get; init; }
 

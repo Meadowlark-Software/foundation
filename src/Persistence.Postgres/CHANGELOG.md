@@ -26,6 +26,7 @@ what a consumer changes to take the version. Changes waiting for a release are u
   logged a warning and skipped the grants, so the tables the latest migrations added stayed closed to the role.
 - **Upgrading** If the migration host now fails naming `Persistence:ApplicationRole:Password`, set the password where
   the name is set, or remove the name where no role is wanted, such as in tests.
+- **Changed** Depends on `Meadowlark.Foundation.Hosting` 0.3.0.
 
 ## 0.2.0 (2026-12-07)
 

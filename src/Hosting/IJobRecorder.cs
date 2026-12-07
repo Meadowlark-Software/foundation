@@ -6,8 +6,8 @@ internal interface IJobRecorder
     /// <summary>Adds a job, or resets one already there.</summary>
     void Register(JobSchedule schedule, bool enabled);
 
-    /// <summary>Records whether another process runs the job.</summary>
-    void HeldElsewhere(string name, bool held);
+    /// <summary>Records why the job is not running here: another process holds it, the lock cannot be reached, or neither.</summary>
+    void StandsBy(string name, JobStandby standby);
 
     /// <summary>Records that a pass began.</summary>
     void Began(string name, DateTimeOffset at);
