@@ -4,6 +4,7 @@
     <Project Path="src/Architecture.Xunit/Architecture.Xunit.csproj" />
     <Project Path="src/Build.Analyzers/Build.Analyzers.csproj" />
     <Project Path="src/Build/Build.csproj" />
+    <Project Path="src/DataProtection/DataProtection.csproj" />
     <Project Path="src/Hosting/Hosting.csproj" />
     <Project Path="src/Persistence.Postgres/Persistence.Postgres.csproj" />
     <Project Path="src/Persistence.Postgres.Testing/Persistence.Postgres.Testing.csproj" />
@@ -18,6 +19,7 @@
     <Project Path="test/Architecture.Tests/Architecture.Tests.csproj" />
     <Project Path="test/Build.Analyzers.Tests/Build.Analyzers.Tests.csproj" />
     <Project Path="test/Build.Tests/Build.Tests.csproj" />
+    <Project Path="test/DataProtection.Tests/DataProtection.Tests.csproj" />
     <Project Path="test/Hosting.Tests/Hosting.Tests.csproj" />
     <Project Path="test/Packages.Tests/Packages.Tests.csproj" />
     <Project Path="test/Persistence.Postgres.Tests/Persistence.Postgres.Tests.csproj" />

@@ -9,12 +9,18 @@ what a consumer changes to take the version. Changes waiting for a release are u
   a migrated schema's `data_protection_keys` table. Whoever could write as the application, such as through SQL
   injection or with the role's password, could add a key they knew, which ASP.NET accepts even when
   `ProtectKeysWith…` encrypts its own, and forge sessions with it, or rewrite or delete every key.
-- **Added** `builder.AddPostgresDataProtectionKeys<TContext>()`, and an overload taking `protect`, for the migration
-  host: after migrating, the job stores data protection keys for a year ahead, each taking over two days before the
-  one before it expires, encrypted as `protect` says.
-- **Upgrading** In the migration host, call `AddPostgresDataProtectionKeys` with the context, and the same `protect`,
-  given to the service's `AddPostgresDataProtection`, and run the job at least once a year. A service with no key
-  that has not expired cannot protect anything until the job has run.
+- **Added** `builder.AddPostgresDataProtectionKeys<TContext>()`, for the migration host: after migrating, the job
+  stores data protection keys for a year ahead, each taking over two days before the one before it expires, through
+  `Meadowlark.Foundation.DataProtection`. Given `importFrom`, the store the keys were kept in before, such as ASP.NET's
+  Redis store, it first copies its keys and revocations into the table, as they are, so what they protected stays
+  readable.
+- **Changed** `AddPostgresDataProtection` and `AddPostgresDataProtectionKeys` take a `SharedDataProtection`, in place of
+  the `protect` callback, with an `ApplicationName` that several services, such as an API and a worker, can share.
+- **Upgrading** Replace `AddPostgresDataProtection<TContext>(protect)` with
+  `AddPostgresDataProtection<TContext>(new SharedDataProtection { Protect = protect })`. In the migration host, call
+  `AddPostgresDataProtectionKeys` with the same context and `SharedDataProtection`, and run the job at least once a
+  year. A service with no key that has not expired cannot protect anything until the job has run. A service that set
+  its own application discriminator sets `ApplicationName` to it instead, or it can no longer read what it protected.
 - **Fixed** The migration job also fails, naming `Persistence:ApplicationRole:Name`, when that role owns, or is a
   member of the owner of, a table, view, sequence or function in a migrated schema, or is a member of
   `pg_read_all_data`, `pg_write_all_data`, `pg_read_server_files`, `pg_write_server_files`,

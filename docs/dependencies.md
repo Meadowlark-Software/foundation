@@ -8,8 +8,9 @@ Which project may reference which.
 | `Architecture.Xunit` | `Architecture`; the `xunit.v3.assert` package |
 | `Build` | `Build.Analyzers`, packed as an analyzer; the `Microsoft.CodeAnalysis.BannedApiAnalyzers` package, passed on to consumers |
 | `Build.Analyzers` | No project; the `Microsoft.CodeAnalysis.CSharp` package |
+| `DataProtection` | No project; the ASP.NET Core framework |
 | `Hosting` | No project and no package |
-| `Persistence.Postgres` | `Hosting`; the ASP.NET Core framework; the `Npgsql.EntityFrameworkCore.PostgreSQL` and `EFCore.NamingConventions` packages |
+| `Persistence.Postgres` | `DataProtection`, `Hosting`; the ASP.NET Core framework; the `Npgsql.EntityFrameworkCore.PostgreSQL` and `EFCore.NamingConventions` packages |
 | `Persistence.Postgres.Testing` | No project; the `Npgsql`, `Testcontainers.PostgreSql` and `xunit.v3.extensibility.core` packages |
 | `Platform` | No project and no package |
 | `Platform.Testing` | `Platform` |
@@ -20,6 +21,7 @@ Which project may reference which.
 | `Architecture.Tests` | `Architecture`, `Architecture.Xunit`, `Hosting`, `Persistence.Postgres`, `Platform.Testing`; the ASP.NET Core framework |
 | `Build.Analyzers.Tests` | `Build.Analyzers`; the `Microsoft.CodeAnalysis.CSharp` package |
 | `Build.Tests` | No project; it embeds `src/Build/build/*` instead |
+| `DataProtection.Tests` | `DataProtection`; the `Microsoft.Extensions.TimeProvider.Testing` package |
 | `Hosting.Tests` | `Hosting`; the ASP.NET Core framework |
 | `Persistence.Postgres.Tests` | `Persistence.Postgres`, `Persistence.Postgres.Testing`, `Web`, `Web.Testing`; the ASP.NET Core framework |
 | `Platform.Tests` | `Platform`, `Platform.Testing` |

@@ -9,10 +9,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
   `AddPostgresDataProtectionKeys`, and the API, whose role may now only read them, makes none. Whoever could write as
   the API could add a key they knew and forge sessions with it. The migration job needs the same `DataProtection`
   settings as the API.
-- **Upgrading** In a repository made by an earlier version, add
-  `builder.AddPostgresDataProtectionKeys<HostContext>(KeyProtection.For(builder))` to `AddHostMigration`, give the
-  migration job the API's `DataProtection` settings, and, with Azure Key Vault, let the job's identity wrap keys with
-  the key.
+- **Upgrading** In a repository made by an earlier version, pass
+  `new SharedDataProtection { Protect = KeyProtection.For(builder) }` to `AddPostgresDataProtection` in
+  `AddHostPersistence`, add `builder.AddPostgresDataProtectionKeys<HostContext>` with the same to `AddHostMigration`,
+  give the migration job the API's `DataProtection` settings, and, with Azure Key Vault, let the job's identity wrap
+  keys with the key.
 
 - **Changed** A new repository references `Meadowlark.Foundation.Web` 0.3.0, which, outside development, refuses a
   request whose scheme an unlisted proxy forwarded.

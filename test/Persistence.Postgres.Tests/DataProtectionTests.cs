@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using Meadowlark.Foundation.DataProtection;
 using Meadowlark.Foundation.Persistence.Postgres.DataProtection;
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Microsoft.AspNetCore.DataProtection;
@@ -8,7 +9,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Time.Testing;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
@@ -72,73 +72,29 @@ public sealed class DataProtectionTests
         Assert.Empty(await StoredKeysAsync(shop));
     }
 
+    // ASP.NET's own Redis store, or any other, stands in as the old store; a second run must not copy again what the table
+    // already holds, read back from Postgres.
     [Fact]
-    public async Task TheStoredKeysReachAYearAheadEachTakingOverBeforeTheLastExpires()
+    public async Task KeysCopiedIntoTheTableStillReadWhatTheyProtectedAndAreCopiedOnce()
     {
-        var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 6, 9, 0, 0, TimeSpan.Zero));
-        var database = await CreateVaultAsync(stock: false);
-        using var job = KeyJob(database, time);
-
-        job.Services.GetRequiredService<DataProtectionKeyStock>().Fill();
-
-        var keys = Keys(job);
-        Assert.Equal(time.GetUtcNow(), keys[0].ActivationDate);
-        Assert.True(keys[^1].ExpirationDate >= time.GetUtcNow() + DataProtectionKeyStock.Ahead);
-        foreach (var (before, after) in keys.Zip(keys.Skip(1)))
+        var old = new MemoryXmlStore();
+        string protectedText;
+        using (var before = OldService(old))
         {
-            Assert.Equal(before.ExpirationDate - DataProtectionKeyStock.Overlap, after.ActivationDate);
+            protectedText = Protector(before).Protect("ada");
         }
-    }
 
-    [Fact]
-    public async Task ARunWithAYearStillAheadStoresNothingAndALaterOneTopsUp()
-    {
-        var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 6, 9, 0, 0, TimeSpan.Zero));
         var database = await CreateVaultAsync(stock: false);
-        using var job = KeyJob(database, time);
-        var stock = job.Services.GetRequiredService<DataProtectionKeyStock>();
+        using var job = KeyJob(database, importFrom: old);
+        var stock = job.Services.GetRequiredService<IDataProtectionKeyStock>();
         stock.Fill();
-        var first = Keys(job).Count;
-
-        stock.Fill();
-        Assert.Equal(first, Keys(job).Count);
-
-        time.Advance(TimeSpan.FromDays(100));
-        stock.Fill();
-        var keys = Keys(job);
-        Assert.True(keys.Count > first);
-        Assert.True(keys[^1].ExpirationDate >= time.GetUtcNow() + DataProtectionKeyStock.Ahead);
-    }
-
-    [Fact]
-    public async Task OnceEveryKeyIsRevokedTheNextRunStartsANewKeyNow()
-    {
-        var time = new FakeTimeProvider(TimeProvider.System.GetUtcNow());
-        var database = await CreateVaultAsync(stock: false);
-        using var job = KeyJob(database, time);
-        var stock = job.Services.GetRequiredService<DataProtectionKeyStock>();
-        stock.Fill();
-        // ASP.NET dates a key's creation by the system clock, or by its activation if earlier, and revokes the keys
-        // created before the revocation; the next run comes after it.
-        job.Services.GetRequiredService<IKeyManager>().RevokeAllKeys(TimeProvider.System.GetUtcNow(), "test");
-        time.Advance(TimeSpan.FromMinutes(1));
+        var stored = (await StoredKeysAsync(job)).Count;
 
         stock.Fill();
 
-        var usable = Keys(job).Where(key => !key.IsRevoked).ToList();
-        Assert.Equal(time.GetUtcNow(), usable[0].ActivationDate);
-        Assert.True(usable[^1].ExpirationDate >= time.GetUtcNow() + DataProtectionKeyStock.Ahead);
-    }
-
-    // ASP.NET would read the keys as the job starts, before the job has made their table, and log the failure.
-    [Fact]
-    public void TheJobDoesNotReadTheKeysAsItStarts()
-    {
-        using var job = KeyJob("Host=unused");
-
-        Assert.DoesNotContain(
-            job.Services.GetServices<IHostedService>(),
-            service => service.GetType().Assembly == typeof(IKeyManager).Assembly);
+        Assert.Equal(stored, (await StoredKeysAsync(job)).Count);
+        using var shop = Process(database, "shop", AppContext.BaseDirectory);
+        Assert.Equal("ada", Protector(shop).Unprotect(protectedText));
     }
 
     [Fact]
@@ -174,9 +130,6 @@ public sealed class DataProtectionTests
             .ToListAsync(Token);
     }
 
-    private static List<IKey> Keys(IHost host) =>
-        [.. host.Services.GetRequiredService<IKeyManager>().GetAllKeys().OrderBy(key => key.ActivationDate)];
-
     private static IDataProtector Protector(IHost host) =>
         host.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose);
 
@@ -207,28 +160,36 @@ public sealed class DataProtectionTests
         }
         else
         {
-            builder.AddPostgresDataProtection<VaultContext>(protection => protection.ProtectKeysWithCertificate(certificate));
+            builder.AddPostgresDataProtection<VaultContext>(Protected(certificate));
         }
 
         return builder.Build();
     }
 
+    private static SharedDataProtection Protected(X509Certificate2 certificate) =>
+        new() { Protect = protection => protection.ProtectKeysWithCertificate(certificate) };
+
+    // A service before the move, making its own keys in another store.
+    private static IHost OldService(MemoryXmlStore old)
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings { ApplicationName = "shop" });
+        builder.Services.AddDataProtection().SetApplicationName("shop");
+        builder.Services.Configure<KeyManagementOptions>(options => options.XmlRepository = old);
+        return builder.Build();
+    }
+
     // The part of the migration job that stores the keys.
-    private static IHost KeyJob(string connectionString, TimeProvider? time = null, X509Certificate2? certificate = null)
+    private static IHost KeyJob(string connectionString, X509Certificate2? certificate = null, MemoryXmlStore? importFrom = null)
     {
         var builder = Builder(connectionString, "migrations", AppContext.BaseDirectory);
-        if (certificate is null)
+        var protection = certificate is null ? new SharedDataProtection() : Protected(certificate);
+        if (importFrom is null)
         {
-            builder.AddPostgresDataProtectionKeys<VaultContext>();
+            builder.AddPostgresDataProtectionKeys<VaultContext>(protection);
         }
         else
         {
-            builder.AddPostgresDataProtectionKeys<VaultContext>(protection => protection.ProtectKeysWithCertificate(certificate));
-        }
-
-        if (time is not null)
-        {
-            builder.Services.AddSingleton(time);
+            builder.AddPostgresDataProtectionKeys<VaultContext>(protection, _ => importFrom);
         }
 
         return builder.Build();
@@ -245,7 +206,7 @@ public sealed class DataProtectionTests
 
         if (stock)
         {
-            job.Services.GetRequiredService<DataProtectionKeyStock>().Fill();
+            job.Services.GetRequiredService<IDataProtectionKeyStock>().Fill();
         }
 
         return database;

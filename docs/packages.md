@@ -5,6 +5,7 @@ What each package is for, and how a consumer takes them up.
 | Package | Purpose |
 | --- | --- |
 | `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `6a`, `7`, `8`'s names, `9`'s positional records, `10`, `12`'s static state, `13`, `14`, `16`, `17`, `18`, `20` and `21`, and `AGENTS 9` and `13`, in a consuming repository |
+| `Meadowlark.Foundation.DataProtection` | ASP.NET data protection keys that one process stores, a year ahead, and every other only reads: a shared application name, encryption, and a one-time copy from the store they were kept in before; the store comes from another package, such as Persistence.Postgres |
 | `Meadowlark.Foundation.Hosting` | Background work for a generic host: scheduled jobs, run in one process at a time, run-once jobs and step timings |
 | `Meadowlark.Foundation.Persistence.Postgres` | EF Core on Postgres: context registration, a migration job that keeps a least-privilege role in step, Serializable retry, a job lock, a transactional outbox, keyset paging, a readiness check, shared data protection keys and sessions kept on the server |
 | `Meadowlark.Foundation.Persistence.Postgres.Testing` | A Postgres container for tests, with an empty database per test, and the xUnit v3 assembly fixture that starts it; used only by tests |

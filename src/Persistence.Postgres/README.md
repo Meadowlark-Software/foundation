@@ -47,23 +47,21 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
   without one. Before the next attempt, the context's tracked changes are cleared and a transaction the body left open
   is rolled back; one it committed stays, so each attempt must be safe to run again. It is registered beside
   `ISerializableWork`.
-- **Data protection keys.** `builder.AddPostgresDataProtection<OrdersContext>()` reads ASP.NET's data protection keys,
-  which protect session cookies, from the context's `data_protection_keys` table, under the host's application name, so
-  every process of a service reads what any of them protected, and another service's cannot. Call
-  `modelBuilder.HasDataProtectionKeys()` in the context and add a migration; without it, the host fails to start. A
-  service makes no keys: the migration host calls `builder.AddPostgresDataProtectionKeys<OrdersContext>()`, and after
-  migrating the context the job stores enough for a year ahead, each taking over two days before the one before it
-  expires, so the keys go on rotating between deploys. The job must run at least once a year, since a service whose
-  keys have all expired cannot protect anything. The application role may only read the keys, as ASP.NET accepts a key
-  stored unencrypted even when it encrypts its own, so whoever could add one, such as through SQL injection in any part
-  of the service or with the role's password, could add a key they knew and forge sessions with it. Unless protected,
-  the keys are stored as ASP.NET writes them, unencrypted, so whoever can read the table, or a backup of it, can forge
-  a session or read one kept by `AddPostgresSessions`. Outside development, encrypt them with a key held elsewhere, by
-  passing both calls the same `protect`, such as `protection => protection.ProtectKeysWithAzureKeyVault(keyId,
-  credential)` from the `Azure.Extensions.AspNetCore.DataProtection.Keys` package, or
-  `protection => protection.ProtectKeysWithCertificate(...)`. To revoke every key, such as after a leak, connect as the
-  database owner, add a revocation with ASP.NET's `IKeyManager.RevokeAllKeys` or delete the rows, then run the job,
-  which starts new keys at once; until it runs, the service cannot protect anything.
+- **Data protection keys.** `builder.AddPostgresDataProtection<OrdersContext>(protection)` reads ASP.NET's data
+  protection keys, which protect session cookies and anything else a service protects, from the context's
+  `data_protection_keys` table, through `Meadowlark.Foundation.DataProtection`, whose README says how the keys are
+  shared, stored, encrypted, moved and revoked. Call `modelBuilder.HasDataProtectionKeys()` in the context and add a
+  migration; without it, the host fails to start. A service makes no keys: the migration host calls
+  `builder.AddPostgresDataProtectionKeys<OrdersContext>(protection)`, with the same `SharedDataProtection`, and after
+  migrating the context the job stores enough for a year ahead, so the keys go on rotating between deploys; it must run
+  at least once a year. The application role may only read the table, so whoever could write as the service, such as
+  through SQL injection or with the role's password, cannot add a key they know and forge sessions with it. Outside
+  development, encrypt the keys with a key held elsewhere, in `SharedDataProtection.Protect`, such as
+  `protection => protection.ProtectKeysWithAzureKeyVault(keyId, credential)` from the
+  `Azure.Extensions.AspNetCore.DataProtection.Keys` package, or `ProtectKeysWithCertificate(...)`; unencrypted, whoever can read the table, or a backup of it, can forge a
+  session or read one kept by `AddPostgresSessions`. A service whose keys were kept elsewhere, such as in Redis, moves
+  them with `AddPostgresDataProtectionKeys<OrdersContext>(protection, importFrom)`, which copies them into the table
+  first, so what they protected stays readable.
 - **Sessions.** `builder.AddPostgresSessions<OrdersContext>()` keeps the sessions of the cookie sign-in, such as
   `AddCookieSignIn`'s in `Meadowlark.Foundation.Web`, in the context's `sessions` table, so the cookie holds only a
   random key. Ending a session deletes its row, so a copy of the cookie stops working too, and

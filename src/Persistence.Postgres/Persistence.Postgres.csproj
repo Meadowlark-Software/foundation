@@ -9,6 +9,7 @@
   <ItemGroup>
     <!-- For data protection, health checks and the cookie handler's session store. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../DataProtection/DataProtection.csproj" />
     <ProjectReference Include="../Hosting/Hosting.csproj" />
     <PackageReference Include="EFCore.NamingConventions" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
