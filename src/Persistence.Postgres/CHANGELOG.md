@@ -5,6 +5,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `IServiceProvider.ContextsWithPendingModelChanges()`, the contexts the migration job migrates whose model
+  differs from their migrations' snapshot, each built as the job builds it, without connecting. A test of the
+  migration host asserts it is empty, so a change to how a context is registered, such as `SnakeCaseNames` turning on
+  by default, fails the test instead of the deploy.
+
 ## 0.3.0 (2026-12-07)
 
 - **Changed** `AddPostgresDataProtection` and `AddPostgresDataProtectionKeys` moved to

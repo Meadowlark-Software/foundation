@@ -5,6 +5,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** A new repository's `MigrationJobTests` checks that every context the migration job migrates matches its
+  migrations, with `ContextsWithPendingModelChanges` from `Meadowlark.Foundation.Persistence.Postgres` 0.4.0, so a
+  change to how a context is registered fails `dotnet test` instead of the deploy. A repository made by an earlier
+  version may add the test from the template.
+
 ## 0.3.0 (2026-12-07)
 
 - **Changed** A new repository's API signs people in with `builder.AddOpenIdSignIn()`, from

@@ -19,6 +19,8 @@ internal sealed class ContextMigration<TContext> : IContextMigration
         _context = context;
     }
 
+    public Type Context => typeof(TContext);
+
     public string Name => typeof(TContext).Name;
 
     public DatabaseFacade Database => _context.Database;
