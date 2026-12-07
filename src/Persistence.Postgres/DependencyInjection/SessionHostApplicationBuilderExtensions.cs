@@ -5,7 +5,9 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 
@@ -23,7 +25,8 @@ public static class SessionHostApplicationBuilderExtensions
     /// protection, whose keys every process must share, as <c>AddPostgresDataProtection</c> does. Registers
     /// <see cref="IPersonSessions"/>, scoped, to end every session of one person, and a scheduled job, named
     /// <see cref="SweeperJobName"/>, that removes lapsed sessions hourly. The context's model must call
-    /// <see cref="SessionModelBuilderExtensions.HasSessions"/>.
+    /// <see cref="SessionModelBuilderExtensions.HasSessions"/>; the host fails to start, with an
+    /// <see cref="OptionsValidationException"/> naming it, when it does not.
     /// </summary>
     /// <exception cref="InvalidOperationException">Sessions are already kept in a context.</exception>
     public static IHostApplicationBuilder AddPostgresSessions<TContext>(this IHostApplicationBuilder builder)
@@ -38,8 +41,11 @@ public static class SessionHostApplicationBuilderExtensions
         builder.Services.AddDataProtection();
         builder.Services.AddSingleton<ContextTicketStore<TContext>>();
         builder.Services.AddScoped<IPersonSessions, ContextPersonSessions<TContext>>();
+        builder.Services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<CookieAuthenticationOptions>, ContextSessionsValidation<TContext>>());
         builder.Services.AddOptions<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme)
-            .Configure<ContextTicketStore<TContext>>((options, store) => options.SessionStore = store);
+            .Configure<ContextTicketStore<TContext>>((options, store) => options.SessionStore = store)
+            .ValidateOnStart();
         builder.Services.AddScheduledJob<SessionSweeperJob<TContext>>(new JobSchedule
         {
             Name = SweeperJobName,

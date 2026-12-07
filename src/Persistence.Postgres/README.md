@@ -32,7 +32,8 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
   sessions, such as `pg_read_all_data`, `pg_write_all_data` or `pg_monitor`; or has `SUPERUSER`, `CREATEROLE`,
   `CREATEDB`, `BYPASSRLS` or `REPLICATION`. Services connect as that role. The server is sent only the password's
   SCRAM-SHA-256 hash, never the password, so its statement log cannot hold it; the password must therefore be printable
-  ASCII. Without a password the job logs a warning and leaves roles alone.
+  ASCII. With neither the name nor the password, as in tests, the job logs a warning and leaves roles alone; with only
+  one of them, `AddPostgresMigrationJob` fails.
 - **Job lock.** `builder.AddPostgresJobLock("jobs-db")` runs each scheduled job in one process of the service at a
   time, through a session-level advisory lock on the database `ConnectionStrings:jobs-db` names; every process must
   name the same one. A process holds a job's lock on a connection of its own, not pooled and with keepalives, so the
@@ -50,7 +51,7 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
 - **Data protection keys.** `builder.AddPostgresDataProtection<OrdersContext>()` keeps ASP.NET's data protection keys,
   which protect session cookies, in the context's `data_protection_keys` table, under the host's application name, so
   every process of a service reads what any of them protected, and another service's cannot. Call
-  `modelBuilder.HasDataProtectionKeys()` in the context and add a migration. Unless protected, the keys are stored as
+  `modelBuilder.HasDataProtectionKeys()` in the context and add a migration; without it, the host fails to start. Unless protected, the keys are stored as
   ASP.NET writes them, unencrypted, so whoever can read the table, or a backup of it, can forge a session or read one
   kept by `AddPostgresSessions`. Outside development, encrypt them with a key held elsewhere:
   `AddPostgresDataProtection<OrdersContext>(protection => protection.ProtectKeysWithAzureKeyVault(keyId, credential))`,
@@ -69,7 +70,7 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
   to whoever signs in, so call `HttpContext.SignOutAsync` first, which ends it, and the sign-in then gets a new key that
   a cookie planted beforehand does not hold. The rows hold the person's claims protected by data protection, so every
   process must share its keys, as `AddPostgresDataProtection` does. A job named `session-sweeper` removes lapsed rows
-  hourly. Call `modelBuilder.HasSessions()` in the context and add a migration.
+  hourly. Call `modelBuilder.HasSessions()` in the context and add a migration; without it, the host fails to start.
 - **Readiness.** `AddPostgresContext` adds a health check of its database, `postgres-` and the connection string's name,
   once for contexts that share one. It connects as the service does and has five seconds to answer. The health
   server's `/health/ready` runs it, and `/health/live` does not, so a database outage takes processes out of rotation

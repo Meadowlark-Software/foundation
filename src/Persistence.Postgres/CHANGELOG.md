@@ -17,6 +17,15 @@ what a consumer changes to take the version. Changes waiting for a release are u
   such a role's password and kept those rights, so the services ran with them.
 - **Upgrading** If the migration job now fails naming `Persistence:ApplicationRole:Name`, give the objects the error
   names to the role the migrations connect as, or take the predefined roles it names from the application role.
+- **Changed** `AddPostgresDataProtection` and `AddPostgresSessions` stop the host from starting, with an
+  `OptionsValidationException` naming `HasDataProtectionKeys()` or `HasSessions()` and the context, when the context's
+  model lacks it. Before, the first read of the key ring or the first sign-in failed, with an error naming an internal
+  type.
+- **Changed** `AddPostgresMigrationJob` fails when `Persistence:ApplicationRole:Name` is set without
+  `Persistence:ApplicationRole:Password`, as it already did for the password without the name. Before, the job only
+  logged a warning and skipped the grants, so the tables the latest migrations added stayed closed to the role.
+- **Upgrading** If the migration host now fails naming `Persistence:ApplicationRole:Password`, set the password where
+  the name is set, or remove the name where no role is wanted, such as in tests.
 
 ## 0.2.0 (2026-12-07)
 
