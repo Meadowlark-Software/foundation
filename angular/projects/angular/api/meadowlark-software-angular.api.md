@@ -75,6 +75,35 @@ export function isOwnPlace(place: string): boolean;
 export function isStaleChunkError(error: unknown): boolean;
 
 // @public
+export interface JobOnBoard {
+    // (undocumented)
+    readonly description: string;
+    // (undocumented)
+    readonly enabled: boolean;
+    // (undocumented)
+    readonly failures: number;
+    readonly heldElsewhere: boolean;
+    readonly lastError: string | null;
+    // (undocumented)
+    readonly lastFailed: string | null;
+    // (undocumented)
+    readonly lastStarted: string | null;
+    // (undocumented)
+    readonly lastSucceeded: boolean | null;
+    // (undocumented)
+    readonly lastSummary: string | null;
+    // (undocumented)
+    readonly lastTookMilliseconds: number | null;
+    readonly lockUnreachable: boolean;
+    // (undocumented)
+    readonly name: string;
+    // (undocumented)
+    readonly passes: number;
+    // (undocumented)
+    readonly running: boolean;
+}
+
+// @public
 export interface Loadable<T, A> {
     reload(argument: A): void;
     readonly state: Signal<LoadState<T>>;

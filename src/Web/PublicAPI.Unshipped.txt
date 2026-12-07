@@ -11,3 +11,5 @@ static Meadowlark.Foundation.Web.DependencyInjection.PersonRolesHostApplicationB
 static Meadowlark.Foundation.Web.RoleEndpointConventionBuilderExtensions.RequireRole<TBuilder>(this TBuilder builder, params string![]! roles) -> TBuilder
 Meadowlark.Foundation.Web.RequestValidationEndpointConventionBuilderExtensions
 static Meadowlark.Foundation.Web.RequestValidationEndpointConventionBuilderExtensions.ValidateRequests<TBuilder>(this TBuilder builder) -> TBuilder
+Meadowlark.Foundation.Web.JobBoardEndpointExtensions
+static Meadowlark.Foundation.Web.JobBoardEndpointExtensions.MapJobBoard(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern, params string![]! roles) -> Microsoft.AspNetCore.Builder.RouteHandlerBuilder!
