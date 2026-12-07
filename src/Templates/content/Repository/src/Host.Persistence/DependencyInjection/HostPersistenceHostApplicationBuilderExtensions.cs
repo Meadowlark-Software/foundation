@@ -55,12 +55,7 @@ public static class HostPersistenceHostApplicationBuilderExtensions
         new() { Protect = KeyProtection.For(builder) };
 
     private static void AddContext(IHostApplicationBuilder builder, string connectionStringName) =>
-        builder.AddPostgresContext<HostContext>(new PostgresContext
-        {
-            ConnectionStringName = connectionStringName,
-            HistorySchema = HostContext.Schema,
-            SnakeCaseNames = true,
-        });
+        builder.AddPostgresContext<HostContext>(new PostgresContext { ConnectionStringName = connectionStringName });
 
     private static void AddSessions(IHostApplicationBuilder builder, string connectionStringName)
     {

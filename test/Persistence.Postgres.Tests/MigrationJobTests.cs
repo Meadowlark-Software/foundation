@@ -23,7 +23,7 @@ public sealed class MigrationJobTests
     private const string Ada = "ada";
     private const string Keys = $"{KeyringContext.Schema}.{DataProtectionModelBuilderExtensions.TableName}";
 
-    private static readonly PostgresContext Keyring = new() { ConnectionStringName = TestHosts.OrdersConnection, HistorySchema = KeyringContext.Schema };
+    private static readonly PostgresContext Keyring = new() { ConnectionStringName = TestHosts.OrdersConnection };
 
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
 

@@ -9,8 +9,9 @@ internal static class TestHosts
     public const string OrdersConnection = "orders-db";
     public const string StockConnection = "stock-db";
 
-    public static readonly PostgresContext Orders = new() { ConnectionStringName = OrdersConnection, HistorySchema = OrdersContext.Schema };
-    public static readonly PostgresContext Stock = new() { ConnectionStringName = StockConnection, HistorySchema = StockContext.Schema };
+    // The hand-written migrations of these contexts give their tables EF's names, not snake_case ones.
+    public static readonly PostgresContext Orders = new() { ConnectionStringName = OrdersConnection, SnakeCaseNames = false };
+    public static readonly PostgresContext Stock = new() { ConnectionStringName = StockConnection, SnakeCaseNames = false };
 
     public static HostApplicationBuilder Builder(string connectionString, Dictionary<string, string?>? settings = null)
     {

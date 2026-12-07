@@ -10,8 +10,11 @@ public sealed record PostgresContext
     public string? MigrationsAssembly { get; init; }
 
     /// <summary>
-    /// The schema of its migrations history table, so each context's history stays apart from the others'; null keeps
-    /// EF's table in the default schema. Changing it on a database already migrated makes EF apply every migration again.
+    /// The schema of its migrations history table; null puts it in the schema the model's <c>HasDefaultSchema</c> sets, so
+    /// each context's history stays apart from the others', or, for a model with none, leaves it unqualified, in the first
+    /// schema of the search path. Changing where the table is on a database already migrated makes EF apply every
+    /// migration again: a database migrated with the history in <c>public</c>, as EF puts it, keeps it there with
+    /// <c>"public"</c>.
     /// </summary>
     public string? HistorySchema { get; init; }
 
@@ -19,10 +22,11 @@ public sealed record PostgresContext
     public string? HistoryTable { get; init; }
 
     /// <summary>
-    /// Whether tables, columns, keys and indexes get snake_case names. Turning it on for a database already migrated
-    /// renames everything in the next migration.
+    /// Whether tables, columns, keys and indexes get snake_case names, on by default. Turned off, they get EF's names,
+    /// such as <c>OrderLines</c> and <c>PlacedAt</c>. Changing it for a database already migrated renames everything in
+    /// the next migration.
     /// </summary>
-    public bool SnakeCaseNames { get; init; }
+    public bool SnakeCaseNames { get; init; } = true;
 
     /// <summary>
     /// Whether its database gets the <c>postgres-</c> readiness check, on by default. Turn it off when another check of

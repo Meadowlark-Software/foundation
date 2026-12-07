@@ -19,12 +19,7 @@ public static class NotesPersistenceHostApplicationBuilderExtensions
 
     public static IHostApplicationBuilder AddNotesPersistence(this IHostApplicationBuilder builder, string connectionStringName)
     {
-        builder.AddPostgresContext<NotesContext>(new PostgresContext
-        {
-            ConnectionStringName = connectionStringName,
-            HistorySchema = NotesContext.Schema,
-            SnakeCaseNames = true,
-        });
+        builder.AddPostgresContext<NotesContext>(new PostgresContext { ConnectionStringName = connectionStringName });
         builder.Services.AddScoped<INoteRepository, EfNoteRepository>();
         return builder;
     }
