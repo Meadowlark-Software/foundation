@@ -19,7 +19,7 @@ Angular → Web.Api.Host (endpoints from X.WebApi) → X.Services → X.Persiste
 | `src/AppHost/` | The Aspire app host: Postgres, the migration job, the API and the client, run together with `aspire run` |
 | `src/Web.Api.Host/` | The API's composition root: the web defaults, sign-in, each slice's services and endpoints, and the client's files |
 | `src/Persistence.Migrations.Host/` | The migration job: migrates each slice's schema and the host's, keeps the application role in step, and exits |
-| `src/Host.Persistence/` | What the API keeps that belongs to no slice: `HostContext`, in the `host` schema, with ASP.NET's data protection keys |
+| `src/Host.Persistence/` | What the API keeps that belongs to no slice: `HostContext`, in the `host` schema, with ASP.NET's data protection keys and the sessions, and how the keys are encrypted (`KeyProtection`) |
 | `src/X/` | Slice X's contracts, such as `src/Notes/`: the requests and answers its API takes and gives |
 | `src/X.Services/` | What slice X does, such as `INoteService`, and the repository interface it needs |
 | `src/X.Persistence/` | Slice X's `DbContext`, in a schema of its own, its migrations, its repository, and `AddX` and `AddXMigration`, the hosts' calls |
@@ -38,7 +38,7 @@ Angular → Web.Api.Host (endpoints from X.WebApi) → X.Services → X.Persiste
 | `AppHost` | No project; the Aspire hosting packages |
 | `Web.Api.Host` | `Host.Persistence`, `X.Persistence`, `X.WebApi`; the `ServiceDefaults`, `Web` and OpenAPI packages |
 | `Persistence.Migrations.Host` | `Host.Persistence`, `X.Persistence`; the `ServiceDefaults` and EF design packages |
-| `Host.Persistence` | No project; the `Persistence.Postgres` package |
+| `Host.Persistence` | No project; the `Persistence.Postgres`, Azure Key Vault data protection and `Azure.Identity` packages |
 | `Architecture.Tests` | No project; the `Architecture.Xunit` and `Platform` packages |
 | `X` | No project and no package |
 | `X.Services` | its own `X` |

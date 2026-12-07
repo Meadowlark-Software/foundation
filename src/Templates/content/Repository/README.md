@@ -22,14 +22,26 @@ You need the .NET SDK named in `global.json`, Node.js, the [Aspire CLI](https://
    ```
 
 Sign-in is yours to add: `AddCookieSignIn` keeps the session once the app has checked who someone is and called
-`HttpContext.SignInAsync`, naming them in the `Name` claim. Until then every API endpoint answers 401. To end sessions
-on the server, such as every session of a person who changes their password, keep them in the database with
-`AddPostgresSessions` on `HostContext` in `src/Host.Persistence`, and add a migration with `scripts/add-migration.sh Host
-AddSessions`.
+`HttpContext.SignInAsync`, naming them in the `Name` claim; call `HttpContext.SignOutAsync` first, so a sign-in on a
+browser that already holds a session gets a new one. Until then every API endpoint answers 401. Each session is kept in
+the `host` schema of the database (`AddPostgresSessions` on `HostContext`), so signing out ends it in every browser that
+holds a copy of the cookie, and `IPersonSessions.EndAllAsync` ends every session of a person, such as one who changes
+their password.
 
-The API keeps ASP.NET's data protection keys, which protect the session cookie, in the `host` schema of its database
-(`AddPostgresDataProtection` on `HostContext`), so a restart or a deploy signs no one out, and every process of the API
-reads the cookies any of them wrote.
+The API keeps ASP.NET's data protection keys, which protect the session cookie and the sessions, in the same schema, so
+a restart or a deploy signs no one out, and every process of the API reads the cookies any of them wrote. Outside
+development they are encrypted before they are stored, and the API refuses to start until `DataProtection:Protection`
+says how:
+
+- `Certificate`: `DataProtection:CertificatePath` names a PFX file, such as a mounted secret, and
+  `DataProtection:CertificatePassword` its password.
+- `AzureKeyVault`: `DataProtection:KeyId` names an RSA key in Azure Key Vault, such as
+  `https://<vault>.vault.azure.net/keys/data-protection`, that the API's identity may wrap and unwrap keys with (the
+  Key Vault Crypto Service Encryption User role). Make the key once, with
+  `az keyvault key create --vault-name <vault> --name data-protection --kty RSA --size 3072`.
+
+To protect them another way, add an entry to `Ways` in `src/Host.Persistence/KeyProtection.cs` that reads its own
+settings from the `DataProtection` section.
 
 ## Day to day
 
