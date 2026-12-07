@@ -5,8 +5,8 @@ using Microsoft.Extensions.Logging;
 namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
 
 /// <summary>
-/// Migrates every context added to it, in order, stores the data protection keys ahead when it keeps them, then keeps the
-/// application role in step with their schemas. A failure
+/// Migrates every context added to it, in order, adds the development data in <c>Development</c>, stores the data
+/// protection keys ahead when it keeps them, then keeps the application role in step with their schemas. A failure
 /// stops the host with a non-zero exit code, so the services that wait on it do not start against a database in an
 /// unknown state.
 /// </summary>
@@ -16,6 +16,7 @@ internal sealed partial class PostgresMigrationJob : IRunOnceJob
     private readonly ApplicationRoleSettings _settings;
     private readonly IApplicationRole _role;
     private readonly IReadOnlyList<IDataProtectionKeyStock> _keys;
+    private readonly IReadOnlyList<IDevelopmentSeed> _seeds;
     private readonly ILogger<PostgresMigrationJob> _logger;
 
     public PostgresMigrationJob(
@@ -23,12 +24,14 @@ internal sealed partial class PostgresMigrationJob : IRunOnceJob
         ApplicationRoleSettings settings,
         IApplicationRole role,
         IEnumerable<IDataProtectionKeyStock> keys,
+        IEnumerable<IDevelopmentSeed> seeds,
         ILogger<PostgresMigrationJob> logger)
     {
         _migrations = [.. migrations];
         _settings = settings;
         _role = role;
         _keys = [.. keys];
+        _seeds = [.. seeds];
         _logger = logger;
     }
 
@@ -38,6 +41,13 @@ internal sealed partial class PostgresMigrationJob : IRunOnceJob
         if (_migrations.Count == 0)
         {
             throw new InvalidOperationException("No context is added to the migration job; expected at least one AddPostgresMigration<TContext>().");
+        }
+
+        // Before migrating, so a mistake in registration changes nothing.
+        if (_seeds.FirstOrDefault(seed => !_migrations.Any(migration => migration.Context == seed.Context)) is { } stray)
+        {
+            throw new InvalidOperationException(
+                $"{stray.Name} is development data for {stray.Context.Name}, which the migration job does not migrate; add AddPostgresMigration<{stray.Context.Name}>().");
         }
 
         var schemas = new List<string>();
@@ -55,6 +65,12 @@ internal sealed partial class PostgresMigrationJob : IRunOnceJob
             }
 
             LogMigrated(_logger, migration.Name);
+        }
+
+        foreach (var seed in _seeds)
+        {
+            await seed.SeedAsync(cancellationToken);
+            LogSeeded(_logger, seed.Context.Name, seed.Name);
         }
 
         // After the migrations, which make the keys table.
@@ -76,6 +92,9 @@ internal sealed partial class PostgresMigrationJob : IRunOnceJob
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Context} is up to date")]
     private static partial void LogMigrated(ILogger logger, string context);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Context} has the development data of {Data}")]
+    private static partial void LogSeeded(ILogger logger, string context, string data);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "No application role password is set, so no role is made; the services connect as whoever their connection strings name")]
     private static partial void LogNoRole(ILogger logger);
