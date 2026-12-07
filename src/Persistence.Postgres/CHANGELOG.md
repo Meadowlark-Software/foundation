@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `AddPostgresDevelopmentData<TContext, TData>()` and `IDevelopmentData<TContext>`: in `Development` only, the
+  migration job adds a developer's starting rows after migrating.
 - **Added** `HasRowVersion`, `ExpectVersion` and `SaveUnlessChangedAsync`, in the `Concurrency` namespace: an entity's
   version is the row's `xmin`, an edit says which version it was made to, and a save of a row changed since answers
   false instead of overwriting it, for the endpoint to answer 409.

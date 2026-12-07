@@ -36,6 +36,12 @@ for library code that registers on the services alone.
   the job builds them; a test asserts it is empty, so a change to how a context is registered fails the test, not the
   deploy. The test's project references every project that holds migrations, as the migration host does; one it
   cannot load fails the check with the context's name and the assembly's.
+- **Development data.** `builder.AddPostgresDevelopmentData<OrdersContext, StarterOrders>()` on the migration host has
+  the job add rows a developer's database starts with, after migrating every context, through
+  `IDevelopmentData<OrdersContext>.SeedAsync(context, cancellationToken)`. It registers nothing outside `Development`,
+  so the rows never reach a shared database. The job runs at every start, so `SeedAsync` leaves rows already there
+  alone, such as by returning when the table has any. Data for a context the job does not migrate fails it before it
+  migrates anything.
 - **Application role.** The migration job connects as the database owner. When `Persistence:ApplicationRole:Name` and
   `Password` are set, it then creates that role, or sets its password, and grants it use of each migrated schema and
   read and write on its tables and sequences, except the migration history and the `data_protection_keys` table, which
