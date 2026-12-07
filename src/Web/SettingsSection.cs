@@ -9,18 +9,21 @@ namespace Meadowlark.Foundation.Web;
 internal static class SettingsSection
 {
     /// <summary>
-    /// Throws when <paramref name="section"/> holds a key <typeparamref name="TSettings"/> has no property for, such as a
-    /// misspelled limit or a service's own setting of the same section's name, which binding would ignore without a word.
+    /// Throws when <paramref name="section"/> holds a key that neither <typeparamref name="TSettings"/> nor
+    /// <paramref name="own"/> has a property for, such as a misspelled limit or a service's own setting of the same
+    /// section's name, which binding would ignore without a word.
     /// </summary>
     /// <param name="configuration">The configuration.</param>
     /// <param name="section">The section's name.</param>
     /// <param name="otherwise">What a service whose own settings are there does instead, if anything.</param>
+    /// <param name="own">The type a service binds its own settings in the section to, if it keeps any there.</param>
     public static void ThrowIfUnknown<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TSettings>(
         IConfiguration configuration,
         string section,
-        string otherwise = "")
+        string otherwise = "",
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type? own = null)
     {
-        var known = typeof(TSettings).GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(property => property.Name).ToArray();
+        string[] known = [.. Names(typeof(TSettings)), .. own is null ? [] : Names(own)];
         string[] unknown =
         [
             .. configuration.GetSection(section).GetChildren()
@@ -30,10 +33,14 @@ internal static class SettingsSection
         ];
         if (unknown.Length > 0)
         {
+            var readers = own is null ? "Meadowlark.Foundation.Web" : $"Meadowlark.Foundation.Web or {own.Name}";
             throw new InvalidOperationException(
                 $"{string.Join(", ", unknown)} {(unknown.Length == 1 ? "is not a setting" : "are not settings")} " +
-                $"Meadowlark.Foundation.Web reads, so {(unknown.Length == 1 ? "it" : "they")} would change nothing; the {section} " +
+                $"{readers} reads, so {(unknown.Length == 1 ? "it" : "they")} would change nothing; the {section} " +
                 $"section takes {string.Join(", ", known)}.{otherwise}");
         }
     }
+
+    private static IEnumerable<string> Names([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type type) =>
+        type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(property => property.Name);
 }

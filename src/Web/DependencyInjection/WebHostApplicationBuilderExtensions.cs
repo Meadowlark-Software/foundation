@@ -33,7 +33,8 @@ public static class WebHostApplicationBuilderExtensions
     /// <exception cref="InvalidOperationException">
     /// The settings <paramref name="configure"/> returns are invalid, or a section holds a key the package does not read,
     /// as for <see cref="AddWebDefaults(IHostApplicationBuilder)"/>, except that the <c>RateLimits</c> section may hold
-    /// any when <see cref="WebDefaults.OwnRateLimits"/> is set; the message names each setting by its configuration key.
+    /// the settings of <see cref="WebDefaults.OwnRateLimitSettings"/> too when <see cref="WebDefaults.OwnRateLimits"/> is set,
+    /// and any key when <see cref="WebDefaults.OwnRateLimitSettings"/> is null; the message names each setting by its configuration key.
     /// </exception>
     public static IHostApplicationBuilder AddWebDefaults(this IHostApplicationBuilder builder, Func<WebDefaults, WebDefaults> configure)
     {
@@ -52,7 +53,12 @@ public static class WebHostApplicationBuilderExtensions
             SettingsSection.ThrowIfUnknown<RateLimitSettings>(
                 builder.Configuration,
                 RateLimitSettings.SectionName,
-                $" A service with rate limits of its own applies them with {nameof(WebDefaults)}.{nameof(WebDefaults.OwnRateLimits)}, and may then keep its settings in that section.");
+                $" A service with rate limits of its own applies them with {nameof(WebDefaults)}.{nameof(WebDefaults.OwnRateLimits)}, and may then keep its settings in that section, " +
+                $"named by {nameof(WebDefaults)}.{nameof(WebDefaults.OwnRateLimitSettings)}.");
+        }
+        else if (web.OwnRateLimitSettings is { } own)
+        {
+            SettingsSection.ThrowIfUnknown<RateLimitSettings>(builder.Configuration, RateLimitSettings.SectionName, own: own);
         }
 
 

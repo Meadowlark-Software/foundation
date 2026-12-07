@@ -154,6 +154,33 @@ public sealed class WebDefaultsTests
         Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
     }
 
+    // Factor's own limits sit beside the package's in the RateLimits section; naming their type keeps a misspelling of
+    // either from being ignored.
+    [Theory]
+    [InlineData("RateLimits:Everything:Burst", null)]
+    [InlineData("RateLimits:PermitsPerMinute", null)]
+    [InlineData("RateLimits:Everythng:Burst", "RateLimits:Everythng is not a setting Meadowlark.Foundation.Web or OwnLimits reads")]
+    public void OwnRateLimitSettingsAreKnownBesideThePackagesAndAnyOtherKeyStopsTheStart(string key, string? expected)
+    {
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { [key] = "1" });
+
+        var error = Record.Exception(() => builder.AddWebDefaults(web => web with
+        {
+            OwnRateLimits = _ => { },
+            OwnRateLimitSettings = typeof(OwnLimits),
+        }));
+
+        if (expected is null)
+        {
+            Assert.Null(error);
+        }
+        else
+        {
+            Assert.StartsWith(expected, Assert.IsType<InvalidOperationException>(error).Message, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public void TrustingAnyProxyInCodeLetsAspNetReadTheHeadersWithNoProxyListed()
     {
@@ -163,5 +190,10 @@ public sealed class WebDefaultsTests
         var error = Record.Exception(() => builder.AddWebDefaults(web => web with { ForwardedHeaders = web.ForwardedHeaders with { TrustAnyProxy = true } }));
 
         Assert.Null(error);
+    }
+
+    private sealed record OwnLimits
+    {
+        public Dictionary<string, int> Everything { get; init; } = [];
     }
 }
