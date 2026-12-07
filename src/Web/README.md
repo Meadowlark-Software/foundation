@@ -92,6 +92,15 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   `Problems.Invalid(("email", "taken"), ("items[0].name", "required"))` for a request with invalid fields. Both give
   codes rather than sentences, for the client to word in its own messages. A field is named by its path in the
   request's JSON; one named as in C#, such as `Items[0].Name` from a validator, is renamed to match.
+- **Invalid requests.** Every endpoint on `MapApi`'s group checks its arguments, such as the record a request's body is
+  read into, against the data annotations on their properties, at any depth, and their own `IValidatableObject`, and
+  answers a request that breaks any as `Problems.Invalid` does, without running the endpoint. Each rule broken is a
+  code: `required`, `tooLong`, `tooShort`, `outOfRange`, `notEmail`, `notUrl`, `notPhone`, `notMatching`,
+  `notAllowed` or `notSame`, or the rule's `ErrorMessage` when it is set to a code, such as
+  `[MinLength(10, ErrorMessage = "needsTenLetters")]`, or else the rule's name; a missing required value is only
+  `required`. An endpoint whose arguments have no rules costs nothing. A group mapped some other way adds
+  `.ValidateRequests()`. Rules about more than one request's fields, or about stored data, stay in the service, which
+  answers with `Problems.Invalid` itself.
 - **Sign-in.** `AddCookieSignIn` keeps a session in a `__Host-session` cookie: sent only to this host, over HTTPS, with
   the site's own requests, and never readable by scripts. A session ends after `SignIn:IdleTimeout` unused (an hour
   unless set), each use past halfway renewing it, and `SignIn:MaxAge` after signing in (twelve hours unless set),

@@ -11,8 +11,8 @@ namespace Meadowlark.Foundation.Web.Testing;
 /// <remarks>
 /// It registers <c>AddWebDefaults</c>, a sign-in that believes the person a <see cref="ClientSignedInAs"/> client names,
 /// and the fallback policy <c>AddCookieSignIn</c> sets, then <see cref="ApiSiteOptions.Register"/>; it takes
-/// <c>UseWebDefaults</c> without the client's files, then maps the endpoints under <see cref="ApiSiteOptions.Prefix"/>.
-/// The endpoints are thus tested behind the steps that run before them in the service: the cross-site guard, the
+/// <c>UseWebDefaults</c> without the client's files, then maps the endpoints under <see cref="ApiSiteOptions.Prefix"/>,
+/// refusing a request that breaks its type's data annotations as <c>MapApi</c> does. The endpoints are thus tested behind the steps that run before them in the service: the cross-site guard, the
 /// security headers, the problem answers and the rate limits. Its clients send no <c>Sec-Fetch-Site</c>, which the guard
 /// lets through as it does any caller that is not a browser; a test of a cross-site refusal sets it on its request.
 /// </remarks>
@@ -38,7 +38,7 @@ public sealed class ApiSite : IAsyncDisposable
             Pipeline = app =>
             {
                 app.UseWebDefaults(new WebPipeline { ServesClientFiles = false });
-                options.Map(app.MapGroup(options.Prefix));
+                options.Map(app.MapGroup(options.Prefix).ValidateRequests());
             },
         });
     }
