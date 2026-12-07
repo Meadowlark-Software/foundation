@@ -22,6 +22,14 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Upgrading** A service that ran `UseStatusCodePages` outside `UseProblemAnswers` itself, to get those bodies, can
   drop it.
 
+- **Added** The app refuses to start, naming the step and where it goes, when `UseClientFiles` has no explicit
+  `UseRouting` after it, or `UseRateLimits` is not after `UseRouting` and `UseAuthentication` and before
+  `UseAuthorization`. Out of order, the client's files were answered with `index.html`, endpoint limits were skipped, or
+  people were counted by address. A step without `AddWebDefaults`, or `MapSession` without `AddCookieSignIn`, now says
+  which call is missing, instead of naming an internal type.
+- **Upgrading** A pipeline with these steps out of order now fails to start: put them in the README's order. With
+  sign-in, call `UseAuthentication` yourself before `UseRateLimits`, rather than leaving it to the `WebApplication`.
+
 ## 0.1.0
 
 The changes up to this version are in the repository's commit history.
