@@ -1,5 +1,8 @@
 using Meadowlark.Foundation.Persistence.Postgres;
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Starling.Host.Persistence.DependencyInjection;
@@ -15,8 +18,22 @@ public static class HostPersistenceHostApplicationBuilderExtensions
     {
         AddContext(builder, connectionStringName);
         builder.AddPostgresDataProtection<HostContext>(KeyProtection.For(builder));
-        builder.AddPostgresSessions<HostContext>();
-        builder.AddPostgresJobLock(connectionStringName);
+        AddSessions(builder, connectionStringName);
+        return builder;
+    }
+
+    // Only the build that writes the OpenAPI document calls this, in place of AddHostPersistence. It registers the same
+    // services, so the endpoints are described alike, but that build has no database and must reach none: the keys are
+    // kept in memory, and the job that removes lapsed sessions is off.
+    public static IHostApplicationBuilder AddHostPersistenceForApiDocument(this IHostApplicationBuilder builder, string connectionStringName)
+    {
+        AddContext(builder, connectionStringName);
+        builder.Services.AddDataProtection();
+        builder.Services.AddSingleton<MemoryXmlRepository>();
+        builder.Services.AddOptions<KeyManagementOptions>()
+            .Configure<MemoryXmlRepository>((options, repository) => options.XmlRepository = repository);
+        builder.Configuration[$"Jobs:{SessionHostApplicationBuilderExtensions.SweeperJobName}:Enabled"] = "false";
+        AddSessions(builder, connectionStringName);
         return builder;
     }
 
@@ -35,4 +52,10 @@ public static class HostPersistenceHostApplicationBuilderExtensions
             HistorySchema = HostContext.Schema,
             SnakeCaseNames = true,
         });
+
+    private static void AddSessions(IHostApplicationBuilder builder, string connectionStringName)
+    {
+        builder.AddPostgresSessions<HostContext>();
+        builder.AddPostgresJobLock(connectionStringName);
+    }
 }

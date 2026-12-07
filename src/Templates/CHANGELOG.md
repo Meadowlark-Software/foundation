@@ -25,6 +25,12 @@ what a consumer changes to take the version. Changes waiting for a release are u
   who changed their name lost them. The README says to put a key that never changes in `NameIdentifier`.
 - **Upgrading** In a slice made by an earlier version, whose people sign in with a `NameIdentifier` claim, take each
   person's key from `NameIdentifier`, as a new slice's `AuthorOf` does, and move the rows kept under their name to it.
+- **Fixed** Building a new repository no longer prints `fail:` stack traces, and never connects to a database. The
+  build that writes the OpenAPI document runs the API's `Program.cs`, which started the host against a placeholder
+  `Host=localhost`: data protection read its keys from it, and the job that removes lapsed sessions took its lock
+  there, so a developer with a Postgres on port 5432 got a real connection. That build now calls
+  `AddHostPersistenceForApiDocument`, which keeps the keys in memory and turns the job off, and `Program.cs` is the one
+  place that asks whether the build is writing the document.
 
 ## 0.2.3 (2026-12-07)
 

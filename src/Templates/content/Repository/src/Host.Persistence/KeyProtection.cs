@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Security.Cryptography.X509Certificates;
 using Azure.Identity;
 using Microsoft.AspNetCore.DataProtection;
@@ -30,15 +29,14 @@ internal static class KeyProtection
         };
 
     // Outside development the keys must be protected, so a deployment without the setting refuses to start rather than
-    // store them in the clear. The build writes the OpenAPI document by running Program.cs with neither the setting nor
-    // a database, and protects nothing, so it is let through; a deployed API never runs under that tool.
+    // store them in the clear.
     public static Action<IDataProtectionBuilder> For(IHostApplicationBuilder builder)
     {
         var section = builder.Configuration.GetSection(SectionName);
         var name = section[ProtectionKey];
         if (string.IsNullOrEmpty(name))
         {
-            if (builder.Environment.IsDevelopment() || Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider")
+            if (builder.Environment.IsDevelopment())
             {
                 return _ => { };
             }
