@@ -40,9 +40,9 @@ public sealed class SolutionCheck : IArchitectureCheck
         var found = projects.Select(project => project.RelativePath).ToHashSet(StringComparer.Ordinal);
 
         var missing = found.Where(path => !listed.Contains(path))
-            .Select(path => Breach(path, $"is not in {_solutionFile}, so building and testing the solution skips it"));
+            .Select(path => Violation.Of(path, $"is not in {_solutionFile}, so building and testing the solution skips it"));
         var stale = listed.Where(path => !found.Contains(path))
-            .Select(path => Breach(path, $"is in {_solutionFile} but no such project exists"));
+            .Select(path => Violation.Of(path, $"is in {_solutionFile} but no such project exists"));
 
         return new CheckResult
         {
@@ -64,7 +64,4 @@ public sealed class SolutionCheck : IArchitectureCheck
             .Select(path => Path.GetRelativePath(_repositoryRoot, Path.Combine(directory, path.Replace('\\', '/'))).Replace('\\', '/'))
             .ToHashSet(StringComparer.Ordinal);
     }
-
-    private static Violation Breach(string subject, string message) =>
-        new() { Subject = subject, Location = subject, Message = $"{subject} {message}" };
 }

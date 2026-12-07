@@ -30,13 +30,25 @@ public sealed class PackageFreeCheckTests
     }
 
     [Fact]
+    public async Task AReferenceIsReportedAtTheProjectFile()
+    {
+        var repository = await new InMemoryRepository().WithFileAsync(
+            "src/Shared/Shared.csproj", """<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><PackageReference Include="Newtonsoft.Json" /></ItemGroup></Project>""");
+
+        var result = await RunAsync(repository);
+
+        Assert.Equal(
+            "src/Shared/Shared.csproj: references the package Newtonsoft.Json, but must stand alone", Assert.Single(result.Violations).ToString());
+    }
+
+    [Fact]
     public async Task AProjectThatDoesNotExistIsAViolation()
     {
         var repository = await new InMemoryRepository().WithFileAsync("src/Core/Core.csproj", """<Project Sdk="Microsoft.NET.Sdk" />""");
 
         var result = await RunAsync(repository);
 
-        Assert.Equal("Shared", Assert.Single(result.Violations).Subject);
+        Assert.Equal("Shared: is to be checked, but no such project exists", Assert.Single(result.Violations).ToString());
     }
 
     private static Task<CheckResult> RunAsync(InMemoryRepository repository) =>

@@ -46,6 +46,16 @@ public sealed class SolutionCheckTests
     }
 
     [Fact]
+    public async Task AViolationNamesTheProjectOnceBeforeItsMessage()
+    {
+        var repository = await RepositoryAsync([Core], Core, Tools);
+
+        var result = await RunAsync(repository, []);
+
+        Assert.Equal($"{Tools}: is not in {SolutionFile}, so building and testing the solution skips it", Assert.Single(result.Violations).ToString());
+    }
+
+    [Fact]
     public async Task AListedProjectThatDoesNotExistIsAViolation()
     {
         var repository = await RepositoryAsync([Core, Tools], Core);

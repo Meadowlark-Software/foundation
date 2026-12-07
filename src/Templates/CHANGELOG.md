@@ -38,6 +38,7 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Added** A new repository's README says how to remove a slice: its calls and `using` lines in the hosts, the
   hosts' references, its projects, the client's page, and the schema and grants it leaves in the database.
 - **Fixed** The steps `dotnet new meadowlark-slice` prints after it runs name the `using` lines the three calls need.
+- **Changed** A new repository references `Meadowlark.Foundation.Architecture.Xunit` 0.3.0.
 
 ## 0.2.3 (2026-12-07)
 

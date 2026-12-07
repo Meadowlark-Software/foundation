@@ -5,6 +5,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** Depends on `Meadowlark.Foundation.Architecture` 0.7.0, so each violation a failure lists names its
+  subject once, before its message, instead of twice for the registration, solution and package-free checks.
+- **Upgrading** As for `Meadowlark.Foundation.Architecture` 0.7.0: a test that asserts on a violation's message drops
+  the subject from the start of the expected text.
+
 ## 0.2.1 (2026-12-06)
 
 - **Changed** Depends on `Meadowlark.Foundation.Architecture` 0.6.0, whose dependency table check reads several

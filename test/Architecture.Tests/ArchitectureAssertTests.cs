@@ -36,6 +36,9 @@ public sealed class ArchitectureAssertTests
                     []),
                 Token));
 
-        Assert.Contains(typeof(Samples.UnregisteredBehavior).FullName!, failure.Message, StringComparison.Ordinal); // A nested class has a full name.
+        Assert.Contains(
+            $"  {typeof(Samples.UnregisteredBehavior).FullName}: is a behavior type but the registration method does not register it",
+            failure.Message,
+            StringComparison.Ordinal);
     }
 }

@@ -59,12 +59,12 @@ internal sealed partial class DependencyTableParser
     {
         if (row.Allowed.Count == 0 && !NonePattern().IsMatch(cell))
         {
-            yield return Problem(row.Project.Text, $"has a references cell in {_instructionsFile} that names no project in backticks; write \"none\" if it may reference none");
+            yield return Violation.Of(row.Project.Text, $"has a references cell in {_instructionsFile} that names no project in backticks; write \"none\" if it may reference none");
         }
 
         if (row.Adds && !row.Project.IsExact)
         {
-            yield return Problem(row.Project.Text, $"starts its references with \"also\" in {_instructionsFile}, which only a row naming one project may do");
+            yield return Violation.Of(row.Project.Text, $"starts its references with \"also\" in {_instructionsFile}, which only a row naming one project may do");
         }
     }
 
@@ -77,9 +77,6 @@ internal sealed partial class DependencyTableParser
             .Where(code => !code.Name.IsExact || _projectNames.Contains(code.Name.Text))
             .Select(code => new AllowedReference { Name = code.Name, OwnSlice = code.Name.HasSlice && own >= 0 && code.Index > own })];
     }
-
-    private static Violation Problem(string subject, string message) =>
-        new() { Subject = subject, Location = subject, Message = message };
 
     [GeneratedRegex(@"^#+\s+Dependencies\s*$", RegexOptions.CultureInvariant)]
     private static partial Regex HeadingPattern();

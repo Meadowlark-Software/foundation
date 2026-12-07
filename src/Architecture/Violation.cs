@@ -14,4 +14,8 @@ public sealed record Violation
 
     /// <inheritdoc/>
     public override string ToString() => $"{Location}: {Message}";
+
+    /// <summary>Builds every violation, so each reads "location: message" with the subject named once, by the location.</summary>
+    internal static Violation Of(string subject, string message, string? location = null) =>
+        new() { Subject = subject, Location = location ?? subject, Message = message };
 }

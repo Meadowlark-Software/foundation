@@ -51,13 +51,13 @@ public sealed class RegistrationCheck : IArchitectureCheck
 
         var unregistered = behaviors
             .Where(type => !registered.Contains(type))
-            .Select(type => Breach(Named(type), "is a behavior type but the registration method does not register it"));
+            .Select(type => Violation.Of(Named(type), "is a behavior type but the registration method does not register it"));
         var own = _types.ToHashSet();
         var factories = services
             .Where(descriptor => own.Contains(descriptor.ServiceType.IsGenericType ? descriptor.ServiceType.GetGenericTypeDefinition() : descriptor.ServiceType))
             .Where(descriptor => descriptor.IsKeyedService ? descriptor.KeyedImplementationFactory is not null : descriptor.ImplementationFactory is not null)
             .Where(descriptor => !descriptor.IsForward())
-            .Select(descriptor => Breach(Named(descriptor.ServiceType), "is registered with a factory lambda; register the implementation type, or forward to it with Forward<TService, TImplementation>"));
+            .Select(descriptor => Violation.Of(Named(descriptor.ServiceType), "is registered with a factory lambda; register the implementation type, or forward to it with Forward<TService, TImplementation>"));
 
         return Task.FromResult(new CheckResult
         {
@@ -68,7 +68,4 @@ public sealed class RegistrationCheck : IArchitectureCheck
     }
 
     private static string Named(Type type) => type.FullName ?? type.Name;
-
-    private static Violation Breach(string subject, string message) =>
-        new() { Subject = subject, Location = subject, Message = $"{subject} {message}" };
 }
