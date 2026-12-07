@@ -40,7 +40,8 @@
       "datatype": "text",
       "isRequired": true,
       "description": "The repository's product name, as ProductName in Directory.Build.props, such as Starling.",
-      "replaces": "Starling"
+      "replaces": "Starling",
+      "fileRename": "Starling"
     }
   },
   "primaryOutputs": [
@@ -134,7 +135,7 @@
       "actionId": "AC1156F7-BB77-4DB8-B28F-24EEBCCA1E5C",
       "manualInstructions": [
         {
-          "text": "In src/Web.Api.Host/Program.cs call builder.AddNotes(Database) and api.MapNotes(); in src/Persistence.Migrations.Host/Program.cs call builder.AddNotesMigration(Database). Then run scripts/update-api.sh, add the slice's page to the client with npx ng generate slice --slice Notes --item Note in angular-app/, and commit what they change."
+          "text": "In src/Web.Api.Host/Program.cs add using Meadowlark.Starling.Notes.Persistence.DependencyInjection; and using Meadowlark.Starling.Notes.WebApi;, and call builder.AddNotes(Database) and api.MapNotes(); in src/Persistence.Migrations.Host/Program.cs add using Meadowlark.Starling.Notes.Persistence.DependencyInjection; and call builder.AddNotesMigration(Database). Then run scripts/update-api.sh, add the slice's page to the client with npx ng generate slice --slice Notes --item Note in angular-app/, and commit what they change."
         }
       ],
       "applyFileRenamesToManualInstructions": true,

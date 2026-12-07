@@ -13,9 +13,9 @@ dotnet new meadowlark -n Wren --slice Orders --item Order
   `dotnet publish` builds into its `wwwroot`, and its OpenAPI document, written to `openapi/` at build time by
   `scripts/update-api.sh`.
 - `src/Persistence.Migrations.Host`, the migration job, which keeps the application role in step.
-- `src/Host.Persistence`, with `HostContext` and its first migration, in the `host` schema, where the API keeps
-  ASP.NET's data protection keys, so a restart or a deploy signs no one out and every replica reads the others'
-  cookies.
+- `src/Host.Persistence`, with `HostContext` and its two migrations, in the `host` schema, where the API keeps
+  ASP.NET's data protection keys, encrypted outside development, so a restart or a deploy signs no one out and every
+  replica reads the others' cookies, and each session, so signing out ends it in every browser.
 - `src/AppHost`, an Aspire host that runs Postgres, the migration job, the API and the client.
 - The slice: `src/Orders` (its contracts), `src/Orders.Services`, `src/Orders.Persistence` with its first migration,
   `src/Orders.WebApi` and `test/Orders.Tests`, against a real Postgres.

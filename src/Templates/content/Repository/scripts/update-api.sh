@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuilds the API, commits its OpenAPI document to openapi/ and regenerates the client's types from it. Run it after
+# Rebuilds the API, copies its OpenAPI document to openapi/ and regenerates the client's types from it. Run it after
 # changing an endpoint, and commit what it changes with the change.
 set -euo pipefail
 

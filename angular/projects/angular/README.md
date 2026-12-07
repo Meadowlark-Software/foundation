@@ -12,15 +12,17 @@ npm install --save-exact @meadowlark-software/angular
   code. Tests provide a clock that stands still with `provideFakeClock(startMs)` from
   `@meadowlark-software/angular/testing`.
 - **Loads.** `loadable(request)` turns one request into signals: `state` (loading, ready or failed) and `value`, the last
-  value loaded, kept while it loads again. `failureOf(error)` names why a request failed (`signIn`, `noAccess`, `gone`,
-  `rateLimited`, `unavailable` and so on), for the page to word in its own messages. `problemOf(failure)` reads the
+  value loaded, kept while it loads again. It asks nothing until the first `reload()`, and its state starts as
+  loading, so a page calls `reload()` once, such as in its constructor, or shows its loading text for ever.
+  `failureOf(error)` names why a request failed (`signIn`, `noAccess`, `gone`, `rateLimited`, `unavailable` and so
+  on), for the page to word in its own messages. `problemOf(failure)` reads the
   problem details the API answered with: the `code` naming an expected failure, such as `orderShipped`, the codes for
   each field, and the `traceId`.
 - **Paged loads.** `pagedLoadable((order, after) => api.orders(order, after))` loads rows a page at a time from an API
   that answers `{ items, next }`, as `ToPageAsync` does. `items` holds every row so far, `loadMore()` asks for the next
-  page, and `hasMore` and `loadingMore` drive the "more" button. The API orders the rows, so pass the order as the
-  argument, read from the address with `sortOrderFrom`, and `reload` when it changes; `sortRows` is for a table that
-  has every row.
+  page, and `hasMore` and `loadingMore` drive the "more" button. Like `loadable`, it asks for nothing, and its state
+  is loading, until the first `reload(order)`. The API orders the rows, so pass the order as the argument, read from
+  the address with `sortOrderFrom`, and `reload` when it changes; `sortRows` is for a table that has every row.
 - **Server errors on form fields.** With signal forms, `submit(form, async (f) => { ...; return serverErrorsOf(f,
 error); })` shows each code the API gave a field as an error of that kind on it, such as `taken` on `email`, until
   the field changes. A failure that names no field the form has is an error on the form, of the problem's code or else
