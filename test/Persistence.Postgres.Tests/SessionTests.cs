@@ -76,6 +76,7 @@ public sealed class SessionTests : IAsyncLifetime
                 app.UseAuthentication();
                 app.UseAuthorization();
                 app.MapPost("/api/test-sign-in/{person}", SignInPersonAsync).AllowAnonymous();
+                app.MapPost("/api/test-sign-out-and-in/{person}", SignOutAndInAsync).AllowAnonymous();
                 app.MapPost("/api/test-end-all/{person}", (string person, IPersonSessions sessions) => sessions.EndAllAsync(person, CancellationToken.None))
                     .AllowAnonymous();
                 app.MapGet(Orders, () => TypedResults.Ok(Array.Empty<string>()));
@@ -139,6 +140,36 @@ public sealed class SessionTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(Orders, phone));
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(Orders, laptop));
         Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(Orders, grace));
+    }
+
+    // The cookie handler renews the session the request already carries instead of storing a new one, and the store kept
+    // the first person on it, so ending Grace's sessions missed it and ending Ada's ended Grace's.
+    [Fact]
+    public async Task SigningInAsSomeoneElseOnALiveSessionMovesTheSessionToThem()
+    {
+        var cookie = await SignInAsync(Ada);
+        cookie = await SignInAsync(Grace, cookie);
+
+        using var endedAda = await Site.Client.PostAsync($"/api/test-end-all/{Ada}", null, Token);
+        Assert.Equal("0", await endedAda.Content.ReadAsStringAsync(Token));
+        Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(Orders, cookie));
+
+        using var endedGrace = await Site.Client.PostAsync($"/api/test-end-all/{Grace}", null, Token);
+        Assert.Equal("1", await endedGrace.Content.ReadAsStringAsync(Token));
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(Orders, cookie));
+    }
+
+    [Fact]
+    public async Task SigningOutBeforeSigningInGivesTheNewPersonANewKey()
+    {
+        var planted = await SignInAsync(Ada);
+
+        var cookie = await SignInAsync(Grace, planted, "/api/test-sign-out-and-in");
+
+        Assert.NotEqual(planted, cookie);
+        Assert.Equal(Grace, Assert.Single(await RowsAsync()).Person);
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(Orders, planted));
+        Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(Orders, cookie));
     }
 
     [Fact]
@@ -216,11 +247,24 @@ public sealed class SessionTests : IAsyncLifetime
     private static Task SignInPersonAsync(HttpContext context, string person) =>
         context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, Principal(person));
 
-    private async Task<string> SignInAsync(string person)
+    private static async Task SignOutAndInAsync(HttpContext context, string person)
     {
-        using var response = await Site.Client.PostAsync($"/api/test-sign-in/{person}", null, Token);
+        await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        await SignInPersonAsync(context, person);
+    }
+
+    private async Task<string> SignInAsync(string person, string? cookie = null, string path = "/api/test-sign-in")
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{path}/{person}");
+        if (cookie is not null)
+        {
+            request.Headers.Add("Cookie", cookie);
+        }
+
+        using var response = await Site.Client.SendAsync(request, Token);
+        // Signing out first also sets a cookie that clears the old one, before the one that holds the new key.
         return response.Headers.TryGetValues("Set-Cookie", out var cookies)
-            ? cookies.Single().Split(';')[0]
+            ? cookies.Last().Split(';')[0]
             : throw new InvalidOperationException("Signing in set no cookie.");
     }
 

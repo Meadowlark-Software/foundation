@@ -16,6 +16,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Added** `ICollisionRetry` runs work again on a serialization failure or deadlock, as `ISerializableWork` does,
   but opens no transaction: the body opens its own at the isolation level it needs, or runs without one.
   `AddPostgresServices`, and so `AddPostgresContext`, registers it.
+- **Fixed** Signing in on a request that already carries a session, which the cookie handler renews rather than
+  replaces, now moves the session to the person signing in, so `IPersonSessions.EndAllAsync` ends it for them and no
+  longer for whoever signed in on it before.
 
 ## 0.1.0
 

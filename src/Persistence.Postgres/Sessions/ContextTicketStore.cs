@@ -57,16 +57,21 @@ internal sealed class ContextTicketStore<TContext> : ITicketStore
 
     public Task RenewAsync(string key, AuthenticationTicket ticket) => RenewAsync(key, ticket, CancellationToken.None);
 
-    // An update, never an insert: renewing a session that has been ended must not bring it back.
+    // An update, never an insert: renewing a session that has been ended must not bring it back. The person is set again
+    // too, since the cookie handler renews the session a request already carries when someone else signs in on it.
     public async Task RenewAsync(string key, AuthenticationTicket ticket, CancellationToken cancellationToken)
     {
+        var person = PersonOf(ticket.Principal);
         var protectedTicket = _format.Protect(ticket);
         var expiresAt = ExpiryOf(ticket);
         await using var scope = _scopes.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<TContext>().Set<SessionRow>()
             .Where(session => session.Key == key)
             .ExecuteUpdateAsync(
-                setters => setters.SetProperty(session => session.Ticket, protectedTicket).SetProperty(session => session.ExpiresAt, expiresAt),
+                setters => setters
+                    .SetProperty(session => session.Person, person)
+                    .SetProperty(session => session.Ticket, protectedTicket)
+                    .SetProperty(session => session.ExpiresAt, expiresAt),
                 cancellationToken);
     }
 
