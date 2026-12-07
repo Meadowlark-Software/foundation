@@ -141,6 +141,24 @@ public static class PostgresHostApplicationBuilderExtensions
     ];
 
     /// <summary>
+    /// The contexts the migration job migrates whose model differs from their migrations' snapshot, in the order the job
+    /// migrates them, each built as the job builds it. A test of the migration host's registrations asserts there are
+    /// none, so a change to how a context is registered, such as a package's new default naming, fails a test rather than
+    /// the deploy, whose migration job refuses a model with no migration for it. Nothing connects to the database.
+    /// </summary>
+    /// <param name="services">The migration host's services, such as <c>builder.Build().Services</c>.</param>
+    public static IReadOnlyList<Type> ContextsWithPendingModelChanges(this IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+        return
+        [
+            .. scope.ServiceProvider.GetServices<IContextMigration>()
+                .Where(migration => migration.Database.HasPendingModelChanges())
+                .Select(migration => migration.Context),
+        ];
+    }
+
+    /// <summary>
     /// Makes this host the migration host: it migrates the contexts added with <see cref="AddPostgresMigration{TContext}(IHostApplicationBuilder)"/>,
     /// keeps the application role from the <c>Persistence:ApplicationRole</c> section in step, and stops.
     /// </summary>

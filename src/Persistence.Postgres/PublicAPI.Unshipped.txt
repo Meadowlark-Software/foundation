@@ -1,1 +1,2 @@
 #nullable enable
+static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.ContextsWithPendingModelChanges(this System.IServiceProvider! services) -> System.Collections.Generic.IReadOnlyList<System.Type!>!

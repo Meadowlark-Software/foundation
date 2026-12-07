@@ -5,6 +5,9 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
 /// <summary>One context's migrations, which the migration job applies.</summary>
 internal interface IContextMigration
 {
+    /// <summary>The context's type.</summary>
+    Type Context { get; }
+
     /// <summary>The context's name, for the log.</summary>
     string Name { get; }
 

@@ -28,7 +28,10 @@ for library code that registers on the services alone.
 
   Contexts are migrated in the order they are added. When it fails, the process exits with a non-zero code.
   `services.MigratedContexts()` lists them in that order, read from the registrations without building a container,
-  so a test can check that no context was left out.
+  so a test can check that no context was left out. `host.Services.ContextsWithPendingModelChanges()`, on the
+  migration host built but not run, lists the contexts whose model differs from their migrations' snapshot, built as
+  the job builds them; a test asserts it is empty, so a change to how a context is registered fails the test, not the
+  deploy.
 - **Application role.** The migration job connects as the database owner. When `Persistence:ApplicationRole:Name` and
   `Password` are set, it then creates that role, or sets its password, and grants it use of each migrated schema and
   read and write on its tables and sequences, except the migration history and the `data_protection_keys` table, which
