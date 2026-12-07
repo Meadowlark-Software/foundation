@@ -6,11 +6,15 @@ import { Injectable, InjectionToken, PLATFORM_ID, inject, signal } from '@angula
 import type { CanActivateFn, UrlTree } from '@angular/router';
 import { Router } from '@angular/router';
 import { firstValueFrom, tap } from 'rxjs';
+import { BrowserNavigation } from '../navigation/browser-navigation';
 import { isOwnPlace } from '../navigation/own-place';
 
 /** Where the client learns about the session, and where it sends a person to sign in. */
 export interface SessionSettings {
-    /** The API's session endpoint, as `MapSession` maps it, such as `/api/session`. */
+    /**
+     * The API's session endpoint, as `MapApi` or `MapSession` maps it, such as `/api/session`. With `AddOpenIdSignIn`, its
+     * `sign-in` sends the browser to the provider, and in development with no provider its `development` signs in by name.
+     */
     readonly url: string;
     /** The app's sign-in page, such as `/sign-in`; it is given the place to come back to as `next`. */
     readonly signInPath: string;
@@ -32,6 +36,7 @@ export class Session {
     private readonly http = inject(HttpClient);
     private readonly router = inject(Router);
     private readonly settings = inject(SESSION_SETTINGS);
+    private readonly navigation = inject(BrowserNavigation);
     private readonly current = signal<SessionState>({ state: 'unknown' });
 
     /** Whether the person is signed in, as last learned. */
@@ -50,6 +55,41 @@ export class Session {
             this.current.set({ state: 'signedOut' });
         }
 
+        return this.current();
+    }
+
+    /**
+     * Leaves the app for the API's sign-in through its provider, which comes back signed in to `next`, if that is a place
+     * in this site, else home. The provider's page is another site, so this is a navigation, not a request.
+     */
+    signInThroughProvider(next: string | null): void {
+        this.navigation.goTo(`${this.settings.url}/sign-in?returnUrl=${encodeURIComponent(placeAfterSignIn(next))}`);
+    }
+
+    /**
+     * Whether the API signs people in by name, as it does only in development with no provider set; anywhere else its
+     * endpoint is missing. A failure other than that rejects.
+     */
+    async signsInByName(): Promise<boolean> {
+        try {
+            await firstValueFrom(this.http.get(this.developmentUrl(), { observe: 'response' }));
+            return true;
+        } catch (error) {
+            if (error instanceof HttpErrorResponse && error.status === 404) {
+                return false;
+            }
+
+            throw error;
+        }
+    }
+
+    /**
+     * Signs in the person named, as the API lets anyone do in development with no provider, and records the session it
+     * answers with. A refusal, such as a 400 naming the `name` field, rejects with the API's answer.
+     */
+    async signInByName(name: string): Promise<SessionState> {
+        const answer = await firstValueFrom(this.http.post<{ readonly name?: string | null }>(this.developmentUrl(), { name }));
+        this.signedIn(answer.name ?? null);
         return this.current();
     }
 
@@ -79,6 +119,10 @@ export class Session {
     /** Whether a request went to the session endpoint itself. */
     isSessionRequest(url: string): boolean {
         return url === this.settings.url;
+    }
+
+    private developmentUrl(): string {
+        return `${this.settings.url}/development`;
     }
 }
 

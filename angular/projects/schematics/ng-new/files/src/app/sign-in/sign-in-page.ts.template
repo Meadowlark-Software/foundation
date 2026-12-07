@@ -1,18 +1,92 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, resource, signal } from '@angular/core';
+import { FormField, form, maxLength, required, submit } from '@angular/forms/signals';
+import { Router } from '@angular/router';
+import { Session, placeAfterSignIn, serverErrorsOf } from '@meadowlark-software/angular';
 import { m } from '../../paraglide/messages.js';
 
+/** The most characters of a name the API's sign-in by name takes. */
+const MAX_NAME_LENGTH = 100;
+
 /**
- * Where the sign-in guard sends a person who is not signed in. Signing in is the service's to add: once the API has
- * checked who someone is, call Session.signedIn(name) and go on to placeAfterSignIn(next).
+ * Where the sign-in guard sends a person who is not signed in, to come back to `next`. It signs them in through the
+ * API's OpenID Connect provider, or, in development with no provider set, by the name they give.
  */
 @Component({
     selector: 'app-sign-in-page',
+    imports: [FormField],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <h1>{{ m.sign_in_title() }}</h1>
-        <p>{{ m.sign_in_missing() }}</p>
+
+        @if (byName.error() !== undefined) {
+            <p role="alert">{{ m.sign_in_failed() }}</p>
+        } @else if (!byName.hasValue()) {
+            <p>{{ m.sign_in_loading() }}</p>
+        } @else if (byName.value() === true) {
+            <p>{{ m.sign_in_by_name_hint() }}</p>
+            <form novalidate (submit)="signInByName($event)">
+                <label for="name">{{ m.sign_in_name_label() }}</label>
+                <input id="name" autocomplete="username" aria-describedby="name-errors" [formField]="naming.name" />
+                <div id="name-errors">
+                    @for (error of naming.name().errors(); track error.kind) {
+                        <p>{{ errorText(error.kind) }}</p>
+                    }
+                </div>
+                @if (naming().errors().length > 0) {
+                    <p role="alert">{{ m.sign_in_failed() }}</p>
+                }
+                <button type="submit" [disabled]="naming().submitting()">{{ m.sign_in_submit() }}</button>
+            </form>
+        } @else {
+            <button type="button" (click)="signInThroughProvider()">{{ m.sign_in_submit() }}</button>
+        }
     `,
 })
 export class SignInPage {
+    private readonly session = inject(Session);
+    private readonly router = inject(Router);
+
     protected readonly m = m;
+
+    /** Where to go once signed in, from the address; the guard sets it. */
+    readonly next = input<string>();
+
+    /** Whether the API signs people in by name, as it does only in development with no provider. */
+    protected readonly byName = resource({ loader: () => this.session.signsInByName() });
+
+    protected readonly naming = form(signal({ name: '' }), (draft) => {
+        required(draft.name);
+        maxLength(draft.name, MAX_NAME_LENGTH);
+    });
+
+    protected signInThroughProvider(): void {
+        this.session.signInThroughProvider(this.next() ?? null);
+    }
+
+    protected async signInByName(event: Event): Promise<void> {
+        event.preventDefault();
+        await submit(this.naming, async (draft) => {
+            try {
+                await this.session.signInByName(draft().value().name);
+            } catch (error: unknown) {
+                return serverErrorsOf(draft, error);
+            }
+
+            await this.router.navigateByUrl(placeAfterSignIn(this.next() ?? null));
+            return undefined;
+        });
+    }
+
+    /** Words an error on the name: the form's own checks, or a code the API gave the field. */
+    protected errorText(kind: string): string {
+        switch (kind) {
+            case 'required':
+                return m.sign_in_name_required();
+            case 'maxLength':
+            case 'tooLong':
+                return m.sign_in_name_too_long();
+            default:
+                return m.sign_in_failed();
+        }
+    }
 }

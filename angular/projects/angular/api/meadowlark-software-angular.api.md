@@ -185,8 +185,11 @@ export class Session {
     isSessionRequest(url: string): boolean;
     refresh(): Promise<SessionState>;
     signedIn(name: string | null): void;
+    signInByName(name: string): Promise<SessionState>;
     signInPage(place: string): UrlTree;
+    signInThroughProvider(next: string | null): void;
     signOut(): Promise<void>;
+    signsInByName(): Promise<boolean>;
     readonly state: Signal<SessionState>;
     // (undocumented)
     static ɵfac: i0.ɵɵFactoryDeclaration<Session, never>;
