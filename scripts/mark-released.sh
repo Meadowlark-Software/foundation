@@ -14,6 +14,8 @@ cd "$(dirname "$0")/.."
 source scripts/registry.sh
 # shellcheck source=scripts/changelog.sh
 source scripts/changelog.sh
+# shellcheck source=scripts/packages.sh
+source scripts/packages.sh
 
 mark_changelog() {
   local changelog="$1" version="$2" marked
@@ -44,9 +46,9 @@ marked=0
 for project in src/*/*.csproj; do
   directory="$(dirname "$project")"
   [[ -f "$directory/CHANGELOG.md" ]] && has_unreleased "$directory/CHANGELOG.md" || continue
-  properties="$(dotnet msbuild "$project" -getProperty:PackageId -getProperty:Version)"
-  id="$(jq -r .Properties.PackageId <<< "$properties")"
-  version="$(jq -r .Properties.Version <<< "$properties")"
+  package="$(nuget_package "$project")"
+  [[ -n "$package" ]] || continue
+  read -r id version <<< "$package"
   nuget_has "$id" "$version" || continue
 
   mark_changelog "$directory/CHANGELOG.md" "$version"
@@ -63,7 +65,8 @@ done
 for manifest in angular/projects/*/package.json; do
   directory="$(dirname "$manifest")"
   [[ -f "$directory/CHANGELOG.md" ]] && has_unreleased "$directory/CHANGELOG.md" || continue
-  read -r name version <<< "$(node -p "const p = require('./$manifest'); p.name + ' ' + p.version")"
+  package="$(npm_package "$manifest")"
+  read -r name version <<< "$package"
   npm_has "$name" "$version" || continue
 
   mark_changelog "$directory/CHANGELOG.md" "$version"

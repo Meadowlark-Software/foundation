@@ -8,15 +8,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck source=scripts/registry.sh
 source scripts/registry.sh
+# shellcheck source=scripts/packages.sh
+source scripts/packages.sh
 
 echo "packages<<END_OF_PACKAGES"
 for project in src/*/*.csproj; do
-  properties="$(dotnet msbuild "$project" -getProperty:IsPackable -getProperty:PackageId -getProperty:Version)"
-  if [[ "$(jq -r .Properties.IsPackable <<< "$properties")" != "true" ]]; then
-    continue
-  fi
-  id="$(jq -r .Properties.PackageId <<< "$properties")"
-  version="$(jq -r .Properties.Version <<< "$properties")"
+  package="$(nuget_package "$project")"
+  [[ -n "$package" ]] || continue
+  read -r id version <<< "$package"
 
   if ! nuget_has "$id" "$version"; then
     echo "$id $version is not on nuget.org yet." >&2
