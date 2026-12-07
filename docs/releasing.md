@@ -17,12 +17,12 @@ One run releases every package whose version is not on its registry yet, after o
    git push origin release/2026-12-05
    ```
 
-3. The `pack-nuget` and `pack-npm` jobs each check that the tagged commit is on `main`, ask nuget.org or npmjs.com which
-   of their packages' versions it lacks (`scripts/find-unreleased-packages.sh` and
+3. The `on-main` job checks that the tagged commit is on `main`. Then the `pack-nuget` and `pack-npm` jobs each ask
+   nuget.org or npmjs.com which of their packages' versions it lacks (`scripts/find-unreleased-packages.sh` and
    `scripts/find-unreleased-npm-packages.sh`), and, if any, build, test and pack those, with each package's Unreleased
    section as its release notes (`scripts/write-package-notes.sh`). They fail if a package to release has nothing
-   under Unreleased. `pack-npm` also fails if `@meadowlark-software/angular`'s public API differs from its API reports.
-   Each job's log lists what it found.
+   under Unreleased. `pack-npm` runs `npm run check`, as CI does, so it also fails on a formatting difference or if
+   `@meadowlark-software/angular`'s public API differs from its API reports. Each job's log lists what it found.
 4. Approve the `release` environment in the workflow run. The `publish` job then pushes the NuGet packages to nuget.org
    and publishes the npm packages to npmjs.com, with provenance. It fails if no package needed releasing. The `notes`
    job then publishes a GitHub Release for the tag (`scripts/write-release-notes.sh`): every Upgrading entry first,
