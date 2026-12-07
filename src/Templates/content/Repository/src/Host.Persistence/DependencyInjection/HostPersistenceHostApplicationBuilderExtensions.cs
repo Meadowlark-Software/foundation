@@ -33,9 +33,11 @@ public static class HostPersistenceHostApplicationBuilderExtensions
         return builder;
     }
 
-    // The API and the migration job protect the keys alike; only the API protects anything with them, under its own name.
+    // The API and the migration job protect the keys alike, as the DataProtection section says, each refusing to start
+    // outside development until it says how; only the API protects anything with them, under its own name unless the
+    // section names another.
     private static SharedDataProtection Protection(IHostApplicationBuilder builder) =>
-        new() { Protect = KeyProtection.For(builder) };
+        SharedDataProtection.FromConfiguration(builder, KeyProtection.Ways);
 
     private static void AddContext(IHostApplicationBuilder builder, string connectionStringName) =>
         builder.AddPostgresContext<HostContext>(new PostgresContext { ConnectionStringName = connectionStringName });

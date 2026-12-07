@@ -18,7 +18,7 @@ what a consumer changes to take the version. Changes waiting for a release are u
   the API could add a key they knew and forge sessions with it. The migration job needs the same `DataProtection`
   settings as the API.
 - **Upgrading** In a repository made by an earlier version, pass
-  `new SharedDataProtection { Protect = KeyProtection.For(builder) }` to `AddPostgresDataProtection` in
+  `SharedDataProtection.FromConfiguration(builder, KeyProtection.Ways)` to `AddPostgresDataProtection` in
   `AddHostPersistence`, add `builder.AddPostgresDataProtectionKeys<HostContext>` with the same to `AddHostMigration`,
   give the migration job the API's `DataProtection` settings, and, with Azure Key Vault, let the job's identity wrap
   keys with the key.
@@ -88,6 +88,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Changed** Outside development, a new repository's API encrypts its data protection keys before it stores them, and
   refuses to start until `DataProtection:Protection` says how: `Certificate`, from a PFX file, or `AzureKeyVault`, with
   a key in Azure Key Vault. Another way is one entry in `src/Host.Persistence/KeyProtection.cs`.
+- **Changed** A new repository reads its `DataProtection` settings, and refuses to start outside development with the
+  keys unencrypted, through `SharedDataProtection.FromConfiguration` of `Meadowlark.Foundation.DataProtection`, so a
+  package update fixes that rule in every repository. `src/Host.Persistence/KeyProtection.cs` holds only the
+  `AzureKeyVault` way, and `DataProtection:ApplicationName`, if set, names the application the keys protect values
+  under.
 
 ## 0.2.2 (2026-12-06)
 
