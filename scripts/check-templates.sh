@@ -131,10 +131,10 @@ replace_in src/Persistence.Migrations.Host/Program.cs \
   $'builder.Services.AddOrdersMigration();\n' \
   $'builder.Services.AddOrdersMigration();\nbuilder.AddInvoicesPersistence(Database);\nbuilder.Services.AddInvoicesMigration();\n'
 replace_in AGENTS.md \
-  '| `Web.Api.Host` | `Orders.Persistence`, `Orders.WebApi`;' \
-  '| `Web.Api.Host` | `Orders.Persistence`, `Orders.WebApi`, `Invoices.Persistence`, `Invoices.WebApi`;' \
-  '| `Persistence.Migrations.Host` | `Orders.Persistence`;' \
-  '| `Persistence.Migrations.Host` | `Orders.Persistence`, `Invoices.Persistence`;' \
+  '| `Web.Api.Host` | `Host.Persistence`, `Orders.Persistence`, `Orders.WebApi`;' \
+  '| `Web.Api.Host` | `Host.Persistence`, `Orders.Persistence`, `Orders.WebApi`, `Invoices.Persistence`, `Invoices.WebApi`;' \
+  '| `Persistence.Migrations.Host` | `Host.Persistence`, `Orders.Persistence`;' \
+  '| `Persistence.Migrations.Host` | `Host.Persistence`, `Orders.Persistence`, `Invoices.Persistence`;' \
   '| `Architecture.Tests` |' \
   $'| `Invoices` | No project and no package |\n| `Invoices.Services` | `Invoices` |\n| `Invoices.Persistence` | `Invoices.Services` |\n| `Invoices.WebApi` | `Invoices.Services` |\n| `Invoices.Tests` | `Invoices.Persistence`, `Invoices.WebApi` |\n| `Architecture.Tests` |'
 replace_in test/Architecture.Tests/RepositoryArchitectureTests.cs '["Orders"]' '["Orders", "Invoices"]'

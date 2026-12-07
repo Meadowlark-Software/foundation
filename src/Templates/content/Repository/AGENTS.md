@@ -18,7 +18,8 @@ Angular → Web.Api.Host (endpoints from X.WebApi) → X.Services → X.Persiste
 | --- | --- |
 | `src/AppHost/` | The Aspire app host: Postgres, the migration job, the API and the client, run together with `aspire run` |
 | `src/Web.Api.Host/` | The API's composition root: the web defaults, sign-in, each slice's services and endpoints, and the client's files |
-| `src/Persistence.Migrations.Host/` | The migration job: migrates each slice's schema, keeps the application role in step, and exits |
+| `src/Persistence.Migrations.Host/` | The migration job: migrates each slice's schema and the host's, keeps the application role in step, and exits |
+| `src/Host.Persistence/` | What the API keeps that belongs to no slice: `HostContext`, in the `host` schema, with ASP.NET's data protection keys |
 | `src/Notes/` | The notes slice's contracts: the requests and answers its API takes and gives |
 | `src/Notes.Services/` | What the notes slice does, behind `INoteService`, and the repository interface it needs |
 | `src/Notes.Persistence/` | The notes slice's `DbContext`, in the `notes` schema, its migrations and its repository |
@@ -35,8 +36,9 @@ Angular → Web.Api.Host (endpoints from X.WebApi) → X.Services → X.Persiste
 | Project | May reference |
 | --- | --- |
 | `AppHost` | No project; the Aspire hosting packages |
-| `Web.Api.Host` | `Notes.Persistence`, `Notes.WebApi`; the `ServiceDefaults`, `Web` and OpenAPI packages |
-| `Persistence.Migrations.Host` | `Notes.Persistence`; the `ServiceDefaults` and EF design packages |
+| `Web.Api.Host` | `Host.Persistence`, `Notes.Persistence`, `Notes.WebApi`; the `ServiceDefaults`, `Web` and OpenAPI packages |
+| `Persistence.Migrations.Host` | `Host.Persistence`, `Notes.Persistence`; the `ServiceDefaults` and EF design packages |
+| `Host.Persistence` | No project; the `Persistence.Postgres` package |
 | `Notes` | No project and no package |
 | `Notes.Services` | `Notes` |
 | `Notes.Persistence` | `Notes.Services`; the `Persistence.Postgres` package |
@@ -69,7 +71,7 @@ npm run check
    and the client's regenerated types.**
    **Enforced by.** `ApiDocumentTests`, and the client's `api:types:check`.
 
-2. **Migrations are added only with `scripts/add-migration.sh <Slice> <Name>`.**
+2. **Migrations are added only with `scripts/add-migration.sh <Slice> <Name>`, or `Host` for `HostContext`.**
 
 ## Overrides
 

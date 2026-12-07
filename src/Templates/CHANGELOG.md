@@ -12,6 +12,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Changed** A slice's tests take their Postgres server from `PostgresServerFixture` in
   `Meadowlark.Foundation.Persistence.Postgres.Testing`, in a one-line `PostgresServer` subclass, instead of a wrapper of
   their own.
+- **Fixed** A new repository's API keeps ASP.NET's data protection keys in Postgres, in `HostContext` of the new
+  `src/Host.Persistence`, which the migration job migrates. Before, each process made its own keys, which a new
+  container loses, so every deploy or restart signed everyone out, and two replicas refused each other's cookies.
 
 ## 0.2.2 (2026-12-06)
 

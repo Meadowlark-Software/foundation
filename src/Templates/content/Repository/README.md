@@ -24,7 +24,12 @@ You need the .NET SDK named in `global.json`, Node.js, the [Aspire CLI](https://
 Sign-in is yours to add: `AddCookieSignIn` keeps the session once the app has checked who someone is and called
 `HttpContext.SignInAsync`, naming them in the `Name` claim. Until then every API endpoint answers 401. To end sessions
 on the server, such as every session of a person who changes their password, keep them in the database with
-`AddPostgresSessions` and `AddPostgresDataProtection`.
+`AddPostgresSessions` on `HostContext` in `src/Host.Persistence`, and add a migration with `scripts/add-migration.sh Host
+AddSessions`.
+
+The API keeps ASP.NET's data protection keys, which protect the session cookie, in the `host` schema of its database
+(`AddPostgresDataProtection` on `HostContext`), so a restart or a deploy signs no one out, and every process of the API
+reads the cookies any of them wrote.
 
 ## Day to day
 
