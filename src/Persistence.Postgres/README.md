@@ -5,8 +5,12 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
 
 - **Contexts.** `builder.AddPostgresContext<OrdersContext>(new PostgresContext { ConnectionStringName = "orders-db" })`
   registers the context on Npgsql with the connection string `ConnectionStrings:orders-db`, and throws at startup when
-  it is not set (except under `dotnet ef`, which needs none). `PostgresContext` also sets the migrations assembly, the
-  history table's schema and name, and `SnakeCaseNames`, which names tables and columns in snake_case. Code that
+  it is not set (except under `dotnet ef`, which needs none). Tables, columns, keys and indexes get snake_case names,
+  and the migrations history table goes in the schema the model's `HasDefaultSchema` sets, so each context keeps its
+  own. `PostgresContext` also sets the migrations assembly and the history table's name, and changes those defaults:
+  `SnakeCaseNames = false` keeps EF's names, and `HistorySchema` puts the history elsewhere. A database migrated
+  without them, with EF's names and the history in `public`, keeps them with `SnakeCaseNames = false` and
+  `HistorySchema = "public"`; changing either later renames everything or applies every migration again. Code that
   registers on an `IServiceCollection` calls `services.AddPostgresContext<OrdersContext>(configuration, context)`,
   which does the same, reading the connection string from the configuration it is given.
 - **Migration job.** A separate host, run before the services start, migrates the database and stops:

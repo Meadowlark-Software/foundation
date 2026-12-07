@@ -5,6 +5,18 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** `PostgresContext.SnakeCaseNames` is on by default, so a context's tables, columns, keys and indexes get
+  snake_case names unless it is turned off.
+- **Changed** When `PostgresContext.HistorySchema` is null, a context's migrations history table goes in the schema
+  its model's `HasDefaultSchema` sets, so each context keeps its own history without saying so. Before, EF left the
+  table unqualified, so Postgres put it in the first schema of the search path, usually `public`, and every context of
+  the database shared it. A model with no default schema still leaves it unqualified.
+- **Upgrading** Keep an already migrated database as it is. A context that did not set `SnakeCaseNames` sets
+  `SnakeCaseNames = false`, or its next migration renames every table, column, key and index. A context whose model
+  calls `HasDefaultSchema` and that did not set `HistorySchema` sets `HistorySchema = "public"`, or whichever schema
+  `SELECT table_schema FROM information_schema.tables WHERE table_name = '__EFMigrationsHistory'` gives, or the
+  migration job, finding no history, applies every migration again. A context that set `SnakeCaseNames = true` and
+  `HistorySchema` to its model's default schema, as a repository made by the template does, may drop both.
 - **Changed** A service no longer makes data protection keys, and the migration job's application role may only read
   a migrated schema's `data_protection_keys` table. Whoever could write as the application, such as through SQL
   injection or with the role's password, could add a key they knew, which ASP.NET accepts even when

@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.Repositories;
 using Meadowlark.Foundation.Persistence.Postgres.Migrations;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -76,6 +77,8 @@ public static class PostgresHostApplicationBuilderExtensions
                 {
                     options.UseSnakeCaseNamingConvention();
                 }
+
+                options.ReplaceService<IHistoryRepository, ContextSchemaHistoryRepository>();
             },
             optionsLifetime: ServiceLifetime.Singleton);
 
