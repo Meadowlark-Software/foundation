@@ -29,6 +29,23 @@ Keep the steps in this order. The app refuses to start, with a message naming th
 - a step runs without `AddWebDefaults`;
 - `MapSession` runs without `AddCookieSignIn`.
 
+Every setting below is read from configuration, and the composition root may change any of them in code, on top of
+what configuration says; the result is checked as configuration alone is, so a value that would stop the start still
+does. `AddWebDefaults` takes the `ForwardedHeaders`, `Hsts` and `RateLimits` sections as a `WebDefaults`, and
+`AddCookieSignIn` the `SignIn` section as a `SignInSettings`, each a record to return changed with `with`:
+
+```csharp
+builder.AddWebDefaults(web => web with
+{
+    Hsts = web.Hsts with { IncludeSubDomains = true },
+    RateLimits = web.RateLimits with { PermitsPerMinute = 600 },
+});
+builder.AddCookieSignIn(signIn => signIn with { IdleTimeout = TimeSpan.FromMinutes(20) });
+```
+
+A value set in code wins over configuration, and one it leaves keeps what configuration says, so a setting that differs
+between environments stays in configuration.
+
 - **Forwarded headers.** Only listed proxies may say how a request reached them: `ForwardedHeaders:KnownProxies`,
   `KnownNetworks` (such as `ForwardedHeaders__KnownNetworks__0=10.0.0.0/8`) and `ForwardLimit`, the number of proxies in
   front of the API. A mistyped entry stops the start. Outside development, a request whose scheme an unlisted proxy
@@ -68,8 +85,9 @@ Keep the steps in this order. The app refuses to start, with a message naming th
   protection keys, or a session from one is refused by another: `AddPostgresDataProtection` there keeps them in its
   database. To check each session yourself, such as whether its person may still sign in, pass the cookie's options
   to `AddCookieSignIn(options => options.Events.OnValidatePrincipal = ...)`: your `OnValidatePrincipal` runs only for a
-  session within its age limit, and your `OnSigningIn` after the package's. The redirects stay the package's, and
-  `EventsType` is refused, since its events would skip the age limit.
+  session within its age limit, and your `OnSigningIn` after the package's. To change the timeouts too, pass both, as
+  `AddCookieSignIn(signIn => signIn with { ... }, options => ...)`. The redirects stay the package's, and `EventsType`
+  is refused, since its events would skip the age limit.
 - **Rate limits.** A signed-in person, or an address not signed in, may make `RateLimits:PermitsPerMinute` requests a
   minute (300 unless set), and have `RateLimits:RequestsAtOnce` under way at once (8 unless set), with
   `RateLimits:RequestsWaiting` more waiting for a place, oldest first (32 unless set). Past that they are answered 429

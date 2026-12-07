@@ -10,34 +10,45 @@ namespace Meadowlark.Foundation.Web;
 /// <summary>
 /// How many requests a person, or an address not signed in, may make a minute: in all, to the endpoints that sign people
 /// in, where guessing passwords is what a limit stops, to the endpoints that cost much more than a read, and for the
-/// client's files; and how many of one person's requests may be under way at once.
+/// client's files; and how many of one person's requests may be under way at once. Bound from the <c>RateLimits</c>
+/// section; a limit below 1, or a negative <see cref="RequestsWaiting"/>, stops the start.
 /// </summary>
-internal sealed record RateLimitSettings
+public sealed record RateLimitSettings
 {
-    public const string SectionName = "RateLimits";
+    internal const string SectionName = "RateLimits";
 
-    /// <summary>Requests a minute to any endpoint, for each signed-in person or address.</summary>
+    /// <summary>Requests a minute to any endpoint, for each signed-in person or address; 300 unless set.</summary>
     public int PermitsPerMinute { get; init; } = 300;
 
-    /// <summary>Requests a minute to an endpoint that requires <see cref="RateLimits.SignIn"/>, for each address.</summary>
+    /// <summary>Requests a minute to an endpoint that requires <see cref="RateLimits.SignIn"/>, for each address; 10 unless set.</summary>
     public int SignInPermitsPerMinute { get; init; } = 10;
 
-    /// <summary>Requests a minute to an endpoint that requires <see cref="RateLimits.Costly"/>, for each signed-in person or address.</summary>
+    /// <summary>
+    /// Requests a minute to an endpoint that requires <see cref="RateLimits.Costly"/>, for each signed-in person or address;
+    /// 30 unless set.
+    /// </summary>
     public int CostlyPermitsPerMinute { get; init; } = 30;
 
-    /// <summary>Requests a minute for the client's files, for each address, as they are served before sign-in is read.</summary>
+    /// <summary>
+    /// Requests a minute for the client's files, for each address, as they are served before sign-in is read; 300 unless
+    /// set.
+    /// </summary>
     public int FilePermitsPerMinute { get; init; } = 300;
 
     /// <summary>
     /// How many of one person's, or address's, requests are under way at once. A page asks for several things at once; past
-    /// this, one client could hold every thread or worker that slow requests wait on, and leave everyone else waiting.
+    /// this, one client could hold every thread or worker that slow requests wait on, and leave everyone else waiting. 8
+    /// unless set.
     /// </summary>
     public int RequestsAtOnce { get; init; } = 8;
 
-    /// <summary>How many more of one person's requests wait for a place, oldest first, before the rest are answered 429.</summary>
+    /// <summary>
+    /// How many more of one person's requests wait for a place, oldest first, before the rest are answered 429; 32 unless
+    /// set, and 0 for none.
+    /// </summary>
     public int RequestsWaiting { get; init; } = 32;
 
-    public void ThrowIfInvalid()
+    internal void ThrowIfInvalid()
     {
         if (PermitsPerMinute < 1 || SignInPermitsPerMinute < 1 || CostlyPermitsPerMinute < 1 || FilePermitsPerMinute < 1 || RequestsAtOnce < 1)
         {
@@ -53,7 +64,7 @@ internal sealed record RateLimitSettings
         }
     }
 
-    public void ApplyTo(RateLimiterOptions options)
+    internal void ApplyTo(RateLimiterOptions options)
     {
         options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
         options.OnRejected = (context, _) => TooManyRequests.AnswerAsync(context.HttpContext, context.Lease);
@@ -74,7 +85,7 @@ internal sealed record RateLimitSettings
     }
 
     /// <summary>The limit on the client's files, counted by address alone, as they are served before sign-in is read.</summary>
-    public PartitionedRateLimiter<HttpContext> FileLimiter() =>
+    internal PartitionedRateLimiter<HttpContext> FileLimiter() =>
         PartitionedRateLimiter.Create<HttpContext, string>(context =>
             RateLimitPartition.GetFixedWindowLimiter(Address(context), _ => PerMinute(FilePermitsPerMinute)));
 

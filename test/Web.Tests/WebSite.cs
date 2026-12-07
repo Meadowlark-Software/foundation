@@ -11,7 +11,8 @@ internal static class WebSite
         Action<WebApplication> pipeline,
         string environment = "Production",
         IReadOnlyDictionary<string, string?>? settings = null,
-        Action<WebApplicationBuilder>? register = null) =>
+        Action<WebApplicationBuilder>? register = null,
+        Func<WebDefaults, WebDefaults>? defaults = null) =>
         new(new LoopbackSiteOptions
         {
             Pipeline = pipeline,
@@ -19,7 +20,7 @@ internal static class WebSite
             Settings = settings ?? new Dictionary<string, string?>(),
             Register = builder =>
             {
-                builder.AddWebDefaults();
+                builder.AddWebDefaults(defaults ?? (web => web));
                 register?.Invoke(builder);
             },
             WebRoot = new EmbeddedFileProvider(typeof(WebSite).Assembly, $"{typeof(WebSite).Namespace}.wwwroot"),

@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Meadowlark.Foundation.Web.Tests;
 
@@ -27,6 +28,65 @@ public sealed class SignInSettingsTests
         var exception = Assert.Throws<InvalidOperationException>(() => builder.AddCookieSignIn());
 
         Assert.Contains("SignIn:IdleTimeout must be above zero", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ATimeoutSetInCodeWinsOverConfigurationAndTheOtherKeepsWhatConfigurationSays()
+    {
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["SignIn:IdleTimeout"] = "02:00:00",
+            ["SignIn:MaxAge"] = "08:00:00",
+        });
+
+        builder.AddCookieSignIn(signIn => signIn with { IdleTimeout = TimeSpan.FromMinutes(20) });
+        await using var services = builder.Services.BuildServiceProvider();
+
+        Assert.Equal(new SignInSettings { IdleTimeout = TimeSpan.FromMinutes(20), MaxAge = TimeSpan.FromHours(8) }, services.GetRequiredService<SignInSettings>());
+        Assert.Equal(TimeSpan.FromMinutes(20), CookieOptions(services).ExpireTimeSpan);
+    }
+
+    [Fact]
+    public void ATimeoutSetInCodeIsCheckedWithTheConfiguredOne()
+    {
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["SignIn:MaxAge"] = "01:00:00" });
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            builder.AddCookieSignIn(signIn => signIn with { IdleTimeout = TimeSpan.FromHours(2) }));
+
+        Assert.Contains("SignIn:IdleTimeout must be above zero and no longer than SignIn:MaxAge; they are 02:00:00 and 01:00:00", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheCookiesOptionsCanBeSetWithTheSettings()
+    {
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero));
+        builder.Services.AddSingleton<TimeProvider>(time);
+        var validated = false;
+
+        builder.AddCookieSignIn(
+            signIn => signIn with { MaxAge = TimeSpan.FromHours(4) },
+            options => options.Events.OnValidatePrincipal = _ =>
+            {
+                validated = true;
+                return Task.CompletedTask;
+            });
+        await using var services = builder.Services.BuildServiceProvider();
+        var options = CookieOptions(services);
+        var properties = new AuthenticationProperties();
+        properties.Items[SignInSettings.SignedInAtItem] = time.GetUtcNow().ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+
+        await options.Events.OnValidatePrincipal(new CookieValidatePrincipalContext(
+            new DefaultHttpContext { RequestServices = services },
+            new AuthenticationScheme(CookieAuthenticationDefaults.AuthenticationScheme, null, typeof(CookieAuthenticationHandler)),
+            options,
+            new AuthenticationTicket(new ClaimsPrincipal(), properties, CookieAuthenticationDefaults.AuthenticationScheme)));
+
+        Assert.Equal(TimeSpan.FromHours(4), services.GetRequiredService<SignInSettings>().MaxAge);
+        Assert.True(validated);
     }
 
     [Fact]
@@ -69,4 +129,7 @@ public sealed class SignInSettingsTests
 
         Assert.Contains("not options.EventsType", exception.Message, StringComparison.Ordinal);
     }
+
+    private static CookieAuthenticationOptions CookieOptions(IServiceProvider services) =>
+        services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(CookieAuthenticationDefaults.AuthenticationScheme);
 }

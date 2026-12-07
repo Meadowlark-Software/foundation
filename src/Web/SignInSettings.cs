@@ -5,24 +5,27 @@ using Microsoft.AspNetCore.Http;
 
 namespace Meadowlark.Foundation.Web;
 
-/// <summary>How long a session lasts: renewed by use until it has been idle too long, and never past its age limit.</summary>
-internal sealed record SignInSettings
+/// <summary>
+/// How long a session lasts, bound from the <c>SignIn</c> section: renewed by use until it has been idle too long, and
+/// never past its age limit. An idle timeout not above zero, or longer than the age limit, stops the start.
+/// </summary>
+public sealed record SignInSettings
 {
-    public const string SectionName = "SignIn";
+    internal const string SectionName = "SignIn";
 
     /// <summary>The session cookie's name: <c>__Host-</c> makes the browser keep it to this host, over HTTPS, for every path.</summary>
-    public const string CookieName = "__Host-session";
+    internal const string CookieName = "__Host-session";
 
     /// <summary>The item of a session that holds when its person signed in, which renewing it does not move.</summary>
-    public const string SignedInAtItem = "signed-in-at";
+    internal const string SignedInAtItem = "signed-in-at";
 
-    /// <summary>How long a session lasts unused; each use past halfway renews it.</summary>
+    /// <summary>How long a session lasts unused, an hour unless set; each use past halfway renews it.</summary>
     public TimeSpan IdleTimeout { get; init; } = TimeSpan.FromHours(1);
 
-    /// <summary>How long after signing in a session ends, however much it is used.</summary>
+    /// <summary>How long after signing in a session ends, however much it is used; twelve hours unless set.</summary>
     public TimeSpan MaxAge { get; init; } = TimeSpan.FromHours(12);
 
-    public void ThrowIfInvalid()
+    internal void ThrowIfInvalid()
     {
         if (IdleTimeout <= TimeSpan.Zero || MaxAge < IdleTimeout)
         {
@@ -31,7 +34,7 @@ internal sealed record SignInSettings
         }
     }
 
-    public void ApplyTo(CookieAuthenticationOptions options, TimeProvider time)
+    internal void ApplyTo(CookieAuthenticationOptions options, TimeProvider time)
     {
         options.TimeProvider = time;
         options.Cookie.Name = CookieName;
@@ -50,7 +53,7 @@ internal sealed record SignInSettings
     /// time of signing in is recorded. The redirects stay the package's, since an API has no page to send anyone to.
     /// </summary>
     /// <exception cref="InvalidOperationException">The service set <c>EventsType</c>, which would skip the age limit.</exception>
-    public void ApplyEventsTo(CookieAuthenticationOptions options, TimeProvider time)
+    internal void ApplyEventsTo(CookieAuthenticationOptions options, TimeProvider time)
     {
         if (options.EventsType is not null)
         {

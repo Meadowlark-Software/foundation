@@ -5,6 +5,12 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `AddWebDefaults(configure)` and `AddCookieSignIn(configure)`, which let the composition root change in code
+  the settings read from the `ForwardedHeaders`, `Hsts`, `RateLimits` and `SignIn` sections, as the records
+  `WebDefaults`, `ForwardedHeadersSettings`, `HstsSettings`, `RateLimitSettings` and `SignInSettings`. A value set in
+  code wins over configuration, and the result is checked as configuration alone is. Before, they were read once from
+  configuration, and nothing else could change them. `AddCookieSignIn(configure, configureCookie)` sets the settings and
+  the session cookie's options together.
 - **Changed** Outside development, a request whose `X-Forwarded-Proto` came from a proxy not listed in
   `ForwardedHeaders:KnownProxies` or `KnownNetworks` is answered 400 with a problem, and the proxy's address is logged
   once as an error. It was answered as if it came from the proxy over plain HTTP, with only a warning.
