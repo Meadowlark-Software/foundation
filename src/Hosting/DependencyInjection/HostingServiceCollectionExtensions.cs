@@ -38,10 +38,16 @@ public static class HostingServiceCollectionExtensions
 
     /// <summary>
     /// Adds a scheduled job: <typeparamref name="TJob"/> as a scoped service, run on <paramref name="schedule"/> by a hosted
-    /// service and recorded on the one board. Calls <see cref="AddHostingServices"/>.
+    /// service and recorded on the one board. Calls <see cref="AddHostingServices"/>. In the build that writes an API's
+    /// OpenAPI document, which <see cref="ApiDocumentBuild"/> tells, the job is registered but has no host, so it never
+    /// runs and is not on the board.
     /// </summary>
     /// <exception cref="InvalidOperationException">The job type, or another job with the schedule's name, is already registered.</exception>
     public static IServiceCollection AddScheduledJob<TJob>(this IServiceCollection services, JobSchedule schedule)
+        where TJob : class, IScheduledJob =>
+        services.AddScheduledJob<TJob>(schedule, ApiDocumentBuild.IsRunning);
+
+    internal static IServiceCollection AddScheduledJob<TJob>(this IServiceCollection services, JobSchedule schedule, bool writingApiDocument)
         where TJob : class, IScheduledJob
     {
         if (services.Any(descriptor => descriptor.ServiceType == typeof(JobRegistration<TJob>)))
@@ -59,7 +65,14 @@ public static class HostingServiceCollectionExtensions
         services.AddSingleton(new JobRegistration<TJob>(schedule));
         services.AddScoped<TJob>();
         services.AddSingleton<JobRunner<TJob>>();
-        services.AddHostedService<JobHost<TJob>>();
+
+        // That build starts the host only to read the endpoints, and a job would reach what it works on, such as a
+        // database, which the build has none of.
+        if (!writingApiDocument)
+        {
+            services.AddHostedService<JobHost<TJob>>();
+        }
+
         return services;
     }
 

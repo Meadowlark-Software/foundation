@@ -29,8 +29,13 @@ internal static class KeyProtection
         };
 
     // Outside development the keys must be protected, so a deployment without the setting refuses to start rather than
-    // store them in the clear. The API and the migration job both call this, and need the same settings.
-    public static Action<IDataProtectionBuilder> For(IHostApplicationBuilder builder)
+    // store them in the clear. The API and the migration job both call this, and need the same settings. The settings are
+    // read only when data protection is registered with the result, which the build that writes the OpenAPI document
+    // never does: it has none of them, and keeps its keys in memory.
+    public static Action<IDataProtectionBuilder> For(IHostApplicationBuilder builder) =>
+        protection => Protect(builder, protection);
+
+    private static void Protect(IHostApplicationBuilder builder, IDataProtectionBuilder protection)
     {
         var section = builder.Configuration.GetSection(SectionName);
         var name = section[ProtectionKey];
@@ -38,7 +43,7 @@ internal static class KeyProtection
         {
             if (builder.Environment.IsDevelopment())
             {
-                return _ => { };
+                return;
             }
 
             throw new InvalidOperationException(
@@ -51,7 +56,7 @@ internal static class KeyProtection
                 $"{SectionName}:{ProtectionKey} is {name}, which is none of: {string.Join(", ", Ways.Keys)}.");
         }
 
-        return protection => protect(protection, section);
+        protect(protection, section);
     }
 
     private static string Required(IConfigurationSection section, string key) =>

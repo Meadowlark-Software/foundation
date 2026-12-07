@@ -1,10 +1,13 @@
 using System.Xml.Linq;
 using Microsoft.AspNetCore.DataProtection.Repositories;
 
-namespace Meadowlark.Starling.Host.Persistence;
+namespace Meadowlark.Foundation.Persistence.Postgres.DataProtection;
 
-// Keeps data protection keys for the life of the process only, for the build that writes the OpenAPI document, which
-// protects nothing anyone reads later. ASP.NET's own in-memory repository is internal.
+/// <summary>
+/// Keeps data protection keys for the life of the process only, for the build that writes an API's OpenAPI document,
+/// which protects nothing anyone reads later and has no database to keep them in.
+/// </summary>
+/// <remarks>ASP.NET's own in-memory repository is internal.</remarks>
 internal sealed class MemoryXmlRepository : IXmlRepository
 {
     private readonly Lock _lock = new();

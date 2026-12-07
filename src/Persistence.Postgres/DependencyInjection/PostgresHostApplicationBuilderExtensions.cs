@@ -1,11 +1,5 @@
-using Meadowlark.Foundation.DataProtection;
-using Meadowlark.Foundation.DataProtection.DependencyInjection;
 using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.Hosting.DependencyInjection;
-using Meadowlark.Foundation.Persistence.Postgres.DataProtection;
-using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.DataProtection.KeyManagement;
-using Microsoft.AspNetCore.DataProtection.Repositories;
 using Meadowlark.Foundation.Persistence.Postgres.Migrations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -14,7 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
@@ -28,10 +21,12 @@ public static class PostgresHostApplicationBuilderExtensions
     /// singleton, and <see cref="ISerializableWork"/> and <see cref="ICollisionRetry"/>. Unless
     /// <see cref="PostgresContext.ReadinessCheck"/> is off, adds a readiness check of its database, named <c>postgres-</c>
     /// and the connection string's name, once for contexts that share one, which the health server's <c>/health/ready</c>
-    /// runs.
+    /// runs. In the build that writes an API's OpenAPI document, which <see cref="ApiDocumentBuild"/> tells, the context
+    /// is registered with no connection string, even when one is set, and with no readiness check, so it cannot connect.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    /// The connection string is not set. Under <c>dotnet ef</c>, which builds the model without connecting, none is needed.
+    /// The connection string is not set. Under <c>dotnet ef</c>, which builds the model without connecting, and in the
+    /// build that writes the API's document, none is needed.
     /// </exception>
     public static IHostApplicationBuilder AddPostgresContext<TContext>(this IHostApplicationBuilder builder, PostgresContext context)
         where TContext : DbContext
@@ -46,16 +41,27 @@ public static class PostgresHostApplicationBuilderExtensions
     /// <see cref="IServiceCollection"/>.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    /// The connection string is not set. Under <c>dotnet ef</c>, which builds the model without connecting, none is needed.
+    /// The connection string is not set. Under <c>dotnet ef</c>, which builds the model without connecting, and in the
+    /// build that writes the API's document, none is needed.
     /// </exception>
     public static IServiceCollection AddPostgresContext<TContext>(
         this IServiceCollection services,
         IConfiguration configuration,
         PostgresContext context)
+        where TContext : DbContext =>
+        services.AddPostgresContext<TContext>(configuration, context, ApiDocumentBuild.IsRunning);
+
+    internal static IServiceCollection AddPostgresContext<TContext>(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        PostgresContext context,
+        bool writingApiDocument)
         where TContext : DbContext
     {
-        var connectionString = configuration.GetConnectionString(context.ConnectionStringName);
-        if (string.IsNullOrEmpty(connectionString) && !EF.IsDesignTime)
+        // The build that writes the API's document reads only the model, and must not connect even where the developer's
+        // settings name a database.
+        var connectionString = writingApiDocument ? null : configuration.GetConnectionString(context.ConnectionStringName);
+        if (string.IsNullOrEmpty(connectionString) && !EF.IsDesignTime && !writingApiDocument)
         {
             throw NoConnectionString(context.ConnectionStringName, typeof(TContext).Name);
         }
@@ -153,12 +159,23 @@ public static class PostgresHostApplicationBuilderExtensions
     /// <summary>
     /// Runs each scheduled job in one process at a time, through a Postgres advisory lock taken on the database that
     /// the connection string <c>ConnectionStrings:{connectionStringName}</c> names, in place of the lock that grants every
-    /// job to every process. Calls <c>AddHostingServices</c>.
+    /// job to every process. Calls <c>AddHostingServices</c>. In the build that writes an API's OpenAPI document, which
+    /// <see cref="ApiDocumentBuild"/> tells and in which no job runs, it only calls <c>AddHostingServices</c> and needs no
+    /// connection string.
     /// </summary>
     /// <remarks>Every process of the service must name the same database. Advisory locks need no privileges.</remarks>
     /// <exception cref="InvalidOperationException">The connection string is not set.</exception>
-    public static IHostApplicationBuilder AddPostgresJobLock(this IHostApplicationBuilder builder, string connectionStringName)
+    public static IHostApplicationBuilder AddPostgresJobLock(this IHostApplicationBuilder builder, string connectionStringName) =>
+        builder.AddPostgresJobLock(connectionStringName, ApiDocumentBuild.IsRunning);
+
+    internal static IHostApplicationBuilder AddPostgresJobLock(this IHostApplicationBuilder builder, string connectionStringName, bool writingApiDocument)
     {
+        if (writingApiDocument)
+        {
+            builder.Services.AddHostingServices();
+            return builder;
+        }
+
         var connectionString = builder.Configuration.GetConnectionString(connectionStringName);
         if (string.IsNullOrEmpty(connectionString))
         {
@@ -207,88 +224,6 @@ public static class PostgresHostApplicationBuilderExtensions
         {
             npgsql.MigrationsHistoryTable(context.HistoryTable ?? "__EFMigrationsHistory", context.HistorySchema);
         }
-    }
-
-    /// <summary>
-    /// Reads ASP.NET's data protection keys, which protect session cookies and anything else a service protects, from the
-    /// keys table of <typeparamref name="TContext"/>, registered with <c>AddPostgresContext</c>, under the host's
-    /// application name, unencrypted. See
-    /// <see cref="AddPostgresDataProtection{TContext}(IHostApplicationBuilder, SharedDataProtection)"/>.
-    /// </summary>
-    public static IHostApplicationBuilder AddPostgresDataProtection<TContext>(this IHostApplicationBuilder builder)
-        where TContext : DbContext =>
-        builder.AddPostgresDataProtection<TContext>(new SharedDataProtection());
-
-    /// <summary>
-    /// Reads ASP.NET's data protection keys from the keys table of <typeparamref name="TContext"/>, registered with
-    /// <c>AddPostgresContext</c>, under <see cref="SharedDataProtection.ApplicationName"/>, decrypting them as
-    /// <see cref="SharedDataProtection.Protect"/> says, so every process given the same reads what any of them protected.
-    /// The service makes no keys: the migration job stores them, with
-    /// <see cref="AddPostgresDataProtectionKeys{TContext}(IHostApplicationBuilder, SharedDataProtection)"/>, and the
-    /// application role may only read them, so whoever writes as the service cannot add a key they know and forge
-    /// sessions with it. The context's model must call <see cref="DataProtectionModelBuilderExtensions.HasDataProtectionKeys"/>;
-    /// the host fails to start, with an <see cref="OptionsValidationException"/> naming it, when it does not.
-    /// </summary>
-    public static IHostApplicationBuilder AddPostgresDataProtection<TContext>(
-        this IHostApplicationBuilder builder,
-        SharedDataProtection protection)
-        where TContext : DbContext
-    {
-        AddKeysTable<TContext>(builder);
-        return builder.AddSharedDataProtection(protection, KeysTable<TContext>);
-    }
-
-    /// <summary>
-    /// Has the migration job store unencrypted data protection keys. See
-    /// <see cref="AddPostgresDataProtectionKeys{TContext}(IHostApplicationBuilder, SharedDataProtection)"/>.
-    /// </summary>
-    public static IHostApplicationBuilder AddPostgresDataProtectionKeys<TContext>(this IHostApplicationBuilder builder)
-        where TContext : DbContext =>
-        builder.AddPostgresDataProtectionKeys<TContext>(new SharedDataProtection());
-
-    /// <summary>
-    /// Has the migration job store the data protection keys the services read with
-    /// <see cref="AddPostgresDataProtection{TContext}(IHostApplicationBuilder, SharedDataProtection)"/>, in the keys table of
-    /// <typeparamref name="TContext"/>, after migrating it: enough for a year ahead, each key taking over two days before
-    /// the one before it expires, encrypted as <see cref="SharedDataProtection.Protect"/> says, so the keys go on rotating
-    /// between deploys. A service whose keys have all expired cannot protect anything new, so the job must run at least
-    /// once a year. Call <c>AddPostgresMigrationJob</c> too, and give it the services' <paramref name="protection"/>.
-    /// </summary>
-    public static IHostApplicationBuilder AddPostgresDataProtectionKeys<TContext>(
-        this IHostApplicationBuilder builder,
-        SharedDataProtection protection)
-        where TContext : DbContext
-    {
-        AddKeysTable<TContext>(builder);
-        return builder.AddDataProtectionKeyStock(protection, KeysTable<TContext>);
-    }
-
-    /// <summary>
-    /// Stores the keys as <see cref="AddPostgresDataProtectionKeys{TContext}(IHostApplicationBuilder, SharedDataProtection)"/>
-    /// does, after first copying into the table every key and revocation of <paramref name="importFrom"/>, the store the
-    /// keys were kept in before, such as ASP.NET's Redis store, that it does not hold yet, as they are, so what the old
-    /// keys protected stays readable. Drop the copy once every process reads the table.
-    /// </summary>
-    public static IHostApplicationBuilder AddPostgresDataProtectionKeys<TContext>(
-        this IHostApplicationBuilder builder,
-        SharedDataProtection protection,
-        Func<IServiceProvider, IXmlRepository> importFrom)
-        where TContext : DbContext
-    {
-        AddKeysTable<TContext>(builder);
-        return builder.AddDataProtectionKeyStock(protection, KeysTable<TContext>, importFrom);
-    }
-
-    private static ContextXmlRepository<TContext> KeysTable<TContext>(IServiceProvider services)
-        where TContext : DbContext =>
-        services.GetRequiredService<ContextXmlRepository<TContext>>();
-
-    private static void AddKeysTable<TContext>(IHostApplicationBuilder builder)
-        where TContext : DbContext
-    {
-        builder.Services.TryAddSingleton<ContextXmlRepository<TContext>>();
-        builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<KeyManagementOptions>, ContextKeysValidation<TContext>>());
-        builder.Services.AddOptions<KeyManagementOptions>().ValidateOnStart();
     }
 
     private static void AddReadinessCheck(IServiceCollection services, string connectionStringName, string connectionString)

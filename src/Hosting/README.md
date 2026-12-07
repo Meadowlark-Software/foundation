@@ -29,6 +29,12 @@ that registers on the services alone.
   the base file's first entry instead of adding to it, while each job's `Enabled` merges on its own. Settings switch a
   job off, never on. A name no registered job has, in either form, or an `Enabled` that is neither true nor false,
   stops the host at startup. A container without `IConfiguration`, as in a test, has no `Jobs` settings.
+- **The API document build.** `Microsoft.Extensions.ApiDescription.Server` writes an API's OpenAPI document at build
+  time by running its `Program.cs` inside the `GetDocument.Insider` tool, which starts the host, hosted services and
+  all, with no server, to read the endpoints. `ApiDocumentBuild.IsRunning` is true in that process, and there no
+  scheduled job runs, so the build reaches nothing a job works on, such as a database: `AddScheduledJob` registers the
+  job but not its host, and the job is not on the board. Code of a service's own that would reach outside when the
+  host starts checks it too; `Meadowlark.Foundation.Persistence.Postgres` does.
 - **Run-once jobs.** Implement `IRunOnceJob` and register it with `builder.AddRunOnceJob<TJob>()`. The host runs it
   once in a scope and then stops. When it throws, the host's `Run` rethrows, so the process exits with a non-zero code.
   A host has at most one; registering a second throws.

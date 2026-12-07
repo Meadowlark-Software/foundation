@@ -84,6 +84,12 @@ for library code that registers on the services alone.
   server's `/health/ready` runs it, and `/health/live` does not, so a database outage takes processes out of rotation
   without restarting them. `PostgresContext { ReadinessCheck = false }` leaves it out, such as when Aspire's Npgsql
   integration already checks the same database; a database shared by contexts is checked if any of them leaves it on.
+- **The API document build.** The build that writes an API's OpenAPI document starts its host with no database, and
+  `ApiDocumentBuild.IsRunning`, in `Meadowlark.Foundation.Hosting`, tells it. There nothing connects to one, so the API
+  registers as it always does: `AddPostgresContext` needs no connection string, uses none that is set, and adds no
+  readiness check; `AddPostgresDataProtection` makes and keeps the keys in memory and does not call
+  `SharedDataProtection.Protect`, which may need settings or a key vault the build has none of; `AddPostgresJobLock`
+  needs no connection string; and no scheduled job, the sessions' sweeper or the outbox's, runs.
 
 - **Outbox.** Events written with the data they describe, in the same transaction, and delivered after it commits.
   Types are in `Meadowlark.Foundation.Persistence.Postgres.Outbox`:

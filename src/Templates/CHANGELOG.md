@@ -46,9 +46,15 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Fixed** Building a new repository no longer prints `fail:` stack traces, and never connects to a database. The
   build that writes the OpenAPI document runs the API's `Program.cs`, which started the host against a placeholder
   `Host=localhost`: data protection read its keys from it, and the job that removes lapsed sessions took its lock
-  there, so a developer with a Postgres on port 5432 got a real connection. That build now calls
-  `AddHostPersistenceForApiDocument`, which keeps the keys in memory and turns the job off, and `Program.cs` is the one
-  place that asks whether the build is writing the document.
+  there, so a developer with a Postgres on port 5432 got a real connection. The packages now keep that build off the
+  database, so `Program.cs` calls `AddHostPersistence` as it always does, with no placeholder connection string and no
+  branch for the build, and `KeyProtection.For` reads the `DataProtection` settings only when data protection is
+  registered with it, which that build does not do.
+- **Upgrading** In a repository made by an earlier version, once it references `Meadowlark.Foundation.Persistence.Postgres`
+  and `Meadowlark.Foundation.Hosting` 0.3.0, remove the `GetDocument.Insider` branch and its placeholder connection
+  string from `src/Web.Api.Host/Program.cs`. To drop the `GetDocument.Insider` check from `KeyProtection.For` too, have
+  it return an action that reads the settings when called, as a new repository's does; dropped alone, the build fails
+  outside development for want of `DataProtection:Protection`.
 - **Fixed** A new repository's README shows how to add a slice with placeholder names, `<Slices>` and `<Slice>`.
   Before, it named `Orders`, which told a repository whose first slice was `Orders` to add it again.
 - **Fixed** A new repository's README and `scripts/update-api.sh` say that the script copies the OpenAPI document to
