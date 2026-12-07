@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
@@ -183,15 +184,18 @@ public static class PostgresHostApplicationBuilderExtensions
     /// Keeps ASP.NET's data protection keys, which protect session cookies and anything else a service protects, in the
     /// keys table of <typeparamref name="TContext"/>, registered with <c>AddPostgresContext</c>, under the
     /// host's application name, so every process of the service reads what any of them protected. The context's model
-    /// must call <see cref="DataProtectionModelBuilderExtensions.HasDataProtectionKeys"/>.
+    /// must call <see cref="DataProtectionModelBuilderExtensions.HasDataProtectionKeys"/>; the host fails to start, with
+    /// an <see cref="OptionsValidationException"/> naming it, when it does not.
     /// </summary>
     public static IHostApplicationBuilder AddPostgresDataProtection<TContext>(this IHostApplicationBuilder builder)
         where TContext : DbContext
     {
         builder.Services.AddDataProtection().SetApplicationName(builder.Environment.ApplicationName);
         builder.Services.AddSingleton<ContextXmlRepository<TContext>>();
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<KeyManagementOptions>, ContextKeysValidation<TContext>>());
         builder.Services.AddOptions<KeyManagementOptions>()
-            .Configure<ContextXmlRepository<TContext>>((options, repository) => options.XmlRepository = repository);
+            .Configure<ContextXmlRepository<TContext>>((options, repository) => options.XmlRepository = repository)
+            .ValidateOnStart();
         return builder;
     }
 

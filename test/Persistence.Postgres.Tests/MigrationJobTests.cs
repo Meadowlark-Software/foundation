@@ -233,14 +233,14 @@ public sealed class MigrationJobTests
     }
 
     [Fact]
-    public async Task WithNoPasswordNoRoleIsMade()
+    public async Task WithNeitherARoleNameNorAPasswordTheJobMigratesAndMakesNoRole()
     {
         var database = await _server.CreateDatabaseAsync(Token);
-        var role = $"{RoleName}_none";
+        var roles = await ScalarsAsync(database, "SELECT rolname::text FROM pg_roles ORDER BY 1");
 
-        await RunAsync(TestHosts.MigrationHost(database, new() { ["Persistence:ApplicationRole:Name"] = role }));
+        await RunAsync(TestHosts.MigrationHost(database));
 
-        Assert.Empty(await ScalarsAsync(database, $"SELECT rolname FROM pg_roles WHERE rolname = '{role}'"));
+        Assert.Equal(roles, await ScalarsAsync(database, "SELECT rolname::text FROM pg_roles ORDER BY 1"));
     }
 
     [Fact]
@@ -287,6 +287,18 @@ public sealed class MigrationJobTests
         var error = Assert.Throws<InvalidOperationException>(builder.AddPostgresMigrationJob);
 
         Assert.Contains("Persistence:ApplicationRole:Name is not", error.Message, StringComparison.Ordinal);
+    }
+
+    // A role name without its password, such as when the password's secret did not reach the job, only logged a warning,
+    // so the job succeeded without granting the role the tables the latest migrations added.
+    [Fact]
+    public void ARoleNameWithoutAPasswordIsRefused()
+    {
+        var builder = TestHosts.Builder("Host=unused", new() { ["Persistence:ApplicationRole:Name"] = RoleName });
+
+        var error = Assert.Throws<InvalidOperationException>(builder.AddPostgresMigrationJob);
+
+        Assert.Contains("Persistence:ApplicationRole:Password is not", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
