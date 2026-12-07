@@ -19,6 +19,13 @@ what a consumer changes to take the version. Changes waiting for a release are u
   `Meadowlark.Foundation.Web.Testing` 0.3.0, in place of a pipeline of their own with a hand-written sign-in. A
   repository made by an earlier version may do the same in each slice's `*EndpointsTests`.
 
+- **Changed** A new repository's app host takes Postgres, the migration job, the application role and the API's health
+  probes from `Meadowlark.Foundation.AppHost` 0.1.0, with `AddServiceDatabase`, `WithServiceDatabase` and
+  `WithHealthProbes`, in place of its own code and `HealthProbeExtensions.cs`; the resources, names and settings are
+  the same, so a fix to them now comes with a package update. A repository made by an earlier version may reference the
+  package, replace the database, role, migration job and API lines of `src/AppHost/Program.cs` with
+  `var database = builder.AddServiceDatabase("<name>", "../Persistence.Migrations.Host/Persistence.Migrations.Host.csproj")`
+  and `.WithServiceDatabase(database).WithHealthProbes()` on the API, and delete `HealthProbeExtensions.cs`.
 - **Changed** A new repository's API takes its pipeline with `app.UseWebDefaults()`, from `Meadowlark.Foundation.Web`
   0.3.0, in place of nine steps in a fixed order. A repository made by an earlier version may replace the steps from
   `app.UseTransportSecurity()` to `app.UseAuthorization()` in `src/Web.Api.Host/Program.cs` with it; they do the same.

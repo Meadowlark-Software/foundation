@@ -21,6 +21,10 @@ You need the .NET SDK named in `global.json`, Node.js, the [Aspire CLI](https://
    aspire run
    ```
 
+`src/AppHost/Program.cs` takes Postgres, the migration job, the role the API connects as and the API's health probes
+from `Meadowlark.Foundation.AppHost`, whose README says what each does and how to change it, such as Postgres's image
+tag. The role's password is generated on the first run and kept in the app host's user secrets.
+
 People sign in through an OpenID Connect provider (`AddOpenIdSignIn` in `src/Web.Api.Host/Program.cs`), such as
 Microsoft Entra ID, Google, Auth0 or Keycloak. Under `aspire run` none is needed: in development with no provider set,
 the client's sign-in page asks only for a name, and signs that name in, as the same person each time, with a warning in

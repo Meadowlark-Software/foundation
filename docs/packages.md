@@ -4,6 +4,7 @@ What each package is for, and how a consumer takes them up.
 
 | Package | Purpose |
 | --- | --- |
+| `Meadowlark.Foundation.AppHost` | What every service's Aspire app host shares: Postgres with a data volume, the migration job that runs first and keeps a least-privilege role in step, services that connect as that role, and health probes on the port the service defaults answer them on; used only by the app host |
 | `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `6a`, `7`, `8`'s names, `9`'s positional records, `10`, `12`'s static state, `13`, `14`, `16`, `17`, `18`, `20` and `21`, and `AGENTS 9` and `13`, in a consuming repository |
 | `Meadowlark.Foundation.DataProtection` | ASP.NET data protection keys that one process stores, a year ahead, and every other only reads: a shared application name, encryption, and a one-time copy from the store they were kept in before; the store comes from another package, such as Persistence.Postgres |
 | `Meadowlark.Foundation.Hosting` | Background work for a generic host: scheduled jobs, run in one process at a time, run-once jobs and step timings |
@@ -28,3 +29,7 @@ A consumer adds `<PackageReference Include="Meadowlark.Foundation.Build" />` in 
 every project references it directly; its `build/` files apply only to direct references. A package used only by
 tests sets `<IsTestSupportProject>true</IsTestSupportProject>`, so the analyzers for rules that do not apply to tests
 skip it.
+
+An Aspire app host adds `<PackageReference Include="Meadowlark.Foundation.AppHost" />` beside `Aspire.Hosting.AppHost`
+and calls `AddServiceDatabase`, `WithServiceDatabase` and `WithHealthProbes`, as its README shows; it brings
+`Aspire.Hosting.Dotnet` and `Aspire.Hosting.PostgreSQL` with it.
