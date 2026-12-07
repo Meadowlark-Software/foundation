@@ -9,6 +9,24 @@ builder.AddWebDefaults();
 builder.AddCookieSignIn();
 var app = builder.Build();
 
+app.UseWebDefaults();
+// the API's endpoints
+app.MapSession("api/session");
+app.MapClientPages("api");
+```
+
+`UseWebDefaults` takes every step below in the order they need, with authentication and authorization only when they
+are registered, as `AddCookieSignIn` does. Where a service differs, it says so with a `WebPipeline`: its own content
+security policy, or no client files for an API without a client of its own.
+
+```csharp
+app.UseWebDefaults(new WebPipeline { ContentSecurityPolicy = policy, ServesClientFiles = false });
+```
+
+A service that needs a step of its own between them, or a different order, calls the steps itself instead, in this
+order:
+
+```csharp
 app.UseTransportSecurity();
 app.UseSecurityHeaders(SecurityHeaders.SameOriginPolicy);
 app.UseProblemAnswers();
@@ -18,12 +36,9 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseRateLimits();
 app.UseAuthorization();
-// the API's endpoints
-app.MapSession("api/session");
-app.MapClientPages("api");
 ```
 
-Keep the steps in this order. The app refuses to start, with a message naming the step and where it goes, when:
+The app refuses to start, with a message naming the step and where it goes, when:
 - `UseClientFiles` is not followed by an explicit `UseRouting`;
 - `UseRateLimits` is not after `UseRouting` and, with sign-in, `UseAuthentication`, or is not before `UseAuthorization`;
 - a step runs without `AddWebDefaults`;

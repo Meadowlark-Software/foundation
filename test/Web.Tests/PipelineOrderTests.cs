@@ -11,7 +11,7 @@ public sealed class PipelineOrderTests
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task TheTemplatesOrderStarts()
+    public async Task TheStepsInTheReadmesOrderStart()
     {
         await using var site = SignInSite(app =>
         {

@@ -23,7 +23,7 @@ What each folder of this repository holds.
 | `test/ServiceDefaults.Tests/` | Tests of the health server over loopback HTTP, and of hosts built with the defaults |
 | `test/Web.Tests/` | Tests of each pipeline step on a loopback site, with a client build embedded in the assembly, and of the site itself |
 | `src/ServiceDefaults/` | `AddServiceDefaults`: OpenTelemetry, service discovery and the health server on its own port |
-| `src/Web/` | `AddWebDefaults` and the shared pipeline steps: forwarded headers, HSTS, cross-site guard, security headers, problem answers, cookie sign-in, rate limits, the client |
+| `src/Web/` | `AddWebDefaults`, `UseWebDefaults` and the shared pipeline steps it takes in order: forwarded headers, HSTS, cross-site guard, security headers, problem answers, cookie sign-in, rate limits, the client |
 | `src/Web.Testing/` | `LoopbackSite`: a site on a loopback port of its own, whose logs are kept for assertions |
 | `src/Templates/` | The `dotnet new` templates: `content/Repository/`, a whole service repository, and `content/Slice/`, a slice to add to one, which the repository template also uses for its first slice |
 | `test/Templates.Tests/` | Tests that the templates use this repository's package versions, SDK and rules |

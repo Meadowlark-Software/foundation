@@ -5,6 +5,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `app.UseWebDefaults()`, which takes every step of the pipeline in the order they need, with authentication
+  and authorization only when they are registered, and `WebPipeline`, for a service's own content security policy or
+  an API that serves no client files. A service had to call nine steps itself, in an order only the README gave. The
+  steps stay public for a service that needs its own order.
 - **Added** `AddWebDefaults(configure)` and `AddCookieSignIn(configure)`, which let the composition root change in code
   the settings read from the `ForwardedHeaders`, `Hsts`, `RateLimits` and `SignIn` sections, as the records
   `WebDefaults`, `ForwardedHeadersSettings`, `HstsSettings`, `RateLimitSettings` and `SignInSettings`. A value set in

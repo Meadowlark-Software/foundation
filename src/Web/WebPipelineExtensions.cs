@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -10,11 +12,65 @@ namespace Meadowlark.Foundation.Web;
 
 /// <summary>
 /// The steps of a web API's request pipeline that every service shares. Each needs the services
-/// <c>AddWebDefaults</c> registers.
+/// <c>AddWebDefaults</c> registers. <see cref="UseWebDefaults(IApplicationBuilder)"/> takes them all in order and is
+/// what a service calls; the steps are public for a service that needs a pipeline of its own order.
 /// </summary>
 /// <remarks>Static because extension methods must be.</remarks>
 public static class WebPipelineExtensions
 {
+    /// <summary>
+    /// Takes every step in the order they need: <see cref="UseTransportSecurity"/>, <see cref="UseSecurityHeaders"/> with
+    /// <see cref="SecurityHeaders.SameOriginPolicy"/>, <see cref="UseProblemAnswers"/>, <see cref="UseCrossSiteProtection"/>,
+    /// <see cref="UseClientFiles"/>, <c>UseRouting</c>, <c>UseAuthentication</c> when sign-in is registered,
+    /// <see cref="UseRateLimits"/>, and <c>UseAuthorization</c> when authorization is registered. Call it on the
+    /// <c>WebApplication</c>, before mapping its endpoints, which then run after every step.
+    /// </summary>
+    /// <remarks>
+    /// Its <c>UseRouting</c> is explicit, so a <c>WebApplication</c> does not route ahead of every step, which would answer
+    /// a request for the client's files with its pages and skip an endpoint's own rate limit.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException"><c>AddWebDefaults</c> was not called.</exception>
+    public static IApplicationBuilder UseWebDefaults(this IApplicationBuilder app) => app.UseWebDefaults(new WebPipeline());
+
+    /// <summary>
+    /// Takes every step as <see cref="UseWebDefaults(IApplicationBuilder)"/> does, with the content security policy
+    /// <paramref name="pipeline"/> gives, and the client's files only if it serves them.
+    /// </summary>
+    /// <exception cref="InvalidOperationException"><c>AddWebDefaults</c> was not called.</exception>
+    public static IApplicationBuilder UseWebDefaults(this IApplicationBuilder app, WebPipeline pipeline)
+    {
+        PipelineOrder.RequireWebDefaults(app, nameof(UseWebDefaults));
+
+        // The same test a WebApplication uses to add them by itself, so a service without sign-in, or without
+        // authorization, is not refused for lacking their services.
+        var registered = app.ApplicationServices.GetService<IServiceProviderIsService>();
+        var authenticates = registered?.IsService(typeof(IAuthenticationSchemeProvider)) is true;
+        var authorizes = registered?.IsService(typeof(IAuthorizationHandlerProvider)) is true;
+
+        app.UseTransportSecurity();
+        app.UseSecurityHeaders(pipeline.ContentSecurityPolicy);
+        app.UseProblemAnswers();
+        app.UseCrossSiteProtection();
+        if (pipeline.ServesClientFiles)
+        {
+            app.UseClientFiles();
+        }
+
+        app.UseRouting();
+        if (authenticates)
+        {
+            app.UseAuthentication();
+        }
+
+        app.UseRateLimits();
+        if (authorizes)
+        {
+            app.UseAuthorization();
+        }
+
+        return app;
+    }
+
     /// <summary>
     /// Takes the scheme and client address from listed proxies, and outside development tells browsers to use HTTPS only and
     /// marks every cookie Secure. A request whose scheme an unlisted proxy forwarded is answered 400 outside development,

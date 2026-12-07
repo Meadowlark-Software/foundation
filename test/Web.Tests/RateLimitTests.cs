@@ -91,14 +91,17 @@ public sealed class RateLimitTests
     [Fact]
     public async Task APersonWithTooManyRequestsUnderWayIsRefusedWithoutATime()
     {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var site = await StartAsync(
             permitsPerMinute: 100,
             more: new Dictionary<string, string?> { ["RateLimits:RequestsAtOnce"] = "1", ["RateLimits:RequestsWaiting"] = "0" },
+            slowStarted: started,
             slowUntil: release.Task);
 
         var underWay = SendAsync(site, HttpMethod.Get, Slow, "ada", times: 1);
-        var refused = await WhenRefusedAsync(site, "ada");
+        await started.Task.WaitAsync(Token);
+        var refused = await RefusedAsync(site, "ada");
         var grace = await SendAsync(site, HttpMethod.Get, Things, "grace", times: 1);
         release.SetResult();
 
@@ -167,6 +170,7 @@ public sealed class RateLimitTests
         int signInPermitsPerMinute = 10,
         bool readProxies = false,
         IReadOnlyDictionary<string, string?>? more = null,
+        TaskCompletionSource? slowStarted = null,
         Task? slowUntil = null)
     {
         var settings = new Dictionary<string, string?>
@@ -209,6 +213,7 @@ public sealed class RateLimitTests
                 app.MapPost(Costly, () => TypedResults.NoContent()).RequireRateLimiting(RateLimits.Costly);
                 app.MapGet(Slow, async () =>
                 {
+                    slowStarted?.TrySetResult();
                     await (slowUntil ?? Task.CompletedTask);
                     return TypedResults.NoContent();
                 });
@@ -244,21 +249,16 @@ public sealed class RateLimitTests
         return statuses;
     }
 
-    /// <summary>Asks until the slow request holds the person's one place, and returns the refusal's body.</summary>
-    private static async Task<string> WhenRefusedAsync(LoopbackSite site, string person)
+    /// <summary>
+    /// Asks once the slow request holds the person's one place, and returns the refusal's body. Asking before it did, a
+    /// request could take the place for a moment and have the slow one refused instead.
+    /// </summary>
+    private static async Task<string> RefusedAsync(LoopbackSite site, string person)
     {
-        for (var attempt = 0; ; attempt++)
-        {
-            using var request = new HttpRequestMessage(HttpMethod.Get, Things);
-            request.Headers.Add(PersonHeader, person);
-            using var response = await site.Client.SendAsync(request, Token);
-            if (response.StatusCode == HttpStatusCode.TooManyRequests)
-            {
-                return await response.Content.ReadAsStringAsync(Token);
-            }
-
-            Assert.True(attempt < 100, "The slow request never held the place.");
-            await Task.Delay(TimeSpan.FromMilliseconds(10), TimeProvider.System, Token);
-        }
+        using var request = new HttpRequestMessage(HttpMethod.Get, Things);
+        request.Headers.Add(PersonHeader, person);
+        using var response = await site.Client.SendAsync(request, Token);
+        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+        return await response.Content.ReadAsStringAsync(Token);
     }
 }
