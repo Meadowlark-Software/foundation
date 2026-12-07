@@ -45,8 +45,10 @@ both:
   and the API, which unwraps them, may use (the Key Vault Crypto Service Encryption User role). Make the key once, with
   `az keyvault key create --vault-name <vault> --name data-protection --kty RSA --size 3072`.
 
-To protect them another way, add an entry to `Ways` in `src/Host.Persistence/KeyProtection.cs` that reads its own
-settings from the `DataProtection` section.
+`Meadowlark.Foundation.DataProtection` reads these settings and builds in `Certificate`; `AzureKeyVault` is the one
+entry of `Ways` in `src/Host.Persistence/KeyProtection.cs`. To protect them another way, add an entry there that names
+the settings of the `DataProtection` section it needs. `DataProtection:ApplicationName`, if set, is the name values are
+protected under, which a worker that reads what the API protected shares with it; unset, it is the API's own.
 
 ## Publishing
 

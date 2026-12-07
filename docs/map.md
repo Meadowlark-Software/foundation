@@ -6,7 +6,7 @@ What each folder of this repository holds.
 | --- | --- |
 | `src/Build/` | `Meadowlark.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
 | `src/Build.Analyzers/` | Meadowlark's own Roslyn analyzers, `MF0001` to `MF0010`; shipped inside the Build package, and run on this repository |
-| `src/DataProtection/` | Data protection keys whose store another package gives: `SharedDataProtection`, the services' read-only key ring, and `IDataProtectionKeyStock`, which stores a year of keys ahead and copies them once from an old store |
+| `src/DataProtection/` | Data protection keys whose store another package gives: `SharedDataProtection`, read by hand or from the `DataProtection` section, the services' read-only key ring, and `IDataProtectionKeyStock`, which stores a year of keys ahead and copies them once from an old store |
 | `src/Hosting/` | Scheduled jobs, their board and the lock that runs each in one process, run-once jobs, step timings, and `AddHostingServices` |
 | `src/Persistence.Postgres/` | EF Core contexts on Postgres, the migration job and its application role, Serializable retry, the advisory job lock, the outbox, keyset paging, the readiness check, data protection keys and sessions kept on the server |
 | `src/Persistence.Postgres.Testing/` | `PostgresTestServer`: a Postgres container with a database per test, and `PostgresServerFixture`, the xUnit assembly fixture that holds one |
@@ -16,7 +16,7 @@ What each folder of this repository holds.
 | `src/Architecture.Xunit/` | `ArchitectureAssert.PassesAsync` for xUnit v3 |
 | `test/Build.Tests/` | Tests of the files the build package ships, read as embedded resources |
 | `test/Build.Analyzers.Tests/` | Tests of each analyzer on C# snippets compiled in memory |
-| `test/DataProtection.Tests/` | Tests of the key stock, the copy and the shared application name, on keys held in memory and a fake clock |
+| `test/DataProtection.Tests/` | Tests of the key stock, the copy, the shared application name and the `DataProtection` section, on keys held in memory and a fake clock |
 | `test/Hosting.Tests/` | Tests of the job hosts, the board and the step timer, on a fake clock |
 | `test/Persistence.Postgres.Tests/` | Tests against a real Postgres, started once per run with Testcontainers |
 | `test/Platform.Tests/` | Contract tests run against both file systems: the model for testing a seam and its double |
