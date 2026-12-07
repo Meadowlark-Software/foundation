@@ -1,3 +1,4 @@
+using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -12,7 +13,8 @@ public static class HostingServiceCollectionExtensions
     /// <summary>
     /// Registers <see cref="IJobBoard"/> and <see cref="IStepTimer"/> as singletons, an <see cref="IJobLock"/> that grants
     /// every job to this process, and <see cref="TimeProvider.System"/> as the clock, unless the container already has
-    /// registrations for them; and the <see cref="JobSettings"/> options, read from the host configuration's
+    /// registrations for them; the metrics of the <c>Meadowlark.Foundation.Hosting</c> meter, each pass of each job by
+    /// outcome and how long it took; and the <see cref="JobSettings"/> options, read from the host configuration's
     /// <see cref="JobSettings.SectionName"/> section and checked at startup against the jobs registered.
     /// </summary>
     /// <remarks>
@@ -30,6 +32,7 @@ public static class HostingServiceCollectionExtensions
         services.TryAddSingleton<IJobBoard, RecordedJobBoard>();
         services.TryAddSingleton<IStepTimer, AsyncLocalStepTimer>();
         services.TryAddSingleton<IJobLock, UncontestedJobLock>();
+        services.TryAddSingleton<HostingMetrics>();
         services.AddOptions<JobSettings>().ValidateOnStart();
         services.TryAddTransient<IOptionsFactory<JobSettings>, ConfiguredJobSettingsFactory>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<JobSettings>, JobSettingsValidator>());

@@ -3,7 +3,8 @@
 What every service shares, in place of an Aspire ServiceDefaults project. Call `builder.AddServiceDefaults()` in each
 host, API or worker:
 
-- **OpenTelemetry.** Logs, metrics (ASP.NET Core, HttpClient, runtime) and traces (the application's own source,
+- **OpenTelemetry.** Logs, metrics (ASP.NET Core, rate limiting included, HttpClient, runtime, and the Foundation
+  packages' `Meadowlark.Foundation.*` meters: job passes, outbox deliveries and refused requests) and traces (the application's own source,
   ASP.NET Core and HttpClient), exported over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set, as Aspire sets it. Add
   a meter or source of your own with `builder.Services.ConfigureOpenTelemetryMeterProvider(m => m.AddMeter(...))` or
   `ConfigureOpenTelemetryTracerProvider`.

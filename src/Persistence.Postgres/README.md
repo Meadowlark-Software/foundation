@@ -118,9 +118,14 @@ for library code that registers on the services alone.
   the order or not at all. A scheduled job, named by `JobName`, reads due events oldest first, up to `BatchSize` a
   pass, hands each to its `IOutboxHandler<TEvent>` and deletes it; with the outbox empty it looks again after
   `PollInterval`. A handler that throws leaves its event in the table with the error, tried again after 10 seconds,
-  doubling each time up to an hour; none is dropped. Delivery is at least once and only roughly in order, so a handler
+  doubling each time up to an hour. After `MaxAttempts` (80, about three days) it is stuck: logged once as critical and
+  no longer tried, but kept. `IStuckOutboxMessages<TContext>` lists stuck events with their last error and sends one,
+  or all, back to be tried at once, for an operator's page once the handler is fixed. Delivery is at least once and only roughly in order, so a handler
   must cope with an event twice. An event is stored as JSON under the name it was added with, so renaming its type
   does not strand rows already written. Add `AddPostgresJobLock` when the service runs in more than one process.
+  The `Meadowlark.Foundation.Persistence.Postgres` meter counts deliveries as `meadowlark.outbox.deliveries`, tagged
+  by outbox, event and outcome (`delivered`, `failed` or `stuck`), and records in `meadowlark.outbox.delivery.wait`
+  how long each delivered event waited, in seconds.
 
 - **Paging.** `query.ToPageAsync(order, new PageRequest(after, size), cancellationToken)` reads one page of a query
   by where the last one ended, not by counting rows, so a deep page costs what the first does and rows added or removed

@@ -19,6 +19,9 @@ public static class ServiceDefaultsHostApplicationBuilderExtensions
     /// <summary>The variable that, when set, sends telemetry to an OTLP endpoint, such as the Aspire dashboard.</summary>
     internal const string OtlpEndpointVariable = "OTEL_EXPORTER_OTLP_ENDPOINT";
 
+    /// <summary>The meters the Foundation packages record on: jobs, outbox deliveries and refused requests.</summary>
+    internal const string FoundationMeters = "Meadowlark.Foundation.*";
+
     /// <summary>
     /// Adds OpenTelemetry logs, metrics and traces, exported over OTLP when <c>OTEL_EXPORTER_OTLP_ENDPOINT</c> is set;
     /// a <c>self</c> check tagged <see cref="HealthEndpoints.LiveTag"/>; the health server, on the port the
@@ -47,7 +50,11 @@ public static class ServiceDefaultsHostApplicationBuilderExtensions
         });
 
         builder.Services.AddOpenTelemetry()
-            .WithMetrics(metrics => metrics.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation().AddRuntimeInstrumentation())
+            .WithMetrics(metrics => metrics
+                .AddAspNetCoreInstrumentation()
+                .AddHttpClientInstrumentation()
+                .AddRuntimeInstrumentation()
+                .AddMeter(FoundationMeters))
             .WithTracing(tracing => tracing
                 .AddSource(builder.Environment.ApplicationName)
                 .AddAspNetCoreInstrumentation(aspNetCore => aspNetCore.Filter = context => !IsProbe(context.Request.Path))

@@ -5,6 +5,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** Metrics on the `Meadowlark.Foundation.Hosting` meter: `meadowlark.job.passes`, each pass counted by job
+  and outcome, and `meadowlark.job.pass.duration`, how long it took. `Meadowlark.Foundation.ServiceDefaults` 0.2.0
+  exports them.
 - **Added** `builder.AddSettings<TSettings>("Market")` binds a service's own section to a record, checks it and
   registers it: a key no property reads, at any depth, a value that breaks a data annotation, or one that
   `ICheckedSettings.Check` refuses through `SettingsCheck.Require`, `Within` and `Each` stops the start, every mistake

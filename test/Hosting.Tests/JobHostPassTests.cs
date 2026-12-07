@@ -80,7 +80,7 @@ public sealed class JobHostPassTests
     public async Task APassTimesItselfWithTheInjectedClock()
     {
         var job = new SlowJob(_time, TimeSpan.FromMinutes(3));
-        var host = new JobRunner<SlowJob>(new(SlowJob.Schedule), new TestScopes(job), _board, _time, NullLogger<JobRunner<SlowJob>>.Instance);
+        var host = new JobRunner<SlowJob>(new(SlowJob.Schedule), new TestScopes(job), _board, new HostingMetrics(null), _time, NullLogger<JobRunner<SlowJob>>.Instance);
         _board.Register(SlowJob.Schedule, true);
 
         var wait = await host.Pass(Token);
@@ -103,7 +103,7 @@ public sealed class JobHostPassTests
     public async Task EachPassResolvesTheJobFromAScopeOfItsOwnAndDisposesIt()
     {
         var scopes = new TestScopes(new TestJob());
-        var host = new JobRunner<TestJob>(new(TestJob.Schedule), scopes, _board, _time, NullLogger<JobRunner<TestJob>>.Instance);
+        var host = new JobRunner<TestJob>(new(TestJob.Schedule), scopes, _board, new HostingMetrics(null), _time, NullLogger<JobRunner<TestJob>>.Instance);
 
         await host.Pass(Token);
         await host.Pass(Token);
@@ -111,10 +111,28 @@ public sealed class JobHostPassTests
         Assert.Equal((2, 2), (scopes.Created, scopes.Disposed));
     }
 
+    [Fact]
+    public async Task EachPassIsCountedByJobAndOutcomeWithHowLongItTook()
+    {
+        using var meters = new TestMeters();
+        var job = new TestJob();
+        _board.Register(TestJob.Schedule, true);
+        var host = new JobRunner<TestJob>(new(TestJob.Schedule), new TestScopes(job), _board, new HostingMetrics(meters), _time, NullLogger<JobRunner<TestJob>>.Instance);
+
+        await host.Pass(Token);
+        job.Failure = new InvalidOperationException("the source is down");
+        await host.Pass(Token);
+
+        var passes = meters.Measurements.Where(measured => measured.Instrument == "meadowlark.job.passes").ToList();
+        Assert.Equal(["succeeded", "failed"], passes.Select(pass => pass.Tags["outcome"]));
+        Assert.All(passes, pass => Assert.Equal(TestJob.JobName, pass.Tags["job"]));
+        Assert.Equal(2, meters.Measurements.Count(measured => measured.Instrument == "meadowlark.job.pass.duration"));
+    }
+
     private JobRunner<TestJob> Host(TestJob job)
     {
         _board.Register(TestJob.Schedule, true);
-        return new JobRunner<TestJob>(new(TestJob.Schedule), new TestScopes(job), _board, _time, NullLogger<JobRunner<TestJob>>.Instance);
+        return new JobRunner<TestJob>(new(TestJob.Schedule), new TestScopes(job), _board, new HostingMetrics(null), _time, NullLogger<JobRunner<TestJob>>.Instance);
     }
 
     internal sealed class SlowJob : IScheduledJob

@@ -11,6 +11,7 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 public sealed class OutboxTests : ContextHostTests<ShopContext>
 {
     private const int BatchSize = 3;
+    private const int MaxAttempts = 3;
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
     private static readonly PostgresContext Shop = new() { ConnectionStringName = TestHosts.OrdersConnection };
 
@@ -26,7 +27,7 @@ public sealed class OutboxTests : ContextHostTests<ShopContext>
     {
         builder.Services.AddSingleton<TimeProvider>(_time);
         builder.Services.AddSingleton(_deliveries);
-        builder.AddOutbox<ShopContext>(new OutboxSettings { JobName = "shop-outbox", PollInterval = PollInterval, BatchSize = BatchSize });
+        builder.AddOutbox<ShopContext>(new OutboxSettings { JobName = "shop-outbox", PollInterval = PollInterval, BatchSize = BatchSize, MaxAttempts = MaxAttempts });
         builder.AddOutboxEvent<ShopContext, ItemAdded, ItemAddedHandler>("item-added");
         builder.AddOutboxEvent<ShopContext, ItemRemoved, ItemRemovedHandler>("item-removed");
     }
@@ -94,6 +95,30 @@ public sealed class OutboxTests : ContextHostTests<ShopContext>
         Assert.Empty(_deliveries.Handled);
 
         _time.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(JobPass.After(PollInterval, "1 delivered, 0 failed"), await PassAsync());
+        Assert.Equal([new ItemAdded("kettle", 1)], _deliveries.Handled);
+        Assert.Empty(await WaitingAsync());
+    }
+
+    [Fact]
+    public async Task AnEventThatFailsEveryAttemptIsSetAsideAsStuckUntilItIsTriedAgain()
+    {
+        await SaveAsync(new ItemAdded("kettle", 1));
+        _deliveries.FailNext(MaxAttempts);
+        for (var attempt = 1; attempt <= MaxAttempts; attempt++)
+        {
+            await PassAsync();
+            _time.Advance(TimeSpan.FromHours(1));
+        }
+
+        // Kept with its error, but no longer tried, however long the job runs.
+        Assert.Equal(JobPass.After(PollInterval), await PassAsync());
+        var stuck = Assert.Single(await InScope((services, token) => services.GetRequiredService<IStuckOutboxMessages<ShopContext>>().ListAsync(token)));
+        Assert.Equal(("item-added", MaxAttempts, "InvalidOperationException: The handler was told to fail."), (stuck.Type, stuck.Attempts, stuck.LastError));
+        Assert.False(await InScope((services, token) => services.GetRequiredService<IStuckOutboxMessages<ShopContext>>().RetryAsync(stuck.Id + 1, token)));
+
+        // Its handler fixed, it is tried again at once.
+        Assert.Equal(1, await InScope((services, token) => services.GetRequiredService<IStuckOutboxMessages<ShopContext>>().RetryAllAsync(token)));
         Assert.Equal(JobPass.After(PollInterval, "1 delivered, 0 failed"), await PassAsync());
         Assert.Equal([new ItemAdded("kettle", 1)], _deliveries.Handled);
         Assert.Empty(await WaitingAsync());

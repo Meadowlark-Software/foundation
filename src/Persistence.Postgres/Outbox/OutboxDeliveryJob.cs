@@ -6,7 +6,8 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Outbox;
 
 /// <summary>
 /// Delivers the due events of <typeparamref name="TContext"/>'s outbox, oldest first, deleting each once its handler has
-/// handled it. A failed event is tried again later, waiting longer each time, up to an hour; none is dropped.
+/// handled it. A failed event is tried again later, waiting longer each time, up to an hour, until it has failed
+/// <see cref="OutboxSettings.MaxAttempts"/> times; it is then set aside as stuck, kept but no longer tried.
 /// </summary>
 internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
     where TContext : DbContext
@@ -21,6 +22,7 @@ internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
     private readonly IEnumerable<IOutboxRoute<TContext>> _routes;
     private readonly OutboxEvents<TContext> _events;
     private readonly OutboxSettings _settings;
+    private readonly OutboxMetrics _metrics;
     private readonly TimeProvider _time;
     private readonly ILogger<OutboxDeliveryJob<TContext>> _logger;
 
@@ -28,6 +30,7 @@ internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
         TContext context,
         IEnumerable<IOutboxRoute<TContext>> routes,
         OutboxEvents<TContext> events,
+        OutboxMetrics metrics,
         TimeProvider time,
         ILogger<OutboxDeliveryJob<TContext>> logger)
     {
@@ -35,6 +38,7 @@ internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
         _routes = routes;
         _events = events;
         _settings = events.Settings;
+        _metrics = metrics;
         _time = time;
         _logger = logger;
     }
@@ -51,7 +55,7 @@ internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
     {
         var now = _time.GetUtcNow();
         var due = await _context.Set<OutboxMessage>()
-            .Where(message => message.NextAttemptAt <= now)
+            .Where(message => message.NextAttemptAt <= now && message.Attempts < _settings.MaxAttempts)
             .OrderBy(message => message.Id)
             .Take(_settings.BatchSize)
             .ToListAsync(cancellationToken);
@@ -76,6 +80,7 @@ internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
             await RouteFor(message.Type).DeliverAsync(message.Payload, cancellationToken);
             _context.Remove(message);
             await _context.SaveChangesAsync(cancellationToken);
+            _metrics.Delivered(_settings.JobName, message.Type, _time.GetUtcNow() - message.CreatedAt);
             return true;
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
@@ -88,7 +93,17 @@ internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
             var error = $"{exception.GetType().Name}: {exception.Message}";
             message.LastError = error.Length > MaxErrorLength ? error[..MaxErrorLength] : error;
             await _context.SaveChangesAsync(cancellationToken);
-            OutboxLog.DeliveryFailed(_logger, exception, message.Id, message.Type, message.Attempts, message.NextAttemptAt);
+            var stuck = message.Attempts >= _settings.MaxAttempts;
+            _metrics.Failed(_settings.JobName, message.Type, stuck);
+            if (stuck)
+            {
+                OutboxLog.Stuck(_logger, exception, message.Id, message.Type, message.Attempts);
+            }
+            else
+            {
+                OutboxLog.DeliveryFailed(_logger, exception, message.Id, message.Type, message.Attempts, message.NextAttemptAt);
+            }
+
             return false;
         }
     }

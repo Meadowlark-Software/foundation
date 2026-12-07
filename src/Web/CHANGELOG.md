@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** Metrics on the `Meadowlark.Foundation.Web` meter: `meadowlark.web.refusals`, each request refused as
+  cross-site or from an unlisted proxy, tagged by `reason`.
 - **Added** Every endpoint on `MapApi`'s group refuses a request whose arguments break their types' data annotations
   or `IValidatableObject` checks, before it runs, as `Problems.Invalid` does, with a code for each rule, such as
   `required` or `tooLong`, under each field's JSON path; `.ValidateRequests()` does the same for another group.

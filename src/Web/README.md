@@ -81,7 +81,8 @@ none of the settings below, such as a misspelled one, stops the start, naming it
 - **Cross-site requests.** A request that changes something is refused with 403 when the browser's `Sec-Fetch-Site` says
   it came from anywhere but the site's own pages, which SameSite cookies alone do not stop for a sibling subdomain. A
   refusal is logged as a warning at most once a minute, with a count of those not logged since, so a page that sends
-  many cannot fill the log.
+  many cannot fill the log. The `Meadowlark.Foundation.Web` meter counts every refusal, this one and the unlisted
+  proxy's, as `meadowlark.web.refusals`, tagged by `reason`: `crossSite` or `unlistedProxy`.
 - **Security headers.** Every answer, an error's included, carries the given content security policy and headers that
   forbid MIME sniffing, framing and device access. `SecurityHeaders.SameOriginPolicy` allows only the site itself.
 - **Problem details.** Every error is answered as `application/problem+json`, with the request's `traceId` to find it
