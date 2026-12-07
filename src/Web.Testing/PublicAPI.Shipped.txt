@@ -23,7 +23,6 @@ Meadowlark.Foundation.Web.Testing.ApiSite
 Meadowlark.Foundation.Web.Testing.ApiSite.Address.get -> System.Uri!
 Meadowlark.Foundation.Web.Testing.ApiSite.ApiSite(Meadowlark.Foundation.Web.Testing.ApiSiteOptions! options) -> void
 Meadowlark.Foundation.Web.Testing.ApiSite.Client.get -> System.Net.Http.HttpClient!
-Meadowlark.Foundation.Web.Testing.ApiSite.ClientSignedInAs(string? key = null, string? name = null) -> System.Net.Http.HttpClient!
 Meadowlark.Foundation.Web.Testing.ApiSite.DisposeAsync() -> System.Threading.Tasks.ValueTask
 Meadowlark.Foundation.Web.Testing.ApiSite.Logs.get -> Microsoft.Extensions.Logging.Testing.FakeLogCollector!
 Meadowlark.Foundation.Web.Testing.ApiSite.Services.get -> System.IServiceProvider!
@@ -40,3 +39,4 @@ Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Register.get -> System.Action<M
 Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Register.init -> void
 Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Settings.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string?>!
 Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Settings.init -> void
+Meadowlark.Foundation.Web.Testing.ApiSite.ClientSignedInAs(string? key = null, string? name = null, System.Collections.Generic.IReadOnlyCollection<string!>? roles = null) -> System.Net.Http.HttpClient!

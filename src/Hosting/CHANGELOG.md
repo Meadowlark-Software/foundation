@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.4.0 (2026-12-07)
+
 - **Added** Metrics on the `Meadowlark.Foundation.Hosting` meter: `meadowlark.job.passes`, each pass counted by job
   and outcome, and `meadowlark.job.pass.duration`, how long it took. `Meadowlark.Foundation.ServiceDefaults` 0.2.0
   exports them.

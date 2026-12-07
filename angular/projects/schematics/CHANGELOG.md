@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.4.0 (2026-12-07)
+
 - **Changed** A new client takes `@meadowlark-software/angular` 0.3.0, with roles.
 
 ## 0.3.0 (2026-12-07)

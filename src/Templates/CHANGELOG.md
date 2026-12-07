@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.5.0 (2026-12-07)
+
 - **Changed** A new repository takes `Meadowlark.Foundation.ServiceDefaults` 0.2.0, which exports the Foundation
   packages' metrics.
 - **Changed** A new slice reads the signed-in person with `RequiredPersonKey()` from

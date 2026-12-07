@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.3.0 (2026-12-07)
+
 - **Added** `JobOnBoard`, the type of one job as the API's `MapJobBoard` answers it.
 - **Added** Roles. `Session`'s signed-in state holds the roles the API's session endpoint answers, `session.hasRole(role)`
   says whether the person has one, and `canActivate: [roleGuard('admin')]` opens a route only to a person with one of its
