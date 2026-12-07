@@ -99,8 +99,11 @@ between environments stays in configuration.
   and every session of one person can be ended at once. A service run in more than one process must share its data
   protection keys, or a session from one is refused by another: `AddPostgresDataProtection` there keeps them in its
   database. To check each session yourself, such as whether its person may still sign in, pass the cookie's options
-  to `AddCookieSignIn(options => options.Events.OnValidatePrincipal = ...)`: your `OnValidatePrincipal` runs only for a
-  session within its age limit, and your `OnSigningIn` after the package's. To change the timeouts too, pass both, as
+  to `AddCookieSignIn(options => options.Events.OnValidatePrincipal = ...)`, the place for the cookie's events: your
+  `OnValidatePrincipal` runs only for a session within its age limit, and your `OnSigningIn` after the package's. The
+  cookie itself stays the package's: a change to its name, path, domain, `SecurePolicy`, `HttpOnly` or `SameSite`,
+  there or anywhere else, stops the start with a message naming it, since each keeps it to this host, over HTTPS, from
+  the site's own pages and away from scripts. To change the timeouts too, pass both, as
   `AddCookieSignIn(signIn => signIn with { ... }, options => ...)`. The redirects stay the package's, and `EventsType`
   is refused, since its events would skip the age limit.
 - **Rate limits.** A signed-in person, or an address not signed in, may make `RateLimits:PermitsPerMinute` requests a

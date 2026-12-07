@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.Web.DependencyInjection;
 
@@ -23,7 +24,9 @@ public static class SignInHostApplicationBuilderExtensions
     /// A service's own cookie events, set with the overload that takes <c>configure</c> or with
     /// <c>Configure&lt;CookieAuthenticationOptions&gt;</c> on the cookie scheme, run with the package's:
     /// <c>OnValidatePrincipal</c> only for a session within its age limit, and <c>OnSigningIn</c> after the package's.
-    /// The redirect events stay the package's.
+    /// The redirect events stay the package's. The app refuses to start, with an <see cref="OptionsValidationException"/>
+    /// naming each change, if anything changed the cookie's name, path, domain, <c>SecurePolicy</c>, <c>HttpOnly</c> or
+    /// <c>SameSite</c>, which keep it to this host, over HTTPS, from the site's own pages and away from scripts.
     /// </remarks>
     /// <exception cref="InvalidOperationException">The idle timeout is not above zero, or is longer than the age limit.</exception>
     public static IHostApplicationBuilder AddCookieSignIn(this IHostApplicationBuilder builder) =>
@@ -33,7 +36,7 @@ public static class SignInHostApplicationBuilderExtensions
     /// Signs people in as <see cref="AddCookieSignIn(IHostApplicationBuilder)"/> does, with the settings
     /// <paramref name="configure"/> returns from those bound from the <c>SignIn</c> section, such as
     /// <c>signIn =&gt; signIn with { IdleTimeout = TimeSpan.FromMinutes(20) }</c>; then, if given,
-    /// <paramref name="configureCookie"/> adds to the session cookie's options, as
+    /// <paramref name="configureCookie"/> sets the session cookie's events, as
     /// <see cref="AddCookieSignIn(IHostApplicationBuilder, Action{CookieAuthenticationOptions})"/> says. A value
     /// <paramref name="configure"/> sets wins over configuration; one it leaves keeps what configuration says.
     /// </summary>
@@ -54,7 +57,9 @@ public static class SignInHostApplicationBuilderExtensions
         builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie();
         builder.Services.AddOptions<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme)
             .Configure<TimeProvider>(settings.ApplyTo)
-            .PostConfigure<TimeProvider>(settings.ApplyEventsTo);
+            .PostConfigure<TimeProvider>(settings.ApplyEventsTo)
+            .ValidateOnStart();
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<CookieAuthenticationOptions>, SessionCookieValidation>());
         builder.Services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
         if (configureCookie is not null)
@@ -67,10 +72,15 @@ public static class SignInHostApplicationBuilderExtensions
 
     /// <summary>
     /// Signs people in as <see cref="AddCookieSignIn(IHostApplicationBuilder)"/> does, then lets
-    /// <paramref name="configure"/> add to the session cookie's options, such as an <c>OnValidatePrincipal</c> event that
-    /// checks the person may still sign in. Its events run with the package's, as that method says.
+    /// <paramref name="configure"/> set the session cookie's events, such as an <c>OnValidatePrincipal</c> that checks the
+    /// person may still sign in, which run with the package's as that method says. It is the place for events only: the
+    /// cookie's name, path, domain, <c>SecurePolicy</c>, <c>HttpOnly</c> and <c>SameSite</c> stay the package's.
     /// </summary>
     /// <exception cref="InvalidOperationException">The idle timeout is not above zero, or is longer than the age limit.</exception>
+    /// <exception cref="OptionsValidationException">
+    /// As the app starts: <paramref name="configure"/> changed the cookie's name, path, domain, <c>SecurePolicy</c>,
+    /// <c>HttpOnly</c> or <c>SameSite</c>; the message names each change.
+    /// </exception>
     public static IHostApplicationBuilder AddCookieSignIn(this IHostApplicationBuilder builder, Action<CookieAuthenticationOptions> configure) =>
         builder.AddCookieSignIn(signIn => signIn, configure);
 }
