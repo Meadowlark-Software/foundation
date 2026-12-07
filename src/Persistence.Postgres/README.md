@@ -26,7 +26,10 @@ for library code that registers on the services alone.
   await builder.Build().RunAsync();
   ```
 
-  Contexts are migrated in the order they are added. When it fails, the process exits with a non-zero code.
+  Contexts are migrated in the order they are added. When it fails, the process exits with a non-zero code. A context
+  whose history table records none of its migrations while tables its model maps already exist is refused, naming
+  them, as the database was migrated with the history somewhere else and every migration would be applied again;
+  `HistorySchema` and `HistoryTable` say where it is.
   `services.MigratedContexts()` lists them in that order, read from the registrations without building a container,
   so a test can check that no context was left out. `host.Services.ContextsWithPendingModelChanges()`, on the
   migration host built but not run, lists the contexts whose model differs from their migrations' snapshot, built as

@@ -9,6 +9,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
   differs from their migrations' snapshot, each built as the job builds it, without connecting. A test of the
   migration host asserts it is empty, so a change to how a context is registered, such as `SnakeCaseNames` turning on
   by default, fails the test instead of the deploy.
+- **Changed** The migration job refuses a context whose history table records none of its migrations while tables
+  its model maps already exist, naming them and `PostgresContext.HistorySchema`, and migrates nothing more. The
+  database was migrated with the history elsewhere, such as in `public` before 0.3.0, and the job would otherwise apply
+  every migration again from the first, failing on a table that exists.
 
 ## 0.3.0 (2026-12-07)
 

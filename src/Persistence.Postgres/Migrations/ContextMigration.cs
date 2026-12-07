@@ -31,9 +31,52 @@ internal sealed class ContextMigration<TContext> : IContextMigration
 
     public async Task<string?> MigrateAsync(CancellationToken cancellationToken)
     {
+        await ThrowIfMigratedElsewhereAsync(cancellationToken);
         _context.Database.SetCommandTimeout(CommandTimeout);
         var strategy = _context.Database.CreateExecutionStrategy();
         await strategy.ExecuteAsync(() => _context.Database.MigrateAsync(cancellationToken));
         return _context.Model.GetDefaultSchema();
     }
+
+    /// <summary>
+    /// Throws when the history table records none of the context's migrations but tables its model maps already exist:
+    /// the database was migrated with the history kept elsewhere, and applying every migration from the first would fail
+    /// on a table that exists, or apply the ones that make no table again.
+    /// </summary>
+    private async Task ThrowIfMigratedElsewhereAsync(CancellationToken cancellationToken)
+    {
+        if (!_context.Database.GetMigrations().Any() || (await _context.Database.GetAppliedMigrationsAsync(cancellationToken)).Any())
+        {
+            return;
+        }
+
+        string[] tables =
+        [
+            .. _context.Model.GetEntityTypes()
+                .Select(type => type.GetTableName() is not { } table ? null
+                    : type.GetSchema() is { } schema ? $"{QuotedName(schema)}.{QuotedName(table)}"
+                    : QuotedName(table))
+                .OfType<string>()
+                .Distinct(StringComparer.Ordinal),
+        ];
+        if (tables.Length == 0)
+        {
+            return;
+        }
+
+        var existing = await _context.Database
+            .SqlQuery<string>($"SELECT t.name AS \"Value\" FROM unnest({tables}) AS t(name) WHERE to_regclass(t.name) IS NOT NULL")
+            .ToListAsync(cancellationToken);
+        if (existing.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"{Name} has no migration recorded in its history table {HistoryTable}, but its tables {string.Join(", ", existing)} " +
+                "already exist, so its migrations would be applied again from the first. The database was migrated with the " +
+                "history somewhere else: set PostgresContext.HistorySchema and HistoryTable to where it is, such as " +
+                "HistorySchema = \"public\" for a database migrated before Persistence.Postgres 0.3.0 kept each context's " +
+                "history in its own schema.");
+        }
+    }
+
+    private static string QuotedName(string name) => $"\"{name.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
 }
