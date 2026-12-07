@@ -2,4 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Platform/Platform.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../RepositoryFiles.cs" Link="RepositoryFiles.cs" />
+  </ItemGroup>
 </Project>
