@@ -63,13 +63,15 @@ public static class WebPipelineExtensions
     }
 
     /// <summary>
-    /// Answers 403, and logs a warning, when a browser says a request that changes something (any method but GET, HEAD,
-    /// OPTIONS and TRACE) came from anywhere but the site's own pages. Goes before routing, so no endpoint, sign-in or
-    /// rate limit sees it.
+    /// Answers 403 when a browser says a request that changes something (any method but GET, HEAD, OPTIONS and TRACE) came
+    /// from anywhere but the site's own pages, and logs a warning at most once a minute, counting those it did not log. Goes
+    /// before routing, so no endpoint, sign-in or rate limit sees it.
     /// </summary>
     public static IApplicationBuilder UseCrossSiteProtection(this IApplicationBuilder app)
     {
-        var logger = app.ApplicationServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(CrossSiteRequestGuard));
+        var refusals = new CrossSiteRefusalLog(
+            app.ApplicationServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(CrossSiteRequestGuard)),
+            app.ApplicationServices.GetService<TimeProvider>() ?? TimeProvider.System);
         return app.Use(async (context, next) =>
         {
             if (CrossSiteRequestGuard.Allows(context.Request))
@@ -79,7 +81,7 @@ public static class WebPipelineExtensions
             }
 
             var site = context.Request.Headers[CrossSiteRequestGuard.HeaderName].ToString();
-            WebLog.CrossSiteRefused(logger, context.Request.Method, context.Request.Path.ToString(), site);
+            refusals.Refused(context.Request.Method, context.Request.Path.ToString(), site);
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
         });
     }

@@ -12,6 +12,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
   only the platform's ingress can reach it, sets `ForwardedHeaders:TrustAnyProxy=true` with
   `ASPNETCORE_FORWARDEDHEADERS_ENABLED`, before taking this version. A warning naming the proxy in its log says it needs
   to.
+- **Changed** The cross-site guard logs a refusal at most once a minute, with a count of those not logged since, and
+  cuts the path past 200 characters and `Sec-Fetch-Site` past 32. It logged every refusal in full, so a page that sent
+  many could fill the log.
 
 ## 0.2.0 (2026-12-07)
 

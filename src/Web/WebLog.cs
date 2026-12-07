@@ -14,8 +14,8 @@ internal static partial class WebLog
     [LoggerMessage(
         EventId = 2,
         Level = LogLevel.Warning,
-        Message = "Refused {Method} {Path}: the browser said it came from {SecFetchSite}, not the site's own pages")]
-    public static partial void CrossSiteRefused(ILogger logger, string method, string path, string secFetchSite);
+        Message = "Refused {Method} {Path}: the browser said it came from {SecFetchSite}, not the site's own pages; {Unlogged} more were refused since the last of these was logged")]
+    public static partial void CrossSiteRefused(ILogger logger, string method, string path, string secFetchSite, int unlogged);
 
     [LoggerMessage(
         EventId = 3,
