@@ -24,9 +24,11 @@ public static class WebHostApplicationBuilderExtensions
     {
         var forwarded = builder.Configuration.GetSection(ForwardedHeadersSettings.SectionName).Get<ForwardedHeadersSettings>()
             ?? new ForwardedHeadersSettings();
-        forwarded.ThrowIfInvalid(
+        var reading = new ForwardedHeadersReading(
             string.Equals(builder.Configuration[ForwardedHeadersSettings.AspNetReadsHeaders], "true", StringComparison.OrdinalIgnoreCase));
+        forwarded.ThrowIfInvalid(reading.ByAspNet);
         builder.Services.Configure<ForwardedHeadersOptions>(forwarded.ApplyTo);
+        builder.Services.AddSingleton(reading);
         builder.Services.AddSingleton<UnlistedProxyWarning>();
 
         var hsts = builder.Configuration.GetSection(HstsSettings.SectionName).Get<HstsSettings>() ?? new HstsSettings();
