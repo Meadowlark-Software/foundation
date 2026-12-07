@@ -24,7 +24,8 @@ public static class SessionHostApplicationBuilderExtensions
     /// only a key, and ending a session ends it in every browser that holds a copy. The tickets are protected by data
     /// protection, whose keys every process must share, as <c>AddPostgresDataProtection</c> does. Registers
     /// <see cref="IPersonSessions"/>, scoped, to end every session of one person, and a scheduled job, named
-    /// <see cref="SweeperJobName"/>, that removes lapsed sessions hourly. The context's model must call
+    /// <see cref="SweeperJobName"/>, that removes lapsed sessions hourly, except in the build that writes an API's OpenAPI
+    /// document, where no scheduled job runs. The context's model must call
     /// <see cref="SessionModelBuilderExtensions.HasSessions"/>; the host fails to start, with an
     /// <see cref="OptionsValidationException"/> naming it, when it does not.
     /// </summary>

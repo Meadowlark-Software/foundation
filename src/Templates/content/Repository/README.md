@@ -67,7 +67,10 @@ client passes `-p:BuildClient=false`, or sets `BuildClient=false` in the environ
   `npx ng generate slice --slice <Slices> --item <Slice>` in `angular-app/`.
 - **A migration.** `scripts/add-migration.sh Notes AddTags`; the migration job applies it on the next start.
 - **An API change.** `scripts/update-api.sh` rebuilds the API, copies its new OpenAPI document to `openapi/` and
-  regenerates the client's types; commit them with the change. A test fails until it has run.
+  regenerates the client's types; commit them with the change. A test fails until it has run. The build writes the
+  document by starting the API, with no database: the Meadowlark packages see that build and keep it off one, so the
+  contexts need no connection string, the data protection keys are kept in memory and no scheduled job runs. Something
+  of your own the API starts that would reach outside, such as a hosted service, checks `ApiDocumentBuild.IsRunning`.
 - **Removing a slice.** Undo what adding it did, then clear what it left in the database:
   1. Remove the `builder.Add<Slices>(Database)` and `api.Map<Slices>()` calls and their `using` lines from
      `src/Web.Api.Host/Program.cs`, and `builder.Add<Slices>Migration(Database)` and its `using` line from

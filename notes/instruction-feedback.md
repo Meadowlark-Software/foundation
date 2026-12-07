@@ -16,3 +16,17 @@ root, which the rule's letter forbids.
 **Suggested change.** Let a package read a section whose name it fixes and documents from the host's `IConfiguration`
 in the container, in its options factory, validated at startup, when making the composition root call for it would
 leave a forgotten call silent. The composition root still decides what the section holds.
+
+## `AGENTS 6` and `csharp 12`: a fact of the process that registration needs
+
+**What happened.** The build that writes an API's OpenAPI document runs the API inside `GetDocument.Insider`, and the
+packages must register differently there, before any container exists: `AddPostgresContext` must not demand a
+connection string, and `AddScheduledJob` must not add the job's host. Nothing can be injected at that point, so
+`Meadowlark.Foundation.Hosting` reads the entry assembly once, in a static `ApiDocumentBuild.IsRunning`, as EF Core's
+own `EF.IsDesignTime` does for `dotnet ef`. Each registration method passes it to an internal overload, which the
+tests call with either value. That is the environment read from an ambient static, and a static member that is not a
+pure function, which the rules' letter forbids.
+
+**Suggested change.** Allow one static, read-only fact of the process, read once in one place, for registration code
+that must branch before a container exists, provided the branching code takes the fact as a parameter so tests can
+give either value.

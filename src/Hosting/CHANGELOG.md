@@ -8,6 +8,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Added** `IHostApplicationBuilder` forms of `AddScheduledJob<TJob>`, `AddRunOnceJob<TJob>` and
   `AddHostingServices`, which return the builder, so a composition root registers everything on the builder. The
   `IServiceCollection` forms stay, for library code.
+- **Added** `ApiDocumentBuild.IsRunning`: whether this process is the build writing an API's OpenAPI document, which
+  `Microsoft.Extensions.ApiDescription.Server` does by starting the API's host inside its `GetDocument.Insider` tool.
+- **Changed** In that build no scheduled job runs: `AddScheduledJob` registers the job but not its hosted service, so
+  the build reaches nothing a job works on, such as a database. Before, every job started with the host.
+
 - **Added** `JobStatus.LockUnreachable`: whether the process stands by because its `IJobLock` failed, such as during
   a database outage, rather than because another process holds the job.
 - **Fixed** A process whose job lock failed logged that another process ran the job and showed `HeldElsewhere` on its

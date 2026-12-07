@@ -5,6 +5,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** `AddPostgresDataProtection` and `AddPostgresDataProtectionKeys` moved to
+  `PostgresDataProtectionHostApplicationBuilderExtensions`, in the same namespace, so a call compiles as it is; code
+  built against 0.2 is rebuilt.
 - **Added** `IHostApplicationBuilder` forms of `AddPostgresMigration<TContext>`, `AddPostgresServices`,
   `AddOutbox<TContext>` and `AddOutboxEvent<TContext, TEvent, THandler>`, which return the builder, so a composition
   root registers everything on the builder, beside `AddPostgresContext` and `AddPostgresMigrationJob`. The
@@ -21,6 +24,15 @@ what a consumer changes to take the version. Changes waiting for a release are u
   `SELECT table_schema FROM information_schema.tables WHERE table_name = '__EFMigrationsHistory'` gives, or the
   migration job, finding no history, applies every migration again. A context that set `SnakeCaseNames = true` and
   `HistorySchema` to its model's default schema, as a repository made by the template does, may drop both.
+- **Changed** In the build that writes an API's OpenAPI document, which `ApiDocumentBuild.IsRunning` from
+  `Meadowlark.Foundation.Hosting` tells, nothing connects to a database: `AddPostgresContext` needs no connection
+  string and uses none that is set, and adds no readiness check; `AddPostgresDataProtection` keeps the keys in memory and
+  does not call `SharedDataProtection.Protect`; `AddPostgresJobLock` needs no connection string and adds no lock; and
+  the sessions' sweeper, like every scheduled job, does not run. Before, that build needed a placeholder connection
+  string, and read the keys from, and took the sweeper's lock on, whatever database it named.
+- **Upgrading** A service that kept that build off the database itself, such as with a placeholder connection string,
+  an in-memory key store or `Jobs:session-sweeper:Enabled=false` set only under `GetDocument.Insider`, can drop it.
+
 - **Changed** A service no longer makes data protection keys, and the migration job's application role may only read
   a migrated schema's `data_protection_keys` table. Whoever could write as the application, such as through SQL
   injection or with the role's password, could add a key they knew, which ASP.NET accepts even when
