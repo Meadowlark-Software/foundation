@@ -24,7 +24,8 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
   so a test can check that no context was left out.
 - **Application role.** The migration job connects as the database owner. When `Persistence:ApplicationRole:Name` and
   `Password` are set, it then creates that role, or sets its password, and grants it use of each migrated schema and
-  read and write on its tables and sequences, except the migration history, which it may only read, and no more. It
+  read and write on its tables and sequences, except the migration history, which it may only read, and the
+  `data_protection_keys` table, which it may only read and add to, and no more. It
   fails, changing nothing, when the role already exists with more than that: when it is, or is a member of, the role the
   job connects as, owns a migrated schema or is a member of its owner, or has `SUPERUSER`, `CREATEROLE`, `CREATEDB`,
   `BYPASSRLS` or `REPLICATION`. Services connect as that role. The server is sent only the password's SCRAM-SHA-256
@@ -52,6 +53,11 @@ registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjecti
   kept by `AddPostgresSessions`. Outside development, encrypt them with a key held elsewhere:
   `AddPostgresDataProtection<OrdersContext>(protection => protection.ProtectKeysWithAzureKeyVault(keyId, credential))`,
   from the `Azure.Extensions.AspNetCore.DataProtection.Keys` package, or `protection.ProtectKeysWithCertificate(...)`.
+  Reading the table is then not enough, but writing it still is: ASP.NET accepts a key stored unencrypted even when it
+  encrypts its own, so whoever can add a row, such as through SQL injection in any part of the service or with the
+  application role's password, can add a key they know and forge sessions with it. The application role may therefore
+  only read and add keys, so it cannot rewrite or delete the keys already stored, but it can still add one; keep the
+  role's password and the service's queries as safe as the keys themselves.
 - **Sessions.** `builder.AddPostgresSessions<OrdersContext>()` keeps the sessions of the cookie sign-in, such as
   `AddCookieSignIn`'s in `Meadowlark.Foundation.Web`, in the context's `sessions` table, so the cookie holds only a
   random key. Ending a session deletes its row, so a copy of the cookie stops working too, and

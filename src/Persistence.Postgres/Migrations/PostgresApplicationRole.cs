@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Meadowlark.Foundation.Persistence.Postgres.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 
@@ -20,8 +21,10 @@ internal sealed class PostgresApplicationRole : IApplicationRole
             role_verifier text := current_setting('meadowlark.role_verifier');
             schema_names text[] := string_to_array(current_setting('meadowlark.role_schemas'), ',');
             history_names text[] := string_to_array(current_setting('meadowlark.history_tables'), ',');
+            keys_name text := current_setting('meadowlark.keys_table');
             schema_name text;
             history record;
+            keys record;
         BEGIN
             IF EXISTS (SELECT FROM pg_roles WHERE rolname = role_name) THEN
                 EXECUTE format('ALTER ROLE %I LOGIN PASSWORD %L', role_name, role_verifier);
@@ -42,6 +45,17 @@ internal sealed class PostgresApplicationRole : IApplicationRole
                 WHERE schemaname = ANY (schema_names) AND tablename = ANY (history_names)
             LOOP
                 EXECUTE format('REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON %I.%I FROM %I', history.schemaname, history.tablename, role_name);
+            END LOOP;
+
+            -- ASP.NET only reads and adds data protection keys; revoking one adds a revocation element. A role that could
+            -- rewrite a key could swap an encrypted key for one it knows, which ASP.NET accepts unencrypted, and one that
+            -- could delete them could make every cookie and protected value unreadable. The sessions table keeps every
+            -- right: its store adds, renews and ends sessions, and a ticket is only read once a key unprotects it.
+            FOR keys IN
+                SELECT schemaname, tablename FROM pg_tables
+                WHERE schemaname = ANY (schema_names) AND tablename = keys_name
+            LOOP
+                EXECUTE format('REVOKE UPDATE, DELETE, TRUNCATE ON %I.%I FROM %I', keys.schemaname, keys.tablename, role_name);
             END LOOP;
         END
         $$;
@@ -96,6 +110,9 @@ internal sealed class PostgresApplicationRole : IApplicationRole
         await database.ExecuteSqlAsync($"SELECT set_config('meadowlark.role_verifier', {verifier}, true)", cancellationToken);
         await database.ExecuteSqlAsync($"SELECT set_config('meadowlark.role_schemas', {schemaList}, true)", cancellationToken);
         await database.ExecuteSqlAsync($"SELECT set_config('meadowlark.history_tables', {historyList}, true)", cancellationToken);
+        await database.ExecuteSqlAsync(
+            $"SELECT set_config('meadowlark.keys_table', {DataProtectionModelBuilderExtensions.TableName}, true)",
+            cancellationToken);
         var excess = await database.SqlQueryRaw<string>(Excess).ToListAsync(cancellationToken);
         if (excess.Count > 0)
         {
