@@ -23,11 +23,15 @@ mark_changelog() {
   printf '%s\n' "$marked" > "$changelog"
 }
 
+# A "*REMOVED*" line in Unshipped takes its member out of Shipped, which may not hold removals; every other line is
+# added to the end of Shipped.
 mark_public_api() {
-  local directory="$1" unshipped
+  local directory="$1" unshipped shipped
   unshipped="$(grep -v '^#nullable enable$' "$directory/PublicAPI.Unshipped.txt" | sed '/^$/d' || true)"
   if [[ -n "$unshipped" ]]; then
-    printf '%s\n' "$unshipped" >> "$directory/PublicAPI.Shipped.txt"
+    shipped="$(awk 'NR == FNR { if (sub(/^\*REMOVED\*/, "")) removed[$0] = 1; next } !($0 in removed)' \
+      <(printf '%s\n' "$unshipped") "$directory/PublicAPI.Shipped.txt")"
+    { printf '%s\n' "$shipped"; printf '%s\n' "$unshipped" | grep -v '^\*REMOVED\*' || true; } > "$directory/PublicAPI.Shipped.txt"
     printf '#nullable enable\n' > "$directory/PublicAPI.Unshipped.txt"
   fi
 }
