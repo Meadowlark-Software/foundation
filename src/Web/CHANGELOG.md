@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.5.0 (2026-12-07)
+
 - **Added** `MapJobBoard(pattern, roles)` maps a GET that answers what each scheduled job of the process did last,
   from `IJobBoard`, to a person with one of the roles only, with the last pass's time in milliseconds.
 - **Added** Metrics on the `Meadowlark.Foundation.Web` meter: `meadowlark.web.refusals`, each request refused as

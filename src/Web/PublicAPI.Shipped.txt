@@ -143,3 +143,17 @@ static Meadowlark.Foundation.Web.OpenIdSignInSettings.operator !=(Meadowlark.Fou
 static Meadowlark.Foundation.Web.OpenIdSignInSettings.operator ==(Meadowlark.Foundation.Web.OpenIdSignInSettings? left, Meadowlark.Foundation.Web.OpenIdSignInSettings? right) -> bool
 Meadowlark.Foundation.Web.WebDefaults.OwnRateLimits.get -> System.Action<Microsoft.AspNetCore.RateLimiting.RateLimiterOptions!>?
 Meadowlark.Foundation.Web.WebDefaults.OwnRateLimits.init -> void
+Meadowlark.Foundation.Web.WebDefaults.OwnRateLimitSettings.get -> System.Type?
+Meadowlark.Foundation.Web.WebDefaults.OwnRateLimitSettings.init -> void
+Meadowlark.Foundation.Web.DependencyInjection.PersonRolesHostApplicationBuilderExtensions
+Meadowlark.Foundation.Web.IPersonRoles
+Meadowlark.Foundation.Web.IPersonRoles.RolesOfAsync(string! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyCollection<string!>!>
+Meadowlark.Foundation.Web.OpenIdSignInSettings.RoleClaim.get -> string?
+Meadowlark.Foundation.Web.OpenIdSignInSettings.RoleClaim.init -> void
+Meadowlark.Foundation.Web.RoleEndpointConventionBuilderExtensions
+static Meadowlark.Foundation.Web.DependencyInjection.PersonRolesHostApplicationBuilderExtensions.AddPersonRoles<TRoles>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+static Meadowlark.Foundation.Web.RoleEndpointConventionBuilderExtensions.RequireRole<TBuilder>(this TBuilder builder, params string![]! roles) -> TBuilder
+Meadowlark.Foundation.Web.RequestValidationEndpointConventionBuilderExtensions
+static Meadowlark.Foundation.Web.RequestValidationEndpointConventionBuilderExtensions.ValidateRequests<TBuilder>(this TBuilder builder) -> TBuilder
+Meadowlark.Foundation.Web.JobBoardEndpointExtensions
+static Meadowlark.Foundation.Web.JobBoardEndpointExtensions.MapJobBoard(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern, params string![]! roles) -> Microsoft.AspNetCore.Builder.RouteHandlerBuilder!
