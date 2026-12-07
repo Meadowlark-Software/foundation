@@ -28,14 +28,13 @@ internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
         TContext context,
         IEnumerable<IOutboxRoute<TContext>> routes,
         OutboxEvents<TContext> events,
-        OutboxRegistration<TContext> registration,
         TimeProvider time,
         ILogger<OutboxDeliveryJob<TContext>> logger)
     {
         _context = context;
         _routes = routes;
         _events = events;
-        _settings = registration.Settings;
+        _settings = events.Settings;
         _time = time;
         _logger = logger;
     }

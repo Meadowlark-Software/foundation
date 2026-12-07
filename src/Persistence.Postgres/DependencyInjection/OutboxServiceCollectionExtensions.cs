@@ -21,13 +21,12 @@ public static class OutboxServiceCollectionExtensions
     public static IServiceCollection AddOutbox<TContext>(this IServiceCollection services, OutboxSettings settings)
         where TContext : DbContext
     {
-        if (services.Any(descriptor => descriptor.ServiceType == typeof(OutboxRegistration<TContext>)))
+        if (services.Any(descriptor => descriptor.ServiceType == typeof(OutboxEvents<TContext>)))
         {
             throw new InvalidOperationException($"{typeof(TContext).Name} already has an outbox.");
         }
 
-        services.AddSingleton(new OutboxRegistration<TContext>(settings));
-        services.AddSingleton(new OutboxEvents<TContext>());
+        services.AddSingleton(new OutboxEvents<TContext>(settings));
         services.AddScoped<IOutbox<TContext>, ChangeTrackerOutbox<TContext>>();
         services.AddScheduledJob<OutboxDeliveryJob<TContext>>(new JobSchedule
         {

@@ -1,6 +1,5 @@
 using System.Net;
 using System.Security.Claims;
-using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Meadowlark.Foundation.Persistence.Postgres.Sessions;
 using Meadowlark.Foundation.Web;
@@ -65,7 +64,6 @@ public sealed class SessionTests : IAsyncLifetime
             Register = builder =>
             {
                 builder.Services.AddSingleton<TimeProvider>(_time);
-                builder.Services.Configure<JobSettings>(builder.Configuration.GetSection(JobSettings.SectionName));
                 builder.AddPostgresContext<DoorContext>(new PostgresContext { ConnectionStringName = TestHosts.OrdersConnection });
                 builder.AddPostgresSessions<DoorContext>();
                 builder.AddCookieSignIn();

@@ -1,11 +1,21 @@
 namespace Meadowlark.Foundation.Persistence.Postgres.Outbox;
 
-/// <summary>The event types one context's outbox carries, and the names they are stored under.</summary>
+/// <summary>
+/// The settings one context's outbox was added with, and the event types it carries with the names they are stored
+/// under.
+/// </summary>
 /// <remarks>Filled while services are registered, and only read after.</remarks>
 internal sealed class OutboxEvents<TContext>
 {
     private readonly Dictionary<Type, string> _names = [];
     private readonly Dictionary<string, Type> _types = new(StringComparer.Ordinal);
+
+    public OutboxEvents(OutboxSettings settings)
+    {
+        Settings = settings;
+    }
+
+    public OutboxSettings Settings { get; }
 
     public void Add(Type eventType, string name)
     {
