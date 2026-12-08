@@ -17,7 +17,8 @@ public static class WebHostApplicationBuilderExtensions
     /// Binds the trusted proxies from the <c>ForwardedHeaders</c> section (<c>KnownProxies</c>, <c>KnownNetworks</c>,
     /// <c>ForwardLimit</c> and <c>TrustAnyProxy</c>) and whether HSTS covers subdomains from <c>Hsts:IncludeSubDomains</c>, and registers
     /// compression for the client's files, the problem details <c>UseProblemAnswers</c> writes, and the rate limits
-    /// <c>UseRateLimits</c> applies, from the <c>RateLimits</c> section.
+    /// <c>UseRateLimits</c> applies, from the <c>RateLimits</c> section. A request body that leaves out a parameter of
+    /// the constructor it is read through is refused rather than filled with defaults.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// A listed proxy is not an address or a network, the forward limit or a rate limit is below 1, ASP.NET reads the
@@ -87,6 +88,10 @@ public static class WebHostApplicationBuilderExtensions
         builder.Services.AddSingleton(rateLimits);
 
         builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ProblemShape.Apply);
+
+        // A request body read into a positional record is refused when it leaves out a constructor parameter, which
+        // System.Text.Json would otherwise fill with its type's default, such as a price of 0.
+        builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.RespectRequiredConstructorParameters = true);
 
         // Over HTTPS too, which ASP.NET leaves off because of BREACH: UseClientFiles compresses only the client's own
         // files, which hold nothing about anyone, so it cannot apply.

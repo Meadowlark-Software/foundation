@@ -8,13 +8,15 @@ namespace Meadowlark.Foundation.Platform.DependencyInjection;
 public static class PlatformServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="PhysicalFileSystem"/> as <see cref="IFileSystem"/> and <see cref="ProcessEnvironment"/> as
-    /// <see cref="IEnvironment"/>, as singletons, unless the container already has registrations for them.
+    /// Registers <see cref="PhysicalFileSystem"/> as <see cref="IFileSystem"/>, <see cref="ProcessEnvironment"/> as
+    /// <see cref="IEnvironment"/> and <see cref="ProcessConsole"/> as <see cref="IConsole"/>, as singletons, unless the
+    /// container already has registrations for them.
     /// </summary>
     public static IServiceCollection AddPlatformServices(this IServiceCollection services)
     {
         services.TryAddSingleton<IFileSystem, PhysicalFileSystem>();
         services.TryAddSingleton<IEnvironment, ProcessEnvironment>();
+        services.TryAddSingleton<IConsole, ProcessConsole>();
         return services;
     }
 }

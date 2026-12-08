@@ -65,6 +65,30 @@ public static class Samples
             _http.GetStringAsync(new Uri("/quote", UriKind.Relative), cancellationToken);
     }
 
+    public interface IReader
+    {
+        string Read();
+    }
+
+    public sealed class FileReader : IReader
+    {
+        private readonly string _path;
+
+        public FileReader(string path) => _path = path;
+
+        public string Read() => _path;
+    }
+
+    public interface IReaderFactory
+    {
+        IReader ReaderFor(string path);
+    }
+
+    public sealed class FileReaderFactory : IReaderFactory
+    {
+        public IReader ReaderFor(string path) => new FileReader(path);
+    }
+
     public static IServiceCollection AddSampleServices(IServiceCollection services) =>
         services.AddSingleton<IBehavior, RegisteredBehavior>();
 }

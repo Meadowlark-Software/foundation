@@ -18,7 +18,7 @@ M:System.Threading.PeriodicTimer.#ctor(System.TimeSpan);Pass an injected TimePro
 T:System.Threading.Timer;Use TimeProvider.CreateTimer
 T:System.Timers.Timer;Use TimeProvider.CreateTimer
 P:System.Random.Shared;Inject a Random
-T:System.Console;Log through ILogger, or read input through an injected abstraction
+T:System.Console;Log through ILogger, or write and read through an injected IConsole
 P:System.Environment.CommandLine;Use an injected IEnvironment
 P:System.Environment.CurrentDirectory;Use an injected IEnvironment
 P:System.Environment.Is64BitOperatingSystem;Use an injected IEnvironment

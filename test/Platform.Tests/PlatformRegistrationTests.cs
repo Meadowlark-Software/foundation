@@ -9,6 +9,7 @@ public sealed class PlatformRegistrationTests
     [Theory]
     [InlineData(typeof(IFileSystem), typeof(PhysicalFileSystem))]
     [InlineData(typeof(IEnvironment), typeof(ProcessEnvironment))]
+    [InlineData(typeof(IConsole), typeof(ProcessConsole))]
     public void EachSeamIsRegisteredAsASingletonType(Type service, Type implementation)
     {
         var services = new ServiceCollection().AddPlatformServices();

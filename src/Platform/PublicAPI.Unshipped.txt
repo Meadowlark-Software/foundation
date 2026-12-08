@@ -1,3 +1,12 @@
 #nullable enable
 static Meadowlark.Foundation.Platform.FileSystemExtensions.ReadAllLines(this Meadowlark.Foundation.Platform.IFileSystem! fileSystem, string! path) -> System.Collections.Generic.IReadOnlyList<string!>!
 static Meadowlark.Foundation.Platform.FileSystemExtensions.ReadAllText(this Meadowlark.Foundation.Platform.IFileSystem! fileSystem, string! path) -> string!
+Meadowlark.Foundation.Platform.IConsole
+Meadowlark.Foundation.Platform.IConsole.Error.get -> System.IO.TextWriter!
+Meadowlark.Foundation.Platform.IConsole.In.get -> System.IO.TextReader!
+Meadowlark.Foundation.Platform.IConsole.Out.get -> System.IO.TextWriter!
+Meadowlark.Foundation.Platform.ProcessConsole
+Meadowlark.Foundation.Platform.ProcessConsole.Error.get -> System.IO.TextWriter!
+Meadowlark.Foundation.Platform.ProcessConsole.In.get -> System.IO.TextReader!
+Meadowlark.Foundation.Platform.ProcessConsole.Out.get -> System.IO.TextWriter!
+Meadowlark.Foundation.Platform.ProcessConsole.ProcessConsole() -> void

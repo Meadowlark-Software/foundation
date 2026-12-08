@@ -9,7 +9,7 @@ Shared build settings for Meadowlark .NET repositories. Referencing the package 
   CA1873, which only suggest) or avoid Visual Basic keywords in names (CA1716);
 - C# code style and naming rules, enforced in the build, including Meadowlark's own analyzer for abbreviations;
 - Meadowlark's own design rules: classes are sealed, null is left to the compiler, types and methods stay small,
-  code cites no rule, and positional records stay short; and, outside test code, implementations are named for their
+  code cites no rule, and a long positional record is built with named arguments; and, outside test code, implementations are named for their
   mechanism, dependencies live in fields, and nothing static can change;
 - a banned API list that rejects ambient time, environment, console, processes and unseeded randomness, and outside
   test code files, in favor of an injected `TimeProvider`, `IEnvironment`, `Random` and `IFileSystem`;
@@ -101,8 +101,11 @@ such comments can turn `MF0010` off while it rewrites them, and keep `MF0005`.
 
 ## Positional records
 
-`MF0006` reports a positional record with more than three parameters. Past three, arguments are read by position rather
-than name and are easily swapped; give the record `required` or `init` properties instead.
+`MF0006` reports a call that builds a positional record of more than three parameters with an argument passed by
+position. Past three, arguments read by position are easily swapped; name every one, as in
+`new Line(Name: name, Price: price, Count: count, League: league)`, or give the record `required` or `init` properties.
+The declaration itself is not reported. A record read from JSON is safe from a missing field only when the serializer
+requires constructor parameters, as `Meadowlark.Foundation.Web` sets for request bodies.
 
 ## Test code
 

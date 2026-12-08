@@ -5,6 +5,12 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** `AddWebDefaults` sets `RespectRequiredConstructorParameters` on the JSON options that minimal APIs read
+  request bodies with, so a body that leaves out a constructor parameter, such as a field of a positional record, is
+  answered 400, where before it was filled with the type's default.
+- **Upgrading** Give a default value in the constructor to each parameter of a request record that a client may leave
+  out, such as `int Page = 1`, or make it an `init` property.
+
 ## 0.5.0 (2026-12-07)
 
 - **Added** `MapJobBoard(pattern, roles)` maps a GET that answers what each scheduled job of the process did last,
