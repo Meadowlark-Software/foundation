@@ -1,10 +1,9 @@
-<!-- Temporary copy of documents/agents/csharp.md (commit c529556, 2026-12-05), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/csharp.md (commit 19d3c4b, 2026-12-07), until the sync script exists. Edit it there, not here. -->
 
 # C# rules
 
-For every .NET project, with `AGENTS.md`. `Meadowlark.Foundation.Build` ships the build settings, `BannedSymbols.txt`
-and the `MF` analyzers; `Meadowlark.Foundation.Architecture`, the whole-repository checks. Rules 5, 8, 10 to 12,
-14's `!` comment and 16's file seam do not apply to tests or libraries only tests use (`IsTestSupportProject`).
+Rules 5, 8, 10 to 12, 14's `!` comment and 16's file seam do not apply to tests or libraries only tests use
+(`IsTestSupportProject`).
 
 ## Build
 
@@ -18,7 +17,7 @@ and the `MF` analyzers; `Meadowlark.Foundation.Architecture`, the whole-reposito
 
 3. **`LangVersion` is `latest`; use `preview` only for a named feature, set in the project file that uses it, with a
    comment saying which.**
-   **Why.** The build package sets `latest` after `Directory.Build.props`, so only a project file can change it.
+   **Why.** The package sets `latest` after `Directory.Build.props`.
 
 ## Structure
 
@@ -28,8 +27,9 @@ and the `MF` analyzers; `Meadowlark.Foundation.Architecture`, the whole-reposito
 
 5. **Only a composition root builds a container or resolves from one; a library registers its types in an
    `Add<Project>Services` method in its own `DependencyInjection` folder.**
-   Register types, not lambdas. Per-type methods such as `AddScheduledJob<T>` may sit beside it. A library may build a
-   host only for a server it runs apart from the application's pipeline, such as health probes.
+   Register types, not lambdas; `AddHttpClient<T>` is by type. Per-type methods such as `AddScheduledJob<T>` may sit
+   beside it. A library may build a host only for a server it runs apart from the application's pipeline, such as
+   health probes.
    **Enforced by.** The registration check, for the library's own registrations.
 
 6. **One type per file, named after the type.**
@@ -52,8 +52,9 @@ and the `MF` analyzers; `Meadowlark.Foundation.Architecture`, the whole-reposito
 
 9. **Data is a `record` with `required` or `init` properties, updated with `with`.**
    Each request and result has its own record, with no shared base. Collections in contracts are `IReadOnlyList<T>` or
-   `IReadOnlyDictionary<TKey, TValue>`. A positional record takes at most three parameters.
-   **Enforced by.** `MF0006`, for positional records.
+   `IReadOnlyDictionary<TKey, TValue>`. Past three parameters, a positional record is built with named arguments, and
+   read from JSON only with `RespectRequiredConstructorParameters`.
+   **Enforced by.** `MF0006`, for arguments.
 
 9a. **Expose only what a consumer uses: members only the library or its tests use are `internal`, a value with a few
     valid shapes is built only through named factories, and a writer only the library uses is internal behind a
@@ -67,16 +68,18 @@ and the `MF` analyzers; `Meadowlark.Foundation.Architecture`, the whole-reposito
 
 11. **A behavior instance comes from the container, never `new`; one that needs runtime input comes from a factory that
     only creates.**
-    Reading, parsing or computing the input is a separate component that calls the factory.
+    Reading, parsing or computing the input is a separate component that calls the factory. The factory is
+    registered; what it makes is not.
 
 12. **A `static` member is a pure function, a registration extension method, or a `readonly` lookup table; no static
     holds mutable state.**
-    A reader or parser of a format is never static: it takes its configuration through its constructor.
+    A reader or parser of a format is never static. Registration running before any container may keep one process
+    fact in a static, passed as a parameter.
     **Enforced by.** `MF0009`, for mutable state.
 
 13. **A type stays under 800 lines, 20 methods and 6 constructor dependencies, and a method under 150 lines.**
     Methods count private methods, not tests, properties or constructors. Past a limit, split by responsibility.
-    Never build a dependency with `new` or make it optional to stay under.
+    Never make a dependency optional to stay under.
     **Enforced by.** `MF0004`.
 
 ## Nulls and failures
@@ -93,11 +96,10 @@ and the `MF` analyzers; `Meadowlark.Foundation.Architecture`, the whole-reposito
 
 ## Environment
 
-16. **Get time from `TimeProvider`, files from `IFileSystem`, process and host facts from `IEnvironment`, and
-    randomness from a `Random`, all injected.**
-    `BannedSymbols.txt` lists what this bans. Store times as UTC `DateTimeOffset`. The composition root registers
-    `TimeProvider.System`. Tests use `FakeTimeProvider` when time must advance, and a hand-written clock when it is
-    fixed or goes back.
+16. **Get time from `TimeProvider`, files from `IFileSystem`, process facts from `IEnvironment`, the console from
+    `IConsole`, and randomness from a `Random`, all injected.**
+    Store times as UTC `DateTimeOffset`. Tests use
+    `FakeTimeProvider` when time must advance, and a hand-written clock when it is fixed or goes back.
     **Enforced by.** `BannedSymbols.txt` (RS0030).
 
 17. **Every async method that does I/O takes a `CancellationToken` and passes it on.**
@@ -110,7 +112,8 @@ and the `MF` analyzers; `Meadowlark.Foundation.Architecture`, the whole-reposito
 
 19. **Each module binds its configuration to its own options record, validated at startup; only the composition root
     reads configuration.**
-    A registration method on `IHostApplicationBuilder` is part of the composition root and may bind its own section.
+    A registration method on `IHostApplicationBuilder` is part of the composition root and may bind its own section. A
+    package may read its own fixed section from `IConfiguration` where a forgotten call fails silently.
     **Enforced by.** `ValidateOnStart`.
 
 20. **Libraries log through `ILogger<T>` with message templates; where logs go is the composition root's decision.**
@@ -119,7 +122,7 @@ and the `MF` analyzers; `Meadowlark.Foundation.Architecture`, the whole-reposito
 ## Documentation
 
 21. **Only packages have XML docs: `<summary>` says what, `<remarks>` why the code is not obvious.**
-    They state meaning, units and edge cases; elsewhere, names and design carry the meaning.
+    They state meaning, units and edge cases.
     **Enforced by.** CS1591, in packable projects.
 
 ## Persistence
@@ -139,15 +142,16 @@ and the `MF` analyzers; `Meadowlark.Foundation.Architecture`, the whole-reposito
 25. **Endpoints are minimal APIs returning `TypedResults`, grouped per area; an endpoint only validates input, calls a
     service and maps the outcome to HTTP.**
 
-26. **An endpoint with no authorization attribute requires a signed-in user, and each `[AllowAnonymous]` states its
-    reason.**
+26. **Behind sign-in, an endpoint with no authorization attribute requires a signed-in user, and each `[AllowAnonymous]`
+    states its reason.**
     Take the user's ID from the authenticated principal, never from the request body.
 
 27. **The OpenAPI document is committed, and a test fails when the API no longer matches it.**
 
 28. **Each third-party source has one typed client, whose handler pipeline owns caching, rate limits, retries and the
     User-Agent.**
-    Never retry a 4xx. Retry a 5xx with backoff, a few times at most.
+    Never retry a 4xx. Retry a 5xx with backoff, a few times at most. A refusal means a loop or a fault: find it, never
+    raise the limit.
 
 ## Tests
 

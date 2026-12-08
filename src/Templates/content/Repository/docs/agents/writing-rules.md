@@ -1,4 +1,4 @@
-<!-- Temporary copy of documents/agents/writing-rules.md (commit c529556, 2026-12-05), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/writing-rules.md (commit 19d3c4b, 2026-12-07), until the sync script exists. Edit it there, not here. -->
 
 # Writing rules
 
@@ -73,7 +73,8 @@ changing a rule, not before following one.
 
 15. **A project that differs from a shared rule says so in its `AGENTS.md`, under "Overrides", as
     "Differs from `<file> <number>`: <what it does instead>, because <reason>."**
-    An override without a reason is not valid.
+    An override without a reason is not valid. A suppression that carries an override out gives the reason without the
+    rule's ID, which `MF0005` refuses; the entry in `AGENTS.md` cites it.
 
 16. **A general lesson learned in a project is proposed back to the shared set, not kept as a local rule.**
     Until it is adopted, the project keeps it as a project rule marked "Proposed for the shared set".
