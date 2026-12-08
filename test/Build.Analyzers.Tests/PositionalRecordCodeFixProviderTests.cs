@@ -1,0 +1,127 @@
+using Meadowlark.Foundation.Build.CodeFixes;
+using Microsoft.CodeAnalysis.CodeFixes;
+
+namespace Meadowlark.Foundation.Build.Analyzers.Tests;
+
+public sealed class PositionalRecordCodeFixProviderTests
+{
+    private static readonly PositionalRecordAnalyzer Analyzer = new();
+    private static readonly PositionalRecordCodeFixProvider Provider = new();
+
+    private const string Wide = "public sealed record Wide(int A, int B, int C, int D);\n";
+    private const string Many = "public sealed record Many(int A, int B, int C, params int[] D);\n";
+    private const string Labels = "public sealed record Labels(int A, int B, int C, params object[] D);\n";
+    private const string Make = "public static class Make { public static object It() => ";
+    private const string End = "; }";
+
+    [Theory]
+    [InlineData(Wide, "new Wide(1, 2, 3, 4)", "new Wide(A: 1, B: 2, C: 3, D: 4)")]
+    [InlineData(Wide, "new Wide(A: 1, 2, C: 3, 4)", "new Wide(A: 1, B: 2, C: 3, D: 4)")]
+    [InlineData(Wide, "new Wide(1, 2, D: 4, C: 3)", "new Wide(A: 1, B: 2, D: 4, C: 3)")]
+    [InlineData(Wide, "(Wide)new(1, 2, 3, 4)", "(Wide)new(A: 1, B: 2, C: 3, D: 4)")]
+    [InlineData(Wide, "new Wide(1, 2, 3, 4) { A = 5 }", "new Wide(A: 1, B: 2, C: 3, D: 4) { A = 5 }")]
+    [InlineData(Wide, "new Wide(1, 2, 3, 4) with { A = 5 }", "new Wide(A: 1, B: 2, C: 3, D: 4) with { A = 5 }")]
+    [InlineData(
+        "public sealed record Keyed(int @class, int @event, int record, int D);\n",
+        "new Keyed(1, 2, 3, 4)",
+        "new Keyed(@class: 1, @event: 2, record: 3, D: 4)")]
+    public async Task EachArgumentPassedByPositionIsNamedAfterTheParameterAtItsPosition(string record, string call, string named) =>
+        Assert.Equal(record + Make + named + End, await CodeFix.FixedAsync(Analyzer, Provider, record + Make + call + End));
+
+    [Theory]
+    [InlineData(Many, "new Many(1, 2, 3)", "new Many(A: 1, B: 2, C: 3)")]
+    [InlineData(Many, "new Many(1, 2, 3, 4)", "new Many(A: 1, B: 2, C: 3, D: 4)")]
+    [InlineData(Many, "new Many(1, 2, 3, 4, 5, 6)", "new Many(A: 1, B: 2, C: 3, D: [4, 5, 6])")]
+    [InlineData(Many, "new Many(1, 2, 3, new[] { 4, 5 })", "new Many(A: 1, B: 2, C: 3, D: new[] { 4, 5 })")]
+    [InlineData(Labels, "new Labels(1, 2, 3, \"four\")", "new Labels(A: 1, B: 2, C: 3, D: \"four\")")]
+    [InlineData(Labels, "new Labels(1, 2, 3, null)", "new Labels(A: 1, B: 2, C: 3, D: null)")]
+    [InlineData(Labels, "new Labels(1, 2, 3, \"four\", 5)", "new Labels(A: 1, B: 2, C: 3, D: [\"four\", 5])")]
+    public async Task ParamsArgumentsAreNamedAsOneCollectionOnlyWhenThereAreSeveral(string record, string call, string named) =>
+        Assert.Equal(record + Make + named + End, await CodeFix.FixedAsync(Analyzer, Provider, record + Make + call + End));
+
+    [Fact]
+    public async Task CommentsLineBreaksAndIndentationAroundTheArgumentsAreKept()
+    {
+        const string Source = Wide + """
+            public static class Make
+            {
+                public static Wide It() => new Wide(
+                    1, // first
+                    /* second */ 2,
+                    3
+                    , 4 /* last */);
+            }
+            """;
+        const string Named = Wide + """
+            public static class Make
+            {
+                public static Wide It() => new Wide(
+                    A: 1, // first
+                    /* second */ B: 2,
+                    C: 3
+                    , D: 4 /* last */);
+            }
+            """;
+
+        Assert.Equal(Named, await CodeFix.FixedAsync(Analyzer, Provider, Source));
+    }
+
+    [Fact]
+    public async Task ParamsElementsOnSeveralLinesKeepTheirLinesInTheCollection()
+    {
+        const string Source = Many + """
+            public static class Make
+            {
+                public static Many It() => new Many(1, 2, 3,
+                    4, // four
+                    5);
+            }
+            """;
+        const string Named = Many + """
+            public static class Make
+            {
+                public static Many It() => new Many(A: 1, B: 2, C: 3,
+                    D: [4, // four
+                    5]);
+            }
+            """;
+
+        Assert.Equal(Named, await CodeFix.FixedAsync(Analyzer, Provider, Source));
+    }
+
+    [Fact]
+    public async Task ARecordFromAnotherAssemblyIsNamedFromItsMetadata()
+    {
+        var library = CodeFix.Library("namespace Elsewhere; public sealed record Far(int North, int East, int South, int West);");
+        const string Source = "public static class Make { public static object It() => new Elsewhere.Far(1, 2, 3, 4); }";
+
+        Assert.Equal(
+            "public static class Make { public static object It() => new Elsewhere.Far(North: 1, East: 2, South: 3, West: 4); }",
+            await CodeFix.FixedAsync(Analyzer, Provider, Source, library));
+    }
+
+    [Fact]
+    public async Task FixingAllInADocumentNamesACallNestedInAnotherCallsArgument()
+    {
+        const string Source = Wide + "public static class Make { public static Wide It() => new Wide(1, 2, 3, new Wide(5, 6, 7, 8).D); }";
+        const string Named = Wide + "public static class Make { public static Wide It() => new Wide(A: 1, B: 2, C: 3, D: new Wide(A: 5, B: 6, C: 7, D: 8).D); }";
+
+        Assert.Equal([Named], await CodeFix.FixedAllAsync(Analyzer, Provider, FixAllScope.Document, [Source]));
+    }
+
+    [Theory]
+    [InlineData(FixAllScope.Project)]
+    [InlineData(FixAllScope.Solution)]
+    public async Task FixingAllInAProjectOrSolutionNamesTheCallsInEveryDocument(FixAllScope scope)
+    {
+        const string First = Wide + "public static class Make { public static Wide It() => new Wide(1, 2, 3, 4); }";
+        const string Second = "public static class Again { public static Wide It() => new(1, 2, 3, 4); }";
+
+        Assert.Equal(
+            [
+                Wide + "public static class Make { public static Wide It() => new Wide(A: 1, B: 2, C: 3, D: 4); }",
+                "public static class Again { public static Wide It() => new(A: 1, B: 2, C: 3, D: 4); }",
+            ],
+            await CodeFix.FixedAllAsync(Analyzer, Provider, scope, [First, Second]));
+    }
+}

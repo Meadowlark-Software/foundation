@@ -7,6 +7,7 @@ What each folder of this repository holds.
 | `src/AppHost/` | What a service's Aspire app host shares: `AddServiceDatabase`, Postgres with its migration job and the application role, `WithServiceDatabase`, and `WithHealthProbes` |
 | `src/Build/` | `Meadowlark.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
 | `src/Build.Analyzers/` | Meadowlark's own Roslyn analyzers, `MF0001` to `MF0010`; shipped inside the Build package, and run on this repository |
+| `src/Build.CodeFixes/` | Code fixes for those analyzers, apart from them because they need `Microsoft.CodeAnalysis.Workspaces`, which the compiler does not load; shipped inside the Build package |
 | `src/DataProtection/` | Data protection keys whose store another package gives: `SharedDataProtection`, read by hand or from the `DataProtection` section, the services' read-only key ring, and `IDataProtectionKeyStock`, which stores a year of keys ahead and copies them once from an old store |
 | `src/Hosting/` | Scheduled jobs, their board and the lock that runs each in one process, run-once jobs, step timings, and `AddHostingServices` |
 | `src/Persistence.Postgres/` | EF Core contexts on Postgres, the migration job and its application role, Serializable retry, the advisory job lock, the outbox, keyset paging, the readiness check, data protection keys and sessions kept on the server |
@@ -17,7 +18,7 @@ What each folder of this repository holds.
 | `src/Architecture.Xunit/` | `ArchitectureAssert.PassesAsync` for xUnit v3 |
 | `test/AppHost.Tests/` | Tests of the app host model the package builds, without running it, in the repository template's app host directory, so the projects it adds are the template's |
 | `test/Build.Tests/` | Tests of the files the build package ships, read as embedded resources |
-| `test/Build.Analyzers.Tests/` | Tests of each analyzer on C# snippets compiled in memory |
+| `test/Build.Analyzers.Tests/` | Tests of each analyzer on C# snippets compiled in memory, and of each code fix in a workspace held in memory |
 | `test/DataProtection.Tests/` | Tests of the key stock, the copy, the shared application name and the `DataProtection` section, on keys held in memory and a fake clock |
 | `test/Hosting.Tests/` | Tests of the job hosts, the board and the step timer, on a fake clock |
 | `test/Persistence.Postgres.Tests/` | Tests against a real Postgres, started once per run with Testcontainers |

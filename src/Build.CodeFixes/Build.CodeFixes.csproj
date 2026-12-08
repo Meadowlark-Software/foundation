@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- The IDE and dotnet format load code fixes built for .NET Standard 2.0, from the analyzers' folder. -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <IsRoslynComponent>true</IsRoslynComponent>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      Private: the IDE or dotnet format that loads the fix provides Roslyn. Workspaces is why the fixes are not in
+      Build.Analyzers: the compiler loads that assembly, and has no Workspaces to give it.
+    -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- For each rule's ID; both assemblies are packed side by side, so the reference resolves where the fix loads. -->
+    <ProjectReference Include="../Build.Analyzers/Build.Analyzers.csproj" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
