@@ -5,6 +5,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** Depends on `Meadowlark.Foundation.Web` 0.7.0, which serves static sites and keeps and shares answers when
+  asked.
+
 ## 0.5.1 (2026-12-08)
 
 - **Changed** Depends on `Meadowlark.Foundation.Web` 0.6.0, which refuses a request body that leaves out a constructor

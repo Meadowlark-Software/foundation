@@ -19,6 +19,12 @@ public sealed record WebDefaults
     /// <summary>Whether HSTS covers subdomains: the <c>Hsts</c> section.</summary>
     public required HstsSettings Hsts { get; init; }
 
+    /// <summary>The other sites that may read the answers of the endpoints that <c>AllowCrossOrigin</c>: the <c>Cors</c> section.</summary>
+    public CrossOriginSettings CrossOrigin { get; init; } = new();
+
+    /// <summary>How much the server keeps of the answers of the endpoints that <c>CacheAnswers</c>: the <c>OutputCache</c> section.</summary>
+    public AnswerCacheSettings OutputCache { get; init; } = new();
+
     /// <summary>The rate limits: the <c>RateLimits</c> section.</summary>
     public required RateLimitSettings RateLimits { get; init; }
 

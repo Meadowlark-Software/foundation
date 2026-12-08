@@ -20,7 +20,7 @@ pages for every path outside it, so the three agree on the prefix. A service tha
 
 `UseWebDefaults` takes every step below in the order they need, with authentication and authorization only when they
 are registered, as `AddOpenIdSignIn` and `AddCookieSignIn` do. Where a service differs, it says so with a `WebPipeline`: its own content
-security policy, or no client files for an API without a client of its own.
+security policy, a policy of its own for the API's answers, or no client files for an API without a client of its own.
 
 ```csharp
 app.UseWebDefaults(new WebPipeline { ContentSecurityPolicy = policy, ServesClientFiles = false });
@@ -36,9 +36,11 @@ app.UseProblemAnswers();
 app.UseCrossSiteProtection();
 app.UseClientFiles();
 app.UseRouting();
+app.UseCors();
 app.UseAuthentication();
 app.UseRateLimits();
 app.UseAuthorization();
+app.UseOutputCache();
 ```
 
 The app refuses to start, with a message naming the step and where it goes, when:
@@ -50,7 +52,7 @@ The app refuses to start, with a message naming the step and where it goes, when
 
 Every setting below is read from configuration, and the composition root may change any of them in code, on top of
 what configuration says; the result is checked as configuration alone is, so a value that would stop the start still
-does. `AddWebDefaults` takes the `ForwardedHeaders`, `Hsts` and `RateLimits` sections as a `WebDefaults`, and
+does. `AddWebDefaults` takes the `ForwardedHeaders`, `Hsts`, `RateLimits`, `Cors` and `OutputCache` sections as a `WebDefaults`, and
 `AddCookieSignIn` the `SignIn` section as a `SignInSettings`, and `AddOpenIdSignIn` the `SignIn:OpenId` section as an
 `OpenIdSignInSettings`, each a record to return changed with `with`:
 
@@ -64,7 +66,7 @@ builder.AddCookieSignIn(signIn => signIn with { IdleTimeout = TimeSpan.FromMinut
 ```
 
 A value set in code wins over configuration, and one it leaves keeps what configuration says, so a setting that differs
-between environments stays in configuration. A key in the `ForwardedHeaders`, `Hsts` or `RateLimits` section that is
+between environments stays in configuration. A key in the `ForwardedHeaders`, `Hsts`, `RateLimits`, `Cors` or `OutputCache` section that is
 none of the settings below, such as a misspelled one, stops the start, naming it, rather than changing nothing.
 
 - **Forwarded headers.** Only listed proxies may say how a request reached them: `ForwardedHeaders:KnownProxies`,
@@ -84,7 +86,15 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   many cannot fill the log. The `Meadowlark.Foundation.Web` meter counts every refusal, this one and the unlisted
   proxy's, as `meadowlark.web.refusals`, tagged by `reason`: `crossSite` or `unlistedProxy`.
 - **Security headers.** Every answer, an error's included, carries the given content security policy and headers that
-  forbid MIME sniffing, framing and device access. `SecurityHeaders.SameOriginPolicy` allows only the site itself.
+  forbid MIME sniffing, framing and device access. `SecurityHeaders.SameOriginPolicy` allows only the site itself. A
+  static site whose build writes each page's script policy into a `<meta>`, with a hash of each script it inlines, as
+  Astro's `security.csp` does, takes `SecurityHeaders.StaticSitePolicy`, which adds only what a `<meta>` cannot carry:
+  no framing, plugins, or base URL or forms elsewhere. With `ApiPrefix` set, the API's answers carry a policy of their
+  own, `SecurityHeaders.ApiPolicy` unless set, which lets nothing load from them:
+
+  ```csharp
+  app.UseWebDefaults(new WebPipeline { ContentSecurityPolicy = SecurityHeaders.StaticSitePolicy, ApiPrefix = "api" });
+  ```
 - **Problem details.** Every error is answered as `application/problem+json`, with the request's `traceId` to find it
   in the logs. An exception no endpoint caught is logged and answered 500 without its message, or with a bad request's
   own status; an error status with no body, such as a 404, the cross-site guard's 403 or a status set by an
@@ -182,8 +192,23 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   on the client's files stay, and the `RateLimits` section may then hold the service's own settings beside these. Naming
   the type it binds them to, `OwnRateLimitSettings = typeof(MyRateLimits)`, keeps a key that is neither its setting nor
   the package's stopping the start; without it, the section is not checked.
+- **Kept answers.** An endpoint whose answer is the same for everyone for a while, such as a price list, adds
+  `.CacheAnswers(TimeSpan.FromMinutes(5))`: the server answers the same GET or HEAD from what it kept, and the browser
+  is told with `Cache-Control: public, max-age=300` that it may keep it as long. A request from a signed-in person, or
+  an answer that is not a 200 or sets a cookie, is never kept. The kept answers take at most
+  `OutputCache:SizeLimitMegabytes` (32 unless set), and two spellings of a path are two answers. A kept answer still
+  counts toward the rate limits. Each process keeps its own.
+- **Other sites.** An endpoint that other sites' pages may read adds `.AllowCrossOrigin()`, and the sites are listed in
+  `Cors:AllowedOrigins`, each as a browser sends it, such as `https://tools.example.com`; one with a path, a trailing
+  slash or a wildcard stops the start. They may read with GET and HEAD only, without the person's cookies, and may read
+  a 429's `Retry-After`. Each allowed origin has its own kept answer, so one site's CORS headers are never replayed to
+  another.
 - **The client.** The client's build in `wwwroot`, its pages included, is served compressed; the API's answers are
   not, so a secret is never compressed beside what a request put in the same answer (BREACH). A
   file whose name holds a content hash, such as `main-RWNBKTSF.js`, may be kept for a year; the pages are checked again
   on each use. Any other path is a page: the prerendered `privacy/index.html` for `/privacy`, else `index.csr.html` or
-  `index.html`. A missing file or API route is a 404, never a page, and so is any method but GET and HEAD.
+  `index.html`. A missing file or API route is a 404, never a page, and so is any method but GET and HEAD. A static
+  site says how its build lays out its pages with `MapClientPages("api", ClientPageLayout.FilePerPage)`, for one file
+  each, such as `guides/setup.html` for `/guides/setup` (Astro's `build.format: 'file'`), or
+  `ClientPageLayout.FolderPerPage`, for `guides/setup/index.html` (Astro's default); `/` is `index.html`, and any
+  other path is answered 404 with the site's own `404.html`.

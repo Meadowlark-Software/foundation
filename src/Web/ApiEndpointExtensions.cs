@@ -11,7 +11,7 @@ public static class ApiEndpointExtensions
     /// Maps the group under <paramref name="prefix"/>, such as <c>api</c>, for the API's own endpoints, which the caller
     /// maps on the group it returns; the session under it, as <see cref="SessionEndpointExtensions.MapSession"/> maps
     /// <c>&lt;prefix&gt;/session</c>; and the client's pages for every other path, as
-    /// <see cref="ClientEndpointExtensions.MapClientPages"/> does. A path under the prefix with no endpoint is a 404, never a
+    /// <see cref="ClientEndpointExtensions.MapClientPages(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder, string)"/> does. A path under the prefix with no endpoint is a 404, never a
     /// page. Every endpoint on the group refuses a request that breaks its type's data annotations, as
     /// <see cref="RequestValidationEndpointConventionBuilderExtensions.ValidateRequests"/> says.
     /// </summary>

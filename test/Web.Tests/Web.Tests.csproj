@@ -7,6 +7,6 @@
 
   <!-- The client's build, served through an embedded file provider so no test writes to disk. -->
   <ItemGroup>
-    <EmbeddedResource Include="wwwroot/**;plain/**" />
+    <EmbeddedResource Include="wwwroot/**;plain/**;pages/**;folders/**" />
   </ItemGroup>
 </Project>
