@@ -121,26 +121,6 @@ static Meadowlark.Foundation.Web.WebPipelineExtensions.UseWebDefaults(this Micro
 static Meadowlark.Foundation.Web.WebPipelineExtensions.UseWebDefaults(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app, Meadowlark.Foundation.Web.WebPipeline! pipeline) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 Meadowlark.Foundation.Web.ApiEndpointExtensions
 static Meadowlark.Foundation.Web.ApiEndpointExtensions.MapApi(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! prefix) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
-Meadowlark.Foundation.Web.DependencyInjection.OpenIdSignInHostApplicationBuilderExtensions
-Meadowlark.Foundation.Web.OpenIdSignInSettings
-Meadowlark.Foundation.Web.OpenIdSignInSettings.<Clone>$() -> Meadowlark.Foundation.Web.OpenIdSignInSettings!
-Meadowlark.Foundation.Web.OpenIdSignInSettings.Authority.get -> System.Uri?
-Meadowlark.Foundation.Web.OpenIdSignInSettings.Authority.init -> void
-Meadowlark.Foundation.Web.OpenIdSignInSettings.ClientId.get -> string?
-Meadowlark.Foundation.Web.OpenIdSignInSettings.ClientId.init -> void
-Meadowlark.Foundation.Web.OpenIdSignInSettings.ClientSecret.get -> string?
-Meadowlark.Foundation.Web.OpenIdSignInSettings.ClientSecret.init -> void
-Meadowlark.Foundation.Web.OpenIdSignInSettings.Equals(Meadowlark.Foundation.Web.OpenIdSignInSettings? other) -> bool
-Meadowlark.Foundation.Web.OpenIdSignInSettings.NameClaim.get -> string!
-Meadowlark.Foundation.Web.OpenIdSignInSettings.NameClaim.init -> void
-Meadowlark.Foundation.Web.OpenIdSignInSettings.OpenIdSignInSettings() -> void
-override Meadowlark.Foundation.Web.OpenIdSignInSettings.Equals(object? obj) -> bool
-override Meadowlark.Foundation.Web.OpenIdSignInSettings.GetHashCode() -> int
-override Meadowlark.Foundation.Web.OpenIdSignInSettings.ToString() -> string!
-static Meadowlark.Foundation.Web.DependencyInjection.OpenIdSignInHostApplicationBuilderExtensions.AddOpenIdSignIn(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
-static Meadowlark.Foundation.Web.DependencyInjection.OpenIdSignInHostApplicationBuilderExtensions.AddOpenIdSignIn(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Func<Meadowlark.Foundation.Web.OpenIdSignInSettings!, Meadowlark.Foundation.Web.OpenIdSignInSettings!>! configure, System.Action<Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectOptions!>? configureOpenId = null) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
-static Meadowlark.Foundation.Web.OpenIdSignInSettings.operator !=(Meadowlark.Foundation.Web.OpenIdSignInSettings? left, Meadowlark.Foundation.Web.OpenIdSignInSettings? right) -> bool
-static Meadowlark.Foundation.Web.OpenIdSignInSettings.operator ==(Meadowlark.Foundation.Web.OpenIdSignInSettings? left, Meadowlark.Foundation.Web.OpenIdSignInSettings? right) -> bool
 Meadowlark.Foundation.Web.WebDefaults.OwnRateLimits.get -> System.Action<Microsoft.AspNetCore.RateLimiting.RateLimiterOptions!>?
 Meadowlark.Foundation.Web.WebDefaults.OwnRateLimits.init -> void
 Meadowlark.Foundation.Web.WebDefaults.OwnRateLimitSettings.get -> System.Type?
@@ -148,8 +128,6 @@ Meadowlark.Foundation.Web.WebDefaults.OwnRateLimitSettings.init -> void
 Meadowlark.Foundation.Web.DependencyInjection.PersonRolesHostApplicationBuilderExtensions
 Meadowlark.Foundation.Web.IPersonRoles
 Meadowlark.Foundation.Web.IPersonRoles.RolesOfAsync(string! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyCollection<string!>!>
-Meadowlark.Foundation.Web.OpenIdSignInSettings.RoleClaim.get -> string?
-Meadowlark.Foundation.Web.OpenIdSignInSettings.RoleClaim.init -> void
 Meadowlark.Foundation.Web.RoleEndpointConventionBuilderExtensions
 static Meadowlark.Foundation.Web.DependencyInjection.PersonRolesHostApplicationBuilderExtensions.AddPersonRoles<TRoles>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Web.RoleEndpointConventionBuilderExtensions.RequireRole<TBuilder>(this TBuilder builder, params string![]! roles) -> TBuilder
@@ -157,3 +135,47 @@ Meadowlark.Foundation.Web.RequestValidationEndpointConventionBuilderExtensions
 static Meadowlark.Foundation.Web.RequestValidationEndpointConventionBuilderExtensions.ValidateRequests<TBuilder>(this TBuilder builder) -> TBuilder
 Meadowlark.Foundation.Web.JobBoardEndpointExtensions
 static Meadowlark.Foundation.Web.JobBoardEndpointExtensions.MapJobBoard(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern, params string![]! roles) -> Microsoft.AspNetCore.Builder.RouteHandlerBuilder!
+Meadowlark.Foundation.Web.AnswerCacheEndpointConventionBuilderExtensions
+Meadowlark.Foundation.Web.AnswerCacheSettings
+Meadowlark.Foundation.Web.AnswerCacheSettings.<Clone>$() -> Meadowlark.Foundation.Web.AnswerCacheSettings!
+Meadowlark.Foundation.Web.AnswerCacheSettings.AnswerCacheSettings() -> void
+Meadowlark.Foundation.Web.AnswerCacheSettings.Equals(Meadowlark.Foundation.Web.AnswerCacheSettings? other) -> bool
+Meadowlark.Foundation.Web.AnswerCacheSettings.SizeLimitMegabytes.get -> int
+Meadowlark.Foundation.Web.AnswerCacheSettings.SizeLimitMegabytes.init -> void
+Meadowlark.Foundation.Web.ClientPageLayout
+Meadowlark.Foundation.Web.ClientPageLayout.FilePerPage = 1 -> Meadowlark.Foundation.Web.ClientPageLayout
+Meadowlark.Foundation.Web.ClientPageLayout.FolderPerPage = 2 -> Meadowlark.Foundation.Web.ClientPageLayout
+Meadowlark.Foundation.Web.ClientPageLayout.SinglePageApp = 0 -> Meadowlark.Foundation.Web.ClientPageLayout
+Meadowlark.Foundation.Web.CrossOriginEndpointConventionBuilderExtensions
+Meadowlark.Foundation.Web.CrossOriginSettings
+Meadowlark.Foundation.Web.CrossOriginSettings.<Clone>$() -> Meadowlark.Foundation.Web.CrossOriginSettings!
+Meadowlark.Foundation.Web.CrossOriginSettings.AllowedOrigins.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.Web.CrossOriginSettings.AllowedOrigins.init -> void
+Meadowlark.Foundation.Web.CrossOriginSettings.CrossOriginSettings() -> void
+Meadowlark.Foundation.Web.CrossOriginSettings.Equals(Meadowlark.Foundation.Web.CrossOriginSettings? other) -> bool
+Meadowlark.Foundation.Web.ISessionSignIn
+Meadowlark.Foundation.Web.ISessionSignIn.MapEndpoints(Microsoft.AspNetCore.Routing.RouteGroupBuilder! session) -> void
+Meadowlark.Foundation.Web.WebDefaults.CrossOrigin.get -> Meadowlark.Foundation.Web.CrossOriginSettings!
+Meadowlark.Foundation.Web.WebDefaults.CrossOrigin.init -> void
+Meadowlark.Foundation.Web.WebDefaults.OutputCache.get -> Meadowlark.Foundation.Web.AnswerCacheSettings!
+Meadowlark.Foundation.Web.WebDefaults.OutputCache.init -> void
+Meadowlark.Foundation.Web.WebPipeline.ApiContentSecurityPolicy.get -> string!
+Meadowlark.Foundation.Web.WebPipeline.ApiContentSecurityPolicy.init -> void
+Meadowlark.Foundation.Web.WebPipeline.ApiPrefix.get -> string?
+Meadowlark.Foundation.Web.WebPipeline.ApiPrefix.init -> void
+const Meadowlark.Foundation.Web.SecurityHeaders.ApiPolicy = "default-src 'none'; frame-ancestors 'none'" -> string!
+const Meadowlark.Foundation.Web.SecurityHeaders.StaticSitePolicy = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" -> string!
+override Meadowlark.Foundation.Web.AnswerCacheSettings.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Web.AnswerCacheSettings.GetHashCode() -> int
+override Meadowlark.Foundation.Web.AnswerCacheSettings.ToString() -> string!
+override Meadowlark.Foundation.Web.CrossOriginSettings.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Web.CrossOriginSettings.GetHashCode() -> int
+override Meadowlark.Foundation.Web.CrossOriginSettings.ToString() -> string!
+static Meadowlark.Foundation.Web.AnswerCacheEndpointConventionBuilderExtensions.CacheAnswers<TBuilder>(this TBuilder builder, System.TimeSpan duration) -> TBuilder
+static Meadowlark.Foundation.Web.AnswerCacheSettings.operator !=(Meadowlark.Foundation.Web.AnswerCacheSettings? left, Meadowlark.Foundation.Web.AnswerCacheSettings? right) -> bool
+static Meadowlark.Foundation.Web.AnswerCacheSettings.operator ==(Meadowlark.Foundation.Web.AnswerCacheSettings? left, Meadowlark.Foundation.Web.AnswerCacheSettings? right) -> bool
+static Meadowlark.Foundation.Web.ClientEndpointExtensions.MapClientPages(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! apiPrefix, Meadowlark.Foundation.Web.ClientPageLayout layout) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
+static Meadowlark.Foundation.Web.CrossOriginEndpointConventionBuilderExtensions.AllowCrossOrigin<TBuilder>(this TBuilder builder) -> TBuilder
+static Meadowlark.Foundation.Web.CrossOriginSettings.operator !=(Meadowlark.Foundation.Web.CrossOriginSettings? left, Meadowlark.Foundation.Web.CrossOriginSettings? right) -> bool
+static Meadowlark.Foundation.Web.CrossOriginSettings.operator ==(Meadowlark.Foundation.Web.CrossOriginSettings? left, Meadowlark.Foundation.Web.CrossOriginSettings? right) -> bool
+static Meadowlark.Foundation.Web.WebPipelineExtensions.UseSecurityHeaders(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app, string! contentSecurityPolicy, string! apiPrefix, string! apiContentSecurityPolicy) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!

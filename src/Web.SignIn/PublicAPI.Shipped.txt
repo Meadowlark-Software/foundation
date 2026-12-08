@@ -1,1 +1,23 @@
 #nullable enable
+Meadowlark.Foundation.Web.SignIn.DependencyInjection.OpenIdSignInHostApplicationBuilderExtensions
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.<Clone>$() -> Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings!
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.Authority.get -> System.Uri?
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.Authority.init -> void
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.ClientId.get -> string?
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.ClientId.init -> void
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.ClientSecret.get -> string?
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.ClientSecret.init -> void
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.Equals(Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings? other) -> bool
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.NameClaim.get -> string!
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.NameClaim.init -> void
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.OpenIdSignInSettings() -> void
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.RoleClaim.get -> string?
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.RoleClaim.init -> void
+override Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.GetHashCode() -> int
+override Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.ToString() -> string!
+static Meadowlark.Foundation.Web.SignIn.DependencyInjection.OpenIdSignInHostApplicationBuilderExtensions.AddOpenIdSignIn(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+static Meadowlark.Foundation.Web.SignIn.DependencyInjection.OpenIdSignInHostApplicationBuilderExtensions.AddOpenIdSignIn(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Func<Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings!, Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings!>! configure, System.Action<Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectOptions!>? configureOpenId = null) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+static Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.operator !=(Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings? left, Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings? right) -> bool
+static Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.operator ==(Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings? left, Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings? right) -> bool

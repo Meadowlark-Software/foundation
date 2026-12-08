@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.6.1 (2026-12-08)
+
 - **Changed** A new repository's `Web.Api.Host` takes `Meadowlark.Foundation.Web.SignIn` 0.1.0 for `AddOpenIdSignIn`,
   which `Meadowlark.Foundation.Web` 0.7.0 no longer holds.
 - **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.7.0 and `Web.Testing` 0.5.2, whose `UseWebDefaults`

@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.7.0 (2026-12-08)
+
 - **Added** `MapClientPages(apiPrefix, layout)` serves a static site's build: `ClientPageLayout.FilePerPage` answers
   `/guides/setup` with `guides/setup.html`, as Astro's `build.format: 'file'` writes it, and
   `ClientPageLayout.FolderPerPage` with `guides/setup/index.html`; any other path is answered 404 with the site's
