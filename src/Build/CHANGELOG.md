@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.6.1 (2026-12-08)
+
 - **Added** A code fix for `MF0006` names each argument passed by position after the parameter at its position, so
   "Fix all" in the IDE, or `dotnet format analyzers --diagnostics MF0006`, names a repository's calls at once. Several
   arguments of an expanded `params` parameter become one collection expression, or for a `params` array an array

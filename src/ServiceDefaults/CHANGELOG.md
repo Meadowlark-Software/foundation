@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.2.1 (2026-12-08)
+
 - **Added** `/health/ready` leaves out checks tagged `HealthEndpoints.NotForReadinessTag`, so an outage of a connection
   the service can work without no longer takes it out of rotation. Tag a check another package registers, such as
   Aspire.Npgsql's, with `builder.Services.AddHealthChecks().ExcludeFromReadiness("PostgreSql")`; a name that matches

@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.6.4 (2026-12-08)
+
 - **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.8.0, which answers 503 when a person's roles cannot
   be found out, and `Meadowlark.Foundation.Web.SignIn` 0.2.0 and `Meadowlark.Foundation.Web.Testing` 0.6.0, which
   require it.

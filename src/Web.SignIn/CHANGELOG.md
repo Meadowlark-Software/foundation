@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.2.0 (2026-12-08)
+
 - **Fixed** The development sign-in asks for the person's roles before it signs them in, so an `IPersonRoles` that
   throws `PersonRolesUnavailableException` answers 503 and sets no session, rather than a 500 after the cookie was set.
 

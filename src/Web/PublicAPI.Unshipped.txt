@@ -1,17 +1,1 @@
 #nullable enable
-Meadowlark.Foundation.Web.PersonRolesUnavailableException
-const Meadowlark.Foundation.Web.PersonRolesUnavailableException.ProblemCode = "rolesUnavailable" -> string!
-Meadowlark.Foundation.Web.PersonRolesUnavailableException.PersonRolesUnavailableException() -> void
-Meadowlark.Foundation.Web.PersonRolesUnavailableException.PersonRolesUnavailableException(string! message) -> void
-Meadowlark.Foundation.Web.PersonRolesUnavailableException.PersonRolesUnavailableException(string! message, System.Exception! innerException) -> void
-Meadowlark.Foundation.Web.PersonRolesUnavailableException.RetryAfter.get -> System.TimeSpan?
-Meadowlark.Foundation.Web.PersonRolesUnavailableException.RetryAfter.init -> void
-Meadowlark.Foundation.Web.WebPipeline.CompressApi.get -> bool
-Meadowlark.Foundation.Web.WebPipeline.CompressApi.init -> void
-static Meadowlark.Foundation.Web.WebPipelineExtensions.UseApiCompression(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app, string! apiPrefix) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
-Meadowlark.Foundation.Web.OpenApiOptionsExtensions
-static Meadowlark.Foundation.Web.OpenApiOptionsExtensions.AddTooManyRequestsDocumentation(this Microsoft.AspNetCore.OpenApi.OpenApiOptions! options) -> Microsoft.AspNetCore.OpenApi.OpenApiOptions!
-Meadowlark.Foundation.Web.SessionSignInAttribute
-Meadowlark.Foundation.Web.SessionSignInAttribute.Apply(Microsoft.AspNetCore.Mvc.ApplicationModels.ControllerModel! controller) -> void
-Meadowlark.Foundation.Web.SessionSignInAttribute.Session.get -> string!
-Meadowlark.Foundation.Web.SessionSignInAttribute.SessionSignInAttribute(string! session) -> void

@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.2.0 (2026-12-08)
+
 - **Added** `PublishBehindContainerAppsIngress()`, for a service published to Azure Container Apps: it sets
   `ASPNETCORE_FORWARDEDHEADERS_ENABLED` and `ForwardedHeaders__TrustAnyProxy`, so the service takes the visitor's address
   and scheme from the environment's ingress and `Meadowlark.Foundation.Web` starts. It applies only when the service is
