@@ -2,7 +2,7 @@
   <PropertyGroup>
     <!-- The package carries only MSBuild files, so the framework only labels its dependency group. -->
     <TargetFramework>netstandard2.0</TargetFramework>
-    <Version>0.6.0</Version>
+    <Version>0.6.1</Version>
     <PackageValidationBaselineVersion>0.6.0</PackageValidationBaselineVersion>
     <PackageTags>msbuild;analyzers;build;banned-api;naming</PackageTags>
     <Description>Shared build settings, analyzer severities and banned APIs for Meadowlark .NET repositories.</Description>
@@ -24,10 +24,16 @@
     <None Include="build/**" Pack="true" PackagePath="build/" />
   </ItemGroup>
 
-  <!-- Meadowlark's own analyzers, carried in the package rather than published as one of their own. -->
+  <!--
+    Meadowlark's own analyzers and their code fixes, carried in the package rather than published as one of their own.
+    The compiler loads every assembly in the folder but runs only analyzers, so it never needs the fixes' Workspaces.
+  -->
   <ItemGroup>
     <ProjectReference Include="../Build.Analyzers/Build.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="../Build.CodeFixes/Build.CodeFixes.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <None Include="../Build.Analyzers/bin/$(Configuration)/netstandard2.0/Meadowlark.Foundation.Build.Analyzers.dll"
+          Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
+    <None Include="../Build.CodeFixes/bin/$(Configuration)/netstandard2.0/Meadowlark.Foundation.Build.CodeFixes.dll"
           Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
   </ItemGroup>
 </Project>

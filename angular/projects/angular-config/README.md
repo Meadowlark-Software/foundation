@@ -25,8 +25,11 @@ Its peer dependencies (`eslint`, `@eslint/js`, `typescript-eslint`, `angular-esl
   module.exports = require('@meadowlark-software/angular-config')({ tsconfigRootDir: __dirname });
   ```
 
-  Options: `prefix`, the selector prefix (`app` unless set), and `ignores`, more files to leave unlinted. Generated
-  code in `src/paraglide/` and `src/app/api/` is already left out.
+  Options: `prefix`, the selector prefix (`app` unless set); `ignores`, more files to leave unlinted; and
+  `restrictedProperties` and `restrictedSyntax`, more properties and AST selectors to ban. Generated code in
+  `src/paraglide/` and `src/app/api/` is already left out. Add a ban through these two options, never through a block
+  of your own that sets `no-restricted-properties` or `no-restricted-syntax`: ESLint lets the later block replace the
+  rule's whole list, so the shared bans would be lost.
 
 - **`.prettierrc.json`**:
 
@@ -36,5 +39,6 @@ Its peer dependencies (`eslint`, `@eslint/js`, `typescript-eslint`, `angular-esl
 
 Beyond the recommended rules, the lint settings ban browser APIs newer than Angular's target browsers, reading the time
 anywhere but `Clock` from `@meadowlark-software/angular`, `Math.random`, a `default` arm on a switch over a union, a
-file other than a spec over 300 lines, a message looked up by a computed key, and a string or number as a condition:
+file other than a spec over 300 lines, a message looked up by a computed key, an inline type specifier
+(`import { a, type B }`: write `import type { B }` on its own), and a string or number as a condition:
 write `name !== ''` or `count !== 0`, since `''` and `0` are rarely meant as missing. Prettier wraps at 160 columns.

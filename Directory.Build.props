@@ -24,9 +24,9 @@
 
   <!--
     Every project under src is a package, versioned in its own project file, with a README beside it, except
-    Build.Analyzers, which ships inside the Build package.
+    Build.Analyzers and Build.CodeFixes, which ship inside the Build package.
   -->
-  <PropertyGroup Condition="$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src')) and '$(MSBuildProjectName)' != 'Build.Analyzers'">
+  <PropertyGroup Condition="$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src')) and '$(MSBuildProjectName)' != 'Build.Analyzers' and '$(MSBuildProjectName)' != 'Build.CodeFixes'">
     <IsPackable>true</IsPackable>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>

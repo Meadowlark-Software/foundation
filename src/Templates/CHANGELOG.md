@@ -8,6 +8,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.8.0, which answers 503 when a person's roles cannot
   be found out, and `Meadowlark.Foundation.Web.SignIn` 0.2.0 and `Meadowlark.Foundation.Web.Testing` 0.6.0, which
   require it.
+- **Changed** A new repository takes `Meadowlark.Foundation.Build` 0.6.1, whose code fix names the arguments `MF0006`
+  reports.
+
+## 0.6.3 (2026-12-08)
 
 - **Changed** A new repository's `docs/agents/` copies are of the shared rules at documents commit `bffbe68`, which adds
   `typescript.md`: the rules every TypeScript project shares, which `angular 8`, `8a`, `9` and `12` move to as

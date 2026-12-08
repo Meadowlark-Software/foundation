@@ -7,6 +7,7 @@ What each folder of this repository holds.
 | `src/AppHost/` | What a service's Aspire app host shares: `AddServiceDatabase`, Postgres with its migration job and the application role, `WithServiceDatabase`, and `WithHealthProbes` |
 | `src/Build/` | `Meadowlark.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
 | `src/Build.Analyzers/` | Meadowlark's own Roslyn analyzers, `MF0001` to `MF0010`; shipped inside the Build package, and run on this repository |
+| `src/Build.CodeFixes/` | Code fixes for those analyzers, apart from them because they need `Microsoft.CodeAnalysis.Workspaces`, which the compiler does not load; shipped inside the Build package |
 | `src/DataProtection/` | Data protection keys whose store another package gives: `SharedDataProtection`, read by hand or from the `DataProtection` section, the services' read-only key ring, and `IDataProtectionKeyStock`, which stores a year of keys ahead and copies them once from an old store |
 | `src/Hosting/` | Scheduled jobs, their board and the lock that runs each in one process, run-once jobs, step timings, and `AddHostingServices` |
 | `src/Persistence.Postgres/` | EF Core contexts on Postgres, the migration job and its application role, Serializable retry, the advisory job lock, the outbox, keyset paging, the readiness check, data protection keys and sessions kept on the server |
@@ -17,7 +18,7 @@ What each folder of this repository holds.
 | `src/Architecture.Xunit/` | `ArchitectureAssert.PassesAsync` for xUnit v3 |
 | `test/AppHost.Tests/` | Tests of the app host model the package builds, without running it, in the repository template's app host directory, so the projects it adds are the template's |
 | `test/Build.Tests/` | Tests of the files the build package ships, read as embedded resources |
-| `test/Build.Analyzers.Tests/` | Tests of each analyzer on C# snippets compiled in memory |
+| `test/Build.Analyzers.Tests/` | Tests of each analyzer on C# snippets compiled in memory, and of each code fix in a workspace held in memory |
 | `test/DataProtection.Tests/` | Tests of the key stock, the copy, the shared application name and the `DataProtection` section, on keys held in memory and a fake clock |
 | `test/Hosting.Tests/` | Tests of the job hosts, the board and the step timer, on a fake clock |
 | `test/Persistence.Postgres.Tests/` | Tests against a real Postgres, started once per run with Testcontainers |
@@ -44,7 +45,7 @@ What each folder of this repository holds.
 | `.github/workflows/` | `ci.yml` runs the finish commands on every pull request and push to `main`; `changelogs.yml` fails a pull request that changes a package without a changelog entry; `release.yml` publishes every unreleased package version, and a GitHub Release of their notes, when a `release/*` tag is pushed |
 | `.github/dependabot.yml` | Weekly updates of the SDK, packages and actions, here and in the repository template, and of the npm workspace |
 | `angular/` | The npm workspace: `angular.json`, the tools' versions in `package.json`, and the lock file |
-| `angular/projects/typescript-config/` | `@meadowlark-software/typescript-config`: the tsconfig, ESLint and Prettier settings that hold for any TypeScript project, which `angular-config` builds on |
+| `angular/projects/typescript-config/` | `@meadowlark-software/typescript-config`: the tsconfig, ESLint and Prettier settings that hold for any TypeScript project, which `angular-config` builds on; `test/` holds a spec that lints a project made in a temporary folder with them, which `npm run test:config` runs |
 | `angular/projects/angular-config/` | `@meadowlark-software/angular-config`: the tsconfig, ESLint and Prettier settings `angular 1` names |
 | `angular/projects/schematics/` | `@meadowlark-software/schematics`: the `ng-new` schematic, whose `files/` are the client it makes, the `slice` schematic, which adds a slice's page to that client (`ng generate slice`), and `build.mjs`, which compiles them into `dist/schematics` and gives the client the workspace's versions |
 | `angular/projects/angular/` | `@meadowlark-software/angular`: the clock, loads and paged loads, problems and form errors, the session and its guard, stale-chunk reload, page titles, theme and table sorting; `testing/` holds `FakeClock`, the problem answers for `HttpTestingController` and the axe check; `api/` holds the API reports |

@@ -10,6 +10,11 @@
 set -euo pipefail
 
 date="${1:-$(date -u +%F)}"
+# a tag name such as release/2026-12-08.2 would otherwise become every changelog heading's date
+if [[ ! "$date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || [[ "$(date -u -j -f %F "$date" +%F 2>/dev/null || date -u -d "$date" +%F 2>/dev/null)" != "$date" ]]; then
+  echo "mark-released.sh takes the release's date as yyyy-mm-dd, such as 2026-12-08, not '$date'." >&2
+  exit 2
+fi
 cd "$(dirname "$0")/.."
 # shellcheck source=scripts/registry.sh
 source scripts/registry.sh
