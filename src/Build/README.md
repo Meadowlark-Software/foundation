@@ -107,9 +107,12 @@ position. Past three, arguments read by position are easily swapped; name every 
 The declaration itself is not reported. A record read from JSON is safe from a missing field only when the serializer
 requires constructor parameters, as `Meadowlark.Foundation.Web` sets for request bodies.
 
-Its code fix names each argument passed by position after the parameter at its position, so a call's meaning cannot
-change. Several arguments of an expanded `params` parameter become one collection expression. To name every reported
-call in a repository at once, use "Fix all in solution" in the IDE, or run:
+Its code fix names each argument passed by position after the parameter at its position. Several arguments of an
+expanded `params` parameter become one argument: an array creation, `D: new int[] { 4, 5 }`, for a `params` array, and
+a collection expression for another `params` collection. A name can change which constructor a call binds, so the fix
+binds each named call again and leaves it by position, still reported, unless it builds the record with the same
+constructor and compiles. To name every reported call in a repository at once, use "Fix all in solution" in the IDE,
+or run:
 
 ```bash
 dotnet format analyzers --diagnostics MF0006

@@ -1,5 +1,6 @@
 using Meadowlark.Foundation.Build.CodeFixes;
 using Microsoft.CodeAnalysis.CodeFixes;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace Meadowlark.Foundation.Build.Analyzers.Tests;
 
@@ -31,11 +32,24 @@ public sealed class PositionalRecordCodeFixProviderTests
     [Theory]
     [InlineData(Many, "new Many(1, 2, 3)", "new Many(A: 1, B: 2, C: 3)")]
     [InlineData(Many, "new Many(1, 2, 3, 4)", "new Many(A: 1, B: 2, C: 3, D: 4)")]
-    [InlineData(Many, "new Many(1, 2, 3, 4, 5, 6)", "new Many(A: 1, B: 2, C: 3, D: [4, 5, 6])")]
+    [InlineData(Many, "new Many(1, 2, 3, 4, 5, 6)", "new Many(A: 1, B: 2, C: 3, D: new int[] { 4, 5, 6 })")]
     [InlineData(Many, "new Many(1, 2, 3, new[] { 4, 5 })", "new Many(A: 1, B: 2, C: 3, D: new[] { 4, 5 })")]
     [InlineData(Labels, "new Labels(1, 2, 3, \"four\")", "new Labels(A: 1, B: 2, C: 3, D: \"four\")")]
     [InlineData(Labels, "new Labels(1, 2, 3, null)", "new Labels(A: 1, B: 2, C: 3, D: null)")]
-    [InlineData(Labels, "new Labels(1, 2, 3, \"four\", 5)", "new Labels(A: 1, B: 2, C: 3, D: [\"four\", 5])")]
+    [InlineData(Labels, "new Labels(1, 2, 3, \"four\", 5)", "new Labels(A: 1, B: 2, C: 3, D: new object[] { \"four\", 5 })")]
+    [InlineData(
+        "public sealed record Pair<T>(T A, T B, T C, params T[] D);\n",
+        "new Pair<int>(1, 2, 3, 4, 5)",
+        "new Pair<int>(A: 1, B: 2, C: 3, D: new int[] { 4, 5 })")]
+    [InlineData(
+        "public sealed record Bag(int A, int B, int C, params System.Collections.Generic.List<int> D);\n",
+        "new Bag(1, 2, 3, 4, 5)",
+        "new Bag(A: 1, B: 2, C: 3, D: [4, 5])")]
+    [InlineData(
+        "public sealed record Spanned(int A, int B, int C, params int[] D)\n" +
+        "{ public Spanned(int A, int B, int C, System.ReadOnlySpan<int> D) : this(A, B, C, -1) { } }\n",
+        "new Spanned(1, 2, 3, 4, 5)",
+        "new Spanned(A: 1, B: 2, C: 3, D: new int[] { 4, 5 })")]
     public async Task ParamsArgumentsAreNamedAsOneCollectionOnlyWhenThereAreSeveral(string record, string call, string named) =>
         Assert.Equal(record + Make + named + End, await CodeFix.FixedAsync(Analyzer, Provider, record + Make + call + End));
 
@@ -81,12 +95,57 @@ public sealed class PositionalRecordCodeFixProviderTests
             public static class Make
             {
                 public static Many It() => new Many(A: 1, B: 2, C: 3,
-                    D: [4, // four
-                    5]);
+                    D: new int[] { 4, // four
+                    5 });
             }
             """;
 
         Assert.Equal(Named, await CodeFix.FixedAsync(Analyzer, Provider, Source));
+    }
+
+    [Fact]
+    public async Task AParamsArrayIsNamedAsAnArrayCreationWhichCSharpBefore12Reads()
+    {
+        const string Source = Many + Make + "new Many(1, 2, 3, 4, 5)" + End;
+
+        Assert.Equal(
+            Many + Make + "new Many(A: 1, B: 2, C: 3, D: new int[] { 4, 5 })" + End,
+            await CodeFix.FixedAsync(Analyzer, Provider, Source, LanguageVersion.CSharp11));
+    }
+
+    [Fact]
+    public async Task AParamsArrayOfATypeParameterIsCreatedAsAnArrayOfIt()
+    {
+        const string Pair = "public sealed record Pair<T>(T A, T B, T C, params T[] D);\n";
+        const string Source = Pair + "public static class Make { public static object It<U>(U u) => new Pair<U>(u, u, u, u, u); }";
+
+        Assert.Equal(
+            Pair + "public static class Make { public static object It<U>(U u) => new Pair<U>(A: u, B: u, C: u, D: new U[] { u, u }); }",
+            await CodeFix.FixedAsync(Analyzer, Provider, Source));
+    }
+
+    [Fact]
+    public async Task AnInArgumentKeepsItsModifierAfterTheName()
+    {
+        const string Ins = "public sealed record Ins(int A, int B, int C, in int D);\n";
+        const string Source = Ins + "public static class Make { public static object It(int four) => new Ins(1, 2, 3, in four); }";
+
+        Assert.Equal(
+            Ins + "public static class Make { public static object It(int four) => new Ins(A: 1, B: 2, C: 3, D: in four); }",
+            await CodeFix.FixedAsync(Analyzer, Provider, Source));
+    }
+
+    // Named, the collection expression converts to both the params List<int> and the int[] of the other constructor,
+    // which is ambiguous; by position, only the params constructor could take five arguments.
+    [Fact]
+    public async Task NoFixIsOfferedWhereTheNamedCallWouldNotBindTheSameConstructor()
+    {
+        const string Source =
+            "public sealed record Bag(int A, int B, int C, params System.Collections.Generic.List<int> D)\n" +
+            "{ public Bag(int A, int B, int C, int[] D) : this(A, B, C, -1) { } }\n" +
+            Make + "new Bag(1, 2, 3, 4, 5)" + End;
+
+        Assert.Empty(await CodeFix.ActionsAsync(Analyzer, Provider, Source));
     }
 
     [Fact]
@@ -97,7 +156,7 @@ public sealed class PositionalRecordCodeFixProviderTests
 
         Assert.Equal(
             "public static class Make { public static object It() => new Elsewhere.Far(North: 1, East: 2, South: 3, West: 4); }",
-            await CodeFix.FixedAsync(Analyzer, Provider, Source, library));
+            await CodeFix.FixedAsync(Analyzer, Provider, Source, references: library));
     }
 
     [Fact]
@@ -105,6 +164,15 @@ public sealed class PositionalRecordCodeFixProviderTests
     {
         const string Source = Wide + "public static class Make { public static Wide It() => new Wide(1, 2, 3, new Wide(5, 6, 7, 8).D); }";
         const string Named = Wide + "public static class Make { public static Wide It() => new Wide(A: 1, B: 2, C: 3, D: new Wide(A: 5, B: 6, C: 7, D: 8).D); }";
+
+        Assert.Equal([Named], await CodeFix.FixedAllAsync(Analyzer, Provider, FixAllScope.Document, [Source]));
+    }
+
+    [Fact]
+    public async Task FixingAllInADocumentNamesACallNestedInAParamsElement()
+    {
+        const string Source = Wide + Many + Make + "new Many(1, 2, 3, new Wide(1, 2, 3, 4).A, 5)" + End;
+        const string Named = Wide + Many + Make + "new Many(A: 1, B: 2, C: 3, D: new int[] { new Wide(A: 1, B: 2, C: 3, D: 4).A, 5 })" + End;
 
         Assert.Equal([Named], await CodeFix.FixedAllAsync(Analyzer, Provider, FixAllScope.Document, [Source]));
     }

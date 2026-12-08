@@ -22,51 +22,75 @@ public sealed class PositionalRecordCodeFixProvider : CodeFixProvider
     // conflicting edit, as the batch fixer would.
     public override FixAllProvider GetFixAllProvider() =>
         FixAllProvider.Create(async (context, document, diagnostics) =>
-            await NameArgumentsAsync(document, diagnostics, context.CancellationToken).ConfigureAwait(false));
+            await NameArgumentsAsync(document, diagnostics, context.CancellationToken).ConfigureAwait(false) ?? document);
 
-    public override Task RegisterCodeFixesAsync(CodeFixContext context)
+    public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
         foreach (var diagnostic in context.Diagnostics)
         {
-            context.RegisterCodeFix(
-                CodeAction.Create(
-                    Title,
-                    cancellationToken => NameArgumentsAsync(context.Document, [diagnostic], cancellationToken),
-                    equivalenceKey: Title),
-                diagnostic);
+            var named = await NameArgumentsAsync(context.Document, [diagnostic], context.CancellationToken).ConfigureAwait(false);
+            if (named is not null)
+            {
+                context.RegisterCodeFix(CodeAction.Create(Title, _ => Task.FromResult(named), equivalenceKey: Title), diagnostic);
+            }
         }
-
-        return Task.CompletedTask;
     }
 
-    private static async Task<Document> NameArgumentsAsync(
+    // Returns null when no call can be named. A name can make another constructor applicable, or a better match, so each
+    // named call is bound again and kept only if it builds the record with the same constructor, without errors.
+    private static async Task<Document?> NameArgumentsAsync(
         Document document, ImmutableArray<Diagnostic> diagnostics, CancellationToken cancellationToken)
     {
         var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
         var model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
         if (root is null || model is null)
         {
-            return document;
+            return null;
         }
 
-        var constructors = new Dictionary<ArgumentListSyntax, IMethodSymbol>();
+        var calls = new Dictionary<ArgumentListSyntax, Call>();
         foreach (var diagnostic in diagnostics)
         {
             if (root.FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true)
                     .FirstAncestorOrSelf<BaseObjectCreationExpressionSyntax>() is { ArgumentList: { } arguments } creation
                 && model.GetSymbolInfo(creation, cancellationToken).Symbol is IMethodSymbol constructor)
             {
-                constructors[arguments] = constructor;
+                calls[arguments] = new Call(constructor, model, creation.SpanStart);
             }
         }
 
-        // The callback gets each list with the lists nested in it already rewritten, which keeps its arguments' count.
-        return document.WithSyntaxRoot(root.ReplaceNodes(
-            constructors.Keys, (original, rewritten) => NameArguments(rewritten, constructors[original].Parameters)));
+        while (calls.Count > 0)
+        {
+            var named = document.WithSyntaxRoot(root.ReplaceNodes(
+                calls.Keys,
+                (original, rewritten) => NameArguments(rewritten, calls[original]).WithAdditionalAnnotations(calls[original].Annotation)));
+            var namedRoot = await named.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
+            var namedModel = await named.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
+            if (namedRoot is null || namedModel is null)
+            {
+                return null;
+            }
+
+            var changed = calls.Where(call => !call.Value.BindsTheSame(namedRoot, namedModel, cancellationToken)).Select(call => call.Key).ToList();
+            if (changed.Count == 0)
+            {
+                return named;
+            }
+
+            foreach (var arguments in changed)
+            {
+                calls.Remove(arguments);
+            }
+        }
+
+        return null;
     }
 
-    private static ArgumentListSyntax NameArguments(ArgumentListSyntax list, ImmutableArray<IParameterSymbol> parameters)
+    // The callback of ReplaceNodes gets each list with the lists nested in it already rewritten, which keeps its count of
+    // arguments, so the list's arguments are still those of the original call.
+    private static ArgumentListSyntax NameArguments(ArgumentListSyntax list, Call call)
     {
+        var parameters = call.Constructor.Parameters;
         var arguments = list.Arguments;
         var expanded = parameters.Length > 0 && parameters[parameters.Length - 1].IsParams ? parameters.Length - 1 : int.MaxValue;
         var named = new List<ArgumentSyntax>(arguments.Count);
@@ -76,7 +100,7 @@ public sealed class PositionalRecordCodeFixProvider : CodeFixProvider
         for (var index = 0; index < arguments.Count; index++)
         {
             var argument = arguments[index];
-            if (argument.NameColon is not null || index >= parameters.Length)
+            if (argument.NameColon is not null)
             {
                 named.Add(argument);
             }
@@ -86,7 +110,7 @@ public sealed class PositionalRecordCodeFixProvider : CodeFixProvider
             }
             else
             {
-                named.Add(WithName(Collected(list, index), parameters[expanded].Name));
+                named.Add(WithName(Collected(list, index, call.ParamsArrayType), parameters[expanded].Name));
                 break;
             }
         }
@@ -94,23 +118,37 @@ public sealed class PositionalRecordCodeFixProvider : CodeFixProvider
         return list.WithArguments(SyntaxFactory.SeparatedList(named, arguments.GetSeparators().Take(named.Count - 1)));
     }
 
-    // A name can take only one argument, so the elements of an expanded params list become one collection expression,
-    // which builds the same collection the compiler built from them.
-    private static ArgumentSyntax Collected(ArgumentListSyntax list, int first)
+    // A name can take only one argument, so the elements of an expanded params list become one collection: an array
+    // creation for a params array, which C# before 12 can read, and otherwise a collection expression, which the
+    // compiler that accepted an expanded params collection can read.
+    private static ArgumentSyntax Collected(ArgumentListSyntax list, int first, TypeSyntax? arrayType)
     {
         var elements = list.Arguments.Skip(first).ToList();
         var leading = elements[0].GetLeadingTrivia();
         var trailing = elements[elements.Count - 1].GetTrailingTrivia();
-        elements[0] = elements[0].WithoutLeadingTrivia();
-        elements[elements.Count - 1] = elements[elements.Count - 1].WithoutTrailingTrivia();
+        var expressions = SyntaxFactory.SeparatedList(
+            elements.Select((element, index) => (index == 0 ? element.WithoutLeadingTrivia() : element)
+                .WithTrailingTrivia(index == elements.Count - 1 ? SyntaxTriviaList.Empty : element.GetTrailingTrivia())
+                .Expression),
+            list.Arguments.GetSeparators().Skip(first).Take(elements.Count - 1));
 
-        var collection = SyntaxFactory.CollectionExpression(
+        if (arrayType is ArrayTypeSyntax array)
+        {
+            return SyntaxFactory.Argument(SyntaxFactory.ArrayCreationExpression(
+                SyntaxFactory.Token(leading, SyntaxKind.NewKeyword, SyntaxFactory.TriviaList(SyntaxFactory.Space)),
+                array.WithTrailingTrivia(SyntaxFactory.Space),
+                SyntaxFactory.InitializerExpression(
+                    SyntaxKind.ArrayInitializerExpression,
+                    SyntaxFactory.Token(SyntaxTriviaList.Empty, SyntaxKind.OpenBraceToken, SyntaxFactory.TriviaList(SyntaxFactory.Space)),
+                    expressions,
+                    SyntaxFactory.Token(SyntaxFactory.TriviaList(SyntaxFactory.Space), SyntaxKind.CloseBraceToken, trailing))));
+        }
+
+        return SyntaxFactory.Argument(SyntaxFactory.CollectionExpression(
             SyntaxFactory.Token(leading, SyntaxKind.OpenBracketToken, SyntaxTriviaList.Empty),
             SyntaxFactory.SeparatedList<CollectionElementSyntax>(
-                elements.Select(element => SyntaxFactory.ExpressionElement(element.Expression)),
-                list.Arguments.GetSeparators().Skip(first).Take(elements.Count - 1)),
-            SyntaxFactory.Token(SyntaxTriviaList.Empty, SyntaxKind.CloseBracketToken, trailing));
-        return SyntaxFactory.Argument(collection);
+                expressions.Select(SyntaxFactory.ExpressionElement), expressions.GetSeparators()),
+            SyntaxFactory.Token(SyntaxTriviaList.Empty, SyntaxKind.CloseBracketToken, trailing)));
     }
 
     // The argument's leading trivia, such as its line's indentation or a comment before it, goes before the name.
@@ -123,5 +161,30 @@ public sealed class PositionalRecordCodeFixProvider : CodeFixProvider
             .WithLeadingTrivia(argument.GetLeadingTrivia())
             .WithTrailingTrivia(SyntaxFactory.Space);
         return argument.WithoutLeadingTrivia().WithNameColon(nameColon);
+    }
+
+    private sealed class Call
+    {
+        public Call(IMethodSymbol constructor, SemanticModel model, int position)
+        {
+            Constructor = constructor;
+            var last = constructor.Parameters.LastOrDefault();
+            ParamsArrayType = last is { IsParams: true, Type: IArrayTypeSymbol type }
+                ? SyntaxFactory.ParseTypeName(type.ToMinimalDisplayString(model, position))
+                : null;
+        }
+
+        public IMethodSymbol Constructor { get; }
+
+        public TypeSyntax? ParamsArrayType { get; }
+
+        public SyntaxAnnotation Annotation { get; } = new();
+
+        // Symbols of two compilations are never equal, so the constructors are compared by their full signatures.
+        public bool BindsTheSame(SyntaxNode root, SemanticModel model, CancellationToken cancellationToken) =>
+            root.GetAnnotatedNodes(Annotation).SingleOrDefault()?.Parent is BaseObjectCreationExpressionSyntax creation
+            && model.GetSymbolInfo(creation, cancellationToken).Symbol is IMethodSymbol constructor
+            && constructor.ToDisplayString() == Constructor.ToDisplayString()
+            && !model.GetDiagnostics(creation.Span, cancellationToken).Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
     }
 }

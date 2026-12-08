@@ -7,7 +7,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 - **Added** A code fix for `MF0006` names each argument passed by position after the parameter at its position, so
   "Fix all" in the IDE, or `dotnet format analyzers --diagnostics MF0006`, names a repository's calls at once. Several
-  arguments of an expanded `params` parameter become one collection expression.
+  arguments of an expanded `params` array become one array creation, and of another `params` collection one collection
+  expression. A call is named only if it still builds the record with the same constructor and compiles.
 
 ## 0.6.0 (2026-12-08)
 
