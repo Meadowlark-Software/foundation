@@ -5,6 +5,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** Depends on `Meadowlark.Foundation.Web` 0.8.0, which answers 503 when a person's roles cannot be found
+  out, asks for them only for an endpoint that needs someone signed in, and references `Microsoft.AspNetCore.OpenApi`.
+
 ## 0.5.3 (2026-12-08)
 
 - **Changed** Depends on `Meadowlark.Foundation.Web` 0.7.1, which keeps Astro's hashed `_astro` files for a year.
