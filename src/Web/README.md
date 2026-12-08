@@ -138,7 +138,11 @@ none of the settings below, such as a misspelled one, stops the start, naming it
 - **Signing in.** Sign-in through an OpenID Connect provider, with sign-in by name in development, is in
   `Meadowlark.Foundation.Web.SignIn`, whose `AddOpenIdSignIn` maps its endpoints under the session through
   `ISessionSignIn`. A service that signs people in some other way registers an `ISessionSignIn` of its own, or calls
-  `HttpContext.SignInAsync` from its own endpoint.
+  `HttpContext.SignInAsync` from its own endpoint. A service that keeps to MVC controllers puts
+  `[SessionSignIn("api/session")]` on its sign-in's controller, the session's path as `MapApi("api")` maps it: each
+  action, such as `[HttpPost("sign-in")]`, answers under it, at `api/session/sign-in`, to anyone, limited by
+  `RateLimits.SignIn`, and `MapControllers` maps it with the app's other controllers. The API group's conventions,
+  such as `ValidateRequests`, are a minimal API's and do not reach it; `[ApiController]`'s take their place.
 - **Roles.** `builder.AddPersonRoles<AdminTable>()` gives each request's person the roles an `IPersonRoles` of the
   service's own says they have, asked once a request from its scope, so it may read the service's database and a change
   counts from the person's next request; the session cookie never holds them. `SignIn:OpenId:RoleClaim`, such as

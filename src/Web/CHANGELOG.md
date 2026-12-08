@@ -15,6 +15,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
   request put in it; `UseApiCompression(apiPrefix)` is the step, for a pipeline of the service's own.
 - **Added** `options.AddTooManyRequestsDocumentation()`, on `AddOpenApi`'s options, says on each operation that
   declares a 429 that it carries `Retry-After`, and a problem when the operation did not say what it carries.
+- **Added** `[SessionSignIn("api/session")]` puts an MVC controller that signs people in under the session, as an
+  `ISessionSignIn` does minimal endpoints: each action answers under the session's path, to anyone, limited by
+  `RateLimits.SignIn`.
 - **Changed** Depends on `Microsoft.AspNetCore.OpenApi` 11.0.0, which every service with an OpenAPI document references
   already.
 - **Changed** `AddPersonRoles` asks `IPersonRoles` only for a request routed to an endpoint that does not allow
