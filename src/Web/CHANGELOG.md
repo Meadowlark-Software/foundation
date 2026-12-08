@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.8.0 (2026-12-08)
+
 - **Added** `PersonRolesUnavailableException`, which an `IPersonRoles` throws when it cannot find out a person's roles
   for now, such as when the worker that owns them does not answer. Every request to an endpoint that needs someone
   signed in, the session's GET included, is then answered 503 as a problem with the code `rolesUnavailable`, and

@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.3.1 (2026-12-08)
+
 - **Changed** `@meadowlark-software/angular/testing` exports its types in `export type` statements of their own;
   the types and values it exports are the same.
 

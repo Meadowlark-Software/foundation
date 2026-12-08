@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.2.0 (2026-12-08)
+
 - **Changed** An inline type specifier, `import { a, type B }` or `export { a, type B }`, is an error: a type-only
   import or export is a statement of its own, `import type { B }`, as the fixes of `consistent-type-imports` already
   wrote it.

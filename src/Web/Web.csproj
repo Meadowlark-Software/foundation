@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <Version>0.8.0</Version>
-    <PackageValidationBaselineVersion>0.7.1</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>0.8.0</PackageValidationBaselineVersion>
     <Description>What every web API that serves its own client shares: forwarded headers from listed proxies only, HSTS, a guard against cross-site requests, browser security headers, problem details for every error, a session cookie, rate limits, and the client's files and pages.</Description>
     <PackageTags>aspnetcore;security;forwarded-headers;hsts;spa</PackageTags>
   </PropertyGroup>

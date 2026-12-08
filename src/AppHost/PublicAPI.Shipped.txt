@@ -32,3 +32,23 @@ static Meadowlark.Foundation.AppHost.ServiceDatabaseBuilderExtensions.AddService
 static Meadowlark.Foundation.AppHost.ServiceDatabaseBuilderExtensions.WithServiceDatabase<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! service, Meadowlark.Foundation.AppHost.ServiceDatabase! database) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
 static Meadowlark.Foundation.AppHost.ServiceDatabaseOptions.operator !=(Meadowlark.Foundation.AppHost.ServiceDatabaseOptions? left, Meadowlark.Foundation.AppHost.ServiceDatabaseOptions? right) -> bool
 static Meadowlark.Foundation.AppHost.ServiceDatabaseOptions.operator ==(Meadowlark.Foundation.AppHost.ServiceDatabaseOptions? left, Meadowlark.Foundation.AppHost.ServiceDatabaseOptions? right) -> bool
+Meadowlark.Foundation.AppHost.ContainerAppsBuilderExtensions
+Meadowlark.Foundation.AppHost.Testing.ProjectHost
+Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions
+Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.<Clone>$() -> Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions!
+Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.Equals(Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? other) -> bool
+Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.Operation.get -> Aspire.Hosting.DistributedApplicationOperation
+Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.Operation.init -> void
+Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.ProjectHostOptions() -> void
+Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.Timeout.get -> System.TimeSpan
+Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.Timeout.init -> void
+Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.Values.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.Values.init -> void
+override Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.Equals(object? obj) -> bool
+override Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.GetHashCode() -> int
+override Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.ToString() -> string!
+static Meadowlark.Foundation.AppHost.ContainerAppsBuilderExtensions.PublishBehindContainerAppsIngress(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>! service) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>!
+static Meadowlark.Foundation.AppHost.ContainerAppsBuilderExtensions.PublishBehindContainerAppsIngress(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>! service, string! ingressNetwork) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>!
+static Meadowlark.Foundation.AppHost.Testing.ProjectHost.BuildAsync(Aspire.Hosting.ApplicationModel.IResourceWithEnvironment! resource, System.Reflection.Assembly! entryPoint, Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.Extensions.Hosting.IHost!>!
+static Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.operator !=(Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? left, Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? right) -> bool
+static Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.operator ==(Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? left, Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? right) -> bool
