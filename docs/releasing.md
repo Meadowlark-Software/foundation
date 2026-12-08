@@ -27,7 +27,8 @@ One run releases every package whose version is not on its registry yet, after o
    and publishes the npm packages to npmjs.com, with provenance. It fails if no package needed releasing. The `notes`
    job then publishes a GitHub Release for the tag (`scripts/write-release-notes.sh`): every Upgrading entry first,
    then each package's section.
-5. On a branch, run `scripts/mark-released.sh` and open a pull request with what it changes. For each package
+5. On a branch, run `scripts/mark-released.sh` and open a pull request with what it changes. It takes the release's
+   date as `yyyy-mm-dd`, today in UTC by default, and refuses anything else, such as the tag's name. For each package
    published, it gives the Unreleased entries a heading `## <version> (<date>)`. For each NuGet
    package, it also moves the lines of `PublicAPI.Unshipped.txt` to the end of `PublicAPI.Shipped.txt`, so the next
    version's changes to its public surface show on their own, and sets `<PackageValidationBaselineVersion>` to the

@@ -5,6 +5,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** `@meadowlark-software/angular/testing` exports its types in `export type` statements of their own;
+  the types and values it exports are the same.
+
 ## 0.3.0 (2026-12-07)
 
 - **Added** `JobOnBoard`, the type of one job as the API's `MapJobBoard` answers it.

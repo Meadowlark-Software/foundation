@@ -5,7 +5,8 @@ namespace Meadowlark.Foundation.Web;
 /// <summary>
 /// A way of signing people in that maps its own endpoints under the session, such as the provider's sign-in that
 /// <c>AddOpenIdSignIn</c> in <c>Meadowlark.Foundation.Web.SignIn</c> registers. <c>MapSession</c> asks each one
-/// registered to map its endpoints.
+/// registered to map its endpoints. A sign-in written as MVC controllers takes <see cref="SessionSignInAttribute"/>
+/// instead.
 /// </summary>
 public interface ISessionSignIn
 {

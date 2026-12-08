@@ -16,7 +16,7 @@ shipped_paths() {
   while IFS= read -r path; do
     case "$path" in
       "" | */README.md | */CHANGELOG.md | */PublicAPI.*.txt | */AnalyzerReleases.*.md | *.spec.ts | angular/projects/angular/api/*) ;;
-      src/Build.Analyzers/*) echo "src/Build $path" ;;
+      src/Build.Analyzers/* | src/Build.CodeFixes/*) echo "src/Build $path" ;;
       src/*/*) echo "$(cut -d/ -f1-2 <<< "$path") $path" ;;
       angular/projects/*/*) echo "$(cut -d/ -f1-3 <<< "$path") $path" ;;
     esac

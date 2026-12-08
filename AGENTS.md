@@ -28,8 +28,8 @@ folder, and add a row for it there.
 consumer adds them.
 
 Packages are MIT licensed and published to nuget.org and npmjs.com; see [`docs/releasing.md`](docs/releasing.md). Each
-project under `src/` except `Build.Analyzers`, which ships inside the Build package, is a package and needs a
-`README.md` and a `CHANGELOG.md` beside it, which are packed, and `PublicAPI.Shipped.txt` and
+project under `src/` except `Build.Analyzers` and `Build.CodeFixes`, which ship inside the Build package, is a package
+and needs a `README.md` and a `CHANGELOG.md` beside it, which are packed, and `PublicAPI.Shipped.txt` and
 `PublicAPI.Unshipped.txt`, which PublicApiAnalyzers checks against the package's public surface.
 `@meadowlark-software/angular` declares its surface the same way, in the API Extractor reports under
 `angular/projects/angular/api/`. Each npm package under `angular/projects/` has a `README.md` and a `CHANGELOG.md` too.

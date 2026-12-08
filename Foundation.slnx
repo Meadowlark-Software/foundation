@@ -4,6 +4,7 @@
     <Project Path="src/Architecture/Architecture.csproj" />
     <Project Path="src/Architecture.Xunit/Architecture.Xunit.csproj" />
     <Project Path="src/Build.Analyzers/Build.Analyzers.csproj" />
+    <Project Path="src/Build.CodeFixes/Build.CodeFixes.csproj" />
     <Project Path="src/Build/Build.csproj" />
     <Project Path="src/DataProtection/DataProtection.csproj" />
     <Project Path="src/Hosting/Hosting.csproj" />

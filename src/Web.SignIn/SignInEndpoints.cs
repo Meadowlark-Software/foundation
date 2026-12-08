@@ -119,6 +119,11 @@ internal sealed class SignInEndpoints : ISessionSignIn
             "Development",
             ClaimTypes.Name,
             ClaimTypes.Role);
+        // The roles are given on each request, so this one, which signs the person in, asks for them itself, and first:
+        // when they cannot be found out, the PersonRolesUnavailableException is answered 503 with no session set.
+        IReadOnlyCollection<string> roles = context.RequestServices.GetService<IPersonRoles>() is { } personRoles
+            ? await personRoles.RolesOfAsync(DevelopmentKeyPrefix + name, context.RequestAborted).ConfigureAwait(false)
+            : [];
         if (context.User.Identity?.IsAuthenticated is true)
         {
             await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme).ConfigureAwait(false);
@@ -126,11 +131,6 @@ internal sealed class SignInEndpoints : ISessionSignIn
 
         var person = new ClaimsPrincipal(identity);
         await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, person).ConfigureAwait(false);
-
-        // The roles are given on each request, so this one, which signed the person in, asks for them itself.
-        IReadOnlyCollection<string> roles = context.RequestServices.GetService<IPersonRoles>() is { } personRoles
-            ? await personRoles.RolesOfAsync(DevelopmentKeyPrefix + name, context.RequestAborted).ConfigureAwait(false)
-            : [];
         return TypedResults.Ok(new SignedIn(name, [.. roles.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)]));
     }
 

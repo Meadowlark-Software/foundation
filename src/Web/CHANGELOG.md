@@ -5,6 +5,38 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `PersonRolesUnavailableException`, which an `IPersonRoles` throws when it cannot find out a person's roles
+  for now, such as when the worker that owns them does not answer. Every request to an endpoint that needs someone
+  signed in, the session's GET included, is then answered 503 as a problem with the code `rolesUnavailable`, and
+  `Retry-After` when the exception's `RetryAfter` is set, before authorization decides, so no check runs without the
+  roles.
+- **Added** `WebPipeline.CompressApi`, with `ApiPrefix`, compresses the API's JSON and problem answers with Brotli or
+  gzip at the fastest level, outside the output cache, for an API none of whose answers holds a secret beside what a
+  request put in it; `UseApiCompression(apiPrefix)` is the step, for a pipeline of the service's own, which stops the
+  start when it comes after `UseRouting`. An endpoint opts out with `IHttpsCompressionFeature`.
+- **Added** `options.AddTooManyRequestsDocumentation()`, on `AddOpenApi`'s options, says on each operation that
+  declares a 429 that it carries `Retry-After`, and a problem when the operation did not say what it carries, under
+  the schema id the document's `CreateSchemaReferenceId` gives.
+- **Added** `[SessionSignIn("api/session")]` puts an MVC controller that signs people in under the session, as an
+  `ISessionSignIn` does minimal endpoints: each action answers under the session's path, to anyone, limited by
+  `RateLimits.SignIn`, unless it carries `[Authorize]`, its own or its controller's, or an absolute route; the actions
+  are left out of the OpenAPI document.
+- **Changed** Depends on `Microsoft.AspNetCore.OpenApi` 11.0.0, which every service with an OpenAPI document references
+  already.
+- **Changed** `AddPersonRoles` asks `IPersonRoles` only for a request routed to an endpoint that does not allow
+  anonymous requests, so a client page, a sign-in or a 404 never waits on it.
+- **Upgrading** An endpoint that allows anonymous requests no longer sees the roles `AddPersonRoles` gives: a signed-in
+  person's `User.IsInRole` is false there for those roles. Give such an endpoint a policy, or read the roles some
+  other way.
+- **Upgrading** The roles `AddPersonRoles` gives are read in authentication only once routing has chosen an endpoint.
+  A pipeline of its own that calls `UseAuthentication` before `UseRouting` moves it after, and middleware or an
+  `app.Map` or `UseWhen` branch that reads `User.IsInRole` outside an endpoint reads the roles some other way.
+- **Upgrading** A service that gave a person a role of its own to mean that their roles are unknown, and answered it
+  with an `IAuthorizationMiddlewareResultHandler` of its own, throws `PersonRolesUnavailableException` from its
+  `IPersonRoles` instead and removes the role and the handler.
+- **Upgrading** A consumer now takes `Microsoft.AspNetCore.OpenApi` 11.0.0, and through it `Microsoft.OpenApi` 3.11 or
+  later: one that pins an older version of either raises it.
+
 ## 0.7.1 (2026-12-08)
 
 - **Fixed** A file Astro names by its content in its `_astro` folder, such as `_astro/index.DiD7r5gU.js`, is kept for a

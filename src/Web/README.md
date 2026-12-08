@@ -138,14 +138,35 @@ none of the settings below, such as a misspelled one, stops the start, naming it
 - **Signing in.** Sign-in through an OpenID Connect provider, with sign-in by name in development, is in
   `Meadowlark.Foundation.Web.SignIn`, whose `AddOpenIdSignIn` maps its endpoints under the session through
   `ISessionSignIn`. A service that signs people in some other way registers an `ISessionSignIn` of its own, or calls
-  `HttpContext.SignInAsync` from its own endpoint.
+  `HttpContext.SignInAsync` from its own endpoint. A service that keeps to MVC controllers puts
+  `[SessionSignIn("api/session")]` on its sign-in's controller, the session's path as `MapApi("api")` maps it: each
+  action, such as `[HttpPost("sign-in")]`, answers under it, at `api/session/sign-in`, to anyone, limited by
+  `RateLimits.SignIn`, and `MapControllers` maps it with the app's other controllers. An action that carries
+  `[Authorize]`, or whose controller does, or whose route is absolute, such as `/elsewhere`, is left as it says: not
+  opened to anyone nor limited as a sign-in. The actions are left out of the OpenAPI document, as `ISessionSignIn`'s
+  endpoints are. The API group's conventions,
+  such as `ValidateRequests`, are a minimal API's and do not reach it; `[ApiController]`'s take their place.
 - **Roles.** `builder.AddPersonRoles<AdminTable>()` gives each request's person the roles an `IPersonRoles` of the
   service's own says they have, asked once a request from its scope, so it may read the service's database and a change
   counts from the person's next request; the session cookie never holds them. `SignIn:OpenId:RoleClaim`, such as
   `roles` for Microsoft Entra ID's app roles, keeps the provider's roles in the session too. An endpoint or a group adds
   `.RequireRole("admin")`, or several roles, any of which lets a person in: anyone else signed in is answered 403 and no
   one signed in 401, each as a problem. `api/session` answers the roles in order, `{ "name": ..., "roles": [...] }`,
-  for the client to show only what the person may use; the API still checks each request.
+  for the client to show only what the person may use; the API still checks each request. The roles are asked for
+  only for a request routed to an endpoint that does not allow anonymous requests, so a client page, a sign-in or a
+  404 never waits on them, and an endpoint open to everyone sees none. They are read in authentication, once routing
+  has chosen the endpoint, so authentication goes after `UseRouting`, as `UseWebDefaults` has it, and middleware or an
+  `app.Map` or `UseWhen` branch that runs outside an endpoint sees no roles. An `IPersonRoles` that cannot find them
+  out for now, such as when the worker that owns them does not answer, throws `PersonRolesUnavailableException`, with
+  `RetryAfter` if it knows when to ask again. Every request to an endpoint that needs someone signed in, the session's
+  GET included, is then answered 503 as a problem with the code `rolesUnavailable`, and `Retry-After`, before
+  authorization decides, for the client to say "try again" rather than "not allowed". It fails closed: no check, not
+  even one that refuses a person for a role they have, such as `suspended`, runs without the roles. Endpoints open to
+  everyone still answer.
+- **OpenAPI.** `builder.Services.AddOpenApi(options => options.AddTooManyRequestsDocumentation())` says in the
+  document, on each operation that declares a 429, that it carries `Retry-After`, in seconds, and a problem. Declare
+  the 429 where the rate limits apply, such as on the API's group, with
+  `api.ProducesProblem(StatusCodes.Status429TooManyRequests)`; an operation that declares none is left as it is.
 - **Job board.** `api.MapJobBoard("jobs", "admin")` answers a GET of `api/jobs` with what each scheduled job of the
   process did last, from Hosting's `IJobBoard`, to a person with one of the roles given; it needs at least one, as a
   failure's error names its exception. The last pass's time is in `lastTookMilliseconds`; the Angular package's
@@ -181,7 +202,20 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   a 429's `Retry-After`. Each allowed origin has its own kept answer, so one site's CORS headers are never replayed to
   another.
 - **The client.** The client's build in `wwwroot`, its pages included, is served compressed; the API's answers are
-  not, so a secret is never compressed beside what a request put in the same answer (BREACH). A
+  not, unless the service asks, so a secret is never compressed beside what a request put in the same answer
+  (BREACH). An API none of whose answers holds a secret, such as a token, beside what a request put in it sets
+  `CompressApi`, with `ApiPrefix`, and its JSON and problem answers are compressed with Brotli or gzip at the fastest
+  level, over HTTPS too; a kept answer is kept whole and compressed for each request as it accepts. One endpoint whose
+  answer must not be compressed, such as one that holds a token, says so before it writes:
+  `context.Features.GetRequiredFeature<IHttpsCompressionFeature>().Mode = HttpsCompressionMode.DoNotCompress`. A
+  pipeline of its own calls `UseApiCompression("api")` after `UseSecurityHeaders` and before `UseRouting`, which the
+  start checks:
+
+  ```csharp
+  app.UseWebDefaults(new WebPipeline { ApiPrefix = "api", CompressApi = true });
+  ```
+
+  A
   file whose name holds a content hash, such as `main-RWNBKTSF.js` or, in Astro's `_astro` folder,
   `_astro/index.DiD7r5gU.js`, may be kept for a year; the pages are checked again
   on each use. Any other path is a page: the prerendered `privacy/index.html` for `/privacy`, else `index.csr.html` or

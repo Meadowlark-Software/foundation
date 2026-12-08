@@ -7,8 +7,9 @@ Which project may reference which.
 | `AppHost` | No project; the `Aspire.Hosting`, `Aspire.Hosting.Dotnet` and `Aspire.Hosting.PostgreSQL` packages |
 | `Architecture` | `Platform` |
 | `Architecture.Xunit` | `Architecture`; the `xunit.v3.assert` package |
-| `Build` | `Build.Analyzers`, packed as an analyzer; the `Microsoft.CodeAnalysis.BannedApiAnalyzers` package, passed on to consumers |
+| `Build` | `Build.Analyzers` and `Build.CodeFixes`, packed as analyzers; the `Microsoft.CodeAnalysis.BannedApiAnalyzers` package, passed on to consumers |
 | `Build.Analyzers` | No project; the `Microsoft.CodeAnalysis.CSharp` package |
+| `Build.CodeFixes` | `Build.Analyzers`, for its rules' IDs; the `Microsoft.CodeAnalysis.CSharp.Workspaces` package |
 | `DataProtection` | No project; the ASP.NET Core framework |
 | `Hosting` | No project; the `Microsoft.Extensions.Configuration.Binder` package, for `AddSettings` |
 | `Persistence.Postgres` | `DataProtection`, `Hosting`; the ASP.NET Core framework; the `Npgsql.EntityFrameworkCore.PostgreSQL` and `EFCore.NamingConventions` packages |
@@ -16,13 +17,13 @@ Which project may reference which.
 | `Platform` | No project and no package |
 | `Platform.Testing` | `Platform` |
 | `ServiceDefaults` | No project; the ASP.NET Core framework, `Microsoft.Extensions.ServiceDiscovery` and the `OpenTelemetry` exporter, hosting and instrumentation packages |
-| `Web` | `Hosting`; the ASP.NET Core framework |
+| `Web` | `Hosting`; the ASP.NET Core framework and the `Microsoft.AspNetCore.OpenApi` package |
 | `Web.SignIn` | `Web`; the ASP.NET Core framework and the `Microsoft.AspNetCore.Authentication.OpenIdConnect` package |
 | `Web.Testing` | `Web`; the ASP.NET Core framework and the `Microsoft.Extensions.Diagnostics.Testing` package |
 | `Templates` | No project and no package; the projects under `content/` belong to the repositories it creates, not to this one |
 | `AppHost.Tests` | `AppHost`, `Platform`, `ServiceDefaults`, which says where the probes must ask |
 | `Architecture.Tests` | `Architecture`, `Architecture.Xunit`, `Hosting`, `Persistence.Postgres`, `Platform.Testing`; the ASP.NET Core framework |
-| `Build.Analyzers.Tests` | `Build.Analyzers`; the `Microsoft.CodeAnalysis.CSharp` package |
+| `Build.Analyzers.Tests` | `Build.Analyzers`, `Build.CodeFixes`; the `Microsoft.CodeAnalysis.CSharp` and `Microsoft.CodeAnalysis.CSharp.Workspaces` packages |
 | `Build.Tests` | No project; it embeds `src/Build/build/*` instead |
 | `DataProtection.Tests` | `DataProtection`; the `Microsoft.Extensions.TimeProvider.Testing` package |
 | `Hosting.Tests` | `Hosting`; the ASP.NET Core framework |
@@ -32,7 +33,7 @@ Which project may reference which.
 | `Packages.Tests` | `Platform` |
 | `Templates.Tests` | `Platform` |
 | `Web.SignIn.Tests` | `Web.SignIn`, `Web.Testing` |
-| `Web.Tests` | `Web`, `Web.Testing` |
+| `Web.Tests` | `Web`, `Web.Testing`; the `Microsoft.AspNetCore.OpenApi` package, for the build files that `AddOpenApi` needs |
 
 `RepositoryArchitectureTests` enforces this table. Every project also runs `Build.Analyzers` as an analyzer, through
 `Directory.Build.props`, as consumers run it from the Build package; the table does not list that. The npm packages are

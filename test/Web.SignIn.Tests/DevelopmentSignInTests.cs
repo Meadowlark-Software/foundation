@@ -121,6 +121,18 @@ public sealed class DevelopmentSignInTests
         Assert.False(signInAnswer.Headers.Contains("Set-Cookie"));
     }
 
+    [Fact]
+    public async Task WhenThePersonsRolesCannotBeFoundOutTheSignInIs503AndSetsNoSession()
+    {
+        await using var site = await StartAsync("Development", authority: null);
+
+        using var signIn = await PostNameAsync(site, AdaIsAdmin.Unknowable);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, signIn.StatusCode);
+        Assert.Equal("application/problem+json", signIn.Content.Headers.ContentType?.MediaType);
+        Assert.False(signIn.Headers.Contains("Set-Cookie"));
+    }
+
     private static LoopbackSite Site(string environment, string? authority) =>
         WebSite.Create(
             app =>
@@ -154,7 +166,12 @@ public sealed class DevelopmentSignInTests
     /// <summary>Gives the person signed in as Ada in development the admin role.</summary>
     internal sealed class AdaIsAdmin : IPersonRoles
     {
+        /// <summary>The name of a person whose roles cannot be found out.</summary>
+        public const string Unknowable = "Unknowable";
+
         public ValueTask<IReadOnlyCollection<string>> RolesOfAsync(string person, CancellationToken cancellationToken) =>
-            ValueTask.FromResult<IReadOnlyCollection<string>>(person == "development:Ada" ? ["admin"] : []);
+            person == SignInEndpoints.DevelopmentKeyPrefix + Unknowable
+                ? throw new PersonRolesUnavailableException("The roles of this person are never known.")
+                : ValueTask.FromResult<IReadOnlyCollection<string>>(person == "development:Ada" ? ["admin"] : []);
     }
 }

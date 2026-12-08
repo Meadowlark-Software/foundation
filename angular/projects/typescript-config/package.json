@@ -1,6 +1,6 @@
 {
   "name": "@meadowlark-software/typescript-config",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "The strict compiler, lint and format settings every Meadowlark TypeScript project builds with, whatever its framework.",
   "license": "MIT",
   "author": "Meadowlark Software",
@@ -21,16 +21,21 @@
     "./eslint": "./eslint.js",
     "./tsconfig.json": "./tsconfig.json",
     "./prettier": "./prettier.json",
-    "./prettier.json": "./prettier.json"
+    "./prettier.json": "./prettier.json",
+    "./prettier-config": "./prettier.js"
   },
   "files": [
     "eslint.js",
     "tsconfig.json",
     "prettier.json",
+    "prettier.js",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"
   ],
+  "dependencies": {
+    "globals": "17.15.0"
+  },
   "peerDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.16.0",
