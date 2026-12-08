@@ -18,11 +18,23 @@ public static class ClientEndpointExtensions
     /// </summary>
     /// <param name="endpoints">The endpoints.</param>
     /// <param name="apiPrefix">The first segment of the API's routes, such as <c>api</c>.</param>
-    public static IEndpointRouteBuilder MapClientPages(this IEndpointRouteBuilder endpoints, string apiPrefix)
+    public static IEndpointRouteBuilder MapClientPages(this IEndpointRouteBuilder endpoints, string apiPrefix) =>
+        endpoints.MapClientPages(apiPrefix, ClientPageLayout.SinglePageApp);
+
+    /// <summary>
+    /// Answers every path that is not a file or under <paramref name="apiPrefix"/> with the page <paramref name="layout"/>
+    /// gives it, as <see cref="MapClientPages(IEndpointRouteBuilder, string)"/> does for a single-page app. For a static
+    /// site, such as Astro's build, a path that is none of its pages is answered 404 with its <c>404.html</c>, or with a
+    /// problem when it has none, so a mistyped link still shows the site's own page.
+    /// </summary>
+    /// <param name="endpoints">The endpoints.</param>
+    /// <param name="apiPrefix">The first segment of the API's routes, such as <c>api</c>.</param>
+    /// <param name="layout">How the client's build lays out its pages.</param>
+    public static IEndpointRouteBuilder MapClientPages(this IEndpointRouteBuilder endpoints, string apiPrefix, ClientPageLayout layout)
     {
         var pages = endpoints.CreateApplicationBuilder();
         pages.UseResponseCompression();
-        pages.Run(ClientPages.SendPageAsync);
+        pages.Run(ClientPages.Sender(layout));
         endpoints.MapFallback(pages.Build())
             .WithMetadata(new HttpMethodMetadata([HttpMethods.Get, HttpMethods.Head]))
             .AllowAnonymous();

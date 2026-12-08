@@ -13,8 +13,11 @@ internal static partial class ClientPages
     /// <summary>The page a build with prerendering leaves for every route it did not prerender.</summary>
     public const string RenderedInBrowserPage = "index.csr.html";
 
-    /// <summary>The page a build without prerendering leaves for every route.</summary>
+    /// <summary>The page a build without prerendering leaves for every route, and a static site's page for <c>/</c>.</summary>
     public const string IndexPage = "index.html";
+
+    /// <summary>The page a static site's build writes for a path that is none of its pages.</summary>
+    public const string NotFoundPage = "404.html";
 
     /// <summary>
     /// The types of the client's files that are compressed: text that shrinks several times over.
@@ -26,13 +29,22 @@ internal static partial class ClientPages
 
     private const string NoCache = "no-cache";
 
-    public static Task SendPageAsync(HttpContext context)
+    public static RequestDelegate Sender(ClientPageLayout layout) => context => SendPageAsync(context, layout);
+
+    private static Task SendPageAsync(HttpContext context, ClientPageLayout layout)
     {
         var files = context.RequestServices.GetRequiredService<IWebHostEnvironment>().WebRootFileProvider;
-        var page = PageFor(files, context.Request.Path);
+        var page = PageFor(files, context.Request.Path, layout);
+        if (page is null && layout is not ClientPageLayout.SinglePageApp)
+        {
+            page = Existing(files, NotFoundPage);
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+        }
+
         if (page is null)
         {
-            // In development the client's dev server serves the pages, so there is nothing here.
+            // In development the client's dev server serves the pages, so there is nothing here; a static site without
+            // a page of its own for a 404 is answered with a problem.
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             return Task.CompletedTask;
         }
@@ -43,34 +55,51 @@ internal static partial class ClientPages
     }
 
     /// <summary>
-    /// The prerendered page for the path, such as <c>privacy/index.html</c> for <c>/privacy</c>, else the build's page
-    /// for every route; null when the build left neither. Only a plain path of words is looked up, so no request can name
-    /// a file outside the pages.
+    /// The page <paramref name="layout"/> gives the path. For a single-page app, the prerendered page, such as
+    /// <c>privacy/index.html</c> for <c>/privacy</c>, else the build's page for every route; for a static site, the path's
+    /// own page. Null when the build left none. Only a plain path of words is looked up, so no request can name a file
+    /// outside the pages.
     /// </summary>
-    public static IFileInfo? PageFor(IFileProvider files, PathString path)
+    public static IFileInfo? PageFor(IFileProvider files, PathString path, ClientPageLayout layout = ClientPageLayout.SinglePageApp)
     {
         var route = path.Value?.Trim('/') ?? "";
-        if (PageRoute().IsMatch(route))
+        if (layout is ClientPageLayout.SinglePageApp)
         {
-            var prerendered = files.GetFileInfo($"{route}/{IndexPage}");
-            if (prerendered is { Exists: true, IsDirectory: false })
-            {
-                return prerendered;
-            }
+            return (PageRoute().IsMatch(route) ? Existing(files, $"{route}/{IndexPage}") : null)
+                ?? Existing(files, RenderedInBrowserPage)
+                ?? Existing(files, IndexPage);
         }
 
-        return new[] { RenderedInBrowserPage, IndexPage }
-            .Select(files.GetFileInfo)
-            .FirstOrDefault(page => page is { Exists: true, IsDirectory: false });
+        if (route.Length == 0)
+        {
+            return Existing(files, IndexPage);
+        }
+
+        if (!StaticPageRoute().IsMatch(route))
+        {
+            return null;
+        }
+
+        return Existing(files, layout is ClientPageLayout.FilePerPage ? $"{route}.html" : $"{route}/{IndexPage}");
     }
 
     /// <summary>A file whose name holds a content hash never changes, so it is kept for a year; any other is asked for again.</summary>
     public static void CacheByName(StaticFileResponseContext context) =>
         context.Context.Response.Headers.CacheControl = HashedName().IsMatch(context.File.Name) ? Immutable : NoCache;
 
+    private static IFileInfo? Existing(IFileProvider files, string name) =>
+        files.GetFileInfo(name) is { Exists: true, IsDirectory: false } file ? file : null;
+
     /// <summary>Words of letters, digits and dashes, separated by single slashes.</summary>
     [GeneratedRegex("^[a-z0-9-]+(/[a-z0-9-]+)*$")]
     private static partial Regex PageRoute();
+
+    /// <summary>
+    /// Words of letters of either case, digits, dashes and underscores, separated by single slashes: the names a static
+    /// site's build gives its pages, such as <c>guides/Getting_Started</c>, and never a dot, so never <c>..</c>.
+    /// </summary>
+    [GeneratedRegex("^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$")]
+    private static partial Regex StaticPageRoute();
 
     /// <summary>A name with a content hash, such as <c>main-RWNBKTSF.js</c> or <c>chunk-B-dQ1iEb.js</c>.</summary>
     [GeneratedRegex(@"-[A-Za-z0-9_-]{8}\.(js|css|woff2?)$")]

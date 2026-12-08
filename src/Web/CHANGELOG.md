@@ -5,6 +5,23 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `MapClientPages(apiPrefix, layout)` serves a static site's build: `ClientPageLayout.FilePerPage` answers
+  `/guides/setup` with `guides/setup.html`, as Astro's `build.format: 'file'` writes it, and
+  `ClientPageLayout.FolderPerPage` with `guides/setup/index.html`; any other path is answered 404 with the site's
+  `404.html`.
+- **Added** `SecurityHeaders.StaticSitePolicy`, for a site whose pages carry their own script policy in a `<meta>`, and
+  `SecurityHeaders.ApiPolicy`; `WebPipeline.ApiPrefix` and `ApiContentSecurityPolicy`, and
+  `UseSecurityHeaders(policy, apiPrefix, apiPolicy)`, give the API's answers a policy of their own.
+- **Added** `.CacheAnswers(duration)` keeps an endpoint's successful answers on the server and tells the browser it
+  may keep them as long, within `OutputCache:SizeLimitMegabytes`; `.AllowCrossOrigin()` lets the sites in
+  `Cors:AllowedOrigins` read an endpoint's answers with GET and HEAD, each with a kept answer of its own.
+- **Changed** `UseWebDefaults` adds `UseCors` after `UseRouting` and `UseOutputCache` last, and `AddWebDefaults`
+  registers CORS and the output cache, and stops the start for a key in the `Cors` or `OutputCache` section it does
+  not read.
+- **Upgrading** Remove a `UseCors` or `UseOutputCache` that follows `UseWebDefaults`, and move a setting of the
+  service's own out of a `Cors` or `OutputCache` section, or replace it with `Cors:AllowedOrigins`,
+  `OutputCache:SizeLimitMegabytes`, `.AllowCrossOrigin()` and `.CacheAnswers(duration)`.
+
 ## 0.6.0 (2026-12-08)
 
 - **Changed** `AddWebDefaults` sets `RespectRequiredConstructorParameters` on the JSON options that minimal APIs read
