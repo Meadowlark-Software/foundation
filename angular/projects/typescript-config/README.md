@@ -28,7 +28,9 @@ project's own, at the versions it pins.
   Options: `files`, the files linted as TypeScript (`**/*.ts` unless set); `ignores`, more files to leave unlinted
   (`dist/`, `coverage/` and `node_modules/` already are); `timeMessage`, what reading the time says to use instead;
   `restrictedProperties` and `restrictedSyntax`, more properties and AST selectors to ban; `javascriptFiles`, the
-  project's own JavaScript, such as `['scripts/**/*.mjs']`, to lint with ESLint's recommended rules (none unless set);
+  project's own JavaScript, such as `['scripts/**/*.mjs', 'eslint.config.js']`, to lint with ESLint's recommended
+  rules and Node's globals, as CommonJS for `.cjs` and, unless `package.json` says `"type": "module"`, `.js`, and
+  without the bans on reading the time (none unless set);
   and `extensions`, a framework's or the project's own settings, applied after these and before Prettier's.
 
   Add a ban through `restrictedProperties` or `restrictedSyntax`, never through an extension that sets
@@ -51,7 +53,7 @@ project's own, at the versions it pins.
   A project with Prettier plugins, such as an Astro site, writes a `.prettierrc.mjs` instead:
 
   ```js
-  import prettierConfig from '@meadowlark-software/typescript-config/prettier.js';
+  import prettierConfig from '@meadowlark-software/typescript-config/prettier-config';
 
   export default prettierConfig({ plugins: ['prettier-plugin-astro'] });
   ```

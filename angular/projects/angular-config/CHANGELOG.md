@@ -8,8 +8,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Changed** Takes its settings from `@meadowlark-software/typescript-config` 0.2.0, so an inline type specifier,
   `import { a, type B }` or `export { a, type B }`, is an error: a type-only import or export is a statement of its
   own.
-- **Upgrading** Split each inline type specifier into a statement of its own: `import { a } from 'x'` and
-  `import type { B } from 'x'`.
+- **Added** `restrictedProperties` and `restrictedSyntax` options, which add properties and AST selectors to ban to the
+  shared ones.
+- **Upgrading** Split each inline type specifier into a statement of its own, `import { a } from 'x'` and
+  `import type { B } from 'x'`; `eslint --fix` does not do it.
 
 ## 0.2.2 (2026-12-08)
 

@@ -1,10 +1,11 @@
 // @ts-check
+/** @type {import('prettier').Config} */
 const shared = require('./prettier.json');
 
 /**
  * The format settings, with the project's Prettier plugins, from its `.prettierrc.mjs`:
  *
- *     import prettierConfig from '@meadowlark-software/typescript-config/prettier.js';
+ *     import prettierConfig from '@meadowlark-software/typescript-config/prettier-config';
  *     export default prettierConfig({ plugins: ['prettier-plugin-astro'] });
  *
  * A project without plugins references `@meadowlark-software/typescript-config/prettier` instead.
@@ -14,7 +15,7 @@ const shared = require('./prettier.json');
  * @returns {import('prettier').Config}
  */
 function prettierConfig({ plugins = [] } = {}) {
-    return { ...shared, plugins };
+    return { ...shared, plugins: [...(shared.plugins ?? []), ...plugins] };
 }
 
 module.exports = prettierConfig;

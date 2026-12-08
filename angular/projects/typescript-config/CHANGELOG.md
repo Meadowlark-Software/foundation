@@ -11,15 +11,17 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Added** A `restrictedSyntax` option, which adds AST selectors to ban to those on reading the time, as
   `restrictedProperties` adds properties.
 - **Added** A `javascriptFiles` option, which lints the project's own JavaScript, such as its `.mjs` scripts, with
-  ESLint's recommended rules.
-- **Added** `prettier.js`, a function that returns the format settings with the project's Prettier plugins, for a
-  `.prettierrc.mjs` such as an Astro site's.
-- **Upgrading** Split each inline type specifier into a statement of its own: `import { a } from 'x'` and
-  `import type { B } from 'x'`. Move the selectors and properties of a block of your own that sets
-  `no-restricted-syntax` or `no-restricted-properties` to the `restrictedSyntax` and `restrictedProperties` options, and
-  delete any copy of the shared `Date` selectors. Replace a `.prettierrc.mjs` that spreads `prettier.json` with
-  `prettierConfig({ plugins })` from `@meadowlark-software/typescript-config/prettier.js`, and an extension that lints
-  `.js` or `.mjs` files with `@eslint/js` with the `javascriptFiles` option.
+  ESLint's recommended rules and Node's globals, as CommonJS for a `.cjs` file and for a `.js` one unless the project's
+  `package.json` says `"type": "module"`. The bans on reading the time do not apply to these files.
+- **Added** `@meadowlark-software/typescript-config/prettier-config`, a function that returns the format settings with
+  the project's Prettier plugins, for a `.prettierrc.mjs` such as an Astro site's.
+- **Upgrading** Split each inline type specifier into a statement of its own, `import { a } from 'x'` and
+  `import type { B } from 'x'`; `eslint --fix` does not do it.
+- **Upgrading** Optionally, drop the workarounds these options replace: move the selectors and properties of a block of
+  your own that sets `no-restricted-syntax` or `no-restricted-properties` to `restrictedSyntax` and
+  `restrictedProperties`, deleting any copy of the shared `Date` selectors; replace a `.prettierrc.mjs` that spreads
+  `prettier.json` with `prettierConfig({ plugins })`; and replace an extension that lints `.js` or `.mjs` files with
+  `@eslint/js` with `javascriptFiles`.
 
 ## 0.1.1 (2026-12-08)
 

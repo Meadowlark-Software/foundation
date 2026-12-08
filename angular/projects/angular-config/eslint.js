@@ -37,14 +37,17 @@ const USE_CLOCK = 'Read the time from Clock in @meadowlark-software/angular; tes
  * @param {string} options.tsconfigRootDir The client's folder, where its `tsconfig.json` is.
  * @param {string} [options.prefix] The prefix of the client's selectors; `app` unless it is a library.
  * @param {string[]} [options.ignores] More files to leave unlinted, such as other generated code.
+ * @param {{ object?: string, property: string, message: string }[]} [options.restrictedProperties] More properties to ban.
+ * @param {{ selector: string, message: string }[]} [options.restrictedSyntax] More syntax to ban, by AST selector.
  */
-function angularConfig({ tsconfigRootDir, prefix = 'app', ignores = [] }) {
+function angularConfig({ tsconfigRootDir, prefix = 'app', ignores = [], restrictedProperties = [], restrictedSyntax = [] }) {
     return typescriptConfig({
         tsconfigRootDir,
         // src/paraglide is compiled from messages/, and src/app/api is generated from the OpenAPI document
         ignores: ['.angular/**', 'src/paraglide/**', 'src/app/api/**', ...ignores],
         timeMessage: USE_CLOCK,
-        restrictedProperties: notYetInTarget,
+        restrictedProperties: [...restrictedProperties, ...notYetInTarget],
+        restrictedSyntax,
         extensions: [
             {
                 files: ['**/*.ts'],

@@ -1,5 +1,8 @@
 // @ts-check
+const fs = require('node:fs');
+const path = require('node:path');
 const eslint = require('@eslint/js');
+const globals = require('globals');
 const { defineConfig } = require('eslint/config');
 const tseslint = require('typescript-eslint');
 const prettier = require('eslint-config-prettier/flat');
@@ -42,6 +45,36 @@ const SEPARATE_TYPE_IMPORTS = [
 ];
 
 /**
+ * The project's own JavaScript, such as its scripts and its `eslint.config.js`, with ESLint's recommended rules and
+ * Node's globals. A `.cjs` file is CommonJS, and so is a `.js` one unless the project's `package.json` says
+ * `"type": "module"`; the rest are ES modules.
+ *
+ * @param {string[]} files
+ * @param {string} tsconfigRootDir
+ * @returns {import('eslint').Linter.Config[]}
+ */
+function javascript(files, tsconfigRootDir) {
+    if (files.length === 0) {
+        return [];
+    }
+    const manifest = path.join(tsconfigRootDir, 'package.json');
+    const jsIsModule = fs.existsSync(manifest) && JSON.parse(fs.readFileSync(manifest, 'utf8')).type === 'module';
+    const commonjs = jsIsModule ? ['**/*.cjs'] : ['**/*.cjs', '**/*.js'];
+    return [
+        {
+            files,
+            extends: [eslint.configs.recommended],
+            languageOptions: { sourceType: 'module', globals: globals.nodeBuiltin },
+        },
+        {
+            // each inner list matches a file that matches all of its patterns: one of the project's files that is CommonJS
+            files: files.flatMap((file) => commonjs.map((pattern) => [file, pattern])),
+            languageOptions: { sourceType: 'commonjs', globals: globals.node },
+        },
+    ];
+}
+
+/**
  * The lint settings every TypeScript project builds with, whatever its framework, from its `eslint.config.js`:
  *
  *     module.exports = require('@meadowlark-software/typescript-config')({ tsconfigRootDir: __dirname });
@@ -58,7 +91,7 @@ const SEPARATE_TYPE_IMPORTS = [
  * @param {{ object?: string, property: string, message: string }[]} [options.restrictedProperties] More properties to ban.
  * @param {{ selector: string, message: string }[]} [options.restrictedSyntax] More syntax to ban, by AST selector.
  * @param {string[]} [options.javascriptFiles] The project's own JavaScript, such as scripts, to lint with ESLint's
- *     recommended rules; none unless set.
+ *     recommended rules and Node's globals, without the bans on reading the time; none unless set.
  * @param {import('eslint').Linter.Config[]} [options.extensions] More settings, applied after these and before Prettier's.
  */
 function typescriptConfig({
@@ -115,7 +148,7 @@ function typescriptConfig({
                 '@typescript-eslint/no-non-null-assertion': 'off',
             },
         },
-        ...(javascriptFiles.length > 0 ? [{ files: javascriptFiles, extends: [eslint.configs.recommended] }] : []),
+        ...javascript(javascriptFiles, tsconfigRootDir),
         ...extensions,
         prettier,
     ]);
