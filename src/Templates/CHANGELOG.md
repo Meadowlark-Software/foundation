@@ -10,6 +10,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
   require it.
 - **Changed** A new repository takes `Meadowlark.Foundation.Build` 0.6.1, whose code fix names the arguments `MF0006`
   reports.
+- **Changed** A new repository takes `Meadowlark.Foundation.ServiceDefaults` 0.2.1, which lets a service leave a check
+  out of `/health/ready`.
 
 ## 0.6.3 (2026-12-08)
 

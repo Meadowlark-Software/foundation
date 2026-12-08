@@ -1,1 +1,4 @@
 #nullable enable
+const Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpoints.NotForReadinessTag = "not-for-readiness" -> string!
+Meadowlark.Foundation.ServiceDefaults.DependencyInjection.HealthChecksBuilderExtensions
+static Meadowlark.Foundation.ServiceDefaults.DependencyInjection.HealthChecksBuilderExtensions.ExcludeFromReadiness(this Microsoft.Extensions.DependencyInjection.IHealthChecksBuilder! checks, params string![]! names) -> Microsoft.Extensions.DependencyInjection.IHealthChecksBuilder!
