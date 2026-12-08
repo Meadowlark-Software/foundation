@@ -4,7 +4,7 @@ What each folder of this repository holds.
 
 | Path | What it is |
 | --- | --- |
-| `src/AppHost/` | What a service's Aspire app host shares: `AddServiceDatabase`, Postgres with its migration job and the application role, `WithServiceDatabase`, `WithHealthProbes`, `PublishBehindContainerAppsIngress`, for Azure Container Apps' ingress, and, in `Testing/`, `ProjectHost`, which builds a service's host with exactly the environment the app host gives it |
+| `src/AppHost/` | What a service's Aspire app host shares: `AddServiceDatabase`, Postgres with its migration job and the application role, `WithServiceDatabase`, `WithHealthProbes`, `PublishBehindContainerAppsIngress`, for Azure Container Apps' ingress, and, in `Testing/`, `ProjectHost`, which builds a service's host with the environment the app host's model gives it |
 | `src/Build/` | `Meadowlark.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
 | `src/Build.Analyzers/` | Meadowlark's own Roslyn analyzers, `MF0001` to `MF0010`; shipped inside the Build package, and run on this repository |
 | `src/Build.CodeFixes/` | Code fixes for those analyzers, apart from them because they need `Microsoft.CodeAnalysis.Workspaces`, which the compiler does not load; shipped inside the Build package |

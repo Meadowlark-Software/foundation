@@ -19,25 +19,33 @@ internal sealed class EntryPointRun : IObserver<DiagnosticListener>, IObserver<K
     private readonly TaskCompletionSource<IHost> _built = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Lock _subscriptionsLock = new();
     private readonly List<IDisposable> _subscriptions = [];
-
-    /// <summary>The host the entry point built, set once it has.</summary>
-    public Task<IHost> Built => _built.Task;
+    private bool _stoppedListening;
+    private bool _givenUp;
 
     /// <summary>
     /// Runs <paramref name="entryPoint"/> with <paramref name="arguments"/> on a thread of its own and returns the host it
-    /// builds; what the entry point throws before then is thrown here.
+    /// builds; what the entry point throws before then is thrown here. Once this has returned or thrown, a host the entry
+    /// point builds is disposed and stopped before it runs, however late it comes, so a test that gave up on it never
+    /// leaves a host running, such as a migration job against a local database.
     /// </summary>
     /// <exception cref="InvalidOperationException">The entry point returned without building a host.</exception>
     /// <exception cref="TimeoutException">The entry point built no host within <paramref name="timeout"/>.</exception>
     public async Task<IHost> RunAsync(
         Func<string[], object?> entryPoint, string[] arguments, TimeSpan timeout, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
-        using var listeners = DiagnosticListener.AllListeners.Subscribe(this);
+        lock (_subscriptionsLock)
+        {
+            _subscriptions.Add(DiagnosticListener.AllListeners.Subscribe(this));
+        }
+
+        var main = Task.Factory
+            .StartNew(() => InvokeAsync(entryPoint, arguments), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)
+            .Unwrap();
+
+        // Listened to for as long as the entry point runs, not only as long as this waits for it.
+        _ = main.ContinueWith(_ => StopListening(), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         try
         {
-            var main = Task.Factory
-                .StartNew(() => InvokeAsync(entryPoint, arguments), cancellationToken, TaskCreationOptions.LongRunning, TaskScheduler.Default)
-                .Unwrap();
             var first = await Task.WhenAny(_built.Task, main).WaitAsync(timeout, timeProvider, cancellationToken).ConfigureAwait(false);
             if (first == main)
             {
@@ -56,17 +64,10 @@ internal sealed class EntryPointRun : IObserver<DiagnosticListener>, IObserver<K
 
             return await _built.Task.ConfigureAwait(false);
         }
-        finally
+        catch
         {
-            lock (_subscriptionsLock)
-            {
-                foreach (var subscription in _subscriptions)
-                {
-                    subscription.Dispose();
-                }
-
-                _subscriptions.Clear();
-            }
+            GiveUp();
+            throw;
         }
     }
 
@@ -79,7 +80,10 @@ internal sealed class EntryPointRun : IObserver<DiagnosticListener>, IObserver<K
 
         lock (_subscriptionsLock)
         {
-            _subscriptions.Add(value.Subscribe(this));
+            if (!_stoppedListening)
+            {
+                _subscriptions.Add(value.Subscribe(this));
+            }
         }
     }
 
@@ -91,6 +95,11 @@ internal sealed class EntryPointRun : IObserver<DiagnosticListener>, IObserver<K
         }
 
         _built.TrySetResult(host);
+        if (Volatile.Read(ref _givenUp))
+        {
+            host.Dispose();
+        }
+
         throw new HostAbortedException();
     }
 
@@ -110,6 +119,30 @@ internal sealed class EntryPointRun : IObserver<DiagnosticListener>, IObserver<K
     {
     }
 
+    // Whichever of this and the announcement comes second disposes the host; disposing it twice does no harm.
+    private void GiveUp()
+    {
+        Volatile.Write(ref _givenUp, true);
+        if (_built.Task.IsCompletedSuccessfully)
+        {
+            _built.Task.Result.Dispose();
+        }
+    }
+
+    private void StopListening()
+    {
+        lock (_subscriptionsLock)
+        {
+            _stoppedListening = true;
+            foreach (var subscription in _subscriptions)
+            {
+                subscription.Dispose();
+            }
+
+            _subscriptions.Clear();
+        }
+    }
+
     private async Task InvokeAsync(Func<string[], object?> entryPoint, string[] arguments)
     {
         _inEntryPoint.Value = true;
@@ -121,7 +154,7 @@ internal sealed class EntryPointRun : IObserver<DiagnosticListener>, IObserver<K
                 await task.ConfigureAwait(false);
             }
         }
-        catch (HostAbortedException) when (_built.Task.IsCompleted)
+        catch (HostAbortedException) when (_built.Task.IsCompleted || Volatile.Read(ref _givenUp))
         {
             // Thrown from the announcement, to stop the entry point before it runs the host.
         }
