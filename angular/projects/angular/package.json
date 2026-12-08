@@ -1,6 +1,6 @@
 {
   "name": "@meadowlark-software/angular",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "What every Meadowlark Angular client shares: an injected clock, loads and paged loads as signals, a reload after a deploy, page titles, the light and dark theme, table sorting, a sign-in guard, sign-in through the API's provider or by name in development, and problem details read into failures and form errors; and for tests, a fake clock, fake problem answers and an accessibility check.",
   "license": "MIT",
   "author": "Meadowlark Software",

@@ -27,8 +27,22 @@ project's own, at the versions it pins.
 
   Options: `files`, the files linted as TypeScript (`**/*.ts` unless set); `ignores`, more files to leave unlinted
   (`dist/`, `coverage/` and `node_modules/` already are); `timeMessage`, what reading the time says to use instead;
-  `restrictedProperties`, more properties to ban; and `extensions`, a framework's own settings, applied after these and
-  before Prettier's.
+  `restrictedProperties` and `restrictedSyntax`, more properties and AST selectors to ban; `javascriptFiles`, the
+  project's own JavaScript, such as `['scripts/**/*.mjs', 'eslint.config.js']`, to lint with ESLint's recommended
+  rules and Node's globals, as CommonJS for `.cjs` and, unless `package.json` says `"type": "module"`, `.js`, and
+  without the bans on reading the time (none unless set);
+  and `extensions`, a framework's or the project's own settings, applied after these and before Prettier's.
+
+  Add a ban through `restrictedProperties` or `restrictedSyntax`, never through an extension that sets
+  `no-restricted-properties` or `no-restricted-syntax`: ESLint lets the later block replace the rule's whole list, so
+  the shared bans would be lost.
+
+  ```js
+  module.exports = require('@meadowlark-software/typescript-config')({
+      tsconfigRootDir: __dirname,
+      restrictedSyntax: [{ selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']", message: 'Render text instead' }],
+  });
+  ```
 
 - **`.prettierrc.json`**:
 
@@ -36,8 +50,17 @@ project's own, at the versions it pins.
   "@meadowlark-software/typescript-config/prettier"
   ```
 
+  A project with Prettier plugins, such as an Astro site, writes a `.prettierrc.mjs` instead:
+
+  ```js
+  import prettierConfig from '@meadowlark-software/typescript-config/prettier-config';
+
+  export default prettierConfig({ plugins: ['prettier-plugin-astro'] });
+  ```
+
 Beyond the strict and stylistic type-checked rules, the lint settings ban reading the time (`Date.now()`, `new Date()`,
 `performance.now()`) or `Math.random` from the environment, which a test cannot set, a `default` arm on a switch over a
 union, a file other than a spec or test (`*.spec.ts`, `*.test.tsx` and the like, also `.mts` and `.cts`) over 300
-lines, an unawaited promise, and a string or number as a condition:
+lines, an unawaited promise, an inline type specifier (`import { a, type B }`: write `import type { B }` on its own),
+and a string or number as a condition:
 write `name !== ''` or `count !== 0`, since `''` and `0` are rarely meant as missing. Prettier wraps at 160 columns.
