@@ -1,3 +1,4 @@
+using Meadowlark.Foundation.Web.SignIn.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
@@ -7,7 +8,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
-namespace Meadowlark.Foundation.Web.Tests;
+namespace Meadowlark.Foundation.Web.SignIn.Tests;
 
 public sealed class DevelopmentSignInTests
 {
@@ -26,7 +27,7 @@ public sealed class DevelopmentSignInTests
 
         using var signIn = await PostNameAsync(site, " Ada ");
         Assert.Equal(HttpStatusCode.OK, signIn.StatusCode);
-        var answered = await signIn.Content.ReadFromJsonAsync<SessionEndpointExtensions.SessionAnswer>(Token);
+        var answered = await signIn.Content.ReadFromJsonAsync<SignInEndpoints.SignedIn>(Token);
         Assert.Equal("Ada", answered?.Name);
 
         // The roles come with the sign-in's own answer, as the request that signs in carries no session yet.

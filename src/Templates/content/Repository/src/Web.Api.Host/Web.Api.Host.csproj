@@ -14,6 +14,7 @@
   <ItemGroup>
     <PackageReference Include="Meadowlark.Foundation.ServiceDefaults" />
     <PackageReference Include="Meadowlark.Foundation.Web" />
+    <PackageReference Include="Meadowlark.Foundation.Web.SignIn" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
     <ProjectReference Include="../Host.Persistence/Host.Persistence.csproj" />

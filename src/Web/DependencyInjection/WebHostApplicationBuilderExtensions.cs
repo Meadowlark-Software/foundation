@@ -16,12 +16,15 @@ public static class WebHostApplicationBuilderExtensions
     /// <summary>
     /// Binds the trusted proxies from the <c>ForwardedHeaders</c> section (<c>KnownProxies</c>, <c>KnownNetworks</c>,
     /// <c>ForwardLimit</c> and <c>TrustAnyProxy</c>) and whether HSTS covers subdomains from <c>Hsts:IncludeSubDomains</c>, and registers
-    /// compression for the client's files, the problem details <c>UseProblemAnswers</c> writes, and the rate limits
-    /// <c>UseRateLimits</c> applies, from the <c>RateLimits</c> section. A request body that leaves out a parameter of
+    /// compression for the client's files, the problem details <c>UseProblemAnswers</c> writes, the rate limits
+    /// <c>UseRateLimits</c> applies, from the <c>RateLimits</c> section, the other sites <c>AllowCrossOrigin</c> lets read
+    /// an answer, from <c>Cors:AllowedOrigins</c>, and the cache <c>CacheAnswers</c> keeps answers in, from
+    /// <c>OutputCache:SizeLimitMegabytes</c>. A request body that leaves out a parameter of
     /// the constructor it is read through is refused rather than filled with defaults.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    /// A listed proxy is not an address or a network, the forward limit or a rate limit is below 1, ASP.NET reads the
+    /// A listed proxy is not an address or a network, the forward limit, a rate limit or the cache's size is below 1, an
+    /// allowed origin is not one a browser sends, ASP.NET reads the
     /// forwarded headers itself with no proxy listed and <c>TrustAnyProxy</c> not set, or one of those sections holds a
     /// key the package does not read, which would change nothing.
     /// </exception>
@@ -46,11 +49,15 @@ public static class WebHostApplicationBuilderExtensions
             ForwardedHeaders = builder.Configuration.GetSection(ForwardedHeadersSettings.SectionName).Get<ForwardedHeadersSettings>()
                 ?? new ForwardedHeadersSettings(),
             Hsts = builder.Configuration.GetSection(HstsSettings.SectionName).Get<HstsSettings>() ?? new HstsSettings(),
+            CrossOrigin = builder.Configuration.GetSection(CrossOriginSettings.SectionName).Get<CrossOriginSettings>() ?? new CrossOriginSettings(),
+            OutputCache = builder.Configuration.GetSection(AnswerCacheSettings.SectionName).Get<AnswerCacheSettings>() ?? new AnswerCacheSettings(),
             RateLimits = builder.Configuration.GetSection(RateLimitSettings.SectionName).Get<RateLimitSettings>() ?? new RateLimitSettings(),
         };
         var web = configure(configured);
         SettingsSection.ThrowIfUnknown<ForwardedHeadersSettings>(builder.Configuration, ForwardedHeadersSettings.SectionName);
         SettingsSection.ThrowIfUnknown<HstsSettings>(builder.Configuration, HstsSettings.SectionName);
+        SettingsSection.ThrowIfUnknown<CrossOriginSettings>(builder.Configuration, CrossOriginSettings.SectionName);
+        SettingsSection.ThrowIfUnknown<AnswerCacheSettings>(builder.Configuration, AnswerCacheSettings.SectionName);
         if (web.OwnRateLimits is null)
         {
             SettingsSection.ThrowIfUnknown<RateLimitSettings>(
@@ -63,7 +70,6 @@ public static class WebHostApplicationBuilderExtensions
         {
             SettingsSection.ThrowIfUnknown<RateLimitSettings>(builder.Configuration, RateLimitSettings.SectionName, own: own);
         }
-
 
         var forwarded = web.ForwardedHeaders;
         var reading = new ForwardedHeadersReading(
@@ -86,6 +92,15 @@ public static class WebHostApplicationBuilderExtensions
             web.OwnRateLimits?.Invoke(options);
         });
         builder.Services.AddSingleton(rateLimits);
+
+        var crossOrigin = web.CrossOrigin;
+        crossOrigin.ThrowIfInvalid();
+        builder.Services.AddSingleton(crossOrigin);
+        builder.Services.AddCors(crossOrigin.ApplyTo);
+
+        var outputCache = web.OutputCache;
+        outputCache.ThrowIfInvalid();
+        builder.Services.AddOutputCache(outputCache.ApplyTo);
 
         builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ProblemShape.Apply);
 

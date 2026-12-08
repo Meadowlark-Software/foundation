@@ -1,3 +1,4 @@
+using Meadowlark.Foundation.Web.SignIn.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
@@ -8,7 +9,7 @@ using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 
-namespace Meadowlark.Foundation.Web.Tests;
+namespace Meadowlark.Foundation.Web.SignIn.Tests;
 
 public sealed class OpenIdSignInTests : IAsyncLifetime
 {
@@ -85,7 +86,7 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, who.StatusCode);
         Assert.Equal(Subject, await who.Content.ReadFromJsonAsync<string>(Token));
         using var answer = await SendAsync(HttpMethod.Get, Site.Address, "/api/session", "same-origin", cookie);
-        var signedIn = await answer.Content.ReadFromJsonAsync<SessionEndpointExtensions.SessionAnswer>(Token);
+        var signedIn = await answer.Content.ReadFromJsonAsync<SignInEndpoints.SignedIn>(Token);
         Assert.Equal(PersonName, signedIn?.Name);
 
         // The roles the provider's RoleClaim gives, each once, in order.

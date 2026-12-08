@@ -23,9 +23,11 @@ What each folder of this repository holds.
 | `test/Persistence.Postgres.Tests/` | Tests against a real Postgres, started once per run with Testcontainers |
 | `test/Platform.Tests/` | Contract tests run against both file systems: the model for testing a seam and its double |
 | `test/ServiceDefaults.Tests/` | Tests of the health server over loopback HTTP, and of hosts built with the defaults |
+| `test/Web.SignIn.Tests/` | Tests of sign-in through a fake OpenID Connect provider, its settings, and sign-in by name in development |
 | `test/Web.Tests/` | Tests of each pipeline step on a loopback site, with a client build embedded in the assembly, and of the loopback and API sites themselves |
 | `src/ServiceDefaults/` | `AddServiceDefaults`: OpenTelemetry, service discovery and the health server on its own port |
 | `src/Web/` | `AddWebDefaults`, `UseWebDefaults` and the shared pipeline steps it takes in order: forwarded headers, HSTS, cross-site guard, security headers, problem answers, cookie sign-in, rate limits, the client |
+| `src/Web.SignIn/` | `AddOpenIdSignIn`: sign-in through an OpenID Connect provider, or by name in development, mapped under the session as an `ISessionSignIn` |
 | `src/Web.Testing/` | `LoopbackSite`: a site on a loopback port of its own, whose logs are kept for assertions, and `ApiSite`, one that runs endpoints behind `UseWebDefaults` with a test sign-in |
 | `src/Templates/` | The `dotnet new` templates: `content/Repository/`, a whole service repository, and `content/Slice/`, a slice to add to one, which the repository template also uses for its first slice |
 | `test/Templates.Tests/` | Tests that the templates use this repository's package versions, SDK and rules |

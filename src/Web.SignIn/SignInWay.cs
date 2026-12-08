@@ -1,4 +1,4 @@
-namespace Meadowlark.Foundation.Web;
+namespace Meadowlark.Foundation.Web.SignIn;
 
 /// <summary>How <c>AddOpenIdSignIn</c> signs people in, which decides the endpoints <c>MapSession</c> adds.</summary>
 internal enum SignInWay

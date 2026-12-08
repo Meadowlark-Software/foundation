@@ -19,10 +19,12 @@ namespace Meadowlark.Foundation.Web;
 public static class WebPipelineExtensions
 {
     /// <summary>
-    /// Takes every step in the order they need: <see cref="UseTransportSecurity"/>, <see cref="UseSecurityHeaders"/> with
+    /// Takes every step in the order they need: <see cref="UseTransportSecurity"/>, <see cref="UseSecurityHeaders(IApplicationBuilder, string)"/> with
     /// <see cref="SecurityHeaders.SameOriginPolicy"/>, <see cref="UseProblemAnswers"/>, <see cref="UseCrossSiteProtection"/>,
-    /// <see cref="UseClientFiles"/>, <c>UseRouting</c>, <c>UseAuthentication</c> when sign-in is registered,
-    /// <see cref="UseRateLimits"/>, and <c>UseAuthorization</c> when authorization is registered. Call it on the
+    /// <see cref="UseClientFiles"/>, <c>UseRouting</c>, <c>UseCors</c>, <c>UseAuthentication</c> when sign-in is
+    /// registered, <see cref="UseRateLimits"/>, <c>UseAuthorization</c> when authorization is registered, and
+    /// <c>UseOutputCache</c>. CORS goes before the rate limits, so a listed site can read their 429, and the cache after
+    /// them and authorization, so a kept answer is still counted, and never given to anyone the endpoint refuses. Call it on the
     /// <c>WebApplication</c>, before mapping its endpoints, which then run after every step.
     /// </summary>
     /// <remarks>
@@ -33,7 +35,7 @@ public static class WebPipelineExtensions
     public static IApplicationBuilder UseWebDefaults(this IApplicationBuilder app) => app.UseWebDefaults(new WebPipeline());
 
     /// <summary>
-    /// Takes every step as <see cref="UseWebDefaults(IApplicationBuilder)"/> does, with the content security policy
+    /// Takes every step as <see cref="UseWebDefaults(IApplicationBuilder)"/> does, with the content security policies
     /// <paramref name="pipeline"/> gives, and the client's files only if it serves them.
     /// </summary>
     /// <exception cref="InvalidOperationException"><c>AddWebDefaults</c> was not called.</exception>
@@ -48,7 +50,15 @@ public static class WebPipelineExtensions
         var authorizes = registered?.IsService(typeof(IAuthorizationHandlerProvider)) is true;
 
         app.UseTransportSecurity();
-        app.UseSecurityHeaders(pipeline.ContentSecurityPolicy);
+        if (pipeline.ApiPrefix is { } apiPrefix)
+        {
+            app.UseSecurityHeaders(pipeline.ContentSecurityPolicy, apiPrefix, pipeline.ApiContentSecurityPolicy);
+        }
+        else
+        {
+            app.UseSecurityHeaders(pipeline.ContentSecurityPolicy);
+        }
+
         app.UseProblemAnswers();
         app.UseCrossSiteProtection();
         if (pipeline.ServesClientFiles)
@@ -57,6 +67,7 @@ public static class WebPipelineExtensions
         }
 
         app.UseRouting();
+        app.UseCors();
         if (authenticates)
         {
             app.UseAuthentication();
@@ -68,6 +79,7 @@ public static class WebPipelineExtensions
             app.UseAuthorization();
         }
 
+        app.UseOutputCache();
         return app;
     }
 
@@ -154,12 +166,36 @@ public static class WebPipelineExtensions
     /// so an answer the error handling replaces still has them.
     /// </summary>
     public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app, string contentSecurityPolicy) =>
+        app.UseSecurityHeaders(_ => contentSecurityPolicy);
+
+    /// <summary>
+    /// Adds the browser protections to every answer as <see cref="UseSecurityHeaders(IApplicationBuilder, string)"/> does,
+    /// with <paramref name="apiContentSecurityPolicy"/>, such as <see cref="SecurityHeaders.ApiPolicy"/>, on an answer under
+    /// <paramref name="apiPrefix"/>, and <paramref name="contentSecurityPolicy"/>, such as
+    /// <see cref="SecurityHeaders.StaticSitePolicy"/>, on every other: the site's pages and files, and a 404 for any path
+    /// outside the API.
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="apiPrefix"/> is empty, so every answer would be the API's.</exception>
+    public static IApplicationBuilder UseSecurityHeaders(
+        this IApplicationBuilder app, string contentSecurityPolicy, string apiPrefix, string apiContentSecurityPolicy)
+    {
+        var api = new PathString($"/{apiPrefix.Trim('/')}");
+        if (api == "/")
+        {
+            throw new ArgumentException($"The API's prefix must name a segment, such as \"api\", not \"{apiPrefix}\", which would take every answer.", nameof(apiPrefix));
+        }
+
+        return app.UseSecurityHeaders(request =>
+            request.Path.StartsWithSegments(api, StringComparison.OrdinalIgnoreCase) ? apiContentSecurityPolicy : contentSecurityPolicy);
+    }
+
+    private static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app, Func<HttpRequest, string> contentSecurityPolicy) =>
         app.Use((context, next) =>
         {
             context.Response.OnStarting(() =>
             {
                 var headers = context.Response.Headers;
-                headers.ContentSecurityPolicy = contentSecurityPolicy;
+                headers.ContentSecurityPolicy = contentSecurityPolicy(context.Request);
                 headers.XContentTypeOptions = "nosniff";
                 headers.XFrameOptions = "DENY";
                 headers["Referrer-Policy"] = "strict-origin-when-cross-origin";

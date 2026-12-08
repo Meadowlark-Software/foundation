@@ -5,7 +5,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
-namespace Meadowlark.Foundation.Web;
+namespace Meadowlark.Foundation.Web.SignIn;
 
 /// <summary>
 /// Refuses OpenID Connect options that a service changed so that signing in lost what keeps it safe, or stopped working

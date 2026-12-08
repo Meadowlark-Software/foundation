@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
-namespace Meadowlark.Foundation.Web.Tests;
+namespace Meadowlark.Foundation.Web.SignIn.Tests;
 
 /// <summary>
 /// An OpenID Connect provider on a loopback port, with the discovery document, keys, authorization endpoint and token
