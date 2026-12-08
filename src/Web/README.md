@@ -141,7 +141,10 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   `HttpContext.SignInAsync` from its own endpoint. A service that keeps to MVC controllers puts
   `[SessionSignIn("api/session")]` on its sign-in's controller, the session's path as `MapApi("api")` maps it: each
   action, such as `[HttpPost("sign-in")]`, answers under it, at `api/session/sign-in`, to anyone, limited by
-  `RateLimits.SignIn`, and `MapControllers` maps it with the app's other controllers. The API group's conventions,
+  `RateLimits.SignIn`, and `MapControllers` maps it with the app's other controllers. An action that carries
+  `[Authorize]`, or whose controller does, or whose route is absolute, such as `/elsewhere`, is left as it says: not
+  opened to anyone nor limited as a sign-in. The actions are left out of the OpenAPI document, as `ISessionSignIn`'s
+  endpoints are. The API group's conventions,
   such as `ValidateRequests`, are a minimal API's and do not reach it; `[ApiController]`'s take their place.
 - **Roles.** `builder.AddPersonRoles<AdminTable>()` gives each request's person the roles an `IPersonRoles` of the
   service's own says they have, asked once a request from its scope, so it may read the service's database and a change
