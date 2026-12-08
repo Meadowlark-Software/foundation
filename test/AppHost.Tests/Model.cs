@@ -15,10 +15,15 @@ internal static class Model
     public const string MigrationsProject = "../Persistence.Migrations.Host/Persistence.Migrations.Host.csproj";
     public const string ApiProject = "../Web.Api.Host/Web.Api.Host.csproj";
 
-    public static IDistributedApplicationBuilder CreateBuilder() =>
+    public static IDistributedApplicationBuilder CreateBuilder() => CreateBuilder([]);
+
+    // As `aspire publish` starts an app host, and as a service's test builds its app host's model to read what a deployment gives.
+    public static IDistributedApplicationBuilder CreatePublishBuilder() => CreateBuilder(["--operation", "publish"]);
+
+    private static IDistributedApplicationBuilder CreateBuilder(string[] args) =>
         DistributedApplication.CreateBuilder(new DistributedApplicationOptions
         {
-            Args = [],
+            Args = args,
             DisableDashboard = true,
             ProjectDirectory = Path.Combine(RepositoryRoot, "src", "Templates", "content", "Repository", "src", "AppHost"),
         });

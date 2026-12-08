@@ -12,6 +12,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
   reports.
 - **Changed** A new repository takes `Meadowlark.Foundation.ServiceDefaults` 0.2.1, which lets a service leave a check
   out of `/health/ready`.
+- **Changed** A new repository takes `Meadowlark.Foundation.AppHost` 0.2.0, which adds `PublishBehindContainerAppsIngress`
+  for Azure Container Apps and `ProjectHost`, which builds a host in a test with the environment the app host gives it.
 
 ## 0.6.3 (2026-12-08)
 

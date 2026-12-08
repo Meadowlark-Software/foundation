@@ -5,6 +5,21 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `PublishBehindContainerAppsIngress()`, for a service published to Azure Container Apps: it sets
+  `ASPNETCORE_FORWARDEDHEADERS_ENABLED` and `ForwardedHeaders__TrustAnyProxy`, so the service takes the visitor's address
+  and scheme from the environment's ingress and `Meadowlark.Foundation.Web` starts. It applies only when the service is
+  published to a Container Apps environment, the one it is bound to or the app host's only compute environment; run, or
+  published to Docker Compose or Kubernetes, it changes nothing. `PublishBehindContainerAppsIngress(ingressNetwork)`
+  trusts only that network instead, as `ForwardedHeaders__KnownNetworks__0`, for an environment where something besides
+  the ingress can reach the container. Aspire sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED` on each published project with
+  an endpoint, so a published web host that lists no proxy stops as it starts.
+- **Added** `ProjectHost.BuildAsync(resource, entryPoint, options, cancellationToken)`, in
+  `Meadowlark.Foundation.AppHost.Testing`, for a service's tests: it reads the environment the app host's model gives a
+  resource, as published by default, and runs the host's entry point with it until it has built its host, so a key the
+  app host gives and the host does not read, which `AddSettings` refuses, fails the test instead of the deploy. The host
+  is never run, even when it is built after the test gave up on it. `ProjectHostOptions` reads the environment as run
+  instead, and gives values in place of the app host's expressions.
+
 ## 0.1.0 (2026-12-07)
 
 - **Added** `builder.AddServiceDatabase(name, migrations)`, for an Aspire app host: a Postgres container with its data

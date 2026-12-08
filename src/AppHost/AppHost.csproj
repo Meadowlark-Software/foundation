@@ -1,14 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <PackageValidationBaselineVersion>0.1.0</PackageValidationBaselineVersion>
-    <Description>What every Meadowlark service's Aspire app host shares: a Postgres database whose migration job runs first and keeps a least-privilege role in step, services that connect as that role, and health probes on the port the service defaults answer them on.</Description>
-    <PackageTags>aspire;apphost;postgres;health-checks</PackageTags>
+    <Description>What every Meadowlark service's Aspire app host shares: a Postgres database whose migration job runs first and keeps a least-privilege role in step, services that connect as that role, health probes on the port the service defaults answer them on, what Azure Container Apps' ingress needs, and a test that builds a service's host with the environment the app host's model gives it.</Description>
+    <PackageTags>aspire;apphost;postgres;health-checks;azure-container-apps;testing</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting" />
     <PackageReference Include="Aspire.Hosting.Dotnet" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+    <InternalsVisibleTo Include="$(OrganizationName).$(ProductName).AppHost.Tests" />
   </ItemGroup>
 </Project>
