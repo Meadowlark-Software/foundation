@@ -153,6 +153,10 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   `RequireRole`s, and the session's GET, are then answered 503 as a problem with the code `rolesUnavailable` and
   `Retry-After`, for the client to say "try again" rather than "not allowed"; a request that needs no role goes on,
   with none.
+- **OpenAPI.** `builder.Services.AddOpenApi(options => options.AddTooManyRequestsDocumentation())` says in the
+  document, on each operation that declares a 429, that it carries `Retry-After`, in seconds, and a problem. Declare
+  the 429 where the rate limits apply, such as on the API's group, with
+  `api.ProducesProblem(StatusCodes.Status429TooManyRequests)`; an operation that declares none is left as it is.
 - **Job board.** `api.MapJobBoard("jobs", "admin")` answers a GET of `api/jobs` with what each scheduled job of the
   process did last, from Hosting's `IJobBoard`, to a person with one of the roles given; it needs at least one, as a
   failure's error names its exception. The last pass's time is in `lastTookMilliseconds`; the Angular package's

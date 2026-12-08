@@ -9,3 +9,5 @@ Meadowlark.Foundation.Web.PersonRolesUnavailableException.RetryAfter.init -> voi
 Meadowlark.Foundation.Web.WebPipeline.CompressApi.get -> bool
 Meadowlark.Foundation.Web.WebPipeline.CompressApi.init -> void
 static Meadowlark.Foundation.Web.WebPipelineExtensions.UseApiCompression(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app, string! apiPrefix) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
+Meadowlark.Foundation.Web.OpenApiOptionsExtensions
+static Meadowlark.Foundation.Web.OpenApiOptionsExtensions.AddTooManyRequestsDocumentation(this Microsoft.AspNetCore.OpenApi.OpenApiOptions! options) -> Microsoft.AspNetCore.OpenApi.OpenApiOptions!

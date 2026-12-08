@@ -13,6 +13,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Added** `WebPipeline.CompressApi`, with `ApiPrefix`, compresses the API's JSON and problem answers with Brotli or
   gzip at the fastest level, outside the output cache, for an API none of whose answers holds a secret beside what a
   request put in it; `UseApiCompression(apiPrefix)` is the step, for a pipeline of the service's own.
+- **Added** `options.AddTooManyRequestsDocumentation()`, on `AddOpenApi`'s options, says on each operation that
+  declares a 429 that it carries `Retry-After`, and a problem when the operation did not say what it carries.
+- **Changed** Depends on `Microsoft.AspNetCore.OpenApi` 11.0.0, which every service with an OpenAPI document references
+  already.
 - **Changed** `AddPersonRoles` asks `IPersonRoles` only for a request routed to an endpoint that does not allow
   anonymous requests, so a client page, a sign-in or a 404 never waits on it.
 - **Upgrading** An endpoint that allows anonymous requests no longer sees the roles `AddPersonRoles` gives: a signed-in
