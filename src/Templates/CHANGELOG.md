@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.6.3 (2026-12-08)
+
 - **Changed** A new repository's `docs/agents/` copies are of the shared rules at documents commit `bffbe68`, which adds
   `typescript.md`: the rules every TypeScript project shares, which `angular 8`, `8a`, `9` and `12` move to as
   `typescript 2`, `3`, `4` and `6`. Its `AGENTS.md` asks for `typescript.md` to be read beside `angular.md`.
