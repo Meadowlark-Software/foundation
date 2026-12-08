@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.6.0 (2026-12-08)
+
 - **Changed** `AddWebDefaults` sets `RespectRequiredConstructorParameters` on the JSON options that minimal APIs read
   request bodies with, so a body that leaves out a constructor parameter, such as a field of a positional record, is
   answered 400, where before it was filled with the type's default.

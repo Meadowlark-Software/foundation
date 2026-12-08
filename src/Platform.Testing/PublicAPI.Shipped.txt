@@ -57,3 +57,12 @@ static Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.operato
 static Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.operator ==(Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions? left, Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions? right) -> bool
 static Meadowlark.Foundation.Platform.Testing.InMemoryFileSystemOptions.operator !=(Meadowlark.Foundation.Platform.Testing.InMemoryFileSystemOptions? left, Meadowlark.Foundation.Platform.Testing.InMemoryFileSystemOptions? right) -> bool
 static Meadowlark.Foundation.Platform.Testing.InMemoryFileSystemOptions.operator ==(Meadowlark.Foundation.Platform.Testing.InMemoryFileSystemOptions? left, Meadowlark.Foundation.Platform.Testing.InMemoryFileSystemOptions? right) -> bool
+Meadowlark.Foundation.Platform.Testing.InMemoryConsole
+Meadowlark.Foundation.Platform.Testing.InMemoryConsole.Error.get -> System.IO.TextWriter!
+Meadowlark.Foundation.Platform.Testing.InMemoryConsole.ErrorWritten.get -> string!
+Meadowlark.Foundation.Platform.Testing.InMemoryConsole.In.get -> System.IO.TextReader!
+Meadowlark.Foundation.Platform.Testing.InMemoryConsole.InMemoryConsole() -> void
+Meadowlark.Foundation.Platform.Testing.InMemoryConsole.InMemoryConsole(string! input) -> void
+Meadowlark.Foundation.Platform.Testing.InMemoryConsole.Out.get -> System.IO.TextWriter!
+Meadowlark.Foundation.Platform.Testing.InMemoryConsole.Written.get -> string!
+Meadowlark.Foundation.Platform.Testing.InMemoryConsole.Dispose() -> void
