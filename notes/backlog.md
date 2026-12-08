@@ -11,7 +11,3 @@ Things to add to Foundation, roughly in order. Remove an item when the change th
 - **`RegistrationCheck` and types a factory makes**: a reader made by a factory for a path given at run time has no
   registration, so giving it an interface, as `csharp 8` asks, makes the check report it. Decide with `csharp 8` and
   `11` whether the check skips such types or the rule exempts them.
-- **The slice template's reference post-actions look above the repository**: with a project file in a parent folder,
-  such as the ones Rider leaves in the system temp folder, `dotnet new meadowlark-slice` cannot tell which project to
-  add the references to, and `scripts/check-templates.sh`, which works in that temp folder, fails. Name the target
-  project in each post-action.
