@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -35,8 +34,7 @@ public static class SessionEndpointExtensions
         }
 
         var session = endpoints.MapGroup(pattern);
-        // a lambda, not the method itself, so the OpenAPI document tags it with the app's name, as its other endpoints
-        session.MapGet(string.Empty, (HttpContext context) => Answer(context));
+        session.MapGet(string.Empty, (HttpContext context) => TypedResults.Ok(new SessionAnswer(context.User.Identity?.Name, PersonRolesTransformation.RolesOf(context.User))));
 
         // Anonymous because ending a session that has already ended, or lapsed, is no failure.
         session.MapDelete(string.Empty, SignOutAsync).AllowAnonymous();
@@ -47,11 +45,6 @@ public static class SessionEndpointExtensions
 
         return endpoints;
     }
-
-    private static Results<Ok<SessionAnswer>, ProblemHttpResult> Answer(HttpContext context) =>
-        context.Features.Get<PersonRolesUnavailable>() is { } unavailable
-            ? TypedResults.Problem(RolesUnavailableAnswer.Problem(context, unavailable))
-            : TypedResults.Ok(new SessionAnswer(context.User.Identity?.Name, PersonRolesTransformation.RolesOf(context.User)));
 
     private static async Task SignOutAsync(HttpContext context)
     {

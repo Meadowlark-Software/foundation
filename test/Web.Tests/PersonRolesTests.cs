@@ -6,15 +6,19 @@ using Meadowlark.Foundation.Web.DependencyInjection;
 using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization.Policy;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Meadowlark.Foundation.Web.Tests;
 
 public sealed class PersonRolesTests : IAsyncLifetime
 {
     private const string Admin = "/api/admin";
+    private const string Suspended = "suspended";
 
     private readonly RoleTable _table = new();
     private readonly LoopbackSite _site;
@@ -29,6 +33,8 @@ public sealed class PersonRolesTests : IAsyncLifetime
                 var api = app.MapApi("api");
                 api.MapGet("admin", () => TypedResults.Ok("secrets")).RequireRole("admin", "owner");
                 api.MapGet("mine", () => TypedResults.Ok("mine"));
+                api.MapGet("not-suspended", () => TypedResults.Ok("in"))
+                    .RequireAuthorization(policy => policy.RequireAssertion(context => !context.User.IsInRole(Suspended)));
                 api.MapGet("open", () => TypedResults.Ok("open")).AllowAnonymous();
             },
             register: builder =>
@@ -104,19 +110,65 @@ public sealed class PersonRolesTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task WhenTheRolesCannotBeFoundOutAnEndpointThatNeedsNoRoleStillAnswersAndNoOneSignedInIsStill401()
+    public async Task WhenTheRolesCannotBeFoundOutACheckThatRefusesForARoleHeldRefusesWith503RatherThanLettingThePersonIn()
+    {
+        _table.Give("ada", Suspended);
+        var ada = await SignInAsync("ada");
+        Assert.Equal(HttpStatusCode.Forbidden, (await GetAsync("/api/not-suspended", ada)).StatusCode);
+        _table.Unavailable(retryAfter: null);
+
+        using var refused = await GetAsync("/api/not-suspended", ada);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.StatusCode);
+        Assert.Null(refused.Headers.RetryAfter);
+        Assert.DoesNotContain(_site.Logs.GetSnapshot(), log => log.Level >= LogLevel.Error);
+    }
+
+    [Fact]
+    public async Task WhenTheRolesCannotBeFoundOutEveryEndpointThatNeedsSomeoneSignedInIs503AndOnesOpenToEveryoneStillAnswer()
     {
         var ada = await SignInAsync("ada");
         _table.Unavailable(retryAfter: null);
 
         using var mine = await GetAsync("/api/mine", ada);
+        using var open = await GetAsync("/api/open", ada);
         using var anonymous = await GetAsync(Admin, cookie: null);
-        using var admin = await GetAsync(Admin, ada);
 
-        Assert.Equal(HttpStatusCode.OK, mine.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, mine.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, open.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, admin.StatusCode);
-        Assert.Null(admin.Headers.RetryAfter);
+    }
+
+    [Fact]
+    public async Task AVeryLongWaitIsSaidAsADay()
+    {
+        var ada = await SignInAsync("ada");
+        _table.Unavailable(TimeSpan.MaxValue);
+
+        using var refused = await GetAsync("/api/mine", ada);
+
+        Assert.Equal(TimeSpan.FromDays(1), refused.Headers.RetryAfter?.Delta);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AServicesOwnAuthorizationResultHandlerStaysWhicheverIsRegisteredFirst(bool ownFirst)
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        if (ownFirst)
+        {
+            builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, OwnResultHandler>();
+        }
+
+        builder.AddPersonRoles<TableRoles>();
+        if (!ownFirst)
+        {
+            builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, OwnResultHandler>();
+        }
+
+        var handler = Assert.Single(builder.Services, service => service.ServiceType == typeof(IAuthorizationMiddlewareResultHandler));
+        Assert.Equal(typeof(OwnResultHandler), handler.ImplementationType);
     }
 
     [Fact]
@@ -234,5 +286,14 @@ public sealed class PersonRolesTests : IAsyncLifetime
 
         public ValueTask<IReadOnlyCollection<string>> RolesOfAsync(string person, CancellationToken cancellationToken) =>
             ValueTask.FromResult(_table.Of(person));
+    }
+
+    /// <summary>A result handler of a service's own, which must stay the one ASP.NET uses.</summary>
+    internal sealed class OwnResultHandler : IAuthorizationMiddlewareResultHandler
+    {
+        private readonly AuthorizationMiddlewareResultHandler _aspNet = new();
+
+        public Task HandleAsync(RequestDelegate next, HttpContext context, AuthorizationPolicy policy, PolicyAuthorizationResult authorizeResult) =>
+            _aspNet.HandleAsync(next, context, policy, authorizeResult);
     }
 }

@@ -6,10 +6,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 ## Unreleased
 
 - **Added** `PersonRolesUnavailableException`, which an `IPersonRoles` throws when it cannot find out a person's roles
-  for now, such as when the worker that owns them does not answer. A request that authorization then refuses, such as
-  one to an endpoint that `RequireRole`s, and the session's GET, are answered 503 as a problem with the code
-  `rolesUnavailable`, and `Retry-After` when the exception's `RetryAfter` is set, rather than 403. A request that needs
-  no role goes on, with none.
+  for now, such as when the worker that owns them does not answer. Every request to an endpoint that needs someone
+  signed in, the session's GET included, is then answered 503 as a problem with the code `rolesUnavailable`, and
+  `Retry-After` when the exception's `RetryAfter` is set, before authorization decides, so no check runs without the
+  roles.
 - **Added** `WebPipeline.CompressApi`, with `ApiPrefix`, compresses the API's JSON and problem answers with Brotli or
   gzip at the fastest level, outside the output cache, for an API none of whose answers holds a secret beside what a
   request put in it; `UseApiCompression(apiPrefix)` is the step, for a pipeline of the service's own.
@@ -25,10 +25,12 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Upgrading** An endpoint that allows anonymous requests no longer sees the roles `AddPersonRoles` gives: a signed-in
   person's `User.IsInRole` is false there for those roles. Give such an endpoint a policy, or read the roles some
   other way.
+- **Upgrading** The roles `AddPersonRoles` gives are read in authentication only once routing has chosen an endpoint.
+  A pipeline of its own that calls `UseAuthentication` before `UseRouting` moves it after, and middleware or an
+  `app.Map` or `UseWhen` branch that reads `User.IsInRole` outside an endpoint reads the roles some other way.
 - **Upgrading** A service that gave a person a role of its own to mean that their roles are unknown, and answered it
   with an `IAuthorizationMiddlewareResultHandler` of its own, throws `PersonRolesUnavailableException` from its
-  `IPersonRoles` instead and removes the handler. `AddPersonRoles` now registers an
-  `IAuthorizationMiddlewareResultHandler`; one the service registers after it replaces it, and the 503 with it.
+  `IPersonRoles` instead and removes the role and the handler.
 
 ## 0.7.1 (2026-12-08)
 

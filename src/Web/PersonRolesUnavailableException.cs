@@ -2,17 +2,19 @@ namespace Meadowlark.Foundation.Web;
 
 /// <summary>
 /// Thrown by an <see cref="IPersonRoles"/> that cannot find out a person's roles for now, such as when the worker that
-/// owns them does not answer: the package then answers 503, as a problem whose code is <see cref="ProblemCode"/>, a
-/// request that needs a role, and the session's GET, rather than 403 as if the person had none.
+/// owns them does not answer: the package then answers every request whose endpoint needs someone signed in 503, as a
+/// problem whose code is <see cref="ProblemCode"/>, before authorization decides, rather than letting it go on without
+/// the roles.
 /// </summary>
 /// <remarks>
 /// An exception, not a value, so a service whose roles are always known changes nothing; a roles source that cannot be
-/// reached is broken infrastructure, which the package turns into the answer. A request whose endpoint needs no role
-/// still goes on, with no roles, so <c>User.IsInRole</c> in its own code is false for every role.
+/// reached is broken infrastructure, which the package turns into the answer. Failing every such request, not only those
+/// that need a role, keeps closed a check that refuses a person for a role they have, such as <c>suspended</c>. An
+/// endpoint that allows anonymous requests never asks for the roles, so it still answers.
 /// </remarks>
 public sealed class PersonRolesUnavailableException : Exception
 {
-    /// <summary>The code of the 503 problem answered for a request that needs the roles, for the client to say "try again".</summary>
+    /// <summary>The code of the 503 problem answered while the roles are unknown, for the client to say "try again".</summary>
     public const string ProblemCode = "rolesUnavailable";
 
     private readonly TimeSpan? _retryAfter;
@@ -37,7 +39,7 @@ public sealed class PersonRolesUnavailableException : Exception
 
     /// <summary>
     /// How long the client should wait before asking again, sent as the answer's <c>Retry-After</c> header in whole
-    /// seconds, rounded up, and as the problem's <c>retryAfterSeconds</c>; null, unless set, sends neither.
+    /// seconds, rounded up, and as the problem's <c>retryAfterSeconds</c>, at most a day; null, unless set, sends neither.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">The time is not above zero.</exception>
     public TimeSpan? RetryAfter

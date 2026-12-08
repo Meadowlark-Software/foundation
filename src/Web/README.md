@@ -151,12 +151,15 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   one signed in 401, each as a problem. `api/session` answers the roles in order, `{ "name": ..., "roles": [...] }`,
   for the client to show only what the person may use; the API still checks each request. The roles are asked for
   only for a request routed to an endpoint that does not allow anonymous requests, so a client page, a sign-in or a
-  404 never waits on them, and an endpoint open to everyone sees none. An `IPersonRoles` that cannot find them out for
-  now, such as when the worker that owns them does not answer, throws `PersonRolesUnavailableException`, with
-  `RetryAfter` if it knows when to ask again: a request authorization refuses, such as one to an endpoint that
-  `RequireRole`s, and the session's GET, are then answered 503 as a problem with the code `rolesUnavailable` and
-  `Retry-After`, for the client to say "try again" rather than "not allowed"; a request that needs no role goes on,
-  with none.
+  404 never waits on them, and an endpoint open to everyone sees none. They are read in authentication, once routing
+  has chosen the endpoint, so authentication goes after `UseRouting`, as `UseWebDefaults` has it, and middleware or an
+  `app.Map` or `UseWhen` branch that runs outside an endpoint sees no roles. An `IPersonRoles` that cannot find them
+  out for now, such as when the worker that owns them does not answer, throws `PersonRolesUnavailableException`, with
+  `RetryAfter` if it knows when to ask again. Every request to an endpoint that needs someone signed in, the session's
+  GET included, is then answered 503 as a problem with the code `rolesUnavailable`, and `Retry-After`, before
+  authorization decides, for the client to say "try again" rather than "not allowed". It fails closed: no check, not
+  even one that refuses a person for a role they have, such as `suspended`, runs without the roles. Endpoints open to
+  everyone still answer.
 - **OpenAPI.** `builder.Services.AddOpenApi(options => options.AddTooManyRequestsDocumentation())` says in the
   document, on each operation that declares a 429, that it carries `Retry-After`, in seconds, and a problem. Declare
   the 429 where the rate limits apply, such as on the API's group, with
