@@ -16,6 +16,7 @@ template="$(ls "$root"/artifacts/Meadowlark.Foundation.Templates.*.nupkg)"
 schematics="$(ls "$root"/artifacts/meadowlark-software-schematics-*.tgz)"
 library="$(ls "$root"/artifacts/meadowlark-software-angular-[0-9]*.tgz)"
 config="$(ls "$root"/artifacts/meadowlark-software-angular-config-*.tgz)"
+typescript_config="$(ls "$root"/artifacts/meadowlark-software-typescript-config-*.tgz)"
 cli="$(node -p "require('$root/angular/package.json').devDependencies['@angular/cli']")"
 hive="$work/hive"
 repository="$work/Wren"
@@ -119,7 +120,8 @@ npx --yes -p "@angular/cli@$cli" -p "$schematics" ng new angular-app --collectio
 (
   cd angular-app
   npm pkg set "dependencies.@meadowlark-software/angular=file:$library" "devDependencies.@meadowlark-software/angular-config=file:$config" \
-    "devDependencies.@meadowlark-software/schematics=file:$schematics"
+    "devDependencies.@meadowlark-software/schematics=file:$schematics" \
+    "overrides.@meadowlark-software/typescript-config=file:$typescript_config"
   npm install --no-audit --no-fund
   npm run api:types
   npm run check

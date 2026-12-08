@@ -1,7 +1,8 @@
 # @meadowlark-software/angular-config
 
 The compiler, lint and format settings every Meadowlark Angular client builds with, so they are the same in every
-repository and change in one place.
+repository and change in one place: those of `@meadowlark-software/typescript-config`, which it depends on, with
+Angular's own.
 
 Install it, pinned, with the tools it configures:
 

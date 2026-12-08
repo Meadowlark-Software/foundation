@@ -5,6 +5,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** Takes its framework-free settings from `@meadowlark-software/typescript-config` 0.1.0, which it depends
+  on, and adds Angular's own; a `*.test.ts` file is now linted as a spec is. Nothing else a client sees changes.
+
 ## 0.2.1 (2026-12-06)
 
 - **Changed** `max-lines` no longer applies to `*.spec.ts` files, so a spec may run as long as its cases.
