@@ -5,6 +5,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A new repository's `docs/agents/` copies are of the shared rules at documents commit `19d3c4b`: `csharp 9`
+  asks for named arguments past three parameters instead of a limit, `csharp 11` and `12` say what a factory makes and
+  which process fact a static may keep, `csharp 16` adds `IConsole`, and `csharp 19` lets a package read its own fixed
+  section.
+
 ## 0.6.0 (2026-12-08)
 
 - **Changed** A new repository takes `Meadowlark.Foundation.Build` 0.6.0, whose `MF0010` also reports comments citing a

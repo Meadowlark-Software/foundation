@@ -1,4 +1,4 @@
-<!-- Temporary copy of documents/agents/angular.md (commit c529556, 2026-12-05), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/angular.md (commit 19d3c4b, 2026-12-07), until the sync script exists. Edit it there, not here. -->
 
 # Angular rules
 
