@@ -205,8 +205,11 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   not, unless the service asks, so a secret is never compressed beside what a request put in the same answer
   (BREACH). An API none of whose answers holds a secret, such as a token, beside what a request put in it sets
   `CompressApi`, with `ApiPrefix`, and its JSON and problem answers are compressed with Brotli or gzip at the fastest
-  level, over HTTPS too; a kept answer is kept whole and compressed for each request as it accepts. A pipeline of its
-  own calls `UseApiCompression("api")` after `UseSecurityHeaders`:
+  level, over HTTPS too; a kept answer is kept whole and compressed for each request as it accepts. One endpoint whose
+  answer must not be compressed, such as one that holds a token, says so before it writes:
+  `context.Features.GetRequiredFeature<IHttpsCompressionFeature>().Mode = HttpsCompressionMode.DoNotCompress`. A
+  pipeline of its own calls `UseApiCompression("api")` after `UseSecurityHeaders` and before `UseRouting`, which the
+  start checks:
 
   ```csharp
   app.UseWebDefaults(new WebPipeline { ApiPrefix = "api", CompressApi = true });

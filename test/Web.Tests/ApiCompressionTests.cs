@@ -4,6 +4,7 @@ using System.Text.Json;
 using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 
 namespace Meadowlark.Foundation.Web.Tests;
 
@@ -12,6 +13,7 @@ public sealed class ApiCompressionTests
     private const string Prices = "/api/prices";
     private const string KeptPrices = "/api/kept-prices";
     private const string Text = "/api/text";
+    private const string Secret = "/api/secret";
 
     private static readonly int[] PriceList = [.. Enumerable.Range(0, 500)];
 
@@ -76,6 +78,46 @@ public sealed class ApiCompressionTests
         using var prices = await GetAsync(site, Prices, "br");
 
         Assert.Empty(prices.Content.Headers.ContentEncoding);
+    }
+
+    [Fact]
+    public async Task OverHttpsAnApiAnswerIsCompressedUnlessItsEndpointSaysNotTo()
+    {
+        await using var site = WebSite.Create(app =>
+        {
+            // as the forwarded headers say of a request that reached the proxy over HTTPS
+            app.Use((context, next) =>
+            {
+                context.Request.Scheme = "https";
+                return next(context);
+            });
+            app.UseWebDefaults(new WebPipeline { ServesClientFiles = false, ApiPrefix = "api", CompressApi = true });
+            app.MapGet(Prices, () => TypedResults.Ok(PriceList)).AllowAnonymous();
+            app.MapGet(Secret, (HttpContext context) =>
+            {
+                context.Features.GetRequiredFeature<IHttpsCompressionFeature>().Mode = HttpsCompressionMode.DoNotCompress;
+                return TypedResults.Ok(PriceList);
+            }).AllowAnonymous();
+        });
+        await site.StartAsync(Token);
+
+        using var prices = await GetAsync(site, Prices, "gzip");
+        using var secret = await GetAsync(site, Secret, "gzip");
+
+        Assert.Equal("gzip", Assert.Single(prices.Content.Headers.ContentEncoding));
+        Assert.Empty(secret.Content.Headers.ContentEncoding);
+    }
+
+    [Fact]
+    public void CompressingTheApiAfterRoutingWhereTheOutputCacheCouldKeepItsAnswersIsRefused()
+    {
+        var refusal = Assert.Throws<InvalidOperationException>(() => WebSite.Create(app =>
+        {
+            app.UseRouting();
+            app.UseApiCompression("api");
+        }));
+
+        Assert.Contains("before UseRouting", refusal.Message, StringComparison.Ordinal);
     }
 
     [Fact]

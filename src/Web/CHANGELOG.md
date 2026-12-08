@@ -12,9 +12,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
   roles.
 - **Added** `WebPipeline.CompressApi`, with `ApiPrefix`, compresses the API's JSON and problem answers with Brotli or
   gzip at the fastest level, outside the output cache, for an API none of whose answers holds a secret beside what a
-  request put in it; `UseApiCompression(apiPrefix)` is the step, for a pipeline of the service's own.
+  request put in it; `UseApiCompression(apiPrefix)` is the step, for a pipeline of the service's own, which stops the
+  start when it comes after `UseRouting`. An endpoint opts out with `IHttpsCompressionFeature`.
 - **Added** `options.AddTooManyRequestsDocumentation()`, on `AddOpenApi`'s options, says on each operation that
-  declares a 429 that it carries `Retry-After`, and a problem when the operation did not say what it carries.
+  declares a 429 that it carries `Retry-After`, and a problem when the operation did not say what it carries, under
+  the schema id the document's `CreateSchemaReferenceId` gives.
 - **Added** `[SessionSignIn("api/session")]` puts an MVC controller that signs people in under the session, as an
   `ISessionSignIn` does minimal endpoints: each action answers under the session's path, to anyone, limited by
   `RateLimits.SignIn`, unless it carries `[Authorize]`, its own or its controller's, or an absolute route; the actions

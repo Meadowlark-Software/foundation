@@ -1,5 +1,8 @@
+using HttpJsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OpenApi;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 
 namespace Meadowlark.Foundation.Web;
@@ -17,9 +20,6 @@ internal sealed class TooManyRequestsDocumentation : IOpenApiOperationTransforme
     internal const string RetryAfterHeader = "Retry-After";
 
     internal const string ProblemType = "application/problem+json";
-
-    /// <summary>The id ASP.NET gives the problem's schema among the document's components, for its own problems.</summary>
-    private const string ProblemSchemaId = nameof(ProblemDetails);
 
     public async Task TransformAsync(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
@@ -42,20 +42,26 @@ internal sealed class TooManyRequestsDocumentation : IOpenApiOperationTransforme
         }
     }
 
-    /// <summary>A reference to the problem's schema among the document's components, added there if no operation has yet.</summary>
+    /// <summary>
+    /// A reference to the problem's schema among the document's components, under the id the document's
+    /// <see cref="OpenApiOptions.CreateSchemaReferenceId"/> gives it, as ASP.NET does for its own problems, and added there
+    /// if no operation has; the schema itself where that id is null, which inlines it.
+    /// </summary>
     private static async Task<IOpenApiSchema> ProblemSchemaAsync(OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
         var schema = await context.GetOrCreateSchemaAsync(typeof(ProblemDetails), parameterDescription: null, cancellationToken).ConfigureAwait(false);
-        if (context.Document is not { } document)
+        var options = context.ApplicationServices.GetRequiredService<IOptionsMonitor<OpenApiOptions>>().Get(context.DocumentName);
+        var json = context.ApplicationServices.GetRequiredService<IOptions<HttpJsonOptions>>().Value.SerializerOptions;
+        if (context.Document is not { } document || options.CreateSchemaReferenceId(json.GetTypeInfo<ProblemDetails>()) is not { } id)
         {
             return schema;
         }
 
-        if (document.Components?.Schemas?.ContainsKey(ProblemSchemaId) is not true)
+        if (document.Components?.Schemas?.ContainsKey(id) is not true)
         {
-            document.AddComponent(ProblemSchemaId, schema);
+            document.AddComponent(id, schema);
         }
 
-        return new OpenApiSchemaReference(ProblemSchemaId, document);
+        return new OpenApiSchemaReference(id, document);
     }
 }

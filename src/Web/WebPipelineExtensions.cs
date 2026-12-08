@@ -202,12 +202,15 @@ public static class WebPipelineExtensions
     /// their own compression. Goes after <see cref="UseTransportSecurity"/>, so it sees the scheme the browser used, and
     /// before <see cref="UseProblemAnswers"/>, so an error's problem is compressed too, and before <c>UseOutputCache</c>,
     /// so a kept answer is kept whole and compressed for each request as it accepts. Use it only for an API none of whose
-    /// answers holds a secret, such as a token, beside what a request put in the same answer (BREACH).
+    /// answers holds a secret, such as a token, beside what a request put in the same answer (BREACH). An endpoint whose
+    /// answer must not be compressed sets <c>IHttpsCompressionFeature.Mode</c> to <c>DoNotCompress</c> before it writes.
     /// </summary>
     /// <exception cref="ArgumentException"><paramref name="apiPrefix"/> is empty, so every answer would be the API's.</exception>
+    /// <exception cref="InvalidOperationException">An explicit <c>UseRouting</c> came before it, so it could be inside the output cache.</exception>
     public static IApplicationBuilder UseApiCompression(this IApplicationBuilder app, string apiPrefix)
     {
         var api = ApiPath(apiPrefix);
+        PipelineOrder.CheckApiCompression(app);
         var compression = ApiCompression.Provider(app.ApplicationServices);
         return app.UseWhen(
             context => context.Request.Path.StartsWithSegments(api, StringComparison.OrdinalIgnoreCase),

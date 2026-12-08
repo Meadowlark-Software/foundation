@@ -3,6 +3,7 @@ using System.Text.Json;
 using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.OpenApi;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -37,6 +38,18 @@ public sealed class TooManyRequestsDocumentationTests
     }
 
     [Fact]
+    public async Task TheProblemsSchemaIsReferencedByTheIdTheDocumentGivesIt()
+    {
+        var document = await DocumentAsync(
+            api => api.MapGet("untyped", () => "untyped").Produces(StatusCodes.Status429TooManyRequests),
+            options => options.CreateSchemaReferenceId = type => $"Shared{OpenApiOptions.CreateDefaultSchemaReferenceId(type)}");
+
+        var problem = ResponsesOf(document, "/api/untyped").GetProperty("429").GetProperty("content").GetProperty("application/problem+json").GetProperty("schema");
+        Assert.Equal("#/components/schemas/SharedProblemDetails", problem.GetProperty("$ref").GetString());
+        Assert.True(document.GetProperty("components").GetProperty("schemas").TryGetProperty("SharedProblemDetails", out _));
+    }
+
+    [Fact]
     public async Task AnOperationThatDeclaresNo429IsLeftAsItIs()
     {
         var document = await DocumentAsync(api => api.MapGet("silent", () => "silent"));
@@ -59,7 +72,7 @@ public sealed class TooManyRequestsDocumentationTests
     private static JsonElement ResponsesOf(JsonElement document, string path) =>
         document.GetProperty("paths").GetProperty(path).GetProperty("get").GetProperty("responses");
 
-    private static async Task<JsonElement> DocumentAsync(Action<RouteGroupBuilder> map)
+    private static async Task<JsonElement> DocumentAsync(Action<RouteGroupBuilder> map, Action<OpenApiOptions>? configure = null)
     {
         await using var site = WebSite.Create(
             app =>
@@ -68,7 +81,11 @@ public sealed class TooManyRequestsDocumentationTests
                 app.MapOpenApi();
                 map(app.MapGroup("api"));
             },
-            register: builder => builder.Services.AddOpenApi(options => options.AddTooManyRequestsDocumentation()));
+            register: builder => builder.Services.AddOpenApi(options =>
+            {
+                configure?.Invoke(options);
+                options.AddTooManyRequestsDocumentation();
+            }));
         await site.StartAsync(Token);
         return await site.Client.GetFromJsonAsync<JsonElement>("/openapi/v1.json", Token);
     }
