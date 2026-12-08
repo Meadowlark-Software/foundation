@@ -36,7 +36,7 @@ Angular → Web.Api.Host (endpoints from X.WebApi) → X.Services → X.Persiste
 | Project | May reference |
 | --- | --- |
 | `AppHost` | No project; the Foundation AppHost package and the Aspire hosting packages |
-| `Web.Api.Host` | `Host.Persistence`, `X.Persistence`, `X.WebApi`; the `ServiceDefaults`, `Web` and OpenAPI packages |
+| `Web.Api.Host` | `Host.Persistence`, `X.Persistence`, `X.WebApi`; the `ServiceDefaults`, `Web`, `Web.SignIn` and OpenAPI packages |
 | `Persistence.Migrations.Host` | `Host.Persistence`, `X.Persistence`; the `ServiceDefaults` and EF design packages |
 | `Host.Persistence` | No project; the `Persistence.Postgres`, Azure Key Vault data protection and `Azure.Identity` packages |
 | `Architecture.Tests` | `Persistence.Migrations.Host`; the `Architecture.Xunit` and `Platform` packages |

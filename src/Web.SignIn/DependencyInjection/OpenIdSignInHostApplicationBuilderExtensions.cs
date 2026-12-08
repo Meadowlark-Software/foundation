@@ -1,4 +1,5 @@
 using Meadowlark.Foundation.Hosting;
+using Meadowlark.Foundation.Web.DependencyInjection;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,7 +8,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Meadowlark.Foundation.Web.DependencyInjection;
+namespace Meadowlark.Foundation.Web.SignIn.DependencyInjection;
 
 /// <summary>Registers signing people in through an OpenID Connect provider, onto the session cookie.</summary>
 /// <remarks>Static because extension methods must be.</remarks>
@@ -86,6 +87,7 @@ public static class OpenIdSignInHostApplicationBuilderExtensions
             : development ? SignInWay.Development
             : SignInWay.None;
         builder.Services.AddSingleton(new OpenIdSignIn(way, settings));
+        builder.Services.AddSingleton<ISessionSignIn, SignInEndpoints>();
         if (way != SignInWay.OpenId)
         {
             return builder;

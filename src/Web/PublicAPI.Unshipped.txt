@@ -1,4 +1,26 @@
 #nullable enable
+*REMOVED*Meadowlark.Foundation.Web.DependencyInjection.OpenIdSignInHostApplicationBuilderExtensions
+*REMOVED*Meadowlark.Foundation.Web.OpenIdSignInSettings
+*REMOVED*Meadowlark.Foundation.Web.OpenIdSignInSettings.<Clone>$() -> Meadowlark.Foundation.Web.OpenIdSignInSettings!
+*REMOVED*Meadowlark.Foundation.Web.OpenIdSignInSettings.Authority.get -> System.Uri?
+*REMOVED*Meadowlark.Foundation.Web.OpenIdSignInSettings.Authority.init -> void
+*REMOVED*Meadowlark.Foundation.Web.OpenIdSignInSettings.ClientId.get -> string?
+*REMOVED*Meadowlark.Foundation.Web.OpenIdSignInSettings.ClientId.init -> void
+*REMOVED*Meadowlark.Foundation.Web.OpenIdSignInSettings.ClientSecret.get -> string?
+*REMOVED*Meadowlark.Foundation.Web.OpenIdSignInSettings.ClientSecret.init -> void
+*REMOVED*Meadowlark.Foundation.Web.OpenIdSignInSettings.Equals(Meadowlark.Foundation.Web.OpenIdSignInSettings? other) -> bool
+*REMOVED*Meadowlark.Foundation.Web.OpenIdSignInSettings.NameClaim.get -> string!
+*REMOVED*Meadowlark.Foundation.Web.OpenIdSignInSettings.NameClaim.init -> void
+*REMOVED*Meadowlark.Foundation.Web.OpenIdSignInSettings.OpenIdSignInSettings() -> void
+*REMOVED*Meadowlark.Foundation.Web.OpenIdSignInSettings.RoleClaim.get -> string?
+*REMOVED*Meadowlark.Foundation.Web.OpenIdSignInSettings.RoleClaim.init -> void
+*REMOVED*override Meadowlark.Foundation.Web.OpenIdSignInSettings.Equals(object? obj) -> bool
+*REMOVED*override Meadowlark.Foundation.Web.OpenIdSignInSettings.GetHashCode() -> int
+*REMOVED*override Meadowlark.Foundation.Web.OpenIdSignInSettings.ToString() -> string!
+*REMOVED*static Meadowlark.Foundation.Web.DependencyInjection.OpenIdSignInHostApplicationBuilderExtensions.AddOpenIdSignIn(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+*REMOVED*static Meadowlark.Foundation.Web.DependencyInjection.OpenIdSignInHostApplicationBuilderExtensions.AddOpenIdSignIn(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Func<Meadowlark.Foundation.Web.OpenIdSignInSettings!, Meadowlark.Foundation.Web.OpenIdSignInSettings!>! configure, System.Action<Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectOptions!>? configureOpenId = null) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+*REMOVED*static Meadowlark.Foundation.Web.OpenIdSignInSettings.operator !=(Meadowlark.Foundation.Web.OpenIdSignInSettings? left, Meadowlark.Foundation.Web.OpenIdSignInSettings? right) -> bool
+*REMOVED*static Meadowlark.Foundation.Web.OpenIdSignInSettings.operator ==(Meadowlark.Foundation.Web.OpenIdSignInSettings? left, Meadowlark.Foundation.Web.OpenIdSignInSettings? right) -> bool
 Meadowlark.Foundation.Web.AnswerCacheEndpointConventionBuilderExtensions
 Meadowlark.Foundation.Web.AnswerCacheSettings
 Meadowlark.Foundation.Web.AnswerCacheSettings.<Clone>$() -> Meadowlark.Foundation.Web.AnswerCacheSettings!
@@ -17,6 +39,8 @@ Meadowlark.Foundation.Web.CrossOriginSettings.AllowedOrigins.get -> System.Colle
 Meadowlark.Foundation.Web.CrossOriginSettings.AllowedOrigins.init -> void
 Meadowlark.Foundation.Web.CrossOriginSettings.CrossOriginSettings() -> void
 Meadowlark.Foundation.Web.CrossOriginSettings.Equals(Meadowlark.Foundation.Web.CrossOriginSettings? other) -> bool
+Meadowlark.Foundation.Web.ISessionSignIn
+Meadowlark.Foundation.Web.ISessionSignIn.MapEndpoints(Microsoft.AspNetCore.Routing.RouteGroupBuilder! session) -> void
 Meadowlark.Foundation.Web.WebDefaults.CrossOrigin.get -> Meadowlark.Foundation.Web.CrossOriginSettings!
 Meadowlark.Foundation.Web.WebDefaults.CrossOrigin.init -> void
 Meadowlark.Foundation.Web.WebDefaults.OutputCache.get -> Meadowlark.Foundation.Web.AnswerCacheSettings!

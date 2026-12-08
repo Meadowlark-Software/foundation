@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Web.SignIn/Web.SignIn.csproj" />
+    <ProjectReference Include="../../src/Web.Testing/Web.Testing.csproj" />
+  </ItemGroup>
+
+  <!-- The client's build, served through an embedded file provider so no test writes to disk. -->
+  <ItemGroup>
+    <EmbeddedResource Include="wwwroot/**" />
+  </ItemGroup>
+</Project>

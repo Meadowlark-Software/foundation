@@ -6,7 +6,7 @@ What every web API that serves its own client shares. The steps are in `Meadowla
 ```csharp
 var builder = WebApplication.CreateBuilder(args);
 builder.AddWebDefaults();
-builder.AddOpenIdSignIn();
+builder.AddOpenIdSignIn(); // from Meadowlark.Foundation.Web.SignIn
 var app = builder.Build();
 
 app.UseWebDefaults();
@@ -48,13 +48,12 @@ The app refuses to start, with a message naming the step and where it goes, when
 - `UseRateLimits` is not after `UseRouting` and, with sign-in, `UseAuthentication`, or is not before `UseAuthorization`;
 - a step runs without `AddWebDefaults`;
 - `MapApi` or `MapSession` runs without `AddOpenIdSignIn` or `AddCookieSignIn`;
-- outside development, `AddOpenIdSignIn` has no provider: `SignIn:OpenId:Authority` and `SignIn:OpenId:ClientId`.
+- outside development, `AddOpenIdSignIn`, from `Meadowlark.Foundation.Web.SignIn`, has no provider: `SignIn:OpenId:Authority` and `SignIn:OpenId:ClientId`.
 
 Every setting below is read from configuration, and the composition root may change any of them in code, on top of
 what configuration says; the result is checked as configuration alone is, so a value that would stop the start still
 does. `AddWebDefaults` takes the `ForwardedHeaders`, `Hsts`, `RateLimits`, `Cors` and `OutputCache` sections as a `WebDefaults`, and
-`AddCookieSignIn` the `SignIn` section as a `SignInSettings`, and `AddOpenIdSignIn` the `SignIn:OpenId` section as an
-`OpenIdSignInSettings`, each a record to return changed with `with`:
+`AddCookieSignIn` the `SignIn` section as a `SignInSettings`, each a record to return changed with `with`:
 
 ```csharp
 builder.AddWebDefaults(web => web with
@@ -121,7 +120,7 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   unless set), each use past halfway renewing it, and `SignIn:MaxAge` after signing in (twelve hours unless set),
   however much it is used. Every endpoint needs a signed-in person unless it allows anonymous requests (`csharp 26`);
   the client's pages do. A request without a session is answered 401, and one its person may not make 403, never a
-  redirect. `AddOpenIdSignIn`, below, signs people in; without it the app does, with `HttpContext.SignInAsync` once it has checked who they are;
+  redirect. `AddOpenIdSignIn`, from `Meadowlark.Foundation.Web.SignIn`, signs people in; without it the app does, with `HttpContext.SignInAsync` once it has checked who they are;
   `MapApi("api")`, or `MapSession("api/session")`, answers at `api/session` who is signed in, as `{ "name": ..., "roles": [...] }`, and ends the session on DELETE. The
   session is kept only in the cookie unless the service keeps it on the server, so ending it clears the browser's copy
   and no other: a copy taken before then still works until it times out. `AddPostgresSessions` in
@@ -136,32 +135,10 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   the site's own pages and away from scripts. To change the timeouts too, pass both, as
   `AddCookieSignIn(signIn => signIn with { ... }, options => ...)`. The redirects stay the package's, and `EventsType`
   is refused, since its events would skip the age limit.
-- **Signing in.** `AddOpenIdSignIn` signs people in through any OpenID Connect provider, such as Microsoft Entra ID,
-  Google, Auth0 or Keycloak, into the session `AddCookieSignIn` keeps, which it calls unless the service already has (to
-  change the session's timeouts, call `AddCookieSignIn(signIn => ...)` first). Register the service with the provider
-  as a web application, with `https://<host>/signin-oidc` as its redirect URI, and give it the provider's address in
-  `SignIn:OpenId:Authority` and the client ID in `SignIn:OpenId:ClientId`, and, if the provider gave one, its secret in
-  `SignIn:OpenId:ClientSecret`, from a secret store or the environment (`SignIn__OpenId__ClientSecret`), never a
-  tracked file. The client sends the browser to `api/session/sign-in?returnUrl=/a/place`, which `MapApi` maps: it goes
-  to the provider, by the authorization code flow with PKCE, and comes back to that place on this site, signed in; a
-  place on another site is answered 400 (`returnUrl`: `notOwnPlace`). The person's key, the `NameIdentifier` claim, is
-  the provider's `sub`, and their name, the `Name` claim, its `name` claim, or `SignIn:OpenId:NameClaim`, falling back
-  to `preferred_username`; the session keeps no other claim and none of the provider's tokens. Only that endpoint goes
-  to the provider: any other request without a session is still answered 401. The provider answers in the query, a
-  GET, which the cross-site guard lets through; its correlation cookies are `SameSite=None`, so they come back with
-  it, and the session cookie it sets, `SameSite=Strict`, goes with every request the client's page makes once it has
-  loaded. A sign-in that fails on the way back is logged as a warning and sent back to its place, signed out. Signing
-  out ends the session here, not at the provider, which may let the person straight back in until its own session
-  ends. The provider's options are the package's to set: `AddOpenIdSignIn(openId => openId with { ... }, options =>
-  ...)` may add scopes and events, and your `OnTokenValidated` runs on the principal already cut to the key and name,
-  so it reads anything more from `context.SecurityToken`; a change to the response type or mode, PKCE, the nonce, the
-  ID token's checks, the sign-in scheme or, outside development, HTTPS for the metadata stops the start, naming it. In
-  development with no `SignIn:OpenId:Authority`, it signs people in by name instead, with a warning in the log: a POST
-  of `{ "name": "Ada" }` to `api/session/development` signs in `Ada`, whose key is `development:Ada`, and a GET there
-  answers 204, for the client to show its form. That endpoint exists only then, and answers only a request from a
-  loopback address, as the client's development server's are, so a host started as Development by mistake, where others
-  can reach it, lets none of them sign in; to anyone else it answers 404. Outside development, with no provider,
-  the app refuses to start, except in the build that writes the OpenAPI document, which signs no one in.
+- **Signing in.** Sign-in through an OpenID Connect provider, with sign-in by name in development, is in
+  `Meadowlark.Foundation.Web.SignIn`, whose `AddOpenIdSignIn` maps its endpoints under the session through
+  `ISessionSignIn`. A service that signs people in some other way registers an `ISessionSignIn` of its own, or calls
+  `HttpContext.SignInAsync` from its own endpoint.
 - **Roles.** `builder.AddPersonRoles<AdminTable>()` gives each request's person the roles an `IPersonRoles` of the
   service's own says they have, asked once a request from its scope, so it may read the service's database and a change
   counts from the person's next request; the session cookie never holds them. `SignIn:OpenId:RoleClaim`, such as
