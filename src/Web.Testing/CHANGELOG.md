@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** Depends on `Meadowlark.Foundation.Web` 0.7.1, which keeps Astro's hashed `_astro` files for a year.
+
 ## 0.5.2 (2026-12-08)
 
 - **Changed** Depends on `Meadowlark.Foundation.Web` 0.7.0, which serves static sites and keeps and shares answers when
