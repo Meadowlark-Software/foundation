@@ -5,6 +5,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `fileSystem.ReadAllText(path)` and `ReadAllLines(path)` read a file synchronously, for code that is
+  synchronous itself, such as a parser run inside a script engine. Prefer `ReadAllTextAsync` wherever the caller can
+  wait.
+
 ## 0.1.1
 
 The changes up to this version are in the repository's commit history.

@@ -9,7 +9,7 @@ say) fails instead of passing.
 | `DependencyTableCheck` | Project references follow the dependency table in `AGENTS.md` |
 | `SolutionCheck` | Every project is in the `.slnx` solution, and every project it lists exists |
 | `PackageFreeCheck` | The named projects, such as `Shared`, reference no package or framework |
-| `RegistrationCheck` | A library's registration method registers each behavior type, by type, not with a lambda; a `Forward` from `Meadowlark.Foundation.Platform` counts as by type |
+| `RegistrationCheck` | A library's registration method registers each behavior type, by type, not with a lambda; a `Forward` from `Meadowlark.Foundation.Platform` and a typed client from `AddHttpClient` count as by type |
 
 ## Dependency table patterns
 

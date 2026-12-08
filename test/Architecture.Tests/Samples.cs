@@ -40,6 +40,31 @@ public static class Samples
         }
     }
 
+    public interface IPriceSource
+    {
+        Task<decimal> PriceAsync(CancellationToken cancellationToken);
+    }
+
+    public sealed class HttpPriceSource : IPriceSource
+    {
+        private readonly HttpClient _http;
+
+        public HttpPriceSource(HttpClient http) => _http = http;
+
+        public async Task<decimal> PriceAsync(CancellationToken cancellationToken) =>
+            decimal.Parse(await _http.GetStringAsync(new Uri("/price", UriKind.Relative), cancellationToken), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    public sealed class HttpQuoteClient
+    {
+        private readonly HttpClient _http;
+
+        public HttpQuoteClient(HttpClient http) => _http = http;
+
+        public Task<string> QuoteAsync(CancellationToken cancellationToken) =>
+            _http.GetStringAsync(new Uri("/quote", UriKind.Relative), cancellationToken);
+    }
+
     public static IServiceCollection AddSampleServices(IServiceCollection services) =>
         services.AddSingleton<IBehavior, RegisteredBehavior>();
 }

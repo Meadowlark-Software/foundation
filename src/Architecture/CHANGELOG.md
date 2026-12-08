@@ -5,6 +5,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Fixed** `RegistrationCheck` reported a typed client, registered with `AddHttpClient<TClient>` or
+  `AddHttpClient<TClient, TImplementation>`, as a factory lambda, though the framework registers every typed client
+  through a factory of its own. A typed client now counts as registered by type, and so do the implementations of the
+  interface it is registered as.
+
 ## 0.7.0 (2026-12-07)
 
 - **Changed** Each violation names its subject once: `Location` names it, and `Message` no longer repeats it, so a

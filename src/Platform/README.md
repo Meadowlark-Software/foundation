@@ -10,6 +10,8 @@ Injectable seams for the file system and the process environment, so code never 
 
 - `fileSystem.FindAncestorContaining(start, fileName)`: the nearest directory at or above `start` holding a file of that
   name, such as a test finding the repository root from `AppContext.BaseDirectory` and the solution file.
+- `fileSystem.ReadAllText(path)` and `ReadAllLines(path)`: synchronous reads, for code that is synchronous itself, such
+  as a parser run inside a script engine. Prefer `ReadAllTextAsync` wherever the caller can wait.
 
 Register both with `services.AddPlatformServices()`.
 
