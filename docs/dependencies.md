@@ -16,7 +16,8 @@ Which project may reference which.
 | `Platform` | No project and no package |
 | `Platform.Testing` | `Platform` |
 | `ServiceDefaults` | No project; the ASP.NET Core framework, `Microsoft.Extensions.ServiceDiscovery` and the `OpenTelemetry` exporter, hosting and instrumentation packages |
-| `Web` | `Hosting`; the ASP.NET Core framework; the `Microsoft.AspNetCore.Authentication.OpenIdConnect` package |
+| `Web` | `Hosting`; the ASP.NET Core framework |
+| `Web.SignIn` | `Web`; the ASP.NET Core framework and the `Microsoft.AspNetCore.Authentication.OpenIdConnect` package |
 | `Web.Testing` | `Web`; the ASP.NET Core framework and the `Microsoft.Extensions.Diagnostics.Testing` package |
 | `Templates` | No project and no package; the projects under `content/` belong to the repositories it creates, not to this one |
 | `AppHost.Tests` | `AppHost`, `Platform`, `ServiceDefaults`, which says where the probes must ask |
@@ -30,6 +31,7 @@ Which project may reference which.
 | `ServiceDefaults.Tests` | `ServiceDefaults` |
 | `Packages.Tests` | `Platform` |
 | `Templates.Tests` | `Platform` |
+| `Web.SignIn.Tests` | `Web.SignIn`, `Web.Testing` |
 | `Web.Tests` | `Web`, `Web.Testing` |
 
 `RepositoryArchitectureTests` enforces this table. Every project also runs `Build.Analyzers` as an analyzer, through

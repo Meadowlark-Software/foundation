@@ -10,18 +10,18 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace Meadowlark.Foundation.Web;
+namespace Meadowlark.Foundation.Web.SignIn;
 
 /// <summary>
 /// The endpoints under the session that sign a person in, as <c>AddOpenIdSignIn</c> registered: through the provider,
 /// or, in development with none, by name.
 /// </summary>
 /// <remarks>
-/// Static because it holds only the mapping and its handlers. They are left out of the OpenAPI document: the client
+/// The endpoints are left out of the OpenAPI document: the client
 /// navigates to the one and the other exists only in development, so neither is an API call the document's types serve,
 /// and the document stays the same in every environment.
 /// </remarks>
-internal static class SignInEndpoints
+internal sealed class SignInEndpoints : ISessionSignIn
 {
     /// <summary>The longest name the development sign-in takes.</summary>
     public const int MostNameLength = 100;
@@ -29,9 +29,19 @@ internal static class SignInEndpoints
     /// <summary>What the development sign-in puts before the name to make the person's key, so it never looks like a provider's.</summary>
     public const string DevelopmentKeyPrefix = "development:";
 
-    public static void Map(RouteGroupBuilder session, OpenIdSignIn signIn, ILogger logger)
+    private readonly OpenIdSignIn _signIn;
+
+    private readonly ILogger<SignInEndpoints> _logger;
+
+    public SignInEndpoints(OpenIdSignIn signIn, ILogger<SignInEndpoints> logger)
     {
-        switch (signIn.Way)
+        _signIn = signIn;
+        _logger = logger;
+    }
+
+    public void MapEndpoints(RouteGroupBuilder session)
+    {
+        switch (_signIn.Way)
         {
             case SignInWay.OpenId:
                 // Anonymous because it is how a person without a session gets one.
@@ -53,7 +63,7 @@ internal static class SignInEndpoints
                     .AddEndpointFilter(OnlyFromThisMachine)
                     .RequireRateLimiting(RateLimits.SignIn)
                     .ExcludeFromDescription();
-                WebLog.DevelopmentSignIn(logger, "the session's development endpoint");
+                SignInLog.DevelopmentSignIn(_logger, "the session's development endpoint");
                 break;
             case SignInWay.None:
                 break;
@@ -89,7 +99,7 @@ internal static class SignInEndpoints
     /// Signs in the person named, with a key made from the name, so the same name is the same person each time. Ends any
     /// session the browser held first, so the new one has a new key.
     /// </summary>
-    private static async Task<Results<Ok<SessionEndpointExtensions.SessionAnswer>, ValidationProblem>> SignInByNameAsync(
+    private static async Task<Results<Ok<SignedIn>, ValidationProblem>> SignInByNameAsync(
         DevelopmentSignInRequest request,
         HttpContext context)
     {
@@ -121,9 +131,12 @@ internal static class SignInEndpoints
         IReadOnlyCollection<string> roles = context.RequestServices.GetService<IPersonRoles>() is { } personRoles
             ? await personRoles.RolesOfAsync(DevelopmentKeyPrefix + name, context.RequestAborted).ConfigureAwait(false)
             : [];
-        return TypedResults.Ok(new SessionEndpointExtensions.SessionAnswer(name, [.. roles.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)]));
+        return TypedResults.Ok(new SignedIn(name, [.. roles.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)]));
     }
 
     /// <summary>The name a person signs in as in development.</summary>
     internal sealed record DevelopmentSignInRequest(string? Name);
+
+    /// <summary>Who signed in, and the roles they have, as <c>MapSession</c>'s GET answers them.</summary>
+    internal sealed record SignedIn(string Name, IReadOnlyList<string> Roles);
 }

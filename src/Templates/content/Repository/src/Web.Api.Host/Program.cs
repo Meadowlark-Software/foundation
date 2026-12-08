@@ -1,6 +1,7 @@
 using Meadowlark.Foundation.ServiceDefaults.DependencyInjection;
 using Meadowlark.Foundation.Web;
 using Meadowlark.Foundation.Web.DependencyInjection;
+using Meadowlark.Foundation.Web.SignIn.DependencyInjection;
 using Meadowlark.Starling.Host.Persistence.DependencyInjection;
 using Meadowlark.Starling.Notes.Persistence.DependencyInjection;
 using Meadowlark.Starling.Notes.WebApi;

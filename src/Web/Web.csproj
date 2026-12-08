@@ -2,13 +2,12 @@
   <PropertyGroup>
     <Version>0.7.0</Version>
     <PackageValidationBaselineVersion>0.6.0</PackageValidationBaselineVersion>
-    <Description>What every web API that serves its own client shares: forwarded headers from listed proxies only, HSTS, a guard against cross-site requests, browser security headers, problem details for every error, sign-in through an OpenID Connect provider into a session cookie, rate limits, and the client's files and pages.</Description>
+    <Description>What every web API that serves its own client shares: forwarded headers from listed proxies only, HSTS, a guard against cross-site requests, browser security headers, problem details for every error, a session cookie, rate limits, and the client's files and pages.</Description>
     <PackageTags>aspnetcore;security;forwarded-headers;hsts;spa</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
     <ProjectReference Include="../Hosting/Hosting.csproj" />
   </ItemGroup>
 

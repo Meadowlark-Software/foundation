@@ -1,0 +1,10 @@
+# Meadowlark.Foundation.Web.SignIn changelog
+
+Each entry starts with **Added**, **Changed**, **Fixed**, **Removed** or **Upgrading**; an **Upgrading** entry says
+what a consumer changes to take the version. Changes waiting for a release are under **Unreleased**.
+
+## Unreleased
+
+- **Added** `AddOpenIdSignIn` and `OpenIdSignInSettings`, moved from `Meadowlark.Foundation.Web` 0.6.0 and otherwise
+  unchanged: sign-in through an OpenID Connect provider into the session cookie, and by name in development with no
+  provider. They are in `Meadowlark.Foundation.Web.SignIn.DependencyInjection` and `Meadowlark.Foundation.Web.SignIn`.

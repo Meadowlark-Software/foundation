@@ -1,4 +1,4 @@
-namespace Meadowlark.Foundation.Web;
+namespace Meadowlark.Foundation.Web.SignIn;
 
 /// <summary>Whether an address is a place on this site, to send a person back to once they have signed in.</summary>
 /// <remarks>Static because it holds only a pure function.</remarks>

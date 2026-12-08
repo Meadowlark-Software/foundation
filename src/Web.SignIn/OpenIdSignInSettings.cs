@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
-namespace Meadowlark.Foundation.Web;
+namespace Meadowlark.Foundation.Web.SignIn;
 
 /// <summary>
 /// The OpenID Connect provider people sign in through, bound from the <c>SignIn:OpenId</c> section. With no
@@ -150,7 +150,7 @@ public sealed record OpenIdSignInSettings
                 return;
             }
 
-            WebLog.OpenIdSignInFailed(logger, context.Failure?.Message ?? "no reason given");
+            SignInLog.OpenIdSignInFailed(logger, context.Failure?.Message ?? "no reason given");
             context.Response.Redirect(context.Properties?.RedirectUri is { } place && OwnPlace.Is(place) ? place : "/");
             context.HandleResponse();
         };

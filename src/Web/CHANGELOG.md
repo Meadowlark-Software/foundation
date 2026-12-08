@@ -18,6 +18,14 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Changed** `UseWebDefaults` adds `UseCors` after `UseRouting` and `UseOutputCache` last, and `AddWebDefaults`
   registers CORS and the output cache, and stops the start for a key in the `Cors` or `OutputCache` section it does
   not read.
+- **Removed** `AddOpenIdSignIn` and `OpenIdSignInSettings`, and the dependency on
+  `Microsoft.AspNetCore.Authentication.OpenIdConnect`, are in the new `Meadowlark.Foundation.Web.SignIn` package.
+- **Added** `ISessionSignIn`, a way of signing people in that maps its own endpoints under the session, which
+  `MapSession` asks each one registered to do.
+- **Upgrading** A service that calls `AddOpenIdSignIn` adds `Meadowlark.Foundation.Web.SignIn` and
+  `using Meadowlark.Foundation.Web.SignIn.DependencyInjection;`, and `using Meadowlark.Foundation.Web.SignIn;` where it
+  names `OpenIdSignInSettings`. The log category of a failed sign-in is now
+  `Meadowlark.Foundation.Web.SignIn.OpenIdSignIn`.
 - **Upgrading** Remove a `UseCors` or `UseOutputCache` that follows `UseWebDefaults`, and move a setting of the
   service's own out of a `Cors` or `OutputCache` section, or replace it with `Cors:AllowedOrigins`,
   `OutputCache:SizeLimitMegabytes`, `.AllowCrossOrigin()` and `.CacheAnswers(duration)`.
