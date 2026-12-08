@@ -85,7 +85,18 @@ internal static partial class ClientPages
 
     /// <summary>A file whose name holds a content hash never changes, so it is kept for a year; any other is asked for again.</summary>
     public static void CacheByName(StaticFileResponseContext context) =>
-        context.Context.Response.Headers.CacheControl = HashedName().IsMatch(context.File.Name) ? Immutable : NoCache;
+        context.Context.Response.Headers.CacheControl = IsHashed(context.Context.Request.Path) ? Immutable : NoCache;
+
+    /// <summary>
+    /// Whether the file at <paramref name="path"/> is named by its content: a dash and the hash anywhere, as Angular and
+    /// Vite name a file, or, only in Astro's own <c>_astro</c> folder, a dot and the hash, as Astro does. A dot is
+    /// trusted only there, since elsewhere a dotted name such as <c>vendor.licenses.js</c> can be an ordinary one.
+    /// </summary>
+    public static bool IsHashed(PathString path)
+    {
+        var value = path.Value ?? "";
+        return DashHashedName().IsMatch(value) || AstroHashedName().IsMatch(value);
+    }
 
     private static IFileInfo? Existing(IFileProvider files, string name) =>
         files.GetFileInfo(name) is { Exists: true, IsDirectory: false } file ? file : null;
@@ -103,5 +114,12 @@ internal static partial class ClientPages
 
     /// <summary>A name with a content hash, such as <c>main-RWNBKTSF.js</c> or <c>chunk-B-dQ1iEb.js</c>.</summary>
     [GeneratedRegex(@"-[A-Za-z0-9_-]{8}\.(js|css|woff2?)$")]
-    private static partial Regex HashedName();
+    private static partial Regex DashHashedName();
+
+    /// <summary>
+    /// A file directly in Astro's <c>_astro</c> folder at the root, named with a dot and a content hash, such as
+    /// <c>/_astro/index.DiD7r5gU.js</c> or <c>/_astro/Layout.B3kH2-xN.css</c>.
+    /// </summary>
+    [GeneratedRegex(@"^/_astro/[^/]+\.[A-Za-z0-9_-]{8}\.(js|css|woff2?)$")]
+    private static partial Regex AstroHashedName();
 }

@@ -5,6 +5,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.7.1, which keeps Astro's hashed `_astro` files for a
+  year, with `Web.SignIn` 0.1.1 and `Web.Testing` 0.5.3, which depend on it.
+
 ## 0.6.1 (2026-12-08)
 
 - **Changed** A new repository's `Web.Api.Host` takes `Meadowlark.Foundation.Web.SignIn` 0.1.0 for `AddOpenIdSignIn`,
