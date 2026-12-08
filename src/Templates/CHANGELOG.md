@@ -5,6 +5,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A new repository takes `Meadowlark.Foundation.Build` 0.6.1, whose code fix names the arguments `MF0006`
+  reports.
+
 ## 0.6.3 (2026-12-08)
 
 - **Changed** A new repository's `docs/agents/` copies are of the shared rules at documents commit `bffbe68`, which adds

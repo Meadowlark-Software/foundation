@@ -21,6 +21,7 @@ public sealed class PositionalRecordAnalyzerTests
     [InlineData(Wide)]
     [InlineData(Wide + "public static class Make { public static Wide It() => new Wide(A: 1, B: 2, C: 3, D: 4); }")]
     [InlineData(Wide + "public static class Make { public static Wide It() => new(D: 4, C: 3, B: 2, A: 1); }")]
+    [InlineData(Wide + "public static class Make { public static Wide It(Wide wide) => wide with { A = 1, B = 2, C = 3, D = 4 }; }")]
     [InlineData(
         "public sealed record Narrow(int A, int B, int C);\n" +
         "public static class Make { public static Narrow It() => new Narrow(1, 2, 3); }")]
@@ -30,6 +31,6 @@ public sealed class PositionalRecordAnalyzerTests
     [InlineData(
         "public sealed class Service(int a, int b, int c, int d) { public int Sum => a + b + c + d; }\n" +
         "public static class Make { public static Service It() => new Service(1, 2, 3, 4); }")]
-    public async Task ADeclarationNamedArgumentsShortRecordsAndOtherConstructorsAreNotReported(string source) =>
+    public async Task ADeclarationNamedArgumentsWithShortRecordsAndOtherConstructorsAreNotReported(string source) =>
         Assert.Empty(await Snippet.ReportedTextAsync(Analyzer, source));
 }

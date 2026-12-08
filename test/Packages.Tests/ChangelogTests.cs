@@ -5,10 +5,10 @@ namespace Meadowlark.Foundation.Packages.Tests;
 
 public sealed class ChangelogTests
 {
-    // Every project under src is a package except Build.Analyzers, which ships inside the Build package.
+    // Every project under src is a package except Build.Analyzers and Build.CodeFixes, which ship inside the Build package.
     public static TheoryData<string> Packages => new(
         FileSystem.GetDirectories(Path.Combine(RepositoryRoot, "src"), "*", recursive: false)
-            .Where(directory => Path.GetFileName(directory) != "Build.Analyzers")
+            .Where(directory => Path.GetFileName(directory) is not ("Build.Analyzers" or "Build.CodeFixes"))
             .Concat(FileSystem.GetDirectories(Path.Combine(RepositoryRoot, "angular", "projects"), "*", recursive: false))
             .Select(directory => Path.GetRelativePath(RepositoryRoot, directory).Replace('\\', '/'))
             .Order(StringComparer.Ordinal));
@@ -21,6 +21,7 @@ public sealed class ChangelogTests
         Assert.Contains("src/Build", packages);
         Assert.Contains("angular/projects/angular", packages);
         Assert.DoesNotContain("src/Build.Analyzers", packages);
+        Assert.DoesNotContain("src/Build.CodeFixes", packages);
     }
 
     [Theory]
