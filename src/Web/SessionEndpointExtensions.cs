@@ -35,7 +35,8 @@ public static class SessionEndpointExtensions
         }
 
         var session = endpoints.MapGroup(pattern);
-        session.MapGet(string.Empty, Answer);
+        // a lambda, not the method itself, so the OpenAPI document tags it with the app's name, as its other endpoints
+        session.MapGet(string.Empty, (HttpContext context) => Answer(context));
 
         // Anonymous because ending a session that has already ended, or lapsed, is no failure.
         session.MapDelete(string.Empty, SignOutAsync).AllowAnonymous();
