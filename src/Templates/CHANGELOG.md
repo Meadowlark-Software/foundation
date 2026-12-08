@@ -5,6 +5,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A new repository takes `Meadowlark.Foundation.ServiceDefaults` 0.2.1, which lets a service leave a check
+  out of `/health/ready`.
+
 ## 0.6.3 (2026-12-08)
 
 - **Changed** A new repository's `docs/agents/` copies are of the shared rules at documents commit `bffbe68`, which adds

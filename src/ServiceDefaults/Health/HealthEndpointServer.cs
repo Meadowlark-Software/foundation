@@ -58,7 +58,7 @@ internal sealed class HealthEndpointServer : IHostedService, IAsyncDisposable
 
         var server = builder.Build();
         server.UseHealthChecks(HealthEndpoints.LivePath, new HealthCheckOptions { Predicate = check => check.Tags.Contains(HealthEndpoints.LiveTag) });
-        server.UseHealthChecks(HealthEndpoints.ReadyPath);
+        server.UseHealthChecks(HealthEndpoints.ReadyPath, new HealthCheckOptions { Predicate = check => !check.Tags.Contains(HealthEndpoints.NotForReadinessTag) });
 
         await server.StartAsync(cancellationToken);
         _server = server;
