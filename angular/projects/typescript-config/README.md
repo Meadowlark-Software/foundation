@@ -38,5 +38,6 @@ project's own, at the versions it pins.
 
 Beyond the strict and stylistic type-checked rules, the lint settings ban reading the time (`Date.now()`, `new Date()`,
 `performance.now()`) or `Math.random` from the environment, which a test cannot set, a `default` arm on a switch over a
-union, a file other than a spec or test over 300 lines, an unawaited promise, and a string or number as a condition:
+union, a file other than a spec or test (`*.spec.ts`, `*.test.tsx` and the like, also `.mts` and `.cts`) over 300
+lines, an unawaited promise, and a string or number as a condition:
 write `name !== ''` or `count !== 0`, since `''` and `0` are rarely meant as missing. Prettier wraps at 160 columns.

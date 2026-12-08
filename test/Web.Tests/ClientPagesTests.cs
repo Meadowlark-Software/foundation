@@ -52,10 +52,12 @@ public sealed class ClientPagesTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    [Fact]
-    public async Task AHashedFileIsKeptForAYearAndCompressed()
+    [Theory]
+    [InlineData(HashedBundle)]
+    [InlineData("/_astro/index.DiD7r5gU.js")]
+    public async Task AHashedFileIsKeptForAYearAndCompressed(string path)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, HashedBundle);
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
         request.Headers.AcceptEncoding.ParseAdd("br");
 
         using var response = await _site.Client.SendAsync(request, Token);
@@ -100,6 +102,30 @@ public sealed class ClientPagesTests : IAsyncLifetime
 
         Assert.True(response.Headers.CacheControl?.NoCache);
     }
+
+    [Theory]
+    [InlineData("/main-RWNBKTSF.js")]
+    [InlineData("/chunk-B-dQ1iEb.js")]
+    [InlineData("/media/font-AbCd_123.woff2")]
+    [InlineData("/_astro/index.DiD7r5gU.js")]
+    [InlineData("/_astro/Layout.B3kH2-xN.css")]
+    [InlineData("/_astro/client.svelte.Ab_d-F12.js")]
+    [InlineData("/_astro/inter-latin.CqF8xz1a.woff2")]
+    public void ANameWithAContentHashIsHashed(string path) => Assert.True(ClientPages.IsHashed(new PathString(path)));
+
+    // Astro names a file with a dot before its hash, which an ordinary name can have too, so a dot counts only in
+    // Astro's own folder.
+    [Theory]
+    [InlineData("/styles.css")]
+    [InlineData("/vendor.licenses.js")]
+    [InlineData("/scripts/analytic.overview.js")]
+    [InlineData("/assets/_astro/index.DiD7r5gU.js")]
+    [InlineData("/_astro/nested/index.DiD7r5gU.js")]
+    [InlineData("/_astro/index.DiD7r5g.js")]
+    [InlineData("/_astro/index.DiD7r5gU.png")]
+    [InlineData("/_astro/index.js")]
+    [InlineData("/_astro.DiD7r5gU.js")]
+    public void AnOrdinaryNameIsNotHashed(string path) => Assert.False(ClientPages.IsHashed(new PathString(path)));
 
     [Fact]
     public async Task EveryAnswerCarriesTheBrowserProtectionsEvenANotFound()

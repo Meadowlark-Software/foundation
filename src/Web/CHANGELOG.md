@@ -5,6 +5,12 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.7.1 (2026-12-08)
+
+- **Fixed** A file Astro names by its content in its `_astro` folder, such as `_astro/index.DiD7r5gU.js`, is kept for a
+  year, as `main-RWNBKTSF.js` is, so a static site need not rename Astro's output. A dot before the hash counts only
+  there, since elsewhere a name such as `vendor.licenses.js` can be an ordinary one.
+
 ## 0.7.0 (2026-12-08)
 
 - **Added** `MapClientPages(apiPrefix, layout)` serves a static site's build: `ClientPageLayout.FilePerPage` answers

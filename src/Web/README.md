@@ -182,7 +182,8 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   another.
 - **The client.** The client's build in `wwwroot`, its pages included, is served compressed; the API's answers are
   not, so a secret is never compressed beside what a request put in the same answer (BREACH). A
-  file whose name holds a content hash, such as `main-RWNBKTSF.js`, may be kept for a year; the pages are checked again
+  file whose name holds a content hash, such as `main-RWNBKTSF.js` or, in Astro's `_astro` folder,
+  `_astro/index.DiD7r5gU.js`, may be kept for a year; the pages are checked again
   on each use. Any other path is a page: the prerendered `privacy/index.html` for `/privacy`, else `index.csr.html` or
   `index.html`. A missing file or API route is a 404, never a page, and so is any method but GET and HEAD. A static
   site says how its build lays out its pages with `MapClientPages("api", ClientPageLayout.FilePerPage)`, for one file
