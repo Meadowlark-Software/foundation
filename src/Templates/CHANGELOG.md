@@ -5,6 +5,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.8.0, which answers 503 when a person's roles cannot
+  be found out, and `Meadowlark.Foundation.Web.SignIn` 0.1.2 and `Meadowlark.Foundation.Web.Testing` 0.5.4, which
+  depend on it.
+
 - **Changed** A new repository's `docs/agents/` copies are of the shared rules at documents commit `bffbe68`, which adds
   `typescript.md`: the rules every TypeScript project shares, which `angular 8`, `8a`, `9` and `12` move to as
   `typescript 2`, `3`, `4` and `6`. Its `AGENTS.md` asks for `typescript.md` to be read beside `angular.md`.
