@@ -16,7 +16,8 @@ public static class SessionEndpointExtensions
 
     /// <summary>
     /// Maps <paramref name="pattern"/>, such as <c>api/session</c>: GET answers who is signed in, as
-    /// <c>{ "name": ..., "roles": [...] }</c>, with the roles in order, or 401; DELETE ends the session and answers 204, whether or not there was one. Each
+    /// <c>{ "name": ..., "roles": [...] }</c>, with the roles in order, or 401, or 503 when <c>AddPersonRoles</c>'s roles could
+    /// not be found out, as <see cref="PersonRolesUnavailableException"/> says; DELETE ends the session and answers 204, whether or not there was one. Each
     /// <see cref="ISessionSignIn"/> registered maps its own endpoints under it: with <c>AddOpenIdSignIn</c>, from
     /// <c>Meadowlark.Foundation.Web.SignIn</c>, <c>sign-in?returnUrl=/a/place</c>, which sends the browser to the
     /// provider and back to that place, or, in development with no provider, <c>development</c>, where a POST of

@@ -81,6 +81,20 @@ internal static class PipelineOrder
         });
     }
 
+    /// <summary>
+    /// Throws unless the API's compression goes before an explicit <c>UseRouting</c>, and so before <c>UseOutputCache</c>,
+    /// which goes after routing: inside the cache, a kept answer would be kept compressed in the encoding of the request
+    /// that filled it, and given to one that accepts another.
+    /// </summary>
+    public static void CheckApiCompression(IApplicationBuilder app)
+    {
+        if (app.Properties.ContainsKey(ExplicitRouting))
+        {
+            throw new InvalidOperationException(
+                "UseApiCompression goes before UseRouting, so it is outside the output cache. Call app.UseApiCompression(apiPrefix) after app.UseSecurityHeaders(...) and before app.UseProblemAnswers().");
+        }
+    }
+
     /// <summary>Whether a <c>WebApplication</c> will route ahead of every step, because it has endpoints and no explicit <c>UseRouting</c>.</summary>
     private static bool RoutesByItself(IApplicationBuilder app) =>
         !app.Properties.ContainsKey(ExplicitRouting) && app is IEndpointRouteBuilder { DataSources.Count: > 0 };

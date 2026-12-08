@@ -29,4 +29,13 @@ public sealed record WebPipeline
     /// sets it false, so a request for a file is routed like any other.
     /// </summary>
     public bool ServesClientFiles { get; init; } = true;
+
+    /// <summary>
+    /// Whether the answers under <see cref="ApiPrefix"/> that are JSON or problems are compressed, with Brotli or gzip
+    /// at the fastest level, for a browser that accepts it, as <see cref="WebPipelineExtensions.UseApiCompression"/>
+    /// says; false unless set, and true only with <see cref="ApiPrefix"/>. Set it only for an API none of whose answers
+    /// holds a secret, such as a token, beside what a request put in the same answer, which compression would let an
+    /// attacker guess (BREACH).
+    /// </summary>
+    public bool CompressApi { get; init; }
 }

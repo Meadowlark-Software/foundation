@@ -17,7 +17,7 @@ Which project may reference which.
 | `Platform` | No project and no package |
 | `Platform.Testing` | `Platform` |
 | `ServiceDefaults` | No project; the ASP.NET Core framework, `Microsoft.Extensions.ServiceDiscovery` and the `OpenTelemetry` exporter, hosting and instrumentation packages |
-| `Web` | `Hosting`; the ASP.NET Core framework |
+| `Web` | `Hosting`; the ASP.NET Core framework and the `Microsoft.AspNetCore.OpenApi` package |
 | `Web.SignIn` | `Web`; the ASP.NET Core framework and the `Microsoft.AspNetCore.Authentication.OpenIdConnect` package |
 | `Web.Testing` | `Web`; the ASP.NET Core framework and the `Microsoft.Extensions.Diagnostics.Testing` package |
 | `Templates` | No project and no package; the projects under `content/` belong to the repositories it creates, not to this one |
@@ -33,7 +33,7 @@ Which project may reference which.
 | `Packages.Tests` | `Platform` |
 | `Templates.Tests` | `Platform` |
 | `Web.SignIn.Tests` | `Web.SignIn`, `Web.Testing` |
-| `Web.Tests` | `Web`, `Web.Testing` |
+| `Web.Tests` | `Web`, `Web.Testing`; the `Microsoft.AspNetCore.OpenApi` package, for the build files that `AddOpenApi` needs |
 
 `RepositoryArchitectureTests` enforces this table. Every project also runs `Build.Analyzers` as an analyzer, through
 `Directory.Build.props`, as consumers run it from the Build package; the table does not list that. The npm packages are
