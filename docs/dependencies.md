@@ -36,7 +36,9 @@ Which project may reference which.
 
 `RepositoryArchitectureTests` enforces this table. Every project also runs `Build.Analyzers` as an analyzer, through
 `Directory.Build.props`, as consumers run it from the Build package; the table does not list that. The npm packages are
-not in it: `@meadowlark-software/angular-config` has no dependencies of its own, only the tools it configures as peers,
+not in it: `@meadowlark-software/typescript-config` has no dependencies of its own, only the tools it configures as
+peers, and `@meadowlark-software/angular-config` has only `@meadowlark-software/typescript-config`, with the tools it
+configures as peers,
 and `@meadowlark-software/angular` has only Angular, RxJS and `tslib`, and `axe-core` as an optional peer for its
 `testing` entry point, and `@meadowlark-software/schematics` has only `@angular-devkit/core` and
 `@angular-devkit/schematics`.
