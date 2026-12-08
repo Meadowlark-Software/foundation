@@ -64,6 +64,31 @@ public sealed class RegistrationCheckTests
     }
 
     [Fact]
+    public async Task ATypeARegisteredFactoryMakesCountsAsRegistered()
+    {
+        var result = await new RegistrationCheck(
+            [typeof(Samples.IReader), typeof(Samples.FileReader), typeof(Samples.IReaderFactory), typeof(Samples.FileReaderFactory)],
+            services => services.AddSingleton<Samples.IReaderFactory, Samples.FileReaderFactory>(),
+            []).RunAsync(Token);
+
+        Assert.True(result.Passed, string.Join("; ", result.Violations));
+        Assert.Equal(2, result.Inspected.Count);
+    }
+
+    [Fact]
+    public async Task ATypeMadeByAnUnregisteredFactoryIsNotRegistered()
+    {
+        var result = await new RegistrationCheck(
+            [typeof(Samples.IReader), typeof(Samples.FileReader), typeof(Samples.IReaderFactory), typeof(Samples.FileReaderFactory)],
+            _ => { },
+            []).RunAsync(Token);
+
+        Assert.Equal(
+            [typeof(Samples.FileReader).FullName, typeof(Samples.FileReaderFactory).FullName],
+            result.Violations.Select(violation => violation.Subject).Order());
+    }
+
+    [Fact]
     public async Task ATypedClientWithoutAnInterfaceIsNotAFactoryLambda()
     {
         var result = await new RegistrationCheck(

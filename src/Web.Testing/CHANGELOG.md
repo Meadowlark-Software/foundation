@@ -5,6 +5,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** Depends on `Meadowlark.Foundation.Web` 0.6.0, which refuses a request body that leaves out a constructor
+  parameter.
+
 ## 0.5.0 (2026-12-07)
 
 - **Changed** An `ApiSite` refuses a request that breaks its type's data annotations, as `MapApi` does.

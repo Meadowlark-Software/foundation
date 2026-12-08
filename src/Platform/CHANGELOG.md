@@ -8,6 +8,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Added** `fileSystem.ReadAllText(path)` and `ReadAllLines(path)` read a file synchronously, for code that is
   synchronous itself, such as a parser run inside a script engine. Prefer `ReadAllTextAsync` wherever the caller can
   wait.
+- **Added** `IConsole`, implemented by `ProcessConsole` and registered by `AddPlatformServices`: standard output, error
+  and input, for a command-line tool to print its usage or read its input with `System.Console` banned.
 
 ## 0.1.1
 

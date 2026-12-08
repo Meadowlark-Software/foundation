@@ -5,7 +5,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
-- **Changed** Depends on `Meadowlark.Foundation.Platform` 0.2.0, with synchronous text reads.
+- **Changed** Depends on `Meadowlark.Foundation.Platform` 0.2.0, with synchronous text reads and `IConsole`.
+- **Added** `InMemoryConsole`, an `IConsole` that reads given input and keeps what is written, in `Written` and
+  `ErrorWritten`.
 
 ## 0.1.1
 

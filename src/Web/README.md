@@ -102,6 +102,10 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   `required`. An endpoint whose arguments have no rules costs nothing. A group mapped some other way adds
   `.ValidateRequests()`. Rules about more than one request's fields, or about stored data, stay in the service, which
   answers with `Problems.Invalid` itself.
+- **Missing fields.** A request body read into a record through its constructor, such as a positional record, must
+  give every constructor parameter: one left out answers 400 as a bad request, where System.Text.Json would otherwise
+  fill it with its type's default, such as a price of 0. A property that may be left out has a default value in the
+  constructor, or is an `init` property instead.
 - **Sign-in.** `AddCookieSignIn` keeps a session in a `__Host-session` cookie: sent only to this host, over HTTPS, with
   the site's own requests, and never readable by scripts. A session ends after `SignIn:IdleTimeout` unused (an hour
   unless set), each use past halfway renewing it, and `SignIn:MaxAge` after signing in (twelve hours unless set),

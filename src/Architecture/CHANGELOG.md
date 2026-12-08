@@ -9,6 +9,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
   `AddHttpClient<TClient, TImplementation>`, as a factory lambda, though the framework registers every typed client
   through a factory of its own. A typed client now counts as registered by type, and so do the implementations of the
   interface it is registered as.
+- **Changed** `RegistrationCheck` counts a type a factory makes as registered: an implementation of one of the
+  library's interfaces that a public method of a registered type returns, or returns a task of, such as a reader made
+  for a path given at run time. Before, giving such a type an interface, as `csharp 8` asks, made the check report it.
 
 ## 0.7.0 (2026-12-07)
 

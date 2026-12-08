@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using Meadowlark.Foundation.Platform.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +16,10 @@ namespace Meadowlark.Foundation.Architecture;
 /// a factory lambda: it hands out the instance registered by type, so one instance can serve two interfaces. Nor is a
 /// typed client, <c>services.AddHttpClient&lt;IPriceSource, HttpPriceSource&gt;()</c>: the framework always registers one
 /// through a factory of its own, which gives the client its <c>HttpClient</c>, so it counts as registered by type, and
-/// so do the implementations of the interface it is registered as.
+/// so do the implementations of the interface it is registered as. Nor need a type a factory makes be registered: an
+/// implementation of one of the library's interfaces counts as registered when a public method of a registered type
+/// returns that interface, or a task of it, as a factory does that makes a reader for a path given at run time. The
+/// factory is what is injected, and it is checked like any other type.
 /// </remarks>
 public sealed class RegistrationCheck : IArchitectureCheck
 {
@@ -53,6 +57,7 @@ public sealed class RegistrationCheck : IArchitectureCheck
             .OfType<Type>()
             .Concat(behaviors.Where(type => typedClients.Any(client => client.IsAssignableFrom(type))))
             .ToHashSet();
+        AddMade(registered, behaviors, interfaces);
 
         var unregistered = behaviors
             .Where(type => !registered.Contains(type))
@@ -73,6 +78,33 @@ public sealed class RegistrationCheck : IArchitectureCheck
     }
 
     private static string Named(Type type) => type.FullName ?? type.Name;
+
+    // Adds the behaviors that implement an interface a registered type's public method returns, and again for what
+    // those make in turn, until nothing new is found.
+    private static void AddMade(HashSet<Type> registered, IReadOnlyList<Type> behaviors, HashSet<Type> interfaces)
+    {
+        var searched = new HashSet<Type>();
+        var made = new HashSet<Type>();
+        while (registered.Except(searched).ToList() is { Count: > 0 } toSearch)
+        {
+            searched.UnionWith(toSearch);
+            made.UnionWith(toSearch
+                .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance))
+                .Select(method => Unwrapped(method.ReturnType))
+                .Where(returned => returned.IsInterface && interfaces.Contains(returned.IsGenericType ? returned.GetGenericTypeDefinition() : returned)));
+            registered.UnionWith(behaviors.Where(type => made.Any(product => Implements(type, product))));
+        }
+    }
+
+    private static Type Unwrapped(Type returned) =>
+        returned.IsGenericType && (returned.GetGenericTypeDefinition() == typeof(Task<>) || returned.GetGenericTypeDefinition() == typeof(ValueTask<>))
+            ? returned.GetGenericArguments()[0]
+            : returned;
+
+    private static bool Implements(Type type, Type made) =>
+        made.IsGenericTypeDefinition
+            ? type.GetInterfaces().Any(implemented => implemented.IsGenericType && implemented.GetGenericTypeDefinition() == made)
+            : made.IsAssignableFrom(type);
 
     // AddHttpClient registers a typed client with a factory declared in Microsoft.Extensions.Http, which this package
     // does not reference, so the assembly is known by its name.

@@ -7,7 +7,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 - **Changed** A new repository takes `Meadowlark.Foundation.Build` 0.6.0, whose `MF0010` also reports comments citing a
   `*-plan.md` file, `Meadowlark.Foundation.Platform` 0.2.0, with synchronous text reads, and
-  `Meadowlark.Foundation.Architecture.Xunit` 0.3.1, whose registration check counts a typed client as registered by type.
+  `Meadowlark.Foundation.Architecture.Xunit` 0.3.1, whose registration check counts a typed client and a type a
+  registered factory makes as registered.
+- **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.6.0 and `Web.Testing` 0.5.1, which refuse a request
+  body that leaves out a constructor parameter, and its Build package reports a long positional record built with an
+  argument by position, rather than its declaration.
 - **Fixed** A new slice added its references to the first project file found in the repository's folder or any folder
   above it, such as one an IDE left in a parent folder, instead of to the API and migration hosts. It now runs
   `dotnet reference add` naming each host.

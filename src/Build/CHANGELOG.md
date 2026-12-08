@@ -7,6 +7,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 - **Changed** `MF0010` also reports a comment citing a plan named `<anything>-plan.md`, such as `docs/suite-plan.md`,
   as it reported `plan-<anything>.md`.
+- **Changed** `MF0006` reports a call that builds a positional record of more than three parameters with any argument
+  passed by position, instead of the record's declaration, which named arguments make harmless.
+- **Changed** `System.Console`'s ban points to `IConsole` from `Meadowlark.Foundation.Platform`.
+- **Upgrading** Name every argument of each newly reported call, and remove the `MF0006` suppressions on records'
+  declarations, which no longer report anything.
 - **Upgrading** Say the fact each newly reported comment cites a `*-plan.md` file for, as for the plan files `MF0010`
   reported before.
 
