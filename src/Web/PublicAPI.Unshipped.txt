@@ -6,3 +6,6 @@ Meadowlark.Foundation.Web.PersonRolesUnavailableException.PersonRolesUnavailable
 Meadowlark.Foundation.Web.PersonRolesUnavailableException.PersonRolesUnavailableException(string! message, System.Exception! innerException) -> void
 Meadowlark.Foundation.Web.PersonRolesUnavailableException.RetryAfter.get -> System.TimeSpan?
 Meadowlark.Foundation.Web.PersonRolesUnavailableException.RetryAfter.init -> void
+Meadowlark.Foundation.Web.WebPipeline.CompressApi.get -> bool
+Meadowlark.Foundation.Web.WebPipeline.CompressApi.init -> void
+static Meadowlark.Foundation.Web.WebPipelineExtensions.UseApiCompression(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app, string! apiPrefix) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!

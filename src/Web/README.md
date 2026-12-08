@@ -188,7 +188,17 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   a 429's `Retry-After`. Each allowed origin has its own kept answer, so one site's CORS headers are never replayed to
   another.
 - **The client.** The client's build in `wwwroot`, its pages included, is served compressed; the API's answers are
-  not, so a secret is never compressed beside what a request put in the same answer (BREACH). A
+  not, unless the service asks, so a secret is never compressed beside what a request put in the same answer
+  (BREACH). An API none of whose answers holds a secret, such as a token, beside what a request put in it sets
+  `CompressApi`, with `ApiPrefix`, and its JSON and problem answers are compressed with Brotli or gzip at the fastest
+  level, over HTTPS too; a kept answer is kept whole and compressed for each request as it accepts. A pipeline of its
+  own calls `UseApiCompression("api")` after `UseSecurityHeaders`:
+
+  ```csharp
+  app.UseWebDefaults(new WebPipeline { ApiPrefix = "api", CompressApi = true });
+  ```
+
+  A
   file whose name holds a content hash, such as `main-RWNBKTSF.js` or, in Astro's `_astro` folder,
   `_astro/index.DiD7r5gU.js`, may be kept for a year; the pages are checked again
   on each use. Any other path is a page: the prerendered `privacy/index.html` for `/privacy`, else `index.csr.html` or

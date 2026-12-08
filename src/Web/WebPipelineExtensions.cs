@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -36,9 +37,11 @@ public static class WebPipelineExtensions
 
     /// <summary>
     /// Takes every step as <see cref="UseWebDefaults(IApplicationBuilder)"/> does, with the content security policies
-    /// <paramref name="pipeline"/> gives, and the client's files only if it serves them.
+    /// <paramref name="pipeline"/> gives, the client's files only if it serves them, and, if it asks,
+    /// <see cref="UseApiCompression"/> after the security headers.
     /// </summary>
     /// <exception cref="InvalidOperationException"><c>AddWebDefaults</c> was not called.</exception>
+    /// <exception cref="ArgumentException"><see cref="WebPipeline.CompressApi"/> is set without <see cref="WebPipeline.ApiPrefix"/>.</exception>
     public static IApplicationBuilder UseWebDefaults(this IApplicationBuilder app, WebPipeline pipeline)
     {
         PipelineOrder.RequireWebDefaults(app, nameof(UseWebDefaults));
@@ -53,9 +56,18 @@ public static class WebPipelineExtensions
         if (pipeline.ApiPrefix is { } apiPrefix)
         {
             app.UseSecurityHeaders(pipeline.ContentSecurityPolicy, apiPrefix, pipeline.ApiContentSecurityPolicy);
+            if (pipeline.CompressApi)
+            {
+                app.UseApiCompression(apiPrefix);
+            }
         }
         else
         {
+            if (pipeline.CompressApi)
+            {
+                throw new ArgumentException("WebPipeline.CompressApi compresses the answers under ApiPrefix; set ApiPrefix too, such as \"api\".", nameof(pipeline));
+            }
+
             app.UseSecurityHeaders(pipeline.ContentSecurityPolicy);
         }
 
@@ -179,14 +191,38 @@ public static class WebPipelineExtensions
     public static IApplicationBuilder UseSecurityHeaders(
         this IApplicationBuilder app, string contentSecurityPolicy, string apiPrefix, string apiContentSecurityPolicy)
     {
+        var api = ApiPath(apiPrefix);
+        return app.UseSecurityHeaders(request =>
+            request.Path.StartsWithSegments(api, StringComparison.OrdinalIgnoreCase) ? apiContentSecurityPolicy : contentSecurityPolicy);
+    }
+
+    /// <summary>
+    /// Compresses the answers under <paramref name="apiPrefix"/>, such as <c>api</c>, that are JSON or problems, with
+    /// Brotli or gzip at the fastest level, for a browser that accepts either, over HTTPS too; the client's files keep
+    /// their own compression. Goes after <see cref="UseTransportSecurity"/>, so it sees the scheme the browser used, and
+    /// before <see cref="UseProblemAnswers"/>, so an error's problem is compressed too, and before <c>UseOutputCache</c>,
+    /// so a kept answer is kept whole and compressed for each request as it accepts. Use it only for an API none of whose
+    /// answers holds a secret, such as a token, beside what a request put in the same answer (BREACH).
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="apiPrefix"/> is empty, so every answer would be the API's.</exception>
+    public static IApplicationBuilder UseApiCompression(this IApplicationBuilder app, string apiPrefix)
+    {
+        var api = ApiPath(apiPrefix);
+        var compression = ApiCompression.Provider(app.ApplicationServices);
+        return app.UseWhen(
+            context => context.Request.Path.StartsWithSegments(api, StringComparison.OrdinalIgnoreCase),
+            answers => answers.UseMiddleware<ResponseCompressionMiddleware>(compression));
+    }
+
+    private static PathString ApiPath(string apiPrefix)
+    {
         var api = new PathString($"/{apiPrefix.Trim('/')}");
         if (api == "/")
         {
             throw new ArgumentException($"The API's prefix must name a segment, such as \"api\", not \"{apiPrefix}\", which would take every answer.", nameof(apiPrefix));
         }
 
-        return app.UseSecurityHeaders(request =>
-            request.Path.StartsWithSegments(api, StringComparison.OrdinalIgnoreCase) ? apiContentSecurityPolicy : contentSecurityPolicy);
+        return api;
     }
 
     private static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app, Func<HttpRequest, string> contentSecurityPolicy) =>
