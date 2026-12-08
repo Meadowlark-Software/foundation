@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.6.0 (2026-12-08)
+
 - **Changed** A new repository takes `Meadowlark.Foundation.Build` 0.6.0, whose `MF0010` also reports comments citing a
   `*-plan.md` file, `Meadowlark.Foundation.Platform` 0.2.0, with synchronous text reads, and
   `Meadowlark.Foundation.Architecture.Xunit` 0.3.1, whose registration check counts a typed client and a type a

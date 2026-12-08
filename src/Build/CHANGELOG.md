@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.6.0 (2026-12-08)
+
 - **Changed** `MF0010` also reports a comment citing a plan named `<anything>-plan.md`, such as `docs/suite-plan.md`,
   as it reported `plan-<anything>.md`.
 - **Changed** `MF0006` reports a call that builds a positional record of more than three parameters with any argument

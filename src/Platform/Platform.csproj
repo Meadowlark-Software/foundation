@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <Version>0.2.0</Version>
-    <PackageValidationBaselineVersion>0.1.1</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>0.2.0</PackageValidationBaselineVersion>
     <Description>Injectable file system and environment seams, so code never reads files or environment facts from statics.</Description>
     <PackageTags>filesystem;environment;testing;abstractions</PackageTags>
   </PropertyGroup>

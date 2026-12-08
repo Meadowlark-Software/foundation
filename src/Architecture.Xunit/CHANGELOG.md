@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.3.1 (2026-12-08)
+
 - **Changed** Depends on `Meadowlark.Foundation.Architecture` 0.7.1, whose `RegistrationCheck` counts a typed client
   from `AddHttpClient` as registered by type.
 
