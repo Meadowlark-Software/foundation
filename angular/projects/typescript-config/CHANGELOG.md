@@ -5,6 +5,22 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** An inline type specifier, `import { a, type B }` or `export { a, type B }`, is an error: a type-only
+  import or export is a statement of its own, `import type { B }`, as the fixes of `consistent-type-imports` already
+  wrote it.
+- **Added** A `restrictedSyntax` option, which adds AST selectors to ban to those on reading the time, as
+  `restrictedProperties` adds properties.
+- **Added** A `javascriptFiles` option, which lints the project's own JavaScript, such as its `.mjs` scripts, with
+  ESLint's recommended rules.
+- **Added** `prettier.js`, a function that returns the format settings with the project's Prettier plugins, for a
+  `.prettierrc.mjs` such as an Astro site's.
+- **Upgrading** Split each inline type specifier into a statement of its own: `import { a } from 'x'` and
+  `import type { B } from 'x'`. Move the selectors and properties of a block of your own that sets
+  `no-restricted-syntax` or `no-restricted-properties` to the `restrictedSyntax` and `restrictedProperties` options, and
+  delete any copy of the shared `Date` selectors. Replace a `.prettierrc.mjs` that spreads `prettier.json` with
+  `prettierConfig({ plugins })` from `@meadowlark-software/typescript-config/prettier.js`, and an extension that lints
+  `.js` or `.mjs` files with `@eslint/js` with the `javascriptFiles` option.
+
 ## 0.1.1 (2026-12-08)
 
 - **Fixed** A spec or test written as `.tsx`, `.mts` or `.cts`, such as a React component's `Button.test.tsx`, is
