@@ -34,6 +34,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Upgrading** A service that gave a person a role of its own to mean that their roles are unknown, and answered it
   with an `IAuthorizationMiddlewareResultHandler` of its own, throws `PersonRolesUnavailableException` from its
   `IPersonRoles` instead and removes the role and the handler.
+- **Upgrading** A consumer now takes `Microsoft.AspNetCore.OpenApi` 11.0.0, and through it `Microsoft.OpenApi` 3.11 or
+  later: one that pins an older version of either raises it.
 
 ## 0.7.1 (2026-12-08)
 
