@@ -1,14 +1,14 @@
-<!-- Temporary copy of documents/agents/angular.md (commit 19d3c4b, 2026-12-07), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/angular.md (commit bffbe68, 2026-12-07), until the sync script exists. Edit it there, not here. -->
 
 # Angular rules
 
-For every Angular client, with `AGENTS.md`. Packages `ng new` installs and `@meadowlark-software/angular-config`'s
-peers are approved.
+For every Angular client, with `AGENTS.md` and `typescript.md`. Packages `ng new` installs and
+`@meadowlark-software/angular-config`'s peers are approved.
 
 ## Build
 
-1. **Every client takes its compiler, lint and format settings from `@meadowlark-software/angular-config` and does not
-   weaken them.**
+1. **Every client takes its compiler, lint and format settings from `@meadowlark-software/angular-config`, which builds
+   on `@meadowlark-software/typescript-config`, and does not weaken them.**
    **Enforced by.** `ng build` with `strictTemplates`; `ng lint`.
 
 2. **Use no browser API newer than the build's target browsers.**
@@ -20,7 +20,6 @@ peers are approved.
    import features, and features never import each other.**
 
 4. **Only `*-client.service.ts` files use `HttpClient`, typed from the API's committed OpenAPI document.**
-   Responses from the project's own API are trusted at those types; other outside data goes through a decoder.
 
 ## Components
 
@@ -38,13 +37,11 @@ peers are approved.
 
 ## Types
 
-8. **An expected failure is a case of a union discriminated by `outcome`, and every switch over it is exhaustive.**
-   **Enforced by.** `switch-exhaustiveness-check`.
+8. **RESCINDED.** Replaced by `typescript 2`.
 
-8a. **Conditions are booleans: compare strings and numbers explicitly.**
-    **Enforced by.** `strict-boolean-expressions`.
+8a. **RESCINDED.** Replaced by `typescript 3`.
 
-9. **Identifiers are branded types, so one kind of ID cannot be passed as another.**
+9. **RESCINDED.** Replaced by `typescript 4`.
 
 ## Text
 
@@ -58,9 +55,9 @@ peers are approved.
 11. **Tests run with Vitest through `ng test`; components are tested through Testing Library, by role and text, and
     checked with axe.**
 
-12. **Code with an invariant gets a `fast-check` property test with a fixed number of runs.**
+12. **RESCINDED.** Replaced by `typescript 6`.
 
 ## Time
 
-13. **Read the time from `Clock` in `@meadowlark-software/angular`; tests use `provideFakeClock`.**
+13. **The clock `typescript 7` asks for is `Clock` in `@meadowlark-software/angular`; tests use `provideFakeClock`.**
     **Enforced by.** The config package's bans on reading the time.
