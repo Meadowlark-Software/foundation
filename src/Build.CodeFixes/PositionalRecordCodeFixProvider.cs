@@ -77,7 +77,7 @@ public sealed class PositionalRecordCodeFixProvider : CodeFixProvider
                 return named;
             }
 
-            foreach (var arguments in changed)
+            foreach (var arguments in changed.Where(arguments => !calls[arguments].TryArrayCreation()))
             {
                 calls.Remove(arguments);
             }
@@ -110,7 +110,7 @@ public sealed class PositionalRecordCodeFixProvider : CodeFixProvider
             }
             else
             {
-                named.Add(WithName(Collected(list, index, call.ParamsArrayType), parameters[expanded].Name));
+                named.Add(WithName(Collected(list, index, call.ArrayCreation), parameters[expanded].Name));
                 break;
             }
         }
@@ -118,9 +118,8 @@ public sealed class PositionalRecordCodeFixProvider : CodeFixProvider
         return list.WithArguments(SyntaxFactory.SeparatedList(named, arguments.GetSeparators().Take(named.Count - 1)));
     }
 
-    // A name can take only one argument, so the elements of an expanded params list become one collection: an array
-    // creation for a params array, which C# before 12 can read, and otherwise a collection expression, which the
-    // compiler that accepted an expanded params collection can read.
+    // A name can take only one argument, so the elements of an expanded params list become one collection. A collection
+    // expression comes first: an array creation of constants fails CA1861, which the Build package makes an error.
     private static ArgumentSyntax Collected(ArgumentListSyntax list, int first, TypeSyntax? arrayType)
     {
         var elements = list.Arguments.Skip(first).ToList();
@@ -165,20 +164,39 @@ public sealed class PositionalRecordCodeFixProvider : CodeFixProvider
 
     private sealed class Call
     {
+        private readonly TypeSyntax? _paramsArrayType;
+
         public Call(IMethodSymbol constructor, SemanticModel model, int position)
         {
             Constructor = constructor;
-            var last = constructor.Parameters.LastOrDefault();
-            ParamsArrayType = last is { IsParams: true, Type: IArrayTypeSymbol type }
+            _paramsArrayType = constructor.Parameters.LastOrDefault() is { IsParams: true, Type: IArrayTypeSymbol type }
                 ? SyntaxFactory.ParseTypeName(type.ToMinimalDisplayString(model, position))
                 : null;
+
+            // A collection expression can also bind another constructor, which takes the collection, or none, where two can.
+            if (model.SyntaxTree.Options is CSharpParseOptions { LanguageVersion: < LanguageVersion.CSharp12 })
+            {
+                ArrayCreation = _paramsArrayType;
+            }
         }
 
         public IMethodSymbol Constructor { get; }
 
-        public TypeSyntax? ParamsArrayType { get; }
+        // Null while the params elements are tried as a collection expression.
+        public TypeSyntax? ArrayCreation { get; private set; }
 
         public SyntaxAnnotation Annotation { get; } = new();
+
+        public bool TryArrayCreation()
+        {
+            if (ArrayCreation is not null || _paramsArrayType is null)
+            {
+                return false;
+            }
+
+            ArrayCreation = _paramsArrayType;
+            return true;
+        }
 
         // Symbols of two compilations are never equal, so the constructors are compared by their full signatures.
         public bool BindsTheSame(SyntaxNode root, SemanticModel model, CancellationToken cancellationToken) =>

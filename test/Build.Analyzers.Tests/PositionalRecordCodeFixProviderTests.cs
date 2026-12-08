@@ -32,24 +32,19 @@ public sealed class PositionalRecordCodeFixProviderTests
     [Theory]
     [InlineData(Many, "new Many(1, 2, 3)", "new Many(A: 1, B: 2, C: 3)")]
     [InlineData(Many, "new Many(1, 2, 3, 4)", "new Many(A: 1, B: 2, C: 3, D: 4)")]
-    [InlineData(Many, "new Many(1, 2, 3, 4, 5, 6)", "new Many(A: 1, B: 2, C: 3, D: new int[] { 4, 5, 6 })")]
+    [InlineData(Many, "new Many(1, 2, 3, 4, 5, 6)", "new Many(A: 1, B: 2, C: 3, D: [4, 5, 6])")]
     [InlineData(Many, "new Many(1, 2, 3, new[] { 4, 5 })", "new Many(A: 1, B: 2, C: 3, D: new[] { 4, 5 })")]
     [InlineData(Labels, "new Labels(1, 2, 3, \"four\")", "new Labels(A: 1, B: 2, C: 3, D: \"four\")")]
     [InlineData(Labels, "new Labels(1, 2, 3, null)", "new Labels(A: 1, B: 2, C: 3, D: null)")]
-    [InlineData(Labels, "new Labels(1, 2, 3, \"four\", 5)", "new Labels(A: 1, B: 2, C: 3, D: new object[] { \"four\", 5 })")]
+    [InlineData(Labels, "new Labels(1, 2, 3, \"four\", 5)", "new Labels(A: 1, B: 2, C: 3, D: [\"four\", 5])")]
     [InlineData(
         "public sealed record Pair<T>(T A, T B, T C, params T[] D);\n",
         "new Pair<int>(1, 2, 3, 4, 5)",
-        "new Pair<int>(A: 1, B: 2, C: 3, D: new int[] { 4, 5 })")]
+        "new Pair<int>(A: 1, B: 2, C: 3, D: [4, 5])")]
     [InlineData(
         "public sealed record Bag(int A, int B, int C, params System.Collections.Generic.List<int> D);\n",
         "new Bag(1, 2, 3, 4, 5)",
         "new Bag(A: 1, B: 2, C: 3, D: [4, 5])")]
-    [InlineData(
-        "public sealed record Spanned(int A, int B, int C, params int[] D)\n" +
-        "{ public Spanned(int A, int B, int C, System.ReadOnlySpan<int> D) : this(A, B, C, -1) { } }\n",
-        "new Spanned(1, 2, 3, 4, 5)",
-        "new Spanned(A: 1, B: 2, C: 3, D: new int[] { 4, 5 })")]
     public async Task ParamsArgumentsAreNamedAsOneCollectionOnlyWhenThereAreSeveral(string record, string call, string named) =>
         Assert.Equal(record + Make + named + End, await CodeFix.FixedAsync(Analyzer, Provider, record + Make + call + End));
 
@@ -95,12 +90,25 @@ public sealed class PositionalRecordCodeFixProviderTests
             public static class Make
             {
                 public static Many It() => new Many(A: 1, B: 2, C: 3,
-                    D: new int[] { 4, // four
-                    5 });
+                    D: [4, // four
+                    5]);
             }
             """;
 
         Assert.Equal(Named, await CodeFix.FixedAsync(Analyzer, Provider, Source));
+    }
+
+    // As a collection expression, the elements would bind the ReadOnlySpan<int> constructor, a better match than int[].
+    [Fact]
+    public async Task AParamsArrayIsNamedAsAnArrayCreationWhereACollectionExpressionWouldBindAnotherConstructor()
+    {
+        const string Spanned =
+            "public sealed record Spanned(int A, int B, int C, params int[] D)\n" +
+            "{ public Spanned(int A, int B, int C, System.ReadOnlySpan<int> D) : this(A, B, C, -1) { } }\n";
+
+        Assert.Equal(
+            Spanned + Make + "new Spanned(A: 1, B: 2, C: 3, D: new int[] { 4, 5 })" + End,
+            await CodeFix.FixedAsync(Analyzer, Provider, Spanned + Make + "new Spanned(1, 2, 3, 4, 5)" + End));
     }
 
     [Fact]
@@ -114,13 +122,13 @@ public sealed class PositionalRecordCodeFixProviderTests
     }
 
     [Fact]
-    public async Task AParamsArrayOfATypeParameterIsCreatedAsAnArrayOfIt()
+    public async Task AParamsArrayOfATypeParameterIsNamedWithItsElements()
     {
         const string Pair = "public sealed record Pair<T>(T A, T B, T C, params T[] D);\n";
         const string Source = Pair + "public static class Make { public static object It<U>(U u) => new Pair<U>(u, u, u, u, u); }";
 
         Assert.Equal(
-            Pair + "public static class Make { public static object It<U>(U u) => new Pair<U>(A: u, B: u, C: u, D: new U[] { u, u }); }",
+            Pair + "public static class Make { public static object It<U>(U u) => new Pair<U>(A: u, B: u, C: u, D: [u, u]); }",
             await CodeFix.FixedAsync(Analyzer, Provider, Source));
     }
 
@@ -172,7 +180,7 @@ public sealed class PositionalRecordCodeFixProviderTests
     public async Task FixingAllInADocumentNamesACallNestedInAParamsElement()
     {
         const string Source = Wide + Many + Make + "new Many(1, 2, 3, new Wide(1, 2, 3, 4).A, 5)" + End;
-        const string Named = Wide + Many + Make + "new Many(A: 1, B: 2, C: 3, D: new int[] { new Wide(A: 1, B: 2, C: 3, D: 4).A, 5 })" + End;
+        const string Named = Wide + Many + Make + "new Many(A: 1, B: 2, C: 3, D: [new Wide(A: 1, B: 2, C: 3, D: 4).A, 5])" + End;
 
         Assert.Equal([Named], await CodeFix.FixedAllAsync(Analyzer, Provider, FixAllScope.Document, [Source]));
     }
