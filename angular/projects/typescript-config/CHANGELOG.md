@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.1.0 (2026-12-08)
+
 - **Added** The strict compiler, lint and format settings of `@meadowlark-software/angular-config` 0.2.1 that hold for
   any TypeScript project, for one that is not an Angular client: `tsconfig.json`, `eslint.js` and `prettier.json`.
   Reading the time says to take it from a clock the code is given, and a `*.test.ts` file is linted as a spec is.

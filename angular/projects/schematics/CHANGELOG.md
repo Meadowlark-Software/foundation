@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.4.1 (2026-12-08)
+
 - **Changed** A new client takes `@meadowlark-software/angular-config` 0.2.2, built on
   `@meadowlark-software/typescript-config` 0.1.0.
 

@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.2.2 (2026-12-08)
+
 - **Changed** Takes its framework-free settings from `@meadowlark-software/typescript-config` 0.1.0, which it depends
   on, and adds Angular's own; a `*.test.ts` file is now linted as a spec is. Nothing else a client sees changes.
 
