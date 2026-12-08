@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** Depends on `Meadowlark.Foundation.Platform` 0.2.0, with synchronous text reads.
+
 ## 0.1.1
 
 The changes up to this version are in the repository's commit history.

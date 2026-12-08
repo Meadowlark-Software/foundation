@@ -35,6 +35,7 @@ public sealed class CitationAnalyzerTests
     [InlineData("// Kept for good (docs/plan-deletion.md).\npublic sealed class A { }", "docs/plan-deletion.md")]
     [InlineData("/// <summary>The ISK in the wallets (docs/plan-net-worth.md).</summary>\npublic sealed class A { }", "docs/plan-net-worth.md")]
     [InlineData("// Why: decision-serving-the-client.md.\npublic sealed class A { }", "decision-serving-the-client.md")]
+    [InlineData("// Billed only while it runs (docs/suite-plan.md, \"Hosting\").\npublic sealed class A { }", "docs/suite-plan.md")]
     [InlineData("/* See docs/decisions/2026-12-05-batch-releases.md */ public sealed class A { }", "docs/decisions/2026-12-05-batch-releases.md")]
     public async Task APlanOrDecisionCitedInACommentIsReported(string source, string cited)
     {

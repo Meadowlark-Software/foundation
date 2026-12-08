@@ -12,7 +12,10 @@ namespace Meadowlark.Foundation.Architecture;
 /// A behavior type is a class that is not abstract and implements an interface declared among the given types. Only
 /// factories for the library's own service types count: the framework registers some of its own with factories. A
 /// forward, <c>services.Forward&lt;IService, Implementation&gt;()</c> from <c>Meadowlark.Foundation.Platform</c>, is not
-/// a factory lambda: it hands out the instance registered by type, so one instance can serve two interfaces.
+/// a factory lambda: it hands out the instance registered by type, so one instance can serve two interfaces. Nor is a
+/// typed client, <c>services.AddHttpClient&lt;IPriceSource, HttpPriceSource&gt;()</c>: the framework always registers one
+/// through a factory of its own, which gives the client its <c>HttpClient</c>, so it counts as registered by type, and
+/// so do the implementations of the interface it is registered as.
 /// </remarks>
 public sealed class RegistrationCheck : IArchitectureCheck
 {
@@ -45,8 +48,10 @@ public sealed class RegistrationCheck : IArchitectureCheck
             .Where(type => type.IsClass && !type.IsAbstract && !type.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false))
             .Where(type => type.GetInterfaces().Any(implemented => interfaces.Contains(implemented.IsGenericType ? implemented.GetGenericTypeDefinition() : implemented)))
             .ToList();
+        var typedClients = services.Where(IsTypedClient).Select(descriptor => descriptor.ServiceType).ToList();
         var registered = services.Select(descriptor => descriptor.IsKeyedService ? descriptor.KeyedImplementationType : descriptor.ImplementationType)
             .OfType<Type>()
+            .Concat(behaviors.Where(type => typedClients.Any(client => client.IsAssignableFrom(type))))
             .ToHashSet();
 
         var unregistered = behaviors
@@ -56,7 +61,7 @@ public sealed class RegistrationCheck : IArchitectureCheck
         var factories = services
             .Where(descriptor => own.Contains(descriptor.ServiceType.IsGenericType ? descriptor.ServiceType.GetGenericTypeDefinition() : descriptor.ServiceType))
             .Where(descriptor => descriptor.IsKeyedService ? descriptor.KeyedImplementationFactory is not null : descriptor.ImplementationFactory is not null)
-            .Where(descriptor => !descriptor.IsForward())
+            .Where(descriptor => !descriptor.IsForward() && !IsTypedClient(descriptor))
             .Select(descriptor => Violation.Of(Named(descriptor.ServiceType), "is registered with a factory lambda; register the implementation type, or forward to it with Forward<TService, TImplementation>"));
 
         return Task.FromResult(new CheckResult
@@ -68,4 +73,10 @@ public sealed class RegistrationCheck : IArchitectureCheck
     }
 
     private static string Named(Type type) => type.FullName ?? type.Name;
+
+    // AddHttpClient registers a typed client with a factory declared in Microsoft.Extensions.Http, which this package
+    // does not reference, so the assembly is known by its name.
+    private static bool IsTypedClient(ServiceDescriptor descriptor) =>
+        !descriptor.IsKeyedService
+        && descriptor.ImplementationFactory?.Method.DeclaringType?.Assembly.GetName().Name == "Microsoft.Extensions.Http";
 }

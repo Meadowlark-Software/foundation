@@ -23,10 +23,10 @@ public sealed class CitationAnalyzer : DiagnosticAnalyzer
         $@"\b{File}(?:,?\s+[Rr]ules?)?\s+{Number}|\b[Rr]ules?\s+{Number}\s*(?:\(\s*{File}\s*\)|,?\s+(?:of|in)\s+(?:the\s+)?{File}\b)",
         RegexOptions.CultureInvariant);
 
-    // A plan or decision record by its file or folder: docs/plan-deletion.md, decision-serving-the-client.md,
-    // docs/decisions/2026-12-05-batch-releases.md, plans/.
+    // A plan or decision record by its file or folder: docs/plan-deletion.md, docs/suite-plan.md,
+    // decision-serving-the-client.md, docs/decisions/2026-12-05-batch-releases.md, plans/.
     private static readonly Regex DocumentPath = new(
-        @"(?<![\w/.-])(?:[\w.-]+/)*(?:(?:plan|decision)-[\w.-]+\.md|(?:plans|decisions)/[\w./-]*)",
+        @"(?<![\w/.-])(?:[\w.-]+/)*(?:(?:plan|decision)-[\w.-]+\.md|[\w.-]+-plan\.md|(?:plans|decisions)/[\w./-]*)",
         RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     private static readonly DiagnosticDescriptor DocumentRule = new(

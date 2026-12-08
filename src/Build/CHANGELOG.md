@@ -5,6 +5,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** `MF0010` also reports a comment citing a plan named `<anything>-plan.md`, such as `docs/suite-plan.md`,
+  as it reported `plan-<anything>.md`.
+- **Upgrading** Say the fact each newly reported comment cites a `*-plan.md` file for, as for the plan files `MF0010`
+  reported before.
+
 ## 0.5.0 (2026-12-06)
 
 - **Changed** MF0003 no longer asks for a comment on a `!` in tests and libraries only tests use, which `csharp 14` no

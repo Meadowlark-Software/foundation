@@ -1,1 +1,3 @@
 #nullable enable
+static Meadowlark.Foundation.Platform.FileSystemExtensions.ReadAllLines(this Meadowlark.Foundation.Platform.IFileSystem! fileSystem, string! path) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Meadowlark.Foundation.Platform.FileSystemExtensions.ReadAllText(this Meadowlark.Foundation.Platform.IFileSystem! fileSystem, string! path) -> string!

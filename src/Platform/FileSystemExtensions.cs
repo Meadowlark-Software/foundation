@@ -21,4 +21,28 @@ public static class FileSystemExtensions
 
         return null;
     }
+
+    /// <summary>
+    /// The text of the file at <paramref name="path"/>, read synchronously, for code that is synchronous itself, such as
+    /// a parser that runs inside a script engine; UTF-8, with a byte order mark detected and dropped.
+    /// </summary>
+    /// <remarks>Prefer <see cref="IFileSystem.ReadAllTextAsync"/> wherever the caller can wait.</remarks>
+    public static string ReadAllText(this IFileSystem fileSystem, string path)
+    {
+        using var reader = new StreamReader(fileSystem.OpenRead(path));
+        return reader.ReadToEnd();
+    }
+
+    /// <summary>The lines of the file at <paramref name="path"/>, read synchronously, as <see cref="ReadAllText"/> reads it.</summary>
+    public static IReadOnlyList<string> ReadAllLines(this IFileSystem fileSystem, string path)
+    {
+        using var reader = new StreamReader(fileSystem.OpenRead(path));
+        var lines = new List<string>();
+        while (reader.ReadLine() is { } line)
+        {
+            lines.Add(line);
+        }
+
+        return lines;
+    }
 }

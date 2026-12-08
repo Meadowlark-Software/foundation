@@ -52,6 +52,33 @@ public sealed class RegistrationCheckTests
     }
 
     [Fact]
+    public async Task ATypedClientRegisteredAsItsInterfaceCountsAsRegisteredByType()
+    {
+        var result = await new RegistrationCheck(
+            [typeof(Samples.IPriceSource), typeof(Samples.HttpPriceSource)],
+            services => services.AddHttpClient<Samples.IPriceSource, Samples.HttpPriceSource>(),
+            []).RunAsync(Token);
+
+        Assert.True(result.Passed, string.Join("; ", result.Violations));
+        Assert.Equal(typeof(Samples.HttpPriceSource).FullName, Assert.Single(result.Inspected));
+    }
+
+    [Fact]
+    public async Task ATypedClientWithoutAnInterfaceIsNotAFactoryLambda()
+    {
+        var result = await new RegistrationCheck(
+            [typeof(Samples.IBehavior), typeof(Samples.RegisteredBehavior), typeof(Samples.HttpQuoteClient)],
+            services =>
+            {
+                Samples.AddSampleServices(services);
+                services.AddHttpClient<Samples.HttpQuoteClient>(http => http.BaseAddress = new Uri("https://quotes.test"));
+            },
+            []).RunAsync(Token);
+
+        Assert.True(result.Passed, string.Join("; ", result.Violations));
+    }
+
+    [Fact]
     public async Task ForwardingToARegisteredImplementationPasses()
     {
         var result = await new RegistrationCheck(
