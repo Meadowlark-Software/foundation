@@ -77,7 +77,7 @@ function typescriptConfig({ tsconfigRootDir, files = ['**/*.ts'], ignores = [], 
         },
         {
             // test doubles use mocks and loosely typed fixtures; a spec runs as long as the cases of what it tests
-            files: ['**/*.spec.ts', '**/*.test.ts'],
+            files: ['**/*.{spec,test}.{ts,tsx,mts,cts}'],
             rules: {
                 'max-lines': 'off',
                 '@typescript-eslint/no-unsafe-assignment': 'off',
