@@ -137,9 +137,16 @@ fi
 dotnet publish src/Web.Api.Host -p:BuildClient=false -o "$work/published-prebuilt" >/dev/null
 test -f "$work/published-prebuilt/wwwroot/index.html" || { echo "BuildClient=false left out the client's build."; exit 1; }
 
-echo "Checking a second slice"
+echo "Checking a second slice, with a project file above the repository that it must leave alone"
 # What a developer does, as the slice template's instructions say: it adds the projects to the solution and the hosts.
+# The SDK's own add-reference step prefers any project file at or above the output folder to the one it is told, so
+# the template names its hosts in a command instead, and the stray project here checks that it still does.
+printf '<Project />\n' > "$work/Stray.proj"
 dotnet new meadowlark-slice -n Invoices --item Invoice --product Wren --allow-scripts yes --debug:custom-hive "$hive" >/dev/null
+if [ "$(cat "$work/Stray.proj")" != '<Project />' ]; then
+  cat "$work/Stray.proj"; echo "The slice template added references to a project outside the repository."; exit 1
+fi
+rm "$work/Stray.proj"
 replace_in src/Web.Api.Host/Program.cs \
   $'using Meadowlark.Wren.Orders.WebApi;\n' \
   $'using Meadowlark.Wren.Orders.WebApi;\nusing Meadowlark.Wren.Invoices.Persistence.DependencyInjection;\nusing Meadowlark.Wren.Invoices.WebApi;\n' \

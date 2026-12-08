@@ -80,48 +80,31 @@
       "continueOnError": true
     },
     {
-      "description": "Reference the slice's persistence from the API host",
-      "actionId": "B17581D1-C5C9-4489-8F0A-004BE667B814",
+      "description": "Reference the slice from the API host",
+      "actionId": "3A7C4B45-1F5D-4A30-959A-51B88E82B5D2",
       "args": {
-        "targetFiles": ["src/Web.Api.Host/Web.Api.Host.csproj"],
-        "referenceType": "project",
-        "reference": "src/Notes.Persistence/Notes.Persistence.csproj"
+        "executable": "dotnet",
+        "args": "reference add src/Notes.Persistence/Notes.Persistence.csproj src/Notes.WebApi/Notes.WebApi.csproj --project src/Web.Api.Host/Web.Api.Host.csproj",
+        "redirectStandardOutput": false
       },
-      "applyFileRenamesToArgs": ["reference"],
+      "applyFileRenamesToArgs": ["args"],
       "manualInstructions": [
         {
-          "text": "Reference the slice from the API host: dotnet reference add src/Notes.Persistence/Notes.Persistence.csproj --project src/Web.Api.Host/Web.Api.Host.csproj"
+          "text": "Reference the slice from the API host: dotnet reference add src/Notes.Persistence/Notes.Persistence.csproj src/Notes.WebApi/Notes.WebApi.csproj --project src/Web.Api.Host/Web.Api.Host.csproj"
         }
       ],
       "applyFileRenamesToManualInstructions": true,
       "continueOnError": true
     },
     {
-      "description": "Reference the slice's endpoints from the API host",
-      "actionId": "B17581D1-C5C9-4489-8F0A-004BE667B814",
+      "description": "Reference the slice from the migration host",
+      "actionId": "3A7C4B45-1F5D-4A30-959A-51B88E82B5D2",
       "args": {
-        "targetFiles": ["src/Web.Api.Host/Web.Api.Host.csproj"],
-        "referenceType": "project",
-        "reference": "src/Notes.WebApi/Notes.WebApi.csproj"
+        "executable": "dotnet",
+        "args": "reference add src/Notes.Persistence/Notes.Persistence.csproj --project src/Persistence.Migrations.Host/Persistence.Migrations.Host.csproj",
+        "redirectStandardOutput": false
       },
-      "applyFileRenamesToArgs": ["reference"],
-      "manualInstructions": [
-        {
-          "text": "Reference the slice from the API host: dotnet reference add src/Notes.WebApi/Notes.WebApi.csproj --project src/Web.Api.Host/Web.Api.Host.csproj"
-        }
-      ],
-      "applyFileRenamesToManualInstructions": true,
-      "continueOnError": true
-    },
-    {
-      "description": "Reference the slice's persistence from the migration host",
-      "actionId": "B17581D1-C5C9-4489-8F0A-004BE667B814",
-      "args": {
-        "targetFiles": ["src/Persistence.Migrations.Host/Persistence.Migrations.Host.csproj"],
-        "referenceType": "project",
-        "reference": "src/Notes.Persistence/Notes.Persistence.csproj"
-      },
-      "applyFileRenamesToArgs": ["reference"],
+      "applyFileRenamesToArgs": ["args"],
       "manualInstructions": [
         {
           "text": "Reference the slice from the migration host: dotnet reference add src/Notes.Persistence/Notes.Persistence.csproj --project src/Persistence.Migrations.Host/Persistence.Migrations.Host.csproj"
