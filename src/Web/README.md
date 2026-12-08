@@ -145,7 +145,14 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   `roles` for Microsoft Entra ID's app roles, keeps the provider's roles in the session too. An endpoint or a group adds
   `.RequireRole("admin")`, or several roles, any of which lets a person in: anyone else signed in is answered 403 and no
   one signed in 401, each as a problem. `api/session` answers the roles in order, `{ "name": ..., "roles": [...] }`,
-  for the client to show only what the person may use; the API still checks each request.
+  for the client to show only what the person may use; the API still checks each request. The roles are asked for
+  only for a request routed to an endpoint that does not allow anonymous requests, so a client page, a sign-in or a
+  404 never waits on them, and an endpoint open to everyone sees none. An `IPersonRoles` that cannot find them out for
+  now, such as when the worker that owns them does not answer, throws `PersonRolesUnavailableException`, with
+  `RetryAfter` if it knows when to ask again: a request authorization refuses, such as one to an endpoint that
+  `RequireRole`s, and the session's GET, are then answered 503 as a problem with the code `rolesUnavailable` and
+  `Retry-After`, for the client to say "try again" rather than "not allowed"; a request that needs no role goes on,
+  with none.
 - **Job board.** `api.MapJobBoard("jobs", "admin")` answers a GET of `api/jobs` with what each scheduled job of the
   process did last, from Hosting's `IJobBoard`, to a person with one of the roles given; it needs at least one, as a
   failure's error names its exception. The last pass's time is in `lastTookMilliseconds`; the Angular package's

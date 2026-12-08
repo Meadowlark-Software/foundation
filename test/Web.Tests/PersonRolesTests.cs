@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
+using System.Text.Json;
 using Meadowlark.Foundation.Web.DependencyInjection;
 using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Authentication;
@@ -27,6 +28,8 @@ public sealed class PersonRolesTests : IAsyncLifetime
                 app.MapPost("/test-sign-in/{name}", (HttpContext context, string name) => SignInAsync(context, name)).AllowAnonymous();
                 var api = app.MapApi("api");
                 api.MapGet("admin", () => TypedResults.Ok("secrets")).RequireRole("admin", "owner");
+                api.MapGet("mine", () => TypedResults.Ok("mine"));
+                api.MapGet("open", () => TypedResults.Ok("open")).AllowAnonymous();
             },
             register: builder =>
             {
@@ -81,6 +84,57 @@ public sealed class PersonRolesTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task WhenTheRolesCannotBeFoundOutARequestThatNeedsARoleAndTheSessionAreAnswered503WithACode()
+    {
+        var ada = await SignInAsync("ada");
+        _table.Unavailable(TimeSpan.FromSeconds(4.2));
+
+        using var admin = await GetAsync(Admin, ada);
+        using var session = await GetAsync("/api/session", ada);
+
+        foreach (var answer in new[] { admin, session })
+        {
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, answer.StatusCode);
+            Assert.Equal("application/problem+json", answer.Content.Headers.ContentType?.MediaType);
+            Assert.Equal("5", answer.Headers.RetryAfter?.ToString());
+            var problem = await answer.Content.ReadFromJsonAsync<JsonElement>(Token);
+            Assert.Equal(PersonRolesUnavailableException.ProblemCode, problem.GetProperty(Problems.CodeMember).GetString());
+            Assert.Equal(5, problem.GetProperty(Problems.RetryAfterSecondsMember).GetInt32());
+        }
+    }
+
+    [Fact]
+    public async Task WhenTheRolesCannotBeFoundOutAnEndpointThatNeedsNoRoleStillAnswersAndNoOneSignedInIsStill401()
+    {
+        var ada = await SignInAsync("ada");
+        _table.Unavailable(retryAfter: null);
+
+        using var mine = await GetAsync("/api/mine", ada);
+        using var anonymous = await GetAsync(Admin, cookie: null);
+        using var admin = await GetAsync(Admin, ada);
+
+        Assert.Equal(HttpStatusCode.OK, mine.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, admin.StatusCode);
+        Assert.Null(admin.Headers.RetryAfter);
+    }
+
+    [Fact]
+    public async Task TheRolesAreNotAskedForARequestToAnEndpointOpenToEveryoneOrToNoEndpoint()
+    {
+        var ada = await SignInAsync("ada");
+
+        using var open = await GetAsync("/api/open", ada);
+        using var missing = await GetAsync("/api/missing", ada);
+        Assert.Equal(0, _table.Asked);
+        using var mine = await GetAsync("/api/mine", ada);
+
+        Assert.Equal(HttpStatusCode.OK, open.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        Assert.Equal(1, _table.Asked);
+    }
+
+    [Fact]
     public void RequireRoleWithNoRoleWouldLetNoOneInAndIsRefused()
     {
         var builder = WebApplication.CreateSlimBuilder();
@@ -130,6 +184,20 @@ public sealed class PersonRolesTests : IAsyncLifetime
     internal sealed class RoleTable
     {
         private readonly Dictionary<string, string[]> _roles = new(StringComparer.Ordinal);
+        private bool _unavailable;
+        private TimeSpan? _retryAfter;
+        private int _asked;
+
+        public int Asked => Volatile.Read(ref _asked);
+
+        public void Unavailable(TimeSpan? retryAfter)
+        {
+            lock (_roles)
+            {
+                _unavailable = true;
+                _retryAfter = retryAfter;
+            }
+        }
 
         public void Give(string person, params string[] roles)
         {
@@ -141,8 +209,14 @@ public sealed class PersonRolesTests : IAsyncLifetime
 
         public IReadOnlyCollection<string> Of(string person)
         {
+            Interlocked.Increment(ref _asked);
             lock (_roles)
             {
+                if (_unavailable)
+                {
+                    throw new PersonRolesUnavailableException("The table cannot be read.") { RetryAfter = _retryAfter };
+                }
+
                 return _roles.GetValueOrDefault(person) ?? [];
             }
         }

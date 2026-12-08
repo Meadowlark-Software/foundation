@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -12,8 +13,15 @@ public static class PersonRolesHostApplicationBuilderExtensions
     /// Gives each request's signed-in person the roles <typeparamref name="TRoles"/> says they have, as <c>Role</c>
     /// claims, asked once a request, from its scope, so it may read the service's database. <c>RequireRole</c> and
     /// <c>User.IsInRole</c> then read them, and the session endpoint answers them, for the client to show only what the
-    /// person may use. Roles from the provider, by <c>SignIn:OpenId:RoleClaim</c>, stay beside them.
+    /// person may use. Roles from the provider, by <c>SignIn:OpenId:RoleClaim</c>, stay beside them. They are asked for
+    /// only for a request routed to an endpoint that does not allow anonymous requests. When <typeparamref name="TRoles"/>
+    /// throws <see cref="PersonRolesUnavailableException"/>, a request authorization refuses, and the session's GET, are
+    /// answered 503 rather than 403.
     /// </summary>
+    /// <remarks>
+    /// It registers the <see cref="IAuthorizationMiddlewareResultHandler"/> that answers that 503; a service with one of
+    /// its own registers it after, and answers that case itself.
+    /// </remarks>
     /// <exception cref="InvalidOperationException">It was called before, with these roles or others.</exception>
     public static IHostApplicationBuilder AddPersonRoles<TRoles>(this IHostApplicationBuilder builder)
         where TRoles : class, IPersonRoles
@@ -26,6 +34,7 @@ public static class PersonRolesHostApplicationBuilderExtensions
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<IPersonRoles, TRoles>();
         builder.Services.AddScoped<IClaimsTransformation, PersonRolesTransformation>();
+        builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, PersonRolesAuthorizationResultHandler>();
         return builder;
     }
 }

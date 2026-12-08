@@ -1,1 +1,8 @@
 #nullable enable
+Meadowlark.Foundation.Web.PersonRolesUnavailableException
+const Meadowlark.Foundation.Web.PersonRolesUnavailableException.ProblemCode = "rolesUnavailable" -> string!
+Meadowlark.Foundation.Web.PersonRolesUnavailableException.PersonRolesUnavailableException() -> void
+Meadowlark.Foundation.Web.PersonRolesUnavailableException.PersonRolesUnavailableException(string! message) -> void
+Meadowlark.Foundation.Web.PersonRolesUnavailableException.PersonRolesUnavailableException(string! message, System.Exception! innerException) -> void
+Meadowlark.Foundation.Web.PersonRolesUnavailableException.RetryAfter.get -> System.TimeSpan?
+Meadowlark.Foundation.Web.PersonRolesUnavailableException.RetryAfter.init -> void

@@ -5,6 +5,21 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `PersonRolesUnavailableException`, which an `IPersonRoles` throws when it cannot find out a person's roles
+  for now, such as when the worker that owns them does not answer. A request that authorization then refuses, such as
+  one to an endpoint that `RequireRole`s, and the session's GET, are answered 503 as a problem with the code
+  `rolesUnavailable`, and `Retry-After` when the exception's `RetryAfter` is set, rather than 403. A request that needs
+  no role goes on, with none.
+- **Changed** `AddPersonRoles` asks `IPersonRoles` only for a request routed to an endpoint that does not allow
+  anonymous requests, so a client page, a sign-in or a 404 never waits on it.
+- **Upgrading** An endpoint that allows anonymous requests no longer sees the roles `AddPersonRoles` gives: a signed-in
+  person's `User.IsInRole` is false there for those roles. Give such an endpoint a policy, or read the roles some
+  other way.
+- **Upgrading** A service that gave a person a role of its own to mean that their roles are unknown, and answered it
+  with an `IAuthorizationMiddlewareResultHandler` of its own, throws `PersonRolesUnavailableException` from its
+  `IPersonRoles` instead and removes the handler. `AddPersonRoles` now registers an
+  `IAuthorizationMiddlewareResultHandler`; one the service registers after it replaces it, and the 503 with it.
+
 ## 0.7.1 (2026-12-08)
 
 - **Fixed** A file Astro names by its content in its `_astro` folder, such as `_astro/index.DiD7r5gU.js`, is kept for a

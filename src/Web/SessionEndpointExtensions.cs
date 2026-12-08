@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,7 +17,8 @@ public static class SessionEndpointExtensions
 
     /// <summary>
     /// Maps <paramref name="pattern"/>, such as <c>api/session</c>: GET answers who is signed in, as
-    /// <c>{ "name": ..., "roles": [...] }</c>, with the roles in order, or 401; DELETE ends the session and answers 204, whether or not there was one. Each
+    /// <c>{ "name": ..., "roles": [...] }</c>, with the roles in order, or 401, or 503 when <c>AddPersonRoles</c>'s roles could
+    /// not be found out, as <see cref="PersonRolesUnavailableException"/> says; DELETE ends the session and answers 204, whether or not there was one. Each
     /// <see cref="ISessionSignIn"/> registered maps its own endpoints under it: with <c>AddOpenIdSignIn</c>, from
     /// <c>Meadowlark.Foundation.Web.SignIn</c>, <c>sign-in?returnUrl=/a/place</c>, which sends the browser to the
     /// provider and back to that place, or, in development with no provider, <c>development</c>, where a POST of
@@ -33,7 +35,7 @@ public static class SessionEndpointExtensions
         }
 
         var session = endpoints.MapGroup(pattern);
-        session.MapGet(string.Empty, (HttpContext context) => TypedResults.Ok(new SessionAnswer(context.User.Identity?.Name, PersonRolesTransformation.RolesOf(context.User))));
+        session.MapGet(string.Empty, Answer);
 
         // Anonymous because ending a session that has already ended, or lapsed, is no failure.
         session.MapDelete(string.Empty, SignOutAsync).AllowAnonymous();
@@ -44,6 +46,11 @@ public static class SessionEndpointExtensions
 
         return endpoints;
     }
+
+    private static Results<Ok<SessionAnswer>, ProblemHttpResult> Answer(HttpContext context) =>
+        context.Features.Get<PersonRolesUnavailable>() is { } unavailable
+            ? TypedResults.Problem(RolesUnavailableAnswer.Problem(context, unavailable))
+            : TypedResults.Ok(new SessionAnswer(context.User.Identity?.Name, PersonRolesTransformation.RolesOf(context.User)));
 
     private static async Task SignOutAsync(HttpContext context)
     {
