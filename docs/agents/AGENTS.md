@@ -1,11 +1,11 @@
-<!-- Temporary copy of documents/agents/AGENTS.md (commit 19d3c4b, 2026-12-07), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/AGENTS.md (commit bffbe68, 2026-12-07), until the sync script exists. Edit it there, not here. -->
 
 # Shared agent rules
 
 **Optimize for the cost of the next change.** Every rule serves this, and it decides what no rule covers.
 
-These apply to every project, with `csharp.md` and `angular.md` for each stack; the project's `AGENTS.md` adds its own
-rules and overrides. The bold sentence binds, and `writing-rules.md` says how rules change.
+These apply to every project, with `csharp.md`, `typescript.md` and `angular.md` for each stack; the project's
+`AGENTS.md` adds its own rules and overrides. The bold sentence binds, and `writing-rules.md` says how rules change.
 
 ## Before changing anything
 

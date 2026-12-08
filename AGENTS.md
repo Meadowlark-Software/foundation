@@ -6,8 +6,9 @@ This repository is also where the shared agent rules are first tried out.
 
 Read [`docs/agents/AGENTS.md`](docs/agents/AGENTS.md) and [`docs/agents/csharp.md`](docs/agents/csharp.md) before
 changing anything; they bind here, with the project rules and overrides below. Read
-[`docs/agents/commits.md`](docs/agents/commits.md) before committing, [`docs/agents/angular.md`](docs/agents/angular.md)
-before changing anything under `angular/`, [`docs/agents/packages.md`](docs/agents/packages.md) before changing a
+[`docs/agents/commits.md`](docs/agents/commits.md) before committing,
+[`docs/agents/typescript.md`](docs/agents/typescript.md) and [`docs/agents/angular.md`](docs/agents/angular.md) before
+changing anything under `angular/`, [`docs/agents/packages.md`](docs/agents/packages.md) before changing a
 package's version, its changelog or how it is released, and
 [`docs/agents/writing-rules.md`](docs/agents/writing-rules.md) before changing a rule. The files in `docs/agents/` are
 temporary copies from the `documents` repository: change them there, never here.
@@ -92,8 +93,9 @@ with the Build package to check that comparison with a release; it needs Docker 
 
 - Differs from `csharp 1`: this repository imports the build package's files from `src/Build/build/` instead of
   referencing `Meadowlark.Foundation.Build`, because the package is built here.
-- Differs from `angular 1`: the workspace takes its settings from `angular/projects/angular-config/` instead of the
-  published package, for the same reason.
+- Differs from `typescript 1` and `angular 1`: the workspace takes its settings from
+  `angular/projects/typescript-config/` and `angular/projects/angular-config/` instead of the published packages, for
+  the same reason.
 - Differs from `angular 3`, `4` and `10`: they are about an app's folders, its API and its own words. A library has
   no `core/`, `shared/` or features, calls no API, and shows no text, so the app words everything it shows.
 

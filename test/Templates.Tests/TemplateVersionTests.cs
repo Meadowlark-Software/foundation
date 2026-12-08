@@ -48,6 +48,7 @@ public sealed class TemplateVersionTests
     [InlineData("docs/agents/angular.md")]
     [InlineData("docs/agents/commits.md")]
     [InlineData("docs/agents/csharp.md")]
+    [InlineData("docs/agents/typescript.md")]
     [InlineData("docs/agents/writing-rules.md")]
     public async Task TheTemplateCarriesThisRepositorysCopyOf(string file) =>
         Assert.Equal(

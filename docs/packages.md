@@ -22,8 +22,8 @@ What each package is for, and how a consumer takes them up.
 
 | npm package | Purpose |
 | --- | --- |
-| `@meadowlark-software/typescript-config` | The strict compiler, lint and format settings of any TypeScript project, whatever its framework, such as an Astro site: no reading the time or randomness from the environment, no `default` arm on a switch over a union, and no string or number as a condition |
-| `@meadowlark-software/angular-config` | Enforcement for `angular 1`, `2`, `7`, `8`, `10` and `13` in a consuming client |
+| `@meadowlark-software/typescript-config` | Enforcement for `typescript 1`, `2`, `3` and `7`: the strict compiler, lint and format settings of any TypeScript project, whatever its framework, such as an Astro site: no reading the time or randomness from the environment, no `default` arm on a switch over a union, and no string or number as a condition |
+| `@meadowlark-software/angular-config` | Enforcement for `angular 1`, `2`, `7`, `10` and `13` in a consuming client, on top of `typescript-config` |
 | `@meadowlark-software/angular` | What every Angular client shares: the clock `angular 13` names, loads and paged loads as signals, server errors on form fields, a sign-in guard and sign-in through the API's provider or, in development, by name, a reload after a deploy, page titles, the theme and table sorting; and for its tests, a fake clock, fake problem answers and an accessibility check |
 | `@meadowlark-software/schematics` | `ng new --collection @meadowlark-software/schematics`: the Angular client of a repository made by `dotnet new meadowlark`, with the shared packages, its first slice's page and the finish commands in place; and `ng generate slice`, which adds the page of a slice made by `dotnet new meadowlark-slice` |
 

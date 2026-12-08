@@ -2,11 +2,11 @@
 
 Starling is a Meadowlark service: a web API that serves its own Angular client, on Postgres, built from vertical slices.
 
-Read [`docs/agents/AGENTS.md`](docs/agents/AGENTS.md), [`docs/agents/csharp.md`](docs/agents/csharp.md) and
-[`docs/agents/angular.md`](docs/agents/angular.md) before changing anything; they bind here, with the project rules
-below. Read [`docs/agents/commits.md`](docs/agents/commits.md) before committing, and
-[`docs/agents/writing-rules.md`](docs/agents/writing-rules.md) before changing a rule. The files in `docs/agents/` are
-temporary copies of the shared rules: change them there, never here.
+Read [`docs/agents/AGENTS.md`](docs/agents/AGENTS.md), [`docs/agents/csharp.md`](docs/agents/csharp.md),
+[`docs/agents/typescript.md`](docs/agents/typescript.md) and [`docs/agents/angular.md`](docs/agents/angular.md) before
+changing anything; they bind here, with the project rules below. Read [`docs/agents/commits.md`](docs/agents/commits.md)
+before committing, and [`docs/agents/writing-rules.md`](docs/agents/writing-rules.md) before changing a rule. The files
+in `docs/agents/` are temporary copies of the shared rules: change them there, never here.
 
 ```text
 Angular → Web.Api.Host (endpoints from X.WebApi) → X.Services → X.Persistence → Postgres (one schema per slice)
