@@ -76,10 +76,11 @@ for library code that registers on the services alone.
   migrating the context the job stores enough for a year ahead, so the keys go on rotating between deploys; it must run
   at least once a year. The application role may only read the table, so whoever could write as the service, such as
   through SQL injection or with the role's password, cannot add a key they know and forge sessions with it. Outside
-  development, encrypt the keys with a key held elsewhere, in `SharedDataProtection.Protect`, such as
-  `protection => protection.ProtectKeysWithAzureKeyVault(keyId, credential)` from the
-  `Azure.Extensions.AspNetCore.DataProtection.Keys` package, or `ProtectKeysWithCertificate(...)`; unencrypted, whoever can read the table, or a backup of it, can forge a
-  session or read one kept by `AddPostgresSessions`. A service whose keys were kept elsewhere, such as in Redis, moves
+  development, encrypt the keys with a key held elsewhere, as `SharedDataProtection.FromConfiguration` reads from the
+  `DataProtection` section, such as with a certificate, or with Azure Key Vault through
+  `Meadowlark.Foundation.DataProtection.Azure`; unencrypted, whoever can read the table, or a backup of it, can forge a
+  session or read one kept by `AddPostgresSessions`. Those settings are checked, and the certificate or key loaded,
+  only when the host starts or the keys are first read or stored, so a test can build the host without them. A service whose keys were kept elsewhere, such as in Redis, moves
   them with `AddPostgresDataProtectionKeys<OrdersContext>(protection, importFrom)`, which copies them into the table
   first, so what they protected stays readable.
 - **Sessions.** `builder.AddPostgresSessions<OrdersContext>()` keeps the sessions of the cookie sign-in, such as

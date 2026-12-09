@@ -70,15 +70,19 @@ API and the migration job each refuse to start until `DataProtection:Protection`
 both:
 
 - `Certificate`: `DataProtection:CertificatePath` names a PFX file, such as a mounted secret, and
-  `DataProtection:CertificatePassword` its password.
-- `AzureKeyVault`: `DataProtection:KeyId` names an RSA key in Azure Key Vault, such as
+  `DataProtection:CertificatePassword` its password. After a rotation, keep the old one in
+  `DataProtection:PreviousCertificates:0:Path` and `:Password` until the keys it encrypted expire, a year at most.
+- `AzureKeyVault`: `DataProtection:KeyVaultKeyId` names an RSA key in Azure Key Vault, such as
   `https://<vault>.vault.azure.net/keys/data-protection`, that the identities of the migration job, which wraps keys,
   and the API, which unwraps them, may use (the Key Vault Crypto Service Encryption User role). Make the key once, with
   `az keyvault key create --vault-name <vault> --name data-protection --kty RSA --size 3072`.
+  `DataProtection:ManagedIdentityClientId`, if set, names the managed identity to reach it as; unset, each process
+  signs in as `DefaultAzureCredential` does, which takes `AZURE_CLIENT_ID`.
 
-`Meadowlark.Foundation.DataProtection` reads these settings and builds in `Certificate`; `AzureKeyVault` is the one
-entry of `Ways` in `src/Host.Persistence/KeyProtection.cs`. To protect them another way, add an entry there that names
-the settings of the `DataProtection` section it needs. `DataProtection:ApplicationName`, if set, is the name values are
+`Meadowlark.Foundation.DataProtection` reads these settings only when the host starts or the keys are first used, so a
+test can build the API's host without them, and builds in `Certificate`; `AzureKeyVault`, from
+`Meadowlark.Foundation.DataProtection.Azure`, is the one entry of `Ways` in `src/Host.Persistence/KeyProtection.cs`. To
+protect them another way, add an entry there that names the settings of the `DataProtection` section it needs. `DataProtection:ApplicationName`, if set, is the name values are
 protected under, which a worker that reads what the API protected shares with it; unset, it is the API's own.
 
 ## Publishing

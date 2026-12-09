@@ -5,6 +5,12 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** Depends on `Meadowlark.Foundation.DataProtection` 0.2.0, which checks the `DataProtection` settings, and
+  loads the certificate or key, only when the host starts or the keys are first read or stored, so a service's host is
+  built, and its options, including the keys table, are checked, without them.
+- **Upgrading** Follow the Upgrading entries of `Meadowlark.Foundation.DataProtection` 0.2.0, which this version brings
+  with it.
+
 ## 0.5.1 (2026-12-08)
 
 - **Changed** Depends on `Meadowlark.Foundation.Hosting` 0.4.1, which adds `AddLocalSettings`.
