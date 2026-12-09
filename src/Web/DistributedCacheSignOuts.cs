@@ -13,11 +13,21 @@ namespace Meadowlark.Foundation.Web;
 /// </summary>
 /// <remarks>
 /// A cache out of reach is no reason to sign everyone out, nor to keep someone signed in in the browser they are leaving:
-/// a session then stands by its age alone, and signing out still clears the browser's cookie; both are logged. A session
-/// lasts no longer than <see cref="SignInSettings.MaxAge"/>, so a sign-out older than that has nothing left to refuse.
+/// a session then stands by its age alone, and signing out still clears the browser's cookie; both are logged. Every
+/// request with a session reads the cache, so a cache that hangs must not hang them: each call is given up after
+/// <see cref="CallTimeout"/>, and once a read fails, reads are skipped for <see cref="SkipAfterFailure"/>, so an outage
+/// costs a request at most one timeout and the rest nothing. A cache's client may not stop when its token is cancelled, as
+/// StackExchange.Redis does not, so the wait is given up rather than the call cancelled. A session lasts no longer than
+/// <see cref="SignInSettings.MaxAge"/>, so a sign-out older than that has nothing left to refuse.
 /// </remarks>
 internal sealed class DistributedCacheSignOuts : IPersonSignOuts
 {
+    /// <summary>How long a call to the cache may take before it counts as out of reach; a reachable cache answers in milliseconds.</summary>
+    internal static readonly TimeSpan CallTimeout = TimeSpan.FromSeconds(1);
+
+    /// <summary>How long reads are skipped after one fails, before the next request tries the cache again.</summary>
+    internal static readonly TimeSpan SkipAfterFailure = TimeSpan.FromSeconds(10);
+
     private const string KeyPrefix = "Meadowlark.Foundation.Web:signed-out:";
     private const string TimeFormat = "O";
 
@@ -25,6 +35,9 @@ internal sealed class DistributedCacheSignOuts : IPersonSignOuts
     private readonly SignInSettings _sessions;
     private readonly TimeProvider _time;
     private readonly ILogger<DistributedCacheSignOuts> _logger;
+
+    /// <summary>Until when, in UTC ticks, reads skip the cache; 0 while it answers.</summary>
+    private long _skipReadsUntil;
 
     public DistributedCacheSignOuts(IDistributedCache cache, SignInSettings sessions, TimeProvider time, ILogger<DistributedCacheSignOuts> logger)
     {
@@ -55,7 +68,7 @@ internal sealed class DistributedCacheSignOuts : IPersonSignOuts
         {
             await RecordAsync(person, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             WebLog.SignOutNotRecorded(_logger, exception);
         }
@@ -63,22 +76,30 @@ internal sealed class DistributedCacheSignOuts : IPersonSignOuts
 
     /// <summary>
     /// Whether <paramref name="person"/> signed out after a session of theirs signed in at <paramref name="signedInAt"/>,
-    /// not at the same moment;
-    /// false when the cache cannot be read, and true for a record that is not a time, which only this class writes.
+    /// not at the same moment; false when the cache cannot be read, and true for a record that is not a time, which only
+    /// this class writes.
     /// </summary>
     internal async Task<bool> SignedOutSinceAsync(string person, DateTimeOffset signedInAt, CancellationToken cancellationToken)
     {
-        byte[]? value;
-        try
+        if (_time.GetUtcNow().UtcTicks < Volatile.Read(ref _skipReadsUntil))
         {
-            value = await _cache.GetAsync(Key(person), cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            WebLog.SignOutsUnread(_logger, exception);
             return false;
         }
 
+        byte[]? value;
+        try
+        {
+            value = await _cache.GetAsync(Key(person), cancellationToken).WaitAsync(CallTimeout, _time, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            // A cache's own timeout may surface as a cancellation the request did not ask for; it is an outage all the same.
+            Volatile.Write(ref _skipReadsUntil, (_time.GetUtcNow() + SkipAfterFailure).UtcTicks);
+            WebLog.SignOutsUnread(_logger, SkipAfterFailure.TotalSeconds, exception);
+            return false;
+        }
+
+        Volatile.Write(ref _skipReadsUntil, 0);
         if (value is null)
         {
             return false;
@@ -100,8 +121,9 @@ internal sealed class DistributedCacheSignOuts : IPersonSignOuts
 
     private Task RecordAsync(string person, CancellationToken cancellationToken) =>
         _cache.SetAsync(
-            Key(person),
-            Encoding.UTF8.GetBytes(_time.GetUtcNow().ToString(TimeFormat, CultureInfo.InvariantCulture)),
-            new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = _sessions.MaxAge },
-            cancellationToken);
+                Key(person),
+                Encoding.UTF8.GetBytes(_time.GetUtcNow().ToString(TimeFormat, CultureInfo.InvariantCulture)),
+                new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = _sessions.MaxAge },
+                cancellationToken)
+            .WaitAsync(CallTimeout, _time, cancellationToken);
 }

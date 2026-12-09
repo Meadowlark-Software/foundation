@@ -14,13 +14,15 @@ Web keep the sign-outs, what should happen when they cannot be read or written, 
   `IPersonSignOuts` lets a service sign someone else out, as `IPersonSessions` does for sessions kept in Postgres.
 - It is kept in the app's `IDistributedCache`, which the app chooses. With none registered, `AddCookieSignIn` registers
   the in-process one rather than refusing to start: a service run as one instance then gets the whole guarantee, and one
-  run as several gets it per instance, which is still more than before. Refusing to start was the alternative, but it
+  run as several gets it per instance, which is still more than before, and a warning as it starts outside Development. Refusing to start was the alternative, but it
   would make every service add a shared cache to take this version, whether it needs one or not.
 - With the cache out of reach, a session stands by its age alone, as Factor's did, rather than every request being
   refused or answered 503: the outage would otherwise sign everyone out or take the site down with the cache. Signing
   out still clears the browser's cookie and answers 204, as a person leaving a shared computer must not be kept signed
-  in there because the cache is down. Both are logged. `SignOutEverywhereAsync` throws instead, since an administrator
-  barring someone must know it did not happen.
+  in there because the cache is down. Both are logged. Every request with a session reads the cache, so a cache that
+  hangs would otherwise make failing open an outage of its own: each call is given up after a second, and after a read
+  fails the cache is skipped for ten seconds, so an outage costs one request a second at most and the rest nothing.
+  `SignOutEverywhereAsync` throws instead, since an administrator barring someone must know it did not happen.
 - The body limit reads ASP.NET's own `Kestrel:Limits:MaxRequestBodySize` rather than a section of the package's, so
   there is one key for it, and sets a megabyte when it is not set, where Kestrel allows about 28 MB. JSON requests need
   far less; an upload says so on its endpoint.

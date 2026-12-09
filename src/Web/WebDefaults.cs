@@ -51,12 +51,13 @@ public sealed record WebDefaults
     /// The largest request body Kestrel reads, in bytes: <c>Kestrel:Limits:MaxRequestBodySize</c>, ASP.NET's own key, or
     /// <see cref="DefaultMaxRequestBodyBytes"/>, a megabyte, unless set; never unlimited. An endpoint that takes more, such
     /// as an upload, says so itself with <c>[RequestSizeLimit]</c> or <c>.WithMetadata(new RequestSizeLimitAttribute(bytes))</c>.
-    /// A larger body is answered 413.
+    /// A larger body is answered 413. It is Kestrel's limit only, not IIS's or HTTP.sys's. It wins over a
+    /// <c>ConfigureKestrel</c> registered before <c>AddWebDefaults</c>; set it here or by the key, not there.
     /// </summary>
     public long MaxRequestBodyBytes { get; init; } = DefaultMaxRequestBodyBytes;
 
     /// <summary>The largest request body Kestrel reads unless configuration or code says otherwise: a megabyte, ample for JSON.</summary>
-    public const long DefaultMaxRequestBodyBytes = 1024 * 1024;
+    public static readonly long DefaultMaxRequestBodyBytes = 1024 * 1024;
 
     /// <summary>
     /// Exception types, beside <see cref="ServiceUnavailableException"/>, that mean a backend did not answer, such as

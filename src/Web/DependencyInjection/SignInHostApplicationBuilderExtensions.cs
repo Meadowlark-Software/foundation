@@ -1,3 +1,4 @@
+using Meadowlark.Foundation.Hosting;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -21,7 +22,8 @@ public static class SignInHostApplicationBuilderExtensions
     /// and <c>UseAuthorization</c>; a pipeline of its own calls them after <c>UseRouting</c>. Signing out, or
     /// <see cref="IPersonSignOuts"/>, which it registers, ends every session of the person signed in before then, in
     /// every browser and on every instance that shares the app's <c>IDistributedCache</c>: one the app registers, such as
-    /// Redis's, before or after this call, or else one in this process alone, which only one instance can share.
+    /// Redis's, before or after this call, or else one in this process alone, which only one instance can share, and
+    /// which is logged as a warning at start outside Development.
     /// </summary>
     /// <remarks>
     /// A service's own cookie events, set with the overload that takes <c>configure</c> or with
@@ -31,7 +33,8 @@ public static class SignInHostApplicationBuilderExtensions
     /// naming each change, if anything changed the cookie's name, path, domain, <c>SecurePolicy</c>, <c>HttpOnly</c> or
     /// <c>SameSite</c>, which keep it to this host, over HTTPS, from the site's own pages and away from scripts. With the
     /// cache out of reach, a session stands by its age alone, rather than everyone being signed out, and signing out still
-    /// clears that browser's cookie; both are logged.
+    /// clears that browser's cookie; both are logged. A call to the cache is given up after a second, and after a read
+    /// fails the cache is not read for ten seconds, so an outage slows a request by a second at most and the rest not at all.
     /// </remarks>
     /// <exception cref="InvalidOperationException">The idle timeout is not above zero, or is longer than the age limit.</exception>
     public static IHostApplicationBuilder AddCookieSignIn(this IHostApplicationBuilder builder) =>
@@ -70,6 +73,10 @@ public static class SignInHostApplicationBuilderExtensions
         builder.Services.AddDistributedMemoryCache();
         builder.Services.TryAddSingleton<DistributedCacheSignOuts>();
         builder.Services.TryAddSingleton<IPersonSignOuts, DistributedCacheSignOuts>();
+        if (!ApiDocumentBuild.IsRunning)
+        {
+            builder.Services.AddHostedService<InProcessSignOutsCheck>();
+        }
         builder.Services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
         if (configureCookie is not null)

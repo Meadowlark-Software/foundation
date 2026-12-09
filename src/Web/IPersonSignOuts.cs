@@ -14,8 +14,9 @@ public interface IPersonSignOuts
     /// <c>Name</c>.
     /// </summary>
     /// <remarks>
-    /// The cache's own exception goes on when it cannot be reached, unlike when a person signs out of a session, since the
-    /// caller must then know their sessions still stand.
+    /// The cache's own exception goes on when it cannot be reached, or a <see cref="TimeoutException"/> when it does not
+    /// answer within a second, unlike when a person signs out of a session, since the caller must then know their sessions
+    /// still stand.
     /// </remarks>
     /// <exception cref="ArgumentException"><paramref name="person"/> is empty.</exception>
     Task SignOutEverywhereAsync(string person, CancellationToken cancellationToken);

@@ -146,6 +146,52 @@ public sealed class SignOutEverywhereTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ACacheThatCancelsItsOwnCallLetsTheSessionStand()
+    {
+        var cookie = await SignInAsync(_first, Ada);
+        _cache.CancelsItself = true;
+
+        Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(_second, Orders, cookie));
+        Assert.Contains(_second.Logs.GetSnapshot(), logged => logged.Level == LogLevel.Warning && logged.Exception is TaskCanceledException);
+    }
+
+    [Fact]
+    public async Task AHangingCacheCostsOneRequestATimeoutAndTheNextFewNothingUntilItIsTriedAgain()
+    {
+        var cookie = await SignInAsync(_first, Ada);
+        _cache.Hangs = true;
+
+        var waiting = StatusOfAsync(_second, Orders, cookie);
+        while (!waiting.IsCompleted)
+        {
+            _time.Advance(TimeSpan.FromMilliseconds(250));
+            await Task.Delay(TimeSpan.FromMilliseconds(10), TimeProvider.System, Token);
+        }
+
+        Assert.Equal(HttpStatusCode.OK, await waiting);
+        Assert.Contains(_second.Logs.GetSnapshot(), logged => logged.Level == LogLevel.Warning && logged.Exception is TimeoutException);
+        var reads = _cache.Reads;
+
+        Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(_second, Orders, cookie));
+        Assert.Equal(reads, _cache.Reads);
+
+        _cache.Hangs = false;
+        _time.Advance(TimeSpan.FromSeconds(10));
+        Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(_second, Orders, cookie));
+        Assert.Equal(reads + 1, _cache.Reads);
+    }
+
+    [Fact]
+    public async Task OutsideDevelopmentKeepingSignOutsInTheProcessIsLoggedAsTheAppStartsAndASharedCacheIsNot()
+    {
+        await using var alone = WebSite.Create(app => app.MapGet(Orders, () => TypedResults.NoContent()), register: builder => builder.AddCookieSignIn());
+        await alone.StartAsync(Token);
+
+        Assert.Contains(alone.Logs.GetSnapshot(), logged => logged.Level == LogLevel.Warning && logged.Message.Contains("only on this instance", StringComparison.Ordinal));
+        Assert.DoesNotContain(_first.Logs.GetSnapshot(), logged => logged.Message.Contains("only on this instance", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task SigningAPersonOutEverywhereWithTheCacheOutOfReachSaysSo()
     {
         _cache.OutOfReach = true;
@@ -231,18 +277,31 @@ public sealed class SignOutEverywhereTests : IAsyncLifetime
                 builder.Services.AddSingleton(_keys);
             });
 
-    /// <summary>A cache every instance shares, as Redis would be, that can be put out of reach, and keeps how long the last entry lasts.</summary>
+    /// <summary>
+    /// A cache every instance shares, as Redis would be, that can be put out of reach, made to throw a cancellation of its
+    /// own, or made to hang, and keeps how long the last entry lasts and how often it was read.
+    /// </summary>
     private sealed class SharedCache : IDistributedCache
     {
         private readonly MemoryDistributedCache _inner = new(Options.Create(new MemoryDistributedCacheOptions()));
 
         public bool OutOfReach { get; set; }
 
+        public bool CancelsItself { get; set; }
+
+        public bool Hangs { get; set; }
+
         public TimeSpan? LastExpiry { get; private set; }
+
+        public int Reads { get; private set; }
 
         public byte[]? Get(string key) => Reach()._inner.Get(key);
 
-        public Task<byte[]?> GetAsync(string key, CancellationToken token = default) => Reach()._inner.GetAsync(key, token);
+        public Task<byte[]?> GetAsync(string key, CancellationToken token = default)
+        {
+            Reads++;
+            return Hangs ? new TaskCompletionSource<byte[]?>().Task : Reach()._inner.GetAsync(key, token);
+        }
 
         public void Refresh(string key) => Reach()._inner.Refresh(key);
 
@@ -264,6 +323,9 @@ public sealed class SignOutEverywhereTests : IAsyncLifetime
             return Reach()._inner.SetAsync(key, value, options, token);
         }
 
-        private SharedCache Reach() => OutOfReach ? throw new IOException("The cache is out of reach.") : this;
+        private SharedCache Reach() =>
+            OutOfReach ? throw new IOException("The cache is out of reach.")
+            : CancelsItself ? throw new TaskCanceledException("The cache's own call timed out.")
+            : this;
     }
 }

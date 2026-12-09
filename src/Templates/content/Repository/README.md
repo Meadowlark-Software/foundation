@@ -38,7 +38,8 @@ shows the `Name` claim. Each session is kept in the `host` schema of the databas
 `IPersonSessions.EndAllAsync` ends every session of a person, such as one the provider has removed. Signing out also
 ends every other session the person signed in to before it, as `IPersonSignOuts.SignOutEverywhereAsync` does, through
 the API's `IDistributedCache`: in its own process unless it registers one every instance shares, such as Redis's, so
-with more than one instance of the API, register one.
+with more than one instance of the API, register one. Until then, the API logs a warning as it starts outside
+development saying a sign-out reaches only its own instance.
 
 To deploy, register the API with the provider as a web application whose redirect URI is
 `https://<the API's host>/signin-oidc`, and give the API these settings, the secret from a secret store or the

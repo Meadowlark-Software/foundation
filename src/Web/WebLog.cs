@@ -32,8 +32,8 @@ internal static partial class WebLog
     [LoggerMessage(
         EventId = 5,
         Level = LogLevel.Warning,
-        Message = "The sign-outs could not be read from the distributed cache, so a session stands by its age alone")]
-    public static partial void SignOutsUnread(ILogger logger, Exception exception);
+        Message = "The sign-outs could not be read from the distributed cache, so sessions stand by their age alone for the next {SkipSeconds} seconds, when it is tried again")]
+    public static partial void SignOutsUnread(ILogger logger, double skipSeconds, Exception exception);
 
     [LoggerMessage(
         EventId = 6,
@@ -46,4 +46,10 @@ internal static partial class WebLog
         Level = LogLevel.Warning,
         Message = "A sign-out in the distributed cache was {Value}, not a time in round-trip form, so the session it was read for was refused")]
     public static partial void SignOutUnreadable(ILogger logger, string value);
+
+    [LoggerMessage(
+        EventId = 8,
+        Level = LogLevel.Warning,
+        Message = "No IDistributedCache every instance shares is registered, so a sign-out ends the person's other sessions only on this instance; register one, such as Redis's, if the service runs as more than one")]
+    public static partial void SignOutsInProcess(ILogger logger);
 }

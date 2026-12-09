@@ -64,13 +64,15 @@ public sealed class EdgeDefaultsTests
     [InlineData("*")]
     [InlineData("")]
     [InlineData("app.example.com;*")]
+    [InlineData("0.0.0.0")]
+    [InlineData("[::]")]
     public async Task OutsideDevelopmentAnyHostStopsTheStartNamingTheSetting(string allowedHosts)
     {
         await using var site = Site(new Dictionary<string, string?> { ["AllowedHosts"] = allowedHosts });
 
         var failure = await Assert.ThrowsAsync<OptionsValidationException>(() => site.StartAsync(Token));
 
-        Assert.Contains("AllowedHosts is '*', or not set, in the Production environment", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("AllowedHosts is '*', '0.0.0.0' or '[::]', or not set, in the Production environment", failure.Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -81,12 +81,13 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   platform's ingress can reach the API, as on Azure Container Apps, whose ingress has no fixed address.
 - **The edge.** Outside development, `AllowedHosts` must name the hosts the service is reached by, separated by `;`,
   such as `app.example.com;www.example.com`, or `*.example.com` for its subdomains: the start stops, naming the setting,
-  when it is `*` or not set, and a request for any other host is answered 400 before anything reads it. Development,
+  when it is `*`, `0.0.0.0`, `[::]` or not set, and a request for any other host is answered 400 before anything reads it. Development,
   and the build that writes the OpenAPI document, answer for any host unless it is set. Kestrel sends no `Server` header, and reads no request body larger than
   `Kestrel:Limits:MaxRequestBodySize`, ASP.NET's own key, in bytes, or `WebDefaults.MaxRequestBodyBytes` in code, a
   megabyte unless set; a larger one is answered 413. An endpoint that takes more, such as an upload, says so itself
   with `[RequestSizeLimit(bytes)]` on a controller's action, or `.WithMetadata(new RequestSizeLimitAttribute(bytes))`
-  on a minimal endpoint.
+  on a minimal endpoint. The limit is Kestrel's, not IIS's or HTTP.sys's, and it wins over a `ConfigureKestrel` of the
+  app's own registered before `AddWebDefaults`, so set it by the key or in `WebDefaults`.
 - **HTTPS only.** Outside development, browsers are told to use HTTPS for a year and every cookie is Secure.
   `Hsts:IncludeSubDomains=true` covers subdomains too; set it only on a domain of your own.
 - **Cross-site requests.** A request that changes something is refused with 403 when the browser's `Sec-Fetch-Site` says
@@ -140,10 +141,13 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   `AddStackExchangeRedisCache`, registered before or after `AddCookieSignIn`; without one, the sign-outs are kept in the
   process, which is enough only for a service run as one instance. The record lasts `SignIn:MaxAge`, as long as a
   session can, under the key `Meadowlark.Foundation.Web:signed-out:` and the person's key, so services that share a
-  cache keep their own keys apart with an instance name, such as Redis's `InstanceName`. With the cache out of reach,
+  cache keep their own keys apart with an instance name, such as Redis's `InstanceName`. Outside development, a service
+  left with the in-process cache logs a warning as it starts. With the cache out of reach,
   a session stands by its age alone, as it did before it was recorded, rather than everyone being signed out, and
   signing out still clears the browser's cookie and answers 204; the first is logged as a warning and the second as an
-  error. `SignOutEverywhereAsync` lets the cache's exception go on instead, as its caller must know the sessions still
+  error. Each call to the cache is given up after a second, and after a read fails the cache is not read for ten
+  seconds, so an outage slows one request by a second at most and the rest not at all. `SignOutEverywhereAsync` lets the
+  cache's exception, or a `TimeoutException`, go on instead, as its caller must know the sessions still
   stand. `AddPostgresSessions` in
   `Meadowlark.Foundation.Persistence.Postgres` keeps it in the service's database instead, so ending it removes it
   there too, and `IPersonSessions` ends every session of one person at once. A service run in more than one process must share its data
