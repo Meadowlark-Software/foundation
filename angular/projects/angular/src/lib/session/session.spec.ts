@@ -7,7 +7,10 @@ import { Router, provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BrowserNavigation } from '../navigation/browser-navigation';
-import { Session, placeAfterSignIn, provideSession, roleGuard, sessionInterceptor, signedInGuard } from './session';
+import { Session, provideSession } from './session';
+import { roleGuard, signedInGuard } from './session-guards';
+import { sessionInterceptor } from './session-interceptor';
+import { placeAfterSignIn } from './sign-in-place';
 
 const SESSION = '/api/session';
 const DEVELOPMENT = '/api/session/development';
@@ -23,7 +26,7 @@ const navigation = {
     },
 };
 
-function setUp(platform = 'browser'): void {
+function setUp(platform = 'browser', loadOnStart = false): void {
     navigation.visited = [];
     TestBed.configureTestingModule({
         providers: [
@@ -34,7 +37,7 @@ function setUp(platform = 'browser'): void {
                 { path: 'open', children: [] },
                 { path: '**', canActivate: [signedInGuard], children: [] },
             ]),
-            provideSession({ url: SESSION, signInPath: '/sign-in' }),
+            provideSession({ url: SESSION, signInPath: '/sign-in', loadOnStart }),
             { provide: PLATFORM_ID, useValue: platform },
             { provide: BrowserNavigation, useValue: navigation },
         ],
@@ -254,7 +257,7 @@ describe('roles', () => {
                     { path: 'no-access', children: [] },
                     { path: 'admin', canActivate: [roleGuard('admin', 'owner')], children: [] },
                 ]),
-                provideSession({ url: SESSION, signInPath: '/sign-in', noAccessPath: '/no-access' }),
+                provideSession({ url: SESSION, signInPath: '/sign-in', noAccessPath: '/no-access', loadOnStart: false }),
                 { provide: PLATFORM_ID, useValue: 'browser' },
                 { provide: BrowserNavigation, useValue: navigation },
             ],
