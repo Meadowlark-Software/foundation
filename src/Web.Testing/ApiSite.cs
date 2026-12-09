@@ -11,7 +11,7 @@ namespace Meadowlark.Foundation.Web.Testing;
 /// <remarks>
 /// It registers <c>AddWebDefaults</c>, a sign-in that believes the person a <see cref="ClientSignedInAs"/> client names,
 /// and the fallback policy <c>AddCookieSignIn</c> sets, then <see cref="ApiSiteOptions.Register"/>; it takes
-/// <c>UseWebDefaults</c> without the client's files, then maps the endpoints under <see cref="ApiSiteOptions.Prefix"/>,
+/// <c>UseWebDefaults</c> without the client's files, with <see cref="ApiSiteOptions.Prefix"/> as the API's prefix, then maps the endpoints under <see cref="ApiSiteOptions.Prefix"/>,
 /// refusing a request that breaks its type's data annotations as <c>MapApi</c> does. The endpoints are thus tested behind the steps that run before them in the service: the cross-site guard, the
 /// security headers, the problem answers and the rate limits. Its clients send no <c>Sec-Fetch-Site</c>, which the guard
 /// lets through as it does any caller that is not a browser; a test of a cross-site refusal sets it on its request.
@@ -37,7 +37,9 @@ public sealed class ApiSite : IAsyncDisposable
             },
             Pipeline = app =>
             {
-                app.UseWebDefaults(new WebPipeline { ServesClientFiles = false });
+                // The prefix is the API's, as in the service, so its answers carry the API's policy and are not stored.
+                var prefix = options.Prefix.Trim('/');
+                app.UseWebDefaults(new WebPipeline { ServesClientFiles = false, ApiPrefix = prefix.Length > 0 ? prefix : null });
                 options.Map(app.MapGroup(options.Prefix).ValidateRequests());
             },
         });
@@ -58,6 +60,14 @@ public sealed class ApiSite : IAsyncDisposable
 
     /// <summary>Starts listening on a free loopback port.</summary>
     public Task StartAsync(CancellationToken cancellationToken) => _site.StartAsync(cancellationToken);
+
+    /// <summary>
+    /// A client whose relative requests go to the site, keeping the cookies it sets, Secure ones included, as a browser
+    /// does on <c>localhost</c>, and following no redirects, so a test signs in through a service's own sign-in. The site
+    /// disposes it.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The site has not started.</exception>
+    public HttpClient ClientKeepingCookies() => _site.ClientKeepingCookies();
 
     /// <summary>
     /// A client whose relative requests go to the site signed in as the person with <paramref name="key"/> as their

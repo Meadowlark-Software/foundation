@@ -1,1 +1,13 @@
 #nullable enable
+Meadowlark.Foundation.Web.Testing.LoopbackCookies
+Meadowlark.Foundation.Web.Testing.LoopbackCookies.LoopbackCookies() -> void
+Meadowlark.Foundation.Web.Testing.LoopbackCookies.this[string! name].get -> string?
+Meadowlark.Foundation.Web.Testing.KeptOpenApiDocument
+static readonly Meadowlark.Foundation.Web.Testing.KeptOpenApiDocument.DefaultAddress -> System.Uri!
+static Meadowlark.Foundation.Web.Testing.KeptOpenApiDocument.AssertServedAsync(System.Net.Http.HttpClient! client, string! keptPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static Meadowlark.Foundation.Web.Testing.KeptOpenApiDocument.AssertServedAsync(System.Net.Http.HttpClient! client, System.Uri! address, string! keptPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static Meadowlark.Foundation.Web.Testing.KeptOpenApiDocument.AssertMadeAsync(System.IServiceProvider! services, string! keptPath, System.Threading.CancellationToken cancellationToken, string! documentName = "v1") -> System.Threading.Tasks.Task!
+Meadowlark.Foundation.Web.Testing.OpenApiDocumentChangedException
+Meadowlark.Foundation.Web.Testing.OpenApiDocumentChangedException.Path.get -> string!
+Meadowlark.Foundation.Web.Testing.LoopbackSite.ClientKeepingCookies() -> System.Net.Http.HttpClient!
+Meadowlark.Foundation.Web.Testing.ApiSite.ClientKeepingCookies() -> System.Net.Http.HttpClient!

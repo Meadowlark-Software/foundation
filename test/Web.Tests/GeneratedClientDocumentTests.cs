@@ -1,0 +1,123 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using Meadowlark.Foundation.Web.Testing;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Meadowlark.Foundation.Web.Tests;
+
+public sealed class GeneratedClientDocumentTests : IAsyncLifetime
+{
+    private const string Title = "Orders API";
+
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "foundation-tests", Guid.NewGuid().ToString("N"));
+
+    private readonly LoopbackSite _site = WebSite.Create(
+        app =>
+        {
+            app.UseWebDefaults(new WebPipeline { ServesClientFiles = false, ApiPrefix = "api" });
+            app.MapOpenApi();
+            app.MapGroup("api").MapPost("orders", (Order order) => TypedResults.Ok(order));
+        },
+        register: builder => builder.Services.AddOpenApi(options => options.FitForGeneratedClients(Title)));
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private string KeptPath => Path.Combine(_folder, "openapi", "orders-api.json");
+
+    public async ValueTask InitializeAsync() => await _site.StartAsync(Token);
+
+    public async ValueTask DisposeAsync()
+    {
+        await _site.DisposeAsync();
+        if (Directory.Exists(_folder))
+        {
+            Directory.Delete(_folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ADocumentFitForGeneratedClientsHasTheTitleGivenAndNoServers()
+    {
+        var document = await DocumentAsync();
+
+        Assert.Equal(Title, document.GetProperty("info").GetProperty("title").GetString());
+        Assert.False(document.TryGetProperty("servers", out _));
+    }
+
+    [Theory]
+    [InlineData("quantity", new[] { "integer" })]
+    [InlineData("price", new[] { "number" })]
+    [InlineData("discount", new[] { "null", "number" })]
+    public async Task ANumberIsDocumentedAsANumberNotAsAString(string property, string[] types)
+    {
+        var schema = OrderSchema(await DocumentAsync()).GetProperty("properties").GetProperty(property);
+
+        Assert.Equal(types, TypesOf(schema));
+        Assert.False(schema.TryGetProperty("pattern", out _));
+    }
+
+    // ASP.NET requires each constructor parameter without a default, as the web defaults read them; the fit adds those
+    // with a default that cannot be null, which the API always writes.
+    [Fact]
+    public async Task APropertyThatCannotBeNullIsRequiredEvenWithADefaultAndANullableOneWithADefaultIsNot()
+    {
+        var required = OrderSchema(await DocumentAsync()).GetProperty("required").EnumerateArray().Select(name => name.GetString()).Order(StringComparer.Ordinal);
+
+        Assert.Equal(["discount", "lines", "note", "price", "quantity", "reference", "rush"], required);
+    }
+
+    [Fact]
+    public async Task TheDocumentIsWrittenWhereNoneWasKeptAndTheCheckFails()
+    {
+        var changed = await Assert.ThrowsAsync<OpenApiDocumentChangedException>(() => KeptOpenApiDocument.AssertServedAsync(_site.Client, KeptPath, Token));
+
+        Assert.Equal(KeptPath, changed.Path);
+        Assert.Contains("No OpenAPI document was kept", changed.Message, StringComparison.Ordinal);
+        Assert.Equal(Title, JsonElement.Parse(await File.ReadAllTextAsync(KeptPath, Token)).GetProperty("info").GetProperty("title").GetString());
+    }
+
+    [Fact]
+    public async Task AKeptDocumentThatDiffersIsWrittenAgainAndTheCheckFailsOnceThenPasses()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(KeptPath)!); // ! as KeptPath is a file in a folder
+        await File.WriteAllTextAsync(KeptPath, "{}\n", Token);
+
+        var changed = await Assert.ThrowsAsync<OpenApiDocumentChangedException>(() => KeptOpenApiDocument.AssertServedAsync(_site.Client, KeptPath, Token));
+        await KeptOpenApiDocument.AssertServedAsync(_site.Client, KeptPath, Token);
+
+        Assert.Contains("written again", changed.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AKeptDocumentWithWindowsLineEndingsStillMatches()
+    {
+        await Assert.ThrowsAsync<OpenApiDocumentChangedException>(() => KeptOpenApiDocument.AssertServedAsync(_site.Client, KeptPath, Token));
+        await File.WriteAllTextAsync(KeptPath, (await File.ReadAllTextAsync(KeptPath, Token)).ReplaceLineEndings("\r\n"), Token);
+
+        await KeptOpenApiDocument.AssertServedAsync(_site.Client, KeptPath, Token);
+    }
+
+    [Fact]
+    public async Task TheDocumentMadeFromTheAppsServicesIsTheOneItServes()
+    {
+        await Assert.ThrowsAsync<OpenApiDocumentChangedException>(() => KeptOpenApiDocument.AssertServedAsync(_site.Client, KeptPath, Token));
+
+        await KeptOpenApiDocument.AssertMadeAsync(_site.Services, KeptPath, Token);
+    }
+
+    private static JsonElement OrderSchema(JsonElement document) =>
+        document.GetProperty("components").GetProperty("schemas").GetProperty(nameof(Order));
+
+    private static string[] TypesOf(JsonElement schema) =>
+        schema.GetProperty("type") is { ValueKind: JsonValueKind.Array } types
+            ? [.. types.EnumerateArray().Select(type => type.GetString() ?? string.Empty).Order(StringComparer.Ordinal)]
+            : [schema.GetProperty("type").GetString() ?? string.Empty];
+
+    private async Task<JsonElement> DocumentAsync() => await _site.Client.GetFromJsonAsync<JsonElement>("/openapi/v1.json", Token);
+
+    /// <summary>An order as a client sends it: its default would otherwise make <c>Rush</c> look optional.</summary>
+    internal sealed record Order(
+        string Reference, int Quantity, decimal Price, decimal? Discount, string? Note, IReadOnlyList<string> Lines, bool Rush = false, string? Coupon = null);
+}

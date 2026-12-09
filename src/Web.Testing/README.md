@@ -32,6 +32,11 @@ Assert.Contains(site.Logs.GetSnapshot(), logged => logged.Level == LogLevel.Warn
 - `Logs` is a `FakeLogCollector` from `Microsoft.Extensions.Diagnostics.Testing`, holding everything the site logs from
   `Information` up; nothing is written out.
 - `Client` sends relative requests to the site and keeps no cookies, so each test carries the ones it means to.
+- `ClientKeepingCookies()` gives a client that keeps the cookies the site sets and sends them back, as a browser does,
+  Secure ones included: a browser counts `localhost` as secure, but .NET's cookie container would drop a Secure cookie,
+  such as the session's, over a test's plain HTTP. It follows no redirects, so a test sees each as it is answered. Each
+  call gives a client of its own, for a person of its own, and the site disposes it. `new LoopbackCookies()` is the
+  handler, for a client of a test's own, and `cookies["__Host-session"]` reads what it kept.
 - `WebRoot` serves static files from any file provider, such as a client build embedded in the test assembly.
 
 ## ApiSite
@@ -55,12 +60,32 @@ using var refused = await site.Client.GetAsync("/api/notes", cancellationToken);
 - It is a `LoopbackSite`, with the same `Settings`, `Environment`, `Logs` and `Services`, that registers
   `AddWebDefaults`, a test sign-in and the fallback policy `AddCookieSignIn` sets, so every endpoint needs a signed-in
   person unless it allows anonymous requests; then `Register`. It takes `UseWebDefaults` without the client's files,
-  and `Map` maps the endpoints under `Prefix`, `api` unless set. The endpoints thus run behind the cross-site guard,
+  with `Prefix`, `api` unless set, as the API's prefix, so the answers carry the API's content security policy and
+  `Cache-Control: private, no-store`, and `Map` maps the endpoints under `Prefix`. The endpoints thus run behind the cross-site guard,
   the security headers, the problem answers and the rate limits, as in the service.
 - `ClientSignedInAs(key, name, roles)` gives a client whose requests come from the person with that `NameIdentifier`
   and `Name`, and those `Role` claims, beside any `AddPersonRoles` in `Register` gives them; any may be left out but
   not both the key and the name, and a name need not be ASCII. `Client` sends requests from no one, which an endpoint
-  that needs a person answers 401. The site disposes the clients it gave.
+  that needs a person answers 401, and `ClientKeepingCookies()` is a `LoopbackSite`'s, for a test of a sign-in of the
+  service's own. The site disposes the clients it gave.
 - `Register` adds no sign-in of its own, such as `AddCookieSignIn`, which would replace the test's.
 - Its clients send no `Sec-Fetch-Site`, which the cross-site guard lets through as it does any caller that is not a
   browser. A test of a cross-site refusal sets the header on its request, such as `Sec-Fetch-Site: cross-site`.
+
+## The kept OpenAPI document
+
+The document a service keeps for its client's generated types (`csharp 27`) is checked against the one the API serves:
+
+```csharp
+[Fact]
+public async Task TheKeptApiDocumentIsTheOneTheApiServes() =>
+    await KeptOpenApiDocument.AssertServedAsync(site.Client, Path.Combine(repositoryRoot, "openapi", "orders-api.json"), cancellationToken);
+```
+
+- It asks for `/openapi/v1.json`, where `MapOpenApi` serves it, or the address given. When the document differs from
+  the kept one, or none is kept, it writes the served one there and throws `OpenApiDocumentChangedException`, so the
+  test fails once, the next run passes, and the change shows in review beside the code that made it.
+- Line endings are compared as `\n`, with one at the end, so a checkout that writes `\r\n` still matches.
+- `AssertMadeAsync(app.Services, keptPath, cancellationToken)` makes the document from an app that is built but not
+  started, in the OpenAPI version its options give, for a host that cannot start in a test, such as one that needs its
+  message bus. Routing must know the endpoints: `app.UseEndpoints(_ => { })` after mapping them does it.

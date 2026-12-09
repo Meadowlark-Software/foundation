@@ -2,6 +2,8 @@ using System.Globalization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.Web;
@@ -46,19 +48,29 @@ public static class AnswerCacheEndpointConventionBuilderExtensions
 
     /// <summary>
     /// Whether the endpoint's result is answered 200: a value it returns, or a result whose status is 200 or left to be,
-    /// within any result that wraps one, such as <c>Results&lt;Ok&lt;T&gt;, NotFound&gt;</c>.
+    /// within any result that wraps one, such as <c>Results&lt;Ok&lt;T&gt;, NotFound&gt;</c>, or a controller's
+    /// <c>ActionResult&lt;T&gt;</c>.
     /// </summary>
     private static bool Succeeded(object? result)
     {
-        while (result is INestedHttpResult nested)
+        while (result is INestedHttpResult or IConvertToActionResult)
         {
-            result = nested.Result;
+            result = result switch
+            {
+                INestedHttpResult nested => nested.Result,
+                IConvertToActionResult convertible => convertible.Convert(),
+                _ => result,
+            };
         }
 
         return result switch
         {
             IStatusCodeHttpResult { StatusCode: null or StatusCodes.Status200OK } => true,
+            IStatusCodeActionResult { StatusCode: null or StatusCodes.Status200OK } => true,
             IResult => false,
+
+            // A controller's result that says no status, such as a redirect or a challenge, is not known to be a 200.
+            IActionResult => false,
             _ => true,
         };
     }

@@ -5,6 +5,20 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `LoopbackCookies`, a handler that keeps the cookies a site sets, Secure ones included, over a test's plain
+  HTTP to a loopback address, as a browser does on `localhost`, and follows no redirects; `ClientKeepingCookies()`, on
+  `LoopbackSite` and `ApiSite`, gives a client with one, which the site disposes.
+- **Added** `KeptOpenApiDocument.AssertServedAsync(client, keptPath, cancellationToken)` checks that the OpenAPI document
+  an API serves is the one kept in the repository, and when it is not, writes it there and throws
+  `OpenApiDocumentChangedException`, so the change fails once and shows in review; `AssertMadeAsync(services, ...)`
+  does the same with the document made from an app that is built but not started.
+- **Changed** An `ApiSite` takes `ApiSiteOptions.Prefix` as the API's prefix in `UseWebDefaults`, as a service does, so
+  its answers carry `SecurityHeaders.ApiPolicy` and `Cache-Control: private, no-store`.
+- **Changed** Requires `Meadowlark.Foundation.Web` 0.9.0.
+- **Upgrading** A test that expected an `ApiSite`'s answers to carry `SecurityHeaders.SameOriginPolicy` expects
+  `SecurityHeaders.ApiPolicy`. Follow the Upgrading entries of `Meadowlark.Foundation.Web` 0.9.0, which this version
+  brings with it.
+
 ## 0.6.0 (2026-12-08)
 
 - **Changed** Requires `Meadowlark.Foundation.Web` 0.8.0, which answers 503 when a person's roles cannot be found out,

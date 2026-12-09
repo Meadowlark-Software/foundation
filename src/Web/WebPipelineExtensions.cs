@@ -19,6 +19,8 @@ namespace Meadowlark.Foundation.Web;
 /// <remarks>Static because extension methods must be.</remarks>
 public static class WebPipelineExtensions
 {
+    private const string NoStore = "private, no-store";
+
     /// <summary>
     /// Takes every step in the order they need: <see cref="UseTransportSecurity"/>, <see cref="UseSecurityHeaders(IApplicationBuilder, string)"/> with
     /// <see cref="SecurityHeaders.SameOriginPolicy"/>, <see cref="UseProblemAnswers"/>, <see cref="UseCrossSiteProtection"/>,
@@ -37,7 +39,8 @@ public static class WebPipelineExtensions
 
     /// <summary>
     /// Takes every step as <see cref="UseWebDefaults(IApplicationBuilder)"/> does, with the content security policies
-    /// <paramref name="pipeline"/> gives, the client's files only if it serves them, and, if it asks,
+    /// <paramref name="pipeline"/> gives, <c>Cache-Control: private, no-store</c> on an answer under
+    /// <see cref="WebPipeline.ApiPrefix"/> that says nothing of caching, the client's files only if it serves them, and, if it asks,
     /// <see cref="UseApiCompression"/> after the security headers.
     /// </summary>
     /// <exception cref="InvalidOperationException"><c>AddWebDefaults</c> was not called.</exception>
@@ -178,22 +181,25 @@ public static class WebPipelineExtensions
     /// so an answer the error handling replaces still has them.
     /// </summary>
     public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app, string contentSecurityPolicy) =>
-        app.UseSecurityHeaders(_ => contentSecurityPolicy);
+        app.UseSecurityHeaders(_ => contentSecurityPolicy, api: null);
 
     /// <summary>
     /// Adds the browser protections to every answer as <see cref="UseSecurityHeaders(IApplicationBuilder, string)"/> does,
     /// with <paramref name="apiContentSecurityPolicy"/>, such as <see cref="SecurityHeaders.ApiPolicy"/>, on an answer under
     /// <paramref name="apiPrefix"/>, and <paramref name="contentSecurityPolicy"/>, such as
     /// <see cref="SecurityHeaders.StaticSitePolicy"/>, on every other: the site's pages and files, and a 404 for any path
-    /// outside the API.
+    /// outside the API. An answer under <paramref name="apiPrefix"/> that says nothing of caching gets
+    /// <c>Cache-Control: private, no-store</c>, so neither the browser nor anything between keeps a person's data; an
+    /// endpoint that may be kept says so with <c>CacheAnswers</c>, or sets <c>Cache-Control</c> itself.
     /// </summary>
     /// <exception cref="ArgumentException"><paramref name="apiPrefix"/> is empty, so every answer would be the API's.</exception>
     public static IApplicationBuilder UseSecurityHeaders(
         this IApplicationBuilder app, string contentSecurityPolicy, string apiPrefix, string apiContentSecurityPolicy)
     {
         var api = ApiPath(apiPrefix);
-        return app.UseSecurityHeaders(request =>
-            request.Path.StartsWithSegments(api, StringComparison.OrdinalIgnoreCase) ? apiContentSecurityPolicy : contentSecurityPolicy);
+        return app.UseSecurityHeaders(
+            request => request.Path.StartsWithSegments(api, StringComparison.OrdinalIgnoreCase) ? apiContentSecurityPolicy : contentSecurityPolicy,
+            api);
     }
 
     /// <summary>
@@ -228,12 +234,22 @@ public static class WebPipelineExtensions
         return api;
     }
 
-    private static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app, Func<HttpRequest, string> contentSecurityPolicy) =>
+    private static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app, Func<HttpRequest, string> contentSecurityPolicy, PathString? api) =>
         app.Use((context, next) =>
         {
             context.Response.OnStarting(() =>
             {
                 var headers = context.Response.Headers;
+
+                // As the answer starts, after the endpoint and CacheAnswers had their say, and after the output cache
+                // copied the answer to keep, which a 200 it keeps carries its own public Cache-Control into.
+                if (api is { } apiPath
+                    && context.Request.Path.StartsWithSegments(apiPath, StringComparison.OrdinalIgnoreCase)
+                    && headers.CacheControl.Count == 0)
+                {
+                    headers.CacheControl = NoStore;
+                }
+
                 headers.ContentSecurityPolicy = contentSecurityPolicy(context.Request);
                 headers.XContentTypeOptions = "nosniff";
                 headers.XFrameOptions = "DENY";

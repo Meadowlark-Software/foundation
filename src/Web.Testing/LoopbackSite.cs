@@ -24,6 +24,7 @@ public sealed class LoopbackSite : IAsyncDisposable
     private const string Loopback = "http://127.0.0.1:0";
 
     private readonly WebApplication _app;
+    private readonly List<HttpClient> _clients = [];
     private Uri? _address;
 
     /// <summary>Builds the site, running the registrations and the pipeline; nothing listens until <see cref="StartAsync"/>.</summary>
@@ -66,6 +67,23 @@ public sealed class LoopbackSite : IAsyncDisposable
     /// <summary>A client whose relative requests go to the site, once it has started; it keeps no cookies of its own.</summary>
     public HttpClient Client { get; } = new(new SocketsHttpHandler { UseCookies = false });
 
+    /// <summary>
+    /// A client whose relative requests go to the site, keeping the cookies it sets, Secure ones included, as a browser
+    /// does on <c>localhost</c>, through <see cref="LoopbackCookies"/>, and following no redirects. Each call gives a client
+    /// of its own, for a person of its own; the site disposes them.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The site has not started.</exception>
+    public HttpClient ClientKeepingCookies()
+    {
+        var client = new HttpClient(new LoopbackCookies()) { BaseAddress = Address };
+        lock (_clients)
+        {
+            _clients.Add(client);
+        }
+
+        return client;
+    }
+
     /// <summary>Starts listening on a free loopback port.</summary>
     public async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -74,10 +92,20 @@ public sealed class LoopbackSite : IAsyncDisposable
         Client.BaseAddress = _address;
     }
 
-    /// <summary>Stops the site and lets its port go.</summary>
+    /// <summary>Stops the site, disposes the clients it gave, and lets its port go.</summary>
     public async ValueTask DisposeAsync()
     {
         Client.Dispose();
+        lock (_clients)
+        {
+            foreach (var client in _clients)
+            {
+                client.Dispose();
+            }
+
+            _clients.Clear();
+        }
+
         await _app.StopAsync(CancellationToken.None);
         await _app.DisposeAsync();
     }

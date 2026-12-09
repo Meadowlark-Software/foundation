@@ -46,4 +46,12 @@ public sealed record WebDefaults
     /// </summary>
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)]
     public Type? OwnRateLimitSettings { get; init; }
+
+    /// <summary>
+    /// Exception types, beside <see cref="ServiceUnavailableException"/>, that mean a backend did not answer, such as
+    /// <c>typeof(TimeoutException)</c> for a message bus whose requests throw it: an exception of one of them, or of a
+    /// type derived from one, that no endpoint catches is answered 503, as a problem whose code is
+    /// <see cref="ServiceUnavailableException.ProblemCode"/>, with no <c>Retry-After</c>, rather than 500. Empty unless set.
+    /// </summary>
+    public IReadOnlyList<Type> ServiceUnavailableExceptions { get; init; } = [];
 }

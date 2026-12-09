@@ -14,8 +14,9 @@ public static class Problems
     public const string CodeMember = "code";
 
     /// <summary>
-    /// The member of a 429 problem that says how many seconds to wait before asking again, as its <c>Retry-After</c> header
-    /// does, for a client that reads only the body. Absent when the limit was on requests at once, which has no time to give.
+    /// The member of a 429 or 503 problem that says how many seconds to wait before asking again, as its <c>Retry-After</c>
+    /// header does, for a client that reads only the body. Absent when there is no time to give, such as when the limit
+    /// was on requests at once.
     /// </summary>
     public const string RetryAfterSecondsMember = "retryAfterSeconds";
 

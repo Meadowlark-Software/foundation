@@ -13,8 +13,10 @@ public sealed record WebPipeline
 
     /// <summary>
     /// The first segment of the API's routes, such as <c>api</c>, whose answers carry
-    /// <see cref="ApiContentSecurityPolicy"/> in place of <see cref="ContentSecurityPolicy"/>; null unless set, so every
-    /// answer carries <see cref="ContentSecurityPolicy"/>.
+    /// <see cref="ApiContentSecurityPolicy"/> in place of <see cref="ContentSecurityPolicy"/>, and
+    /// <c>Cache-Control: private, no-store</c> unless the endpoint <c>CacheAnswers</c> or sets <c>Cache-Control</c>
+    /// itself; null unless set, so every answer carries <see cref="ContentSecurityPolicy"/> and no <c>Cache-Control</c>
+    /// the endpoint did not set.
     /// </summary>
     public string? ApiPrefix { get; init; }
 
