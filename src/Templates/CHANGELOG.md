@@ -5,6 +5,13 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A new repository's API no longer sets `"AllowedHosts": "*"`, and its app host gives it `AllowedHosts`
+  from the `<name>-allowed-hosts` parameter when publishing, so `aspire publish` and `aspire deploy` ask for the host
+  names it is reached by; under `aspire run` it answers for any host.
+- **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.10.0, `Meadowlark.Foundation.Web.SignIn` 0.4.0 and
+  `Meadowlark.Foundation.Web.Testing` 0.8.0, whose API signs a person out everywhere when they sign out and refuses to
+  start outside Development without `AllowedHosts`.
+
 ## 0.6.6 (2026-12-09)
 
 - **Changed** A new repository takes `Meadowlark.Foundation.AppHost` 0.4.0, whose health endpoint stays internal when

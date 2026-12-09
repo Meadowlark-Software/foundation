@@ -22,6 +22,8 @@ namespace Meadowlark.Foundation.Web.Testing;
 public sealed class LoopbackSite : IAsyncDisposable
 {
     private const string Loopback = "http://127.0.0.1:0";
+    private const string AllowedHosts = "AllowedHosts";
+    private const string LoopbackHosts = "127.0.0.1;localhost";
 
     private readonly WebApplication _app;
     private readonly List<HttpClient> _clients = [];
@@ -33,6 +35,8 @@ public sealed class LoopbackSite : IAsyncDisposable
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = options.Environment });
         builder.WebHost.UseUrls(Loopback);
+        // The loopback names its clients reach it by, which AddWebDefaults requires of a site outside Development.
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { [AllowedHosts] = LoopbackHosts });
         builder.Configuration.AddInMemoryCollection(options.Settings);
         builder.Logging.ClearProviders().AddFakeLogging();
 

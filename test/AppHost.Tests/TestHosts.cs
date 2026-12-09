@@ -18,10 +18,14 @@ internal static class TestHosts
 {
     public const string Section = "Orders";
 
+    /// <summary>What a deployed API's own settings hold, as its <c>appsettings.json</c> or its app host would give it.</summary>
+    private static readonly Dictionary<string, string?> DeployedSettings = new() { ["AllowedHosts"] = "orders.example.com" };
+
     /// <summary>A web host with the web defaults and settings of its own, which awaits before it builds, as an async Main may.</summary>
     public static async Task OrdersApiAsync(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
+        builder.Configuration.AddInMemoryCollection(DeployedSettings);
         builder.AddWebDefaults();
         builder.AddSettings<OrdersSettings>(Section);
         builder.Services.AddHostedService<RecordingService>();
@@ -34,6 +38,7 @@ internal static class TestHosts
     public static async Task TemplateApiAsync(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
+        builder.Configuration.AddInMemoryCollection(DeployedSettings);
         builder.AddServiceDefaults();
         builder.AddWebDefaults();
         var app = builder.Build();

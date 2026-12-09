@@ -1,1 +1,6 @@
 #nullable enable
+const Meadowlark.Foundation.Web.WebDefaults.DefaultMaxRequestBodyBytes = 1048576 -> long
+Meadowlark.Foundation.Web.IPersonSignOuts
+Meadowlark.Foundation.Web.IPersonSignOuts.SignOutEverywhereAsync(string! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Meadowlark.Foundation.Web.WebDefaults.MaxRequestBodyBytes.get -> long
+Meadowlark.Foundation.Web.WebDefaults.MaxRequestBodyBytes.init -> void

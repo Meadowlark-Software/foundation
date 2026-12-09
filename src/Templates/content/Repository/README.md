@@ -35,7 +35,10 @@ the client's sign-in page asks only for a name, and signs that name in, as the s
 the API's log; only a browser on the same machine may sign in this way. Each slice keeps a person's data under the `NameIdentifier` claim, the provider's `sub`, and the client
 shows the `Name` claim. Each session is kept in the `host` schema of the database (`AddPostgresSessions` on
 `HostContext`), so signing out ends it in every browser that holds a copy of the cookie, and
-`IPersonSessions.EndAllAsync` ends every session of a person, such as one the provider has removed.
+`IPersonSessions.EndAllAsync` ends every session of a person, such as one the provider has removed. Signing out also
+ends every other session the person signed in to before it, as `IPersonSignOuts.SignOutEverywhereAsync` does, through
+the API's `IDistributedCache`: in its own process unless it registers one every instance shares, such as Redis's, so
+with more than one instance of the API, register one.
 
 To deploy, register the API with the provider as a web application whose redirect URI is
 `https://<the API's host>/signin-oidc`, and give the API these settings, the secret from a secret store or the
@@ -47,6 +50,9 @@ environment, never a tracked file:
 - `SignIn:OpenId:ClientSecret`: its secret, if the provider gave one, such as `SignIn__OpenId__ClientSecret` in the
   environment or a Key Vault reference.
 - `SignIn:OpenId:NameClaim`, if the provider's ID token names people in a claim other than `name`.
+- `AllowedHosts`: the host names the API is reached by, separated by `;`, such as `starling.example.com`. `aspire
+  publish` and `aspire deploy` ask for it as the `starling-allowed-hosts` parameter. Outside development the API refuses
+  to start when it is unset or `*`, and answers 400 to a request for any other host.
 
 Outside development the API refuses to start until `Authority` and `ClientId` are set. To sign in through the provider
 under `aspire run` too, set them on the API in `src/AppHost/Program.cs`, the secret as a parameter with `secret: true`,

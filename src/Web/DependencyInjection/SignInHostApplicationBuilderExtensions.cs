@@ -18,7 +18,10 @@ public static class SignInHostApplicationBuilderExtensions
     /// <c>SignIn:MaxAge</c> after signing in (twelve hours unless set). A request that needs a session and has none is
     /// answered 401, and one its person may not make 403, never a redirect. Every endpoint needs a signed-in person unless
     /// it allows anonymous requests, as the client's pages do. <c>UseWebDefaults</c> then calls <c>UseAuthentication</c>
-    /// and <c>UseAuthorization</c>; a pipeline of its own calls them after <c>UseRouting</c>.
+    /// and <c>UseAuthorization</c>; a pipeline of its own calls them after <c>UseRouting</c>. Signing out, or
+    /// <see cref="IPersonSignOuts"/>, which it registers, ends every session of the person signed in before then, in
+    /// every browser and on every instance that shares the app's <c>IDistributedCache</c>: one the app registers, such as
+    /// Redis's, before or after this call, or else one in this process alone, which only one instance can share.
     /// </summary>
     /// <remarks>
     /// A service's own cookie events, set with the overload that takes <c>configure</c> or with
@@ -26,7 +29,9 @@ public static class SignInHostApplicationBuilderExtensions
     /// <c>OnValidatePrincipal</c> only for a session within its age limit, and <c>OnSigningIn</c> after the package's.
     /// The redirect events stay the package's. The app refuses to start, with an <see cref="OptionsValidationException"/>
     /// naming each change, if anything changed the cookie's name, path, domain, <c>SecurePolicy</c>, <c>HttpOnly</c> or
-    /// <c>SameSite</c>, which keep it to this host, over HTTPS, from the site's own pages and away from scripts.
+    /// <c>SameSite</c>, which keep it to this host, over HTTPS, from the site's own pages and away from scripts. With the
+    /// cache out of reach, a session stands by its age alone, rather than everyone being signed out, and signing out still
+    /// clears that browser's cookie; both are logged.
     /// </remarks>
     /// <exception cref="InvalidOperationException">The idle timeout is not above zero, or is longer than the age limit.</exception>
     public static IHostApplicationBuilder AddCookieSignIn(this IHostApplicationBuilder builder) =>
@@ -60,6 +65,11 @@ public static class SignInHostApplicationBuilderExtensions
             .PostConfigure<TimeProvider>(settings.ApplyEventsTo)
             .ValidateOnStart();
         builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<CookieAuthenticationOptions>, SessionCookieValidation>());
+
+        // In this process only, unless the app registers a cache every instance shares, before or after this call.
+        builder.Services.AddDistributedMemoryCache();
+        builder.Services.TryAddSingleton<DistributedCacheSignOuts>();
+        builder.Services.TryAddSingleton<IPersonSignOuts, DistributedCacheSignOuts>();
         builder.Services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
         if (configureCookie is not null)
