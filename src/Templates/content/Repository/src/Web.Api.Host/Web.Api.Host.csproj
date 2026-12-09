@@ -12,6 +12,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Meadowlark.Foundation.Hosting" />
     <PackageReference Include="Meadowlark.Foundation.ServiceDefaults" />
     <PackageReference Include="Meadowlark.Foundation.Web" />
     <PackageReference Include="Meadowlark.Foundation.Web.SignIn" />
@@ -20,6 +21,11 @@
     <ProjectReference Include="../Host.Persistence/Host.Persistence.csproj" />
     <ProjectReference Include="../Notes.Persistence/Notes.Persistence.csproj" />
     <ProjectReference Include="../Notes.WebApi/Notes.WebApi.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- A developer's own settings, read only in Development: never in a published build. -->
+    <Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
   <!--

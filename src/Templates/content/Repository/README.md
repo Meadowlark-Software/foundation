@@ -25,6 +25,10 @@ You need the .NET SDK named in `global.json`, Node.js, the [Aspire CLI](https://
 from `Meadowlark.Foundation.AppHost`, whose README says what each does and how to change it, such as Postgres's image
 tag. The role's password is generated on the first run and kept in the app host's user secrets.
 
+Values for your machine alone go in `src/Web.Api.Host/appsettings.Local.json`, which git ignores and publish leaves
+out. The API reads it in Development only, over `appsettings.Development.json`; user secrets and environment variables
+still override it.
+
 People sign in through an OpenID Connect provider (`AddOpenIdSignIn` in `src/Web.Api.Host/Program.cs`), such as
 Microsoft Entra ID, Google, Auth0 or Keycloak. Under `aspire run` none is needed: in development with no provider set,
 the client's sign-in page asks only for a name, and signs that name in, as the same person each time, with a warning in

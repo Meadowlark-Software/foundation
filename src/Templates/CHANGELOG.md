@@ -5,6 +5,13 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** A new repository's API reads `src/Web.Api.Host/appsettings.Local.json` in Development, through
+  `AddLocalSettings` from `Meadowlark.Foundation.Hosting` 0.4.1, which it now references; git ignores the file and
+  publish leaves it out.
+- **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.8.1, `Meadowlark.Foundation.Web.SignIn` 0.2.1,
+  `Meadowlark.Foundation.Web.Testing` 0.6.1 and `Meadowlark.Foundation.Persistence.Postgres` 0.5.1, which depend on
+  Hosting 0.4.1.
+
 ## 0.6.4 (2026-12-08)
 
 - **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.8.0, which answers 503 when a person's roles cannot

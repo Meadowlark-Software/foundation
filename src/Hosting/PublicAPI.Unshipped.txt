@@ -1,1 +1,3 @@
 #nullable enable
+const Meadowlark.Foundation.Hosting.DependencyInjection.SettingsHostApplicationBuilderExtensions.LocalSettingsFileName = "appsettings.Local.json" -> string!
+static Meadowlark.Foundation.Hosting.DependencyInjection.SettingsHostApplicationBuilderExtensions.AddLocalSettings(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
