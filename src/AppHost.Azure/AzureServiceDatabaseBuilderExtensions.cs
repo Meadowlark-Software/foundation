@@ -44,15 +44,27 @@ public static class AzureServiceDatabaseBuilderExtensions
     /// <c>az containerapp job start</c>.
     /// </para>
     /// <para><see cref="ServiceDatabaseOptions.DataVolume"/> applies only run here, as the flexible server keeps its own data.</para>
+    /// <para>
+    /// Azure names each resource from its name here, so a database already deployed under other names is taken over by
+    /// giving them in <paramref name="names"/>; with the defaults, the deploy would add a new, empty server beside it.
+    /// </para>
     /// </remarks>
     /// <param name="builder">The app host's builder.</param>
     /// <param name="name">The service's name, such as <c>orders</c>: lowercase letters, digits and hyphens, starting with a letter.</param>
     /// <param name="migrations">The migration host's project file, relative to the app host's directory.</param>
     /// <param name="options">Where the database departs from the defaults; null keeps them all.</param>
+    /// <param name="names">Published, the names of the server, its vault and the migration job where they depart from the defaults; null keeps them all.</param>
     /// <returns>The resources added, which <c>WithServiceDatabase</c> connects a service to.</returns>
-    /// <exception cref="ArgumentException"><paramref name="name"/> or the role in <paramref name="options"/> has a character it may not.</exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="name"/> or the role in <paramref name="options"/> has a character it may not, or, published, a name
+    /// in <paramref name="names"/> is not a valid resource name.
+    /// </exception>
     public static AzureServiceDatabase AddAzureServiceDatabase(
-        this IDistributedApplicationBuilder builder, string name, string migrations, ServiceDatabaseOptions? options = null)
+        this IDistributedApplicationBuilder builder,
+        string name,
+        string migrations,
+        ServiceDatabaseOptions? options = null,
+        AzureServiceDatabaseNames? names = null)
     {
         if (!builder.ExecutionContext.IsPublishMode)
         {
@@ -60,17 +72,18 @@ public static class AzureServiceDatabaseBuilderExtensions
         }
 
         options ??= new ServiceDatabaseOptions();
+        names ??= new AzureServiceDatabaseNames();
         var role = ServiceDatabaseConventions.RoleOf(name, options);
         var password = ServiceDatabaseConventions.AddRolePassword(builder, name);
 
-        var vault = builder.AddAzureKeyVault($"{name}-postgres-kv");
-        var server = builder.AddAzurePostgresFlexibleServer($"{name}-postgres").WithPasswordAuthentication(vault);
+        var vault = builder.AddAzureKeyVault(names.Vault ?? $"{name}-postgres-kv");
+        var server = builder.AddAzurePostgresFlexibleServer(names.Server ?? $"{name}-postgres").WithPasswordAuthentication(vault);
         var database = server.AddDatabase($"{name}-db", name);
 
         var migrateStep = $"migrate-{name}";
         builder.Services.AddAppHostAzureServices();
         var migrationJob = builder
-            .AddDotnetProject($"{name}-migrations", migrations)
+            .AddDotnetProject(names.Migrations ?? $"{name}-migrations", migrations)
             .WithReference(database)
             .WithEnvironment(ServiceDatabaseConventions.RoleNameVariable, role)
             .WithEnvironment(ServiceDatabaseConventions.RolePasswordVariable, password)

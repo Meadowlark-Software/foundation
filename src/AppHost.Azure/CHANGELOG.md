@@ -5,6 +5,15 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `AzureServiceDatabaseNames`, passed to `AddAzureServiceDatabase(..., names: ...)`, which names the
+  published flexible server, its Key Vault and the migration job where they depart from `<name>-postgres`,
+  `<name>-postgres-kv` and `<name>-migrations`, so an app host takes over a service database already deployed under
+  other names instead of adding an empty one beside it. The administrator's login and password parameters follow the
+  server's name, `<server>-username` and `<server>-password`. Run here, the names change nothing. The README says what
+  else such a takeover needs: the server's settings kept, the services' connection string name, the application role
+  and the migration history.
+- **Upgrading** `AddAzureServiceDatabase` has a fifth optional parameter, `names`, so an app host built against 0.1.0
+  is rebuilt; its source needs no change.
 - **Fixed** `WithKeyVaultDataProtection(vault)` on a resource published as a Container Apps job, such as the migration
   job `AddAzureServiceDatabase` adds, which Aspire refused, as it may not have a container app's customization beside
   its own. A job is now given the same Key Vault Crypto User role and `DataProtection__*` settings as a container app,

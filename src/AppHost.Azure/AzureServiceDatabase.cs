@@ -52,12 +52,15 @@ public sealed record AzureServiceDatabase
     /// </summary>
     public ServiceDatabase? Local { get; }
 
-    /// <summary>Published, the flexible server, named <c>&lt;name&gt;-postgres</c>; run here, null.</summary>
+    /// <summary>
+    /// Published, the flexible server, named <c>&lt;name&gt;-postgres</c> unless <see cref="AzureServiceDatabaseNames.Server"/>
+    /// names it; run here, null.
+    /// </summary>
     public IResourceBuilder<AzurePostgresFlexibleServerResource>? Server { get; }
 
     /// <summary>
-    /// Published, the Key Vault that holds the administrator's connection string, named <c>&lt;name&gt;-postgres-kv</c>,
-    /// which only the migration job may read; run here, null.
+    /// Published, the Key Vault that holds the administrator's connection string, named <c>&lt;name&gt;-postgres-kv</c>
+    /// unless <see cref="AzureServiceDatabaseNames.Vault"/> names it, which only the migration job may read; run here, null.
     /// </summary>
     public IResourceBuilder<AzureKeyVaultResource>? Vault { get; }
 
@@ -68,7 +71,8 @@ public sealed record AzureServiceDatabase
     public IResourceBuilder<IResourceWithConnectionString> Database { get; }
 
     /// <summary>
-    /// The migration job, named <c>&lt;name&gt;-migrations</c>: it waits for the database, migrates it as the
+    /// The migration job, named <c>&lt;name&gt;-migrations</c>, or published <see cref="AzureServiceDatabaseNames.Migrations"/>
+    /// when that names it: it waits for the database, migrates it as the
     /// administrator, keeps the application role in step through <c>Persistence__ApplicationRole__Name</c> and
     /// <c>Password</c>, and exits. Published, it is a manually triggered Container Apps job that <c>aspire deploy</c> runs before the services.
     /// </summary>

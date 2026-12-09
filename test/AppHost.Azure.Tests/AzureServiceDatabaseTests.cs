@@ -18,6 +18,12 @@ public sealed class AzureServiceDatabaseTests
     private const string ApiVaultRolesBicep = "orders-api-roles-orders-postgres-kv/orders-api-roles-orders-postgres-kv.bicep";
     private const string MigrationsVaultRolesBicep = "orders-migrations-roles-orders-postgres-kv/orders-migrations-roles-orders-postgres-kv.bicep";
 
+    // A service database deployed before it used AddAzureServiceDatabase, under the names its app host gave it with
+    // Aspire's own calls; its database on the server is called by the service's name.
+    private const string ExistingService = "quartermaster";
+    private const string ExistingEnvironment = "quartermaster-env";
+    private static readonly AzureServiceDatabaseNames ExistingNames = new() { Server = "postgres", Vault = "postgres-vault", Migrations = "migrations" };
+
     [Fact]
     public async Task RunHereItMakesWhatAddServiceDatabaseMakes()
     {
@@ -193,6 +199,55 @@ public sealed class AzureServiceDatabaseTests
 
         Assert.Contains($"'{role}'", refusal.Message, StringComparison.Ordinal);
         Assert.Contains("expected lowercase letters, digits and underscores", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task PublishedWithAnExistingDatabasesNamesTheServerVaultDatabaseAndJobKeepTheAzureNamesTheyWereDeployedWith()
+    {
+        var files = await Model.PublishAsync(builder =>
+        {
+            builder.AddAzureContainerAppEnvironment(ExistingEnvironment);
+            builder.AddAzureServiceDatabase(ExistingService, Model.MigrationsProject, names: ExistingNames);
+        });
+
+        // Each expected line is as the existing deployment's own app host, written with Aspire's AddAzurePostgresFlexibleServer,
+        // AddAzureKeyVault and PublishAsAzureContainerAppJob under these names, publishes it.
+        Assert.Contains(
+            "resourcepostgres'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01'={name:take('postgres-${uniqueString(resourceGroup().id)}',63)",
+            Squeezed(files["postgres/postgres.bicep"]),
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "'Microsoft.DBforPostgreSQL/flexibleServers/databases@2024-08-01'={name:'quartermaster'parent:postgres}",
+            Squeezed(files["postgres/postgres.bicep"]),
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "resourcepostgres_vault'Microsoft.KeyVault/vaults@2024-11-01'={name:take('postgresvault-${uniqueString(resourceGroup().id)}',24)",
+            Squeezed(files["postgres-vault/postgres-vault.bicep"]),
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "resourcemigrations'Microsoft.App/jobs@2025-07-01'={name:'migrations'",
+            Squeezed(files["migrations/migrations.bicep"]),
+            StringComparison.Ordinal);
+
+        // The administrator's login and password keep the parameters the deployment saved them under, as a flexible
+        // server's login cannot change and a new password would lock the migration job out until it was set by hand.
+        var main = Squeezed(files["main.bicep"]);
+        Assert.Contains("parampostgres_usernamestring", main, StringComparison.Ordinal);
+        Assert.Contains("@secure()parampostgres_passwordstring", main, StringComparison.Ordinal);
+        Assert.Contains("administratorLogin:postgres_usernameadministratorLoginPassword:postgres_password", main, StringComparison.Ordinal);
+        Assert.DoesNotContain(files.Keys, file => file.StartsWith("quartermaster-postgres", StringComparison.Ordinal));
+        Assert.DoesNotContain(files.Keys, file => file.StartsWith("quartermaster-migrations", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void RunHereTheNamesChangeNothing()
+    {
+        var named = Model.CreateBuilder();
+        named.AddAzureServiceDatabase(ExistingService, Model.MigrationsProject, names: ExistingNames);
+        var plain = Model.CreateBuilder();
+        plain.AddServiceDatabase(ExistingService, Model.MigrationsProject);
+
+        Assert.Equal(Shape(plain), Shape(named));
     }
 
     // Each resource by its name and type, so a resource added, left out or made differently changes it.
