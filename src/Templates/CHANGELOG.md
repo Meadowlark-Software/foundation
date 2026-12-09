@@ -5,6 +5,26 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A new repository's API no longer sets `"AllowedHosts": "*"`, and its app host gives it `AllowedHosts`
+  from the `<name>-allowed-hosts` parameter when publishing, so `aspire publish` and `aspire deploy` ask for the host
+  names it is reached by; under `aspire run` it answers for any host.
+- **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.10.0, `Meadowlark.Foundation.Web.SignIn` 0.4.0 and
+  `Meadowlark.Foundation.Web.Testing` 0.8.0, whose API signs a person out everywhere when they sign out and refuses to
+  start outside Development without `AllowedHosts`, and whose client pages answer a path under `/health` 404.
+- **Changed** A new repository's app host gives the API its client with `WithClient`, from
+  `Meadowlark.Foundation.AppHost` 0.5.0: run, the client's development server, as before; published, the client is
+  built in a Node.js image and its build copied into the API's image as `wwwroot`, for Azure Container Apps and Docker
+  Compose alike. The API's project no longer builds the client in `dotnet publish`, and `-p:BuildClient` is gone.
+- **Upgrading** A repository made by an earlier version takes `Meadowlark.Foundation.AppHost` 0.5.0 and
+  `Meadowlark.Foundation.Web` 0.10.0, then:
+  - In `src/Web.Api.Host/Web.Api.Host.csproj`, deletes the `ClientDirectory`, `ClientBuildDirectory` and `BuildClient`
+    properties and the `BuildClient` and `PublishClient` targets, and adds
+    `<OpenApiGenerateDocuments Condition="'$(RuntimeIdentifier)' != ''">false</OpenApiGenerateDocuments>`, so building
+    the API's image for another system does not run the OpenAPI document's tool on it.
+  - In `src/AppHost/Program.cs`, replaces the client's `AddJavaScriptApp` and its `IsRunMode` branch with
+    `.WithClient("<name>-client", "../../angular-app", "dist/<name>-app/browser")` on the API.
+  - Adds `angular-app/.dockerignore` holding `node_modules/`, `dist/`, `.angular/`, `coverage/` and `src/paraglide/`.
+  - Drops `-p:BuildClient=false` from any CI job that publishes the API.
 - **Changed** A new repository takes `Meadowlark.Foundation.Persistence.Postgres` 0.6.0, whose data protection
   settings are checked only when the keys are first used, and encrypts its keys with Azure Key Vault through
   `Meadowlark.Foundation.DataProtection.Azure` 0.1.0, which replaces its own references to the Azure packages. Its

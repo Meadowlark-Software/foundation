@@ -1,7 +1,8 @@
 # Meadowlark.Foundation.AppHost
 
 What every Meadowlark service's Aspire app host shares: its Postgres database, the migration job that runs before the
-service, the least-privilege role the service connects as, and the health probes the service defaults answer.
+service, the least-privilege role the service connects as, the health probes the service defaults answer, and the
+client the service serves from its own origin.
 
 ```csharp
 var builder = DistributedApplication.CreateBuilder(args);
@@ -57,6 +58,39 @@ await builder.Build().RunAsync();
   such a service, either give it a base image with bash in `ContainerBaseImage`, or set a healthcheck its image can
   run with `PublishAsDockerComposeService`, or, when nothing waits on the service, one whose `Test` is `["NONE"]`,
   which Compose takes as no healthcheck.
+- **The client.** `WithClient(name, appDirectory, buildDirectory)` gives a service its JavaScript client from the same
+  origin, so the app host says once what runs here and what is published:
+
+  ```csharp
+  builder
+      .AddDotnetProject("orders-api", "../Web.Api.Host/Web.Api.Host.csproj")
+      .WithHealthProbes()
+      .WithClient("orders-client", "../../angular-app", "dist/orders-app/browser");
+  ```
+
+  Run here, the client's development server runs as `name`, with its `start` script, after the service starts, on an
+  external HTTP endpoint whose port it is told in `PORT`, and with the service's address, such as
+  `services__orders-api__http__0`, to pass the API's paths on to. Published, the client is built in a Node.js image,
+  with `npm ci` and `npm run build`, on the version its `.nvmrc` names, and `buildDirectory`, relative to
+  `appDirectory`, is copied into the service's image as `wwwroot`, which `Meadowlark.Foundation.Web`'s `UseWebDefaults`
+  and `MapApi` serve, with the API's paths and `/health` kept from the pages. The client itself is not deployed, to
+  Azure Container Apps or Docker Compose, so the service is the one that answers. Keep `node_modules/` and the build's
+  folders out of the image with a `.dockerignore` in the client's directory, as `@meadowlark-software/schematics` makes
+  one. `ClientOptions` gives another `RunScript`, a fixed `DevServerPort`, such as 4200, and, for a client whose build
+  needs more than its own directory, such as another workspace of the same npm project, a `PublishDockerfile` of its
+  own and the `PublishContext` it builds from, both relative to the app host's directory; its build must end under
+  `/app`, as Aspire's does. `WaitsForService = false` starts the development server beside the service rather than
+  after it, for one that needs nothing from the service to start, such as Astro's, which then is not held up by the
+  database and migrations. The client the call returns takes what else its development server needs, such as
+  `WithEnvironment("API_URL", api.GetEndpoint("http"))`; published, nothing reads it. An app host whose tests run
+  without the development server keeps the call when it publishes, which is what puts the client in the image:
+
+  ```csharp
+  if (builder.ExecutionContext.IsPublishMode || !builder.Configuration.GetValue<bool>("Frontend:Skip"))
+  {
+      api.WithClient("orders-site", "../../frontend/web", "dist", new ClientOptions { WaitsForService = false });
+  }
+  ```
 - **Departing from the defaults.** `ServiceDatabaseOptions` names another role, `ApplicationRole`, or leaves out the
   volume, `DataVolume = false`. Everything else goes through the builders `ServiceDatabase` returns: `Server`, such as
   `database.Server.WithImageTag("17.6")` or `WithPgAdmin()`; `Database`; and `Migrations`, such as

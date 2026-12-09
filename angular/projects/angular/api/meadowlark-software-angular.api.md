@@ -5,6 +5,7 @@
 ```ts
 
 import { CanActivateFn } from '@angular/router';
+import { EnvironmentProviders } from '@angular/core';
 import { HttpInterceptorFn } from '@angular/common/http';
 import * as i0 from '@angular/core';
 import { NavigationError } from '@angular/router';
@@ -191,7 +192,7 @@ export function problemOf(failure: Failure): Problem | null;
 export function providePageTitles(applicationName: string): Provider[];
 
 // @public
-export function provideSession(settings: SessionSettings): Provider[];
+export function provideSession(settings: SessionSettings): (Provider | EnvironmentProviders)[];
 
 // @public
 export function reasonOf(status: number): FailureReason;
@@ -214,17 +215,22 @@ export function serverErrorsOf(form: ReadonlyFieldTree<unknown>, error: unknown)
 // @public
 export class Session {
     ended(place: string): Promise<boolean>;
+    finishSignIn<T>(finish: SignInCall<T>): Promise<T>;
     hasRole(role: string): boolean;
     isSessionRequest(url: string): boolean;
+    known(): Promise<SessionState>;
+    leaveToSignIn(start: SignInCall<string>, next: string | null): Promise<void>;
     noAccessPage(): UrlTree;
     refresh(): Promise<SessionState>;
     signedIn(name: string | null, roles?: readonly string[]): void;
     signInByName(name: string): Promise<SessionState>;
+    readonly signingIn: Signal<boolean>;
     signInPage(place: string): UrlTree;
     signInThroughProvider(next: string | null): void;
     signOut(): Promise<void>;
     signsInByName(): Promise<boolean>;
     readonly state: Signal<SessionState>;
+    takePlaceAfterSignIn(): string;
     // (undocumented)
     static ɵfac: i0.ɵɵFactoryDeclaration<Session, never>;
     // (undocumented)
@@ -236,6 +242,7 @@ export const sessionInterceptor: HttpInterceptorFn;
 
 // @public
 export interface SessionSettings {
+    readonly loadOnStart?: boolean;
     readonly noAccessPath?: string;
     readonly signInPath: string;
     readonly url: string;
@@ -254,6 +261,9 @@ export type SessionState = {
 
 // @public
 export const signedInGuard: CanActivateFn;
+
+// @public
+export type SignInCall<T> = () => Promise<T> | Observable<T>;
 
 // @public
 export interface SortOrder<K extends string = string> {

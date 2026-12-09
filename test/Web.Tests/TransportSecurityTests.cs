@@ -183,7 +183,7 @@ public sealed class TransportSecurityTests
                 app.MapGet("/scheme", (HttpRequest request) => request.Scheme);
             },
             environment,
-            settings);
+            new Dictionary<string, string?>(settings ?? []) { ["AllowedHosts"] = SiteHost });
         await site.StartAsync(Token);
         return site;
     }
