@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.3.0 (2026-12-09)
+
 - **Added** Npgsql's traces and metrics are recorded, from its `Npgsql` activity source and meter, as Aspire's Npgsql
   integration recorded them, so a service that registers its contexts with `AddPostgresContext` shows its database
   commands as spans and its connection pools' metrics on the dashboard.
