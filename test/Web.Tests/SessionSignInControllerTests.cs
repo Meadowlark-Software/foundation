@@ -90,7 +90,7 @@ public sealed class SessionSignInControllerTests : IAsyncLifetime
             .ToList();
 
         Assert.Equal(
-            ["api/session/guarded", "api/session/name-sign-in/{name}", "api/session/name/provider", "elsewhere"],
+            ["api/session/code-sign-in", "api/session/guarded", "api/session/name-sign-in/{name}", "api/session/name/provider", "elsewhere"],
             routes);
     }
 
@@ -122,7 +122,21 @@ public sealed class SessionSignInControllerTests : IAsyncLifetime
             .ToList();
 
         Assert.Contains("api/visible", described);
-        Assert.DoesNotContain(described, path => path?.StartsWith("api/session", StringComparison.Ordinal) is true);
+        Assert.DoesNotContain(described, path => path?.StartsWith("api/session/name", StringComparison.Ordinal) is true);
+        Assert.DoesNotContain("api/session/guarded", described);
+    }
+
+    [Fact]
+    public async Task ADocumentedSignInsActionsAreInTheOpenApiDocumentAndStillOpenToAnyone()
+    {
+        var described = _site.Services.GetRequiredService<IApiDescriptionGroupCollectionProvider>().ApiDescriptionGroups.Items
+            .SelectMany(group => group.Items)
+            .Select(description => description.RelativePath)
+            .ToList();
+        using var signIn = await _site.Client.PostAsync("/api/session/code-sign-in", content: null, Token);
+
+        Assert.Contains("api/session/code-sign-in", described);
+        Assert.Equal(HttpStatusCode.NoContent, signIn.StatusCode);
     }
 
     [Fact]
@@ -160,6 +174,15 @@ public sealed class NameProviderController : ControllerBase
 {
     [HttpGet("provider")]
     public IActionResult Provider() => Content("names");
+}
+
+/// <summary>A sign-in the client calls through the document's types, as one that posts back a provider's code does.</summary>
+[ApiController]
+[SessionSignIn("api/session", Documented = true)]
+public sealed class CodeSignInController : ControllerBase
+{
+    [HttpPost("code-sign-in")]
+    public IActionResult SignIn() => NoContent();
 }
 
 /// <summary>A controller of the API's own, which the OpenAPI document describes.</summary>

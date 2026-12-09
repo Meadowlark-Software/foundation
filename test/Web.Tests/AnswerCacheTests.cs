@@ -12,6 +12,9 @@ public sealed class AnswerCacheTests : IAsyncLifetime
     private const string Kept = "/api/kept";
     private const string Missing = "/api/kept-missing";
     private const string Fresh = "/api/fresh";
+    private const string KeptFile = "/api/kept-file";
+    private const string Moved = "/api/moved";
+    private const string OwnCacheControl = "/api/own-cache-control";
     private const string Tools = "https://tools.example.com";
     private const string Charts = "https://charts.example.com";
 
@@ -29,6 +32,13 @@ public sealed class AnswerCacheTests : IAsyncLifetime
                     .AllowCrossOrigin();
                 app.MapGet(Missing, () => TypedResults.NotFound()).CacheAnswers(TimeSpan.FromMinutes(5));
                 app.MapGet(Fresh, () => TypedResults.Ok(Interlocked.Increment(ref _answers)));
+                app.MapGet(KeptFile, () => TypedResults.File("kept"u8.ToArray(), "text/plain")).CacheAnswers(TimeSpan.FromMinutes(5));
+                app.MapGet(Moved, () => TypedResults.Redirect(Kept)).CacheAnswers(TimeSpan.FromMinutes(5));
+                app.MapGet(OwnCacheControl, (HttpContext context) =>
+                {
+                    context.Response.Headers.CacheControl = "no-cache";
+                    return TypedResults.Ok("own");
+                }).CacheAnswers(TimeSpan.FromMinutes(5));
             },
             settings: new Dictionary<string, string?>
             {
@@ -81,6 +91,32 @@ public sealed class AnswerCacheTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.NotEqual(true, response.Headers.CacheControl?.Public);
+    }
+
+    [Fact]
+    public async Task AFileTheEndpointAnswersIsKeptPublicly()
+    {
+        var (_, cacheControl, _) = await GetAsync(KeptFile, origin: null);
+
+        Assert.Equal("public, max-age=300", cacheControl);
+    }
+
+    [Fact]
+    public async Task ARedirectIsNotKeptPublicly()
+    {
+        using var response = await _site.ClientKeepingCookies().GetAsync(Moved, Token);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.NotEqual(true, response.Headers.CacheControl?.Public);
+    }
+
+    // Before, CacheAnswers wrote its own header over the one the endpoint set.
+    [Fact]
+    public async Task AnEndpointsOwnCacheControlIsKept()
+    {
+        var (_, cacheControl, _) = await GetAsync(OwnCacheControl, origin: null);
+
+        Assert.Equal("no-cache", cacheControl);
     }
 
     [Fact]

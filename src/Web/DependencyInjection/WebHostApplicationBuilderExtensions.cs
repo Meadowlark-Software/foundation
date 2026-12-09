@@ -20,7 +20,8 @@ public static class WebHostApplicationBuilderExtensions
     /// <c>UseRateLimits</c> applies, from the <c>RateLimits</c> section, the other sites <c>AllowCrossOrigin</c> lets read
     /// an answer, from <c>Cors:AllowedOrigins</c>, and the cache <c>CacheAnswers</c> keeps answers in, from
     /// <c>OutputCache:SizeLimitMegabytes</c>. A request body that leaves out a parameter of
-    /// the constructor it is read through is refused rather than filled with defaults.
+    /// the constructor it is read through is refused rather than filled with defaults. A
+    /// <see cref="ServiceUnavailableException"/> no endpoint catches is answered 503.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// A listed proxy is not an address or a network, the forward limit, a rate limit or the cache's size is below 1, an
@@ -37,7 +38,8 @@ public static class WebHostApplicationBuilderExtensions
     /// configuration; one it leaves keeps what configuration says.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    /// The settings <paramref name="configure"/> returns are invalid, or a section holds a key the package does not read,
+    /// The settings <paramref name="configure"/> returns are invalid, such as a type in
+    /// <see cref="WebDefaults.ServiceUnavailableExceptions"/> that is not an exception, or a section holds a key the package does not read,
     /// as for <see cref="AddWebDefaults(IHostApplicationBuilder)"/>, except that the <c>RateLimits</c> section may hold
     /// the settings of <see cref="WebDefaults.OwnRateLimitSettings"/> too when <see cref="WebDefaults.OwnRateLimits"/> is set,
     /// and any key when <see cref="WebDefaults.OwnRateLimitSettings"/> is null; the message names each setting by its configuration key.
@@ -103,6 +105,15 @@ public static class WebHostApplicationBuilderExtensions
         builder.Services.AddOutputCache(outputCache.ApplyTo);
 
         builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ProblemShape.Apply);
+        var unavailable = web.ServiceUnavailableExceptions;
+        if (unavailable.FirstOrDefault(type => !typeof(Exception).IsAssignableFrom(type)) is { } notAnException)
+        {
+            throw new InvalidOperationException(
+                $"{nameof(WebDefaults)}.{nameof(WebDefaults.ServiceUnavailableExceptions)} lists exception types; {notAnException.FullName} is not one.");
+        }
+
+        builder.Services.Configure<ServiceUnavailableOptions>(options => options.ExceptionTypes = [.. options.ExceptionTypes, .. unavailable]);
+        ServiceUnavailableHandler.AddTo(builder.Services);
 
         // A request body read into a positional record is refused when it leaves out a constructor parameter, which
         // System.Text.Json would otherwise fill with its type's default, such as a price of 0.

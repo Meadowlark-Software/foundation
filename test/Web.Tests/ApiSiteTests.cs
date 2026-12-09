@@ -54,12 +54,13 @@ public sealed class ApiSiteTests : IAsyncLifetime
         Assert.Throws<ArgumentException>(() => _site.ClientSignedInAs());
 
     [Fact]
-    public async Task EveryAnswerCarriesTheSecurityHeadersOfTheWebDefaults()
+    public async Task AnApiAnswerCarriesTheSecurityHeadersAndCacheControlOfTheWebDefaultsForTheApi()
     {
         using var response = await _site.ClientSignedInAs(AdaKey, AdaName).GetAsync(Me, Token);
 
         Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
-        Assert.Equal(SecurityHeaders.SameOriginPolicy, response.Headers.GetValues("Content-Security-Policy").Single());
+        Assert.Equal(SecurityHeaders.ApiPolicy, response.Headers.GetValues("Content-Security-Policy").Single());
+        Assert.Equal("private, no-store", response.Headers.NonValidated["Cache-Control"].ToString());
     }
 
     [Fact]

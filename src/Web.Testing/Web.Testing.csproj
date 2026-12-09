@@ -2,7 +2,7 @@
   <PropertyGroup>
     <!-- Used only by tests, so the rules that skip tests skip it too. -->
     <IsTestSupportProject>true</IsTestSupportProject>
-    <Version>0.6.1</Version>
+    <Version>0.7.0</Version>
     <PackageValidationBaselineVersion>0.6.0</PackageValidationBaselineVersion>
     <Description>A web site on a loopback port of its own, for tests of a service's pipeline over real HTTP, with every log kept for assertions, and one that runs a service's endpoints behind the web defaults with a test sign-in.</Description>
     <PackageTags>aspnetcore;testing;loopback;logging</PackageTags>
@@ -13,5 +13,9 @@
     <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
     <!-- An ApiSite runs the endpoints behind the same AddWebDefaults and UseWebDefaults as the service. -->
     <ProjectReference Include="../Web/Web.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(OrganizationName).$(ProductName).Web.Tests" />
   </ItemGroup>
 </Project>

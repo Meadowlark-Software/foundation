@@ -9,7 +9,8 @@ namespace Meadowlark.Foundation.Web;
 /// endpoints there: <c>[SessionSignIn("api/session")]</c> on a controller with <c>[HttpPost("sign-in")]</c> answers
 /// <c>api/session/sign-in</c>. Each action allows anonymous requests, since it is how a person without a session gets
 /// one, and is limited by <see cref="RateLimits.SignIn"/>, unless it carries an authorization attribute, its own or its
-/// controller's, or an absolute route. The actions are left out of the OpenAPI document. The app maps it with
+/// controller's, or an absolute route. The actions are left out of the OpenAPI document unless <see cref="Documented"/> is
+/// set. The app maps it with
 /// <c>MapControllers</c>, as its other controllers; it needs no <see cref="ISessionSignIn"/>.
 /// </summary>
 /// <remarks>
@@ -38,7 +39,16 @@ public sealed class SessionSignInAttribute : Attribute, IControllerModelConventi
     public string Session { get; }
 
     /// <summary>
-    /// Puts each of the controller's routes under <see cref="Session"/>, leaves it out of the OpenAPI document, and lets
+    /// Whether the actions stay in the API explorer, and so in the OpenAPI document, as the app's other controllers' do:
+    /// <c>[SessionSignIn("api/session", Documented = true)]</c>, for a client whose types are generated from the document
+    /// and that calls the sign-in through them, such as one that posts back a provider's code. False unless set, which
+    /// leaves them out, for a sign-in the client only navigates to.
+    /// </summary>
+    public bool Documented { get; set; }
+
+    /// <summary>
+    /// Puts each of the controller's routes under <see cref="Session"/>, leaves it out of the OpenAPI document unless
+    /// <see cref="Documented"/> is set, and lets
     /// anyone reach each action that does not ask otherwise, within <see cref="RateLimits.SignIn"/>.
     /// </summary>
     /// <remarks>
@@ -48,12 +58,15 @@ public sealed class SessionSignInAttribute : Attribute, IControllerModelConventi
     /// </remarks>
     public void Apply(ControllerModel controller)
     {
-        // As the ISessionSignIn endpoints are: the client navigates to a sign-in, and calls none through the document's
-        // types. On each action, as [ApiController] has already made each visible.
-        controller.ApiExplorer.IsVisible = false;
-        foreach (var action in controller.Actions)
+        // Left out by default, as the ISessionSignIn endpoints are: the client navigates to a sign-in, and calls none
+        // through the document's types. On each action, as [ApiController] has already made each visible.
+        if (!Documented)
         {
-            action.ApiExplorer.IsVisible = false;
+            controller.ApiExplorer.IsVisible = false;
+            foreach (var action in controller.Actions)
+            {
+                action.ApiExplorer.IsVisible = false;
+            }
         }
 
         var session = new AttributeRouteModel { Template = Session };

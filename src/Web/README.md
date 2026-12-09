@@ -144,7 +144,8 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   `RateLimits.SignIn`, and `MapControllers` maps it with the app's other controllers. An action that carries
   `[Authorize]`, or whose controller does, or whose route is absolute, such as `/elsewhere`, is left as it says: not
   opened to anyone nor limited as a sign-in. The actions are left out of the OpenAPI document, as `ISessionSignIn`'s
-  endpoints are. The API group's conventions,
+  endpoints are, unless the attribute says `Documented = true`, for a client whose types are generated from the
+  document and that calls the sign-in through them, such as one that posts back a provider's code. The API group's conventions,
   such as `ValidateRequests`, are a minimal API's and do not reach it; `[ApiController]`'s take their place.
 - **Roles.** `builder.AddPersonRoles<AdminTable>()` gives each request's person the roles an `IPersonRoles` of the
   service's own says they have, asked once a request from its scope, so it may read the service's database and a change
@@ -163,10 +164,24 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   authorization decides, for the client to say "try again" rather than "not allowed". It fails closed: no check, not
   even one that refuses a person for a role they have, such as `suspended`, runs without the roles. Endpoints open to
   everyone still answer.
+- **A backend that is down.** An endpoint, or a controller, whose answer needs something that cannot be had for now,
+  such as a worker that does not answer, throws `ServiceUnavailableException`, with `RetryAfter` if it knows when to ask
+  again, and `Code` to name what is missing, such as `pricesUnavailable`. The request is answered 503 as a problem with
+  that code, or `serviceUnavailable`, and `Retry-After` and `retryAfterSeconds` when a wait was given, rather than a
+  500, and a warning is logged with the exception. An exception that another library throws for the same reason, such
+  as a message bus's `TimeoutException` when a request gets no reply, is answered the same way when its type is listed
+  in `web with { ServiceUnavailableExceptions = [typeof(TimeoutException)] }`; a type derived from one listed counts
+  too. A `PersonRolesUnavailableException` is logged the same way.
 - **OpenAPI.** `builder.Services.AddOpenApi(options => options.AddTooManyRequestsDocumentation())` says in the
   document, on each operation that declares a 429, that it carries `Retry-After`, in seconds, and a problem. Declare
   the 429 where the rate limits apply, such as on the API's group, with
   `api.ProducesProblem(StatusCodes.Status429TooManyRequests)`; an operation that declares none is left as it is.
+  A client whose types are generated from the document, which the repository keeps (`csharp 27`), adds
+  `options.FitForGeneratedClients("Orders API")`: a number is documented as a number, not as the number or string the
+  web defaults would read, so a generated type is `number`, not `number | string`; each property whose C# type cannot
+  be null is required, as the API always writes it, even one with a default; the title is the one given rather than
+  the host's assembly's; and no servers are listed, whose address differs on every machine. `KeptOpenApiDocument`, in
+  `Meadowlark.Foundation.Web.Testing`, checks the served document against the kept one.
 - **Job board.** `api.MapJobBoard("jobs", "admin")` answers a GET of `api/jobs` with what each scheduled job of the
   process did last, from Hosting's `IJobBoard`, to a person with one of the roles given; it needs at least one, as a
   failure's error names its exception. The last pass's time is in `lastTookMilliseconds`; the Angular package's
@@ -195,7 +210,15 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   is told with `Cache-Control: public, max-age=300` that it may keep it as long. A request from a signed-in person, or
   an answer that is not a 200 or sets a cookie, is never kept. The kept answers take at most
   `OutputCache:SizeLimitMegabytes` (32 unless set), and two spellings of a path are two answers. A kept answer still
-  counts toward the rate limits. Each process keeps its own.
+  counts toward the rate limits. Each process keeps its own. Controllers take it too, such as
+  `app.MapControllers().CacheAnswers(...)`, and a controller's `NotFound()` is not kept, as a minimal endpoint's is not.
+  A result that says no status, such as a file, counts as a 200, and one that turns out otherwise, such as a redirect,
+  is not kept. An endpoint that sets `Cache-Control` itself keeps what it set; the server may still keep its 200.
+- **Answers not kept.** Every answer under `WebPipeline.ApiPrefix` that says nothing of caching is sent with
+  `Cache-Control: private, no-store`, so neither the browser nor a proxy keeps a person's data, nor shows it again from
+  the back button after they sign out. An endpoint that `CacheAnswers` keeps its `public, max-age` for a 200 to someone
+  not signed in, and one that sets `Cache-Control` itself, such as `no-cache`, keeps what it set, with `CacheAnswers` or
+  without. Without `ApiPrefix`, no answer is given one; the repository template sets it.
 - **Other sites.** An endpoint that other sites' pages may read adds `.AllowCrossOrigin()`, and the sites are listed in
   `Cors:AllowedOrigins`, each as a browser sends it, such as `https://tools.example.com`; one with a path, a trailing
   slash or a wildcard stops the start. They may read with GET and HEAD only, without the person's cookies, and may read
