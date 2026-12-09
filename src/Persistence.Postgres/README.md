@@ -80,7 +80,7 @@ for library code that registers on the services alone.
   `DataProtection` section, such as with a certificate, or with Azure Key Vault through
   `Meadowlark.Foundation.DataProtection.Azure`; unencrypted, whoever can read the table, or a backup of it, can forge a
   session or read one kept by `AddPostgresSessions`. Those settings are checked, and the certificate or key loaded,
-  only when the keys are first read or stored, so the host is built and passes its start checks without them. A service whose keys were kept elsewhere, such as in Redis, moves
+  only when the host starts or the keys are first read or stored, so a test can build the host without them. A service whose keys were kept elsewhere, such as in Redis, moves
   them with `AddPostgresDataProtectionKeys<OrdersContext>(protection, importFrom)`, which copies them into the table
   first, so what they protected stays readable.
 - **Sessions.** `builder.AddPostgresSessions<OrdersContext>()` keeps the sessions of the cookie sign-in, such as

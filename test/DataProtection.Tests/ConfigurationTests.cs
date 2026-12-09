@@ -4,6 +4,7 @@ using System.Xml.Linq;
 using Meadowlark.Foundation.DataProtection.DependencyInjection;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.DataProtection.XmlEncryption;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -193,6 +194,91 @@ public sealed class ConfigurationTests : IDisposable
         Assert.Equal(Token, api.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose).Unprotect(protectedBefore));
     }
 
+    // Rotating CertificatePath would otherwise leave every key the old certificate encrypted, up to a year of them,
+    // unreadable.
+    [Fact]
+    public void KeysAPreviousCertificateEncryptedStayReadableAfterARotation()
+    {
+        var settings = CertificateSettings("old.pfx");
+        var store = new MemoryKeys();
+        StoreKeys(settings, store, []);
+        string protectedBefore;
+        using (var before = Process(settings, store, []))
+        {
+            protectedBefore = before.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose).Protect(Token);
+        }
+
+        settings["DataProtection:PreviousCertificates:0:Path"] = settings["DataProtection:CertificatePath"];
+        settings["DataProtection:PreviousCertificates:0:Password"] = CertificatePassword;
+        settings["DataProtection:CertificatePath"] = WritePfx("new.pfx");
+        using var api = Process(settings, store, []);
+
+        Assert.Equal(Token, api.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose).Unprotect(protectedBefore));
+    }
+
+    [Fact]
+    public async Task AMisconfiguredDeploymentFailsToStartNamingTheSetting()
+    {
+        using var host = Reader(Builder(Production, new() { ["DataProtection:Protection"] = "Certificate" }), []);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => host.StartAsync(TestContext.Current.CancellationToken));
+
+        Assert.Equal("DataProtection:CertificatePath is not set, and DataProtection:Protection Certificate needs it.", error.Message);
+    }
+
+    [Fact]
+    public async Task APreviousCertificateThatCannotBeReadFailsTheStartNamingIt()
+    {
+        var settings = CertificateSettings();
+        var missing = Path.Combine(_directory, "missing.pfx");
+        settings["DataProtection:PreviousCertificates:0:Path"] = missing;
+        using var host = Process(settings, new MemoryKeys(), []);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => host.StartAsync(TestContext.Current.CancellationToken));
+
+        Assert.StartsWith($"DataProtection:PreviousCertificates:0:Path is {missing}, which could not be read", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AWellConfiguredDeploymentStarts()
+    {
+        using var host = Process(CertificateSettings(), new MemoryKeys(), []);
+
+        await host.StartAsync(TestContext.Current.CancellationToken);
+        await host.StopAsync(TestContext.Current.CancellationToken);
+    }
+
+    // A secret mounted a moment after the process starts would otherwise fail it until it restarted.
+    [Fact]
+    public void ACertificateThatCouldNotBeReadIsReadAgainOnTheNextUse()
+    {
+        var path = Path.Combine(_directory, "late.pfx");
+        var settings = new Dictionary<string, string?>
+        {
+            ["DataProtection:Protection"] = "Certificate",
+            ["DataProtection:CertificatePath"] = path,
+            ["DataProtection:CertificatePassword"] = CertificatePassword,
+        };
+        var builder = Builder(Production, settings, "Migrations");
+        builder.AddDataProtectionKeyStock(SharedDataProtection.FromConfiguration(builder), _ => new MemoryKeys());
+        using var job = builder.Build();
+        var stock = job.Services.GetRequiredService<IDataProtectionKeyStock>();
+        Assert.Throws<InvalidOperationException>(stock.Fill);
+
+        WritePfx("late.pfx");
+        stock.Fill();
+    }
+
+    [Fact]
+    public void AStoreThatCanDeleteKeysStillCanThroughTheCheck()
+    {
+        var builder = Builder(Environments.Development, []);
+        builder.AddSharedDataProtection(SharedDataProtection.FromConfiguration(builder), _ => new DeletableMemoryKeys());
+        using var host = builder.Build();
+
+        Assert.IsAssignableFrom<IDeletableXmlRepository>(host.Services.GetRequiredService<IOptions<KeyManagementOptions>>().Value.XmlRepository);
+    }
+
     [Fact]
     public void TheApplicationNameIsReadFromTheSection()
     {
@@ -234,21 +320,21 @@ public sealed class ConfigurationTests : IDisposable
             },
         };
 
-    private Dictionary<string, string?> CertificateSettings()
-    {
-        var path = Path.Combine(_directory, "data-protection.pfx");
-        using (var certificate = SelfSignedCertificate())
-        {
-            File.WriteAllBytes(path, certificate.Export(X509ContentType.Pfx, CertificatePassword));
-        }
-
-        return new Dictionary<string, string?>
+    private Dictionary<string, string?> CertificateSettings(string file = "data-protection.pfx") =>
+        new()
         {
             ["DataProtection:Protection"] = "Certificate",
-            ["DataProtection:CertificatePath"] = path,
+            ["DataProtection:CertificatePath"] = WritePfx(file),
             ["DataProtection:CertificatePassword"] = CertificatePassword,
             ["DataProtection:ApplicationName"] = ConfiguredName,
         };
+
+    private string WritePfx(string file)
+    {
+        var path = Path.Combine(_directory, file);
+        using var certificate = SelfSignedCertificate();
+        File.WriteAllBytes(path, certificate.Export(X509ContentType.Pfx, CertificatePassword));
+        return path;
     }
 
     private static void StoreKeys(Dictionary<string, string?> settings, MemoryKeys store, Dictionary<string, KeyProtectionWay> ways)
@@ -303,6 +389,17 @@ public sealed class ConfigurationTests : IDisposable
     }
 
     private sealed class OtherWayMarker;
+
+    private sealed class DeletableMemoryKeys : IDeletableXmlRepository
+    {
+        public IReadOnlyCollection<XElement> GetAllElements() => [];
+
+        public void StoreElement(XElement element, string friendlyName)
+        {
+        }
+
+        public bool DeleteElements(Action<IReadOnlyCollection<IDeletableElement>> chooseElements) => true;
+    }
 
     private sealed class OtherWayEncryptor : IXmlEncryptor
     {

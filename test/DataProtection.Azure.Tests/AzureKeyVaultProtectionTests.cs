@@ -58,6 +58,28 @@ public sealed class AzureKeyVaultProtectionTests
             Assert.IsType<InvalidOperationException>(error).Message);
     }
 
+    // ASP.NET's own read of the key ring as the host starts only logs a failure, so the service would otherwise start.
+    [Theory]
+    [InlineData(null, "DataProtection:KeyVaultKeyId is not set")]
+    [InlineData(PlainHttpKeyId, $"DataProtection:KeyVaultKeyId is {PlainHttpKeyId}, which is not the https URI")]
+    public async Task AMisconfiguredDeploymentFailsToStartNamingTheSetting(string? keyId, string expected)
+    {
+        using var host = Started(keyId);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => host.StartAsync(TestContext.Current.CancellationToken));
+
+        Assert.StartsWith(expected, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ADeploymentWithAKeyIdStartsWithoutReachingTheVault()
+    {
+        using var host = Started(KeyId);
+
+        await host.StartAsync(TestContext.Current.CancellationToken);
+        await host.StopAsync(TestContext.Current.CancellationToken);
+    }
+
     [Fact]
     public void TheWayEncryptsNewKeysWithKeyVaultReadingTheKeyIdOnlyWhenTheEncryptorIsMade()
     {
@@ -109,6 +131,17 @@ public sealed class AzureKeyVaultProtectionTests
         Assert.Equal(
             new DefaultAzureCredentialOptions().ManagedIdentityClientId,
             AzureKeyVaultProtection.CredentialOptions(section).ManagedIdentityClientId);
+    }
+
+    private static IHost Started(string? keyId)
+    {
+        var builder = Builder(new()
+        {
+            ["DataProtection:Protection"] = AzureKeyVaultProtection.Name,
+            ["DataProtection:KeyVaultKeyId"] = keyId,
+        });
+        builder.AddSharedDataProtection(SharedDataProtection.FromConfiguration(builder, Ways()), _ => new MemoryKeys());
+        return builder.Build();
     }
 
     private static Dictionary<string, KeyProtectionWay> Ways() => new() { [AzureKeyVaultProtection.Name] = AzureKeyVaultProtection.Way };

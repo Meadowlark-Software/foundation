@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.DataProtection;
@@ -26,10 +27,12 @@ internal sealed class KeyProtectionOptions : IPostConfigureOptions<KeyManagement
         }
 
         // Without a store, ASP.NET picks its own, with its own encryption, as it does without this package.
-        if (options.XmlRepository is { } store)
+        options.XmlRepository = options.XmlRepository switch
         {
-            options.XmlRepository = new CheckedXmlRepository(store, _check);
-        }
+            IDeletableXmlRepository deletable => new CheckedDeletableXmlRepository(deletable, _check),
+            { } store => new CheckedXmlRepository(store, _check),
+            null => null,
+        };
 
         // Unencrypted, ASP.NET stores the keys as they are only when no encryptor is set at all.
         if (!_check.Unencrypted)

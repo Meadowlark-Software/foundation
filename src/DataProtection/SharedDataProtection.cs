@@ -18,6 +18,9 @@ public sealed record SharedDataProtection
     internal const string CertificateWay = "Certificate";
     internal const string CertificatePathKey = "CertificatePath";
     internal const string CertificatePasswordKey = "CertificatePassword";
+    internal const string PreviousCertificatesKey = "PreviousCertificates";
+    internal const string PreviousPathKey = "Path";
+    internal const string PreviousPasswordKey = "Password";
 
     /// <summary>
     /// The name under which values are protected, which every process that reads another's values must share, such as an

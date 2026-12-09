@@ -31,12 +31,18 @@ its migration job may write.
   deployment cannot store or read the keys unencrypted; in development, unset leaves them unencrypted. An unknown way,
   a setting the way needs left unset, or a certificate that cannot be loaded fails naming it. `ApplicationName`, if
   set, is the application name; one set in code, with `with { ApplicationName = ... }`, wins.
-- **Only when the keys are used.** The `Protection` settings are read and checked, and the certificate or key loaded,
-  only when the key ring is first read or written: when ASP.NET reads it as the host starts, when a value is first
-  protected, or when the stock stores keys. Building the host, making `IDataProtectionProvider` and checking options on
-  start need none of them, so a test that builds a service's host, such as with `ProjectHost`, or the build that writes
-  an API's OpenAPI document, runs without key material, and a deployment with unusable settings fails when it first
-  uses the keys.
+- **Only when the host starts or the keys are used.** The `Protection` settings are read and checked, and the
+  certificate or key loaded, only when the host is started, or the key ring is first read or written. Building the
+  host, making `IDataProtectionProvider` and checking options on start need none of them, so a test that builds a
+  service's host, such as with `ProjectHost`, runs without key material, while a deployment with unusable settings
+  fails to start, naming the setting. A process that starts its host without key material, such as the build that
+  writes an API's OpenAPI document, registers no data protection from configuration there, as
+  `Meadowlark.Foundation.Persistence.Postgres` does not. A certificate or key that could not be loaded is loaded again
+  on the next use.
+- **Rotating a certificate.** Set the new one in `CertificatePath`, and keep the old one in
+  `PreviousCertificates:0:Path` and `PreviousCertificates:0:Password`, such as `DataProtection__PreviousCertificates__0__Path`,
+  until every key it encrypted has expired, a year at most: it only decrypts. Without it, those keys, and what they
+  protected, are unreadable.
 - **Another way.** A `KeyProtectionWay` lists the settings it needs in `RequiredSettings`, and in `Register` registers
   how it encrypts and decrypts, reading the section only in the factories it registers:
   `["Vault"] = new() { RequiredSettings = ["KeyId"], Register = (protection, section) =>

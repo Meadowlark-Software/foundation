@@ -6,8 +6,8 @@ using Microsoft.Extensions.Options;
 namespace Meadowlark.Foundation.DataProtection;
 
 /// <summary>
-/// Lets ASP.NET decrypt keys encrypted with the configured certificate, which on Linux it cannot find in a certificate
-/// store, whichever way new keys are encrypted with.
+/// Lets ASP.NET decrypt keys encrypted with the configured certificate or a previous one, which on Linux it cannot find
+/// in a certificate store, whichever way new keys are encrypted with.
 /// </summary>
 /// <remarks>
 /// Static because it only builds a registration. ASP.NET keeps the certificates it decrypts with in options of an
@@ -22,8 +22,7 @@ internal static class CertificateDecryption
         var serviceType = Registration([]).ServiceType;
         return ServiceDescriptor.Singleton(serviceType, services =>
         {
-            X509Certificate2[] certificates = services.GetRequiredService<ConfiguredCertificate>().Current is { } certificate ? [certificate] : [];
-            return Registration(certificates).ImplementationInstance
+            return Registration([.. services.GetRequiredService<ConfiguredCertificate>().All]).ImplementationInstance
                 ?? throw new InvalidOperationException("UnprotectKeysWithAnyCertificate no longer registers an instance; read its registration again.");
         });
     }

@@ -9,7 +9,7 @@ namespace Meadowlark.Foundation.DataProtection;
 
 /// <summary>
 /// Encrypts new keys with the encryptor of the way <c>DataProtection:Protection</c> names, made the first time a key is
-/// encrypted by running what that way registered to configure the key management options on options of its own.
+/// encrypted, or when the start check asks for it, by running what that way registered to configure the key management options on options of its own.
 /// </summary>
 internal sealed class ChosenWayEncryptor : IXmlEncryptor
 {
@@ -17,10 +17,15 @@ internal sealed class ChosenWayEncryptor : IXmlEncryptor
 
     public ChosenWayEncryptor(KeyProtectionCheck check, IConfigurationSection section, IReadOnlyList<WayEncryption> ways, IServiceProvider services)
     {
-        _encryptor = new Lazy<IXmlEncryptor>(() => Make(check, section, ways, services));
+        // A failed attempt is not kept, so a secret that becomes readable later is used then.
+        _encryptor = new Lazy<IXmlEncryptor>(() => Make(check, section, ways, services), LazyThreadSafetyMode.PublicationOnly);
     }
 
     public EncryptedXmlInfo Encrypt(XElement plaintextElement) => _encryptor.Value.Encrypt(plaintextElement);
+
+    /// <summary>Makes the chosen way's encryptor now, so unusable settings fail here, naming the setting.</summary>
+    /// <exception cref="InvalidOperationException">The settings are not usable.</exception>
+    public void Prepare() => _ = _encryptor.Value;
 
     private static IXmlEncryptor Make(KeyProtectionCheck check, IConfigurationSection section, IReadOnlyList<WayEncryption> ways, IServiceProvider services)
     {

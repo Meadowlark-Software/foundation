@@ -15,7 +15,9 @@ namespace Meadowlark.Foundation.DataProtection;
 /// Static because it only registers services, before any container exists. Resolving <c>IDataProtectionProvider</c>, as
 /// the cookie handler's options do when they are checked on start, already makes the <see cref="KeyManagementOptions"/>,
 /// so neither the check nor any way's encryptor may run as those options are made: the store is wrapped to check first,
-/// and the encryptor is one that makes the chosen way's when it is first asked to encrypt.
+/// and the encryptor is one that makes the chosen way's when it is first asked to encrypt. ASP.NET's own read of the key
+/// ring as the host starts only logs a failure, so a hosted service checks too, when the host is started rather than
+/// only built.
 /// </remarks>
 internal static class ConfiguredKeyProtection
 {
@@ -39,9 +41,14 @@ internal static class ConfiguredKeyProtection
         }
 
         var check = new KeyProtectionCheck(section, environment, known);
+        services.AddSingleton(provider => new ChosenWayEncryptor(check, section, encryptions, provider));
         services.AddSingleton<IPostConfigureOptions<KeyManagementOptions>>(provider => new KeyProtectionOptions(
             check,
-            new ChosenWayEncryptor(check, section, encryptions, provider)));
+            provider.GetRequiredService<ChosenWayEncryptor>()));
+        services.AddHostedService(provider => new KeyProtectionStartCheck(
+            check,
+            provider.GetRequiredService<ChosenWayEncryptor>(),
+            provider.GetService<ConfiguredCertificate>()));
     }
 
     private static bool SetsEncryptor(ServiceDescriptor descriptor) =>
