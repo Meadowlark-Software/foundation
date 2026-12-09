@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.7.0 (2026-12-09)
+
 - **Changed** After keeping the application role in step, the migration job signs in as it, to the same host and
   database with the same SSL settings, and fails, naming the role and the database, when it cannot. Before, a role the
   services could not sign in as, such as one without `CONNECT` on the database, passed the deploy and failed only once
