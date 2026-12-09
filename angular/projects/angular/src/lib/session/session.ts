@@ -1,29 +1,16 @@
 import { DOCUMENT, isPlatformServer } from '@angular/common';
-import type { HttpInterceptorFn } from '@angular/common/http';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import type { Provider, Signal } from '@angular/core';
-import { Injectable, InjectionToken, PLATFORM_ID, inject, signal } from '@angular/core';
-import type { CanActivateFn, UrlTree } from '@angular/router';
+import type { EnvironmentProviders, Provider, Signal } from '@angular/core';
+import { Injectable, PLATFORM_ID, computed, inject, provideEnvironmentInitializer, signal } from '@angular/core';
+import type { UrlTree } from '@angular/router';
 import { Router } from '@angular/router';
-import { firstValueFrom, tap } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { BrowserNavigation } from '../navigation/browser-navigation';
-import { isOwnPlace } from '../navigation/own-place';
-
-/** Where the client learns about the session, and where it sends a person to sign in. */
-export interface SessionSettings {
-    /**
-     * The API's session endpoint, as `MapApi` or `MapSession` maps it, such as `/api/session`. With `AddOpenIdSignIn`, its
-     * `sign-in` sends the browser to the provider, and in development with no provider its `development` signs in by name.
-     */
-    readonly url: string;
-    /** The app's sign-in page, such as `/sign-in`; it is given the place to come back to as `next`. */
-    readonly signInPath: string;
-    /**
-     * Where `roleGuard` sends a signed-in person who lacks the route's role, such as `/no-access`; home unless set. The
-     * API refuses their requests either way: the guard only spares them a page they cannot use.
-     */
-    readonly noAccessPath?: string;
-}
+import type { SessionSettings } from './session-settings';
+import { SESSION_SETTINGS } from './session-settings';
+import type { SignInCall } from './sign-in-call';
+import { settle } from './sign-in-call';
+import { isUnder, keepPlaceAfterSignIn, pathOf, placeAfterSignIn, takePlaceAfterSignIn } from './sign-in-place';
 
 /** Whether the person is signed in: not yet known, signed in with the name and roles the API gave, or signed out. */
 export type SessionState =
@@ -37,11 +24,22 @@ interface SessionAnswer {
     readonly roles?: readonly string[] | null;
 }
 
-const SESSION_SETTINGS = new InjectionToken<SessionSettings>('Where the session endpoint and the sign-in page are');
-
-/** Tells the session, the guard and the interceptor where the session endpoint and the sign-in page are. */
-export function provideSession(settings: SessionSettings): Provider[] {
-    return [{ provide: SESSION_SETTINGS, useValue: settings }];
+/**
+ * Tells the session, the guards and the interceptor where the session endpoint and the sign-in page are, and, unless
+ * `loadOnStart` is false, asks the API who is signed in as the app starts in the browser.
+ */
+export function provideSession(settings: SessionSettings): (Provider | EnvironmentProviders)[] {
+    return [
+        { provide: SESSION_SETTINGS, useValue: settings },
+        provideEnvironmentInitializer(() => {
+            if (settings.loadOnStart !== false && !isPlatformServer(inject(PLATFORM_ID))) {
+                // A failure leaves the state unknown, and the first guard asks again.
+                inject(Session)
+                    .refresh()
+                    .catch(() => undefined);
+            }
+        }),
+    ];
 }
 
 /** The person's session with the API, which a `__Host-session` cookie carries and scripts cannot read. */
@@ -51,25 +49,60 @@ export class Session {
     private readonly router = inject(Router);
     private readonly settings = inject(SESSION_SETTINGS);
     private readonly navigation = inject(BrowserNavigation);
+    private readonly document = inject(DOCUMENT);
     private readonly current = signal<SessionState>({ state: 'unknown' });
+    private readonly finishing = signal<readonly Promise<unknown>[]>([]);
+
+    /** Counts the changes made here, so an answer asked for before one is dropped rather than undoing it. */
+    private changes = 0;
+    private asking: { readonly changes: number; readonly answer: Promise<SessionState> } | null = null;
+    private leaving: Promise<void> | null = null;
+    /** The paths `finishSignIn` has run on, never to come back to, since their query holds a code already used. */
+    private readonly finishedOn = new Set<string>();
 
     /** Whether the person is signed in, as last learned. */
     readonly state: Signal<SessionState> = this.current.asReadonly();
 
-    /** Asks the API whether the person is signed in; a failure other than 401 leaves the state as it was, and rejects. */
-    async refresh(): Promise<SessionState> {
-        try {
-            const answer = await firstValueFrom(this.http.get<SessionAnswer>(this.settings.url));
-            this.signedIn(answer.name ?? null, answer.roles ?? []);
-        } catch (error) {
-            if (!(error instanceof HttpErrorResponse && error.status === 401)) {
-                throw error;
-            }
+    /** Whether `finishSignIn` is under way, for the page to show it is signing the person in. */
+    readonly signingIn: Signal<boolean> = computed(() => this.finishing().length > 0);
 
-            this.current.set({ state: 'signedOut' });
+    /**
+     * Asks the API whether the person is signed in; a failure other than 401 leaves the state as it was, and rejects.
+     * Calls made together share one request, and an answer to a request made before a sign-in or sign-out here is
+     * dropped, so it cannot undo the change.
+     */
+    refresh(): Promise<SessionState> {
+        if (this.asking?.changes === this.changes) {
+            return this.asking.answer;
         }
 
-        return this.current();
+        const answer = this.ask(this.changes).finally(() => {
+            if (this.asking?.answer === answer) {
+                this.asking = null;
+            }
+        });
+        this.asking = { changes: this.changes, answer };
+        return answer;
+    }
+
+    /**
+     * The state once known: waits for a `finishSignIn` under way, and asks the API if no one has yet. The guards wait on
+     * it, so a page opened while a sign-in finishes is not refused.
+     */
+    async known(): Promise<SessionState> {
+        for (;;) {
+            while (this.finishing().length > 0) {
+                await Promise.allSettled(this.finishing());
+            }
+
+            const now = this.current();
+            if (now.state !== 'unknown') {
+                return now;
+            }
+
+            // An answer dropped for a sign-in that began meanwhile leaves the state unknown: wait for that, and look again.
+            await this.refresh();
+        }
     }
 
     /**
@@ -78,6 +111,75 @@ export class Session {
      */
     signInThroughProvider(next: string | null): void {
         this.navigation.goTo(`${this.settings.url}/sign-in?returnUrl=${encodeURIComponent(placeAfterSignIn(next))}`);
+    }
+
+    /**
+     * Leaves the app for the app's own sign-in at another site, such as an OAuth provider its `ISessionSignIn` or
+     * `[SessionSignIn]` controller talks to: `start` asks the app's sign-in, through the app's client service, where to
+     * send the browser. Keeps `next` for this tab, for `takePlaceAfterSignIn` once the browser is back. A call while one
+     * is starting or has left shares it, and its `next` is ignored, since a second start would replace the state the
+     * first bound to the browser; the page coming back from the bfcache may start again. A failure of `start` rejects,
+     * leaving the browser where it is, and may be tried again. A place `finishSignIn` ran on is never kept.
+     */
+    leaveToSignIn(start: SignInCall<string>, next: string | null): Promise<void> {
+        if (this.leaving !== null) {
+            return this.leaving;
+        }
+
+        const window = this.document.defaultView;
+        const leaving = (async () => {
+            const address = await settle(start);
+            keepPlaceAfterSignIn(window, this.placeToKeep(next));
+            // Left set while the page unloads, so a second click starts nothing; a page the back button brings back may.
+            const back = (): void => {
+                if (this.leaving === leaving) {
+                    this.leaving = null;
+                }
+            };
+            window?.addEventListener('pageshow', back, { once: true });
+            this.navigation.goTo(address);
+        })().catch((error: unknown) => {
+            this.leaving = null;
+            throw error;
+        });
+        this.leaving = leaving;
+        return leaving;
+    }
+
+    /**
+     * The place `leaveToSignIn` was given, taken once, for the page the browser comes back to; home when there is none,
+     * it is not a place in this site, it is one `finishSignIn` ran on, or the tab's storage is blocked.
+     */
+    takePlaceAfterSignIn(): string {
+        return this.placeToKeep(takePlaceAfterSignIn(this.document.defaultView));
+    }
+
+    /**
+     * Finishes the app's own sign-in: `finish` calls it, through the app's client service, such as with the code a
+     * provider sent back, and its answer is given back. Then asks the API who is signed in, for the name and roles, even
+     * when `finish` fails, since a person already signed in may still be. `signingIn` is true and the guards wait until it
+     * is done, and an answer the API gave before it is dropped. A failure of `finish` rejects with it. The place it runs
+     * on, such as the callback with the provider's code, is never one `leaveToSignIn` keeps to come back to.
+     */
+    async finishSignIn<T>(finish: SignInCall<T>): Promise<T> {
+        this.finishedOn.add(pathOf(this.navigation.currentPlace()));
+        this.changes++;
+        const finished = (async () => {
+            try {
+                return await settle(finish);
+            } finally {
+                this.changes++;
+                await this.refresh().catch(() => {
+                    this.current.set({ state: 'unknown' });
+                });
+            }
+        })();
+        this.finishing.update((under) => [...under, finished]);
+        try {
+            return await finished;
+        } finally {
+            this.finishing.update((under) => under.filter((one) => one !== finished));
+        }
     }
 
     /**
@@ -109,7 +211,7 @@ export class Session {
 
     /** Records that the person has just signed in, with the roles the API gave them, as the sign-in page does once the API accepts them. */
     signedIn(name: string | null, roles: readonly string[] = []): void {
-        this.current.set({ state: 'signedIn', name, roles });
+        this.change({ state: 'signedIn', name, roles });
     }
 
     /**
@@ -130,13 +232,13 @@ export class Session {
     /** Ends the session with the API, then goes to the sign-in page. */
     async signOut(): Promise<void> {
         await firstValueFrom(this.http.delete(this.settings.url));
-        this.current.set({ state: 'signedOut' });
+        this.change({ state: 'signedOut' });
         await this.router.navigateByUrl(this.settings.signInPath);
     }
 
     /** Records that the session has ended, and sends the person to sign in, to come back to `place`. */
     ended(place: string): Promise<boolean> {
-        this.current.set({ state: 'signedOut' });
+        this.change({ state: 'signedOut' });
         return this.router.navigateByUrl(this.signInPage(place));
     }
 
@@ -145,81 +247,46 @@ export class Session {
         return this.router.createUrlTree([this.settings.signInPath], { queryParams: { next: place } });
     }
 
-    /** Whether a request went to the session endpoint itself. */
+    /**
+     * Whether a request went to the session endpoint itself, or to a sign-in under it, both resolved against the page's
+     * base address, so a relative `api/session/callback` and an absolute address count as `/api/session`'s.
+     */
     isSessionRequest(url: string): boolean {
-        return url === this.settings.url;
+        return isUnder(url, this.settings.url, this.document.baseURI);
+    }
+
+    private async ask(changes: number): Promise<SessionState> {
+        let learned: SessionState;
+        try {
+            const answer = await firstValueFrom(this.http.get<SessionAnswer>(this.settings.url));
+            learned = { state: 'signedIn', name: answer.name ?? null, roles: answer.roles ?? [] };
+        } catch (error) {
+            if (!(error instanceof HttpErrorResponse && error.status === 401)) {
+                throw error;
+            }
+
+            learned = { state: 'signedOut' };
+        }
+
+        // A sign-in or sign-out here since the request went out is newer than its answer.
+        if (changes === this.changes) {
+            this.current.set(learned);
+        }
+
+        return this.current();
+    }
+
+    private change(state: SessionState): void {
+        this.changes++;
+        this.current.set(state);
+    }
+
+    private placeToKeep(next: string | null): string {
+        const place = placeAfterSignIn(next);
+        return this.finishedOn.has(pathOf(place)) ? '/' : place;
     }
 
     private developmentUrl(): string {
         return `${this.settings.url}/development`;
     }
-}
-
-/**
- * Lets a route open only when the person is signed in, else sends them to sign in and come back. Asks the API the
- * first time; on the server it lets every route open, since a page holds no data and the browser checks again.
- */
-export const signedInGuard: CanActivateFn = async (_route, state) => {
-    if (isPlatformServer(inject(PLATFORM_ID))) {
-        return true;
-    }
-
-    const session = inject(Session);
-    const known = session.state().state === 'unknown' ? await session.refresh() : session.state();
-    return known.state === 'signedIn' ? true : session.signInPage(state.url);
-};
-
-/**
- * Lets a route open only for a signed-in person with at least one of `roles`, such as
- * `canActivate: [roleGuard('admin')]`. Anyone not signed in is sent to sign in and come back, as `signedInGuard` does,
- * and anyone else to `noAccessPath`, or home. On the server it lets every route open, as `signedInGuard` does.
- */
-export function roleGuard(...roles: readonly string[]): CanActivateFn {
-    if (roles.length === 0) {
-        throw new Error('roleGuard needs at least one role, or it would open the route to no one.');
-    }
-
-    return async (_route, state) => {
-        if (isPlatformServer(inject(PLATFORM_ID))) {
-            return true;
-        }
-
-        const session = inject(Session);
-        const known = session.state().state === 'unknown' ? await session.refresh() : session.state();
-        if (known.state !== 'signedIn') {
-            return session.signInPage(state.url);
-        }
-
-        return roles.some((role) => known.roles.includes(role)) ? true : session.noAccessPage();
-    };
-}
-
-/**
- * Sends the person to sign in when the API answers 401 because their session has ended, to come back to where they
- * were. Only a request to this site counts, since only it carries the session; another site's 401 says nothing about
- * it. Add it with `provideHttpClient(withInterceptors([sessionInterceptor]))`.
- */
-export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
-    const session = inject(Session);
-    const router = inject(Router);
-    const page = inject(DOCUMENT).location.href;
-    return next(request).pipe(
-        tap({
-            error: (error: unknown) => {
-                if (error instanceof HttpErrorResponse && error.status === 401 && isThisSite(request.url, page) && !session.isSessionRequest(request.url)) {
-                    void session.ended(router.url);
-                }
-            },
-        }),
-    );
-};
-
-/** Whether a request goes to the site the page is on: a relative address, or an absolute one on the same origin. */
-function isThisSite(url: string, page: string): boolean {
-    return URL.parse(url, page)?.origin === new URL(page).origin;
-}
-
-/** Where the sign-in page goes once the person is signed in: its `next`, if that is a place in this site, else home. */
-export function placeAfterSignIn(next: string | null): string {
-    return next !== null && isOwnPlace(next) ? next : '/';
 }

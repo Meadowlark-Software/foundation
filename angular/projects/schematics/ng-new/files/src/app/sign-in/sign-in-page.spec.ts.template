@@ -18,7 +18,7 @@ async function renderPage(signsInByName: boolean) {
             provideHttpClient(),
             provideHttpClientTesting(),
             provideRouter([{ path: '<%= sliceFile %>', children: [] }]),
-            provideSession({ url: '/api/session', signInPath: '/sign-in' }),
+            provideSession({ url: '/api/session', signInPath: '/sign-in', loadOnStart: false }),
             {
                 provide: BrowserNavigation,
                 useValue: {

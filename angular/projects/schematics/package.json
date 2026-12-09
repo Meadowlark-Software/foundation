@@ -1,6 +1,6 @@
 {
   "name": "@meadowlark-software/schematics",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "Makes a Meadowlark Angular client, in a repository made by dotnet new meadowlark, with ng new, and adds a slice's page to it with ng generate.",
   "license": "MIT",
   "author": "Meadowlark Software",

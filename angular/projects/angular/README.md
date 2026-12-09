@@ -36,6 +36,21 @@ error); })` shows each code the API gave a field as an error of that kind on it,
   `session.signInThroughProvider(next)`, which leaves the app for the API's `sign-in` and comes back signed in to
   `next`. In development with no provider, `await session.signsInByName()` is true, and the page shows a form whose
   name `session.signInByName(name)` signs in; a name the API refuses rejects with its answer, for `serverErrorsOf`.
+  The session is asked for as the app starts in the browser, so a header can show `session.state()` at once;
+  `loadOnStart: false` turns that off, and the guards ask anyway.
+- **The app's own sign-in.** An API that signs people in its own way, through an `ISessionSignIn` or a
+  `[SessionSignIn("api/session")]` controller, answers under the session too, and the app calls it through its own
+  client service. For one that sends the browser to another site and back, such as an OAuth provider's, the sign-in
+  page calls `session.leaveToSignIn(() => client.start().pipe(map((s) => s.url)), next)`, which goes where the API
+  answers, once however often it is clicked, and keeps `next` for the tab; a failure rejects, for the page to word.
+  The page the provider comes back to calls `session.finishSignIn(() => client.finish(code, state))`, which gives back
+  the API's answer, then asks the session endpoint for the name and roles, even when the call failed;
+  `session.signingIn()` is true meanwhile, the guards wait for it, and an answer from before it, such as the one asked
+  for on start, is dropped. Then it goes on to `session.takePlaceAfterSignIn()`, which is never the place a sign-in
+  finished on, since its code is used. A 401 from anything under the session endpoint, such as that callback, is left
+  to the page; the interceptor resolves addresses against the page's base, so `api/session/callback` counts as
+  `/api/session`'s. It sees each request as it is when it runs, so list it after any interceptor that rewrites the
+  address, such as one that adds the API's prefix: `withInterceptors([apiPrefix, sessionInterceptor])`.
 - **Roles.** The signed-in state holds the roles the API answers, from its `AddPersonRoles` or its provider.
   `session.hasRole('admin')` shows only what the person may use, and `canActivate: [roleGuard('admin', 'owner')]`
   opens a route only to a person with one of those roles, sending anyone not signed in to sign in, and anyone else to
