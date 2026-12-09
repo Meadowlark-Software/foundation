@@ -10,6 +10,8 @@ public sealed class HealthProbeTests
     private const string Api = "orders-api";
     private const int PublishedPort = 9091;
 
+    public static TheoryData<bool> CallOrders => [true, false];
+
     [Fact]
     public void TheHealthEndpointIsAnHttpEndpointOfItsOwn()
     {
@@ -80,6 +82,43 @@ public sealed class HealthProbeTests
     }
 
     [Theory]
+    [MemberData(nameof(CallOrders))]
+    public async Task RunTheHealthEndpointIsNeverExternalWhicheverIsCalledFirst(bool externalFirst)
+    {
+        var builder = Model.CreateBuilder();
+        var api = ExternalApi(builder, externalFirst);
+
+        await Model.StartingAsync(builder);
+
+        Assert.False(HealthEndpoint(api.Resource).IsExternal);
+        Assert.True(HttpEndpoint(api.Resource).IsExternal);
+    }
+
+    [Theory]
+    [MemberData(nameof(CallOrders))]
+    public async Task PublishedTheHealthEndpointIsNeverExternalWhicheverIsCalledFirst(bool externalFirst)
+    {
+        var builder = Model.CreatePublishBuilder();
+        var api = ExternalApi(builder, externalFirst);
+
+        await Model.StartingAsync(builder);
+
+        Assert.False(HealthEndpoint(api.Resource).IsExternal);
+        Assert.True(HttpEndpoint(api.Resource).IsExternal);
+    }
+
+    [Fact]
+    public void AModelReadWithoutStartingShowsTheHealthEndpointInternalWhenTheOthersAreMadeExternalFirst()
+    {
+        // WithExternalHttpEndpoints marks only the endpoints there are; Aspire gives no moment before the app starts to
+        // undo it for one added later, so a model read before then sees the health endpoint internal only in this order.
+        var api = ExternalApi(Model.CreateBuilder(), externalFirst: true);
+
+        Assert.False(HealthEndpoint(api.Resource).IsExternal);
+        Assert.True(HttpEndpoint(api.Resource).IsExternal);
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(-1)]
     [InlineData(65536)]
@@ -90,6 +129,16 @@ public sealed class HealthProbeTests
 
         Assert.Equal(port, refusal.ActualValue);
     }
+
+    private static IResourceBuilder<DotnetProjectResource> ExternalApi(IDistributedApplicationBuilder builder, bool externalFirst)
+    {
+        var api = builder.AddDotnetProject(Api, Model.ApiProject);
+        return externalFirst ? api.WithExternalHttpEndpoints().WithHealthProbes() : api.WithHealthProbes().WithExternalHttpEndpoints();
+    }
+
+    // The template's API has an http endpoint from its launch profile.
+    private static EndpointAnnotation HttpEndpoint(DotnetProjectResource resource) =>
+        Assert.Single(resource.Annotations.OfType<EndpointAnnotation>(), endpoint => endpoint.Name == "http");
 
     private static EndpointAnnotation HealthEndpoint(DotnetProjectResource resource) =>
         Assert.Single(resource.Annotations.OfType<EndpointAnnotation>(), endpoint => endpoint.Name == HealthProbeBuilderExtensions.EndpointName);

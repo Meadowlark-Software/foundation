@@ -5,6 +5,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A new repository takes `Meadowlark.Foundation.AppHost` 0.4.0, whose health endpoint stays internal when
+  the app host runs too.
+
 ## 0.6.5 (2026-12-08)
 
 - **Added** A new repository's API reads `src/Web.Api.Host/appsettings.Local.json` in Development, through

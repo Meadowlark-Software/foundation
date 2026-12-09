@@ -1,5 +1,6 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using static Meadowlark.Foundation.Tests.RepositoryFiles;
 
@@ -47,6 +48,22 @@ internal static class Model
         {
             FileSystem.DeleteDirectory(output, recursive: true);
         }
+    }
+
+    // Raises the event the app raises as it starts, run or published, before the orchestrator or any publisher reads the
+    // model. Run, starting itself would need Aspire's orchestrator, whose paths
+    // Aspire's own handlers of the event ask for though they start nothing, so they are given ones that are not there.
+    public static async Task StartingAsync(IDistributedApplicationBuilder builder)
+    {
+        if (!builder.ExecutionContext.IsPublishMode)
+        {
+            builder.Configuration["DcpPublisher:CliPath"] = Path.Combine(Path.GetTempPath(), "no-dcp");
+            builder.Configuration["DcpPublisher:DashboardPath"] = Path.Combine(Path.GetTempPath(), "no-dashboard");
+        }
+
+        using var app = builder.Build();
+        var model = app.Services.GetRequiredService<DistributedApplicationModel>();
+        await builder.Eventing.PublishAsync(new BeforeStartEvent(app.Services, model), Token);
     }
 
     private static IDistributedApplicationBuilder CreateBuilder(string[] args) =>

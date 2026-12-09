@@ -36,15 +36,18 @@ await builder.Build().RunAsync();
   `Health__Port`, where `Meadowlark.Foundation.ServiceDefaults`' health server listens, and keeps it out of the
   service's other endpoints, so the API never serves on it. Aspire probes liveness at `/health/live` and readiness at
   `/health/ready`, with five seconds to answer. Aspire marks its probes experimental; this package uses them on its
-  callers' behalf, so an Aspire update that changes them changes this package, not the app host.
+  callers' behalf, so an Aspire update that changes them changes this package, not the app host. The endpoint is never
+  external, run or published, even when `WithExternalHttpEndpoints()` is called after `WithHealthProbes()`. It is put
+  back to internal as the app starts, as Aspire gives no earlier moment, so a model read without starting the app, such
+  as a test's, sees it internal only when `WithExternalHttpEndpoints()` is called first.
 - **Health probes, published.** Run here, Aspire picks a free health port, as the services share this machine's
   network. Published, the endpoint listens on 8081 in the container, or on
   `WithHealthProbes(new HealthProbeOptions { PublishedPort = 9091 })`, so the platform's probes know where to ask; it
-  must differ from the service's other ports. It is never external, even when `WithExternalHttpEndpoints()` is called
-  after `WithHealthProbes()`: Container Apps gives it an internal port mapping, and Compose exposes it only to the
-  Compose network. Published to Docker Compose, the service gets a healthcheck that asks `/health/live` every 30
-  seconds, with 5 to answer, 3 retries and 30 seconds to start, so Docker shows a service that stops answering as
-  unhealthy, and another may wait for it with `condition: service_healthy`. The .NET images have no curl, so it asks
+  must differ from the service's other ports. Being internal, it gets an internal port mapping from Container Apps,
+  which takes one external endpoint, and Compose exposes it only to the Compose network. Published to Docker Compose,
+  the service gets a healthcheck that asks `/health/live` every 30 seconds, with 5 to answer, 3 retries and 30 seconds
+  to start, so Docker shows a service that stops answering as unhealthy, and another may wait for it with
+  `condition: service_healthy`. The .NET images have no curl, so it asks
   with bash's `/dev/tcp`. A healthcheck the app host sets itself with `PublishAsDockerComposeService` is kept instead.
   A port the app host moves with `WithEndpoint("health", …)` is the one `Health__Port`, the probes and the healthcheck
   use, and publishing stops when the health port is another endpoint's too.
