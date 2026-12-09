@@ -83,9 +83,7 @@ public static class ContainerAppsBuilderExtensions
     /// </summary>
     internal static bool IsPublishedToContainerApps(IResource resource, IEnumerable<IResource> resources)
     {
-        var environment = resource.GetComputeEnvironment()
-            ?? (resources.OfType<IComputeEnvironmentResource>().Take(2).ToList() is [var only] ? only : null);
-        for (var type = environment?.GetType(); type is not null; type = type.BaseType)
+        for (var type = PublishTarget.EnvironmentOf(resource, resources)?.GetType(); type is not null; type = type.BaseType)
         {
             if (type.FullName == ContainerAppsEnvironmentType)
             {

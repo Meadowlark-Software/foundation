@@ -4,7 +4,7 @@ Which project may reference which.
 
 | Project | May reference |
 | --- | --- |
-| `AppHost` | No project; the `Aspire.Hosting`, `Aspire.Hosting.Dotnet` and `Aspire.Hosting.PostgreSQL` packages |
+| `AppHost` | No project; the `Aspire.Hosting`, `Aspire.Hosting.Docker`, `Aspire.Hosting.Dotnet` and `Aspire.Hosting.PostgreSQL` packages |
 | `Architecture` | `Platform` |
 | `Architecture.Xunit` | `Architecture`; the `xunit.v3.assert` package |
 | `Build` | `Build.Analyzers` and `Build.CodeFixes`, packed as analyzers; the `Microsoft.CodeAnalysis.BannedApiAnalyzers` package, passed on to consumers |
@@ -21,7 +21,7 @@ Which project may reference which.
 | `Web.SignIn` | `Web`; the ASP.NET Core framework and the `Microsoft.AspNetCore.Authentication.OpenIdConnect` package |
 | `Web.Testing` | `Web`; the ASP.NET Core framework and the `Microsoft.Extensions.Diagnostics.Testing` package |
 | `Templates` | No project and no package; the projects under `content/` belong to the repositories it creates, not to this one |
-| `AppHost.Tests` | `AppHost`, `Platform`, `ServiceDefaults`, which says where the probes must ask; `Hosting` and `Web`, whose settings checks the hosts `ProjectHostTests` builds run; the `Aspire.Hosting.Azure.AppContainers` package, for a real Container Apps environment |
+| `AppHost.Tests` | `AppHost`, `Platform`, `ServiceDefaults`, which says where the probes must ask; `Hosting` and `Web`, whose settings checks the hosts `ProjectHostTests` builds run; the `Aspire.Hosting.Azure.AppContainers` package, for a real Container Apps environment, and `Aspire.Hosting.Docker`, for a real Compose environment |
 | `Architecture.Tests` | `Architecture`, `Architecture.Xunit`, `Hosting`, `Persistence.Postgres`, `Platform.Testing`; the ASP.NET Core framework |
 | `Build.Analyzers.Tests` | `Build.Analyzers`, `Build.CodeFixes`; the `Microsoft.CodeAnalysis.CSharp` and `Microsoft.CodeAnalysis.CSharp.Workspaces` packages |
 | `Build.Tests` | No project; it embeds `src/Build/build/*` instead |

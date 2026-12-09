@@ -11,6 +11,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.8.1, `Meadowlark.Foundation.Web.SignIn` 0.2.1,
   `Meadowlark.Foundation.Web.Testing` 0.6.1 and `Meadowlark.Foundation.Persistence.Postgres` 0.5.1, which depend on
   Hosting 0.4.1.
+- **Changed** A new repository takes `Meadowlark.Foundation.AppHost` 0.3.0, whose health probes listen on 8081 and stay
+  internal when published, with a Docker Compose healthcheck.
 
 ## 0.6.4 (2026-12-08)
 
