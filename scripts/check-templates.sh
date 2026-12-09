@@ -145,20 +145,23 @@ EOF
 replace_in src/AppHost/Program.cs '"dist/wren-app/browser");' \
   '"dist/wren-app/browser", new ClientOptions { PublishDockerfile = "../../angular-app/check.Dockerfile" });'
 dotnet build src/AppHost -tl:off >/dev/null
-src/AppHost/bin/Debug/net11.0/Meadowlark.Wren.AppHost --operation publish --step build-wren-api > "$work/image.log" 2>&1 \
+# Publishing asks for the hosts the API answers for; given here, the build never waits for an answer.
+env Parameters__wren-allowed-hosts=localhost \
+  src/AppHost/bin/Debug/net11.0/Meadowlark.Wren.AppHost --operation publish --step build-wren-api > "$work/image.log" 2>&1 \
   || { cat "$work/image.log"; echo "Building the API's image failed."; exit 1; }
 runtime="$(command -v docker || command -v podman)"
 container="wren-check-$$"
 trap '"$runtime" rm -f "$container" >/dev/null 2>&1; "$runtime" rmi wren-api:latest wren-client:latest >/dev/null 2>&1; rm -rf "$work"' EXIT
-# Outside development the API starts only with encrypted data protection keys and a sign-in provider; neither is
-# reached here, nor is the database.
+# Outside development the API starts only with encrypted data protection keys, a sign-in provider and the hosts it
+# answers for; neither of the first two is reached here, nor is the database.
 openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/keys.key" -out "$work/keys.crt" -days 1 -subj "/CN=wren-check" 2>/dev/null
 openssl pkcs12 -export -out "$work/keys.pfx" -inkey "$work/keys.key" -in "$work/keys.crt" -passout pass:check
 chmod 644 "$work/keys.pfx"
 "$runtime" run -d --name "$container" -p 127.0.0.1::8080 -v "$work/keys.pfx:/run/secrets/keys.pfx:ro" \
   -e DataProtection__Protection=Certificate -e DataProtection__CertificatePath=/run/secrets/keys.pfx \
   -e DataProtection__CertificatePassword=check -e SignIn__OpenId__Authority=https://sign-in.example.test \
-  -e SignIn__OpenId__ClientId=wren -e "ConnectionStrings__wren-db=Host=localhost;Database=wren;Username=wren;Password=wren" \
+  -e SignIn__OpenId__ClientId=wren -e "AllowedHosts=127.0.0.1;localhost" \
+  -e "ConnectionStrings__wren-db=Host=localhost;Database=wren;Username=wren;Password=wren" \
   wren-api:latest >/dev/null
 site="http://$("$runtime" port "$container" 8080 | head -n 1)"
 for _ in $(seq 1 90); do curl -sf -o /dev/null "$site/" && break; sleep 1; done
@@ -166,7 +169,8 @@ for _ in $(seq 1 90); do curl -sf -o /dev/null "$site/" && break; sleep 1; done
 # Fails, naming the path and what it was answered, unless the answer has the status and holds the header line given.
 expect_answer() {
   local headers
-  headers="$(curl -s -o /dev/null -D - "$site$1" | tr -d '\r')"
+  # A container that stopped answers nothing; its logs then say why.
+  headers="$( (curl -s -o /dev/null -D - "$site$1" || true) | tr -d '\r')"
   if ! grep -q "^HTTP/1.1 $2 " <<< "$headers" || ! grep -qiF "$3" <<< "$headers"; then
     "$runtime" logs "$container" 2>&1 | tail -n 40; echo "$1 was answered as below; expected $2 with $3."; echo "$headers"; exit 1
   fi
