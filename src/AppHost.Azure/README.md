@@ -61,6 +61,36 @@ await builder.Build().RunAsync();
   waits. Published, its container app is provisioned only after the migration job has succeeded, and the connection string names the server's host on port 5432 with `SSL Mode=Require`, and the service
   is given no role on the server's vault: Aspire takes the host as a use of the server, and would otherwise let the
   service read the administrator's login.
+- **Taking over a database already deployed.** Azure names each resource from its name in the app host, such as
+  `postgres-<suffix>` for a server named `postgres`, so publishing a database deployed under other names with the
+  defaults adds a new, empty server beside it. Give its names, and the deploy changes the resources it has instead:
+
+  ```csharp
+  var database = builder.AddAzureServiceDatabase(
+      "quartermaster",
+      "../MigrationService/MigrationService.csproj",
+      names: new AzureServiceDatabaseNames { Server = "postgres", Vault = "postgres-vault", Migrations = "migrations" });
+  ```
+
+  The names apply only published. The database on the server is called `name`, so choose the name that matches it.
+  Aspire names the administrator's login and password parameters after the server, `<server>-username` and
+  `<server>-password`, so the deployment's saved ones are used again. Before the first deploy that takes it over:
+  - Keep the server's settings, such as its size, storage and version, with `database.Server?.ConfigureInfrastructure`
+    as the app host set them before, or the deploy changes them to Aspire's defaults.
+  - Services now get `ConnectionStrings__<name>-db`, the same run here and published; read that name in place of the
+    old one. Aspire adds its secret to the vault and leaves the old one there.
+  - The migration job must be one that keeps the application role, such as `Meadowlark.Foundation.Persistence.Postgres`'s
+    migration host, or one of the app's own that reads `Persistence__ApplicationRole__Name` and `Password` and does
+    the same: the services sign in as that role, which the database does not have yet. On its first run the job
+    creates it, with the generated `<name>-db-app-password`, and grants it rows, but not tables, in the schemas of the
+    contexts it migrates, before `aspire deploy` changes any service. Every context the services use must be added to
+    the job, or its schema stays closed to them. The tables stay the administrator's, as the job checks that the role
+    owns none. A service that changes tables at run time, such as one that creates a partition, needs that moved into a
+    migration first.
+  - Keep each context's migration history where it is. The migration host takes it from `PostgresContext`: for a
+    history table `ef_migrations_history` in each context's own schema, set `HistoryTable = "ef_migrations_history"`
+    and `HistorySchema` to that schema, and keep `SnakeCaseNames` as the model was made. It refuses to start when a
+    context's tables exist but its history table records none of its migrations, rather than apply them again.
 - **Reaching the server.** Aspire's flexible server allows connections from any address in Azure. For a server reached
   only from a virtual network, add a private endpoint for `database.Server` with `Aspire.Hosting.Azure.Network`.
 

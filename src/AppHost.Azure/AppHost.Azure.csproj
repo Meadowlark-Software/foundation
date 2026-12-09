@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <PackageValidationBaselineVersion>0.1.0</PackageValidationBaselineVersion>
     <Description>What a Meadowlark service's Aspire app host adds when it publishes to Azure Container Apps: the service database on Azure Database for PostgreSQL flexible server, with its administrator's secret in a Key Vault of its own, the same least-privilege role, and the migration job as a Container Apps job; run here, the same Postgres container as Meadowlark.Foundation.AppHost. And data protection keys encrypted with a Key Vault key the service's managed identity may only wrap and unwrap with.</Description>
     <PackageTags>aspire;apphost;azure;azure-container-apps;postgres;key-vault;data-protection</PackageTags>
