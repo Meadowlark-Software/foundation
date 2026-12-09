@@ -83,11 +83,11 @@ protected under, which a worker that reads what the API protected shares with it
 
 ## Publishing
 
-The API serves the client's pages from its `wwwroot`. `dotnet publish src/Web.Api.Host`, which `aspire publish` and
-`aspire deploy` run for the API, builds the client first, with `npm ci` and `npm run build` in `angular-app/`, and puts
-its build, `angular-app/dist/starling-app/browser/`, in the published `wwwroot`. A CI job that has already built the
-client passes `-p:BuildClient=false`, or sets `BuildClient=false` in the environment, and its build is taken as it is.
-`dotnet build` never runs npm: in development, `aspire run` serves the pages from the client's development server.
+The API serves the client's pages from its `wwwroot`. The app host's `WithClient`, in `src/AppHost/Program.cs`, puts
+them there when it is published: `aspire publish` and `aspire deploy` build the client in a Node.js image, with
+`npm ci` and `npm run build` in `angular-app/`, on the version `angular-app/.nvmrc` names, and copy its build,
+`angular-app/dist/starling-app/browser/`, into the API's image. The client itself is never deployed. `dotnet build`
+and `dotnet publish` never run npm: in development, `aspire run` serves the pages from the client's development server.
 
 ## Day to day
 

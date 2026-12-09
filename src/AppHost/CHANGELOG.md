@@ -5,6 +5,18 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `api.WithClient(name, appDirectory, buildDirectory)` gives a service its JavaScript client from the same
+  origin. Run, the client's development server runs as `name` with its `start` script, after the service, on an
+  external HTTP endpoint whose port it is told in `PORT`, with the service's address to pass the API's paths on to.
+  Published, to Azure Container Apps or Docker Compose alike, the client is built in a Node.js image and
+  `buildDirectory`, such as `dist/orders-app/browser`, is copied into the service's image as `wwwroot`; the client is
+  not deployed. `ClientOptions` gives another run script, a fixed development port, a development server that starts
+  beside the service rather than after it, or a Dockerfile of the client's own and the directory it builds from. The
+  package now brings `Aspire.Hosting.JavaScript`.
+- **Upgrading** An app host that started the client's development server only when run, and called
+  `PublishWithContainerFiles` with a `ContainerFilesSourceAnnotation` when published, replaces both with
+  `WithClient`; a service project that built the client in its own publish targets can drop them.
+
 ## 0.4.0 (2026-12-09)
 
 - **Changed** `WithHealthProbes()` keeps the health endpoint internal when the app host runs too, not only when it is

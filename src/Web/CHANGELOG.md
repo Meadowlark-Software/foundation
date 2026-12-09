@@ -34,6 +34,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
   sign-outs, refusing a session signed in before one in `OnValidatePrincipal` and recording one in `OnSigningOut`,
   removes it, and calls `IPersonSignOuts` where it signed a person out itself; the package's record starts empty, so a
   session signed in before a sign-out the service recorded stands until `SignIn:MaxAge`.
+- **Changed** `MapClientPages`, and so `MapApi`, answers a path under `/health` 404 rather than with a page, as it
+  does a path under the API's prefix: the service defaults answer their probes there on a port of their own, so a
+  probe pointed at the service's port now fails rather than passing on the client's page.
+- **Upgrading** A client with a page of its own under `/health` moves it to another path.
 
 ## 0.9.0 (2026-12-08)
 

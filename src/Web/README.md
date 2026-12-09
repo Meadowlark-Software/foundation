@@ -267,7 +267,10 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   file whose name holds a content hash, such as `main-RWNBKTSF.js` or, in Astro's `_astro` folder,
   `_astro/index.DiD7r5gU.js`, may be kept for a year; the pages are checked again
   on each use. Any other path is a page: the prerendered `privacy/index.html` for `/privacy`, else `index.csr.html` or
-  `index.html`. A missing file or API route is a 404, never a page, and so is any method but GET and HEAD. A static
+  `index.html`. A missing file or API route is a 404, never a page, and so is any method but GET and HEAD, and any
+  path under `/health`, where the service defaults answer their probes on a port of their own, so a probe pointed at
+  the service's port fails rather than passing on a page. The app host's `WithClient`, in
+  `Meadowlark.Foundation.AppHost`, puts the client's build in `wwwroot` when published. A static
   site says how its build lays out its pages with `MapClientPages("api", ClientPageLayout.FilePerPage)`, for one file
   each, such as `guides/setup.html` for `/guides/setup` (Astro's `build.format: 'file'`), or
   `ClientPageLayout.FolderPerPage`, for `guides/setup/index.html` (Astro's default); `/` is `index.html`, and any

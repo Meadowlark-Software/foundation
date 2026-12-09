@@ -16,7 +16,7 @@ Angular → Web.Api.Host (endpoints from X.WebApi) → X.Services → X.Persiste
 
 | Path | What it is |
 | --- | --- |
-| `src/AppHost/` | The Aspire app host: Postgres, the migration job and the API, from the Foundation AppHost package, and the client, run together with `aspire run` |
+| `src/AppHost/` | The Aspire app host: Postgres, the migration job, the API and its client, from the Foundation AppHost package, run together with `aspire run`; published, the client's build goes into the API's image |
 | `src/Web.Api.Host/` | The API's composition root: the web defaults, sign-in, each slice's services and endpoints, and the client's files |
 | `src/Persistence.Migrations.Host/` | The migration job: migrates each slice's schema and the host's, stores a year of data protection keys ahead, keeps the application role in step, and exits |
 | `src/Host.Persistence/` | What the API keeps that belongs to no slice: `HostContext`, in the `host` schema, with ASP.NET's data protection keys, which only the migration job stores, and the sessions, and the ways the keys may be encrypted besides the package's `Certificate` (`KeyProtection`) |

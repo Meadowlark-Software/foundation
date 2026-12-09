@@ -6,7 +6,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 ## Unreleased
 
 - **Changed** Requires `Meadowlark.Foundation.Web` 0.10.0, which signs a person out everywhere when they sign out,
-  refuses to start outside Development when `AllowedHosts` is `*` or not set, and limits a request body to a megabyte.
+  refuses to start outside Development when `AllowedHosts` is `*` or not set, limits a request body to a megabyte, and
+  answers a path under `/health` 404 rather than with a client page.
 - **Upgrading** Follow the Upgrading entries of `Meadowlark.Foundation.Web` 0.10.0, which this version brings with it.
 
 ## 0.3.0 (2026-12-08)

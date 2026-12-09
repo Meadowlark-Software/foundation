@@ -6,10 +6,13 @@ var builder = DistributedApplication.CreateBuilder(args);
 // the administrator's login.
 var database = builder.AddServiceDatabase("starling", "../Persistence.Migrations.Host/Persistence.Migrations.Host.csproj");
 
+// The API serves the client from its own origin. Run here, the client's development server serves the pages and sends
+// /api on to the API; published, the client's build is copied into the API's image, and no development server is.
 var api = builder
     .AddDotnetProject("starling-api", "../Web.Api.Host/Web.Api.Host.csproj")
     .WithServiceDatabase(database)
-    .WithHealthProbes();
+    .WithHealthProbes()
+    .WithClient("starling-client", "../../angular-app", "dist/starling-app/browser");
 
 // A deployment names the hosts the API answers for, such as starling.example.com, separated by ';': outside Development
 // the API refuses to start without them. Under aspire run it answers for any, as the client's development server
@@ -17,19 +20,6 @@ var api = builder
 if (builder.ExecutionContext.IsPublishMode)
 {
     api.WithEnvironment("AllowedHosts", builder.AddParameter("starling-allowed-hosts"));
-}
-
-// The client's development server serves the pages and sends /api on to the API, so the site is one origin, as it is
-// when the API serves the client's build. It runs only here: a deployment serves the client's build from the API, and
-// must never publish a development server.
-if (builder.ExecutionContext.IsRunMode)
-{
-    builder
-        .AddJavaScriptApp("starling-client", "../../angular-app", "start")
-        .WithReference(api)
-        .WaitFor(api)
-        .WithHttpEndpoint(env: "PORT")
-        .WithExternalHttpEndpoints();
 }
 
 await builder.Build().RunAsync();
