@@ -5,6 +5,17 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** After keeping the application role in step, the migration job signs in as it, to the same host and
+  database with the same SSL settings, and fails, naming the role and the database, when it cannot. Before, a role the
+  services could not sign in as, such as one without `CONNECT` on the database, passed the deploy and failed only once
+  the services started.
+- **Upgrading** If the migration job now fails saying the application role cannot sign in, fix what the error names
+  before the services start, such as with `GRANT CONNECT ON DATABASE <database> TO <role>`.
+- **Added** `AddPostgresMigration<TContext>(PostgresMigration)` and `TableRights`: a context can give the application
+  role fewer rights than reading, adding, changing and deleting rows, on all its tables with
+  `ApplicationRoleRights` or on some entity types' tables with `ApplicationRoleRightsByEntity`, such as no `UPDATE` on a
+  table whose rows are only added and deleted. Every right stays the default.
+
 ## 0.6.0 (2026-12-09)
 
 - **Changed** Depends on `Meadowlark.Foundation.DataProtection` 0.2.0, which checks the `DataProtection` settings, and

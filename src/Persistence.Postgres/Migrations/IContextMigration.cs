@@ -17,6 +17,13 @@ internal interface IContextMigration
     /// <summary>The name of the table that records which of the context's migrations are applied.</summary>
     string HistoryTable { get; }
 
+    /// <summary>
+    /// The tables the context maps on whose rows the application role gets fewer rights than <see cref="TableRights.All"/>,
+    /// read from the model without connecting. Throws <see cref="InvalidOperationException"/> when the context's
+    /// <see cref="PostgresMigration.ApplicationRoleRightsByEntity"/> names an entity type its model does not have.
+    /// </summary>
+    IReadOnlyList<NarrowedTable> NarrowedTables();
+
     /// <summary>Applies the pending migrations and returns the context's default schema, if it has one.</summary>
     Task<string?> MigrateAsync(CancellationToken cancellationToken);
 }

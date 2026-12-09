@@ -103,9 +103,20 @@ public static class PostgresHostApplicationBuilderExtensions
     /// </summary>
     /// <exception cref="InvalidOperationException">The context is already added.</exception>
     public static IHostApplicationBuilder AddPostgresMigration<TContext>(this IHostApplicationBuilder builder)
+        where TContext : DbContext =>
+        builder.AddPostgresMigration<TContext>(new PostgresMigration());
+
+    /// <summary>
+    /// Has the migration job migrate <typeparamref name="TContext"/>, registered with <c>AddPostgresContext</c>, as
+    /// <paramref name="migration"/> says, such as with fewer rights for the application role on some of its tables.
+    /// Contexts are migrated in the order they are added.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The context is already added.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">A <see cref="TableRights"/> of <paramref name="migration"/> is not a combination of its named rights.</exception>
+    public static IHostApplicationBuilder AddPostgresMigration<TContext>(this IHostApplicationBuilder builder, PostgresMigration migration)
         where TContext : DbContext
     {
-        builder.Services.AddPostgresMigration<TContext>();
+        builder.Services.AddPostgresMigration<TContext>(migration);
         return builder;
     }
 
@@ -116,6 +127,17 @@ public static class PostgresHostApplicationBuilderExtensions
     /// </summary>
     /// <exception cref="InvalidOperationException">The context is already added.</exception>
     public static IServiceCollection AddPostgresMigration<TContext>(this IServiceCollection services)
+        where TContext : DbContext =>
+        services.AddPostgresMigration<TContext>(new PostgresMigration());
+
+    /// <summary>
+    /// Has the migration job migrate <typeparamref name="TContext"/> as <paramref name="migration"/> says, as
+    /// <see cref="AddPostgresMigration{TContext}(IHostApplicationBuilder, PostgresMigration)"/> does, for code that
+    /// registers on an <see cref="IServiceCollection"/>.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The context is already added.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">A <see cref="TableRights"/> of <paramref name="migration"/> is not a combination of its named rights.</exception>
+    public static IServiceCollection AddPostgresMigration<TContext>(this IServiceCollection services, PostgresMigration migration)
         where TContext : DbContext
     {
         if (services.MigratedContexts().Contains(typeof(TContext)))
@@ -123,6 +145,13 @@ public static class PostgresHostApplicationBuilderExtensions
             throw new InvalidOperationException($"{typeof(TContext).Name} is already added to the migration job.");
         }
 
+        ThrowIfNotRights(migration.ApplicationRoleRights, nameof(PostgresMigration.ApplicationRoleRights), nameof(migration));
+        foreach (var (type, rights) in migration.ApplicationRoleRightsByEntity)
+        {
+            ThrowIfNotRights(rights, $"{nameof(PostgresMigration.ApplicationRoleRightsByEntity)}[{type.Name}]", nameof(migration));
+        }
+
+        services.AddSingleton(new ContextMigrationSettings<TContext>(migration));
         services.AddScoped<IContextMigration, ContextMigration<TContext>>();
         return services;
     }
@@ -248,6 +277,17 @@ public static class PostgresHostApplicationBuilderExtensions
         services.TryAddSingleton<ICollisionRetry, BackoffCollisionRetry>();
         services.TryAddSingleton<ISerializableWork, RetryingSerializableWork>();
         return services;
+    }
+
+    private static void ThrowIfNotRights(TableRights rights, string name, string parameter)
+    {
+        if ((rights & ~TableRights.All) != 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                parameter,
+                rights,
+                $"PostgresMigration.{name} is {(int)rights}; expected a combination of Select, Insert, Update and Delete, or None.");
+        }
     }
 
     private static InvalidOperationException NoConnectionString(string name, string user) =>

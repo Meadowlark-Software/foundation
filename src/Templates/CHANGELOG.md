@@ -5,6 +5,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A new repository takes `Meadowlark.Foundation.Persistence.Postgres` 0.7.0, whose migration job checks
+  that the application role signs in, and `Meadowlark.Foundation.ServiceDefaults` 0.3.0, which records Npgsql's traces
+  and metrics.
+
 ## 0.7.0 (2026-12-09)
 
 - **Changed** A new repository's API no longer sets `"AllowedHosts": "*"`, and its app host gives it `AllowedHosts`

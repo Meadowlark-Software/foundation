@@ -1,1 +1,23 @@
 #nullable enable
+Meadowlark.Foundation.Persistence.Postgres.Migrations.TableRights
+Meadowlark.Foundation.Persistence.Postgres.Migrations.TableRights.All = Meadowlark.Foundation.Persistence.Postgres.Migrations.TableRights.Select | Meadowlark.Foundation.Persistence.Postgres.Migrations.TableRights.Insert | Meadowlark.Foundation.Persistence.Postgres.Migrations.TableRights.Update | Meadowlark.Foundation.Persistence.Postgres.Migrations.TableRights.Delete -> Meadowlark.Foundation.Persistence.Postgres.Migrations.TableRights
+Meadowlark.Foundation.Persistence.Postgres.Migrations.TableRights.Delete = 8 -> Meadowlark.Foundation.Persistence.Postgres.Migrations.TableRights
+Meadowlark.Foundation.Persistence.Postgres.Migrations.TableRights.Insert = 2 -> Meadowlark.Foundation.Persistence.Postgres.Migrations.TableRights
+Meadowlark.Foundation.Persistence.Postgres.Migrations.TableRights.None = 0 -> Meadowlark.Foundation.Persistence.Postgres.Migrations.TableRights
+Meadowlark.Foundation.Persistence.Postgres.Migrations.TableRights.Select = 1 -> Meadowlark.Foundation.Persistence.Postgres.Migrations.TableRights
+Meadowlark.Foundation.Persistence.Postgres.Migrations.TableRights.Update = 4 -> Meadowlark.Foundation.Persistence.Postgres.Migrations.TableRights
+Meadowlark.Foundation.Persistence.Postgres.PostgresMigration
+Meadowlark.Foundation.Persistence.Postgres.PostgresMigration.<Clone>$() -> Meadowlark.Foundation.Persistence.Postgres.PostgresMigration!
+Meadowlark.Foundation.Persistence.Postgres.PostgresMigration.ApplicationRoleRights.get -> Meadowlark.Foundation.Persistence.Postgres.Migrations.TableRights
+Meadowlark.Foundation.Persistence.Postgres.PostgresMigration.ApplicationRoleRights.init -> void
+Meadowlark.Foundation.Persistence.Postgres.PostgresMigration.ApplicationRoleRightsByEntity.get -> System.Collections.Generic.IReadOnlyDictionary<System.Type!, Meadowlark.Foundation.Persistence.Postgres.Migrations.TableRights>!
+Meadowlark.Foundation.Persistence.Postgres.PostgresMigration.ApplicationRoleRightsByEntity.init -> void
+Meadowlark.Foundation.Persistence.Postgres.PostgresMigration.Equals(Meadowlark.Foundation.Persistence.Postgres.PostgresMigration? other) -> bool
+Meadowlark.Foundation.Persistence.Postgres.PostgresMigration.PostgresMigration() -> void
+override Meadowlark.Foundation.Persistence.Postgres.PostgresMigration.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Persistence.Postgres.PostgresMigration.GetHashCode() -> int
+override Meadowlark.Foundation.Persistence.Postgres.PostgresMigration.ToString() -> string!
+static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresMigration<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Meadowlark.Foundation.Persistence.Postgres.PostgresMigration! migration) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresMigration<TContext>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, Meadowlark.Foundation.Persistence.Postgres.PostgresMigration! migration) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+static Meadowlark.Foundation.Persistence.Postgres.PostgresMigration.operator !=(Meadowlark.Foundation.Persistence.Postgres.PostgresMigration? left, Meadowlark.Foundation.Persistence.Postgres.PostgresMigration? right) -> bool
+static Meadowlark.Foundation.Persistence.Postgres.PostgresMigration.operator ==(Meadowlark.Foundation.Persistence.Postgres.PostgresMigration? left, Meadowlark.Foundation.Persistence.Postgres.PostgresMigration? right) -> bool
