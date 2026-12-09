@@ -5,6 +5,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Fixed** `WithKeyVaultDataProtection(vault)` on a resource published as a Container Apps job, such as the migration
+  job `AddAzureServiceDatabase` adds, which Aspire refused, as it may not have a container app's customization beside
+  its own. A job is now given the same Key Vault Crypto User role and `DataProtection__*` settings as a container app,
+  and has no `autoConfigureDataProtection` to turn off.
+
 ## 0.1.0 (2026-12-09)
 
 - **Added** `builder.AddAzureServiceDatabase(name, migrations)`, for an Aspire app host that publishes to Azure
