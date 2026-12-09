@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.8.0 (2026-12-09)
+
 - **Added** `LoopbackSite`, and so `ApiSite`, sets `AllowedHosts` to `127.0.0.1;localhost`, the names their clients
   reach them by, unless their `Settings` set it, as `Meadowlark.Foundation.Web` 0.10.0 refuses to start outside
   Development without it.

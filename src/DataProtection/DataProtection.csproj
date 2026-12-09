@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <Version>0.2.0</Version>
-    <PackageValidationBaselineVersion>0.1.0</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>0.2.0</PackageValidationBaselineVersion>
     <Description>ASP.NET data protection keys shared by every process of a service, or by several services, that only one process stores: a year of keys ahead, encrypted as the caller says, with a one-time copy from the store they were kept in before. The store itself, such as Postgres, comes from another package.</Description>
     <PackageTags>data-protection;keys;aspnetcore</PackageTags>
   </PropertyGroup>

@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.1.0 (2026-12-09)
+
 - **Added** `builder.AddAzureServiceDatabase(name, migrations)`, for an Aspire app host that publishes to Azure
   Container Apps. Run here, it makes exactly what `AddServiceDatabase` from `Meadowlark.Foundation.AppHost` makes.
   Published, it adds an Azure Database for PostgreSQL flexible server, `<name>-postgres`, that signs in with a password

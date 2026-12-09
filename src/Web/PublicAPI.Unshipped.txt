@@ -1,6 +1,1 @@
 #nullable enable
-Meadowlark.Foundation.Web.IPersonSignOuts
-Meadowlark.Foundation.Web.IPersonSignOuts.SignOutEverywhereAsync(string! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Meadowlark.Foundation.Web.WebDefaults.MaxRequestBodyBytes.get -> long
-Meadowlark.Foundation.Web.WebDefaults.MaxRequestBodyBytes.init -> void
-static readonly Meadowlark.Foundation.Web.WebDefaults.DefaultMaxRequestBodyBytes -> long

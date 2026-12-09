@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.5.0 (2026-12-09)
+
 - **Changed** A new client takes `@meadowlark-software/angular` 0.4.0, so it asks the API who is signed in as it
   starts. Its sign-in page's test turns that off, as it asks only whether the API signs in by name.
 - **Added** A new client has a `.dockerignore` that leaves out `node_modules/`, `dist/`, `.angular/`, `coverage/` and

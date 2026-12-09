@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.10.0 (2026-12-09)
+
 - **Added** Signing out ends every session of the person signed in before it, in any browser and on every instance
   that shares the app's `IDistributedCache`, not only the browser's own: the time is recorded for `SignIn:MaxAge` and
   a session signed in before it is refused from its next request. `IPersonSignOuts.SignOutEverywhereAsync(person)`,
