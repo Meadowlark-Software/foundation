@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
@@ -13,10 +14,12 @@ internal sealed class ContextMigration<TContext> : IContextMigration
     internal static readonly TimeSpan CommandTimeout = TimeSpan.FromMinutes(10);
 
     private readonly TContext _context;
+    private readonly PostgresMigration _migration;
 
-    public ContextMigration(TContext context)
+    public ContextMigration(TContext context, ContextMigrationSettings<TContext> settings)
     {
         _context = context;
+        _migration = settings.Migration;
     }
 
     public Type Context => typeof(TContext);
@@ -28,6 +31,29 @@ internal sealed class ContextMigration<TContext> : IContextMigration
     public string HistoryTable =>
         RelationalOptionsExtension.Extract(_context.GetService<IDbContextOptions>()).MigrationsHistoryTableName
         ?? HistoryRepository.DefaultTableName;
+
+    public IReadOnlyList<NarrowedTable> NarrowedTables()
+    {
+        var model = _context.Model;
+        if (_migration.ApplicationRoleRightsByEntity.Keys.FirstOrDefault(type => model.FindEntityType(type) is null) is { } stray)
+        {
+            throw new InvalidOperationException(
+                $"PostgresMigration.ApplicationRoleRightsByEntity for {Name} names {stray.Name}, which is not an entity type of its model; "
+                + $"expected one of {string.Join(", ", model.GetEntityTypes().Select(type => type.ClrType.Name).Distinct(StringComparer.Ordinal))}.");
+        }
+
+        var tables = new Dictionary<(string Schema, string Table), TableRights>();
+        foreach (var type in model.GetEntityTypes())
+        {
+            // A table with no schema of its own is in none the role is granted.
+            if (type.GetTableName() is { } table && type.GetSchema() is { } schema)
+            {
+                tables[(schema, table)] = tables.GetValueOrDefault((schema, table)) | RightsOf(type);
+            }
+        }
+
+        return [.. tables.Where(table => table.Value != TableRights.All).Select(table => new NarrowedTable(table.Key.Schema, table.Key.Table, table.Value))];
+    }
 
     public async Task<string?> MigrateAsync(CancellationToken cancellationToken)
     {
@@ -77,6 +103,15 @@ internal sealed class ContextMigration<TContext> : IContextMigration
                 "history in its own schema.");
         }
     }
+
+    // An owned or derived type's rows are its owner's or base type's, often in the same table, so it would otherwise widen
+    // what was narrowed there. The package's own stores, such as the outbox and the sessions, need every right they have.
+    private TableRights RightsOf(IEntityType type) =>
+        _migration.ApplicationRoleRightsByEntity.TryGetValue(type.ClrType, out var rights) ? rights
+        : type.FindOwnership() is { } ownership ? RightsOf(ownership.PrincipalEntityType)
+        : type.BaseType is { } baseType ? RightsOf(baseType)
+        : type.ClrType.Assembly == typeof(PostgresMigration).Assembly ? TableRights.All
+        : _migration.ApplicationRoleRights;
 
     private static string QuotedName(string name) => $"\"{name.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
 }

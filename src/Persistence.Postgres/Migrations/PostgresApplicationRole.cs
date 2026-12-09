@@ -1,8 +1,11 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Meadowlark.Foundation.Persistence.Postgres.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Npgsql;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
 
@@ -22,9 +25,12 @@ internal sealed class PostgresApplicationRole : IApplicationRole
             schema_names text[] := string_to_array(current_setting('meadowlark.role_schemas'), ',');
             history_names text[] := string_to_array(current_setting('meadowlark.history_tables'), ',');
             keys_name text := current_setting('meadowlark.keys_table');
+            narrowed jsonb := current_setting('meadowlark.narrowed_tables')::jsonb;
             schema_name text;
             history record;
             keys record;
+            narrow record;
+            withheld text[];
         BEGIN
             IF EXISTS (SELECT FROM pg_roles WHERE rolname = role_name) THEN
                 EXECUTE format('ALTER ROLE %I LOGIN PASSWORD %L', role_name, role_verifier);
@@ -36,6 +42,23 @@ internal sealed class PostgresApplicationRole : IApplicationRole
                 EXECUTE format('GRANT USAGE ON SCHEMA %I TO %I', schema_name, role_name);
                 EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %I TO %I', schema_name, role_name);
                 EXECUTE format('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA %I TO %I', schema_name, role_name);
+            END LOOP;
+
+            -- Only fixed keywords reach the statement, chosen by the bits of each table's rights.
+            FOR narrow IN
+                SELECT tables.schemaname, tables.tablename, (entry ->> 'rights')::int AS rights
+                FROM jsonb_array_elements(narrowed) AS entry
+                JOIN pg_tables AS tables ON tables.schemaname = entry ->> 'schema' AND tables.tablename = entry ->> 'table'
+                WHERE tables.schemaname = ANY (schema_names)
+            LOOP
+                withheld := array_remove(ARRAY[
+                    CASE WHEN narrow.rights & 1 = 0 THEN 'SELECT' END,
+                    CASE WHEN narrow.rights & 2 = 0 THEN 'INSERT' END,
+                    CASE WHEN narrow.rights & 4 = 0 THEN 'UPDATE' END,
+                    CASE WHEN narrow.rights & 8 = 0 THEN 'DELETE' END], NULL);
+                IF cardinality(withheld) > 0 THEN
+                    EXECUTE format('REVOKE %s ON %I.%I FROM %I', array_to_string(withheld, ', '), narrow.schemaname, narrow.tablename, role_name);
+                END IF;
             END LOOP;
 
             -- The migration history is the migration job's own: a role that could change it could make the next run skip
@@ -119,10 +142,12 @@ internal sealed class PostgresApplicationRole : IApplicationRole
         DatabaseFacade database,
         IReadOnlyCollection<string> schemas,
         IReadOnlyCollection<string> historyTables,
+        IReadOnlyCollection<NarrowedTable> narrowedTables,
         CancellationToken cancellationToken)
     {
         var schemaList = string.Join(',', schemas);
         var historyList = string.Join(',', historyTables);
+        var narrowedList = JsonSerializer.Serialize(narrowedTables.Select(table => new NarrowedEntry(table.Schema, table.Table, (int)table.Rights)));
 
         await using var transaction = await database.BeginTransactionAsync(cancellationToken);
         await database.ExecuteSqlAsync($"SELECT set_config('meadowlark.role_name', {_settings.Name}, true)", cancellationToken);
@@ -134,6 +159,7 @@ internal sealed class PostgresApplicationRole : IApplicationRole
         await database.ExecuteSqlAsync(
             $"SELECT set_config('meadowlark.keys_table', {DataProtectionModelBuilderExtensions.TableName}, true)",
             cancellationToken);
+        await database.ExecuteSqlAsync($"SELECT set_config('meadowlark.narrowed_tables', {narrowedList}, true)", cancellationToken);
         var excess = await database.SqlQueryRaw<string>(Excess).ToListAsync(cancellationToken);
         if (excess.Count > 0)
         {
@@ -145,6 +171,34 @@ internal sealed class PostgresApplicationRole : IApplicationRole
 
         await database.ExecuteSqlRawAsync(Grant, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task SignInAsync(DatabaseFacade database, CancellationToken cancellationToken)
+    {
+        // The administrator's connection string with the role's name and password, so the host, database, port and SSL
+        // settings are the ones the services are given beside the role's login. Pooling is off so nothing stays signed in.
+        var asRole = new NpgsqlConnectionStringBuilder(database.GetConnectionString())
+        {
+            Username = _settings.Name,
+            Password = _settings.Password,
+            Pooling = false,
+        };
+        try
+        {
+            await using var connection = new NpgsqlConnection(asRole.ConnectionString);
+            await connection.OpenAsync(cancellationToken);
+            await using var command = new NpgsqlCommand("SELECT 1", connection);
+            await command.ExecuteScalarAsync(cancellationToken);
+        }
+        catch (NpgsqlException exception)
+        {
+            throw new InvalidOperationException(
+                $"The application role {_settings.Name}, named by {ApplicationRoleSettings.SectionName}:{nameof(ApplicationRoleSettings.Name)}, "
+                + $"cannot sign in to the database {asRole.Database} on {asRole.Host} with the password the migration job gave it: "
+                + $"{exception.Message}. Expected the services to be able to; check that the role has CONNECT on the database, and "
+                + "that the server's authentication rules and TLS settings let it sign in.",
+                exception);
+        }
     }
 
     /// <summary>
@@ -159,4 +213,9 @@ internal sealed class PostgresApplicationRole : IApplicationRole
         var serverKey = HMACSHA256.HashData(salted, "Server Key"u8);
         return $"SCRAM-SHA-256${Iterations}:{Convert.ToBase64String(salt)}${Convert.ToBase64String(storedKey)}:{Convert.ToBase64String(serverKey)}";
     }
+
+    private sealed record NarrowedEntry(
+        [property: JsonPropertyName("schema")] string Schema,
+        [property: JsonPropertyName("table")] string Table,
+        [property: JsonPropertyName("rights")] int Rights);
 }

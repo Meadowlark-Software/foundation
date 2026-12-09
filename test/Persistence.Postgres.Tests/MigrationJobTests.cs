@@ -25,6 +25,8 @@ public sealed class MigrationJobTests
 
     private static readonly PostgresContext Keyring = new() { ConnectionStringName = TestHosts.OrdersConnection };
 
+    private const TableRights InsertOnly = TableRights.Select | TableRights.Insert | TableRights.Delete;
+
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
 
     private readonly PostgresServer _server;
@@ -143,6 +145,121 @@ public sealed class MigrationJobTests
         }
 
         Assert.Null(await store.RetrieveAsync(other, Token));
+    }
+
+    // The job never signed in as the role, so a role the services could not sign in as passed the deploy and failed
+    // only once the services started.
+    [Fact]
+    public async Task ARoleThatCannotSignInFailsTheJobNamingTheDatabase()
+    {
+        var database = await _server.CreateDatabaseAsync(Token);
+        var name = new NpgsqlConnectionStringBuilder(database).Database;
+        await ExecuteAsync(database, $"REVOKE CONNECT ON DATABASE \"{name}\" FROM PUBLIC");
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => RunAsync(TestHosts.MigrationHost(database, Role($"{RoleName}_no_connect", FirstPassword))));
+
+        Assert.StartsWith($"The application role {RoleName}_no_connect, named by Persistence:ApplicationRole:Name, cannot sign in to the database {name}", error.Message, StringComparison.Ordinal);
+        Assert.Equal(InsufficientPrivilege, Assert.IsType<PostgresException>(error.InnerException).SqlState);
+    }
+
+    [Fact]
+    public async Task AContextsRightsNarrowWhatTheRoleMayDoToItsTablesAndNoOthers()
+    {
+        var database = await _server.CreateDatabaseAsync(Token);
+        var role = $"{RoleName}_narrowed";
+
+        await RunAsync(MigrationHost(database, role, new PostgresMigration { ApplicationRoleRights = InsertOnly }));
+
+        var asRole = As(database, role, FirstPassword);
+        await ExecuteAsync(asRole, """INSERT INTO orders."Items" ("ItemName") VALUES ('widget')""");
+        Assert.Equal(["widget"], await ScalarsAsync(asRole, """SELECT "ItemName" FROM orders."Items" """));
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(asRole, """UPDATE orders."Items" SET "ItemName" = 'gadget'"""));
+        Assert.Equal(InsufficientPrivilege, refused.SqlState);
+        await ExecuteAsync(asRole, """DELETE FROM orders."Items" """);
+        await ExecuteAsync(asRole, """UPDATE stock."Items" SET "ItemName" = 'gadget'""");
+    }
+
+    [Fact]
+    public async Task AnEntityTypesRightsNarrowWhatTheRoleMayDoToItsTable()
+    {
+        var database = await _server.CreateDatabaseAsync(Token);
+        var role = $"{RoleName}_entity";
+        var migration = new PostgresMigration { ApplicationRoleRightsByEntity = new Dictionary<Type, TableRights> { [typeof(Item)] = TableRights.Select } };
+
+        await RunAsync(MigrationHost(database, role, migration));
+
+        var asRole = As(database, role, FirstPassword);
+        Assert.Empty(await ScalarsAsync(asRole, """SELECT "ItemName" FROM orders."Items" """));
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(asRole, """INSERT INTO orders."Items" ("ItemName") VALUES ('widget')"""));
+        Assert.Equal(InsufficientPrivilege, refused.SqlState);
+    }
+
+    [Fact]
+    public async Task RightsWidenedAgainAreGrantedOnTheNextRun()
+    {
+        var database = await _server.CreateDatabaseAsync(Token);
+        var role = $"{RoleName}_widened";
+        await RunAsync(MigrationHost(database, role, new PostgresMigration { ApplicationRoleRights = InsertOnly }));
+
+        await RunAsync(MigrationHost(database, role, new PostgresMigration()));
+
+        await ExecuteAsync(As(database, role, FirstPassword), """UPDATE orders."Items" SET "ItemName" = 'gadget'""");
+    }
+
+    [Fact]
+    public async Task AsTheApplicationRoleThePackagesOwnTablesKeepTheirRightsWhenTheContextsAreNarrowed()
+    {
+        var database = await _server.CreateDatabaseAsync(Token);
+        var role = $"{RoleName}_own_tables";
+        await RunAsync(KeyringMigrationHost(database, role, new PostgresMigration { ApplicationRoleRights = TableRights.Select }));
+        var builder = TestHosts.Builder(As(database, role, FirstPassword));
+        builder.AddPostgresContext<KeyringContext>(Keyring);
+        builder.AddPostgresDataProtection<KeyringContext>();
+        builder.AddPostgresSessions<KeyringContext>();
+        using var host = builder.Build();
+
+        var protector = host.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector(nameof(MigrationJobTests));
+        Assert.Equal(Ada, protector.Unprotect(protector.Protect(Ada)));
+        var store = host.Services.GetRequiredService<ContextTicketStore<KeyringContext>>();
+        var key = await store.StoreAsync(Ticket(), Token);
+        await store.RenewAsync(key, Ticket(), Token);
+        await store.RemoveAsync(key, Token);
+        Assert.Null(await store.RetrieveAsync(key, Token));
+    }
+
+    [Fact]
+    public async Task AnEntityTypeTheModelDoesNotHaveFailsTheJobBeforeItMigrates()
+    {
+        var database = await _server.CreateDatabaseAsync(Token);
+        var migration = new PostgresMigration { ApplicationRoleRightsByEntity = new Dictionary<Type, TableRights> { [typeof(Recount)] = TableRights.Select } };
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => RunAsync(MigrationHost(database, $"{RoleName}_stray", migration)));
+
+        Assert.StartsWith("PostgresMigration.ApplicationRoleRightsByEntity for OrdersContext names Recount, which is not an entity type of its model", error.Message, StringComparison.Ordinal);
+        Assert.Empty(await ScalarsAsync(database, "SELECT table_name::text FROM information_schema.tables WHERE table_schema IN ('orders', 'stock')"));
+    }
+
+    [Fact]
+    public void RightsOutsideTheNamedOnesAreRefused()
+    {
+        var error = Assert.Throws<ArgumentOutOfRangeException>(
+            () => new ServiceCollection().AddPostgresMigration<OrdersContext>(new PostgresMigration { ApplicationRoleRights = (TableRights)16 }));
+
+        Assert.Contains("PostgresMigration.ApplicationRoleRights is 16; expected a combination of Select, Insert, Update and Delete", error.Message, StringComparison.Ordinal);
+    }
+
+    // An owned or derived type maps to its owner's or base type's table, so taking the context's rights would widen the
+    // table's again.
+    [Fact]
+    public void OwnedAndDerivedTypesTakeTheRightsOfTheTypeTheyBelongTo()
+    {
+        using var context = new MeterContext(new DbContextOptionsBuilder<MeterContext>().UseNpgsql().Options);
+        var migration = new ContextMigration<MeterContext>(
+            context,
+            new(new PostgresMigration { ApplicationRoleRightsByEntity = new Dictionary<Type, TableRights> { [typeof(Reading)] = InsertOnly } }));
+
+        Assert.Equal([new NarrowedTable(MeterContext.Schema, "readings", InsertOnly)], migration.NarrowedTables());
     }
 
     // The job set a new password on any role it was named and kept the role's rights, so a name such as an
@@ -344,11 +461,22 @@ public sealed class MigrationJobTests
         Assert.Empty(builder.Services.MigratedContexts());
     }
 
-    private static HostApplicationBuilder KeyringMigrationHost(string database, string role)
+    private static HostApplicationBuilder MigrationHost(string database, string role, PostgresMigration orders)
+    {
+        var builder = TestHosts.Builder(database, Role(role, FirstPassword));
+        builder.AddPostgresContext<OrdersContext>(TestHosts.Orders);
+        builder.AddPostgresContext<StockContext>(TestHosts.Stock);
+        builder.AddPostgresMigration<OrdersContext>(orders);
+        builder.AddPostgresMigration<StockContext>();
+        builder.AddPostgresMigrationJob();
+        return builder;
+    }
+
+    private static HostApplicationBuilder KeyringMigrationHost(string database, string role, PostgresMigration? migration = null)
     {
         var builder = TestHosts.Builder(database, Role(role, FirstPassword));
         builder.AddPostgresContext<KeyringContext>(Keyring);
-        builder.Services.AddPostgresMigration<KeyringContext>();
+        builder.Services.AddPostgresMigration<KeyringContext>(migration ?? new PostgresMigration());
         builder.AddPostgresDataProtectionKeys<KeyringContext>();
         builder.AddPostgresMigrationJob();
         return builder;

@@ -5,6 +5,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** Npgsql's traces and metrics are recorded, from its `Npgsql` activity source and meter, as Aspire's Npgsql
+  integration recorded them, so a service that registers its contexts with `AddPostgresContext` shows its database
+  commands as spans and its connection pools' metrics on the dashboard.
+
 ## 0.2.1 (2026-12-08)
 
 - **Added** `/health/ready` leaves out checks tagged `HealthEndpoints.NotForReadinessTag`, so an outage of a connection

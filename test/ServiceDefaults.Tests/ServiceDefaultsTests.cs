@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Net;
 using Meadowlark.Foundation.ServiceDefaults.DependencyInjection;
 using Meadowlark.Foundation.ServiceDefaults.Health;
@@ -5,7 +7,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using OpenTelemetry;
 using OpenTelemetry.Exporter;
+using OpenTelemetry.Metrics;
 
 namespace Meadowlark.Foundation.ServiceDefaults.Tests;
 
@@ -64,11 +68,37 @@ public sealed class ServiceDefaultsTests
         Assert.DoesNotContain(without.Services.GetServices<IConfigureOptions<OtlpExporterOptions>>(), _ => true);
     }
 
-    private static IHost Build(Dictionary<string, string?> settings)
+    // Aspire's Npgsql integration subscribed to them, so services that moved off it lost their database spans and metrics.
+    [Fact]
+    public async Task NpgsqlsCommandsAndMetricsAreRecorded()
+    {
+        // Metrics are only collected for a reader, which the OTLP exporter adds when an endpoint is set.
+        using var host = Build([], builder => builder.Services.ConfigureOpenTelemetryMeterProvider(
+            metrics => metrics.AddReader(new BaseExportingMetricReader(new DiscardingExporter()))));
+        await host.StartAsync(Token);
+        using var source = new ActivitySource(ServiceDefaultsHostApplicationBuilderExtensions.Npgsql);
+        using var meter = new Meter(ServiceDefaultsHostApplicationBuilderExtensions.Npgsql);
+        var commands = meter.CreateCounter<long>("db.client.commands.executing");
+
+        var traced = source.HasListeners();
+        var measured = commands.Enabled;
+        await host.StopAsync(Token);
+
+        Assert.True(traced);
+        Assert.True(measured);
+    }
+
+    private static IHost Build(Dictionary<string, string?> settings, Action<HostApplicationBuilder>? configure = null)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         builder.Configuration.AddInMemoryCollection(settings);
         builder.AddServiceDefaults();
+        configure?.Invoke(builder);
         return builder.Build();
+    }
+
+    private sealed class DiscardingExporter : BaseExporter<Metric>
+    {
+        public override ExportResult Export(in Batch<Metric> batch) => ExportResult.Success;
     }
 }

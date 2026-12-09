@@ -51,8 +51,18 @@ for library code that registers on the services alone.
   sessions, such as `pg_read_all_data`, `pg_write_all_data` or `pg_monitor`; or has `SUPERUSER`, `CREATEROLE`,
   `CREATEDB`, `BYPASSRLS` or `REPLICATION`. Services connect as that role. The server is sent only the password's
   SCRAM-SHA-256 hash, never the password, so its statement log cannot hold it; the password must therefore be printable
-  ASCII. With neither the name nor the password, as in tests, the job logs a warning and leaves roles alone; with only
-  one of them, `AddPostgresMigrationJob` fails.
+  ASCII. Last, the job signs in as the role, to the same host and database with the same SSL settings, and fails when
+  it cannot, such as when the role lacks `CONNECT` on the database or the server's authentication rules refuse it, so
+  the deploy stops before the services fail. With neither the name nor the password, as in tests, the job logs a
+  warning and leaves roles alone; with only one of them, `AddPostgresMigrationJob` fails.
+- **Narrower rights.** The role may read, add, change and delete the rows of every table, re-granted on each run. A
+  context whose tables need less passes a `PostgresMigration` when it is added to the job:
+  `builder.AddPostgresMigration<PricesContext>(new PostgresMigration { ApplicationRoleRights = TableRights.Select | TableRights.Insert | TableRights.Delete })`
+  for every table of the context, or `ApplicationRoleRightsByEntity = new Dictionary<Type, TableRights> { [typeof(PricePoint)] = ... }`
+  for the tables of some entity types. An owned or derived type takes its owner's or base type's rights unless named,
+  a table several types share gets every right any of them is given, and the tables of the package's own stores, such
+  as the outbox and the sessions, keep what those stores need. Widening them again grants the rights on the next run.
+  An entity type the model does not have fails the job before it migrates anything.
 - **Job lock.** `builder.AddPostgresJobLock("jobs-db")` runs each scheduled job in one process of the service at a
   time, through a session-level advisory lock on the database `ConnectionStrings:jobs-db` names; every process must
   name the same one. A process holds a job's lock on a connection of its own, not pooled and with keepalives, so the

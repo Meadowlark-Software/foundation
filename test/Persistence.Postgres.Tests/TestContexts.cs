@@ -65,6 +65,42 @@ public sealed class KeyringContext : DbContext
         modelBuilder.HasDefaultSchema(Schema).HasDataProtectionKeys().HasSessions();
 }
 
+// Abstract as the base of a hierarchy kept in one table.
+public abstract class Reading
+{
+    public int Id { get; set; }
+
+    public required ReadingSource Source { get; set; }
+}
+
+public sealed class Recount : Reading
+{
+    public int Corrects { get; set; }
+}
+
+public sealed class ReadingSource
+{
+    public required string System { get; set; }
+}
+
+/// <summary>A model only, with a derived and an owned type in their base's table; it is never migrated.</summary>
+public sealed class MeterContext : DbContext
+{
+    public const string Schema = "meter";
+
+    public MeterContext(DbContextOptions<MeterContext> options)
+        : base(options)
+    {
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema(Schema);
+        modelBuilder.Entity<Reading>().ToTable("readings").OwnsOne(reading => reading.Source);
+        modelBuilder.Entity<Recount>();
+    }
+}
+
 [DbContext(typeof(OrdersContext))]
 [Migration("20261203000000_CreateOrders")]
 public sealed class CreateOrders : Migration

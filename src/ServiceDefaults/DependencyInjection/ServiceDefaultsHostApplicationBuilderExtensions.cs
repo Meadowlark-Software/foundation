@@ -23,7 +23,14 @@ public static class ServiceDefaultsHostApplicationBuilderExtensions
     internal const string FoundationMeters = "Meadowlark.Foundation.*";
 
     /// <summary>
-    /// Adds OpenTelemetry logs, metrics and traces, exported over OTLP when <c>OTEL_EXPORTER_OTLP_ENDPOINT</c> is set;
+    /// The activity source and meter Npgsql records its commands and connection pools on, as <c>Npgsql.OpenTelemetry</c>
+    /// subscribes to them; a service that does not use Postgres records nothing on them.
+    /// </summary>
+    internal const string Npgsql = "Npgsql";
+
+    /// <summary>
+    /// Adds OpenTelemetry logs, metrics and traces, Npgsql's commands and connection pools among them, exported over OTLP
+    /// when <c>OTEL_EXPORTER_OTLP_ENDPOINT</c> is set;
     /// a <c>self</c> check tagged <see cref="HealthEndpoints.LiveTag"/>; the health server, on the port the
     /// <c>Health</c> section sets; and service discovery for every <see cref="System.Net.Http.HttpClient"/>.
     /// </summary>
@@ -54,9 +61,11 @@ public static class ServiceDefaultsHostApplicationBuilderExtensions
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
                 .AddRuntimeInstrumentation()
-                .AddMeter(FoundationMeters))
+                .AddMeter(FoundationMeters)
+                .AddMeter(Npgsql))
             .WithTracing(tracing => tracing
                 .AddSource(builder.Environment.ApplicationName)
+                .AddSource(Npgsql)
                 .AddAspNetCoreInstrumentation(aspNetCore => aspNetCore.Filter = context => !IsProbe(context.Request.Path))
                 .AddHttpClientInstrumentation());
 
