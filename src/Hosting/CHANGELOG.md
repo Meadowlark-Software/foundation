@@ -5,6 +5,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `builder.AddLocalSettings()` reads `appsettings.Local.json` from the content root in Development only: a
+  developer's own values for their machine, kept out of source control. It comes straight after
+  `appsettings.Development.json`, so user secrets, environment variables and the command line still override it; a
+  missing file is fine. Hosting now depends on `Microsoft.Extensions.Configuration.Json`.
+
 ## 0.4.0 (2026-12-07)
 
 - **Added** Metrics on the `Meadowlark.Foundation.Hosting` meter: `meadowlark.job.passes`, each pass counted by job

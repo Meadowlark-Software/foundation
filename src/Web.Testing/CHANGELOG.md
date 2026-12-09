@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** Depends on `Meadowlark.Foundation.Web` 0.8.1, which takes `Meadowlark.Foundation.Hosting` 0.4.1, which adds `AddLocalSettings`.
+
 ## 0.6.0 (2026-12-08)
 
 - **Changed** Requires `Meadowlark.Foundation.Web` 0.8.0, which answers 503 when a person's roles cannot be found out,

@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** Depends on `Meadowlark.Foundation.Hosting` 0.4.1, which adds `AddLocalSettings`.
+
 ## 0.8.0 (2026-12-08)
 
 - **Added** `PersonRolesUnavailableException`, which an `IPersonRoles` throws when it cannot find out a person's roles

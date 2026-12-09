@@ -1,13 +1,79 @@
 using System.Diagnostics.CodeAnalysis;
+using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.Hosting.DependencyInjection;
 
-/// <summary>Registers a service's own settings, read from a section of its configuration and checked as the host starts.</summary>
+/// <summary>
+/// Registers a service's own settings, read from a section of its configuration and checked as the host starts, and
+/// adds a developer's own settings file to that configuration.
+/// </summary>
 /// <remarks>Static because extension methods must be.</remarks>
 public static class SettingsHostApplicationBuilderExtensions
 {
+    /// <summary>
+    /// The file <see cref="AddLocalSettings"/> reads, beside the host's other settings files in its content root.
+    /// </summary>
+    public const string LocalSettingsFileName = "appsettings.Local.json";
+
+    /// <summary>
+    /// In Development only, reads <see cref="LocalSettingsFileName"/> from the content root: a developer's own values for
+    /// their machine, such as a job switched off, kept out of source control so they are not everyone's Development.
+    /// It overrides <c>appsettings.json</c> and <c>appsettings.Development.json</c>, and user secrets, environment
+    /// variables and the command line override it. A missing file is fine, and in any other environment nothing changes.
+    /// Calling it twice adds the file once.
+    /// </summary>
+    /// <remarks>
+    /// The file is read once, as the host starts; a change takes a restart. It belongs in the repository's
+    /// <c>.gitignore</c>, and out of what <c>dotnet publish</c> copies.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// In Development, the configuration does not read <c>appsettings.Development.json</c>, as a builder made with its
+    /// defaults turned off does not, so there is no place where the file would override the tracked settings and
+    /// nothing else.
+    /// </exception>
+    public static IHostApplicationBuilder AddLocalSettings(this IHostApplicationBuilder builder)
+    {
+        if (!builder.Environment.IsDevelopment())
+        {
+            return builder;
+        }
+
+        var sources = builder.Configuration.Sources;
+        if (sources.Any(source => source is JsonConfigurationSource { Path: LocalSettingsFileName }))
+        {
+            return builder;
+        }
+
+        var environmentFile = $"appsettings.{builder.Environment.EnvironmentName}.json";
+        var environmentIndex = -1;
+        for (var index = 0; index < sources.Count; index++)
+        {
+            if (sources[index] is JsonConfigurationSource json && string.Equals(json.Path, environmentFile, StringComparison.Ordinal))
+            {
+                environmentIndex = index;
+            }
+        }
+
+        if (environmentIndex < 0)
+        {
+            throw new InvalidOperationException(
+                $"{LocalSettingsFileName} goes straight after {environmentFile}, but the configuration does not read {environmentFile}; " +
+                "build the host with its default configuration sources.");
+        }
+
+        // Straight after the environment's file, not at the end, so user secrets and environment variables still win.
+        sources.Insert(environmentIndex + 1, new JsonConfigurationSource
+        {
+            Path = LocalSettingsFileName,
+            Optional = true,
+            ReloadOnChange = false,
+            FileProvider = builder.Environment.ContentRootFileProvider,
+        });
+        return builder;
+    }
+
     /// <summary>
     /// Binds <paramref name="section"/>, such as <c>Market</c>, to <typeparamref name="TSettings"/>, a record whose
     /// properties have the defaults the service runs with, so a section left out keeps them all; checks the result; and

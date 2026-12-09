@@ -68,6 +68,13 @@ that registers on the services alone.
   registering it, for code that has the configuration but no builder, or settings read more than once. A test of the
   settings themselves asks `SettingsReader.ProblemsOf(settings, "Market")`, which lists what is wrong with settings made
   in code, each as the host would name it, and is empty when nothing is.
+- **A developer's own settings.** `builder.AddLocalSettings()` reads `appsettings.Local.json`, beside the host's
+  other settings files, in Development only, so one developer can narrow what their machine runs, such as
+  `Jobs:market-sweeper:Enabled=false`, without changing everyone's Development. It overrides `appsettings.json` and
+  `appsettings.Development.json`; user secrets, environment variables and the command line override it. A missing file
+  is fine, and in any other environment the call changes nothing. Ignore the file in `.gitignore` and keep it out of
+  publish with `<Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />`. Call it before
+  `AddSettings`, so the settings it reads see the file.
 - **Who is signed in.** `user.PersonKey()` is the key a signed-in person is known by: their `NameIdentifier` claim,
   such as an OpenID Connect provider's `sub`, else their `Name`; `user.RequiredPersonKey()` throws when no one is.
   Keep a person's data under it, as the Web package's rate limits and the Postgres package's sessions do, never under
