@@ -29,6 +29,7 @@ var api = builder
 if (vault is not null)
 {
     api.WithKeyVaultDataProtection(vault);
+    database.Migrations.WithKeyVaultDataProtection(vault);
 }
 
 await builder.Build().RunAsync();
@@ -106,6 +107,10 @@ await builder.Build().RunAsync();
   and `DataProtection__ManagedIdentityClientId` to the client ID of the user-assigned identity Aspire gives the service;
 - turns off the container app's own `runtime.dotnet.autoConfigureDataProtection`, which Aspire turns on for every .NET
   project, so the platform configures nothing of its own beside the key the service is given.
+
+A Container Apps job, such as the migration job `AddAzureServiceDatabase` adds, which stores the keys ahead of the
+services, takes it too: published with `PublishAsAzureContainerAppJob`, it is given the same role and settings, and
+nothing is turned off, as a job has no platform data protection.
 
 The service is published to Container Apps when it is bound to a Container Apps environment with
 `WithComputeEnvironment`, or when that environment is the app host's only compute environment; published anywhere else,

@@ -15,6 +15,9 @@ public sealed class KeyVaultDataProtectionTests
     private const string ApiBicep = $"{Api}/{Api}.bicep";
     private const string WorkerBicep = $"{Worker}/{Worker}.bicep";
     private const string ApiRolesBicep = $"{Api}-roles-{Vault}/{Api}-roles-{Vault}.bicep";
+    private const string Job = "orders-migrations";
+    private const string JobBicep = $"{Job}/{Job}.bicep";
+    private const string JobRolesBicep = $"{Job}-roles-{Vault}/{Job}-roles-{Vault}.bicep";
 
     // Key Vault Crypto User's role definition, which Azure fixes.
     private const string CryptoUserRole = "12338af0-0e69-4776-bea7-57ae8d297424";
@@ -72,6 +75,48 @@ public sealed class KeyVaultDataProtectionTests
         var files = await PublishAsync();
 
         Assert.Contains("autoConfigureDataProtection:false", Squeezed(files[ApiBicep]), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task PublishedAsAJobTheServiceIsGivenTheSameRoleAndSettings()
+    {
+        // The migration job stores the keys a year ahead, so it wraps them as the services unwrap them.
+        var files = await Model.PublishAsync(builder =>
+        {
+            builder.AddAzureContainerAppEnvironment(Environment);
+            var vault = builder.AddAzureKeyVault(Vault);
+            builder.AddDotnetProject(Job, Model.MigrationsProject).PublishAsAzureContainerAppJob().WithKeyVaultDataProtection(vault);
+        });
+
+        var job = Squeezed(files[JobBicep]);
+        Assert.Contains("Microsoft.App/jobs", job, StringComparison.Ordinal);
+        Assert.Contains("name:'DataProtection__Protection'value:'AzureKeyVault'", job, StringComparison.Ordinal);
+        Assert.Contains("name:'DataProtection__KeyVaultKeyId'value:orders_vault_dp_key_outputs_keyuri", job, StringComparison.Ordinal);
+        Assert.Contains("name:'DataProtection__ManagedIdentityClientId'value:orders_migrations_identity_outputs_clientid", job, StringComparison.Ordinal);
+        Assert.Contains("'${orders_migrations_identity_outputs_id}':{}", job, StringComparison.Ordinal);
+        Assert.DoesNotContain("autoConfigureDataProtection", job, StringComparison.Ordinal);
+        Assert.Contains(CryptoUserRole, files[JobRolesBicep], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheServiceDatabasesMigrationJobAndItsServiceShareTheKey()
+    {
+        // Called before the job is customized as well as after, as the job is decided only once the app starts.
+        var files = await Model.PublishAsync(builder =>
+        {
+            builder.AddAzureContainerAppEnvironment(Environment);
+            var vault = builder.AddAzureKeyVault(Vault);
+            var database = builder.AddAzureServiceDatabase("orders", Model.MigrationsProject);
+            database.Migrations.WithKeyVaultDataProtection(vault);
+            builder.AddDotnetProject(Api, Model.ApiProject).WithServiceDatabase(database).WithKeyVaultDataProtection(vault);
+        });
+
+        var job = Squeezed(files[JobBicep]);
+        Assert.Contains("name:'DataProtection__KeyVaultKeyId'value:orders_vault_dp_key_outputs_keyuri", job, StringComparison.Ordinal);
+        Assert.Contains("name:'DataProtection__ManagedIdentityClientId'value:orders_migrations_identity_outputs_clientid", job, StringComparison.Ordinal);
+        Assert.Contains(CryptoUserRole, files[JobRolesBicep], StringComparison.Ordinal);
+        Assert.Contains("autoConfigureDataProtection:false", Squeezed(files[ApiBicep]), StringComparison.Ordinal);
+        Assert.Single(files.Keys, file => file.EndsWith("-dp-key.bicep", StringComparison.Ordinal));
     }
 
     [Fact]
