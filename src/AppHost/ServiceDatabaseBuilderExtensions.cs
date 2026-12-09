@@ -7,10 +7,6 @@ namespace Meadowlark.Foundation.AppHost;
 /// <remarks>Static because extension methods must be.</remarks>
 public static class ServiceDatabaseBuilderExtensions
 {
-    internal const string RoleNameVariable = "Persistence__ApplicationRole__Name";
-    internal const string RolePasswordVariable = "Persistence__ApplicationRole__Password";
-    internal const int PasswordLength = 32;
-
     /// <summary>
     /// Adds a Postgres container, <c>&lt;name&gt;-postgres</c>, with its data in a volume; its database,
     /// <c>&lt;name&gt;-db</c>, called <c>&lt;name&gt;</c> on the server; a generated secret, kept in the app host's user
@@ -27,14 +23,8 @@ public static class ServiceDatabaseBuilderExtensions
         this IDistributedApplicationBuilder builder, string name, string migrations, ServiceDatabaseOptions? options = null)
     {
         options ??= new ServiceDatabaseOptions();
-        ThrowIfInvalid(name, '-', "service's name", "orders", nameof(name));
-        var role = options.ApplicationRole ?? $"{name.Replace('-', '_')}_app";
-        ThrowIfInvalid(role, '_', "application role", "orders_app", nameof(options));
-
-        // Letters and digits only: the password goes into a connection string, and the migration job takes only
-        // printable ASCII.
-        var password = builder.AddParameter(
-            $"{name}-db-app-password", new GenerateParameterDefault { MinLength = PasswordLength, Special = false }, secret: true, persist: true);
+        var role = ServiceDatabaseConventions.RoleOf(name, options);
+        var password = ServiceDatabaseConventions.AddRolePassword(builder, name);
 
         var server = builder.AddPostgres($"{name}-postgres");
         if (options.DataVolume)
@@ -47,8 +37,8 @@ public static class ServiceDatabaseBuilderExtensions
         var migrationJob = builder
             .AddDotnetProject($"{name}-migrations", migrations)
             .WithReference(database)
-            .WithEnvironment(RoleNameVariable, role)
-            .WithEnvironment(RolePasswordVariable, password)
+            .WithEnvironment(ServiceDatabaseConventions.RoleNameVariable, role)
+            .WithEnvironment(ServiceDatabaseConventions.RolePasswordVariable, password)
             .WaitFor(database);
 
         return new ServiceDatabase(server, database, migrationJob, password, role);
@@ -68,17 +58,4 @@ public static class ServiceDatabaseBuilderExtensions
             .WithEnvironment($"ConnectionStrings__{database.Database.Resource.Name}", database.ApplicationConnectionString)
             .WaitFor(database.Database)
             .WaitForCompletion(database.Migrations);
-
-    // The name becomes resource and database names, and the role is written into the connection string as it is, where a
-    // semicolon or an equals sign would change it.
-    private static void ThrowIfInvalid(string value, char separator, string what, string example, string parameter)
-    {
-        if (value.Length == 0 || value[0] is < 'a' or > 'z'
-            || value.Any(character => character != separator && character is not (>= 'a' and <= 'z' or >= '0' and <= '9')))
-        {
-            var separators = separator == '-' ? "hyphens" : "underscores";
-            throw new ArgumentException(
-                $"The {what} is '{value}'; expected lowercase letters, digits and {separators}, starting with a letter, such as '{example}'.", parameter);
-        }
-    }
 }

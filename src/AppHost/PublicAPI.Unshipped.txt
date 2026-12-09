@@ -1,4 +1,9 @@
 #nullable enable
+Meadowlark.Foundation.AppHost.CertificateDataProtectionBuilderExtensions
+const Meadowlark.Foundation.AppHost.CertificateDataProtectionBuilderExtensions.CertificateFileParameter = "data-protection-certificate-file" -> string!
+const Meadowlark.Foundation.AppHost.CertificateDataProtectionBuilderExtensions.CertificatePasswordParameter = "data-protection-certificate-password" -> string!
+const Meadowlark.Foundation.AppHost.CertificateDataProtectionBuilderExtensions.CertificatePath = "/run/secrets/data-protection.pfx" -> string!
+static Meadowlark.Foundation.AppHost.CertificateDataProtectionBuilderExtensions.WithCertificateDataProtection<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! service) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
 Meadowlark.Foundation.AppHost.ClientBuilderExtensions
 Meadowlark.Foundation.AppHost.ClientOptions
 Meadowlark.Foundation.AppHost.ClientOptions.<Clone>$() -> Meadowlark.Foundation.AppHost.ClientOptions!

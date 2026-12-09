@@ -1,0 +1,121 @@
+using Aspire.Hosting;
+using Aspire.Hosting.Azure;
+using Meadowlark.Foundation.AppHost.Tests;
+
+namespace Meadowlark.Foundation.AppHost.Azure.Tests;
+
+/// <summary>What <c>WithKeyVaultDataProtection</c> gives a service, read from the files Aspire's Container Apps publisher writes.</summary>
+public sealed class KeyVaultDataProtectionTests
+{
+    private const string Api = "orders-api";
+    private const string Worker = "orders-worker";
+    private const string Vault = "orders-vault";
+    private const string Environment = "orders-env";
+    private const string KeyBicep = "orders-vault-dp-key/orders-vault-dp-key.bicep";
+    private const string ApiBicep = $"{Api}/{Api}.bicep";
+    private const string WorkerBicep = $"{Worker}/{Worker}.bicep";
+    private const string ApiRolesBicep = $"{Api}-roles-{Vault}/{Api}-roles-{Vault}.bicep";
+
+    // Key Vault Crypto User's role definition, which Azure fixes.
+    private const string CryptoUserRole = "12338af0-0e69-4776-bea7-57ae8d297424";
+
+    [Fact]
+    public async Task PublishedTheServiceIsToldToUseTheVersionlessKeyAsItsOwnIdentity()
+    {
+        var files = await PublishAsync();
+
+        var api = Squeezed(files[ApiBicep]);
+        Assert.Contains("name:'DataProtection__Protection'value:'AzureKeyVault'", api, StringComparison.Ordinal);
+        Assert.Contains("name:'DataProtection__KeyVaultKeyId'value:orders_vault_dp_key_outputs_keyuri", api, StringComparison.Ordinal);
+        Assert.Contains("name:'DataProtection__ManagedIdentityClientId'value:orders_api_identity_outputs_clientid", api, StringComparison.Ordinal);
+        Assert.Contains("'${orders_api_identity_outputs_id}':{}", api, StringComparison.Ordinal);
+        Assert.Contains("output keyUri string = key.properties.keyUri", files[KeyBicep], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task PublishedTheKeyIsAnRsaKeyThatMayOnlyWrapAndUnwrap()
+    {
+        var files = await PublishAsync();
+
+        var key = Squeezed(files[KeyBicep]);
+        Assert.Contains("parent:vault", key, StringComparison.Ordinal);
+        Assert.Contains("name:'data-protection'", key, StringComparison.Ordinal);
+        Assert.Contains("kty:'RSA'", key, StringComparison.Ordinal);
+        Assert.Contains("keyOps:['wrapKey','unwrapKey']", key, StringComparison.Ordinal);
+        Assert.Contains("vaultName:orders_vault.outputs.name", Squeezed(files["main.bicep"]), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task PublishedTheServicesIdentityMayUseTheVaultsKeysOnly()
+    {
+        var files = await PublishAsync();
+
+        var roles = files[ApiRolesBicep];
+        Assert.Contains(CryptoUserRole, roles, StringComparison.Ordinal);
+        Assert.Equal(1, Occurrences(roles, "Microsoft.Authorization/roleAssignments"));
+    }
+
+    [Fact]
+    public async Task ServicesGivenTheSameVaultShareOneKey()
+    {
+        var files = await PublishAsync();
+
+        Assert.Single(files.Keys, file => file.EndsWith("-dp-key.bicep", StringComparison.Ordinal));
+        Assert.Contains("value:orders_vault_dp_key_outputs_keyuri", Squeezed(files[WorkerBicep]), StringComparison.Ordinal);
+        Assert.Contains(CryptoUserRole, files[$"{Worker}-roles-{Vault}/{Worker}-roles-{Vault}.bicep"], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task PublishedThePlatformsOwnDataProtectionIsTurnedOffForTheService()
+    {
+        // Container Apps would otherwise configure the app's data protection itself, beside the key the service is given.
+        var files = await PublishAsync();
+
+        Assert.Contains("autoConfigureDataProtection:false", Squeezed(files[ApiBicep]), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task PublishedToComposeBesideContainerAppsTheServiceIsLeftAlone()
+    {
+        var files = await Model.PublishAsync(builder =>
+        {
+            var containerApps = builder.AddAzureContainerAppEnvironment(Environment);
+            var compose = builder.AddDockerComposeEnvironment("orders-compose");
+            var vault = builder.AddAzureKeyVault(Vault);
+            builder.AddDotnetProject(Api, Model.ApiProject).WithComputeEnvironment(containerApps).WithKeyVaultDataProtection(vault);
+            builder.AddDotnetProject(Worker, Model.ApiProject).WithComputeEnvironment(compose).WithKeyVaultDataProtection(vault);
+        });
+
+        Assert.Contains("DataProtection__Protection", files[ApiBicep], StringComparison.Ordinal);
+        Assert.Contains(ApiRolesBicep, files.Keys);
+        Assert.DoesNotContain(files.Keys, file => file.StartsWith($"{Worker}-roles-", StringComparison.Ordinal));
+        Assert.DoesNotContain("DataProtection__", files["orders-compose/docker-compose.yaml"], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task RunHereNothingChanges()
+    {
+        var builder = Model.CreateBuilder();
+        var vault = builder.AddAzureKeyVault(Vault);
+
+        var api = builder.AddDotnetProject(Api, Model.ApiProject).WithKeyVaultDataProtection(vault);
+
+        var environment = await Model.EnvironmentAsync(api.Resource);
+        Assert.DoesNotContain(environment.Keys, key => key.StartsWith("DataProtection__", StringComparison.Ordinal));
+        Assert.DoesNotContain(builder.Resources, resource => resource is AzureBicepResource && resource.Name.EndsWith("-dp-key", StringComparison.Ordinal));
+        Assert.Empty(api.Resource.Annotations.OfType<RoleAssignmentAnnotation>());
+    }
+
+    private static Task<IReadOnlyDictionary<string, string>> PublishAsync() => Model.PublishAsync(builder =>
+    {
+        builder.AddAzureContainerAppEnvironment(Environment);
+        var vault = builder.AddAzureKeyVault(Vault);
+        builder.AddDotnetProject(Api, Model.ApiProject).WithKeyVaultDataProtection(vault);
+        builder.AddDotnetProject(Worker, Model.ApiProject).WithKeyVaultDataProtection(vault);
+    });
+
+    // Bicep with no whitespace, so an assertion reads across lines without depending on the indentation.
+    private static string Squeezed(string text) => string.Concat(text.Where(character => !char.IsWhiteSpace(character)));
+
+    private static int Occurrences(string text, string part) => (text.Length - text.Replace(part, "", StringComparison.Ordinal).Length) / part.Length;
+}

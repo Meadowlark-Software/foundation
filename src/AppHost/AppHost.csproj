@@ -2,7 +2,7 @@
   <PropertyGroup>
     <Version>0.5.0</Version>
     <PackageValidationBaselineVersion>0.4.0</PackageValidationBaselineVersion>
-    <Description>What every Meadowlark service's Aspire app host shares: a Postgres database whose migration job runs first and keeps a least-privilege role in step, services that connect as that role, health probes on an internal port the service defaults answer them on, fixed and with a Docker Compose healthcheck when published, what Azure Container Apps' ingress needs, a client served from the service's own origin, built into its image when published and run on its development server here, and a test that builds a service's host with the environment the app host's model gives it.</Description>
+    <Description>What every Meadowlark service's Aspire app host shares: a Postgres database whose migration job runs first and keeps a least-privilege role in step, services that connect as that role, health probes on an internal port the service defaults answer them on, fixed and with a Docker Compose healthcheck when published, what Azure Container Apps' ingress needs, a client served from the service's own origin, built into its image when published and run on its development server here, a mounted certificate for the data protection keys on Docker Compose, and a test that builds a service's host with the environment the app host's model gives it.</Description>
     <PackageTags>aspire;apphost;postgres;angular;spa;health-checks;azure-container-apps;docker-compose;testing</PackageTags>
   </PropertyGroup>
 

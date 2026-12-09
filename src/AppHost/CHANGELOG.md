@@ -16,6 +16,12 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Upgrading** An app host that started the client's development server only when run, and called
   `PublishWithContainerFiles` with a `ContainerFilesSourceAnnotation` when published, replaces both with
   `WithClient`; a service project that built the client in its own publish targets can drop them.
+- **Added** `WithCertificateDataProtection()`, which, published to Docker Compose, mounts the PFX file the parameter
+  `data-protection-certificate-file` names on the Docker host, read-only, at `/run/secrets/data-protection.pfx`, and sets
+  `DataProtection__Protection=Certificate`, `DataProtection__CertificatePath` and `DataProtection__CertificatePassword`,
+  from the secret parameter `data-protection-certificate-password`. Every service it is called for shares the two
+  parameters, which are added only when a service is published to Compose, so a deploy to anywhere else never asks
+  for them. Run here, or published anywhere else, it changes nothing.
 
 ## 0.4.0 (2026-12-09)
 

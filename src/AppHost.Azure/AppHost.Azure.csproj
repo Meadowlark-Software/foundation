@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Description>What a Meadowlark service's Aspire app host adds when it publishes to Azure Container Apps: the service database on Azure Database for PostgreSQL flexible server, with its administrator's secret in a Key Vault of its own, the same least-privilege role, and the migration job as a Container Apps job; run here, the same Postgres container as Meadowlark.Foundation.AppHost. And data protection keys encrypted with a Key Vault key the service's managed identity may only wrap and unwrap with.</Description>
+    <PackageTags>aspire;apphost;azure;azure-container-apps;postgres;key-vault;data-protection</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../AppHost/AppHost.csproj" />
+    <PackageReference Include="Aspire.Hosting.Azure.AppContainers" />
+    <PackageReference Include="Aspire.Hosting.Azure.KeyVault" />
+    <PackageReference Include="Aspire.Hosting.Azure.PostgreSQL" />
+    <!-- Shared as source, so the published database follows AddServiceDatabase's conventions without either package
+         depending on the other's internals. -->
+    <Compile Include="../AppHost/ServiceDatabaseConventions.cs" Link="Shared/ServiceDatabaseConventions.cs" />
+    <Compile Include="../AppHost/PublishTarget.cs" Link="Shared/PublishTarget.cs" />
+    <InternalsVisibleTo Include="$(OrganizationName).$(ProductName).AppHost.Azure.Tests" />
+  </ItemGroup>
+</Project>
