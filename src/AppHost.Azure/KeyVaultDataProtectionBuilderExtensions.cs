@@ -73,6 +73,9 @@ public static class KeyVaultDataProtectionBuilderExtensions
     /// <c>SharedDataProtection.FromConfiguration</c>. The key is provisioned as a template resource named
     /// <c>&lt;vault&gt;-dp-key</c>. The service is published to Container Apps when it is bound to a Container Apps
     /// environment with <c>WithComputeEnvironment</c>, or when that environment is the app host's only compute environment.
+    /// Published as a Container Apps job with <c>PublishAsAzureContainerAppJob</c>, such as the migration job
+    /// <c>AddAzureServiceDatabase</c> adds, which stores the keys ahead of the services, it is given the same role and
+    /// settings, and nothing is turned off, as a job has no <c>autoConfigureDataProtection</c>.
     /// </para>
     /// <para>
     /// Container Apps documents <c>autoConfigureDataProtection</c> only as configuring ASP.NET Core data protection for the
@@ -106,11 +109,18 @@ public static class KeyVaultDataProtectionBuilderExtensions
         // elsewhere would be misread, so it is added only for one that is.
         builder.Eventing.Subscribe<BeforeStartEvent>((started, _) =>
         {
-            if (PublishTarget.EnvironmentOf(service.Resource, started.Model.Resources) is AzureContainerAppEnvironmentResource)
+            if (PublishTarget.EnvironmentOf(service.Resource, started.Model.Resources) is not AzureContainerAppEnvironmentResource)
             {
-                service
-                    .WithRoleAssignments(vault, KeyVaultBuiltInRole.KeyVaultCryptoUser)
-                    .WithAnnotation(new AzureContainerAppCustomizationAnnotation((_, app) => TurnOffPlatformDataProtection(app)));
+                return Task.CompletedTask;
+            }
+
+            service.WithRoleAssignments(vault, KeyVaultBuiltInRole.KeyVaultCryptoUser);
+
+            // A job has no platform data protection to turn off, and Aspire refuses a job that has a container app's
+            // customization as well as its own.
+            if (!IsJob(service.Resource))
+            {
+                service.WithAnnotation(new AzureContainerAppCustomizationAnnotation((_, app) => TurnOffPlatformDataProtection(app)));
             }
 
             return Task.CompletedTask;
@@ -131,6 +141,9 @@ public static class KeyVaultDataProtectionBuilderExtensions
             }
         });
     }
+
+    // PublishAsAzureContainerAppJob, which AddAzureServiceDatabase calls for the migration job, marks a job with this.
+    private static bool IsJob(IResource resource) => resource.Annotations.OfType<AzureContainerAppJobCustomizationAnnotation>().Any();
 
     // Aspire writes the setting as a property Azure.Provisioning has no member for, under this name.
     private static void TurnOffPlatformDataProtection(ContainerApp app)
