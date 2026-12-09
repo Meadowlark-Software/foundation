@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.6.0 (2026-12-09)
+
 - **Changed** Depends on `Meadowlark.Foundation.DataProtection` 0.2.0, which checks the `DataProtection` settings, and
   loads the certificate or key, only when the host starts or the keys are first read or stored, so a service's host is
   built, and its options, including the keys table, are checked, without them.

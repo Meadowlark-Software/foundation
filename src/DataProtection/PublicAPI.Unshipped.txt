@@ -1,5 +1,1 @@
 #nullable enable
-*REMOVED*Meadowlark.Foundation.DataProtection.KeyProtectionWay.Protect.get -> System.Action<Microsoft.AspNetCore.DataProtection.IDataProtectionBuilder!, Microsoft.Extensions.Configuration.IConfigurationSection!>!
-*REMOVED*Meadowlark.Foundation.DataProtection.KeyProtectionWay.Protect.init -> void
-Meadowlark.Foundation.DataProtection.KeyProtectionWay.Register.get -> System.Action<Microsoft.AspNetCore.DataProtection.IDataProtectionBuilder!, Microsoft.Extensions.Configuration.IConfigurationSection!>!
-Meadowlark.Foundation.DataProtection.KeyProtectionWay.Register.init -> void

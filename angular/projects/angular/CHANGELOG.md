@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.4.0 (2026-12-09)
+
 - **Added** For an app's own sign-in, an `ISessionSignIn` or `[SessionSignIn]` controller under the API's session that
   sends the browser to another site and back, such as an OAuth provider's: `session.leaveToSignIn(start, next)` asks
   the app's sign-in, through `start`, a `SignInCall`, where to send the browser, keeps `next` for the tab, and goes

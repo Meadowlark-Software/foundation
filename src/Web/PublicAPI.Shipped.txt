@@ -209,3 +209,8 @@ Meadowlark.Foundation.Web.ServiceUnavailableException.RetryAfter.init -> void
 Meadowlark.Foundation.Web.WebDefaults.ServiceUnavailableExceptions.get -> System.Collections.Generic.IReadOnlyList<System.Type!>!
 Meadowlark.Foundation.Web.WebDefaults.ServiceUnavailableExceptions.init -> void
 static Meadowlark.Foundation.Web.OpenApiOptionsExtensions.FitForGeneratedClients(this Microsoft.AspNetCore.OpenApi.OpenApiOptions! options, string! title) -> Microsoft.AspNetCore.OpenApi.OpenApiOptions!
+Meadowlark.Foundation.Web.IPersonSignOuts
+Meadowlark.Foundation.Web.IPersonSignOuts.SignOutEverywhereAsync(string! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Meadowlark.Foundation.Web.WebDefaults.MaxRequestBodyBytes.get -> long
+Meadowlark.Foundation.Web.WebDefaults.MaxRequestBodyBytes.init -> void
+static readonly Meadowlark.Foundation.Web.WebDefaults.DefaultMaxRequestBodyBytes -> long

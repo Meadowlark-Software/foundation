@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.1.0 (2026-12-09)
+
 - **Added** `AzureKeyVaultProtection.Way`, a `KeyProtectionWay` for `Meadowlark.Foundation.DataProtection` 0.2.0 that
   `DataProtection:Protection` names as `AzureKeyVault`, `AzureKeyVaultProtection.Name`: it wraps each data protection
   key with the Azure Key Vault key `DataProtection:KeyVaultKeyId` names, reached as the managed identity

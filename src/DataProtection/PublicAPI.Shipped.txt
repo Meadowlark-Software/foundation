@@ -6,8 +6,6 @@ Meadowlark.Foundation.DataProtection.KeyProtectionWay
 Meadowlark.Foundation.DataProtection.KeyProtectionWay.<Clone>$() -> Meadowlark.Foundation.DataProtection.KeyProtectionWay!
 Meadowlark.Foundation.DataProtection.KeyProtectionWay.Equals(Meadowlark.Foundation.DataProtection.KeyProtectionWay? other) -> bool
 Meadowlark.Foundation.DataProtection.KeyProtectionWay.KeyProtectionWay() -> void
-Meadowlark.Foundation.DataProtection.KeyProtectionWay.Protect.get -> System.Action<Microsoft.AspNetCore.DataProtection.IDataProtectionBuilder!, Microsoft.Extensions.Configuration.IConfigurationSection!>!
-Meadowlark.Foundation.DataProtection.KeyProtectionWay.Protect.init -> void
 Meadowlark.Foundation.DataProtection.KeyProtectionWay.RequiredSettings.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Meadowlark.Foundation.DataProtection.KeyProtectionWay.RequiredSettings.init -> void
 Meadowlark.Foundation.DataProtection.SharedDataProtection
@@ -32,3 +30,5 @@ override Meadowlark.Foundation.DataProtection.SharedDataProtection.GetHashCode()
 override Meadowlark.Foundation.DataProtection.SharedDataProtection.ToString() -> string!
 static Meadowlark.Foundation.DataProtection.SharedDataProtection.operator !=(Meadowlark.Foundation.DataProtection.SharedDataProtection? left, Meadowlark.Foundation.DataProtection.SharedDataProtection? right) -> bool
 static Meadowlark.Foundation.DataProtection.SharedDataProtection.operator ==(Meadowlark.Foundation.DataProtection.SharedDataProtection? left, Meadowlark.Foundation.DataProtection.SharedDataProtection? right) -> bool
+Meadowlark.Foundation.DataProtection.KeyProtectionWay.Register.get -> System.Action<Microsoft.AspNetCore.DataProtection.IDataProtectionBuilder!, Microsoft.Extensions.Configuration.IConfigurationSection!>!
+Meadowlark.Foundation.DataProtection.KeyProtectionWay.Register.init -> void

@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.5.0 (2026-12-09)
+
 - **Added** `api.WithClient(name, appDirectory, buildDirectory)` gives a service its JavaScript client from the same
   origin. Run, the client's development server runs as `name` with its `start` script, after the service, on an
   external HTTP endpoint whose port it is told in `PORT`, with the service's address to pass the API's paths on to.

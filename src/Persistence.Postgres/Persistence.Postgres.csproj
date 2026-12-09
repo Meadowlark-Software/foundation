@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <Version>0.6.0</Version>
-    <PackageValidationBaselineVersion>0.5.1</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>0.6.0</PackageValidationBaselineVersion>
     <Description>Postgres for EF Core the same way in every service: context registration, a migration job that also keeps a least-privilege application role in step, Serializable work that is retried when it collides, a job lock, a transactional outbox, keyset paging, a readiness check, shared data protection keys, and sessions kept on the server.</Description>
     <PackageTags>postgres;npgsql;entity-framework-core;migrations;outbox;paging;sessions</PackageTags>
   </PropertyGroup>

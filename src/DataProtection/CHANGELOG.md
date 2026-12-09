@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.2.0 (2026-12-09)
+
 - **Changed** `SharedDataProtection.FromConfiguration` reads, checks and acts on the `Protection` settings, and loads
   the certificate or key, only when the host is started or the key ring is first read or written; never while the
   host is built, as data protection is registered, nor when `IDataProtectionProvider` is made or options are checked
