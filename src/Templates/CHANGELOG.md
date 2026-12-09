@@ -5,6 +5,12 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A new repository takes `Meadowlark.Foundation.Persistence.Postgres` 0.6.0, whose data protection
+  settings are checked only when the keys are first used, and encrypts its keys with Azure Key Vault through
+  `Meadowlark.Foundation.DataProtection.Azure` 0.1.0, which replaces its own references to the Azure packages. Its
+  key setting is now `DataProtection:KeyVaultKeyId`, not `DataProtection:KeyId`, and
+  `DataProtection:ManagedIdentityClientId` may name the identity that reaches the vault.
+
 ## 0.6.6 (2026-12-09)
 
 - **Changed** A new repository takes `Meadowlark.Foundation.AppHost` 0.4.0, whose health endpoint stays internal when

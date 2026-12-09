@@ -21,19 +21,29 @@ its migration job may write.
 - **Encryption.** `SharedDataProtection.Protect` encrypts each key before it is stored and decrypts it when read, such
   as `protection => protection.ProtectKeysWithAzureKeyVault(keyId, credential)` or `ProtectKeysWithCertificate(...)`.
   Give the reading processes and the storing one the same. Unset, the keys are stored unencrypted, so whoever can read
-  the store can forge what they protect or read it.
+  the store can forge what they protect or read it. Set in code, it runs as the host is built; most services read it
+  from configuration instead.
 - **From configuration.** `SharedDataProtection.FromConfiguration(builder, ways)` reads both from the `DataProtection`
   section, so every process given the same settings shares the keys. `Protection` names how the keys are encrypted:
   `Certificate` is built in, reading the PFX file `CertificatePath` with the password `CertificatePassword`, if it has
-  one; `ways` adds others by name, each a `KeyProtectionWay` listing the settings it needs, such as
-  `["AzureKeyVault"] = new() { RequiredSettings = ["KeyId"], Protect = (protection, section) => ... }`, so this package
-  takes no Azure dependency. Outside development, an unset `Protection` throws, listing the known ways, so a
-  deployment refuses to start rather than store the keys unencrypted; in development, unset leaves them unencrypted.
-  An unknown way, or a setting the way needs left unset, throws naming it. These are checked when data protection is
-  registered with the result, as the host is built, not by `FromConfiguration` itself, so a host that keeps its keys
-  in memory and registers none, such as the build that writes an API's OpenAPI document, needs no settings.
-  `ApplicationName`, if set, is the
-  application name; one set in code, with `with { ApplicationName = ... }`, wins.
+  one; `ways` adds others by name, such as `AzureKeyVault` from `Meadowlark.Foundation.DataProtection.Azure`, so this
+  package takes no Azure dependency. Outside development, an unset `Protection` fails, listing the known ways, so a
+  deployment cannot store or read the keys unencrypted; in development, unset leaves them unencrypted. An unknown way,
+  a setting the way needs left unset, or a certificate that cannot be loaded fails naming it. `ApplicationName`, if
+  set, is the application name; one set in code, with `with { ApplicationName = ... }`, wins.
+- **Only when the keys are used.** The `Protection` settings are read and checked, and the certificate or key loaded,
+  only when the key ring is first read or written: when ASP.NET reads it as the host starts, when a value is first
+  protected, or when the stock stores keys. Building the host, making `IDataProtectionProvider` and checking options on
+  start need none of them, so a test that builds a service's host, such as with `ProjectHost`, or the build that writes
+  an API's OpenAPI document, runs without key material, and a deployment with unusable settings fails when it first
+  uses the keys.
+- **Another way.** A `KeyProtectionWay` lists the settings it needs in `RequiredSettings`, and in `Register` registers
+  how it encrypts and decrypts, reading the section only in the factories it registers:
+  `["Vault"] = new() { RequiredSettings = ["KeyId"], Register = (protection, section) =>
+  protection.ProtectKeysWithAzureKeyVault(_ => new Uri(section["KeyId"]!), _ => new DefaultAzureCredential()) }`.
+  Every way given is registered, so keys one way encrypted stay readable after `Protection` names another, while the
+  settings that way decrypts with stay set; what a way registers to set the encryptor of new keys runs only when
+  `Protection` names it.
 - **Moving the keys.** `builder.AddDataProtectionKeyStock(protection, keys, importFrom)` first copies into `keys` every
   key and revocation of `importFrom`, the store the keys were kept in before, such as ASP.NET's Redis store, that it
   does not hold yet. They are copied as they are, encrypted or not, so values the old keys protected, such as tokens

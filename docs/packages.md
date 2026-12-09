@@ -7,6 +7,7 @@ What each package is for, and how a consumer takes them up.
 | `Meadowlark.Foundation.AppHost` | What every service's Aspire app host shares: Postgres with a data volume, the migration job that runs first and keeps a least-privilege role in step, services that connect as that role, health probes on an internal port the service defaults answer them on, fixed when published, with a Docker Compose healthcheck, what Azure Container Apps' ingress needs, and `ProjectHost`, which builds a service's host in a test with the environment the app host's model gives it; used only by the app host and its tests |
 | `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `6a`, `7`, `8`'s names, `9`'s positional records, `10`, `12`'s static state, `13`, `14`, `16`, `17`, `18`, `20` and `21`, and `AGENTS 9` and `13`, in a consuming repository |
 | `Meadowlark.Foundation.DataProtection` | ASP.NET data protection keys that one process stores, a year ahead, and every other only reads: a shared application name, encryption, and a one-time copy from the store they were kept in before; the store comes from another package, such as Persistence.Postgres |
+| `Meadowlark.Foundation.DataProtection.Azure` | The `AzureKeyVault` way of encrypting DataProtection's keys, with a key in Azure Key Vault reached as the process's managed identity; kept apart so a service that encrypts them another way does not take the Azure SDK |
 | `Meadowlark.Foundation.Hosting` | Background work for a generic host: scheduled jobs, run in one process at a time, run-once jobs and step timings |
 | `Meadowlark.Foundation.Persistence.Postgres` | EF Core on Postgres: context registration, a migration job that keeps a least-privilege role in step, Serializable retry, a job lock, a transactional outbox, keyset paging, a readiness check, shared data protection keys and sessions kept on the server |
 | `Meadowlark.Foundation.Persistence.Postgres.Testing` | A Postgres container for tests, with an empty database per test, and the xUnit v3 assembly fixture that starts it; used only by tests |
@@ -58,7 +59,8 @@ service says only where it differs. Where it differs comes from one of two place
 | ServiceDefaults | `Health:Port`; `OTEL_EXPORTER_OTLP_ENDPOINT` | — |
 | Web | `ForwardedHeaders`, `Hsts`, `RateLimits`, `SignIn` and `SignIn:OpenId`, each changeable by `AddWebDefaults(configure)`, `AddCookieSignIn(configure)` or `AddOpenIdSignIn(configure)`; the provider's client secret only from configuration | `WebPipeline`, for `UseWebDefaults`; the prefix `MapApi` takes |
 | Hosting | `Jobs`: jobs left off | `JobSchedule` |
-| DataProtection | `DataProtection`, through `SharedDataProtection.FromConfiguration` | `SharedDataProtection`, `KeyProtectionWay` |
+| DataProtection | `DataProtection`, through `SharedDataProtection.FromConfiguration`, read when the keys are first used | `SharedDataProtection`, `KeyProtectionWay` |
+| DataProtection.Azure | `DataProtection:KeyVaultKeyId` and `DataProtection:ManagedIdentityClientId` | `AzureKeyVaultProtection.Way`, given to `FromConfiguration` |
 | Persistence.Postgres | `ConnectionStrings`; `Persistence:ApplicationRole` | `PostgresContext`, `OutboxSettings` |
 | AppHost | The application role's password, generated and kept in the app host's user secrets | `ServiceDatabaseOptions`, and the resources `AddServiceDatabase` returns |
 
