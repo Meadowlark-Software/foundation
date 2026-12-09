@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.4.0 (2026-12-09)
+
 - **Changed** `WithHealthProbes()` keeps the health endpoint internal when the app host runs too, not only when it is
   published, even when `WithExternalHttpEndpoints()` is called after it. It is still put back to internal as the app
   starts, so a model read without starting the app sees it internal only when `WithExternalHttpEndpoints()` is called
