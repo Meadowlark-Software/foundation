@@ -46,7 +46,11 @@ error); })` shows each code the API gave a field as an error of that kind on it,
   The page the provider comes back to calls `session.finishSignIn(() => client.finish(code, state))`, which gives back
   the API's answer, then asks the session endpoint for the name and roles, even when the call failed;
   `session.signingIn()` is true meanwhile, the guards wait for it, and an answer from before it, such as the one asked
-  for on start, is dropped. Then it goes on to `session.takePlaceAfterSignIn()`.
+  for on start, is dropped. Then it goes on to `session.takePlaceAfterSignIn()`, which is never the place a sign-in
+  finished on, since its code is used. A 401 from anything under the session endpoint, such as that callback, is left
+  to the page; the interceptor resolves addresses against the page's base, so `api/session/callback` counts as
+  `/api/session`'s. It sees each request as it is when it runs, so list it after any interceptor that rewrites the
+  address, such as one that adds the API's prefix: `withInterceptors([apiPrefix, sessionInterceptor])`.
 - **Roles.** The signed-in state holds the roles the API answers, from its `AddPersonRoles` or its provider.
   `session.hasRole('admin')` shows only what the person may use, and `canActivate: [roleGuard('admin', 'owner')]`
   opens a route only to a person with one of those roles, sending anyone not signed in to sign in, and anyone else to

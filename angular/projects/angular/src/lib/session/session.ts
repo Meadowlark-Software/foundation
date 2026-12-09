@@ -1,35 +1,16 @@
 import { DOCUMENT, isPlatformServer } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import type { EnvironmentProviders, Provider, Signal } from '@angular/core';
-import { Injectable, InjectionToken, PLATFORM_ID, computed, inject, provideEnvironmentInitializer, signal } from '@angular/core';
+import { Injectable, PLATFORM_ID, computed, inject, provideEnvironmentInitializer, signal } from '@angular/core';
 import type { UrlTree } from '@angular/router';
 import { Router } from '@angular/router';
-import type { Observable } from 'rxjs';
-import { firstValueFrom, isObservable } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { BrowserNavigation } from '../navigation/browser-navigation';
-import { keepPlaceAfterSignIn, placeAfterSignIn, takePlaceAfterSignIn } from './sign-in-place';
-
-/** Where the client learns about the session, and where it sends a person to sign in. */
-export interface SessionSettings {
-    /**
-     * The API's session endpoint, as `MapApi` or `MapSession` maps it, such as `/api/session`. With `AddOpenIdSignIn`, its
-     * `sign-in` sends the browser to the provider, and in development with no provider its `development` signs in by name.
-     * An app's own sign-in, an `ISessionSignIn` or a `[SessionSignIn]` controller, answers under it too.
-     */
-    readonly url: string;
-    /** The app's sign-in page, such as `/sign-in`; it is given the place to come back to as `next`. */
-    readonly signInPath: string;
-    /**
-     * Where `roleGuard` sends a signed-in person who lacks the route's role, such as `/no-access`; home unless set. The
-     * API refuses their requests either way: the guard only spares them a page they cannot use.
-     */
-    readonly noAccessPath?: string;
-    /**
-     * Whether the browser asks the API who is signed in as the app starts, so a header can show their name before any
-     * guard asks; true unless set. A failure leaves the state unknown, for the next guard to ask again.
-     */
-    readonly loadOnStart?: boolean;
-}
+import type { SessionSettings } from './session-settings';
+import { SESSION_SETTINGS } from './session-settings';
+import type { SignInCall } from './sign-in-call';
+import { settle } from './sign-in-call';
+import { isUnder, keepPlaceAfterSignIn, pathOf, placeAfterSignIn, takePlaceAfterSignIn } from './sign-in-place';
 
 /** Whether the person is signed in: not yet known, signed in with the name and roles the API gave, or signed out. */
 export type SessionState =
@@ -42,11 +23,6 @@ interface SessionAnswer {
     readonly name?: string | null;
     readonly roles?: readonly string[] | null;
 }
-
-/** A call to the app's own sign-in, made through the app's client service, as a promise or an observable. */
-export type SignInCall<T> = () => Promise<T> | Observable<T>;
-
-const SESSION_SETTINGS = new InjectionToken<SessionSettings>('Where the session endpoint and the sign-in page are');
 
 /**
  * Tells the session, the guards and the interceptor where the session endpoint and the sign-in page are, and, unless
@@ -81,6 +57,8 @@ export class Session {
     private changes = 0;
     private asking: { readonly changes: number; readonly answer: Promise<SessionState> } | null = null;
     private leaving: Promise<void> | null = null;
+    /** The paths `finishSignIn` has run on, never to come back to, since their query holds a code already used. */
+    private readonly finishedOn = new Set<string>();
 
     /** Whether the person is signed in, as last learned. */
     readonly state: Signal<SessionState> = this.current.asReadonly();
@@ -112,11 +90,19 @@ export class Session {
      * it, so a page opened while a sign-in finishes is not refused.
      */
     async known(): Promise<SessionState> {
-        while (this.finishing().length > 0) {
-            await Promise.allSettled(this.finishing());
-        }
+        for (;;) {
+            while (this.finishing().length > 0) {
+                await Promise.allSettled(this.finishing());
+            }
 
-        return this.current().state === 'unknown' ? this.refresh() : this.current();
+            const now = this.current();
+            if (now.state !== 'unknown') {
+                return now;
+            }
+
+            // An answer dropped for a sign-in that began meanwhile leaves the state unknown: wait for that, and look again.
+            await this.refresh();
+        }
     }
 
     /**
@@ -131,22 +117,30 @@ export class Session {
      * Leaves the app for the app's own sign-in at another site, such as an OAuth provider its `ISessionSignIn` or
      * `[SessionSignIn]` controller talks to: `start` asks the app's sign-in, through the app's client service, where to
      * send the browser. Keeps `next` for this tab, for `takePlaceAfterSignIn` once the browser is back. A call while one
-     * is starting shares it, since a second start would replace the state the first bound to the browser. A failure of
-     * `start` rejects, leaving the browser where it is.
+     * is starting or has left shares it, and its `next` is ignored, since a second start would replace the state the
+     * first bound to the browser; the page coming back from the bfcache may start again. A failure of `start` rejects,
+     * leaving the browser where it is, and may be tried again. A place `finishSignIn` ran on is never kept.
      */
     leaveToSignIn(start: SignInCall<string>, next: string | null): Promise<void> {
         if (this.leaving !== null) {
             return this.leaving;
         }
 
+        const window = this.document.defaultView;
         const leaving = (async () => {
-            const address = await settle(start());
-            keepPlaceAfterSignIn(this.document.defaultView, placeAfterSignIn(next));
+            const address = await settle(start);
+            keepPlaceAfterSignIn(window, this.placeToKeep(next));
+            // Left set while the page unloads, so a second click starts nothing; a page the back button brings back may.
+            const back = (): void => {
+                if (this.leaving === leaving) {
+                    this.leaving = null;
+                }
+            };
+            window?.addEventListener('pageshow', back, { once: true });
             this.navigation.goTo(address);
-        })().finally(() => {
-            if (this.leaving === leaving) {
-                this.leaving = null;
-            }
+        })().catch((error: unknown) => {
+            this.leaving = null;
+            throw error;
         });
         this.leaving = leaving;
         return leaving;
@@ -154,23 +148,25 @@ export class Session {
 
     /**
      * The place `leaveToSignIn` was given, taken once, for the page the browser comes back to; home when there is none,
-     * it is not a place in this site, or the tab's storage is blocked.
+     * it is not a place in this site, it is one `finishSignIn` ran on, or the tab's storage is blocked.
      */
     takePlaceAfterSignIn(): string {
-        return takePlaceAfterSignIn(this.document.defaultView);
+        return this.placeToKeep(takePlaceAfterSignIn(this.document.defaultView));
     }
 
     /**
      * Finishes the app's own sign-in: `finish` calls it, through the app's client service, such as with the code a
      * provider sent back, and its answer is given back. Then asks the API who is signed in, for the name and roles, even
      * when `finish` fails, since a person already signed in may still be. `signingIn` is true and the guards wait until it
-     * is done, and an answer the API gave before it is dropped. A failure of `finish` rejects with it.
+     * is done, and an answer the API gave before it is dropped. A failure of `finish` rejects with it. The place it runs
+     * on, such as the callback with the provider's code, is never one `leaveToSignIn` keeps to come back to.
      */
     async finishSignIn<T>(finish: SignInCall<T>): Promise<T> {
+        this.finishedOn.add(pathOf(this.navigation.currentPlace()));
         this.changes++;
         const finished = (async () => {
             try {
-                return await settle(finish());
+                return await settle(finish);
             } finally {
                 this.changes++;
                 await this.refresh().catch(() => {
@@ -251,10 +247,12 @@ export class Session {
         return this.router.createUrlTree([this.settings.signInPath], { queryParams: { next: place } });
     }
 
-    /** Whether a request went to the session endpoint itself, or to a sign-in under it. */
+    /**
+     * Whether a request went to the session endpoint itself, or to a sign-in under it, both resolved against the page's
+     * base address, so a relative `api/session/callback` and an absolute address count as `/api/session`'s.
+     */
     isSessionRequest(url: string): boolean {
-        const path = url.split(/[?#]/u, 1)[0];
-        return path === this.settings.url || path?.startsWith(`${this.settings.url}/`) === true;
+        return isUnder(url, this.settings.url, this.document.baseURI);
     }
 
     private async ask(changes: number): Promise<SessionState> {
@@ -283,11 +281,12 @@ export class Session {
         this.current.set(state);
     }
 
+    private placeToKeep(next: string | null): string {
+        const place = placeAfterSignIn(next);
+        return this.finishedOn.has(pathOf(place)) ? '/' : place;
+    }
+
     private developmentUrl(): string {
         return `${this.settings.url}/development`;
     }
-}
-
-function settle<T>(call: Promise<T> | Observable<T>): Promise<T> {
-    return isObservable(call) ? firstValueFrom(call) : call;
 }

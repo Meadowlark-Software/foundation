@@ -28,3 +28,23 @@ export function takePlaceAfterSignIn(window: Window | null): string {
         return '/';
     }
 }
+
+/** The path of a place in this site, without its query or fragment, such as `/auth/callback`. */
+export function pathOf(place: string): string {
+    return place.split(/[?#]/u, 1)[0] ?? place;
+}
+
+/**
+ * Whether `url` is `endpoint` or under it, once both are resolved against `base`, the page's base address, so
+ * `api/session/callback`, `/api/session/callback` and `https://this.site/api/session/callback` are the same.
+ */
+export function isUnder(url: string, endpoint: string, base: string): boolean {
+    const asked = URL.parse(url, base);
+    const under = URL.parse(endpoint, base);
+    if (asked === null || under === null) {
+        return false;
+    }
+
+    const root = under.pathname.replace(/\/+$/u, '');
+    return asked.origin === under.origin && (asked.pathname === root || asked.pathname.startsWith(`${root}/`));
+}

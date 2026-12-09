@@ -5,10 +5,10 @@ import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { firstValueFrom, of } from 'rxjs';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BrowserNavigation } from '../navigation/browser-navigation';
 import { Session, provideSession } from './session';
-import { signedInGuard } from './session-guards';
+import { roleGuard, signedInGuard } from './session-guards';
 import { sessionInterceptor } from './session-interceptor';
 
 const SESSION = '/api/session';
@@ -16,16 +16,18 @@ const SESSION = '/api/session';
 /** Where the session sent the browser, in place of leaving the test's page. */
 const navigation = {
     visited: [] as string[],
+    place: '/',
     goTo(url: string): void {
         navigation.visited.push(url);
     },
     currentPlace(): string {
-        return '/';
+        return navigation.place;
     },
 };
 
 function setUp(options: { readonly platform?: string; readonly loadOnStart?: boolean } = {}): void {
     navigation.visited = [];
+    navigation.place = '/';
     sessionStorage.clear();
     TestBed.configureTestingModule({
         providers: [
@@ -34,6 +36,7 @@ function setUp(options: { readonly platform?: string; readonly loadOnStart?: boo
             provideRouter([
                 { path: 'sign-in', children: [] },
                 { path: 'callback', children: [] },
+                { path: 'admin', canActivate: [roleGuard('admin')], children: [] },
                 { path: '**', canActivate: [signedInGuard], children: [] },
             ]),
             provideSession({ url: SESSION, signInPath: '/sign-in', ...(options.loadOnStart === undefined ? {} : { loadOnStart: options.loadOnStart }) }),
@@ -181,13 +184,66 @@ describe("Session leaving for the app's own sign-in", () => {
         expect(navigation.visited).toEqual(['https://login.example/authorize']);
     });
 
-    it.each([['//evil.example'], ['https://evil.example'], [null]])('comes back home, never to %s', async (next) => {
+    it('starts nothing more once the browser is leaving, until the page is shown again', async () => {
         const session = TestBed.inject(Session);
+        let starts = 0;
+        const start = (): Promise<string> => {
+            starts++;
+            return Promise.resolve('https://login.example/authorize');
+        };
 
-        await session.leaveToSignIn(() => of('https://login.example/authorize'), next);
+        await session.leaveToSignIn(start, '/orders');
+        await session.leaveToSignIn(start, '/elsewhere');
+        expect(starts).toBe(1);
+        expect(session.takePlaceAfterSignIn()).toBe('/orders');
 
+        window.dispatchEvent(new Event('pageshow'));
+        await session.leaveToSignIn(start, null);
+        expect(starts).toBe(2);
+    });
+
+    it('comes back home when the tab cannot keep the place', async () => {
+        const session = TestBed.inject(Session);
+        const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+            throw new Error('blocked');
+        });
+        await session.leaveToSignIn(() => of('https://login.example/authorize'), '/orders');
+        setItem.mockRestore();
+        expect(navigation.visited).toEqual(['https://login.example/authorize']);
+
+        sessionStorage.setItem('meadowlark-sign-in-next', '/orders');
+        const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+            throw new Error('blocked');
+        });
+        expect(session.takePlaceAfterSignIn()).toBe('/');
+        getItem.mockRestore();
+    });
+
+    it('never comes back to the place a sign-in finished on, whose code is used', async () => {
+        const session = TestBed.inject(Session);
+        navigation.place = '/callback?code=used&state=1';
+        sessionStorage.setItem('meadowlark-sign-in-next', '/callback?code=older');
+
+        const finishing = session.finishSignIn(() => Promise.reject(new Error('refused')));
+        await settle();
+        TestBed.inject(HttpTestingController).expectOne(SESSION).flush(null, { status: 401, statusText: 'Unauthorized' });
+        await expect(finishing).rejects.toThrow('refused');
+        expect(session.takePlaceAfterSignIn()).toBe('/');
+
+        await session.leaveToSignIn(() => of('https://login.example/authorize'), '/callback?code=used&state=1');
         expect(session.takePlaceAfterSignIn()).toBe('/');
     });
+
+    it.each([['//evil.example'], ['https://evil.example'], ['/\\evil.example'], ['/\t/evil.example'], ['/\n/evil.example'], [null]])(
+        'comes back home, never to %j',
+        async (next) => {
+            const session = TestBed.inject(Session);
+
+            await session.leaveToSignIn(() => of('https://login.example/authorize'), next);
+
+            expect(session.takePlaceAfterSignIn()).toBe('/');
+        },
+    );
 });
 
 describe("Session finishing the app's own sign-in", () => {
@@ -276,6 +332,73 @@ describe("Session finishing the app's own sign-in", () => {
     });
 });
 
+describe('the guards and a sign-in that begins while they ask', () => {
+    beforeEach(() => {
+        setUp({ loadOnStart: false });
+    });
+
+    it.each([['/orders'], ['/admin']])('hold %s until the sign-in has finished, not taking the dropped answer as signed out', async (page) => {
+        const session = TestBed.inject(Session);
+        const http = TestBed.inject(HttpTestingController);
+        const answer = deferred<null>();
+
+        const opening = TestBed.inject(Router).navigateByUrl(page);
+        await settle();
+        const asked = http.expectOne(SESSION);
+        const finishing = session.finishSignIn(() => answer.promise);
+        asked.flush(null, { status: 401, statusText: 'Unauthorized' });
+        await settle();
+
+        answer.resolve(null);
+        await settle();
+        http.expectOne(SESSION).flush({ name: 'ada', roles: ['admin'] });
+        await finishing;
+
+        expect(await opening).toBe(true);
+        expect(TestBed.inject(Router).url).toBe(page);
+        http.verify();
+    });
+
+    it('sends a person to sign in from a role guard once the sign-in has failed', async () => {
+        const session = TestBed.inject(Session);
+        const http = TestBed.inject(HttpTestingController);
+        const answer = deferred<null>();
+
+        const finishing = session.finishSignIn(() => answer.promise);
+        const opening = TestBed.inject(Router).navigateByUrl('/admin');
+        await settle();
+        http.expectNone(SESSION);
+        answer.reject(new Error('refused'));
+        await settle();
+        http.expectOne(SESSION).flush(null, { status: 401, statusText: 'Unauthorized' });
+        await expect(finishing).rejects.toThrow('refused');
+        await opening;
+
+        expect(TestBed.inject(Router).url).toBe('/sign-in?next=%2Fadmin');
+    });
+});
+
+describe('Session.signOut and an answer asked for before it', () => {
+    beforeEach(() => {
+        setUp({ loadOnStart: false });
+    });
+
+    it('drops the answer, so the person stays signed out', async () => {
+        const session = TestBed.inject(Session);
+        const http = TestBed.inject(HttpTestingController);
+        session.signedIn('ada');
+
+        const asked = session.refresh();
+        const signingOut = session.signOut();
+        http.expectOne({ method: 'DELETE', url: SESSION }).flush(null, { status: 204, statusText: 'No Content' });
+        await signingOut;
+        http.expectOne({ method: 'GET', url: SESSION }).flush({ name: 'ada' });
+
+        expect(await asked).toEqual({ state: 'signedOut' });
+        expect(session.state()).toEqual({ state: 'signedOut' });
+    });
+});
+
 describe('sessionInterceptor and sign-ins under the session', () => {
     beforeEach(() => {
         setUp({ loadOnStart: false });
@@ -291,5 +414,33 @@ describe('sessionInterceptor and sign-ins under the session', () => {
         await expect(callback).rejects.toMatchObject({ status: 401 });
         await settle();
         expect(router.url).toBe('/callback');
+    });
+
+    it.each([['api/session/callback'], [new URL('/api/session/callback', document.baseURI).href]])(
+        'counts %s as under the session, however it is written',
+        async (url) => {
+            const router = TestBed.inject(Router);
+            await router.navigateByUrl('/callback');
+
+            const callback = firstValueFrom(TestBed.inject(HttpClient).post(url, {}));
+            TestBed.inject(HttpTestingController).expectOne(url).flush(null, { status: 401, statusText: 'Unauthorized' });
+
+            await expect(callback).rejects.toMatchObject({ status: 401 });
+            await settle();
+            expect(router.url).toBe('/callback');
+        },
+    );
+
+    it('still sends the person to sign in for a 401 from an address that only starts like the session', async () => {
+        const router = TestBed.inject(Router);
+        await router.navigateByUrl('/callback');
+        TestBed.inject(Session).signedIn('ada');
+
+        const sessions = firstValueFrom(TestBed.inject(HttpClient).get('/api/sessions'));
+        TestBed.inject(HttpTestingController).expectOne('/api/sessions').flush(null, { status: 401, statusText: 'Unauthorized' });
+
+        await expect(sessions).rejects.toMatchObject({ status: 401 });
+        await settle();
+        expect(router.url).toBe('/sign-in?next=%2Fcallback');
     });
 });
