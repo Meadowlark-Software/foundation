@@ -6,7 +6,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 ## Unreleased
 
 - **Added** `LoopbackCookies`, a handler that keeps the cookies a site sets, Secure ones included, over a test's plain
-  HTTP to a loopback address, as a browser does on `localhost`, and follows no redirects; `ClientKeepingCookies()`, on
+  HTTP to a loopback address, as a browser does on `localhost`, and follows no redirects; it keeps and sends cookies
+  only for a loopback address, and forgets one whose `Expires` is past; `ClientKeepingCookies()`, on
   `LoopbackSite` and `ApiSite`, gives a client with one, which the site disposes.
 - **Added** `KeptOpenApiDocument.AssertServedAsync(client, keptPath, cancellationToken)` checks that the OpenAPI document
   an API serves is the one kept in the repository, and when it is not, writes it there and throws

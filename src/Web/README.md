@@ -171,7 +171,7 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   500, and a warning is logged with the exception. An exception that another library throws for the same reason, such
   as a message bus's `TimeoutException` when a request gets no reply, is answered the same way when its type is listed
   in `web with { ServiceUnavailableExceptions = [typeof(TimeoutException)] }`; a type derived from one listed counts
-  too.
+  too. A `PersonRolesUnavailableException` is logged the same way.
 - **OpenAPI.** `builder.Services.AddOpenApi(options => options.AddTooManyRequestsDocumentation())` says in the
   document, on each operation that declares a 429, that it carries `Retry-After`, in seconds, and a problem. Declare
   the 429 where the rate limits apply, such as on the API's group, with
@@ -212,11 +212,13 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   `OutputCache:SizeLimitMegabytes` (32 unless set), and two spellings of a path are two answers. A kept answer still
   counts toward the rate limits. Each process keeps its own. Controllers take it too, such as
   `app.MapControllers().CacheAnswers(...)`, and a controller's `NotFound()` is not kept, as a minimal endpoint's is not.
+  A result that says no status, such as a file, counts as a 200, and one that turns out otherwise, such as a redirect,
+  is not kept. An endpoint that sets `Cache-Control` itself keeps what it set; the server may still keep its 200.
 - **Answers not kept.** Every answer under `WebPipeline.ApiPrefix` that says nothing of caching is sent with
   `Cache-Control: private, no-store`, so neither the browser nor a proxy keeps a person's data, nor shows it again from
   the back button after they sign out. An endpoint that `CacheAnswers` keeps its `public, max-age` for a 200 to someone
-  not signed in, and one that sets `Cache-Control` itself, such as `no-cache`, keeps what it set. Without `ApiPrefix`, no
-  answer is given one.
+  not signed in, and one that sets `Cache-Control` itself, such as `no-cache`, keeps what it set, with `CacheAnswers` or
+  without. Without `ApiPrefix`, no answer is given one; the repository template sets it.
 - **Other sites.** An endpoint that other sites' pages may read adds `.AllowCrossOrigin()`, and the sites are listed in
   `Cors:AllowedOrigins`, each as a browser sends it, such as `https://tools.example.com`; one with a path, a trailing
   slash or a wildcard stops the start. They may read with GET and HEAD only, without the person's cookies, and may read

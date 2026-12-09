@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -59,7 +60,7 @@ public sealed class GeneratedClientDocumentTests : IAsyncLifetime
     }
 
     // ASP.NET requires each constructor parameter without a default, as the web defaults read them; the fit adds those
-    // with a default that cannot be null, which the API always writes.
+    // with a default that cannot be null, which the API always writes, but not one it may leave out, such as Priority.
     [Fact]
     public async Task APropertyThatCannotBeNullIsRequiredEvenWithADefaultAndANullableOneWithADefaultIsNot()
     {
@@ -119,5 +120,13 @@ public sealed class GeneratedClientDocumentTests : IAsyncLifetime
 
     /// <summary>An order as a client sends it: its default would otherwise make <c>Rush</c> look optional.</summary>
     internal sealed record Order(
-        string Reference, int Quantity, decimal Price, decimal? Discount, string? Note, IReadOnlyList<string> Lines, bool Rush = false, string? Coupon = null);
+        string Reference,
+        int Quantity,
+        decimal Price,
+        decimal? Discount,
+        string? Note,
+        IReadOnlyList<string> Lines,
+        bool Rush = false,
+        string? Coupon = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Priority = 0);
 }

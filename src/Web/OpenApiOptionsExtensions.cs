@@ -24,7 +24,9 @@ public static class OpenApiOptionsExtensions
     /// </summary>
     /// <remarks>
     /// Required follows the C# type's nullability, so it holds only while the API writes every property, nulls included,
-    /// as the web defaults do; JSON options that leave out nulls or defaults when writing would make the document wrong.
+    /// as the web defaults do. A property the JSON options may leave out when writing, such as one with
+    /// <c>[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]</c> or under a <c>DefaultIgnoreCondition</c>, is
+    /// not made required.
     /// </remarks>
     /// <exception cref="ArgumentException"><paramref name="title"/> is empty or white space.</exception>
     public static OpenApiOptions FitForGeneratedClients(this OpenApiOptions options, string title)

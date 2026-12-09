@@ -34,7 +34,8 @@ Assert.Contains(site.Logs.GetSnapshot(), logged => logged.Level == LogLevel.Warn
 - `Client` sends relative requests to the site and keeps no cookies, so each test carries the ones it means to.
 - `ClientKeepingCookies()` gives a client that keeps the cookies the site sets and sends them back, as a browser does,
   Secure ones included: a browser counts `localhost` as secure, but .NET's cookie container would drop a Secure cookie,
-  such as the session's, over a test's plain HTTP. It follows no redirects, so a test sees each as it is answered. Each
+  such as the session's, over a test's plain HTTP. It keeps and sends them only for a loopback address, so none leaves
+  the machine, and forgets one the site clears or whose `Expires` is past. It follows no redirects, so a test sees each as it is answered. Each
   call gives a client of its own, for a person of its own, and the site disposes it. `new LoopbackCookies()` is the
   handler, for a client of a test's own, and `cookies["__Host-session"]` reads what it kept.
 - `WebRoot` serves static files from any file provider, such as a client build embedded in the test assembly.

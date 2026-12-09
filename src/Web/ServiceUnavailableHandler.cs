@@ -2,6 +2,8 @@ using System.Globalization;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -32,6 +34,13 @@ internal sealed class ServiceUnavailableHandler : IExceptionHandler
         _options = options.Value;
         _logger = logger;
     }
+
+    /// <summary>
+    /// Registers the handler once, however many of <c>AddWebDefaults</c> and <c>AddPersonRoles</c> ask for it, since
+    /// <c>AddExceptionHandler</c> adds one each time it is called.
+    /// </summary>
+    internal static void AddTo(IServiceCollection services) =>
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IExceptionHandler, ServiceUnavailableHandler>());
 
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {

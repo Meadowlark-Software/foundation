@@ -14,4 +14,8 @@
     <!-- An ApiSite runs the endpoints behind the same AddWebDefaults and UseWebDefaults as the service. -->
     <ProjectReference Include="../Web/Web.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(OrganizationName).$(ProductName).Web.Tests" />
+  </ItemGroup>
 </Project>

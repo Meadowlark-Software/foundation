@@ -15,7 +15,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
   explorer and the OpenAPI document, for a client that calls the sign-in through the document's types.
 - **Added** `options.FitForGeneratedClients(title)`, on `AddOpenApi`'s options, fits the document for a client whose
   types are generated from it: a number is a number, not a number or a string, each property whose C# type cannot be
-  null is required, the title is the one given, and no servers are listed.
+  null is required unless the JSON options may leave it out when writing, the title is the one given, and no servers
+  are listed.
 - **Changed** An answer under `WebPipeline.ApiPrefix`, or the `apiPrefix` of `UseSecurityHeaders`, that says nothing of
   caching gets `Cache-Control: private, no-store`, so neither the browser nor a proxy keeps a person's data. An endpoint
   that `CacheAnswers` keeps its `public, max-age` for a 200 to someone not signed in, and one that sets
@@ -23,6 +24,12 @@ what a consumer changes to take the version. Changes waiting for a release are u
 - **Fixed** `CacheAnswers` on a controller's actions, such as `app.MapControllers().CacheAnswers(duration)`, no longer
   marks an answer that is not a 200, such as `NotFound()`, as one the browser may keep: a controller's result is read
   for its status as a minimal endpoint's is.
+- **Fixed** `CacheAnswers` tells the browser it may keep a minimal endpoint's file, such as `TypedResults.File(...)`, as
+  the server already kept it; a result that says no status counts as a 200, and an answer that starts with another
+  status, such as a redirect, has the header taken back.
+- **Fixed** `CacheAnswers` no longer writes its `Cache-Control` over one the endpoint set itself.
+- **Changed** A `PersonRolesUnavailableException` is now logged as a warning, with the request's method and path, as a
+  `ServiceUnavailableException` is; ASP.NET logged nothing for it once answered.
 - **Upgrading** An API answer that should be kept by the browser or a proxy, and is not from an endpoint that
   `CacheAnswers`, sets `Cache-Control` itself; one that marked its answers `private, no-store` itself, such as with an
   attribute of its own, may stop. A test that expected no `Cache-Control` on an API answer expects

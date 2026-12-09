@@ -1,6 +1,6 @@
 #nullable enable
 Meadowlark.Foundation.Web.Testing.LoopbackCookies
-Meadowlark.Foundation.Web.Testing.LoopbackCookies.LoopbackCookies() -> void
+Meadowlark.Foundation.Web.Testing.LoopbackCookies.LoopbackCookies(System.TimeProvider? time = null) -> void
 Meadowlark.Foundation.Web.Testing.LoopbackCookies.this[string! name].get -> string?
 Meadowlark.Foundation.Web.Testing.KeptOpenApiDocument
 static readonly Meadowlark.Foundation.Web.Testing.KeptOpenApiDocument.DefaultAddress -> System.Uri!

@@ -37,6 +37,25 @@ public sealed class ControllerAnswerCacheTests : IAsyncLifetime
         Assert.Equal(await first.Content.ReadAsStringAsync(Token), await second.Content.ReadAsStringAsync(Token));
     }
 
+    // Before, any controller result that said no status, as a file's does, was taken for a failure: the browser was told
+    // not to keep a file the server kept.
+    [Fact]
+    public async Task AControllersFileIsKeptAndTheBrowserToldItMayKeepIt()
+    {
+        using var file = await _site.Client.GetAsync("/api/counted/file", Token);
+
+        Assert.Equal("public, max-age=300", file.Headers.NonValidated["Cache-Control"].ToString());
+    }
+
+    [Fact]
+    public async Task AControllersRedirectIsNotKeptPublicly()
+    {
+        using var redirect = await _site.ClientKeepingCookies().GetAsync("/api/counted/elsewhere", Token);
+
+        Assert.Equal(HttpStatusCode.Redirect, redirect.StatusCode);
+        Assert.NotEqual(true, redirect.Headers.CacheControl?.Public);
+    }
+
     [Fact]
     public async Task AControllersAnswerThatIsNot200IsNotKeptPublicly()
     {
@@ -64,6 +83,12 @@ public sealed class CountedController : ControllerBase
 
     [HttpGet("missing")]
     public IActionResult Missing() => NotFound();
+
+    [HttpGet("file")]
+    public IActionResult Download() => File("counted"u8.ToArray(), "text/plain");
+
+    [HttpGet("elsewhere")]
+    public IActionResult Elsewhere() => Redirect("/api/counted");
 }
 
 /// <summary>How many answers a controller has given.</summary>

@@ -33,7 +33,7 @@ public static class PersonRolesHostApplicationBuilderExtensions
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<IPersonRoles, TRoles>();
         builder.Services.AddScoped<IClaimsTransformation, PersonRolesTransformation>();
-        builder.Services.AddExceptionHandler<ServiceUnavailableHandler>();
+        ServiceUnavailableHandler.AddTo(builder.Services);
         return builder;
     }
 }

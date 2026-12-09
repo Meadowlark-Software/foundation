@@ -9,18 +9,31 @@ namespace Meadowlark.Foundation.Web.Testing;
 /// <c>new HttpClient(new LoopbackCookies()) { BaseAddress = site.Address }</c>, or a site's <c>ClientKeepingCookies</c>.
 /// </summary>
 /// <remarks>
-/// It keeps one site's cookies by name, ignoring their domain, path and expiry but for a cookie the site clears, with an
-/// empty value, a <c>Max-Age</c> of 0 or less, or an <c>Expires</c> in 1970, which it forgets. A client keeps one person's
-/// cookies; a test of two people uses two.
+/// It keeps and sends cookies only for a loopback address, such as <c>127.0.0.1</c> or <c>localhost</c>, so a cookie never
+/// leaves the machine; a request elsewhere goes without them, and what its answer sets is not kept. It keeps one site's
+/// cookies by name, ignoring their domain, path and expiry but for a cookie the site clears, with an empty value, a
+/// <c>Max-Age</c> of 0 or less, or an <c>Expires</c> already past, which it forgets. A client keeps one person's cookies;
+/// a test of two people uses two.
 /// </remarks>
 public sealed class LoopbackCookies : DelegatingHandler
 {
     private readonly Dictionary<string, string> _cookies = new(StringComparer.Ordinal);
+    private readonly TimeProvider _time;
 
-    /// <summary>Sends requests itself, with no cookies but those it keeps, and follows no redirects.</summary>
-    public LoopbackCookies()
-        : base(new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false })
+    /// <summary>
+    /// Sends requests itself, with no cookies but those it keeps, and follows no redirects; <paramref name="time"/>, the
+    /// system's clock unless given, says whether an <c>Expires</c> is past.
+    /// </summary>
+    public LoopbackCookies(TimeProvider? time = null)
+        : this(new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false }, time ?? TimeProvider.System)
     {
+    }
+
+    /// <summary>Sends requests through <paramref name="inner"/>, so a test sees what would go out without sending it.</summary>
+    internal LoopbackCookies(HttpMessageHandler inner, TimeProvider time)
+        : base(inner)
+    {
+        _time = time;
     }
 
     /// <summary>The value of the cookie kept by that name, or null.</summary>
@@ -38,16 +51,17 @@ public sealed class LoopbackCookies : DelegatingHandler
     /// <summary>Sends the kept cookies with the request, and keeps or forgets those the answer sets.</summary>
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        var loopback = request.RequestUri is { IsAbsoluteUri: true, IsLoopback: true };
         lock (_cookies)
         {
-            if (_cookies.Count > 0)
+            if (loopback && _cookies.Count > 0)
             {
                 request.Headers.Add("Cookie", string.Join("; ", _cookies.Select(cookie => $"{cookie.Key}={cookie.Value}")));
             }
         }
 
         var response = await base.SendAsync(request, cancellationToken);
-        if (response.Headers.TryGetValues("Set-Cookie", out var setCookies))
+        if (loopback && response.Headers.TryGetValues("Set-Cookie", out var setCookies))
         {
             lock (_cookies)
             {
@@ -73,7 +87,9 @@ public sealed class LoopbackCookies : DelegatingHandler
         var name = parts[0][..separator];
         var value = parts[0][(separator + 1)..];
         var cleared = value.Length == 0
-            || parts.Any(part => part.StartsWith("expires=Thu, 01 Jan 1970", StringComparison.OrdinalIgnoreCase))
+            || parts.Any(part => part.StartsWith("expires=", StringComparison.OrdinalIgnoreCase)
+                && DateTimeOffset.TryParse(part["expires=".Length..], CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var expires)
+                && expires <= _time.GetUtcNow())
             || parts.Any(part => part.StartsWith("max-age=", StringComparison.OrdinalIgnoreCase)
                 && long.TryParse(part["max-age=".Length..], CultureInfo.InvariantCulture, out var seconds)
                 && seconds <= 0);

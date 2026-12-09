@@ -113,7 +113,7 @@ public static class WebHostApplicationBuilderExtensions
         }
 
         builder.Services.Configure<ServiceUnavailableOptions>(options => options.ExceptionTypes = [.. options.ExceptionTypes, .. unavailable]);
-        builder.Services.AddExceptionHandler<ServiceUnavailableHandler>();
+        ServiceUnavailableHandler.AddTo(builder.Services);
 
         // A request body read into a positional record is refused when it leaves out a constructor parameter, which
         // System.Text.Json would otherwise fill with its type's default, such as a price of 0.

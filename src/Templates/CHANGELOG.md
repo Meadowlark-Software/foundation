@@ -5,9 +5,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
-- **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.9.0, which marks the API's answers
-  `Cache-Control: private, no-store` unless an endpoint says otherwise, and `Meadowlark.Foundation.Web.SignIn` 0.3.0
-  and `Meadowlark.Foundation.Web.Testing` 0.7.0, which require it.
+- **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.9.0, `Meadowlark.Foundation.Web.SignIn` 0.3.0 and
+  `Meadowlark.Foundation.Web.Testing` 0.7.0, and its API host passes `ApiPrefix = "api"` to `UseWebDefaults`: the API's
+  answers carry `SecurityHeaders.ApiPolicy` and `Cache-Control: private, no-store`, as a slice's `ApiSite` tests see
+  them.
 
 ## 0.6.4 (2026-12-08)
 

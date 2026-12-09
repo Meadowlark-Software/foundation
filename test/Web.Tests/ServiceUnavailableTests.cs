@@ -3,7 +3,9 @@ using System.Text.Json;
 using Meadowlark.Foundation.Web.DependencyInjection;
 using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Meadowlark.Foundation.Web.Tests;
@@ -92,6 +94,17 @@ public sealed class ServiceUnavailableTests : IAsyncLifetime
         Assert.Contains("System.String is not one", error.Message, StringComparison.Ordinal);
     }
 
+    // Before, AddWebDefaults and AddPersonRoles each added the handler, so it ran twice for an exception it did not answer.
+    [Fact]
+    public void TheHandlerIsRegisteredOnceWithPersonRolesToo()
+    {
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+        builder.AddWebDefaults();
+        builder.AddPersonRoles<NoRoles>();
+
+        Assert.Single(builder.Services, service => service.ServiceType == typeof(IExceptionHandler) && service.ImplementationType == typeof(ServiceUnavailableHandler));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData(" ")]
@@ -101,4 +114,11 @@ public sealed class ServiceUnavailableTests : IAsyncLifetime
     [Fact]
     public void AWaitThatIsNotAboveZeroIsRefused() =>
         Assert.Throws<ArgumentOutOfRangeException>(() => new ServiceUnavailableException { RetryAfter = TimeSpan.Zero });
+
+    /// <summary>Roles no one has.</summary>
+    private sealed class NoRoles : IPersonRoles
+    {
+        public ValueTask<IReadOnlyCollection<string>> RolesOfAsync(string person, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyCollection<string>>([]);
+    }
 }
