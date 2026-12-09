@@ -1,1 +1,16 @@
 #nullable enable
+*REMOVED*static Meadowlark.Foundation.AppHost.Azure.KeyVaultDataProtectionBuilderExtensions.WithKeyVaultDataProtection<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! service, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Azure.AzureKeyVaultResource!>! vault) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
+Meadowlark.Foundation.AppHost.Azure.AzureAllowedHostsBuilderExtensions
+Meadowlark.Foundation.AppHost.Azure.KeyVaultDataProtectionOptions
+Meadowlark.Foundation.AppHost.Azure.KeyVaultDataProtectionOptions.<Clone>$() -> Meadowlark.Foundation.AppHost.Azure.KeyVaultDataProtectionOptions!
+Meadowlark.Foundation.AppHost.Azure.KeyVaultDataProtectionOptions.Equals(Meadowlark.Foundation.AppHost.Azure.KeyVaultDataProtectionOptions? other) -> bool
+Meadowlark.Foundation.AppHost.Azure.KeyVaultDataProtectionOptions.KeyVaultDataProtectionOptions() -> void
+Meadowlark.Foundation.AppHost.Azure.KeyVaultDataProtectionOptions.PurgeProtection.get -> bool
+Meadowlark.Foundation.AppHost.Azure.KeyVaultDataProtectionOptions.PurgeProtection.init -> void
+override Meadowlark.Foundation.AppHost.Azure.KeyVaultDataProtectionOptions.Equals(object? obj) -> bool
+override Meadowlark.Foundation.AppHost.Azure.KeyVaultDataProtectionOptions.GetHashCode() -> int
+override Meadowlark.Foundation.AppHost.Azure.KeyVaultDataProtectionOptions.ToString() -> string!
+static Meadowlark.Foundation.AppHost.Azure.AzureAllowedHostsBuilderExtensions.WithAzureAllowedHosts<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! service, params Aspire.Hosting.ApplicationModel.ReferenceExpression![]! otherHosts) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
+static Meadowlark.Foundation.AppHost.Azure.KeyVaultDataProtectionBuilderExtensions.WithKeyVaultDataProtection<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! service, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Azure.AzureKeyVaultResource!>! vault, Meadowlark.Foundation.AppHost.Azure.KeyVaultDataProtectionOptions? options = null) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
+static Meadowlark.Foundation.AppHost.Azure.KeyVaultDataProtectionOptions.operator !=(Meadowlark.Foundation.AppHost.Azure.KeyVaultDataProtectionOptions? left, Meadowlark.Foundation.AppHost.Azure.KeyVaultDataProtectionOptions? right) -> bool
+static Meadowlark.Foundation.AppHost.Azure.KeyVaultDataProtectionOptions.operator ==(Meadowlark.Foundation.AppHost.Azure.KeyVaultDataProtectionOptions? left, Meadowlark.Foundation.AppHost.Azure.KeyVaultDataProtectionOptions? right) -> bool

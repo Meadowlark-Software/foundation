@@ -5,6 +5,22 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `WithAzureAllowedHosts(otherHosts)`, which, published to Azure Container Apps, sets `AllowedHosts` to the
+  host name Azure gives the service's container app, `<service>.<environment's domain>`, or
+  `<service>.internal.<environment's domain>` when its `http` endpoint is not external, followed by any other names,
+  such as a custom domain, separated by `;`. Run here, or published anywhere else, it changes nothing.
+- **Changed** `WithKeyVaultDataProtection(vault)` publishes the vault with purge protection, so a deleted vault and its
+  data protection key can be recovered for the vault's retention period, 90 days unless set otherwise, and no one can
+  wipe them before. Azure never turns purge protection off once it is on, and a deleted vault keeps its name for the
+  retention period, so a deployment torn down cannot make a vault of the same name until then.
+  `new KeyVaultDataProtectionOptions { PurgeProtection = false }`, passed as a new third parameter, opts out; every
+  service given the same vault must ask for the same.
+- **Upgrading** The next deploy of a vault given to `WithKeyVaultDataProtection` turns its purge protection on, and that
+  cannot be undone. If the vault is one made and torn down often, such as for tests, pass
+  `new KeyVaultDataProtectionOptions { PurgeProtection = false }` to every `WithKeyVaultDataProtection` call that names
+  it before deploying. Remove any `ConfigureInfrastructure` of the vault that only turned purge protection on. An app
+  host built against 0.2.0 is rebuilt, as the method has a new optional parameter; its source needs no change.
+
 ## 0.2.0 (2026-12-09)
 
 - **Added** `AzureServiceDatabaseNames`, passed to `AddAzureServiceDatabase(..., names: ...)`, which names the

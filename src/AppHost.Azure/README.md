@@ -1,8 +1,8 @@
 # Meadowlark.Foundation.AppHost.Azure
 
 What a Meadowlark service's Aspire app host adds when it publishes to Azure Container Apps: the service database on
-Azure Database for PostgreSQL flexible server, and a Key Vault key for the service's data protection keys. Run here,
-nothing changes: the database is the Postgres container `Meadowlark.Foundation.AppHost` makes. It is a package of its own
+Azure Database for PostgreSQL flexible server, a Key Vault key for the service's data protection keys, and the host
+names the service answers for. Run here, nothing changes: the database is the Postgres container `Meadowlark.Foundation.AppHost` makes. It is a package of its own
 so an app host that never publishes to Azure takes none of Azure's packages.
 
 ```csharp
@@ -24,6 +24,8 @@ var api = builder
     .AddDotnetProject("orders-api", "../Web.Api.Host/Web.Api.Host.csproj")
     .WithServiceDatabase(database)
     .WithHealthProbes()
+    .WithExternalHttpEndpoints()
+    .WithAzureAllowedHosts()
     .PublishBehindContainerAppsIngress();
 
 if (vault is not null)
@@ -114,18 +116,51 @@ nothing is turned off, as a job has no platform data protection.
 
 The service is published to Container Apps when it is bound to a Container Apps environment with
 `WithComputeEnvironment`, or when that environment is the app host's only compute environment; published anywhere else,
-only the key is provisioned. Run here, where development needs no encryption, it changes nothing. Losing the key signs everyone out and leaves
-whatever the keys protected unreadable, so turn on the vault's purge protection, which cannot be turned off again:
+only the key is provisioned. Run here, where development needs no encryption, it changes nothing.
+
+### Purge protection
+
+Losing the key signs everyone out and leaves whatever the keys protected unreadable, so, published, the vault given to
+`WithKeyVaultDataProtection` has purge protection, `enablePurgeProtection: true` in its Bicep: a deleted vault, and its
+keys, can be recovered for its retention period, 90 days unless set otherwise, and no one can wipe them before. Know
+what that means before the first deploy:
+
+- **Azure never turns it off.** Once a vault has it, no later deploy, portal or CLI can take it away.
+- **A deleted vault keeps its name** for the retention period, still soft-deleted, so a deployment torn down and made
+  again within it cannot make a vault of the same name: recover the deleted one, with `az keyvault recover`, or wait.
+- **On a vault already deployed without it**, the next deploy turns it on, and that change cannot be undone.
+
+A vault made and torn down often, such as one for tests, whose keys protect nothing that must last, can opt out:
 
 ```csharp
-vault.ConfigureInfrastructure(infrastructure =>
-{
-    foreach (var service in infrastructure.GetProvisionableResources().OfType<KeyVaultService>())
-    {
-        service.Properties.EnablePurgeProtection = true;
-    }
-});
+api.WithKeyVaultDataProtection(vault, new KeyVaultDataProtectionOptions { PurgeProtection = false });
 ```
+
+Purge protection belongs to the vault, so every service given the same vault must ask for the same, or the app host
+stops with an `InvalidOperationException` naming both. Turning it off leaves the setting out of the Bicep, as Azure
+refuses `false`, so it changes nothing on a vault that already has it. A vault published with `PublishAsExisting` is
+left as it is.
 
 On Docker Compose, `Meadowlark.Foundation.AppHost`'s `WithCertificateDataProtection()` does the same with a mounted
 certificate.
+
+## Allowed hosts
+
+`Meadowlark.Foundation.Web` refuses to start outside Development when `AllowedHosts` is `*` or unset, so a service
+published to Azure needs the names it is reached by. `WithAzureAllowedHosts()`, published to Azure Container Apps, sets
+`AllowedHosts` to the host name Azure gives the service's container app, the host of its `http` endpoint as Aspire
+writes it in the Bicep:
+
+- `<service>.<environment's domain>` when the endpoint is external, as `WithExternalHttpEndpoints()` makes it;
+- `<service>.internal.<environment's domain>`, the name other apps in the environment call it by, when it is not.
+
+Other names, such as a custom domain, follow it, separated by `;`, each given as a `ReferenceExpression`:
+
+```csharp
+var siteHost = builder.AddParameter("site-host");
+api.WithAzureAllowedHosts(ReferenceExpression.Create($"{siteHost}"));
+```
+
+Run here, or published anywhere else, such as to Docker Compose, it changes nothing, so the app host sets `AllowedHosts`
+itself there. A service with no `http` endpoint stops the publish with an `InvalidOperationException` naming the
+endpoints it has. A setting of `AllowedHosts` made after this call replaces it.
