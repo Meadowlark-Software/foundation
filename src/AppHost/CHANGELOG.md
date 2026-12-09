@@ -5,6 +5,12 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `WithCertificateDataProtection()`, which, published to Docker Compose, mounts the PFX file the parameter
+  `data-protection-certificate-file` names on the Docker host, read-only, at `/run/secrets/data-protection.pfx`, and sets
+  `DataProtection__Protection=Certificate`, `DataProtection__CertificatePath` and `DataProtection__CertificatePassword`,
+  from the secret parameter `data-protection-certificate-password`. Every service it is called for shares the two
+  parameters. Run here, or published anywhere else, it changes nothing.
+
 ## 0.4.0 (2026-12-09)
 
 - **Changed** `WithHealthProbes()` keeps the health endpoint internal when the app host runs too, not only when it is

@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/AppHost/AppHost.csproj" />
+    <Project Path="src/AppHost.Azure/AppHost.Azure.csproj" />
     <Project Path="src/Architecture/Architecture.csproj" />
     <Project Path="src/Architecture.Xunit/Architecture.Xunit.csproj" />
     <Project Path="src/Build.Analyzers/Build.Analyzers.csproj" />
@@ -20,6 +21,7 @@
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/AppHost.Tests/AppHost.Tests.csproj" />
+    <Project Path="test/AppHost.Azure.Tests/AppHost.Azure.Tests.csproj" />
     <Project Path="test/Architecture.Tests/Architecture.Tests.csproj" />
     <Project Path="test/Build.Analyzers.Tests/Build.Analyzers.Tests.csproj" />
     <Project Path="test/Build.Tests/Build.Tests.csproj" />

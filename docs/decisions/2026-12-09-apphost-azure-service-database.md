@@ -1,0 +1,28 @@
+# The Azure service database runs here as AddServiceDatabase
+
+**Question.** `AddServiceDatabase` adds a Postgres container, so an app host that publishes to Azure Container Apps
+wrote its own flexible server, vault, connection string and migration job. The Azure counterpart lives in
+`AppHost.Azure`, so an app host that never publishes to Azure takes none of Azure's packages. Run here, it must make
+exactly what `AddServiceDatabase` makes, and it needs a type a service can be connected to either way. How?
+
+**Choice.** `AddAzureServiceDatabase` calls `AddServiceDatabase` itself when the app host runs, and adds the flexible
+server, its vault, the database and the migration job as a Container Apps job only when it publishes. It returns an
+`AzureServiceDatabase`: what both modes share (`Database`, `Migrations`, the role, its password and connection string),
+`Local`, the `ServiceDatabase` run here, and `Server` and `Vault`, the Azure resources when published, each null in the
+other mode. `WithServiceDatabase(AzureServiceDatabase)` hands a run-mode database to `AppHost`'s own overload.
+
+The alternatives were Aspire's `AddAzurePostgresFlexibleServer(...).RunAsContainer()`, which makes its own container
+from the Azure resource, so its names, administrator password parameter and volume would follow Aspire's choices rather
+than `AddServiceDatabase`'s, and a data volume made by one could stop accepting the other's password; and widening
+`ServiceDatabase` in `AppHost` to hold either server, which would break `Server.WithImageTag(...)` and similar calls
+for every app host to give a type to the few that publish to Azure.
+
+**Reason.** Calling `AddServiceDatabase` is the only way that cannot drift from it. The nullable members say plainly
+which resources exist in which mode, and an app host that customizes one checks for it with `is { } server`, as it
+would branch on the mode anyway.
+
+The migration job is a manually started job: a container app is started again whenever it exits, and Aspire 17 starts
+no job as it deploys. Starting it from the deploy would take an Azure Resource Manager client in a pipeline step.
+
+**Revisit** if Aspire starts a job, or waits for one, as it deploys; or if an app host needs the Azure database
+published to somewhere other than Azure, such as Docker Compose, from the same call.

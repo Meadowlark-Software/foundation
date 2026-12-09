@@ -88,6 +88,23 @@ await builder.Build().RunAsync();
   `PublishBehindContainerAppsIngress("100.100.0.0/16")` trusts only the network the ingress comes from, as
   `ForwardedHeaders__KnownNetworks__0`, so a network the service lists itself goes at another index.
 
+- **Data protection on Docker Compose.** `WithCertificateDataProtection()` has a service published to Docker Compose
+  encrypt its data protection keys with a certificate, as `Meadowlark.Foundation.DataProtection`'s `Certificate` way
+  reads it: it mounts the PFX file the parameter `data-protection-certificate-file` names on the Docker host, read-only,
+  at `/run/secrets/data-protection.pfx`, and sets `DataProtection__Protection=Certificate`,
+  `DataProtection__CertificatePath` and `DataProtection__CertificatePassword`, from the secret parameter
+  `data-protection-certificate-password`. Every service it is called for shares the two parameters, so they share the
+  keys. Run here, where development needs no encryption, or published anywhere else, it changes nothing, though the two
+  parameters are still in the published model. Losing the certificate signs everyone out and leaves whatever the keys
+  protected unreadable, so keep a copy apart from the server. On Azure, `Meadowlark.Foundation.AppHost.Azure`'s
+  `WithKeyVaultDataProtection(vault)` does the same with a Key Vault key.
+
+  ```csharp
+  builder
+      .AddDotnetProject("orders-api", "../Web.Api.Host/Web.Api.Host.csproj")
+      .WithCertificateDataProtection();
+  ```
+
 ## Testing what the app host gives a service
 
 A host whose settings are checked, with `AddSettings` or `AddWebDefaults`, stops as it starts on a key it does not
