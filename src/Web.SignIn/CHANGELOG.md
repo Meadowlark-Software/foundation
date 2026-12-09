@@ -7,6 +7,7 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 - **Changed** The package depends on `Meadowlark.Foundation.Web` 0.10.0, whose client pages answer a path under
   `/health` 404.
+- **Upgrading** Follow the Upgrading entries of `Meadowlark.Foundation.Web` 0.10.0, which this version brings with it.
 
 ## 0.3.0 (2026-12-08)
 

@@ -18,3 +18,5 @@ override Meadowlark.Foundation.AppHost.ClientOptions.ToString() -> string!
 static Meadowlark.Foundation.AppHost.ClientBuilderExtensions.WithClient(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>! service, string! name, string! appDirectory, string! buildDirectory, Meadowlark.Foundation.AppHost.ClientOptions? options = null) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.JavaScript.JavaScriptAppResource!>!
 static Meadowlark.Foundation.AppHost.ClientOptions.operator !=(Meadowlark.Foundation.AppHost.ClientOptions? left, Meadowlark.Foundation.AppHost.ClientOptions? right) -> bool
 static Meadowlark.Foundation.AppHost.ClientOptions.operator ==(Meadowlark.Foundation.AppHost.ClientOptions? left, Meadowlark.Foundation.AppHost.ClientOptions? right) -> bool
+Meadowlark.Foundation.AppHost.ClientOptions.WaitsForService.get -> bool
+Meadowlark.Foundation.AppHost.ClientOptions.WaitsForService.init -> void

@@ -19,7 +19,8 @@ public static class ClientBuilderExtensions
 
     /// <summary>
     /// Gives a service its client, from the same origin. Run here, the client's development server runs as
-    /// <paramref name="name"/> with <see cref="ClientOptions.RunScript"/>, after the service starts, on an external HTTP
+    /// <paramref name="name"/> with <see cref="ClientOptions.RunScript"/>, after the service starts unless
+    /// <see cref="ClientOptions.WaitsForService"/> is false, on an external HTTP
     /// endpoint whose port it is told in <c>PORT</c>, and with the service's address, so it can pass the API's paths on.
     /// Published, the client is built in a Node.js image, with <c>npm ci</c> and <c>npm run build</c>, and
     /// <paramref name="buildDirectory"/> is copied into the service's image as <c>wwwroot</c>, which
@@ -29,7 +30,9 @@ public static class ClientBuilderExtensions
     /// <para>
     /// Run, the client gets the service's address as Aspire's service discovery gives it, such as
     /// <c>services__orders-api__http__0</c>. Settings the app host adds to the returned builder reach the development
-    /// server; published, the client is not deployed, so they reach nothing.
+    /// server; published, the client is not deployed, so they reach nothing. An app host that runs without the
+    /// development server, such as for tests that need only the API, calls this only when it publishes or wants the
+    /// server: published, the call is what puts the client in the service's image.
     /// </para>
     /// <para>
     /// The service's image is built from its project and the client's files copied over it, so the client is in every
@@ -57,12 +60,12 @@ public static class ClientBuilderExtensions
         var builder = service.ApplicationBuilder;
         if (!builder.ExecutionContext.IsPublishMode)
         {
-            return builder
+            var server = builder
                 .AddJavaScriptApp(name, appDirectory, options.RunScript)
                 .WithReference(service)
-                .WaitFor(service)
                 .WithHttpEndpoint(port: options.DevServerPort, env: PortVariable)
                 .WithExternalHttpEndpoints();
+            return options.WaitsForService ? server.WaitFor(service) : server;
         }
 
         // Aspire's check of the image refuses a run script other than its own default beside a Dockerfile of the app's

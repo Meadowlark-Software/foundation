@@ -173,7 +173,10 @@ expect_answer() {
 }
 expect_answer / 200 'cache-control: no-cache'
 expect_answer /orders 200 'content-type: text/html'
+expect_answer /orders 200 'cache-control: no-cache'
 expect_answer /api/missing 404 'content-type: application/problem+json'
+# No API endpoint answers 200 without a signed-in person; the session's 401 is an API answer all the same.
+expect_answer /api/session 401 'cache-control: private, no-store'
 expect_answer /health/live 404 'content-type: application/problem+json'
 bundle="$(curl -s "$site/" | grep -oE 'main-[A-Za-z0-9_-]{8}\.js' | head -n 1)"
 test -n "$bundle" || { echo "The client's page names no hashed main bundle."; exit 1; }

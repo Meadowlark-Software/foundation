@@ -11,6 +11,16 @@ what a consumer changes to take the version. Changes waiting for a release are u
   Compose alike. The API's project no longer builds the client in `dotnet publish`, and `-p:BuildClient` is gone.
 - **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.10.0, whose client pages answer a path under
   `/health` 404.
+- **Upgrading** A repository made by an earlier version takes `Meadowlark.Foundation.AppHost` 0.5.0 and
+  `Meadowlark.Foundation.Web` 0.10.0, then:
+  - In `src/Web.Api.Host/Web.Api.Host.csproj`, deletes the `ClientDirectory`, `ClientBuildDirectory` and `BuildClient`
+    properties and the `BuildClient` and `PublishClient` targets, and adds
+    `<OpenApiGenerateDocuments Condition="'$(RuntimeIdentifier)' != ''">false</OpenApiGenerateDocuments>`, so building
+    the API's image for another system does not run the OpenAPI document's tool on it.
+  - In `src/AppHost/Program.cs`, replaces the client's `AddJavaScriptApp` and its `IsRunMode` branch with
+    `.WithClient("<name>-client", "../../angular-app", "dist/<name>-app/browser")` on the API.
+  - Adds `angular-app/.dockerignore` holding `node_modules/`, `dist/`, `.angular/`, `coverage/` and `src/paraglide/`.
+  - Drops `-p:BuildClient=false` from any CI job that publishes the API.
 
 ## 0.6.6 (2026-12-09)
 

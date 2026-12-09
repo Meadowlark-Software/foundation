@@ -79,8 +79,18 @@ await builder.Build().RunAsync();
   one. `ClientOptions` gives another `RunScript`, a fixed `DevServerPort`, such as 4200, and, for a client whose build
   needs more than its own directory, such as another workspace of the same npm project, a `PublishDockerfile` of its
   own and the `PublishContext` it builds from, both relative to the app host's directory; its build must end under
-  `/app`, as Aspire's does. The client the call returns takes what else its development server needs, such as
-  `WithEnvironment("API_URL", api.GetEndpoint("http"))`; published, nothing reads it.
+  `/app`, as Aspire's does. `WaitsForService = false` starts the development server beside the service rather than
+  after it, for one that needs nothing from the service to start, such as Astro's, which then is not held up by the
+  database and migrations. The client the call returns takes what else its development server needs, such as
+  `WithEnvironment("API_URL", api.GetEndpoint("http"))`; published, nothing reads it. An app host whose tests run
+  without the development server keeps the call when it publishes, which is what puts the client in the image:
+
+  ```csharp
+  if (builder.ExecutionContext.IsPublishMode || !builder.Configuration.GetValue<bool>("Frontend:Skip"))
+  {
+      api.WithClient("orders-site", "../../frontend/web", "dist", new ClientOptions { WaitsForService = false });
+  }
+  ```
 - **Departing from the defaults.** `ServiceDatabaseOptions` names another role, `ApplicationRole`, or leaves out the
   volume, `DataVolume = false`. Everything else goes through the builders `ServiceDatabase` returns: `Server`, such as
   `database.Server.WithImageTag("17.6")` or `WithPgAdmin()`; `Database`; and `Migrations`, such as

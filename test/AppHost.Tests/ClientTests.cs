@@ -65,6 +65,18 @@ public sealed class ClientTests
     }
 
     [Fact]
+    public void RunADevelopmentServerThatNeedsNothingFromTheServiceStartsBesideIt()
+    {
+        var builder = Model.CreateBuilder();
+        var api = builder.AddDotnetProject(Api, Model.ApiProject);
+
+        var client = api.WithClient(Client, ClientDirectory, BuildDirectory, new ClientOptions { WaitsForService = false });
+
+        Assert.DoesNotContain(Model.Waits(client.Resource), wait => wait.Resource == api.Resource);
+        Assert.Contains(client.Resource.Annotations.OfType<ResourceRelationshipAnnotation>(), relationship => relationship.Resource == api.Resource);
+    }
+
+    [Fact]
     public void PublishedTheBuildIsCopiedIntoTheServicesImageAsItsWebRoot()
     {
         var builder = Model.CreatePublishBuilder();
