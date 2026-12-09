@@ -5,6 +5,13 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** `WithHealthProbes()` keeps the health endpoint internal when the app host runs too, not only when it is
+  published, even when `WithExternalHttpEndpoints()` is called after it. It is still put back to internal as the app
+  starts, so a model read without starting the app sees it internal only when `WithExternalHttpEndpoints()` is called
+  first.
+- **Upgrading** An app host that called `WithHealthProbes()` after `WithExternalHttpEndpoints()`, or kept a comment
+  saying to, may call them in either order.
+
 ## 0.3.0 (2026-12-08)
 
 - **Changed** `WithHealthProbes()`, published, fixes the health endpoint's port in the container at 8081, so the
