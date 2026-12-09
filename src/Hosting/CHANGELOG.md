@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.4.1 (2026-12-08)
+
 - **Added** `builder.AddLocalSettings()` reads `appsettings.Local.json` from the content root in Development only: a
   developer's own values for their machine, kept out of source control. It comes after the tracked settings files,
   `appsettings.json`, `appsettings.Development.json` and `{ApplicationName}.settings.json` and its Development file, so

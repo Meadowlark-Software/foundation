@@ -52,3 +52,15 @@ static Meadowlark.Foundation.AppHost.ContainerAppsBuilderExtensions.PublishBehin
 static Meadowlark.Foundation.AppHost.Testing.ProjectHost.BuildAsync(Aspire.Hosting.ApplicationModel.IResourceWithEnvironment! resource, System.Reflection.Assembly! entryPoint, Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.Extensions.Hosting.IHost!>!
 static Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.operator !=(Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? left, Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? right) -> bool
 static Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.operator ==(Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? left, Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? right) -> bool
+Meadowlark.Foundation.AppHost.HealthProbeOptions
+Meadowlark.Foundation.AppHost.HealthProbeOptions.<Clone>$() -> Meadowlark.Foundation.AppHost.HealthProbeOptions!
+Meadowlark.Foundation.AppHost.HealthProbeOptions.Equals(Meadowlark.Foundation.AppHost.HealthProbeOptions? other) -> bool
+Meadowlark.Foundation.AppHost.HealthProbeOptions.HealthProbeOptions() -> void
+Meadowlark.Foundation.AppHost.HealthProbeOptions.PublishedPort.get -> int
+Meadowlark.Foundation.AppHost.HealthProbeOptions.PublishedPort.init -> void
+override Meadowlark.Foundation.AppHost.HealthProbeOptions.Equals(object? obj) -> bool
+override Meadowlark.Foundation.AppHost.HealthProbeOptions.GetHashCode() -> int
+override Meadowlark.Foundation.AppHost.HealthProbeOptions.ToString() -> string!
+static Meadowlark.Foundation.AppHost.HealthProbeBuilderExtensions.WithHealthProbes(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>! service, Meadowlark.Foundation.AppHost.HealthProbeOptions! options) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>!
+static Meadowlark.Foundation.AppHost.HealthProbeOptions.operator !=(Meadowlark.Foundation.AppHost.HealthProbeOptions? left, Meadowlark.Foundation.AppHost.HealthProbeOptions? right) -> bool
+static Meadowlark.Foundation.AppHost.HealthProbeOptions.operator ==(Meadowlark.Foundation.AppHost.HealthProbeOptions? left, Meadowlark.Foundation.AppHost.HealthProbeOptions? right) -> bool

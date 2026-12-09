@@ -1,15 +1,1 @@
 #nullable enable
-Meadowlark.Foundation.Web.SessionSignInAttribute.Documented.get -> bool
-Meadowlark.Foundation.Web.SessionSignInAttribute.Documented.set -> void
-Meadowlark.Foundation.Web.ServiceUnavailableException
-const Meadowlark.Foundation.Web.ServiceUnavailableException.ProblemCode = "serviceUnavailable" -> string!
-Meadowlark.Foundation.Web.ServiceUnavailableException.ServiceUnavailableException() -> void
-Meadowlark.Foundation.Web.ServiceUnavailableException.ServiceUnavailableException(string! message) -> void
-Meadowlark.Foundation.Web.ServiceUnavailableException.ServiceUnavailableException(string! message, System.Exception! innerException) -> void
-Meadowlark.Foundation.Web.ServiceUnavailableException.Code.get -> string!
-Meadowlark.Foundation.Web.ServiceUnavailableException.Code.init -> void
-Meadowlark.Foundation.Web.ServiceUnavailableException.RetryAfter.get -> System.TimeSpan?
-Meadowlark.Foundation.Web.ServiceUnavailableException.RetryAfter.init -> void
-Meadowlark.Foundation.Web.WebDefaults.ServiceUnavailableExceptions.get -> System.Collections.Generic.IReadOnlyList<System.Type!>!
-Meadowlark.Foundation.Web.WebDefaults.ServiceUnavailableExceptions.init -> void
-static Meadowlark.Foundation.Web.OpenApiOptionsExtensions.FitForGeneratedClients(this Microsoft.AspNetCore.OpenApi.OpenApiOptions! options, string! title) -> Microsoft.AspNetCore.OpenApi.OpenApiOptions!

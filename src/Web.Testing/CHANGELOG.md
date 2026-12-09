@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.7.0 (2026-12-08)
+
 - **Added** `LoopbackCookies`, a handler that keeps the cookies a site sets, Secure ones included, over a test's plain
   HTTP to a loopback address, as a browser does on `localhost`, and follows no redirects; it keeps and sends cookies
   only for a loopback address, and forgets one whose `Expires` is past; `ClientKeepingCookies()`, on
