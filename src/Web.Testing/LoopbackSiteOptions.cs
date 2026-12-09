@@ -17,7 +17,10 @@ public sealed class LoopbackSiteOptions
     /// <summary>The host environment's name; <c>Production</c> unless set, so tests see what people see.</summary>
     public string Environment { get; init; } = "Production";
 
-    /// <summary>Configuration values, keyed by path such as <c>RateLimits:PermitsPerMinute</c>, added over the defaults.</summary>
+    /// <summary>
+    /// Configuration values, keyed by path such as <c>RateLimits:PermitsPerMinute</c>, added over the defaults, which
+    /// include <c>AllowedHosts</c> as <c>127.0.0.1;localhost</c>, the names the site's clients reach it by.
+    /// </summary>
     public IReadOnlyDictionary<string, string?> Settings { get; init; } = new Dictionary<string, string?>();
 
     /// <summary>

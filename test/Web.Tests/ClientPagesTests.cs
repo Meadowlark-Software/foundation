@@ -45,6 +45,9 @@ public sealed class ClientPagesTests : IAsyncLifetime
     [Theory]
     [InlineData("/api/missing")]
     [InlineData("/missing-ABCDEFGH.js")]
+    [InlineData("/health")]
+    [InlineData("/health/live")]
+    [InlineData("/health/ready")]
     public async Task AMissingApiRouteOrFileIsNotFoundRatherThanAPage(string path)
     {
         using var response = await _site.Client.GetAsync(path, Token);

@@ -35,7 +35,11 @@ the client's sign-in page asks only for a name, and signs that name in, as the s
 the API's log; only a browser on the same machine may sign in this way. Each slice keeps a person's data under the `NameIdentifier` claim, the provider's `sub`, and the client
 shows the `Name` claim. Each session is kept in the `host` schema of the database (`AddPostgresSessions` on
 `HostContext`), so signing out ends it in every browser that holds a copy of the cookie, and
-`IPersonSessions.EndAllAsync` ends every session of a person, such as one the provider has removed.
+`IPersonSessions.EndAllAsync` ends every session of a person, such as one the provider has removed. Signing out also
+ends every other session the person signed in to before it, as `IPersonSignOuts.SignOutEverywhereAsync` does, through
+the API's `IDistributedCache`: in its own process unless it registers one every instance shares, such as Redis's, so
+with more than one instance of the API, register one. Until then, the API logs a warning as it starts outside
+development saying a sign-out reaches only its own instance.
 
 To deploy, register the API with the provider as a web application whose redirect URI is
 `https://<the API's host>/signin-oidc`, and give the API these settings, the secret from a secret store or the
@@ -47,6 +51,9 @@ environment, never a tracked file:
 - `SignIn:OpenId:ClientSecret`: its secret, if the provider gave one, such as `SignIn__OpenId__ClientSecret` in the
   environment or a Key Vault reference.
 - `SignIn:OpenId:NameClaim`, if the provider's ID token names people in a claim other than `name`.
+- `AllowedHosts`: the host names the API is reached by, separated by `;`, such as `starling.example.com`. `aspire
+  publish` and `aspire deploy` ask for it as the `starling-allowed-hosts` parameter. Outside development the API refuses
+  to start when it is unset or `*`, and answers 400 to a request for any other host.
 
 Outside development the API refuses to start until `Authority` and `ClientId` are set. To sign in through the provider
 under `aspire run` too, set them on the API in `src/AppHost/Program.cs`, the secret as a parameter with `secret: true`,
@@ -63,24 +70,28 @@ API and the migration job each refuse to start until `DataProtection:Protection`
 both:
 
 - `Certificate`: `DataProtection:CertificatePath` names a PFX file, such as a mounted secret, and
-  `DataProtection:CertificatePassword` its password.
-- `AzureKeyVault`: `DataProtection:KeyId` names an RSA key in Azure Key Vault, such as
+  `DataProtection:CertificatePassword` its password. After a rotation, keep the old one in
+  `DataProtection:PreviousCertificates:0:Path` and `:Password` until the keys it encrypted expire, a year at most.
+- `AzureKeyVault`: `DataProtection:KeyVaultKeyId` names an RSA key in Azure Key Vault, such as
   `https://<vault>.vault.azure.net/keys/data-protection`, that the identities of the migration job, which wraps keys,
   and the API, which unwraps them, may use (the Key Vault Crypto Service Encryption User role). Make the key once, with
   `az keyvault key create --vault-name <vault> --name data-protection --kty RSA --size 3072`.
+  `DataProtection:ManagedIdentityClientId`, if set, names the managed identity to reach it as; unset, each process
+  signs in as `DefaultAzureCredential` does, which takes `AZURE_CLIENT_ID`.
 
-`Meadowlark.Foundation.DataProtection` reads these settings and builds in `Certificate`; `AzureKeyVault` is the one
-entry of `Ways` in `src/Host.Persistence/KeyProtection.cs`. To protect them another way, add an entry there that names
-the settings of the `DataProtection` section it needs. `DataProtection:ApplicationName`, if set, is the name values are
+`Meadowlark.Foundation.DataProtection` reads these settings only when the host starts or the keys are first used, so a
+test can build the API's host without them, and builds in `Certificate`; `AzureKeyVault`, from
+`Meadowlark.Foundation.DataProtection.Azure`, is the one entry of `Ways` in `src/Host.Persistence/KeyProtection.cs`. To
+protect them another way, add an entry there that names the settings of the `DataProtection` section it needs. `DataProtection:ApplicationName`, if set, is the name values are
 protected under, which a worker that reads what the API protected shares with it; unset, it is the API's own.
 
 ## Publishing
 
-The API serves the client's pages from its `wwwroot`. `dotnet publish src/Web.Api.Host`, which `aspire publish` and
-`aspire deploy` run for the API, builds the client first, with `npm ci` and `npm run build` in `angular-app/`, and puts
-its build, `angular-app/dist/starling-app/browser/`, in the published `wwwroot`. A CI job that has already built the
-client passes `-p:BuildClient=false`, or sets `BuildClient=false` in the environment, and its build is taken as it is.
-`dotnet build` never runs npm: in development, `aspire run` serves the pages from the client's development server.
+The API serves the client's pages from its `wwwroot`. The app host's `WithClient`, in `src/AppHost/Program.cs`, puts
+them there when it is published: `aspire publish` and `aspire deploy` build the client in a Node.js image, with
+`npm ci` and `npm run build` in `angular-app/`, on the version `angular-app/.nvmrc` names, and copy its build,
+`angular-app/dist/starling-app/browser/`, into the API's image. The client itself is never deployed. `dotnet build`
+and `dotnet publish` never run npm: in development, `aspire run` serves the pages from the client's development server.
 
 ## Day to day
 

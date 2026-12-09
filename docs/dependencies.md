@@ -4,7 +4,7 @@ Which project may reference which.
 
 | Project | May reference |
 | --- | --- |
-| `AppHost` | No project; the `Aspire.Hosting`, `Aspire.Hosting.Docker`, `Aspire.Hosting.Dotnet` and `Aspire.Hosting.PostgreSQL` packages |
+| `AppHost` | No project; the `Aspire.Hosting`, `Aspire.Hosting.Docker`, `Aspire.Hosting.Dotnet`, `Aspire.Hosting.JavaScript` and `Aspire.Hosting.PostgreSQL` packages |
 | `AppHost.Azure` | `AppHost`; the `Aspire.Hosting.Azure.AppContainers`, `Aspire.Hosting.Azure.KeyVault` and `Aspire.Hosting.Azure.PostgreSQL` packages |
 | `Architecture` | `Platform` |
 | `Architecture.Xunit` | `Architecture`; the `xunit.v3.assert` package |
@@ -12,6 +12,7 @@ Which project may reference which.
 | `Build.Analyzers` | No project; the `Microsoft.CodeAnalysis.CSharp` package |
 | `Build.CodeFixes` | `Build.Analyzers`, for its rules' IDs; the `Microsoft.CodeAnalysis.CSharp.Workspaces` package |
 | `DataProtection` | No project; the ASP.NET Core framework |
+| `DataProtection.Azure` | `DataProtection`; the ASP.NET Core framework; the `Azure.Extensions.AspNetCore.DataProtection.Keys` and `Azure.Identity` packages |
 | `Hosting` | No project; the `Microsoft.Extensions.Configuration.Binder` package, for `AddSettings`, and `Microsoft.Extensions.Configuration.Json`, for `AddLocalSettings` |
 | `Persistence.Postgres` | `DataProtection`, `Hosting`; the ASP.NET Core framework; the `Npgsql.EntityFrameworkCore.PostgreSQL` and `EFCore.NamingConventions` packages |
 | `Persistence.Postgres.Testing` | No project; the `Npgsql`, `Testcontainers.PostgreSql` and `xunit.v3.extensibility.core` packages |
@@ -27,6 +28,7 @@ Which project may reference which.
 | `Architecture.Tests` | `Architecture`, `Architecture.Xunit`, `Hosting`, `Persistence.Postgres`, `Platform.Testing`; the ASP.NET Core framework |
 | `Build.Analyzers.Tests` | `Build.Analyzers`, `Build.CodeFixes`; the `Microsoft.CodeAnalysis.CSharp` and `Microsoft.CodeAnalysis.CSharp.Workspaces` packages |
 | `Build.Tests` | No project; it embeds `src/Build/build/*` instead |
+| `DataProtection.Azure.Tests` | `DataProtection.Azure` |
 | `DataProtection.Tests` | `DataProtection`; the `Microsoft.Extensions.TimeProvider.Testing` package |
 | `Hosting.Tests` | `Hosting`; the ASP.NET Core framework |
 | `Persistence.Postgres.Tests` | `Persistence.Postgres`, `Persistence.Postgres.Testing`, `Web`, `Web.Testing`; the ASP.NET Core framework |

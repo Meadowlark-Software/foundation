@@ -5,6 +5,14 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `LoopbackSite`, and so `ApiSite`, sets `AllowedHosts` to `127.0.0.1;localhost`, the names their clients
+  reach them by, unless their `Settings` set it, as `Meadowlark.Foundation.Web` 0.10.0 refuses to start outside
+  Development without it.
+- **Changed** Requires `Meadowlark.Foundation.Web` 0.10.0, whose client pages answer a path under `/health` 404.
+- **Upgrading** A test that sends a request naming another host, in its `Host` header, adds that name to
+  `AllowedHosts` in its `Settings`, or is answered 400. Follow the Upgrading entries of `Meadowlark.Foundation.Web`
+  0.10.0 too.
+
 ## 0.7.0 (2026-12-08)
 
 - **Added** `LoopbackCookies`, a handler that keeps the cookies a site sets, Secure ones included, over a test's plain

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Description>The AzureKeyVault way of encrypting the data protection keys of Meadowlark.Foundation.DataProtection: DataProtection:Protection names it, DataProtection:KeyVaultKeyId the Key Vault key, and DataProtection:ManagedIdentityClientId, if set, the managed identity that reaches it.</Description>
+    <PackageTags>data-protection;keys;aspnetcore;azure;key-vault</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Azure.Extensions.AspNetCore.DataProtection.Keys" />
+    <PackageReference Include="Azure.Identity" />
+    <ProjectReference Include="../DataProtection/DataProtection.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(OrganizationName).$(ProductName).DataProtection.Azure.Tests" />
+  </ItemGroup>
+</Project>

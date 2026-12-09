@@ -1,0 +1,8 @@
+{
+  "name": "test-client",
+  "private": true,
+  "scripts": {
+    "start": "node serve.mjs",
+    "build": "node build.mjs"
+  }
+}

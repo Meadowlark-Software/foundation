@@ -1,7 +1,9 @@
 using System.Globalization;
+using Meadowlark.Foundation.Hosting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.Web;
 
@@ -50,7 +52,9 @@ public sealed record SignInSettings
     /// <summary>
     /// Sets the events the package needs, around any a service set itself, whichever it configured first: a service's
     /// <c>OnValidatePrincipal</c> runs only for a session still within its age limit, and its <c>OnSigningIn</c> after the
-    /// time of signing in is recorded. The redirects stay the package's, since an API has no page to send anyone to.
+    /// time of signing in is recorded, and runs only for a session whose person has not signed out since. Signing out
+    /// records the time for the person, so every session of theirs signed in before it is refused, on every instance that
+    /// shares the cache. The redirects stay the package's, since an API has no page to send anyone to.
     /// </summary>
     /// <exception cref="InvalidOperationException">The service set <c>EventsType</c>, which would skip the age limit.</exception>
     internal void ApplyEventsTo(CookieAuthenticationOptions options, TimeProvider time)
@@ -76,13 +80,55 @@ public sealed record SignInSettings
         var validatePrincipal = options.Events.OnValidatePrincipal;
         options.Events.OnValidatePrincipal = async context =>
         {
-            if (await EndIfTooOldAsync(context, time).ConfigureAwait(false))
+            if (await EndIfTooOldAsync(context, time).ConfigureAwait(false) || await EndIfSignedOutSinceAsync(context).ConfigureAwait(false))
             {
                 return;
             }
 
             await validatePrincipal(context).ConfigureAwait(false);
         };
+
+        // The request's person, not the session being signed out: a session refused on its way in has no person yet, so
+        // refusing it records nothing, and a later sign-in of theirs still stands.
+        var signingOut = options.Events.OnSigningOut;
+        options.Events.OnSigningOut = async context =>
+        {
+            var http = context.HttpContext;
+            await http.RequestServices.GetRequiredService<DistributedCacheSignOuts>()
+                .RecordSigningOutAsync(http.User, http.RequestAborted)
+                .ConfigureAwait(false);
+            await signingOut(context).ConfigureAwait(false);
+        };
+    }
+
+    private static DateTimeOffset? SignedInAt(AuthenticationProperties properties) =>
+        properties.Items.TryGetValue(SignedInAtItem, out var text)
+        && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at)
+            ? at
+            : null;
+
+    private static async Task EndAsync(CookieValidatePrincipalContext context)
+    {
+        context.RejectPrincipal();
+        await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme).ConfigureAwait(false);
+    }
+
+    /// <summary>Ends the session if its person signed out since it signed in, and says whether it did.</summary>
+    private static async Task<bool> EndIfSignedOutSinceAsync(CookieValidatePrincipalContext context)
+    {
+        if (context.Principal?.PersonKey() is not { } person || SignedInAt(context.Properties) is not { } signedInAt)
+        {
+            return false;
+        }
+
+        var signOuts = context.HttpContext.RequestServices.GetRequiredService<DistributedCacheSignOuts>();
+        if (!await signOuts.SignedOutSinceAsync(person, signedInAt, context.HttpContext.RequestAborted).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        await EndAsync(context).ConfigureAwait(false);
+        return true;
     }
 
     private static Task Answer(HttpResponse response, int statusCode)
@@ -94,14 +140,10 @@ public sealed record SignInSettings
     /// <summary>Ends the session if it is past its age limit, and says whether it did.</summary>
     private async Task<bool> EndIfTooOldAsync(CookieValidatePrincipalContext context, TimeProvider time)
     {
-        var signedInAt = context.Properties.Items.TryGetValue(SignedInAtItem, out var text)
-            && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at)
-                ? at
-                : (DateTimeOffset?)null;
+        var signedInAt = SignedInAt(context.Properties);
         if (signedInAt is null || time.GetUtcNow() - signedInAt.Value >= MaxAge)
         {
-            context.RejectPrincipal();
-            await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme).ConfigureAwait(false);
+            await EndAsync(context).ConfigureAwait(false);
             return true;
         }
 

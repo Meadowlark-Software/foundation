@@ -25,7 +25,8 @@ Assert.Contains(site.Logs.GetSnapshot(), logged => logged.Level == LogLevel.Warn
 
 - The site runs Kestrel, not an in-memory test server, so what the pipeline does with connections, addresses and
   headers is what production does. Each site takes a free port, so tests run in parallel.
-- It runs as `Production` unless `Environment` says otherwise, with `Settings` over the configuration.
+- It runs as `Production` unless `Environment` says otherwise, with `Settings` over the configuration, and
+  `AllowedHosts` set to `127.0.0.1;localhost`, the names its clients reach it by, unless `Settings` sets it.
 - It checks every registration when it is built, and refuses a scoped service resolved from the root, in every
   environment. ASP.NET does both only in `Development`, which an IDE sets and the command line does not, so a missing
   service fails on every machine alike. A `UseDefaultServiceProvider` call in `Register` replaces these options.

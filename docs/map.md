@@ -4,12 +4,13 @@ What each folder of this repository holds.
 
 | Path | What it is |
 | --- | --- |
-| `src/AppHost/` | What a service's Aspire app host shares: `AddServiceDatabase`, Postgres with its migration job and the application role, `WithServiceDatabase`, `WithHealthProbes`, with the port, ingress and Compose healthcheck a deployment needs, `PublishBehindContainerAppsIngress`, for Azure Container Apps' ingress, `WithCertificateDataProtection`, a mounted certificate for the data protection keys on Docker Compose, and, in `Testing/`, `ProjectHost`, which builds a service's host with the environment the app host's model gives it |
+| `src/AppHost/` | What a service's Aspire app host shares: `AddServiceDatabase`, Postgres with its migration job and the application role, `WithServiceDatabase`, `WithHealthProbes`, with the port, ingress and Compose healthcheck a deployment needs, `PublishBehindContainerAppsIngress`, for Azure Container Apps' ingress, `WithClient`, which runs a service's client on its development server and, published, builds it into the service's image, `WithCertificateDataProtection`, a mounted certificate for the data protection keys on Docker Compose, and, in `Testing/`, `ProjectHost`, which builds a service's host with the environment the app host's model gives it |
 | `src/AppHost.Azure/` | What an app host adds to publish to Azure Container Apps: `AddAzureServiceDatabase`, which runs as `AddServiceDatabase` and publishes a flexible server, its vault and the migration job as a Container Apps job that `aspire deploy` runs before the services, its `WithServiceDatabase`, and `WithKeyVaultDataProtection`, a Key Vault key for the service's data protection keys |
 | `src/Build/` | `Meadowlark.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
 | `src/Build.Analyzers/` | Meadowlark's own Roslyn analyzers, `MF0001` to `MF0010`; shipped inside the Build package, and run on this repository |
 | `src/Build.CodeFixes/` | Code fixes for those analyzers, apart from them because they need `Microsoft.CodeAnalysis.Workspaces`, which the compiler does not load; shipped inside the Build package |
-| `src/DataProtection/` | Data protection keys whose store another package gives: `SharedDataProtection`, read by hand or from the `DataProtection` section, the services' read-only key ring, and `IDataProtectionKeyStock`, which stores a year of keys ahead and copies them once from an old store |
+| `src/DataProtection/` | Data protection keys whose store another package gives: `SharedDataProtection`, read by hand or from the `DataProtection` section when the keys are first used, the `Certificate` way, the services' read-only key ring, and `IDataProtectionKeyStock`, which stores a year of keys ahead and copies them once from an old store |
+| `src/DataProtection.Azure/` | `AzureKeyVaultProtection`: the `AzureKeyVault` way of encrypting the keys, from `DataProtection:KeyVaultKeyId` and `ManagedIdentityClientId` |
 | `src/Hosting/` | Scheduled jobs, their board and the lock that runs each in one process, run-once jobs, step timings, and `AddHostingServices` |
 | `src/Persistence.Postgres/` | EF Core contexts on Postgres, the migration job and its application role, Serializable retry, the advisory job lock, the outbox, keyset paging, the readiness check, data protection keys and sessions kept on the server |
 | `src/Persistence.Postgres.Testing/` | `PostgresTestServer`: a Postgres container with a database per test, and `PostgresServerFixture`, the xUnit assembly fixture that holds one |
@@ -17,11 +18,12 @@ What each folder of this repository holds.
 | `src/Platform.Testing/` | `InMemoryFileSystem` and `InMemoryEnvironment` |
 | `src/Architecture/` | Architecture checks that need a whole repository or a container, each returning what it inspected and its violations |
 | `src/Architecture.Xunit/` | `ArchitectureAssert.PassesAsync` for xUnit v3 |
-| `test/AppHost.Tests/` | Tests of the app host model the package builds, without running it, and of the files Aspire's Container Apps and Compose publishers write from it, in the repository template's app host directory, so the projects it adds are the template's; and of `ProjectHost`, on entry points in `TestHosts` written as a service's `Program` is |
+| `test/AppHost.Tests/` | Tests of the app host model the package builds, without running it, and of the files Aspire's Container Apps and Compose publishers write from it, in the repository template's app host directory, so the projects it adds are the template's, with a client of its own in `TestClient/`; and of `ProjectHost`, on entry points in `TestHosts` written as a service's `Program` is |
 | `test/AppHost.Azure.Tests/` | Tests of the model `AppHost.Azure` builds, run and published, of the files Aspire's Container Apps publisher writes from it, of its deploy steps and of how it runs the migration job, with `AppHost.Tests`' `Model` linked in |
 | `test/Build.Tests/` | Tests of the files the build package ships, read as embedded resources |
 | `test/Build.Analyzers.Tests/` | Tests of each analyzer on C# snippets compiled in memory, and of each code fix in a workspace held in memory |
 | `test/DataProtection.Tests/` | Tests of the key stock, the copy, the shared application name and the `DataProtection` section, on keys held in memory and a fake clock |
+| `test/DataProtection.Azure.Tests/` | Tests of the `AzureKeyVault` way's settings, its encryptor and credential, made without reaching a vault |
 | `test/Hosting.Tests/` | Tests of the job hosts, the board and the step timer, on a fake clock |
 | `test/Persistence.Postgres.Tests/` | Tests against a real Postgres, started once per run with Testcontainers |
 | `test/Platform.Tests/` | Contract tests run against both file systems: the model for testing a seam and its double |
