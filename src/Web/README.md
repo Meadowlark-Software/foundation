@@ -49,10 +49,12 @@ The app refuses to start, with a message naming the step and where it goes, when
 - a step runs without `AddWebDefaults`;
 - `MapApi` or `MapSession` runs without `AddOpenIdSignIn` or `AddCookieSignIn`;
 - outside development, `AddOpenIdSignIn`, from `Meadowlark.Foundation.Web.SignIn`, has no provider: `SignIn:OpenId:Authority` and `SignIn:OpenId:ClientId`.
+- outside development, `AllowedHosts` is `*` or not set, with `AddWebDefaults`.
 
 Every setting below is read from configuration, and the composition root may change any of them in code, on top of
 what configuration says; the result is checked as configuration alone is, so a value that would stop the start still
-does. `AddWebDefaults` takes the `ForwardedHeaders`, `Hsts`, `RateLimits`, `Cors` and `OutputCache` sections as a `WebDefaults`, and
+does. `AddWebDefaults` takes the `ForwardedHeaders`, `Hsts`, `RateLimits`, `Cors` and `OutputCache` sections, and
+`Kestrel:Limits:MaxRequestBodySize`, as a `WebDefaults`, and
 `AddCookieSignIn` the `SignIn` section as a `SignInSettings`, each a record to return changed with `with`:
 
 ```csharp
@@ -77,6 +79,15 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   options, except that it no longer trusts the machine itself and, with no proxy listed, would trust every sender; so then
   the start stops unless a proxy is listed or `ForwardedHeaders:TrustAnyProxy=true`. Set that only where nothing but the
   platform's ingress can reach the API, as on Azure Container Apps, whose ingress has no fixed address.
+- **The edge.** Outside development, `AllowedHosts` must name the hosts the service is reached by, separated by `;`,
+  such as `app.example.com;www.example.com`, or `*.example.com` for its subdomains: the start stops, naming the setting,
+  when it is `*`, `0.0.0.0`, `[::]` or not set, and a request for any other host is answered 400 before anything reads it. Development,
+  and the build that writes the OpenAPI document, answer for any host unless it is set. Kestrel sends no `Server` header, and reads no request body larger than
+  `Kestrel:Limits:MaxRequestBodySize`, ASP.NET's own key, in bytes, or `WebDefaults.MaxRequestBodyBytes` in code, a
+  megabyte unless set; a larger one is answered 413. An endpoint that takes more, such as an upload, says so itself
+  with `[RequestSizeLimit(bytes)]` on a controller's action, or `.WithMetadata(new RequestSizeLimitAttribute(bytes))`
+  on a minimal endpoint. The limit is Kestrel's, not IIS's or HTTP.sys's, and it wins over a `ConfigureKestrel` of the
+  app's own registered before `AddWebDefaults`, so set it by the key or in `WebDefaults`.
 - **HTTPS only.** Outside development, browsers are told to use HTTPS for a year and every cookie is Secure.
   `Hsts:IncludeSubDomains=true` covers subdomains too; set it only on a domain of your own.
 - **Cross-site requests.** A request that changes something is refused with 403 when the browser's `Sec-Fetch-Site` says
@@ -122,10 +133,24 @@ none of the settings below, such as a misspelled one, stops the start, naming it
   the client's pages do. A request without a session is answered 401, and one its person may not make 403, never a
   redirect. `AddOpenIdSignIn`, from `Meadowlark.Foundation.Web.SignIn`, signs people in; without it the app does, with `HttpContext.SignInAsync` once it has checked who they are;
   `MapApi("api")`, or `MapSession("api/session")`, answers at `api/session` who is signed in, as `{ "name": ..., "roles": [...] }`, and ends the session on DELETE. The
-  session is kept only in the cookie unless the service keeps it on the server, so ending it clears the browser's copy
-  and no other: a copy taken before then still works until it times out. `AddPostgresSessions` in
-  `Meadowlark.Foundation.Persistence.Postgres` keeps it in the service's database instead, so ending it ends every copy,
-  and every session of one person can be ended at once. A service run in more than one process must share its data
+  session is kept only in the cookie unless the service keeps it on the server. Ending it clears the browser's copy and
+  records, in the app's `IDistributedCache`, when its person signed out, so every session of theirs signed in before
+  then, in any browser and any copy of a cookie, is refused from its next request, on every instance that shares the
+  cache; their next sign-in stands. `IPersonSignOuts.SignOutEverywhereAsync(person)` does the same for a person who is
+  not the one asking, such as one an administrator bars, or whose roles changed. The cache is the app's choice, such as
+  `AddStackExchangeRedisCache`, registered before or after `AddCookieSignIn`; without one, the sign-outs are kept in the
+  process, which is enough only for a service run as one instance. The record lasts `SignIn:MaxAge`, as long as a
+  session can, under the key `Meadowlark.Foundation.Web:signed-out:` and the person's key, so services that share a
+  cache keep their own keys apart with an instance name, such as Redis's `InstanceName`. Outside development, a service
+  left with the in-process cache logs a warning as it starts. With the cache out of reach,
+  a session stands by its age alone, as it did before it was recorded, rather than everyone being signed out, and
+  signing out still clears the browser's cookie and answers 204; the first is logged as a warning and the second as an
+  error. Each call to the cache is given up after a second, and after a read fails the cache is not read for ten
+  seconds, so an outage slows one request by a second at most and the rest not at all. `SignOutEverywhereAsync` lets the
+  cache's exception, or a `TimeoutException`, go on instead, as its caller must know the sessions still
+  stand. `AddPostgresSessions` in
+  `Meadowlark.Foundation.Persistence.Postgres` keeps it in the service's database instead, so ending it removes it
+  there too, and `IPersonSessions` ends every session of one person at once. A service run in more than one process must share its data
   protection keys, or a session from one is refused by another: `AddPostgresDataProtection` there keeps them in its
   database. To check each session yourself, such as whether its person may still sign in, pass the cookie's options
   to `AddCookieSignIn(options => options.Events.OnValidatePrincipal = ...)`, the place for the cookie's events: your

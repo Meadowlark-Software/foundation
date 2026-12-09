@@ -5,12 +5,16 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A new repository's API no longer sets `"AllowedHosts": "*"`, and its app host gives it `AllowedHosts`
+  from the `<name>-allowed-hosts` parameter when publishing, so `aspire publish` and `aspire deploy` ask for the host
+  names it is reached by; under `aspire run` it answers for any host.
+- **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.10.0, `Meadowlark.Foundation.Web.SignIn` 0.4.0 and
+  `Meadowlark.Foundation.Web.Testing` 0.8.0, whose API signs a person out everywhere when they sign out and refuses to
+  start outside Development without `AllowedHosts`, and whose client pages answer a path under `/health` 404.
 - **Changed** A new repository's app host gives the API its client with `WithClient`, from
   `Meadowlark.Foundation.AppHost` 0.5.0: run, the client's development server, as before; published, the client is
   built in a Node.js image and its build copied into the API's image as `wwwroot`, for Azure Container Apps and Docker
   Compose alike. The API's project no longer builds the client in `dotnet publish`, and `-p:BuildClient` is gone.
-- **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.10.0, whose client pages answer a path under
-  `/health` 404.
 - **Upgrading** A repository made by an earlier version takes `Meadowlark.Foundation.AppHost` 0.5.0 and
   `Meadowlark.Foundation.Web` 0.10.0, then:
   - In `src/Web.Api.Host/Web.Api.Host.csproj`, deletes the `ClientDirectory`, `ClientBuildDirectory` and `BuildClient`

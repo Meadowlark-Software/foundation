@@ -13,7 +13,7 @@ What each package is for, and how a consumer takes them up.
 | `Meadowlark.Foundation.Platform` | The seams `csharp 16` requires: `IFileSystem` and `IEnvironment` |
 | `Meadowlark.Foundation.Platform.Testing` | In-memory doubles of those seams; used only by tests |
 | `Meadowlark.Foundation.ServiceDefaults` | What every service shares: telemetry, service discovery and health probes on their own port |
-| `Meadowlark.Foundation.Web` | What every web API that serves its own client shares: trusted proxies, HTTPS only, a cross-site guard, security headers, problem details, a session cookie, rate limits, kept answers and CORS when an endpoint asks, and the client's files, a single-page app's or a static site's |
+| `Meadowlark.Foundation.Web` | What every web API that serves its own client shares: trusted proxies, HTTPS only, only its own host names, a body limit, a cross-site guard, security headers, problem details, a session cookie whose sign-out reaches every instance, rate limits, kept answers and CORS when an endpoint asks, and the client's files, a single-page app's or a static site's |
 | `Meadowlark.Foundation.Web.SignIn` | Sign-in through an OpenID Connect provider, such as Microsoft Entra ID, into Web's session cookie, and by name in development with no provider; kept apart so a service that signs no one in does not take the OpenID Connect handler |
 | `Meadowlark.Foundation.Web.Testing` | A loopback site for tests of a service's pipeline over real HTTP, with its logs kept, and an API site that runs a slice's endpoints behind the web defaults with a test sign-in, a client that keeps Secure cookies over loopback HTTP, and a check of the kept OpenAPI document; used only by tests |
 | `Meadowlark.Foundation.Architecture` | The checks `csharp 4` and `5` name, and the solution check; used only by tests |
@@ -56,7 +56,7 @@ service says only where it differs. Where it differs comes from one of two place
 | Package | From configuration | From code |
 | --- | --- | --- |
 | ServiceDefaults | `Health:Port`; `OTEL_EXPORTER_OTLP_ENDPOINT` | — |
-| Web | `ForwardedHeaders`, `Hsts`, `RateLimits`, `SignIn` and `SignIn:OpenId`, each changeable by `AddWebDefaults(configure)`, `AddCookieSignIn(configure)` or `AddOpenIdSignIn(configure)`; the provider's client secret only from configuration | `WebPipeline`, for `UseWebDefaults`; the prefix `MapApi` takes |
+| Web | `ForwardedHeaders`, `Hsts`, `RateLimits`, `SignIn`, `SignIn:OpenId`, `AllowedHosts` and `Kestrel:Limits:MaxRequestBodySize`, each changeable by `AddWebDefaults(configure)`, `AddCookieSignIn(configure)` or `AddOpenIdSignIn(configure)`; the provider's client secret only from configuration | `WebPipeline`, for `UseWebDefaults`; the prefix `MapApi` takes |
 | Hosting | `Jobs`: jobs left off | `JobSchedule` |
 | DataProtection | `DataProtection`, through `SharedDataProtection.FromConfiguration` | `SharedDataProtection`, `KeyProtectionWay` |
 | Persistence.Postgres | `ConnectionStrings`; `Persistence:ApplicationRole` | `PostgresContext`, `OutboxSettings` |

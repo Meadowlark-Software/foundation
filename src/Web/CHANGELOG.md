@@ -5,6 +5,35 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** Signing out ends every session of the person signed in before it, in any browser and on every instance
+  that shares the app's `IDistributedCache`, not only the browser's own: the time is recorded for `SignIn:MaxAge` and
+  a session signed in before it is refused from its next request. `IPersonSignOuts.SignOutEverywhereAsync(person)`,
+  which `AddCookieSignIn` registers, does the same for someone else, such as a person an administrator bars. With no
+  cache registered, `AddCookieSignIn` keeps the record in the process, and logs a warning as the app starts outside
+  Development. With the cache out of reach, a session stands by its age alone and signing out still clears the
+  browser's cookie, each logged; a call to the cache is given up after a second, and after a read fails the cache is
+  not read for ten seconds. `SignOutEverywhereAsync` throws the cache's exception, or a `TimeoutException`.
+- **Changed** `AddWebDefaults` stops Kestrel sending a `Server` header, and limits a request body to
+  `Kestrel:Limits:MaxRequestBodySize`, or `WebDefaults.MaxRequestBodyBytes`, a megabyte unless set, where Kestrel
+  allowed about 28 MB; a larger body is answered 413, and a limit below 1 byte stops the start. The limit wins over a
+  `ConfigureKestrel` registered before `AddWebDefaults`.
+- **Changed** Outside Development, `AddWebDefaults` refuses to start, with an `OptionsValidationException` naming
+  `AllowedHosts`, when that setting is `*`, `0.0.0.0`, `[::]` or not set, so a deployed service answers 400 to a request for a host that is
+  not its own. The build that writes the OpenAPI document is not checked.
+- **Upgrading** Set `AllowedHosts` in each deployed environment to the host names the service is reached by, separated
+  by `;`, such as `"AllowedHosts": "app.example.com"`, and remove `"AllowedHosts": "*"` from `appsettings.json`, or move
+  it to `appsettings.Development.json`. A test that starts the app outside Development sets it too; `ApiSite` and
+  `LoopbackSite` in `Meadowlark.Foundation.Web.Testing` 0.8.0 set it to their loopback names, so a test that sends
+  another `Host` adds that name.
+- **Upgrading** An endpoint that reads a body larger than a megabyte, such as an upload, takes
+  `[RequestSizeLimit(bytes)]`, or `.WithMetadata(new RequestSizeLimitAttribute(bytes))`, or the service sets
+  `Kestrel:Limits:MaxRequestBodySize`. A service that set `Limits.MaxRequestBodySize` in its own `ConfigureKestrel`
+  moves it to that key or to `WebDefaults.MaxRequestBodyBytes`.
+- **Upgrading** A service run as more than one instance registers an `IDistributedCache` they share, such as Redis's
+  with `AddStackExchangeRedisCache`, so a sign-out reaches every instance. A service that kept its own record of
+  sign-outs, refusing a session signed in before one in `OnValidatePrincipal` and recording one in `OnSigningOut`,
+  removes it, and calls `IPersonSignOuts` where it signed a person out itself; the package's record starts empty, so a
+  session signed in before a sign-out the service recorded stands until `SignIn:MaxAge`.
 - **Changed** `MapClientPages`, and so `MapApi`, answers a path under `/health` 404 rather than with a page, as it
   does a path under the API's prefix: the service defaults answer their probes there on a port of their own, so a
   probe pointed at the service's port now fails rather than passing on the client's page.
