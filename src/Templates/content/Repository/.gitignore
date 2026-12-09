@@ -7,3 +7,5 @@ node_modules/
 .idea/
 .vs/
 .DS_Store
+# A developer's own settings, which AddLocalSettings reads in Development.
+appsettings.Local.json

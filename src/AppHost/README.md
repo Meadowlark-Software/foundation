@@ -37,6 +37,23 @@ await builder.Build().RunAsync();
   service's other endpoints, so the API never serves on it. Aspire probes liveness at `/health/live` and readiness at
   `/health/ready`, with five seconds to answer. Aspire marks its probes experimental; this package uses them on its
   callers' behalf, so an Aspire update that changes them changes this package, not the app host.
+- **Health probes, published.** Run here, Aspire picks a free health port, as the services share this machine's
+  network. Published, the endpoint listens on 8081 in the container, or on
+  `WithHealthProbes(new HealthProbeOptions { PublishedPort = 9091 })`, so the platform's probes know where to ask; it
+  must differ from the service's other ports. It is never external, even when `WithExternalHttpEndpoints()` is called
+  after `WithHealthProbes()`: Container Apps gives it an internal port mapping, and Compose exposes it only to the
+  Compose network. Published to Docker Compose, the service gets a healthcheck that asks `/health/live` every 30
+  seconds, with 5 to answer, 3 retries and 30 seconds to start, so Docker shows a service that stops answering as
+  unhealthy, and another may wait for it with `condition: service_healthy`. The .NET images have no curl, so it asks
+  with bash's `/dev/tcp`. A healthcheck the app host sets itself with `PublishAsDockerComposeService` is kept instead.
+  A port the app host moves with `WithEndpoint("health", …)` is the one `Health__Port`, the probes and the healthcheck
+  use, and publishing stops when the health port is another endpoint's too.
+
+  A chiseled image has no shell, so the healthcheck fails there and the service never turns healthy. The .NET SDK
+  picks one itself for a project with `PublishAot=true`, as it does when `ContainerFamily` names a chiseled family. For
+  such a service, either give it a base image with bash in `ContainerBaseImage`, or set a healthcheck its image can
+  run with `PublishAsDockerComposeService`, or, when nothing waits on the service, one whose `Test` is `["NONE"]`,
+  which Compose takes as no healthcheck.
 - **Departing from the defaults.** `ServiceDatabaseOptions` names another role, `ApplicationRole`, or leaves out the
   volume, `DataVolume = false`. Everything else goes through the builders `ServiceDatabase` returns: `Server`, such as
   `database.Server.WithImageTag("17.6")` or `WithPgAdmin()`; `Database`; and `Migrations`, such as

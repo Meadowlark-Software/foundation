@@ -5,6 +5,12 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** A new repository's API reads `src/Web.Api.Host/appsettings.Local.json` in Development, through
+  `AddLocalSettings` from `Meadowlark.Foundation.Hosting` 0.4.1, which it now references; git ignores the file and
+  publish leaves it out.
+- **Changed** A new repository takes `Meadowlark.Foundation.Persistence.Postgres` 0.5.1, which depends on Hosting 0.4.1.
+- **Changed** A new repository takes `Meadowlark.Foundation.AppHost` 0.3.0, whose health probes listen on 8081 and stay
+  internal when published, with a Docker Compose healthcheck.
 - **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.9.0, `Meadowlark.Foundation.Web.SignIn` 0.3.0 and
   `Meadowlark.Foundation.Web.Testing` 0.7.0, and its API host passes `ApiPrefix = "api"` to `UseWebDefaults`: the API's
   answers carry `SecurityHeaders.ApiPolicy` and `Cache-Control: private, no-store`, as a slice's `ApiSite` tests see

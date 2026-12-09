@@ -34,6 +34,7 @@ what a consumer changes to take the version. Changes waiting for a release are u
   `CacheAnswers`, sets `Cache-Control` itself; one that marked its answers `private, no-store` itself, such as with an
   attribute of its own, may stop. A test that expected no `Cache-Control` on an API answer expects
   `private, no-store`.
+- **Changed** Depends on `Meadowlark.Foundation.Hosting` 0.4.1, which adds `AddLocalSettings`.
 
 ## 0.8.0 (2026-12-08)
 

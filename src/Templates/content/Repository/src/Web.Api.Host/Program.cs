@@ -1,3 +1,4 @@
+using Meadowlark.Foundation.Hosting.DependencyInjection;
 using Meadowlark.Foundation.ServiceDefaults.DependencyInjection;
 using Meadowlark.Foundation.Web;
 using Meadowlark.Foundation.Web.DependencyInjection;
@@ -10,6 +11,7 @@ const string Database = "starling-db";
 const string ApiPrefix = "api";
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddLocalSettings();
 builder.AddServiceDefaults();
 builder.AddWebDefaults();
 builder.AddOpenIdSignIn();
