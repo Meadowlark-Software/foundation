@@ -1,1 +1,20 @@
 #nullable enable
+Meadowlark.Foundation.AppHost.ClientBuilderExtensions
+Meadowlark.Foundation.AppHost.ClientOptions
+Meadowlark.Foundation.AppHost.ClientOptions.<Clone>$() -> Meadowlark.Foundation.AppHost.ClientOptions!
+Meadowlark.Foundation.AppHost.ClientOptions.ClientOptions() -> void
+Meadowlark.Foundation.AppHost.ClientOptions.DevServerPort.get -> int?
+Meadowlark.Foundation.AppHost.ClientOptions.DevServerPort.init -> void
+Meadowlark.Foundation.AppHost.ClientOptions.Equals(Meadowlark.Foundation.AppHost.ClientOptions? other) -> bool
+Meadowlark.Foundation.AppHost.ClientOptions.PublishContext.get -> string?
+Meadowlark.Foundation.AppHost.ClientOptions.PublishContext.init -> void
+Meadowlark.Foundation.AppHost.ClientOptions.PublishDockerfile.get -> string?
+Meadowlark.Foundation.AppHost.ClientOptions.PublishDockerfile.init -> void
+Meadowlark.Foundation.AppHost.ClientOptions.RunScript.get -> string!
+Meadowlark.Foundation.AppHost.ClientOptions.RunScript.init -> void
+override Meadowlark.Foundation.AppHost.ClientOptions.Equals(object? obj) -> bool
+override Meadowlark.Foundation.AppHost.ClientOptions.GetHashCode() -> int
+override Meadowlark.Foundation.AppHost.ClientOptions.ToString() -> string!
+static Meadowlark.Foundation.AppHost.ClientBuilderExtensions.WithClient(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>! service, string! name, string! appDirectory, string! buildDirectory, Meadowlark.Foundation.AppHost.ClientOptions? options = null) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.JavaScript.JavaScriptAppResource!>!
+static Meadowlark.Foundation.AppHost.ClientOptions.operator !=(Meadowlark.Foundation.AppHost.ClientOptions? left, Meadowlark.Foundation.AppHost.ClientOptions? right) -> bool
+static Meadowlark.Foundation.AppHost.ClientOptions.operator ==(Meadowlark.Foundation.AppHost.ClientOptions? left, Meadowlark.Foundation.AppHost.ClientOptions? right) -> bool

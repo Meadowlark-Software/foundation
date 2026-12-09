@@ -5,6 +5,13 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A new repository's app host gives the API its client with `WithClient`, from
+  `Meadowlark.Foundation.AppHost` 0.5.0: run, the client's development server, as before; published, the client is
+  built in a Node.js image and its build copied into the API's image as `wwwroot`, for Azure Container Apps and Docker
+  Compose alike. The API's project no longer builds the client in `dotnet publish`, and `-p:BuildClient` is gone.
+- **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.10.0, whose client pages answer a path under
+  `/health` 404.
+
 ## 0.6.6 (2026-12-09)
 
 - **Changed** A new repository takes `Meadowlark.Foundation.AppHost` 0.4.0, whose health endpoint stays internal when

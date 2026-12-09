@@ -3,12 +3,11 @@
     <!-- The OpenAPI document is written to obj on every build; a test compares it with the committed one in openapi/. -->
     <OpenApiDocumentsDirectory>$(BaseIntermediateOutputPath)</OpenApiDocumentsDirectory>
     <OpenApiGenerateDocumentsOptions>--file-name starling-api</OpenApiGenerateDocumentsOptions>
-
-    <!-- The client, and where angular-app/angular.json has it build to; publish puts that build in wwwroot. -->
-    <ClientDirectory>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..', '..', 'angular-app'))</ClientDirectory>
-    <ClientBuildDirectory>$([MSBuild]::NormalizeDirectory('$(ClientDirectory)', 'dist', 'starling-app', 'browser'))</ClientBuildDirectory>
-    <!-- CI that has already built the client publishes with -p:BuildClient=false, and its build is taken as it is. -->
-    <BuildClient Condition="'$(BuildClient)' == ''">true</BuildClient>
+    <!--
+      Only a build for this machine writes it: a container's build is for another system, whose assembly the tool cannot
+      load here.
+    -->
+    <OpenApiGenerateDocuments Condition="'$(RuntimeIdentifier)' != ''">false</OpenApiGenerateDocuments>
   </PropertyGroup>
 
   <ItemGroup>
@@ -27,25 +26,4 @@
     <!-- A developer's own settings, read only in Development: never in a published build. -->
     <Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
   </ItemGroup>
-
-  <!--
-    Only publish builds the client, so a build stays fast and needs no Node.js; the API serves the pages from wwwroot,
-    so a published API without them would answer every page with 404.
-  -->
-  <Target Name="BuildClient" Condition="'$(BuildClient)' == 'true'">
-    <Error Condition="!Exists('$(ClientDirectory)package.json')"
-           Text="$(ClientDirectory) holds no client; make it with @meadowlark-software/schematics, as README.md says, before publishing the API." />
-    <Exec Command="npm ci" WorkingDirectory="$(ClientDirectory)" />
-    <Exec Command="npm run build" WorkingDirectory="$(ClientDirectory)" />
-  </Target>
-
-  <Target Name="PublishClient" AfterTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="BuildClient">
-    <Error Condition="!Exists('$(ClientBuildDirectory)index.html')"
-           Text="$(ClientBuildDirectory)index.html is missing; build the client (npm ci and npm run build in angular-app), or publish without -p:BuildClient=false." />
-    <ItemGroup>
-      <ClientFile Include="$(ClientBuildDirectory)**" />
-      <ResolvedFileToPublish Include="@(ClientFile->'%(FullPath)')" RelativePath="wwwroot/%(ClientFile.RecursiveDir)%(ClientFile.Filename)%(ClientFile.Extension)"
-                             CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
-    </ItemGroup>
-  </Target>
 </Project>

@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Builds and tests what the templates create, against the packages packed into artifacts/: a repository whose first
 # slice is renamed, with the client @meadowlark-software/schematics makes for it, then the same repository with a second slice
-# added the way its next steps say. It is the end-to-end check for every package the templates use, and needs the
-# network, for packages from nuget.org and npmjs.com, and Docker or Podman. Last, it packs a small library of two
-# packages with the Build package, to check that a package packed at its released version must match that release.
+# added the way its next steps say. Between the two it builds the API's image, with the client's build in it, as the
+# app host publishes it, runs it, and checks what it serves. It is the end-to-end check for every package the templates
+# use, and needs the network, for packages from nuget.org and npmjs.com, Docker or Podman, and openssl. Last, it packs
+# a small library of two packages with the Build package, to check that a package packed at its released version must
+# match that release.
 # Usage: scripts/check-templates.sh, after dotnet pack -o artifacts and, in angular/, npm run pack.
 set -euo pipefail
 
@@ -119,25 +121,64 @@ npx --yes -p "@angular/cli@$cli" -p "$schematics" ng new angular-app --collectio
   --product Wren --slice Orders --item Order --skip-install >/dev/null
 (
   cd angular-app
-  npm pkg set "dependencies.@meadowlark-software/angular=file:$library" "devDependencies.@meadowlark-software/angular-config=file:$config" \
-    "devDependencies.@meadowlark-software/schematics=file:$schematics" \
-    "overrides.@meadowlark-software/typescript-config=file:$typescript_config"
+  # Inside the client's folder, so the image the app host builds it in has them too.
+  mkdir packages
+  cp "$library" "$config" "$schematics" "$typescript_config" packages/
+  npm pkg set "dependencies.@meadowlark-software/angular=file:packages/$(basename "$library")" \
+    "devDependencies.@meadowlark-software/angular-config=file:packages/$(basename "$config")" \
+    "devDependencies.@meadowlark-software/schematics=file:packages/$(basename "$schematics")" \
+    "overrides.@meadowlark-software/typescript-config=file:packages/$(basename "$typescript_config")"
   npm install --no-audit --no-fund
   npm run api:types
   npm run check
 )
 
-echo "Checking that publishing the API builds the client into its wwwroot"
-dotnet publish src/Web.Api.Host -o "$work/published"
-test -f "$work/published/wwwroot/index.html" || { echo "The published API has no wwwroot/index.html."; exit 1; }
-rm -rf "$work/published" angular-app/dist
-if dotnet publish src/Web.Api.Host -p:BuildClient=false -o "$work/published" > "$work/publish.log" 2>&1 \
-  || ! grep -q 'index.html is missing' "$work/publish.log"; then
-  cat "$work/publish.log"; echo "Publishing with BuildClient=false and no client build did not fail naming index.html."; exit 1
-fi
-(cd angular-app && npm run build >/dev/null)
-dotnet publish src/Web.Api.Host -p:BuildClient=false -o "$work/published-prebuilt" >/dev/null
-test -f "$work/published-prebuilt/wwwroot/index.html" || { echo "BuildClient=false left out the client's build."; exit 1; }
+echo "Checking that the API's image serves the client's build, and keeps the API's and the health paths from its pages"
+# Aspire's own Dockerfile installs the client's packages from package.json alone, before the rest is copied, so it
+# cannot reach the packages from artifacts/; a Dockerfile of the check's own copies them in first.
+cat > angular-app/check.Dockerfile <<'EOF'
+FROM node:24-slim
+WORKDIR /app
+COPY . .
+RUN npm ci && npm run build
+EOF
+replace_in src/AppHost/Program.cs '"dist/wren-app/browser");' \
+  '"dist/wren-app/browser", new ClientOptions { PublishDockerfile = "../../angular-app/check.Dockerfile" });'
+dotnet build src/AppHost -tl:off >/dev/null
+src/AppHost/bin/Debug/net11.0/Meadowlark.Wren.AppHost --operation publish --step build-wren-api > "$work/image.log" 2>&1 \
+  || { cat "$work/image.log"; echo "Building the API's image failed."; exit 1; }
+runtime="$(command -v docker || command -v podman)"
+container="wren-check-$$"
+trap '"$runtime" rm -f "$container" >/dev/null 2>&1; "$runtime" rmi wren-api:latest wren-client:latest >/dev/null 2>&1; rm -rf "$work"' EXIT
+# Outside development the API starts only with encrypted data protection keys and a sign-in provider; neither is
+# reached here, nor is the database.
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/keys.key" -out "$work/keys.crt" -days 1 -subj "/CN=wren-check" 2>/dev/null
+openssl pkcs12 -export -out "$work/keys.pfx" -inkey "$work/keys.key" -in "$work/keys.crt" -passout pass:check
+chmod 644 "$work/keys.pfx"
+"$runtime" run -d --name "$container" -p 127.0.0.1::8080 -v "$work/keys.pfx:/run/secrets/keys.pfx:ro" \
+  -e DataProtection__Protection=Certificate -e DataProtection__CertificatePath=/run/secrets/keys.pfx \
+  -e DataProtection__CertificatePassword=check -e SignIn__OpenId__Authority=https://sign-in.example.test \
+  -e SignIn__OpenId__ClientId=wren -e "ConnectionStrings__wren-db=Host=localhost;Database=wren;Username=wren;Password=wren" \
+  wren-api:latest >/dev/null
+site="http://$("$runtime" port "$container" 8080 | head -n 1)"
+for _ in $(seq 1 90); do curl -sf -o /dev/null "$site/" && break; sleep 1; done
+
+# Fails, naming the path and what it was answered, unless the answer has the status and holds the header line given.
+expect_answer() {
+  local headers
+  headers="$(curl -s -o /dev/null -D - "$site$1" | tr -d '\r')"
+  if ! grep -q "^HTTP/1.1 $2 " <<< "$headers" || ! grep -qiF "$3" <<< "$headers"; then
+    "$runtime" logs "$container" 2>&1 | tail -n 40; echo "$1 was answered as below; expected $2 with $3."; echo "$headers"; exit 1
+  fi
+}
+expect_answer / 200 'cache-control: no-cache'
+expect_answer /orders 200 'content-type: text/html'
+expect_answer /api/missing 404 'content-type: application/problem+json'
+expect_answer /health/live 404 'content-type: application/problem+json'
+bundle="$(curl -s "$site/" | grep -oE 'main-[A-Za-z0-9_-]{8}\.js' | head -n 1)"
+test -n "$bundle" || { echo "The client's page names no hashed main bundle."; exit 1; }
+expect_answer "/$bundle" 200 'cache-control: public, max-age=31536000, immutable'
+"$runtime" rm -f "$container" >/dev/null
 
 echo "Checking a second slice, with a project file above the repository that it must leave alone"
 # What a developer does, as the slice template's instructions say: it adds the projects to the solution and the hosts.

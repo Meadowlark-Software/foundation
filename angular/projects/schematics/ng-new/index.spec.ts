@@ -44,6 +44,16 @@ describe('ng-new', () => {
         expect(tree.files.filter((file) => tree.readContent(file).includes('<%'))).toEqual([]);
     });
 
+    it("keeps this machine's packages and builds out of the image the app host builds it in", async () => {
+        // The image copies the client over the packages it installed, so this machine's, built for another system,
+        // replaced them and the build failed.
+        const ignored = (await client()).readContent('/angular-app/.dockerignore').split('\n');
+
+        expect(ignored).toContain('node_modules/');
+        expect(ignored).toContain('dist/');
+        expect(ignored).toContain('.angular/');
+    });
+
     it('calls the API that dotnet new meadowlark names for the product', async () => {
         const tree = await client();
 

@@ -5,6 +5,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** The package depends on `Meadowlark.Foundation.Web` 0.10.0, whose client pages answer a path under
+  `/health` 404.
+
 ## 0.7.0 (2026-12-08)
 
 - **Added** `LoopbackCookies`, a handler that keeps the cookies a site sets, Secure ones included, over a test's plain

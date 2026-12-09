@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
     <PackageValidationBaselineVersion>0.3.0</PackageValidationBaselineVersion>
     <Description>Sign-in through an OpenID Connect provider, such as Microsoft Entra ID, into the session cookie of Meadowlark.Foundation.Web, with sign-in by name in development when no provider is set.</Description>
     <PackageTags>aspnetcore;security;openid-connect;sign-in</PackageTags>

@@ -5,6 +5,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** A new client has a `.dockerignore` that leaves out `node_modules/`, `dist/`, `.angular/`, `coverage/` and
+  `src/paraglide/`, so the image the app host's `WithClient` builds it in installs its own packages, for its own
+  system, and is not given this machine's.
+
 ## 0.4.2 (2026-12-08)
 
 - **Changed** A new client takes `@meadowlark-software/angular-config` 0.3.0, built on
