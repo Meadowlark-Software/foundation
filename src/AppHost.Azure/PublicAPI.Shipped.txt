@@ -17,6 +17,21 @@ override Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabase.GetHashCode() 
 override Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabase.ToString() -> string!
 static Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabase.operator !=(Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabase? left, Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabase? right) -> bool
 static Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabase.operator ==(Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabase? left, Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabase? right) -> bool
-static Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseBuilderExtensions.AddAzureServiceDatabase(this Aspire.Hosting.IDistributedApplicationBuilder! builder, string! name, string! migrations, Meadowlark.Foundation.AppHost.ServiceDatabaseOptions? options = null) -> Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabase!
 static Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseBuilderExtensions.WithServiceDatabase<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! service, Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabase! database) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
 static Meadowlark.Foundation.AppHost.Azure.KeyVaultDataProtectionBuilderExtensions.WithKeyVaultDataProtection<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! service, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Azure.AzureKeyVaultResource!>! vault) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
+Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames
+Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames.<Clone>$() -> Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames!
+Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames.AzureServiceDatabaseNames() -> void
+Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames.Equals(Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames? other) -> bool
+Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames.Migrations.get -> string?
+Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames.Migrations.init -> void
+Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames.Server.get -> string?
+Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames.Server.init -> void
+Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames.Vault.get -> string?
+Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames.Vault.init -> void
+override Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames.Equals(object? obj) -> bool
+override Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames.GetHashCode() -> int
+override Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames.ToString() -> string!
+static Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseBuilderExtensions.AddAzureServiceDatabase(this Aspire.Hosting.IDistributedApplicationBuilder! builder, string! name, string! migrations, Meadowlark.Foundation.AppHost.ServiceDatabaseOptions? options = null, Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames? names = null) -> Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabase!
+static Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames.operator !=(Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames? left, Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames? right) -> bool
+static Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames.operator ==(Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames? left, Meadowlark.Foundation.AppHost.Azure.AzureServiceDatabaseNames? right) -> bool

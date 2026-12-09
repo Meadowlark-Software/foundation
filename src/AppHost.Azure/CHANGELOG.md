@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.2.0 (2026-12-09)
+
 - **Added** `AzureServiceDatabaseNames`, passed to `AddAzureServiceDatabase(..., names: ...)`, which names the
   published flexible server, its Key Vault and the migration job where they depart from `<name>-postgres`,
   `<name>-postgres-kv` and `<name>-migrations`, so an app host takes over a service database already deployed under
