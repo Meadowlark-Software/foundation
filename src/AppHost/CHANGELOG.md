@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.3.0 (2026-12-08)
+
 - **Changed** `WithHealthProbes()`, published, fixes the health endpoint's port in the container at 8081, so the
   platform's probes know where to ask, and keeps the endpoint internal even when `WithExternalHttpEndpoints()` is called
   after it, so the ingress never offers it and Azure Container Apps, which takes one external endpoint, publishes the

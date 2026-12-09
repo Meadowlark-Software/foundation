@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.6.5 (2026-12-08)
+
 - **Added** A new repository's API reads `src/Web.Api.Host/appsettings.Local.json` in Development, through
   `AddLocalSettings` from `Meadowlark.Foundation.Hosting` 0.4.1, which it now references; git ignores the file and
   publish leaves it out.

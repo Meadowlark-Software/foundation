@@ -143,3 +143,5 @@ Meadowlark.Foundation.Hosting.SettingsReader
 static Meadowlark.Foundation.Hosting.SettingsReader.ProblemsOf(object! settings, string! section) -> System.Collections.Generic.IReadOnlyList<string!>!
 static Meadowlark.Foundation.Hosting.SettingsReader.Read<TSettings>(Microsoft.Extensions.Configuration.IConfiguration! configuration, string! section) -> TSettings!
 static Meadowlark.Foundation.Hosting.SettingsReader.Read<TSettings>(Microsoft.Extensions.Configuration.IConfiguration! configuration, string! section, System.Func<TSettings!, TSettings!>! configure) -> TSettings!
+const Meadowlark.Foundation.Hosting.DependencyInjection.SettingsHostApplicationBuilderExtensions.LocalSettingsFileName = "appsettings.Local.json" -> string!
+static Meadowlark.Foundation.Hosting.DependencyInjection.SettingsHostApplicationBuilderExtensions.AddLocalSettings(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!

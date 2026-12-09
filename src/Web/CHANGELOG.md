@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.9.0 (2026-12-08)
+
 - **Added** `ServiceUnavailableException`, thrown where what an answer needs cannot be had for now, such as when a
   worker does not answer: the request is answered 503 as a problem with the code `serviceUnavailable`, or the
   exception's `Code`, with `Retry-After` and `retryAfterSeconds` when its `RetryAfter` is set, and a warning is logged.
