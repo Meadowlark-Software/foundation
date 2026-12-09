@@ -5,7 +5,7 @@ What each folder of this repository holds.
 | Path | What it is |
 | --- | --- |
 | `src/AppHost/` | What a service's Aspire app host shares: `AddServiceDatabase`, Postgres with its migration job and the application role, `WithServiceDatabase`, `WithHealthProbes`, with the port, ingress and Compose healthcheck a deployment needs, `PublishBehindContainerAppsIngress`, for Azure Container Apps' ingress, `WithCertificateDataProtection`, a mounted certificate for the data protection keys on Docker Compose, and, in `Testing/`, `ProjectHost`, which builds a service's host with the environment the app host's model gives it |
-| `src/AppHost.Azure/` | What an app host adds to publish to Azure Container Apps: `AddAzureServiceDatabase`, which runs as `AddServiceDatabase` and publishes a flexible server, its vault and the migration job as a Container Apps job, its `WithServiceDatabase`, and `WithKeyVaultDataProtection`, a Key Vault key for the service's data protection keys |
+| `src/AppHost.Azure/` | What an app host adds to publish to Azure Container Apps: `AddAzureServiceDatabase`, which runs as `AddServiceDatabase` and publishes a flexible server, its vault and the migration job as a Container Apps job that `aspire deploy` runs before the services, its `WithServiceDatabase`, and `WithKeyVaultDataProtection`, a Key Vault key for the service's data protection keys |
 | `src/Build/` | `Meadowlark.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
 | `src/Build.Analyzers/` | Meadowlark's own Roslyn analyzers, `MF0001` to `MF0010`; shipped inside the Build package, and run on this repository |
 | `src/Build.CodeFixes/` | Code fixes for those analyzers, apart from them because they need `Microsoft.CodeAnalysis.Workspaces`, which the compiler does not load; shipped inside the Build package |
@@ -18,7 +18,7 @@ What each folder of this repository holds.
 | `src/Architecture/` | Architecture checks that need a whole repository or a container, each returning what it inspected and its violations |
 | `src/Architecture.Xunit/` | `ArchitectureAssert.PassesAsync` for xUnit v3 |
 | `test/AppHost.Tests/` | Tests of the app host model the package builds, without running it, and of the files Aspire's Container Apps and Compose publishers write from it, in the repository template's app host directory, so the projects it adds are the template's; and of `ProjectHost`, on entry points in `TestHosts` written as a service's `Program` is |
-| `test/AppHost.Azure.Tests/` | Tests of the model `AppHost.Azure` builds, run and published, and of the files Aspire's Container Apps publisher writes from it, with `AppHost.Tests`' `Model` linked in |
+| `test/AppHost.Azure.Tests/` | Tests of the model `AppHost.Azure` builds, run and published, of the files Aspire's Container Apps publisher writes from it, of its deploy steps and of how it runs the migration job, with `AppHost.Tests`' `Model` linked in |
 | `test/Build.Tests/` | Tests of the files the build package ships, read as embedded resources |
 | `test/Build.Analyzers.Tests/` | Tests of each analyzer on C# snippets compiled in memory, and of each code fix in a workspace held in memory |
 | `test/DataProtection.Tests/` | Tests of the key stock, the copy, the shared application name and the `DataProtection` section, on keys held in memory and a fake clock |

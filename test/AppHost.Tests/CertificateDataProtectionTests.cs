@@ -43,16 +43,32 @@ public sealed class CertificateDataProtectionTests
     }
 
     [Fact]
-    public void PublishedThePasswordIsASecretParameterAndTheFileIsNot()
+    public async Task PublishedToComposeThePasswordIsASecretParameterAndTheFileIsNot()
     {
         var builder = Model.CreatePublishBuilder();
-
+        builder.AddDockerComposeEnvironment(Environment);
         builder.AddDotnetProject(Api, Model.ApiProject).WithCertificateDataProtection();
         builder.AddDotnetProject(Worker, Model.ApiProject).WithCertificateDataProtection();
+
+        await Model.StartingAsync(builder);
 
         var parameters = builder.Resources.OfType<ParameterResource>().ToDictionary(parameter => parameter.Name, StringComparer.Ordinal);
         Assert.True(parameters[CertificateDataProtectionBuilderExtensions.CertificatePasswordParameter].Secret);
         Assert.False(parameters[CertificateDataProtectionBuilderExtensions.CertificateFileParameter].Secret);
+    }
+
+    [Fact]
+    public async Task PublishedToContainerAppsTheDeployIsNotAskedForTheCertificate()
+    {
+        // The deploy asks for every parameter in the model, so a service published elsewhere must add none.
+        var builder = Model.CreatePublishBuilder();
+        builder.AddDockerComposeEnvironment(Environment);
+        var containerApps = builder.AddAzureContainerAppEnvironment("orders-aca");
+        builder.AddDotnetProject(Api, Model.ApiProject).WithComputeEnvironment(containerApps).WithCertificateDataProtection();
+
+        await Model.StartingAsync(builder);
+
+        Assert.DoesNotContain(builder.Resources, resource => resource.Name.StartsWith("data-protection-", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -1,6 +1,12 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Azure;
+using Aspire.Hosting.Azure.AppContainers;
+using Aspire.Hosting.Dotnet;
+using Aspire.Hosting.Pipelines;
 using Azure.Provisioning.KeyVault;
+using Meadowlark.Foundation.AppHost.Azure.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.AppHost.Azure;
 
@@ -11,10 +17,11 @@ namespace Meadowlark.Foundation.AppHost.Azure;
 /// <remarks>Static because extension methods must be.</remarks>
 public static class AzureServiceDatabaseBuilderExtensions
 {
-    // The names Meadowlark.Foundation.Persistence.Postgres' migration job reads, as AddServiceDatabase gives them.
-    internal const string RoleNameVariable = "Persistence__ApplicationRole__Name";
-    internal const string RolePasswordVariable = "Persistence__ApplicationRole__Password";
-    internal const int PasswordLength = 32;
+    // Aspire tags the step that provisions a resource's Bicep, its container app among them, with this.
+    internal const string ProvisionTag = "provision-infra";
+
+    // The output of the environment's Bicep that holds its resource ID, which Aspire passes to every container app.
+    internal const string EnvironmentIdOutput = "AZURE_CONTAINER_APPS_ENVIRONMENT_ID";
 
     /// <summary>
     /// Run here, does exactly what <c>AddServiceDatabase</c> does: a Postgres container, <c>&lt;name&gt;-postgres</c>,
@@ -23,14 +30,20 @@ public static class AzureServiceDatabaseBuilderExtensions
     /// password, as the services connect with a plain connection string; a Key Vault of its own,
     /// <c>&lt;name&gt;-postgres-kv</c>, holding the administrator's connection string; its database, <c>&lt;name&gt;-db</c>,
     /// called <c>&lt;name&gt;</c> on the server; the same application role and password; and the migration job,
-    /// <c>&lt;name&gt;-migrations</c>, as a manually started Container Apps job, since a container app is started again
-    /// whenever it exits.
+    /// <c>&lt;name&gt;-migrations</c>, as a manually triggered Container Apps job, since a container app is started again
+    /// whenever it exits. <c>aspire deploy</c> runs the job once it is deployed, and waits for it to succeed before it
+    /// deploys any service <c>WithServiceDatabase</c> connects.
     /// </summary>
     /// <remarks>
-    /// Published, the migration job is deployed but not started: start it after each deploy that brings migrations, before
-    /// the services take traffic, such as with <c>az containerapp job start</c>. The services wait for it only where the
-    /// platform runs waits, as Aspire and Docker Compose do. <see cref="ServiceDatabaseOptions.DataVolume"/> applies only
-    /// run here, as the flexible server keeps its own data.
+    /// <para>
+    /// The deploy runs the job in a step of its own, <c>migrate-&lt;name&gt;</c>, after the job's container app is
+    /// provisioned: it starts an execution through Azure Resource Manager, as the identity <c>aspire deploy</c> signed in
+    /// with, and asks for its status every 10 seconds for up to 35 minutes. An execution that fails, is stopped or does not
+    /// end stops the deploy before the services are changed, so they keep running the code that matches the old schema.
+    /// A deploy run some other way, such as with the Bicep alone, does not run the job: start it with
+    /// <c>az containerapp job start</c>.
+    /// </para>
+    /// <para><see cref="ServiceDatabaseOptions.DataVolume"/> applies only run here, as the flexible server keeps its own data.</para>
     /// </remarks>
     /// <param name="builder">The app host's builder.</param>
     /// <param name="name">The service's name, such as <c>orders</c>: lowercase letters, digits and hyphens, starting with a letter.</param>
@@ -47,35 +60,49 @@ public static class AzureServiceDatabaseBuilderExtensions
         }
 
         options ??= new ServiceDatabaseOptions();
-        ThrowIfInvalid(name, '-', "service's name", "orders", nameof(name));
-        var role = options.ApplicationRole ?? $"{name.Replace('-', '_')}_app";
-        ThrowIfInvalid(role, '_', "application role", "orders_app", nameof(options));
-
-        // As AddServiceDatabase makes it, so a deployment asks for the same secret.
-        var password = builder.AddParameter(
-            $"{name}-db-app-password", new GenerateParameterDefault { MinLength = PasswordLength, Special = false }, secret: true, persist: true);
+        var role = ServiceDatabaseConventions.RoleOf(name, options);
+        var password = ServiceDatabaseConventions.AddRolePassword(builder, name);
 
         var vault = builder.AddAzureKeyVault($"{name}-postgres-kv");
         var server = builder.AddAzurePostgresFlexibleServer($"{name}-postgres").WithPasswordAuthentication(vault);
         var database = server.AddDatabase($"{name}-db", name);
 
+        var migrateStep = $"migrate-{name}";
+        builder.Services.AddAppHostAzureServices();
         var migrationJob = builder
             .AddDotnetProject($"{name}-migrations", migrations)
             .WithReference(database)
-            .WithEnvironment(RoleNameVariable, role)
-            .WithEnvironment(RolePasswordVariable, password)
+            .WithEnvironment(ServiceDatabaseConventions.RoleNameVariable, role)
+            .WithEnvironment(ServiceDatabaseConventions.RolePasswordVariable, password)
             .WaitFor(database)
             .PublishAsAzureContainerAppJob();
+        migrationJob
+            .WithPipelineStepFactory(context => new PipelineStep
+            {
+                Name = migrateStep,
+                Description = $"Runs the migration job {migrationJob.Resource.Name} and waits for it to succeed.",
+                Action = step => RunMigrationsAsync(step, migrationJob.Resource),
+                Resource = context.Resource,
+                RequiredBySteps = [WellKnownPipelineSteps.Deploy],
+            })
+            .WithPipelineConfiguration(context =>
+            {
+                if (ProvisionStepOf(context, migrationJob.Resource) is { } provision)
+                {
+                    StepOf(context, migrateStep).DependsOn(provision);
+                }
+            });
 
         var connectionString = ReferenceExpression.Create(
             $"Host={server.Resource.HostName};Port=5432;Database={name};Username={role};Password={password.Resource};SSL Mode=Require");
-        return new AzureServiceDatabase(server, vault, database, migrationJob, password, role, connectionString);
+        return new AzureServiceDatabase(server, vault, database, migrationJob, password, role, connectionString, migrateStep);
     }
 
     /// <summary>
     /// Gives a service the connection string <c>ConnectionStrings__&lt;name&gt;-db</c>, which signs in as the application
     /// role, never as the administrator, and starts it only once the database is up and the migration job has finished.
-    /// Published, the service is given no role on the database's Key Vault, so it cannot read the administrator's login.
+    /// Published, the service is given no role on the database's Key Vault, so it cannot read the administrator's login,
+    /// and <c>aspire deploy</c> provisions its container app only once the migration job has succeeded.
     /// </summary>
     /// <remarks>
     /// The connection string names the flexible server's host, which Aspire takes as using the server, and so would let
@@ -102,19 +129,50 @@ public static class AzureServiceDatabaseBuilderExtensions
             service.WithRoleAssignments(vault, Array.Empty<KeyVaultBuiltInRole>());
         }
 
+        if (database.MigrationStep is { } migrateStep)
+        {
+            service.WithPipelineConfiguration(context => ProvisionStepOf(context, service.Resource)?.DependsOn(migrateStep));
+        }
+
         return service;
     }
 
-    // The same as AddServiceDatabase's: the name becomes resource and database names, and the role is written into the
-    // connection string as it is, where a semicolon or an equals sign would change it.
-    private static void ThrowIfInvalid(string value, char separator, string what, string example, string parameter)
+    private static async Task RunMigrationsAsync(PipelineStepContext step, DotnetProjectResource migrations)
     {
-        if (value.Length == 0 || value[0] is < 'a' or > 'z'
-            || value.Any(character => character != separator && character is not (>= 'a' and <= 'z' or >= '0' and <= '9')))
+        var environment = PublishTarget.EnvironmentOf(migrations, step.Model.Resources) as AzureContainerAppEnvironmentResource
+            ?? throw new InvalidOperationException(
+                $"'{migrations.Name}' is not published to an Azure Container Apps environment; expected AddAzureServiceDatabase to be used only where it is.");
+
+        // The environment's ID names the subscription and resource group the job is deployed to, beside it.
+        var environmentId = await new BicepOutputReference(EnvironmentIdOutput, environment).GetValueAsync(step.CancellationToken)
+            ?? throw new InvalidOperationException($"The environment '{environment.Name}' has no ID yet; expected it to be provisioned before '{migrations.Name}'.");
+        var providers = environmentId.IndexOf("/providers/", StringComparison.OrdinalIgnoreCase);
+        if (providers < 0)
         {
-            var separators = separator == '-' ? "hyphens" : "underscores";
-            throw new ArgumentException(
-                $"The {what} is '{value}'; expected lowercase letters, digits and {separators}, starting with a letter, such as '{example}'.", parameter);
+            throw new InvalidOperationException($"The environment's ID is '{environmentId}'; expected '/subscriptions/…/resourceGroups/…/providers/…'.");
         }
+
+        var jobId = $"{environmentId[..providers]}/providers/Microsoft.App/jobs/{migrations.Name}";
+        await step.Services.GetRequiredService<IContainerAppJobRunner>().RunAsync(jobId, step.CancellationToken);
+    }
+
+    private static PipelineStep StepOf(PipelineConfigurationContext context, string name) =>
+        context.Steps.SingleOrDefault(step => step.Name == name)
+        ?? throw new InvalidOperationException($"The deploy has no step '{name}'; expected the one AddAzureServiceDatabase adds.");
+
+    // The step that provisions the resource's container app, found by the deployment target Aspire gives it, so it does
+    // not depend on how Aspire names its steps. Aspire builds the pipeline once before its Container Apps environment
+    // gives the resources their deployment targets, and again after, with their steps; the first time there is nothing
+    // to wire.
+    private static PipelineStep? ProvisionStepOf(PipelineConfigurationContext context, IResource resource)
+    {
+        if (resource.Annotations.OfType<DeploymentTargetAnnotation>().LastOrDefault()?.DeploymentTarget is not { } target)
+        {
+            return null;
+        }
+
+        return context.GetSteps(target, ProvisionTag).SingleOrDefault()
+            ?? throw new InvalidOperationException(
+                $"The deploy has no '{ProvisionTag}' step for '{target.Name}'; expected the one that provisions its container app.");
     }
 }

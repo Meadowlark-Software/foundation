@@ -1,7 +1,12 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Azure;
+using Aspire.Hosting.Azure.AppContainers;
+using Azure.Provisioning;
+using Azure.Provisioning.AppContainers;
+using Azure.Provisioning.Expressions;
 using Azure.Provisioning.KeyVault;
+using Azure.Provisioning.Primitives;
 
 namespace Meadowlark.Foundation.AppHost.Azure;
 
@@ -19,6 +24,8 @@ public static class KeyVaultDataProtectionBuilderExtensions
     internal const string KeyName = "data-protection";
 
     internal const string KeyUriOutput = "keyUri";
+
+    internal const string AutoConfigureProperty = "AutoConfigureDataProtection";
 
     /// <summary>
     /// Azure.Provisioning has no type for a key, so it is a template of its own in the caller's vault. Deploying it again
@@ -50,18 +57,27 @@ public static class KeyVaultDataProtectionBuilderExtensions
         """;
 
     /// <summary>
-    /// Published, has the service encrypt its data protection keys with an RSA key, <c>data-protection</c>, in
-    /// <paramref name="vault"/>: provisions the key, which may only wrap and unwrap, once per vault, so every service given
-    /// the same vault shares it; gives the service's managed identity the Key Vault Crypto User role on the vault; and
-    /// sets <c>DataProtection__Protection</c> to <c>AzureKeyVault</c>, <c>DataProtection__KeyVaultKeyId</c> to the key's
-    /// URI, without a version, and <c>DataProtection__ManagedIdentityClientId</c> to the client ID of the user-assigned
-    /// identity Aspire gives the service. Run here, it changes nothing, as development needs no encryption.
+    /// Published to Azure Container Apps, has the service encrypt its data protection keys with an RSA key,
+    /// <c>data-protection</c>, in <paramref name="vault"/>: provisions the key, which may only wrap and unwrap, once per
+    /// vault, so every service given the same vault shares it; gives the service's managed identity the Key Vault Crypto
+    /// User role on the vault; sets <c>DataProtection__Protection</c> to <c>AzureKeyVault</c>,
+    /// <c>DataProtection__KeyVaultKeyId</c> to the key's URI, without a version, and
+    /// <c>DataProtection__ManagedIdentityClientId</c> to the client ID of the user-assigned identity Aspire gives the
+    /// service; and turns off the platform's own data protection for .NET, <c>autoConfigureDataProtection</c>, which Aspire
+    /// turns on. Run here, as development needs no encryption, or published anywhere else, it changes nothing but adding
+    /// the key to the published model.
     /// </summary>
     /// <remarks>
     /// <para>
     /// These are the settings <c>Meadowlark.Foundation.DataProtection.Azure</c>'s <c>AzureKeyVault</c> way reads through
     /// <c>SharedDataProtection.FromConfiguration</c>. The key is provisioned as a template resource named
-    /// <c>&lt;vault&gt;-dp-key</c>.
+    /// <c>&lt;vault&gt;-dp-key</c>. The service is published to Container Apps when it is bound to a Container Apps
+    /// environment with <c>WithComputeEnvironment</c>, or when that environment is the app host's only compute environment.
+    /// </para>
+    /// <para>
+    /// Container Apps documents <c>autoConfigureDataProtection</c> only as configuring ASP.NET Core data protection for the
+    /// app, not where it keeps the keys or whether it gives way to the app's own; the service configures its own, so the
+    /// platform is told not to.
     /// </para>
     /// <para>
     /// Losing the key signs everyone out and leaves whatever the keys protected unreadable. Turn on the vault's purge
@@ -83,20 +99,46 @@ public static class KeyVaultDataProtectionBuilderExtensions
         }
 
         var key = KeyOf(builder, vault);
+        var resources = builder.Resources;
 
-        // Aspire gives the service its identity as the app starts, once it sees the role assignment, so the identity is
-        // read as the environment is.
-        return service
-            .WithRoleAssignments(vault, KeyVaultBuiltInRole.KeyVaultCryptoUser)
-            .WithEnvironment(ProtectionVariable, ProtectionWay)
-            .WithEnvironment(KeyIdVariable, key.GetOutput(KeyUriOutput))
-            .WithEnvironment(context =>
+        // Decided as the app starts, once the service's environment is known, and before Aspire gives the service its
+        // identity from the role assignments it finds then. A Container Apps customization on a service published
+        // elsewhere would be misread, so it is added only for one that is.
+        builder.Eventing.Subscribe<BeforeStartEvent>((started, _) =>
+        {
+            if (PublishTarget.EnvironmentOf(service.Resource, started.Model.Resources) is AzureContainerAppEnvironmentResource)
             {
-                if (service.Resource.TryGetLastAnnotation<AppIdentityAnnotation>(out var identity))
-                {
-                    context.EnvironmentVariables[ClientIdVariable] = identity.IdentityResource.ClientId;
-                }
-            });
+                service
+                    .WithRoleAssignments(vault, KeyVaultBuiltInRole.KeyVaultCryptoUser)
+                    .WithAnnotation(new AzureContainerAppCustomizationAnnotation((_, app) => TurnOffPlatformDataProtection(app)));
+            }
+
+            return Task.CompletedTask;
+        });
+
+        return service.WithEnvironment(context =>
+        {
+            if (PublishTarget.EnvironmentOf(service.Resource, resources) is not AzureContainerAppEnvironmentResource)
+            {
+                return;
+            }
+
+            context.EnvironmentVariables[ProtectionVariable] = ProtectionWay;
+            context.EnvironmentVariables[KeyIdVariable] = key.GetOutput(KeyUriOutput);
+            if (service.Resource.TryGetLastAnnotation<AppIdentityAnnotation>(out var identity))
+            {
+                context.EnvironmentVariables[ClientIdVariable] = identity.IdentityResource.ClientId;
+            }
+        });
+    }
+
+    // Aspire writes the setting as a property Azure.Provisioning has no member for, under this name.
+    private static void TurnOffPlatformDataProtection(ContainerApp app)
+    {
+        var configuration = app.Configuration;
+        var value = new BicepValue<bool>(false);
+        ((IBicepValue)value).Self = new BicepValueReference(configuration, AutoConfigureProperty, ["runtime", "dotnet", "autoConfigureDataProtection"]);
+        configuration.ProvisionableProperties[AutoConfigureProperty] = value;
     }
 
     private static IResourceBuilder<AzureBicepResource> KeyOf(IDistributedApplicationBuilder builder, IResourceBuilder<AzureKeyVaultResource> vault)

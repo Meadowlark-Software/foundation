@@ -10,6 +10,10 @@
     <PackageReference Include="Aspire.Hosting.Azure.AppContainers" />
     <PackageReference Include="Aspire.Hosting.Azure.KeyVault" />
     <PackageReference Include="Aspire.Hosting.Azure.PostgreSQL" />
+    <!-- Shared as source, so the published database follows AddServiceDatabase's conventions without either package
+         depending on the other's internals. -->
+    <Compile Include="../AppHost/ServiceDatabaseConventions.cs" Link="Shared/ServiceDatabaseConventions.cs" />
+    <Compile Include="../AppHost/PublishTarget.cs" Link="Shared/PublishTarget.cs" />
     <InternalsVisibleTo Include="$(OrganizationName).$(ProductName).AppHost.Azure.Tests" />
   </ItemGroup>
 </Project>

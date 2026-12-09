@@ -9,13 +9,15 @@ what a consumer changes to take the version. Changes waiting for a release are u
   Container Apps. Run here, it makes exactly what `AddServiceDatabase` from `Meadowlark.Foundation.AppHost` makes.
   Published, it adds an Azure Database for PostgreSQL flexible server, `<name>-postgres`, that signs in with a password
   kept in a Key Vault of its own, `<name>-postgres-kv`; its database, `<name>-db`; the same application role and
-  generated password; and the migration job, `<name>-migrations`, as a manually started Container Apps job. It returns
+  generated password; and the migration job, `<name>-migrations`, as a manually started Container Apps job, which
+  `aspire deploy` runs in the step `migrate-<name>` and waits for before it provisions the services. It returns
   an `AzureServiceDatabase`, whose `Local` is the `ServiceDatabase` run here and whose `Server` and `Vault` are the
   Azure resources when published.
 - **Added** `WithServiceDatabase(AzureServiceDatabase)`, which gives a service the application role's connection string,
   over TLS when published, starts it once the database is up and the migration job has finished, and, published, gives
-  it no role on the administrator's vault.
-- **Added** `WithKeyVaultDataProtection(vault)`, which, published, provisions an RSA key, `data-protection`, that may
+  it no role on the administrator's vault and provisions it only after the migration job has succeeded.
+- **Added** `WithKeyVaultDataProtection(vault)`, which, published to Azure Container Apps, provisions an RSA key, `data-protection`, that may
   only wrap and unwrap, once per vault; gives the service's identity Key Vault Crypto User on the vault; and sets
   `DataProtection__Protection=AzureKeyVault`, `DataProtection__KeyVaultKeyId` and
-  `DataProtection__ManagedIdentityClientId`. Run here, it changes nothing.
+  `DataProtection__ManagedIdentityClientId`; and turns off the container app's own `autoConfigureDataProtection`. Run
+  here, or published anywhere else, it changes nothing but the key.

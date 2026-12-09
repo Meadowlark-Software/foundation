@@ -66,6 +66,33 @@ public sealed class KeyVaultDataProtectionTests
     }
 
     [Fact]
+    public async Task PublishedThePlatformsOwnDataProtectionIsTurnedOffForTheService()
+    {
+        // Container Apps would otherwise configure the app's data protection itself, beside the key the service is given.
+        var files = await PublishAsync();
+
+        Assert.Contains("autoConfigureDataProtection:false", Squeezed(files[ApiBicep]), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task PublishedToComposeBesideContainerAppsTheServiceIsLeftAlone()
+    {
+        var files = await Model.PublishAsync(builder =>
+        {
+            var containerApps = builder.AddAzureContainerAppEnvironment(Environment);
+            var compose = builder.AddDockerComposeEnvironment("orders-compose");
+            var vault = builder.AddAzureKeyVault(Vault);
+            builder.AddDotnetProject(Api, Model.ApiProject).WithComputeEnvironment(containerApps).WithKeyVaultDataProtection(vault);
+            builder.AddDotnetProject(Worker, Model.ApiProject).WithComputeEnvironment(compose).WithKeyVaultDataProtection(vault);
+        });
+
+        Assert.Contains("DataProtection__Protection", files[ApiBicep], StringComparison.Ordinal);
+        Assert.Contains(ApiRolesBicep, files.Keys);
+        Assert.DoesNotContain(files.Keys, file => file.StartsWith($"{Worker}-roles-", StringComparison.Ordinal));
+        Assert.DoesNotContain("DataProtection__", files["orders-compose/docker-compose.yaml"], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task RunHereNothingChanges()
     {
         var builder = Model.CreateBuilder();

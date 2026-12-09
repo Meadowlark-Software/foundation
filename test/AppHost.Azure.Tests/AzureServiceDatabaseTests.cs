@@ -1,6 +1,7 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Azure;
+using Aspire.Hosting.Pipelines;
 using Meadowlark.Foundation.AppHost.Tests;
 
 namespace Meadowlark.Foundation.AppHost.Azure.Tests;
@@ -132,6 +133,28 @@ public sealed class AzureServiceDatabaseTests
         Assert.Contains(
             waits,
             wait => wait.Resource == database.Migrations.Resource && wait.WaitType == WaitType.WaitForCompletion && wait.ExitCode == 0);
+    }
+
+    [Fact]
+    public async Task DeployedTheMigrationJobRunsOnceItIsProvisionedAndBeforeAnyServiceIsProvisioned()
+    {
+        IReadOnlyList<PipelineStep> steps = [];
+        await Model.PublishAsync(builder =>
+        {
+            builder.AddAzureContainerAppEnvironment(Environment);
+            var database = builder.AddAzureServiceDatabase(Service, Model.MigrationsProject);
+            builder.AddDotnetProject(Api, Model.ApiProject).WithServiceDatabase(database);
+            builder.Pipeline.AddPipelineConfiguration(context =>
+            {
+                steps = context.Steps.ToList();
+                return Task.CompletedTask;
+            });
+        });
+
+        var migrate = Assert.Single(steps, step => step.Name == "migrate-orders");
+        Assert.Contains("provision-orders-migrations-containerapp", migrate.DependsOnSteps);
+        Assert.Contains(WellKnownPipelineSteps.Deploy, migrate.RequiredBySteps);
+        Assert.Contains("migrate-orders", Assert.Single(steps, step => step.Name == "provision-orders-api-containerapp").DependsOnSteps);
     }
 
     [Fact]

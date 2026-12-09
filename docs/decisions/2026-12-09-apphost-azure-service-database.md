@@ -21,8 +21,14 @@ for every app host to give a type to the few that publish to Azure.
 which resources exist in which mode, and an app host that customizes one checks for it with `is { } server`, as it
 would branch on the mode anyway.
 
-The migration job is a manually started job: a container app is started again whenever it exits, and Aspire 17 starts
-no job as it deploys. Starting it from the deploy would take an Azure Resource Manager client in a pipeline step.
+The migration job is a manually started job, as a container app is started again whenever it exits, and Aspire 17
+starts no job as it deploys. So `AddAzureServiceDatabase` adds a deploy step, `migrate-<name>`, that depends on the
+step provisioning the job and that the steps provisioning the services' container apps depend on. It starts the job
+with Azure Resource Manager's REST API and asks for the execution's status until it ends, with the credential Aspire
+deploys with and an `HttpClient`; Aspire's own Azure package brings `Azure.Core`, so it takes no new package. The
+alternatives were leaving the job to be started by hand after each deploy, which lets the services start against an
+older schema, and `Azure.ResourceManager.AppContainers`, a package of its own for two requests. A deploy of the
+published Bicep without `aspire deploy` still starts the job by hand.
 
-**Revisit** if Aspire starts a job, or waits for one, as it deploys; or if an app host needs the Azure database
+**Revisit** if Aspire starts a job, or waits for one, as it deploys, and remove the step; or if an app host needs the Azure database
 published to somewhere other than Azure, such as Docker Compose, from the same call.

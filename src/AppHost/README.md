@@ -94,8 +94,8 @@ await builder.Build().RunAsync();
   at `/run/secrets/data-protection.pfx`, and sets `DataProtection__Protection=Certificate`,
   `DataProtection__CertificatePath` and `DataProtection__CertificatePassword`, from the secret parameter
   `data-protection-certificate-password`. Every service it is called for shares the two parameters, so they share the
-  keys. Run here, where development needs no encryption, or published anywhere else, it changes nothing, though the two
-  parameters are still in the published model. Losing the certificate signs everyone out and leaves whatever the keys
+  keys. The two parameters are added only when a service is published to Compose, so a deploy to anywhere else never
+  asks for them. Run here, where development needs no encryption, or published anywhere else, it changes nothing. Losing the certificate signs everyone out and leaves whatever the keys
   protected unreadable, so keep a copy apart from the server. On Azure, `Meadowlark.Foundation.AppHost.Azure`'s
   `WithKeyVaultDataProtection(vault)` does the same with a Key Vault key.
 

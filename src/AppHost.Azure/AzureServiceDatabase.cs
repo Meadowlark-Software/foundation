@@ -30,8 +30,10 @@ public sealed record AzureServiceDatabase
         IResourceBuilder<DotnetProjectResource> migrations,
         IResourceBuilder<ParameterResource> applicationRolePassword,
         string applicationRole,
-        ReferenceExpression applicationConnectionString)
+        ReferenceExpression applicationConnectionString,
+        string migrationStep)
     {
+        MigrationStep = migrationStep;
         Server = server;
         Vault = vault;
         Database = database.ApplicationBuilder.CreateResourceBuilder<IResourceWithConnectionString>(database.Resource);
@@ -40,6 +42,9 @@ public sealed record AzureServiceDatabase
         ApplicationRole = applicationRole;
         ApplicationConnectionString = applicationConnectionString;
     }
+
+    /// <summary>Published, the name of the deploy step that runs the migration job; run here, null.</summary>
+    internal string? MigrationStep { get; }
 
     /// <summary>
     /// Run here, what <c>AddServiceDatabase</c> made, the same in every way, such as for
@@ -65,7 +70,7 @@ public sealed record AzureServiceDatabase
     /// <summary>
     /// The migration job, named <c>&lt;name&gt;-migrations</c>: it waits for the database, migrates it as the
     /// administrator, keeps the application role in step through <c>Persistence__ApplicationRole__Name</c> and
-    /// <c>Password</c>, and exits. Published, it is a manually started Container Apps job.
+    /// <c>Password</c>, and exits. Published, it is a manually triggered Container Apps job that <c>aspire deploy</c> runs before the services.
     /// </summary>
     public IResourceBuilder<DotnetProjectResource> Migrations { get; }
 
