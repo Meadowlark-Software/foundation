@@ -70,9 +70,12 @@ that registers on the services alone.
   in code, each as the host would name it, and is empty when nothing is.
 - **A developer's own settings.** `builder.AddLocalSettings()` reads `appsettings.Local.json`, beside the host's
   other settings files, in Development only, so one developer can narrow what their machine runs, such as
-  `Jobs:market-sweeper:Enabled=false`, without changing everyone's Development. It overrides `appsettings.json` and
-  `appsettings.Development.json`; user secrets, environment variables and the command line override it. A missing file
-  is fine, and in any other environment the call changes nothing. Ignore the file in `.gitignore` and keep it out of
+  `Jobs:market-sweeper:Enabled=false`, without changing everyone's Development. It comes after the tracked settings
+  files, `appsettings.json`, `appsettings.Development.json` and `{ApplicationName}.settings.json` and its Development
+  file, and overrides them; user secrets, environment variables and the command line override it. A builder that reads
+  none of those files, such as one made with its defaults off, reads it last. A missing file is fine, a change is
+  reloaded as the tracked files' are (unless `hostBuilder:reloadConfigOnChange` is false), and in any other environment
+  the call changes nothing. Ignore the file in `.gitignore` and keep it out of
   publish with `<Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />`. Call it before
   `AddSettings`, so the settings it reads see the file.
 - **Who is signed in.** `user.PersonKey()` is the key a signed-in person is known by: their `NameIdentifier` claim,

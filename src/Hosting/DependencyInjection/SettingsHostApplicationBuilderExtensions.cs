@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -20,22 +21,21 @@ public static class SettingsHostApplicationBuilderExtensions
     /// <summary>
     /// In Development only, reads <see cref="LocalSettingsFileName"/> from the content root: a developer's own values for
     /// their machine, such as a job switched off, kept out of source control so they are not everyone's Development.
-    /// It overrides <c>appsettings.json</c> and <c>appsettings.Development.json</c>, and user secrets, environment
-    /// variables and the command line override it. A missing file is fine, and in any other environment nothing changes.
-    /// Calling it twice adds the file once.
+    /// It overrides the tracked settings files, <c>appsettings.json</c>, <c>appsettings.Development.json</c> and
+    /// <c>{ApplicationName}.settings.json</c> and its Development file, and user secrets, environment variables and the
+    /// command line override it. A missing file is fine, and in any other environment nothing changes. Calling it twice
+    /// adds the file once.
     /// </summary>
     /// <remarks>
-    /// The file is read once, as the host starts; a change takes a restart. It belongs in the repository's
-    /// <c>.gitignore</c>, and out of what <c>dotnet publish</c> copies.
+    /// The file is reloaded when it changes, as the host's own settings files are, unless
+    /// <c>hostBuilder:reloadConfigOnChange</c> is false. A builder that reads none of the tracked files, such as one made
+    /// with its defaults turned off, reads the file last. It belongs in the repository's <c>.gitignore</c>, and out of
+    /// what <c>dotnet publish</c> copies.
     /// </remarks>
-    /// <exception cref="InvalidOperationException">
-    /// In Development, the configuration does not read <c>appsettings.Development.json</c>, as a builder made with its
-    /// defaults turned off does not, so there is no place where the file would override the tracked settings and
-    /// nothing else.
-    /// </exception>
     public static IHostApplicationBuilder AddLocalSettings(this IHostApplicationBuilder builder)
     {
-        if (!builder.Environment.IsDevelopment())
+        var environment = builder.Environment;
+        if (!environment.IsDevelopment())
         {
             return builder;
         }
@@ -46,31 +46,40 @@ public static class SettingsHostApplicationBuilderExtensions
             return builder;
         }
 
-        var environmentFile = $"appsettings.{builder.Environment.EnvironmentName}.json";
-        var environmentIndex = -1;
+        string[] trackedFiles =
+        [
+            "appsettings.json",
+            $"appsettings.{environment.EnvironmentName}.json",
+            $"{environment.ApplicationName}.settings.json",
+            $"{environment.ApplicationName}.settings.{environment.EnvironmentName}.json",
+        ];
+        var lastTracked = -1;
         for (var index = 0; index < sources.Count; index++)
         {
-            if (sources[index] is JsonConfigurationSource json && string.Equals(json.Path, environmentFile, StringComparison.Ordinal))
+            if (sources[index] is JsonConfigurationSource { Path: { } path } && trackedFiles.Contains(path, StringComparer.Ordinal))
             {
-                environmentIndex = index;
+                lastTracked = index;
             }
         }
 
-        if (environmentIndex < 0)
-        {
-            throw new InvalidOperationException(
-                $"{LocalSettingsFileName} goes straight after {environmentFile}, but the configuration does not read {environmentFile}; " +
-                "build the host with its default configuration sources.");
-        }
-
-        // Straight after the environment's file, not at the end, so user secrets and environment variables still win.
-        sources.Insert(environmentIndex + 1, new JsonConfigurationSource
+        var source = new JsonConfigurationSource
         {
             Path = LocalSettingsFileName,
             Optional = true,
-            ReloadOnChange = false,
-            FileProvider = builder.Environment.ContentRootFileProvider,
-        });
+            ReloadOnChange = builder.Configuration.GetValue("hostBuilder:reloadConfigOnChange", defaultValue: true),
+            FileProvider = environment.ContentRootFileProvider,
+        };
+
+        // Straight after the tracked files, not at the end, so user secrets and environment variables still win.
+        if (lastTracked < 0)
+        {
+            sources.Add(source);
+        }
+        else
+        {
+            sources.Insert(lastTracked + 1, source);
+        }
+
         return builder;
     }
 

@@ -6,9 +6,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 ## Unreleased
 
 - **Added** `builder.AddLocalSettings()` reads `appsettings.Local.json` from the content root in Development only: a
-  developer's own values for their machine, kept out of source control. It comes straight after
-  `appsettings.Development.json`, so user secrets, environment variables and the command line still override it; a
-  missing file is fine. Hosting now depends on `Microsoft.Extensions.Configuration.Json`.
+  developer's own values for their machine, kept out of source control. It comes after the tracked settings files,
+  `appsettings.json`, `appsettings.Development.json` and `{ApplicationName}.settings.json` and its Development file, so
+  it overrides them and user secrets, environment variables and the command line still override it; a builder that
+  reads none of them reads it last. A missing file is fine, and a change is reloaded as the tracked files' are. Hosting now depends on `Microsoft.Extensions.Configuration.Json`.
 
 ## 0.4.0 (2026-12-07)
 
