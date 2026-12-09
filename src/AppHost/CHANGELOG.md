@@ -5,6 +5,17 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** `WithHealthProbes()`, published, fixes the health endpoint's port in the container at 8081, so the
+  platform's probes know where to ask, and keeps the endpoint internal even when `WithExternalHttpEndpoints()` is called
+  after it, so the ingress never offers it and Azure Container Apps, which takes one external endpoint, publishes the
+  service. Published to Docker Compose, the service also gets a healthcheck that asks `/health/live` every 30 seconds
+  with bash's `/dev/tcp`, as the .NET images have no curl; one the app host sets with `PublishAsDockerComposeService`
+  is kept. Run here, nothing changes. The package now brings `Aspire.Hosting.Docker`.
+- **Added** `WithHealthProbes(options)`, whose `HealthProbeOptions.PublishedPort` gives another published port.
+- **Upgrading** A published service's health port moves from the one Aspire picked to 8081; give
+  `HealthProbeOptions.PublishedPort` if a service already listens there. An app host that fixed the port, marked
+  only its other endpoints external or added the Compose healthcheck itself can drop that code.
+
 ## 0.2.0 (2026-12-08)
 
 - **Added** `PublishBehindContainerAppsIngress()`, for a service published to Azure Container Apps: it sets

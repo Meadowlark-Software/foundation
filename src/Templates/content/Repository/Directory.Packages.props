@@ -5,7 +5,7 @@
     <PackageVersion Include="Aspire.Hosting.JavaScript" Version="17.0.1" />
     <PackageVersion Include="Azure.Extensions.AspNetCore.DataProtection.Keys" Version="1.6.5" />
     <PackageVersion Include="Azure.Identity" Version="1.21.0" />
-    <PackageVersion Include="Meadowlark.Foundation.AppHost" Version="0.2.0" />
+    <PackageVersion Include="Meadowlark.Foundation.AppHost" Version="0.3.0" />
     <PackageVersion Include="Meadowlark.Foundation.Architecture.Xunit" Version="0.3.1" />
     <PackageVersion Include="Meadowlark.Foundation.Build" Version="0.6.1" />
     <PackageVersion Include="Meadowlark.Foundation.Persistence.Postgres" Version="0.5.0" />

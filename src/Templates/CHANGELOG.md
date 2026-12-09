@@ -5,6 +5,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A new repository takes `Meadowlark.Foundation.AppHost` 0.3.0, whose health probes listen on 8081 and stay
+  internal when published, with a Docker Compose healthcheck.
+
 ## 0.6.4 (2026-12-08)
 
 - **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.8.0, which answers 503 when a person's roles cannot

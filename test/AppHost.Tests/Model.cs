@@ -20,6 +20,35 @@ internal static class Model
     // As `aspire publish` starts an app host, and as a service's test builds its app host's model to read what a deployment gives.
     public static IDistributedApplicationBuilder CreatePublishBuilder() => CreateBuilder(["--operation", "publish"]);
 
+    // Runs Aspire's publish step, as `aspire publish` does, and gives each file it writes by its name in the output
+    // directory; the publishers read the model only as the app starts, so this is the only way to see what they write.
+    public static async Task<IReadOnlyDictionary<string, string>> PublishAsync(Action<IDistributedApplicationBuilder> model)
+    {
+        var output = Path.Combine(Path.GetTempPath(), $"apphost-publish-{Guid.NewGuid():N}");
+        FileSystem.CreateDirectory(output);
+        try
+        {
+            var builder = CreateBuilder(["--operation", "publish", "--step", "publish", "--output-path", output]);
+            model(builder);
+            using (var app = builder.Build())
+            {
+                await app.RunAsync(Token);
+            }
+
+            var files = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var file in FileSystem.GetFiles(output, "*", recursive: true))
+            {
+                files[Path.GetRelativePath(output, file).Replace('\\', '/')] = await FileSystem.ReadAllTextAsync(file, Token);
+            }
+
+            return files;
+        }
+        finally
+        {
+            FileSystem.DeleteDirectory(output, recursive: true);
+        }
+    }
+
     private static IDistributedApplicationBuilder CreateBuilder(string[] args) =>
         DistributedApplication.CreateBuilder(new DistributedApplicationOptions
         {

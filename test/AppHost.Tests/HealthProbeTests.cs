@@ -1,5 +1,6 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Dotnet;
 using Meadowlark.Foundation.ServiceDefaults.Health;
 
 namespace Meadowlark.Foundation.AppHost.Tests;
@@ -7,6 +8,7 @@ namespace Meadowlark.Foundation.AppHost.Tests;
 public sealed class HealthProbeTests
 {
     private const string Api = "orders-api";
+    private const int PublishedPort = 9091;
 
     [Fact]
     public void TheHealthEndpointIsAnHttpEndpointOfItsOwn()
@@ -52,4 +54,43 @@ public sealed class HealthProbeTests
         Assert.Equal(5, probes[ProbeType.Readiness].TimeoutSeconds);
         Assert.All(probes.Values, probe => Assert.Equal(HealthProbeBuilderExtensions.EndpointName, probe.EndpointReference.EndpointName));
     }
+
+    [Fact]
+    public void RunHereAspirePicksTheHealthPort()
+    {
+        var api = Model.CreateBuilder().AddDotnetProject(Api, Model.ApiProject).WithHealthProbes(new HealthProbeOptions { PublishedPort = PublishedPort });
+
+        Assert.Null(HealthEndpoint(api.Resource).TargetPort);
+    }
+
+    [Fact]
+    public void PublishedTheHealthEndpointListensOn8081()
+    {
+        var api = Model.CreatePublishBuilder().AddDotnetProject(Api, Model.ApiProject).WithHealthProbes();
+
+        Assert.Equal(8081, HealthEndpoint(api.Resource).TargetPort);
+    }
+
+    [Fact]
+    public void PublishedTheHealthEndpointListensOnTheGivenPort()
+    {
+        var api = Model.CreatePublishBuilder().AddDotnetProject(Api, Model.ApiProject).WithHealthProbes(new HealthProbeOptions { PublishedPort = PublishedPort });
+
+        Assert.Equal(PublishedPort, HealthEndpoint(api.Resource).TargetPort);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(65536)]
+    public void APublishedPortThatIsNotAPortIsRefusedEvenRunHere(int port)
+    {
+        var refusal = Assert.Throws<ArgumentOutOfRangeException>(
+            () => Model.CreateBuilder().AddDotnetProject(Api, Model.ApiProject).WithHealthProbes(new HealthProbeOptions { PublishedPort = port }));
+
+        Assert.Equal(port, refusal.ActualValue);
+    }
+
+    private static EndpointAnnotation HealthEndpoint(DotnetProjectResource resource) =>
+        Assert.Single(resource.Annotations.OfType<EndpointAnnotation>(), endpoint => endpoint.Name == HealthProbeBuilderExtensions.EndpointName);
 }
