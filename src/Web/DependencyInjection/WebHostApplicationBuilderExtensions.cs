@@ -1,11 +1,15 @@
 using System.Diagnostics.Metrics;
+using Meadowlark.Foundation.Hosting;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.AspNetCore.HttpsPolicy;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.Web.DependencyInjection;
 
@@ -13,6 +17,8 @@ namespace Meadowlark.Foundation.Web.DependencyInjection;
 /// <remarks>Static because extension methods must be.</remarks>
 public static class WebHostApplicationBuilderExtensions
 {
+    private const string MaxRequestBodySizeKey = "Kestrel:Limits:MaxRequestBodySize";
+
     /// <summary>
     /// Binds the trusted proxies from the <c>ForwardedHeaders</c> section (<c>KnownProxies</c>, <c>KnownNetworks</c>,
     /// <c>ForwardLimit</c> and <c>TrustAnyProxy</c>) and whether HSTS covers subdomains from <c>Hsts:IncludeSubDomains</c>, and registers
@@ -21,13 +27,17 @@ public static class WebHostApplicationBuilderExtensions
     /// an answer, from <c>Cors:AllowedOrigins</c>, and the cache <c>CacheAnswers</c> keeps answers in, from
     /// <c>OutputCache:SizeLimitMegabytes</c>. A request body that leaves out a parameter of
     /// the constructor it is read through is refused rather than filled with defaults. A
-    /// <see cref="ServiceUnavailableException"/> no endpoint catches is answered 503.
+    /// <see cref="ServiceUnavailableException"/> no endpoint catches is answered 503. Kestrel sends no <c>Server</c>
+    /// header and reads no request body larger than <see cref="WebDefaults.MaxRequestBodyBytes"/>, from
+    /// <c>Kestrel:Limits:MaxRequestBodySize</c>, a megabyte unless set. Outside Development the app refuses to start, with
+    /// an <see cref="OptionsValidationException"/> naming <c>AllowedHosts</c>, when that setting is <c>*</c> or not set,
+    /// except in the build that writes the API's OpenAPI document, which answers no request.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// A listed proxy is not an address or a network, the forward limit, a rate limit or the cache's size is below 1, an
     /// allowed origin is not one a browser sends, ASP.NET reads the
-    /// forwarded headers itself with no proxy listed and <c>TrustAnyProxy</c> not set, or one of those sections holds a
-    /// key the package does not read, which would change nothing.
+    /// forwarded headers itself with no proxy listed and <c>TrustAnyProxy</c> not set, the request body limit is below 1,
+    /// or one of those sections holds a key the package does not read, which would change nothing.
     /// </exception>
     public static IHostApplicationBuilder AddWebDefaults(this IHostApplicationBuilder builder) => builder.AddWebDefaults(web => web);
 
@@ -54,6 +64,7 @@ public static class WebHostApplicationBuilderExtensions
             CrossOrigin = builder.Configuration.GetSection(CrossOriginSettings.SectionName).Get<CrossOriginSettings>() ?? new CrossOriginSettings(),
             OutputCache = builder.Configuration.GetSection(AnswerCacheSettings.SectionName).Get<AnswerCacheSettings>() ?? new AnswerCacheSettings(),
             RateLimits = builder.Configuration.GetSection(RateLimitSettings.SectionName).Get<RateLimitSettings>() ?? new RateLimitSettings(),
+            MaxRequestBodyBytes = builder.Configuration.GetValue<long?>(MaxRequestBodySizeKey) ?? WebDefaults.DefaultMaxRequestBodyBytes,
         };
         var web = configure(configured);
         SettingsSection.ThrowIfUnknown<ForwardedHeadersSettings>(builder.Configuration, ForwardedHeadersSettings.SectionName);
@@ -85,6 +96,25 @@ public static class WebHostApplicationBuilderExtensions
             refuses: !services.GetRequiredService<IHostEnvironment>().IsDevelopment()));
 
         builder.Services.Configure<HstsOptions>(web.Hsts.ApplyTo);
+
+        if (web.MaxRequestBodyBytes < 1)
+        {
+            throw new InvalidOperationException($"{MaxRequestBodySizeKey} must be at least 1 byte; it is {web.MaxRequestBodyBytes}.");
+        }
+
+        // After ASP.NET binds the Kestrel section, so the limit is never unlimited and no answer says what serves it.
+        builder.Services.Configure<KestrelServerOptions>(kestrel =>
+        {
+            kestrel.AddServerHeader = false;
+            kestrel.Limits.MaxRequestBodySize = web.MaxRequestBodyBytes;
+        });
+
+        // The build that writes the OpenAPI document starts the host as Production, but answers no request.
+        if (!ApiDocumentBuild.IsRunning)
+        {
+            builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<HostFilteringOptions>, AllowedHostsValidation>());
+            builder.Services.AddOptions<HostFilteringOptions>().ValidateOnStart();
+        }
 
         var rateLimits = web.RateLimits;
         rateLimits.ThrowIfInvalid();
