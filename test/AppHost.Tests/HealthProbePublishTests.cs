@@ -87,6 +87,41 @@ public sealed class HealthProbePublishTests
     }
 
     [Fact]
+    public async Task APortTheAppHostMovesIsTheOneTheHealthcheckAsks()
+    {
+        // The healthcheck asked the port the options gave while Health__Port and expose followed the moved one, so the
+        // service never turned healthy.
+        var files = await Model.PublishAsync(builder =>
+        {
+            builder.AddDockerComposeEnvironment(Environment);
+            builder
+                .AddDotnetProject(Api, Model.ApiProject)
+                .WithHealthProbes()
+                .WithEndpoint(HealthProbeBuilderExtensions.EndpointName, endpoint => endpoint.TargetPort = OtherPort);
+        });
+
+        var service = ComposeService(files[ComposeFile]);
+        Assert.Contains($"Health__Port: \"{OtherPort}\"", service, StringComparison.Ordinal);
+        Assert.Contains($"/dev/tcp/127.0.0.1/{OtherPort} ", service, StringComparison.Ordinal);
+        Assert.DoesNotContain("8081", service, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AHealthPortThatIsAnotherEndpointsPortStopsThePublish()
+    {
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => Model.PublishAsync(builder =>
+        {
+            builder.AddDockerComposeEnvironment(Environment);
+            builder
+                .AddDotnetProject(Api, Model.ApiProject)
+                .WithHealthProbes(new HealthProbeOptions { PublishedPort = OtherPort })
+                .WithEndpoint("http", endpoint => endpoint.TargetPort = OtherPort);
+        }));
+
+        Assert.Contains($"listens on port {OtherPort} in the container, as does its 'http' endpoint", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task AHealthcheckTheAppHostSetsIsKept()
     {
         var files = await Model.PublishAsync(builder =>

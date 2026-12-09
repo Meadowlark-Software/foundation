@@ -51,6 +51,11 @@ public static class HealthProbeBuilderExtensions
     /// unhealthy and a service may wait for it with <c>service_healthy</c>. An image without bash, such as a chiseled one,
     /// fails the check; a healthcheck the app host sets with <c>PublishAsDockerComposeService</c> is kept instead.
     /// </para>
+    /// <para>
+    /// The port is read as the app starts, so one the app host moves with <c>WithEndpoint</c> is the one every probe asks,
+    /// and the app stops as it starts, with an <see cref="InvalidOperationException"/>, when it is another endpoint's port
+    /// too. The endpoint is marked internal only then, so a model read before the app starts may still show it external.
+    /// </para>
     /// </remarks>
     /// <param name="service">The service, which calls <c>AddServiceDefaults</c>.</param>
     /// <param name="options">Where the probes depart from the defaults.</param>
@@ -82,11 +87,15 @@ public static class HealthProbeBuilderExtensions
             service.ApplicationBuilder.Eventing.Subscribe<BeforeStartEvent>((started, _) =>
             {
                 endpoint.IsExternal = false;
+
+                // The app host may have moved the port since, as Health__Port and the platform's probes follow it.
+                var healthPort = endpoint.TargetPort ?? port;
+                RefuseSharedPort(service.Resource, healthPort);
                 if (PublishTarget.EnvironmentOf(service.Resource, started.Model.Resources) is DockerComposeEnvironmentResource)
                 {
                     // Added after the app host's own customizations, so it leaves a healthcheck they set.
                     service.WithAnnotation(new DockerComposeServiceCustomizationAnnotation(
-                        (_, composeService) => composeService.Healthcheck ??= LivenessCheck(port)));
+                        (_, composeService) => composeService.Healthcheck ??= LivenessCheck(healthPort)));
                 }
 
                 return Task.CompletedTask;
@@ -94,6 +103,20 @@ public static class HealthProbeBuilderExtensions
         }
 
         return service;
+    }
+
+    // Only ports the model fixes are compared: one left to the deployment, such as the API's HTTP_PORTS, is not known here.
+    private static void RefuseSharedPort(DotnetProjectResource service, int healthPort)
+    {
+        var other = service.Annotations.OfType<EndpointAnnotation>()
+            .FirstOrDefault(endpoint => endpoint.Name != EndpointName && endpoint.TargetPort == healthPort);
+        if (other is not null)
+        {
+            throw new InvalidOperationException(
+                $"The {EndpointName} endpoint of '{service.Name}' listens on port {healthPort} in the container, as does its '{other.Name}' "
+                + $"endpoint; expected a port of its own. Give HealthProbeOptions.PublishedPort, or the '{other.Name}' endpoint's target port, "
+                + "another port.");
+        }
     }
 
     // HTTP/1.0 needs no Host header, and the first line of the answer carries the status.
