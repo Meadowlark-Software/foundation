@@ -83,16 +83,24 @@ public static class KeyVaultDataProtectionBuilderExtensions
     /// platform is told not to.
     /// </para>
     /// <para>
-    /// Losing the key signs everyone out and leaves whatever the keys protected unreadable. Turn on the vault's purge
-    /// protection, with <c>ConfigureInfrastructure</c>, so a deleted vault can be recovered for its retention days and not
-    /// wiped before; it cannot be turned off again.
+    /// Losing the key signs everyone out and leaves whatever the keys protected unreadable, so, published, the vault is
+    /// given purge protection unless <paramref name="options"/> turns it off: a deleted vault and its keys can then be
+    /// recovered for the vault's retention period, 90 days unless set otherwise, and no one can wipe them before. Azure
+    /// never turns purge protection off once it is on, and a deleted vault keeps its name for the retention period, so a
+    /// deployment torn down cannot reuse the name until then. A vault that already exists in Azure, rather than made by
+    /// the deploy, is left as it is.
     /// </para>
     /// </remarks>
     /// <typeparam name="T">The service's resource type, such as a .NET project.</typeparam>
     /// <param name="service">The service, which reads its keys' protection with <c>SharedDataProtection.FromConfiguration</c>.</param>
     /// <param name="vault">The vault that holds the key.</param>
+    /// <param name="options">Where the vault departs from the defaults; null keeps them all.</param>
     /// <returns><paramref name="service"/>, for chaining.</returns>
-    public static IResourceBuilder<T> WithKeyVaultDataProtection<T>(this IResourceBuilder<T> service, IResourceBuilder<AzureKeyVaultResource> vault)
+    /// <exception cref="InvalidOperationException">
+    /// Published, <paramref name="vault"/> was given to this method before with purge protection the other way.
+    /// </exception>
+    public static IResourceBuilder<T> WithKeyVaultDataProtection<T>(
+        this IResourceBuilder<T> service, IResourceBuilder<AzureKeyVaultResource> vault, KeyVaultDataProtectionOptions? options = null)
         where T : IResourceWithEnvironment
     {
         var builder = service.ApplicationBuilder;
@@ -101,6 +109,8 @@ public static class KeyVaultDataProtectionBuilderExtensions
             return service;
         }
 
+        options ??= new KeyVaultDataProtectionOptions();
+        ProtectFromPurge(service.Resource, vault, options.PurgeProtection);
         var key = KeyOf(builder, vault);
         var resources = builder.Resources;
 
@@ -154,6 +164,40 @@ public static class KeyVaultDataProtectionBuilderExtensions
         configuration.ProvisionableProperties[AutoConfigureProperty] = value;
     }
 
+    // Purge protection belongs to the vault, which several services share, so each must ask for the same; the first
+    // decides, and a later one that differs is refused rather than silently overruled.
+    private static void ProtectFromPurge(IResource service, IResourceBuilder<AzureKeyVaultResource> vault, bool purgeProtection)
+    {
+        if (vault.Resource.Annotations.OfType<PurgeProtectionAnnotation>().SingleOrDefault() is { } decided)
+        {
+            if (decided.On != purgeProtection)
+            {
+                throw new InvalidOperationException(
+                    $"'{service.Name}' asks for purge protection {OnOrOff(purgeProtection)} on the vault '{vault.Resource.Name}', which '{decided.Service}' "
+                    + $"asked for {OnOrOff(decided.On)}; expected every service given the vault to ask for the same.");
+            }
+
+            return;
+        }
+
+        vault.WithAnnotation(new PurgeProtectionAnnotation(service.Name, purgeProtection));
+        if (!purgeProtection)
+        {
+            return;
+        }
+
+        // Azure refuses enablePurgeProtection false, even on a vault that never had it, so turned off it is left unset.
+        vault.ConfigureInfrastructure(infrastructure =>
+        {
+            foreach (var keyVault in infrastructure.GetProvisionableResources().OfType<KeyVaultService>().Where(keyVault => !keyVault.IsExistingResource))
+            {
+                keyVault.Properties.EnablePurgeProtection = true;
+            }
+        });
+    }
+
+    private static string OnOrOff(bool on) => on ? "on" : "off";
+
     private static IResourceBuilder<AzureBicepResource> KeyOf(IDistributedApplicationBuilder builder, IResourceBuilder<AzureKeyVaultResource> vault)
     {
         var name = $"{vault.Resource.Name}-dp-key";
@@ -164,4 +208,6 @@ public static class KeyVaultDataProtectionBuilderExtensions
 
         return builder.AddBicepTemplateString(name, KeyBicep).WithParameter("vaultName", vault.Resource.NameOutputReference);
     }
+
+    private sealed record PurgeProtectionAnnotation(string Service, bool On) : IResourceAnnotation;
 }

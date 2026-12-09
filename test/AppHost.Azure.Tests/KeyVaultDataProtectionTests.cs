@@ -18,6 +18,7 @@ public sealed class KeyVaultDataProtectionTests
     private const string Job = "orders-migrations";
     private const string JobBicep = $"{Job}/{Job}.bicep";
     private const string JobRolesBicep = $"{Job}-roles-{Vault}/{Job}-roles-{Vault}.bicep";
+    private const string VaultBicep = $"{Vault}/{Vault}.bicep";
 
     // Key Vault Crypto User's role definition, which Azure fixes.
     private const string CryptoUserRole = "12338af0-0e69-4776-bea7-57ae8d297424";
@@ -135,6 +136,59 @@ public sealed class KeyVaultDataProtectionTests
         Assert.Contains(ApiRolesBicep, files.Keys);
         Assert.DoesNotContain(files.Keys, file => file.StartsWith($"{Worker}-roles-", StringComparison.Ordinal));
         Assert.DoesNotContain("DataProtection__", files["orders-compose/docker-compose.yaml"], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task PublishedTheVaultHasPurgeProtection()
+    {
+        // Purging the vault would lose the key, signing everyone out and leaving whatever the keys protected unreadable.
+        var files = await PublishAsync();
+
+        Assert.Contains("enablePurgeProtection:true", Squeezed(files[VaultBicep]), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task PublishedWithPurgeProtectionTurnedOffTheVaultIsLeftWithoutIt()
+    {
+        var turnedOff = new KeyVaultDataProtectionOptions { PurgeProtection = false };
+        var files = await Model.PublishAsync(builder =>
+        {
+            builder.AddAzureContainerAppEnvironment(Environment);
+            var vault = builder.AddAzureKeyVault(Vault);
+            builder.AddDotnetProject(Api, Model.ApiProject).WithKeyVaultDataProtection(vault, turnedOff);
+            builder.AddDotnetProject(Worker, Model.ApiProject).WithKeyVaultDataProtection(vault, turnedOff);
+        });
+
+        Assert.Contains("Microsoft.KeyVault/vaults", files[VaultBicep], StringComparison.Ordinal);
+        Assert.DoesNotContain("enablePurgeProtection", files[VaultBicep], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PublishedServicesThatDisagreeAboutTheVaultsPurgeProtectionAreRefused()
+    {
+        var builder = Model.CreatePublishBuilder();
+        var vault = builder.AddAzureKeyVault(Vault);
+        builder.AddDotnetProject(Api, Model.ApiProject).WithKeyVaultDataProtection(vault);
+        var worker = builder.AddDotnetProject(Worker, Model.ApiProject);
+
+        var refused = Assert.Throws<InvalidOperationException>(
+            () => worker.WithKeyVaultDataProtection(vault, new KeyVaultDataProtectionOptions { PurgeProtection = false }));
+
+        Assert.Contains($"'{Worker}' asks for purge protection off on the vault '{Vault}', which '{Api}' asked for on", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task PublishedAVaultThatAlreadyExistsIsLeftAsItIs()
+    {
+        var files = await Model.PublishAsync(builder =>
+        {
+            builder.AddAzureContainerAppEnvironment(Environment);
+            var vault = builder.AddAzureKeyVault(Vault).PublishAsExisting("orders-existing-vault", null);
+            builder.AddDotnetProject(Api, Model.ApiProject).WithKeyVaultDataProtection(vault);
+        });
+
+        Assert.Contains("existing", files[VaultBicep], StringComparison.Ordinal);
+        Assert.DoesNotContain("enablePurgeProtection", files[VaultBicep], StringComparison.Ordinal);
     }
 
     [Fact]

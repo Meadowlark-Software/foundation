@@ -23,7 +23,7 @@ use anything here under the MIT licence, but expect no support, and expect break
 | [`Meadowlark.Foundation.Web.SignIn`](src/Web.SignIn/README.md) | Sign-in through an OpenID Connect provider into Web's session cookie |
 | [`Meadowlark.Foundation.Web.Testing`](src/Web.Testing/README.md) | A loopback site for tests of a service's pipeline, with its logs kept for assertions |
 | [`Meadowlark.Foundation.AppHost`](src/AppHost/README.md) | What a service's Aspire app host shares: Postgres with its migration job and least-privilege role, health probes, and what Container Apps and Docker Compose need |
-| [`Meadowlark.Foundation.AppHost.Azure`](src/AppHost.Azure/README.md) | What an app host adds to publish to Azure: the service database on a flexible server, and a Key Vault key for data protection |
+| [`Meadowlark.Foundation.AppHost.Azure`](src/AppHost.Azure/README.md) | What an app host adds to publish to Azure: the service database on a flexible server, a Key Vault key for data protection, and the service's allowed hosts |
 | [`Meadowlark.Foundation.DataProtection`](src/DataProtection/README.md) | Data protection keys that one process stores a year ahead and every other only reads, encrypted as configuration says |
 | [`Meadowlark.Foundation.DataProtection.Azure`](src/DataProtection.Azure/README.md) | The `AzureKeyVault` way of encrypting those keys, with a key in Azure Key Vault |
 | [`Meadowlark.Foundation.Persistence.Postgres`](src/Persistence.Postgres/README.md) | EF Core on Postgres, a migration job with a least-privilege role, retried Serializable work, a job lock, a transactional outbox, keyset paging, a readiness check and shared data protection keys |
