@@ -23,8 +23,9 @@ as a web application, with `https://<host>/signin-oidc` as its redirect URI, and
 tracked file. The client sends the browser to `api/session/sign-in?returnUrl=/a/place`, which `MapApi` maps: it goes
 to the provider, by the authorization code flow with PKCE, and comes back to that place on this site, signed in; a
 place on another site is answered 400 (`returnUrl`: `notOwnPlace`). The person's key, the `NameIdentifier` claim, is
-the provider's `sub`, and their name, the `Name` claim, its `name` claim, or `SignIn:OpenId:NameClaim`, falling back
-to `preferred_username`; the session keeps no other claim and none of the provider's tokens. Only that endpoint goes
+the provider's `sub`, and their name, the `Name` claim, its `name` claim, or `SignIn:OpenId:NameClaim`; a token
+without that claim gives a person with no name, unless `SignIn:OpenId:FallbackNameClaim` names a claim to take instead.
+The session keeps no other claim and none of the provider's tokens. Only that endpoint goes
 to the provider: any other request without a session is still answered 401. The provider answers in the query, a
 GET, which the cross-site guard lets through; its correlation cookies are `SameSite=None`, so they come back with
 it, and the session cookie it sets, `SameSite=Strict`, goes with every request the client's page makes once it has
@@ -46,4 +47,12 @@ the app refuses to start, except in the build that writes the OpenAPI document, 
 
 ```csharp
 builder.AddOpenIdSignIn(openId => openId with { NameClaim = "email" });
+```
+
+The name is in the session cookie, answers `GET /api/session` and shows on the client's page. Some providers put the
+person's email in `preferred_username`, as Microsoft Entra External ID does for someone who signed up with it, so the
+package takes no fallback on its own; set one only where showing that claim is wanted:
+
+```csharp
+builder.AddOpenIdSignIn(openId => openId with { FallbackNameClaim = "preferred_username" });
 ```

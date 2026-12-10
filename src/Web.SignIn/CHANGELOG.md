@@ -5,6 +5,17 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A provider's ID token without the name claim gives a person with no name, rather than one named by its
+  `preferred_username`, which providers such as Microsoft Entra External ID fill with the person's email, so the email
+  no longer reaches the session cookie, `GET /api/session` or the client's page.
+- **Added** `OpenIdSignInSettings.FallbackNameClaim` (`SignIn:OpenId:FallbackNameClaim`), the claim to take as the name
+  when the ID token lacks the name claim; unset by default.
+- **Fixed** References `Microsoft.Bcl.Cryptography` 11.0.1, so an app no longer gets the 10.0.2 that
+  `Microsoft.IdentityModel.Tokens` asks for, which has a high-severity advisory (GHSA-jhxf-6qff-p2jg) and made its
+  restore warn NU1903.
+- **Upgrading** To keep showing `preferred_username` for a person whose token has no name, set
+  `SignIn:OpenId:FallbackNameClaim` to `preferred_username`, or `openId with { FallbackNameClaim = "preferred_username" }`.
+
 ## 0.4.0 (2026-12-09)
 
 - **Changed** Requires `Meadowlark.Foundation.Web` 0.10.0, which signs a person out everywhere when they sign out,

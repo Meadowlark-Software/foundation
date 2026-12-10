@@ -5,6 +5,10 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A new repository takes `Meadowlark.Foundation.Web.SignIn` 0.5.0, which no longer shows a person's
+  `preferred_username`, often their email, as their name when the provider's ID token has no `name`, and no longer
+  brings the vulnerable `Microsoft.Bcl.Cryptography` 10.0.2.
+
 ## 0.7.1 (2026-12-09)
 
 - **Changed** A new repository takes `Meadowlark.Foundation.Persistence.Postgres` 0.7.0, whose migration job checks

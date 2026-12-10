@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Version>0.4.0</Version>
+    <Version>0.5.0</Version>
     <PackageValidationBaselineVersion>0.4.0</PackageValidationBaselineVersion>
     <Description>Sign-in through an OpenID Connect provider, such as Microsoft Entra ID, into the session cookie of Meadowlark.Foundation.Web, with sign-in by name in development when no provider is set.</Description>
     <PackageTags>aspnetcore;security;openid-connect;sign-in</PackageTags>
@@ -9,6 +9,12 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
+    <!--
+      A security pin, not a package the code uses: Microsoft.IdentityModel.Tokens, which OpenIdConnect brings, asks for
+      Microsoft.Bcl.Cryptography 10.0.2, which has a high-severity advisory (GHSA-jhxf-6qff-p2jg, fixed in 11.0.1), and
+      every app using this package would warn NU1903. Remove it once OpenIdConnect brings a fixed version.
+    -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <ProjectReference Include="../Web/Web.csproj" />
   </ItemGroup>
 
