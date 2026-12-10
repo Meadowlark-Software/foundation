@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.6.0 (2026-12-10)
+
 - **Added** `ContainerAppsBuilderExtensions.IngressNetwork`, `100.100.0.0/16`, the network Azure Container Apps'
   ingress reaches a container from in the environments Aspire makes, to pass to
   `PublishBehindContainerAppsIngress(ingressNetwork)` in place of an app's own constant. The parameterless call still

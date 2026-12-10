@@ -1,6 +1,1 @@
 #nullable enable
-const Meadowlark.Foundation.AppHost.Azure.PostgresServerBuilderExtensions.MinBackupRetentionInDays = 7 -> int
-Meadowlark.Foundation.AppHost.Azure.LogAnalyticsBuilderExtensions
-Meadowlark.Foundation.AppHost.Azure.PostgresServerBuilderExtensions
-static Meadowlark.Foundation.AppHost.Azure.LogAnalyticsBuilderExtensions.WithLogAnalyticsLimits(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Azure.AppContainers.AzureContainerAppEnvironmentResource!>! environment, int retentionInDays, double dailyCapInGb) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Azure.AppContainers.AzureContainerAppEnvironmentResource!>!
-static Meadowlark.Foundation.AppHost.Azure.PostgresServerBuilderExtensions.WithLowestCost(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Azure.AzurePostgresFlexibleServerResource!>! server, int backupRetentionInDays = 7) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Azure.AzurePostgresFlexibleServerResource!>!
