@@ -95,6 +95,11 @@ await builder.Build().RunAsync();
   volume, `DataVolume = false`. Everything else goes through the builders `ServiceDatabase` returns: `Server`, such as
   `database.Server.WithImageTag("17.6")` or `WithPgAdmin()`; `Database`; and `Migrations`, such as
   `database.Migrations.WithEnvironment("DataProtection__Protection", "Certificate")`.
+- **A database placed elsewhere.** A package that adds the service database on another server, as
+  `Meadowlark.Foundation.AppHost.Azure` does, follows the same conventions through `ServiceDatabaseConventions`: the
+  role `RoleOf(name, options)` gives, the password parameter `AddRolePassword(builder, name)` adds, and the variables
+  `RoleNameVariable` and `RolePasswordVariable` the migration job reads them from. `PublishTarget.EnvironmentOf` gives
+  the compute environment a resource is published to, as this package decides it.
 - **Azure Container Apps.** Aspire sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED` on each published project with an
   endpoint, unless `DisableForwardedHeaders()` says not to, and `Meadowlark.Foundation.Web` stops the start when it is
   set with no proxy listed and `TrustAnyProxy` not set. On Container Apps, the ingress forwards the visitor's address and

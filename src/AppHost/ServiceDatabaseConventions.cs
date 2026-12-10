@@ -8,15 +8,19 @@ namespace Meadowlark.Foundation.AppHost;
 /// its generated password, and the variables the migration job reads them from.
 /// </summary>
 /// <remarks>
-/// Static because it holds only pure functions and the registration of one parameter. Compiled into
-/// <c>Meadowlark.Foundation.AppHost.Azure</c> as well, as source, so its publish mode cannot drift from
-/// <c>AddServiceDatabase</c> and neither package depends on the other's internals.
+/// Static because it holds only pure functions and the registration of one parameter. Public so that a package placing
+/// the database elsewhere, such as <c>Meadowlark.Foundation.AppHost.Azure</c>, follows <c>AddServiceDatabase</c>'s
+/// conventions rather than a copy of them.
 /// </remarks>
-internal static class ServiceDatabaseConventions
+public static class ServiceDatabaseConventions
 {
-    // The names Meadowlark.Foundation.Persistence.Postgres' migration job reads.
+    /// <summary>The variable <c>Meadowlark.Foundation.Persistence.Postgres</c>' migration job reads the application role's name from.</summary>
     public const string RoleNameVariable = "Persistence__ApplicationRole__Name";
+
+    /// <summary>The variable <c>Meadowlark.Foundation.Persistence.Postgres</c>' migration job reads the application role's password from.</summary>
     public const string RolePasswordVariable = "Persistence__ApplicationRole__Password";
+
+    /// <summary>The length, in characters, of the application role's generated password.</summary>
     public const int PasswordLength = 32;
 
     /// <summary>

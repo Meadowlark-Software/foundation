@@ -5,6 +5,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** Takes the service database's conventions and the publish target from `Meadowlark.Foundation.AppHost`
+  0.7.0, which it now needs, instead of its own copies of them; what it adds and publishes is unchanged.
+
 ## 0.4.0 (2026-12-10)
 
 - **Added** `WithLogAnalyticsLimits(retentionInDays, dailyCapInGb)` on a Container Apps environment, which, published,

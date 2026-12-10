@@ -5,6 +5,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `ServiceDatabaseConventions`, the application role, its password parameter and the variables the migration
+  job reads them from, for a package that adds the service database on another server, and
+  `PublishTarget.EnvironmentOf`, the compute environment a resource is published to. Both were internal, compiled into
+  `Meadowlark.Foundation.AppHost.Azure` as source.
+
 ## 0.6.0 (2026-12-10)
 
 - **Added** `ContainerAppsBuilderExtensions.IngressNetwork`, `100.100.0.0/16`, the network Azure Container Apps'

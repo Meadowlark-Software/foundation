@@ -6,11 +6,9 @@
     <ProjectReference Include="../../src/Platform/Platform.csproj" />
     <ProjectReference Include="../../src/ServiceDefaults/ServiceDefaults.csproj" />
     <ProjectReference Include="../../src/Web/Web.csproj" />
+    <ProjectReference Include="../Shared/AppHost.Tests.Shared/AppHost.Tests.Shared.csproj" />
     <!-- A real Container Apps environment, so a rename in Aspire fails the tests rather than turning the ingress helper off. -->
     <PackageReference Include="Aspire.Hosting.Azure.AppContainers" />
     <PackageReference Include="Aspire.Hosting.Docker" />
-  </ItemGroup>
-  <ItemGroup>
-    <Compile Include="../RepositoryFiles.cs" Link="RepositoryFiles.cs" />
   </ItemGroup>
 </Project>

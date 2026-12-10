@@ -11,7 +11,7 @@ namespace Meadowlark.Foundation.AppHost.Tests;
 /// adds are the template's own; and what its resources would be given when published.
 /// </summary>
 /// <remarks>Static because it holds only pure helpers.</remarks>
-internal static class Model
+public static class Model
 {
     public const string MigrationsProject = "../Persistence.Migrations.Host/Persistence.Migrations.Host.csproj";
     public const string ApiProject = "../Web.Api.Host/Web.Api.Host.csproj";
