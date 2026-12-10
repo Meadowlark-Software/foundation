@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <Version>0.7.3</Version>
-    <PackageValidationBaselineVersion>0.7.2</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>0.7.3</PackageValidationBaselineVersion>
     <Description>dotnet new templates for Meadowlark services: a whole repository, an API on Postgres serving its own Angular client with an Aspire app host, a migration job, tests and the shared agent rules, and a vertical slice to add to one.</Description>
     <PackageTags>dotnet-new;templates;aspire;aspnetcore;angular;postgres</PackageTags>
     <PackageType>Template</PackageType>

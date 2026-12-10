@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.4.0 (2026-12-10)
+
 - **Added** `WithLogAnalyticsLimits(retentionInDays, dailyCapInGb)` on a Container Apps environment, which, published,
   sets the retention and the daily cap of the Log Analytics workspace Aspire makes for it. The figures are the app's.
   An environment given its own workspace with `WithAzureLogAnalyticsWorkspace` stops the publish.

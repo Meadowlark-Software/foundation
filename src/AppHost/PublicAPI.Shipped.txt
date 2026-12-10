@@ -90,3 +90,4 @@ static Meadowlark.Foundation.AppHost.ClientOptions.operator !=(Meadowlark.Founda
 static Meadowlark.Foundation.AppHost.ClientOptions.operator ==(Meadowlark.Foundation.AppHost.ClientOptions? left, Meadowlark.Foundation.AppHost.ClientOptions? right) -> bool
 Meadowlark.Foundation.AppHost.ClientOptions.WaitsForService.get -> bool
 Meadowlark.Foundation.AppHost.ClientOptions.WaitsForService.init -> void
+const Meadowlark.Foundation.AppHost.ContainerAppsBuilderExtensions.IngressNetwork = "100.100.0.0/16" -> string!
