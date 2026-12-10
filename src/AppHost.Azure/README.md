@@ -104,7 +104,7 @@ await builder.Build().RunAsync();
 
 - provisions an RSA key, `data-protection`, that may only wrap and unwrap, in `vault`, once per vault, so every service
   given the same vault shares it;
-- gives the service's managed identity Key Vault Crypto User on the vault, and no other role;
+- gives the service's managed identity Key Vault Crypto User on the vault, beside any role it already has there;
 - sets `DataProtection__Protection=AzureKeyVault`, `DataProtection__KeyVaultKeyId` to the key's URI without a version,
   and `DataProtection__ManagedIdentityClientId` to the client ID of the user-assigned identity Aspire gives the service;
 - turns off the container app's own `runtime.dotnet.autoConfigureDataProtection`, which Aspire turns on for every .NET
@@ -113,6 +113,13 @@ await builder.Build().RunAsync();
 A Container Apps job, such as the migration job `AddAzureServiceDatabase` adds, which stores the keys ahead of the
 services, takes it too: published with `PublishAsAzureContainerAppJob`, it is given the same role and settings, and
 nothing is turned off, as a job has no platform data protection.
+
+The vault may be one the service already uses, such as the server's vault `AddAzureServiceDatabase` makes. Aspire gives
+a service that references a vault, such as through one of its secrets, the vault's default role, Key Vault Secrets User,
+only while the service has no role of its own on it, so the Crypto User role would take it away. The service keeps it:
+the migration job, given its server's vault, can still read the administrator's connection string. A service given the
+database with `WithServiceDatabase`, which has no role on that vault, gets Crypto User alone, so it still cannot. A
+vault of its own for the key keeps the services' rights on the two apart, and its purge protection off the server's.
 
 The service is published to Container Apps when it is bound to a Container Apps environment with
 `WithComputeEnvironment`, or when that environment is the app host's only compute environment; published anywhere else,

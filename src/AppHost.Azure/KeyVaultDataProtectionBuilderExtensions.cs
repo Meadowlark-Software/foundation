@@ -60,7 +60,7 @@ public static class KeyVaultDataProtectionBuilderExtensions
     /// Published to Azure Container Apps, has the service encrypt its data protection keys with an RSA key,
     /// <c>data-protection</c>, in <paramref name="vault"/>: provisions the key, which may only wrap and unwrap, once per
     /// vault, so every service given the same vault shares it; gives the service's managed identity the Key Vault Crypto
-    /// User role on the vault; sets <c>DataProtection__Protection</c> to <c>AzureKeyVault</c>,
+    /// User role on the vault, beside any role it already has there; sets <c>DataProtection__Protection</c> to <c>AzureKeyVault</c>,
     /// <c>DataProtection__KeyVaultKeyId</c> to the key's URI, without a version, and
     /// <c>DataProtection__ManagedIdentityClientId</c> to the client ID of the user-assigned identity Aspire gives the
     /// service; and turns off the platform's own data protection for .NET, <c>autoConfigureDataProtection</c>, which Aspire
@@ -76,6 +76,13 @@ public static class KeyVaultDataProtectionBuilderExtensions
     /// Published as a Container Apps job with <c>PublishAsAzureContainerAppJob</c>, such as the migration job
     /// <c>AddAzureServiceDatabase</c> adds, which stores the keys ahead of the services, it is given the same role and
     /// settings, and nothing is turned off, as a job has no <c>autoConfigureDataProtection</c>.
+    /// </para>
+    /// <para>
+    /// Aspire gives a service that references a vault, such as through one of its secrets, the vault's default roles only
+    /// while the service has no role assignment of its own on it, so the Crypto User assignment would take them away; the
+    /// service keeps them. The migration job, given the vault <c>AddAzureServiceDatabase</c> makes, can still read the
+    /// administrator's connection string; a service given the database with <c>WithServiceDatabase</c>, which has an empty
+    /// assignment on that vault, gets Crypto User alone.
     /// </para>
     /// <para>
     /// Container Apps documents <c>autoConfigureDataProtection</c> only as configuring ASP.NET Core data protection for the
@@ -117,13 +124,14 @@ public static class KeyVaultDataProtectionBuilderExtensions
         // Decided as the app starts, once the service's environment is known, and before Aspire gives the service its
         // identity from the role assignments it finds then. A Container Apps customization on a service published
         // elsewhere would be misread, so it is added only for one that is.
-        builder.Eventing.Subscribe<BeforeStartEvent>((started, _) =>
+        builder.Eventing.Subscribe<BeforeStartEvent>(async (started, cancellationToken) =>
         {
             if (PublishTarget.EnvironmentOf(service.Resource, started.Model.Resources) is not AzureContainerAppEnvironmentResource)
             {
-                return Task.CompletedTask;
+                return;
             }
 
+            await KeepDefaultRolesAsync(service.Resource, vault.Resource, builder.ExecutionContext, cancellationToken).ConfigureAwait(false);
             service.WithRoleAssignments(vault, KeyVaultBuiltInRole.KeyVaultCryptoUser);
 
             // A job has no platform data protection to turn off, and Aspire refuses a job that has a container app's
@@ -132,8 +140,6 @@ public static class KeyVaultDataProtectionBuilderExtensions
             {
                 service.WithAnnotation(new AzureContainerAppCustomizationAnnotation((_, app) => TurnOffPlatformDataProtection(app)));
             }
-
-            return Task.CompletedTask;
         });
 
         return service.WithEnvironment(context =>
@@ -150,6 +156,27 @@ public static class KeyVaultDataProtectionBuilderExtensions
                 context.EnvironmentVariables[ClientIdVariable] = identity.IdentityResource.ClientId;
             }
         });
+    }
+
+    // Aspire gives a service that references the vault, such as through one of its secrets, the vault's default roles,
+    // but only while the service has no role assignment of its own on it; the Crypto User assignment would replace them.
+    // So they are made the service's own first, found as Aspire finds them, from the service's direct dependencies. A
+    // service that already has an assignment on the vault, even an empty one, has no defaults to lose.
+    private static async Task KeepDefaultRolesAsync(
+        IResource service, AzureKeyVaultResource vault, DistributedApplicationExecutionContext executionContext, CancellationToken cancellationToken)
+    {
+        if (service.Annotations.OfType<RoleAssignmentAnnotation>().Any(assignment => assignment.Target == vault)
+            || !vault.TryGetLastAnnotation<DefaultRoleAssignmentsAnnotation>(out var defaults))
+        {
+            return;
+        }
+
+        var dependencies = await service.GetResourceDependenciesAsync(executionContext, ResourceDependencyDiscoveryMode.DirectOnly, cancellationToken)
+            .ConfigureAwait(false);
+        if (dependencies.Contains(vault))
+        {
+            service.Annotations.Add(new RoleAssignmentAnnotation(vault, defaults.Roles));
+        }
     }
 
     // PublishAsAzureContainerAppJob, which AddAzureServiceDatabase calls for the migration job, marks a job with this.

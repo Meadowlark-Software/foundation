@@ -22,6 +22,11 @@ public sealed class KeyVaultDataProtectionTests
 
     // Key Vault Crypto User's role definition, which Azure fixes.
     private const string CryptoUserRole = "12338af0-0e69-4776-bea7-57ae8d297424";
+    private const string SecretsUserRole = "4633458b-17de-408a-b874-0445c86b69e6";
+
+    private const string DatabaseVault = "orders-postgres-kv";
+    private const string JobDatabaseVaultRolesBicep = $"{Job}-roles-{DatabaseVault}/{Job}-roles-{DatabaseVault}.bicep";
+    private const string ApiDatabaseVaultRolesBicep = $"{Api}-roles-{DatabaseVault}/{Api}-roles-{DatabaseVault}.bicep";
 
     [Fact]
     public async Task PublishedTheServiceIsToldToUseTheVersionlessKeyAsItsOwnIdentity()
@@ -118,6 +123,57 @@ public sealed class KeyVaultDataProtectionTests
         Assert.Contains(CryptoUserRole, files[JobRolesBicep], StringComparison.Ordinal);
         Assert.Contains("autoConfigureDataProtection:false", Squeezed(files[ApiBicep]), StringComparison.Ordinal);
         Assert.Single(files.Keys, file => file.EndsWith("-dp-key.bicep", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task PublishedAServiceThatReadsASecretOfTheVaultKeepsItsRoleToReadIt()
+    {
+        // The Crypto User assignment replaced the Secrets User role Aspire gives a service that references the vault.
+        var files = await Model.PublishAsync(builder =>
+        {
+            builder.AddAzureContainerAppEnvironment(Environment);
+            var vault = builder.AddAzureKeyVault(Vault);
+            builder.AddDotnetProject(Api, Model.ApiProject)
+                .WithEnvironment("Payments__ApiKey", vault.GetSecret("payments-api-key"))
+                .WithKeyVaultDataProtection(vault);
+        });
+
+        var roles = files[ApiRolesBicep];
+        Assert.Contains(SecretsUserRole, roles, StringComparison.Ordinal);
+        Assert.Contains(CryptoUserRole, roles, StringComparison.Ordinal);
+        Assert.Equal(2, Occurrences(roles, "Microsoft.Authorization/roleAssignments"));
+    }
+
+    [Fact]
+    public async Task GivenTheServiceDatabasesVaultTheMigrationJobStillReadsTheAdministratorsConnectionString()
+    {
+        // The job lost its Secrets User role on the vault, so the deploy could not run the migrations.
+        var files = await Model.PublishAsync(builder =>
+        {
+            builder.AddAzureContainerAppEnvironment(Environment);
+            var database = builder.AddAzureServiceDatabase("orders", Model.MigrationsProject);
+            database.Migrations.WithKeyVaultDataProtection(database.Vault!);
+        });
+
+        var roles = files[JobDatabaseVaultRolesBicep];
+        Assert.Contains(SecretsUserRole, roles, StringComparison.Ordinal);
+        Assert.Contains(CryptoUserRole, roles, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GivenTheServiceDatabasesVaultAServiceStillCannotReadTheAdministratorsConnectionString()
+    {
+        var files = await Model.PublishAsync(builder =>
+        {
+            builder.AddAzureContainerAppEnvironment(Environment);
+            var database = builder.AddAzureServiceDatabase("orders", Model.MigrationsProject);
+            builder.AddDotnetProject(Api, Model.ApiProject).WithServiceDatabase(database).WithKeyVaultDataProtection(database.Vault!);
+        });
+
+        var roles = files[ApiDatabaseVaultRolesBicep];
+        Assert.Contains(CryptoUserRole, roles, StringComparison.Ordinal);
+        Assert.DoesNotContain(SecretsUserRole, roles, StringComparison.Ordinal);
+        Assert.Equal(1, Occurrences(roles, "Microsoft.Authorization/roleAssignments"));
     }
 
     [Fact]
