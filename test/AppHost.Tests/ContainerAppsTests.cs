@@ -45,6 +45,18 @@ public sealed class ContainerAppsTests
     }
 
     [Fact]
+    public async Task TheDocumentedIngressNetworkIsTheOneTheServiceIsToldToTrust()
+    {
+        var builder = Model.CreatePublishBuilder();
+        builder.AddAzureContainerAppEnvironment(Environment);
+        var api = builder.AddDotnetProject(Api, Model.ApiProject).PublishBehindContainerAppsIngress(ContainerAppsBuilderExtensions.IngressNetwork);
+
+        var environment = await Model.EnvironmentAsync(api.Resource);
+
+        Assert.Equal(IngressNetwork, environment["ForwardedHeaders__KnownNetworks__0"]);
+    }
+
+    [Fact]
     public async Task AServiceBoundToContainerAppsBesideAnotherEnvironmentTrustsTheIngress()
     {
         var builder = Model.CreatePublishBuilder();

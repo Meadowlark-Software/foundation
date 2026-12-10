@@ -17,6 +17,20 @@ public static class ContainerAppsBuilderExtensions
     private const string ContainerAppsEnvironmentType = "Aspire.Hosting.Azure.AppContainers.AzureContainerAppEnvironmentResource";
 
     /// <summary>
+    /// <c>100.100.0.0/16</c>, the network Azure Container Apps' ingress reaches a container from in the environments
+    /// Aspire makes, which have workload profiles: pass it to
+    /// <see cref="PublishBehindContainerAppsIngress(IResourceBuilder{DotnetProjectResource}, string)"/>.
+    /// </summary>
+    /// <remarks>
+    /// Azure does not document where the ingress's requests come from. It reserves <c>100.100.0.0/17</c> and three
+    /// <c>/19</c>s after it, all within this network, for an environment's own infrastructure, so no subnet of the
+    /// app's can overlap it, and a deployed service in an environment joined to a virtual network has seen its ingress
+    /// there. Where the ingress comes from elsewhere, a service that trusts only this network sees every visitor as the
+    /// ingress and every request as plain HTTP, so check the address requests come from after the first deploy.
+    /// </remarks>
+    public const string IngressNetwork = "100.100.0.0/16";
+
+    /// <summary>
     /// When the service is published to an Azure Container Apps environment, has it take the visitor's address and
     /// scheme from the headers the environment's ingress forwards, <c>X-Forwarded-For</c> and <c>X-Forwarded-Proto</c>,
     /// from whichever address sends them: sets <c>ASPNETCORE_FORWARDEDHEADERS_ENABLED</c> and
@@ -56,12 +70,12 @@ public static class ContainerAppsBuilderExtensions
     /// </summary>
     /// <remarks>
     /// For an environment where something besides the ingress can reach the container, such as one joined to a virtual
-    /// network, where trusting any sender would let it name any address. Azure does not document the ingress's range; it
-    /// is the one a deployed service sees requests come from. The service counts as published to Container Apps as for
-    /// <see cref="PublishBehindContainerAppsIngress(IResourceBuilder{DotnetProjectResource})"/>.
+    /// network, where trusting any sender would let it name any address. Azure does not document the ingress's range;
+    /// <see cref="IngressNetwork"/> is the one deployed services see requests come from. The service counts as published
+    /// to Container Apps as for <see cref="PublishBehindContainerAppsIngress(IResourceBuilder{DotnetProjectResource})"/>.
     /// </remarks>
     /// <param name="service">The service, which calls <c>AddWebDefaults</c>.</param>
-    /// <param name="ingressNetwork">The network the ingress reaches the container from, such as <c>100.100.0.0/16</c>.</param>
+    /// <param name="ingressNetwork">The network the ingress reaches the container from, usually <see cref="IngressNetwork"/>.</param>
     /// <returns><paramref name="service"/>, for chaining.</returns>
     /// <exception cref="ArgumentException"><paramref name="ingressNetwork"/> is not a network such as <c>100.100.0.0/16</c>.</exception>
     public static IResourceBuilder<DotnetProjectResource> PublishBehindContainerAppsIngress(

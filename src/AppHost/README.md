@@ -119,8 +119,14 @@ await builder.Build().RunAsync();
 
   Trusting any sender is safe only where the ingress is the only thing that can reach the container. In an
   environment joined to a virtual network, or with other apps that call the service directly,
-  `PublishBehindContainerAppsIngress("100.100.0.0/16")` trusts only the network the ingress comes from, as
-  `ForwardedHeaders__KnownNetworks__0`, so a network the service lists itself goes at another index.
+  `PublishBehindContainerAppsIngress(ContainerAppsBuilderExtensions.IngressNetwork)` trusts only the network the
+  ingress comes from, as `ForwardedHeaders__KnownNetworks__0`, so a network the service lists itself goes at another
+  index. `IngressNetwork` is `100.100.0.0/16`: Azure does not document where the ingress's requests come from, but it
+  reserves ranges within that network for the environment's own infrastructure in the environments Aspire makes, which
+  have workload profiles, and a deployed service has seen its ingress there. Where the ingress comes from elsewhere, the
+  service sees every visitor as the ingress, so check the address requests come from after the first deploy. The
+  parameterless call stays the default, as it is right wherever only the ingress can reach the container, whatever
+  address the ingress has.
 
 - **Data protection on Docker Compose.** `WithCertificateDataProtection()` has a service published to Docker Compose
   encrypt its data protection keys with a certificate, as `Meadowlark.Foundation.DataProtection`'s `Certificate` way

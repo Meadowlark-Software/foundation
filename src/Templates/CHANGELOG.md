@@ -5,6 +5,9 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** A new repository takes `Meadowlark.Foundation.AppHost` 0.6.0, which adds
+  `ContainerAppsBuilderExtensions.IngressNetwork`.
+
 ## 0.7.2 (2026-12-10)
 
 - **Changed** A new repository takes `Meadowlark.Foundation.Web.SignIn` 0.5.0, which no longer shows a person's
