@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.5.0 (2026-12-10)
+
 - **Changed** A provider's ID token without the name claim gives a person with no name, rather than one named by its
   `preferred_username`, which providers such as Microsoft Entra External ID fill with the person's email, so the email
   no longer reaches the session cookie, `GET /api/session` or the client's page.

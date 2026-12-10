@@ -21,3 +21,5 @@ static Meadowlark.Foundation.Web.SignIn.DependencyInjection.OpenIdSignInHostAppl
 static Meadowlark.Foundation.Web.SignIn.DependencyInjection.OpenIdSignInHostApplicationBuilderExtensions.AddOpenIdSignIn(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Func<Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings!, Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings!>! configure, System.Action<Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectOptions!>? configureOpenId = null) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.operator !=(Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings? left, Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings? right) -> bool
 static Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.operator ==(Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings? left, Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings? right) -> bool
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.FallbackNameClaim.get -> string?
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.FallbackNameClaim.init -> void
