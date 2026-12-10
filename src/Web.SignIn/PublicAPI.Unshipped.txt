@@ -1,1 +1,3 @@
 #nullable enable
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.FallbackNameClaim.get -> string?
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.FallbackNameClaim.init -> void

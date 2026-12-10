@@ -34,10 +34,18 @@ public sealed record OpenIdSignInSettings
     public string? ClientSecret { get; init; }
 
     /// <summary>
-    /// The claim of the provider's ID token that holds the name to show, <c>name</c> unless set; when the token lacks it,
-    /// <c>preferred_username</c> is taken instead.
+    /// The claim of the provider's ID token that holds the name to show, <c>name</c> unless set. When the token lacks it,
+    /// the person has no name unless <see cref="FallbackNameClaim"/> names another claim.
     /// </summary>
     public string NameClaim { get; init; } = "name";
+
+    /// <summary>
+    /// The claim to show as the name when the ID token lacks <see cref="NameClaim"/>, such as <c>preferred_username</c>.
+    /// Unset, the person has no name. The session cookie, <c>GET /api/session</c> and the client's page all show this
+    /// name, and providers such as Microsoft Entra External ID put the person's email in <c>preferred_username</c>, so
+    /// name it only where showing that is wanted.
+    /// </summary>
+    public string? FallbackNameClaim { get; init; }
 
     /// <summary>
     /// The claim of the provider's ID token that holds the person's roles, such as <c>roles</c> for Microsoft Entra ID's
@@ -160,7 +168,7 @@ public sealed record OpenIdSignInSettings
     /// Replaces the provider's claims with the two every slice reads, and the roles <see cref="RoleClaim"/> names, so the
     /// session holds no more of the person than it uses. A token with no <c>sub</c> fails, as the person would have no key.
     /// </summary>
-    private void KeepKeyAndName(TokenValidatedContext context)
+    internal void KeepKeyAndName(TokenValidatedContext context)
     {
         var principal = context.Principal;
         var subject = principal?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -170,7 +178,12 @@ public sealed record OpenIdSignInSettings
             return;
         }
 
-        var name = principal.FindFirst(NameClaim)?.Value ?? principal.FindFirst(JwtRegisteredClaimNames.PreferredUsername)?.Value;
+        var name = principal.FindFirst(NameClaim)?.Value;
+        if (string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(FallbackNameClaim))
+        {
+            name = principal.FindFirst(FallbackNameClaim)?.Value;
+        }
+
         var identity = new ClaimsIdentity(
             principal.Identity?.AuthenticationType ?? OpenIdConnectDefaults.AuthenticationScheme, ClaimTypes.Name, ClaimTypes.Role);
         identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, subject));
@@ -196,6 +209,7 @@ public sealed record OpenIdSignInSettings
     {
         builder.Append(CultureInfo.InvariantCulture, $"{nameof(Authority)} = {Authority}, {nameof(ClientId)} = {ClientId}, ");
         builder.Append(CultureInfo.InvariantCulture, $"{nameof(ClientSecret)} = {(ClientSecret is null ? "not set" : "set")}, {nameof(NameClaim)} = {NameClaim}, ");
+        builder.Append(CultureInfo.InvariantCulture, $"{nameof(FallbackNameClaim)} = {FallbackNameClaim}, ");
         builder.Append(CultureInfo.InvariantCulture, $"{nameof(RoleClaim)} = {RoleClaim}");
         return true;
     }
