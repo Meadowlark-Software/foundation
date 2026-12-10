@@ -5,6 +5,13 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Added** `WithLogAnalyticsLimits(retentionInDays, dailyCapInGb)` on a Container Apps environment, which, published,
+  sets the retention and the daily cap of the Log Analytics workspace Aspire makes for it. The figures are the app's.
+  An environment given its own workspace with `WithAzureLogAnalyticsWorkspace` stops the publish.
+- **Added** `WithLowestCost(backupRetentionInDays = 7)` on a flexible server, such as `database.Server?.WithLowestCost()`,
+  which, published, makes it Burstable `Standard_B1ms` with 32 GB of storage, backups kept for the days given in its
+  region only, and no high availability, leaving its other settings as they are.
+
 ## 0.3.1 (2026-12-10)
 
 - **Fixed** `WithKeyVaultDataProtection(vault)` on a service that references `vault`, such as through one of its secrets,

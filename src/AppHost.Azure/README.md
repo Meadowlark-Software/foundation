@@ -97,6 +97,31 @@ await builder.Build().RunAsync();
 - **Reaching the server.** Aspire's flexible server allows connections from any address in Azure. For a server reached
   only from a virtual network, add a private endpoint for `database.Server` with `Aspire.Hosting.Azure.Network`.
 
+## Costing little
+
+An app used by few people can run for a few dollars a month. Two calls keep the parts that cost most while idle small;
+scaling the API to zero, with `MinReplicas = 0` in `PublishAsAzureContainerApp`, is the app's own one line.
+
+- **Logs.** `environment.WithLogAnalyticsLimits(retentionInDays, dailyCapInGb)`, on the Container Apps environment, has
+  the Log Analytics workspace Aspire makes for it keep logs for `retentionInDays`, from 30 to 730, and stop taking them
+  in for the rest of the day, in UTC, once it has taken `dailyCapInGb` GB. Both figures are the app's: the retention is
+  the one its privacy policy states, and the cap bounds the bill, as Log Analytics' first 5 GB a month are free, about
+  0.15 GB a day. An environment given its own workspace with `WithAzureLogAnalyticsWorkspace` stops the publish, as
+  the limits belong on that workspace.
+
+  ```csharp
+  builder.AddAzureContainerAppEnvironment("orders-env").WithLogAnalyticsLimits(retentionInDays: 30, dailyCapInGb: 0.15);
+  ```
+
+- **Postgres.** `database.Server?.WithLowestCost(backupRetentionInDays)`, or the same on any
+  `AddAzurePostgresFlexibleServer`, makes the server the cheapest Azure offers: Burstable `Standard_B1ms`, 32 GB of
+  storage, backups kept for `backupRetentionInDays`, from 7, the default, to 35, in its region only, and no high
+  availability. The server's other settings, such as its version, are left as they are, and a `ConfigureInfrastructure`
+  called after it may change any of these. Aspire 17 makes the same server when told nothing, but does not promise to
+  keep doing so, so the call keeps the cost from changing with an upgrade of Aspire. A server published with
+  `PublishAsExisting` is left alone. A Burstable server runs slowly once it has spent the credits it earns while idle,
+  and without high availability it is down while Azure patches it.
+
 ## Data protection
 
 `WithKeyVaultDataProtection(vault)` has a service encrypt its data protection keys with a Key Vault key, as
