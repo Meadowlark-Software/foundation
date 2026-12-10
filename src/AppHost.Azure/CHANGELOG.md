@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.3.1 (2026-12-10)
+
 - **Fixed** `WithKeyVaultDataProtection(vault)` on a service that references `vault`, such as through one of its secrets,
   took away the Key Vault Secrets User role Aspire gives such a service, as Aspire gives a vault's default roles only to
   a service with no role of its own on it. Given the vault `AddAzureServiceDatabase` makes, the migration job could no
