@@ -1,1 +1,9 @@
 #nullable enable
+const Meadowlark.Foundation.AppHost.ServiceDatabaseConventions.PasswordLength = 32 -> int
+const Meadowlark.Foundation.AppHost.ServiceDatabaseConventions.RoleNameVariable = "Persistence__ApplicationRole__Name" -> string!
+const Meadowlark.Foundation.AppHost.ServiceDatabaseConventions.RolePasswordVariable = "Persistence__ApplicationRole__Password" -> string!
+Meadowlark.Foundation.AppHost.PublishTarget
+Meadowlark.Foundation.AppHost.ServiceDatabaseConventions
+static Meadowlark.Foundation.AppHost.PublishTarget.EnvironmentOf(Aspire.Hosting.ApplicationModel.IResource! resource, System.Collections.Generic.IEnumerable<Aspire.Hosting.ApplicationModel.IResource!>! resources) -> Aspire.Hosting.ApplicationModel.IComputeEnvironmentResource?
+static Meadowlark.Foundation.AppHost.ServiceDatabaseConventions.AddRolePassword(Aspire.Hosting.IDistributedApplicationBuilder! builder, string! name) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ParameterResource!>!
+static Meadowlark.Foundation.AppHost.ServiceDatabaseConventions.RoleOf(string! name, Meadowlark.Foundation.AppHost.ServiceDatabaseOptions! options) -> string!

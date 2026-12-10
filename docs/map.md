@@ -4,7 +4,7 @@ What each folder of this repository holds.
 
 | Path | What it is |
 | --- | --- |
-| `src/AppHost/` | What a service's Aspire app host shares: `AddServiceDatabase`, Postgres with its migration job and the application role, `WithServiceDatabase`, `WithHealthProbes`, with the port, ingress and Compose healthcheck a deployment needs, `PublishBehindContainerAppsIngress`, for Azure Container Apps' ingress, `WithClient`, which runs a service's client on its development server and, published, builds it into the service's image, `WithCertificateDataProtection`, a mounted certificate for the data protection keys on Docker Compose, and, in `Testing/`, `ProjectHost`, which builds a service's host with the environment the app host's model gives it |
+| `src/AppHost/` | What a service's Aspire app host shares: `AddServiceDatabase`, Postgres with its migration job and the application role, `WithServiceDatabase`, `WithHealthProbes`, with the port, ingress and Compose healthcheck a deployment needs, `PublishBehindContainerAppsIngress`, for Azure Container Apps' ingress, `WithClient`, which runs a service's client on its development server and, published, builds it into the service's image, `WithCertificateDataProtection`, a mounted certificate for the data protection keys on Docker Compose, `ServiceDatabaseConventions` and `PublishTarget`, which `AppHost.Azure` follows, and, in `Testing/`, `ProjectHost`, which builds a service's host with the environment the app host's model gives it |
 | `src/AppHost.Azure/` | What an app host adds to publish to Azure Container Apps: `AddAzureServiceDatabase`, which runs as `AddServiceDatabase` and publishes a flexible server, its vault and the migration job as a Container Apps job that `aspire deploy` runs before the services, its `WithServiceDatabase`, `WithKeyVaultDataProtection`, a Key Vault key for the service's data protection keys, `WithAzureAllowedHosts`, and `WithLogAnalyticsLimits` and `WithLowestCost`, which keep the logs and the flexible server cheap |
 | `src/Build/` | `Meadowlark.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
 | `src/Build.Analyzers/` | Meadowlark's own Roslyn analyzers, `MF0001` to `MF0010`; shipped inside the Build package, and run on this repository |
@@ -19,7 +19,7 @@ What each folder of this repository holds.
 | `src/Architecture/` | Architecture checks that need a whole repository or a container, each returning what it inspected and its violations |
 | `src/Architecture.Xunit/` | `ArchitectureAssert.PassesAsync` for xUnit v3 |
 | `test/AppHost.Tests/` | Tests of the app host model the package builds, without running it, and of the files Aspire's Container Apps and Compose publishers write from it, in the repository template's app host directory, so the projects it adds are the template's, with a client of its own in `TestClient/`; and of `ProjectHost`, on entry points in `TestHosts` written as a service's `Program` is |
-| `test/AppHost.Azure.Tests/` | Tests of the model `AppHost.Azure` builds, run and published, of the files Aspire's Container Apps publisher writes from it, of its deploy steps and of how it runs the migration job, with `AppHost.Tests`' `Model` linked in |
+| `test/AppHost.Azure.Tests/` | Tests of the model `AppHost.Azure` builds, run and published, of the files Aspire's Container Apps publisher writes from it, of its deploy steps and of how it runs the migration job, on the `Model` from `AppHost.Tests.Shared` |
 | `test/Build.Tests/` | Tests of the files the build package ships, read as embedded resources |
 | `test/Build.Analyzers.Tests/` | Tests of each analyzer on C# snippets compiled in memory, and of each code fix in a workspace held in memory |
 | `test/DataProtection.Tests/` | Tests of the key stock, the copy, the shared application name and the `DataProtection` section, on keys held in memory and a fake clock |
@@ -38,8 +38,10 @@ What each folder of this repository holds.
 | `test/Templates.Tests/` | Tests that the templates use this repository's package versions, SDK and rules |
 | `test/Packages.Tests/` | Tests that each package's `CHANGELOG.md` is well formed and agrees with its version |
 | `test/Architecture.Tests/` | Tests of each check, and `RepositoryArchitectureTests`, which holds this repository to them |
-| `test/RepositoryFiles.cs` | The repository root, its file system and project versions, for the tests that read this repository's own files; `AppHost.Tests`, `AppHost.Azure.Tests`, `Architecture.Tests`, `Packages.Tests` and `Templates.Tests` link it |
+| `test/Shared/Tests.Shared/` | `RepositoryFiles`: the repository root, its file system and project versions, for the tests that read this repository's own files: `AppHost.Tests`, `AppHost.Azure.Tests`, `Architecture.Tests`, `Packages.Tests` and `Templates.Tests` |
+| `test/Shared/AppHost.Tests.Shared/` | `Model`: an app host's model built without running it, in the repository template's app host directory, and what Aspire's publishers write from it, for `AppHost.Tests` and `AppHost.Azure.Tests` |
 | `test/Directory.Build.props` | Settings shared by test projects: xUnit v3, NSubstitute and its analyzers |
+| `test/Shared/Directory.Build.props` | Settings shared by the libraries only tests use: the root's, without xUnit's runner |
 | `Directory.Build.props` | Repository settings; imports `src/Build/build/*.props`, so this repository builds with what it publishes |
 | `Directory.Packages.props` | Every package version |
 | `docs/map.md`, `docs/packages.md`, `docs/dependencies.md` | This map, the packages, and the dependency table `RepositoryArchitectureTests` reads |

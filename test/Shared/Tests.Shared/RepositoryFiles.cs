@@ -3,9 +3,9 @@ using Meadowlark.Foundation.Platform;
 
 namespace Meadowlark.Foundation.Tests;
 
-/// <summary>This repository's own files, read by the tests that check them; each test project that does links this file.</summary>
+/// <summary>This repository's own files, read by the tests that check them.</summary>
 /// <remarks>Static, because xUnit reads member data, which lists these files, from static members.</remarks>
-internal static class RepositoryFiles
+public static class RepositoryFiles
 {
     public const string SolutionFile = "Foundation.slnx";
 

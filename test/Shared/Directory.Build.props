@@ -1,0 +1,14 @@
+<Project>
+  <!-- Libraries only test projects use: the root's settings without test/Directory.Build.props', so not xUnit's runner. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../../'))" />
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <!-- Used only by tests, so the rules that skip tests skip it too. -->
+    <IsTestSupportProject>true</IsTestSupportProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

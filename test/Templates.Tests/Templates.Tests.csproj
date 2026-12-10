@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../../src/Platform/Platform.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <Compile Include="../RepositoryFiles.cs" Link="RepositoryFiles.cs" />
+    <ProjectReference Include="../Shared/Tests.Shared/Tests.Shared.csproj" />
   </ItemGroup>
 </Project>

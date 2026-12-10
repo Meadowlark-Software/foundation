@@ -22,6 +22,7 @@
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/AppHost.Tests/AppHost.Tests.csproj" />
+    <Project Path="test/Shared/AppHost.Tests.Shared/AppHost.Tests.Shared.csproj" />
     <Project Path="test/AppHost.Azure.Tests/AppHost.Azure.Tests.csproj" />
     <Project Path="test/Architecture.Tests/Architecture.Tests.csproj" />
     <Project Path="test/Build.Analyzers.Tests/Build.Analyzers.Tests.csproj" />
@@ -34,6 +35,7 @@
     <Project Path="test/Platform.Tests/Platform.Tests.csproj" />
     <Project Path="test/ServiceDefaults.Tests/ServiceDefaults.Tests.csproj" />
     <Project Path="test/Templates.Tests/Templates.Tests.csproj" />
+    <Project Path="test/Shared/Tests.Shared/Tests.Shared.csproj" />
     <Project Path="test/Web.SignIn.Tests/Web.SignIn.Tests.csproj" />
     <Project Path="test/Web.Tests/Web.Tests.csproj" />
   </Folder>
