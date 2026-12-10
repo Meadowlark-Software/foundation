@@ -5,6 +5,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+## 0.3.0 (2026-12-09)
+
 - **Added** `WithAzureAllowedHosts(otherHosts)`, which, published to Azure Container Apps, sets `AllowedHosts` to the
   host name Azure gives the service's container app, `<service>.<environment's domain>`, or
   `<service>.internal.<environment's domain>` when its `http` endpoint is not external, followed by any other names,
