@@ -122,6 +122,17 @@ move, so the comment says the fact it points at. It reads comments only, since a
 one the code reads, and other files under `docs/`, such as operations guides, are not reported. A repository with many
 such comments can turn `MF0010` off while it rewrites them, and keep `MF0005`.
 
+A repository that cites its rules or documents in forms of its own, such as a decision's number or a section of its
+spec, adds them as a regular expression: `meadowlark_rule_citation_pattern` for `MF0005`, which reads comments and
+strings, and `meadowlark_document_citation_pattern` for `MF0010`, which reads comments only. Each adds to the forms
+above, and one that is not a valid regular expression is ignored. An `.editorconfig` value ends at a `#` or `;`, so
+write those as `\x23` and `\x3B`:
+
+```ini
+[*.cs]
+meadowlark_document_citation_pattern = \bD\d{2,}\b|§\d+(?:\.\d+)*|\bM\d+\b
+```
+
 ## Positional records
 
 `MF0006` reports a call that builds a positional record of more than three parameters with an argument passed by

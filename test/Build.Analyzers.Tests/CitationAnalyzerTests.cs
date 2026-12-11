@@ -50,4 +50,39 @@ public sealed class CitationAnalyzerTests
     [InlineData("// Replanned-orders.md is a fixture name.\npublic sealed class A { }")]
     public async Task APathInAStringOrAMentionOfAPlanIsNotReported(string source) =>
         Assert.Empty(await Snippet.ReportedTextAsync(Analyzer, source));
+
+    [Fact]
+    public async Task ARepositorysOwnDocumentFormsAreReportedInCommentsOnly()
+    {
+        var properties = Pattern(CitationAnalyzer.DocumentPatternKey, @"\bD\d{2,}\b|§\d+(?:\.\d+)*|\bM\d+\b");
+        var source = """
+            // Chosen in D123, as §4.5 and M12 describe.
+            public static class A { public const string Code = "D456"; }
+            """;
+
+        Assert.Equal(["D123", "§4.5", "M12"], await Snippet.ReportedTextAsync(Analyzer, source, properties));
+        Assert.All(await Snippet.DiagnosticsAsync(Analyzer, source, properties), diagnostic => Assert.Equal(CitationAnalyzer.DocumentDiagnosticId, diagnostic.Id));
+    }
+
+    [Fact]
+    public async Task ARepositorysOwnRuleFormIsReportedInCommentsAndStrings()
+    {
+        var properties = Pattern(CitationAnalyzer.RulePatternKey, @"\bR-\d+\b");
+        var source = """
+            // Sealed, per R-7.
+            public static class A { public const string Note = "see R-9"; }
+            """;
+
+        Assert.Equal(["R-7", "R-9"], await Snippet.ReportedTextAsync(Analyzer, source, properties));
+    }
+
+    [Theory]
+    [InlineData("(unclosed")]
+    [InlineData("")]
+    [InlineData("x*")]
+    public async Task APatternThatIsInvalidOrEmptyOrMatchesNothingAddsNothing(string pattern) =>
+        Assert.Empty(await Snippet.ReportedTextAsync(
+            Analyzer, "// Chosen in D123.\npublic sealed class A { }", Pattern(CitationAnalyzer.DocumentPatternKey, pattern)));
+
+    private static BuildProperties Pattern(string key, string value) => BuildProperties.EditorConfig(new Dictionary<string, string> { [key] = value });
 }
