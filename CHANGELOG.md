@@ -11,8 +11,15 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Changed** Every package is at 0.12.0, which `Meadowlark.Foundation.Platform`'s new `IConsole` members need.
 
+### Meadowlark.Foundation.Architecture
+
+- **Fixed** The checks skip a project in a folder whose name starts with a dot, such as an agent's worktree under
+  `.claude/worktrees`, which duplicated every project.
+- **Fixed** `RegistrationCheck` takes a record that implements an interface for data, not a behavior type to register.
+
 ### Meadowlark.Foundation.Build
 
+- **Fixed** `MF0002` skips a class with a BenchmarkDotNet `[Benchmark]` method, which BenchmarkDotNet derives from.
 - **Changed** CA1000 only suggests: a static factory on a generic result type, such as `Outcome<T>.Refuse`, is a
   pattern the rules use.
 

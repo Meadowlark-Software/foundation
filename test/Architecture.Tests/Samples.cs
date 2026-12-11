@@ -70,6 +70,11 @@ public static class Samples
         string Read();
     }
 
+    public sealed record ReaderSettings(string Path) : IReader
+    {
+        public string Read() => Path;
+    }
+
     public sealed class FileReader : IReader
     {
         private readonly string _path;

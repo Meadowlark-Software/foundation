@@ -20,6 +20,15 @@ public sealed class RegistrationCheckTests
     }
 
     [Fact]
+    public async Task ARecordThatImplementsAnInterfaceIsDataNotABehaviorType()
+    {
+        var result = await new RegistrationCheck([typeof(Samples.IReader), typeof(Samples.ReaderSettings)], _ => { }, []).RunAsync(Token);
+
+        Assert.Empty(result.Violations);
+        Assert.Empty(result.Inspected);
+    }
+
+    [Fact]
     public async Task AViolationNamesTheTypeOnceBeforeItsMessage()
     {
         var result = await new RegistrationCheck(SampleTypes, services => Samples.AddSampleServices(services), []).RunAsync(Token);

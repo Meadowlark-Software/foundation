@@ -22,6 +22,18 @@ public sealed class SolutionCheckTests
     }
 
     [Fact]
+    public async Task AProjectInAFolderWhoseNameStartsWithADotIsNotThisRepositorys()
+    {
+        var repository = await RepositoryAsync([Core], Core);
+        await repository.WithFileAsync(".claude/worktrees/busy/src/Core/Core.csproj", EmptyProject);
+
+        var result = await RunAsync(repository, []);
+
+        Assert.True(result.Passed);
+        Assert.Equal([Core], result.Inspected);
+    }
+
+    [Fact]
     public async Task ATemplatesProjectsBelongToTheRepositoriesItCreatesNotThisOne()
     {
         var repository = await RepositoryAsync([Core], Core);
