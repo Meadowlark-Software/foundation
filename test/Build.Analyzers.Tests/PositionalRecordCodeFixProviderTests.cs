@@ -171,7 +171,9 @@ public sealed class PositionalRecordCodeFixProviderTests
     public async Task FixingAllInADocumentNamesACallNestedInAnotherCallsArgument()
     {
         const string Source = Wide + "public static class Make { public static Wide It() => new Wide(1, 2, 3, new Wide(5, 6, 7, 8).D); }";
-        const string Named = Wide + "public static class Make { public static Wide It() => new Wide(A: 1, B: 2, C: 3, D: new Wide(A: 5, B: 6, C: 7, D: 8).D); }";
+        // Named, the line runs past 120 characters, so the outer call wraps, and the inner one then fits.
+        const string Named = Wide + "public static class Make { public static Wide It() => new Wide(\n    A: 1,\n    B: 2,\n    C: 3,\n"
+            + "    D: new Wide(A: 5, B: 6, C: 7, D: 8).D); }";
 
         Assert.Equal([Named], await CodeFix.FixedAllAsync(Analyzer, Provider, FixAllScope.Document, [Source]));
     }
@@ -180,7 +182,8 @@ public sealed class PositionalRecordCodeFixProviderTests
     public async Task FixingAllInADocumentNamesACallNestedInAParamsElement()
     {
         const string Source = Wide + Many + Make + "new Many(1, 2, 3, new Wide(1, 2, 3, 4).A, 5)" + End;
-        const string Named = Wide + Many + Make + "new Many(A: 1, B: 2, C: 3, D: [new Wide(A: 1, B: 2, C: 3, D: 4).A, 5])" + End;
+        // As above, the outer call wraps.
+        const string Named = Wide + Many + Make + "new Many(\n    A: 1,\n    B: 2,\n    C: 3,\n    D: [new Wide(A: 1, B: 2, C: 3, D: 4).A, 5])" + End;
 
         Assert.Equal([Named], await CodeFix.FixedAllAsync(Analyzer, Provider, FixAllScope.Document, [Source]));
     }
@@ -199,5 +202,36 @@ public sealed class PositionalRecordCodeFixProviderTests
                 "public static class Again { public static Wide It() => new(A: 1, B: 2, C: 3, D: 4); }",
             ],
             await CodeFix.FixedAllAsync(Analyzer, Provider, scope, [First, Second]));
+    }
+
+    [Fact]
+    public async Task ANamedCallPastTheLineWidthIsWrappedOneArgumentToALine()
+    {
+        var record = "public sealed record Order(string Customer, string Product, int Quantity, decimal Price);\n";
+        var call = "new Order(\"a customer with a long name\", \"a product with a long name\", 12, 3.5m)";
+        var source = record + "public static class Make\n{\n    public static object It() =>\n        " + call + ";\n}\n";
+
+        var expected = record + """
+            public static class Make
+            {
+                public static object It() =>
+                    new Order(
+                        Customer: "a customer with a long name",
+                        Product: "a product with a long name",
+                        Quantity: 12,
+                        Price: 3.5m);
+            }
+
+            """;
+        Assert.Equal(expected, await CodeFix.FixedAsync(Analyzer, Provider, source));
+    }
+
+    [Fact]
+    public async Task ACallThatFitsOrIsWrappedByHandStaysAsItIs()
+    {
+        var wrapped = "new Wide(\n        1,\n        2,\n        3,\n        4)";
+        var named = "new Wide(\n        A: 1,\n        B: 2,\n        C: 3,\n        D: 4)";
+
+        Assert.Equal(Wide + Make + named + End, await CodeFix.FixedAsync(Analyzer, Provider, Wide + Make + wrapped + End));
     }
 }

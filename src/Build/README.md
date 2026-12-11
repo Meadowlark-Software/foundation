@@ -145,8 +145,9 @@ Its code fix names each argument passed by position after the parameter at its p
 expanded `params` parameter become one collection expression, `D: [4, 5]`; for a `params` array where that would bind
 another constructor, or before C# 12, they become an array creation, `D: new int[] { 4, 5 }`. A name can change which
 constructor a call binds, so the fix binds each named call again and leaves it by position, still reported, unless it
-builds the record with the same constructor and compiles. To name every reported call in a repository at once, use "Fix all in solution" in the IDE,
-or run:
+builds the record with the same constructor and compiles. A call that was on one line and, named, runs past the
+file's `max_line_length`, or 120 characters where none is set, is wrapped one argument to a line. To name every
+reported call in a repository at once, use "Fix all in solution" in the IDE, or run:
 
 ```bash
 dotnet format analyzers --diagnostics MF0006
@@ -178,6 +179,26 @@ domain and is not reported, and neither are records, which are data rather than 
 a parameter can be reassigned and is not a field, so it hides state; take dependencies through an ordinary constructor
 into `private readonly` fields. Records, and classes that only pass their parameters to a base, keep primary
 constructors.
+
+Its code fix takes the parameters through an ordinary constructor:
+
+- **Fields.** A parameter the class's members use becomes a `private readonly` field named `_camelCase`. The field is
+  not `readonly` when something assigns the parameter. A field already initialized with the parameter, as in
+  `private readonly IClock _source = clock;`, stands for it instead of a second field.
+- **Initializers.** An initializer that reads a parameter moves into the constructor. It runs after the base class's
+  constructor, where it ran before it.
+- **Base arguments.** Arguments to the base become the constructor's `: base(...)`.
+- **Partial classes.** Every part of a partial class is rewritten.
+- **Docs.** The class's `<param>` docs move to the constructor.
+- **Inferred names.** A name the parameter gave a tuple element or an anonymous type's member is written out, and
+  `nameof` the parameter becomes its name as a string.
+
+A class with a member already named as a new field would be is left for a person to convert. To convert every class at
+once, run:
+
+```bash
+dotnet format analyzers --diagnostics MF0008
+```
 
 ## Static state
 

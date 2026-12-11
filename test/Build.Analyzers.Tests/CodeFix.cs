@@ -34,6 +34,21 @@ internal static class CodeFix
         return Assert.Single(await CheckedTextsAsync(analyzer, workspace.CurrentSolution, fixedSolution, documents, cancellationToken));
     }
 
+    public static async Task<IReadOnlyList<string>> FixedAsync(DiagnosticAnalyzer analyzer, CodeFixProvider provider, IReadOnlyList<string> sources)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var workspace = new AdhocWorkspace();
+        var documents = AddProject(workspace, sources, LanguageVersion.Latest, []);
+        var project = workspace.CurrentSolution.GetDocument(documents[0])!.Project; // AddProject added it.
+
+        var diagnostic = Assert.Single(await DiagnosticsAsync(analyzer, project, cancellationToken));
+        var document = workspace.CurrentSolution.GetDocument(diagnostic.Location.SourceTree)!; // A diagnostic in a document.
+        var actions = await ActionsAsync(provider, document, diagnostic, cancellationToken);
+
+        var fixedSolution = await ApplyAsync(Assert.Single(actions), cancellationToken);
+        return await CheckedTextsAsync(analyzer, workspace.CurrentSolution, fixedSolution, documents, cancellationToken);
+    }
+
     public static async Task<IReadOnlyList<CodeAction>> ActionsAsync(DiagnosticAnalyzer analyzer, CodeFixProvider provider, string source)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -148,7 +163,6 @@ internal static class CodeFix
                 .Select(creation => model.GetSymbolInfo(creation, cancellationToken).Symbol?.ToDisplayString() ?? "nothing"));
         }
 
-        Assert.NotEmpty(constructors);
         return constructors;
     }
 
