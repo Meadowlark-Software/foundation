@@ -80,3 +80,7 @@ dotnet_naming_style.underscore_camel.capitalization = camel_case
 
 # Naming rules are reported in the build only with an explicit severity.
 dotnet_diagnostic.IDE1006.severity = error
+
+# A file's namespace is its project's root namespace followed by its folders, so a type is found where its namespace says.
+dotnet_style_namespace_match_folder = true
+dotnet_diagnostic.IDE0130.severity = error

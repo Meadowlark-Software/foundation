@@ -5,6 +5,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 ## Unreleased
 
+- **Changed** IDE0130 is an error: a file's namespace must be its project's root namespace followed by the folders it
+  sits in, as Rider and Visual Studio already suggest.
+- **Upgrading** Move each reported type into the namespace its folder gives, and update the `using` directives that
+  name its old one; or, where a folder should not be part of the namespace, move the file.
+
 ## 0.6.1 (2026-12-08)
 
 - **Added** A code fix for `MF0006` names each argument passed by position after the parameter at its position, so

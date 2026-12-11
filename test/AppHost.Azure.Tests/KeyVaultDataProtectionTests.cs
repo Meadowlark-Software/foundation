@@ -1,6 +1,6 @@
 using Aspire.Hosting;
 using Aspire.Hosting.Azure;
-using Meadowlark.Foundation.AppHost.Tests;
+using Meadowlark.Foundation.AppHost.Tests.Shared;
 
 namespace Meadowlark.Foundation.AppHost.Azure.Tests;
 

@@ -7,6 +7,8 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 - **Changed** A new repository takes `Meadowlark.Foundation.AppHost` 0.7.0, which makes `ServiceDatabaseConventions`
   and `PublishTarget` public.
+- **Changed** A new repository takes `Meadowlark.Foundation.Build` 0.7.0, which makes a namespace that does not match
+  its file's folder (IDE0130) an error.
 
 ## 0.7.3 (2026-12-10)
 
