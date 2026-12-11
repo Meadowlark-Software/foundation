@@ -154,6 +154,14 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Changed** `AddOpenIdSignIn` refuses a key in the `SignIn:OpenId` section that `OpenIdSignInSettings` does not
   read, and names every mistake in the section at once, as `<key> must be <expected>`.
 
+### Meadowlark.Foundation.Web.Testing
+
+- **Added** `ApiSiteOptions.Web` and `Pipeline` change the web defaults and the pipeline as the service's own
+  `AddWebDefaults(configure)` and `UseWebDefaults(pipeline)` do, so a test can run what production runs.
+- **Added** `ApiSite.ClientSignedInWithClaims(claims, key, name, roles)` signs a person in with claims of the app's own.
+- **Added** `ApiSite` registers an `IPersonSignOuts` and records whom the endpoints sign out everywhere in
+  `SignedOutEverywhere`, so an endpoint that needs one can be tested.
+
 ## Before 0.11.0
 
 Each package was versioned on its own.

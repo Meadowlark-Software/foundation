@@ -65,12 +65,19 @@ using var refused = await site.Client.GetAsync("/api/notes", cancellationToken);
   with `Prefix`, `api` unless set, as the API's prefix, so the answers carry the API's content security policy and
   `Cache-Control: private, no-store`, and `Map` maps the endpoints under `Prefix`. The endpoints thus run behind the cross-site guard,
   the security headers, the problem answers and the rate limits, as in the service.
+- `Web` and `Pipeline` change the web defaults and the pipeline as the service's own `AddWebDefaults(configure)` and
+  `UseWebDefaults(pipeline)` do, so a test runs what production runs, such as
+  `Web = web => web with { ServiceUnavailableExceptions = [typeof(TimeoutException)] }` or
+  `Pipeline = pipeline => pipeline with { CompressApi = true }`.
 - `ClientSignedInAs(key, name, roles)` gives a client whose requests come from the person with that `NameIdentifier`
   and `Name`, and those `Role` claims, beside any `AddPersonRoles` in `Register` gives them; any may be left out but
-  not both the key and the name, and a name need not be ASCII. `Client` sends requests from no one, which an endpoint
+  not both the key and the name, and a name need not be ASCII. `ClientSignedInWithClaims(claims, key, name, roles)`
+  gives the person other claims too, such as an id of the app's own that its endpoints read. `Client` sends requests from no one, which an endpoint
   that needs a person answers 401, and `ClientKeepingCookies()` is a `LoopbackSite`'s, for a test of a sign-in of the
   service's own. The site disposes the clients it gave.
-- `Register` adds no sign-in of its own, such as `AddCookieSignIn`, which would replace the test's.
+- `Register` adds no sign-in of its own, such as `AddCookieSignIn`, which would replace the test's. The site registers
+  an `IPersonSignOuts` that records whom an endpoint signs out everywhere, in `SignedOutEverywhere`, in place of the
+  sessions a service ends.
 - Its clients send no `Sec-Fetch-Site`, which the cross-site guard lets through as it does any caller that is not a
   browser. A test of a cross-site refusal sets the header on its request, such as `Sec-Fetch-Site: cross-site`.
 

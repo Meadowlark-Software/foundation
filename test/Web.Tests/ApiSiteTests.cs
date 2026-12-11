@@ -106,6 +106,64 @@ public sealed class ApiSiteTests : IAsyncLifetime
         Assert.Equal($"{AdaKey}|", await site.ClientSignedInAs(key: AdaKey).GetStringAsync("/v2/me", Token));
     }
 
+    [Fact]
+    public async Task APersonCarriesTheClaimsTheyAreGivenAsWritten()
+    {
+        await using var site = new ApiSite(new ApiSiteOptions
+        {
+            Map = api => api.MapGet("order-id", (ClaimsPrincipal user) => user.FindFirstValue("orders:id")),
+        });
+        await site.StartAsync(Token);
+
+        var ada = site.ClientSignedInWithClaims([new Claim("orders:id", "7, or=8")], key: AdaKey);
+
+        Assert.Equal("7, or=8", await ada.GetStringAsync("/api/order-id", Token));
+    }
+
+    [Fact]
+    public async Task TheWebDefaultsAndThePipelineAreChangedAsTheServiceChangesThem()
+    {
+        await using var site = new ApiSite(new ApiSiteOptions
+        {
+            Web = web => web with { ServiceUnavailableExceptions = [typeof(TimeoutException)] },
+            Pipeline = pipeline => pipeline with { CompressApi = true },
+            Map = api =>
+            {
+                api.MapGet("slow", string () => throw new TimeoutException("The source did not answer."));
+                api.MapGet("list", () => TypedResults.Ok(Enumerable.Repeat("an item that compresses well", 100)));
+            },
+        });
+        await site.StartAsync(Token);
+        var ada = site.ClientSignedInAs(key: AdaKey);
+        using var compressed = new HttpRequestMessage(HttpMethod.Get, "/api/list");
+        compressed.Headers.Add("Accept-Encoding", "br");
+
+        using var slow = await ada.GetAsync("/api/slow", Token);
+        using var list = await ada.SendAsync(compressed, Token);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, slow.StatusCode);
+        Assert.Equal("br", Assert.Single(list.Content.Headers.ContentEncoding));
+    }
+
+    [Fact]
+    public async Task ThePeopleSignedOutEverywhereAreRecorded()
+    {
+        await using var site = new ApiSite(new ApiSiteOptions
+        {
+            Map = api => api.MapPost("sign-out-everywhere", async (ClaimsPrincipal user, IPersonSignOuts signOuts, CancellationToken token) =>
+            {
+                await signOuts.SignOutEverywhereAsync(user.FindFirstValue(ClaimTypes.NameIdentifier)!, token);
+                return TypedResults.NoContent();
+            }),
+        });
+        await site.StartAsync(Token);
+
+        using var answer = await site.ClientSignedInAs(key: AdaKey).PostAsync("/api/sign-out-everywhere", content: null, Token);
+
+        Assert.Equal(HttpStatusCode.NoContent, answer.StatusCode);
+        Assert.Equal([AdaKey], site.SignedOutEverywhere);
+    }
+
     private static void MapPersonEndpoints(IEndpointRouteBuilder api)
     {
         api.MapGet("me", Describe);
