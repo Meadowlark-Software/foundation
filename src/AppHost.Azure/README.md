@@ -43,7 +43,11 @@ await builder.Build().RunAsync();
   arguments, so the container, its volume, the database, the application role's password and the migration job are
   exactly what that makes, and `database.Local` is what it returned, such as for `database.Local?.Server.WithPgWeb()`.
   `Server` and `Vault` are null.
-- **Published.** It adds instead an Azure Database for PostgreSQL flexible server, `<name>-postgres`, that signs in with
+- **Published elsewhere.** Published to a compute environment that is not Azure Container Apps, such as Docker
+  Compose, it does what `AddServiceDatabase` does there, as run here, so one app host publishes to either without a
+  branch of its own. It decides from the environments added before it is called, Azure when there is none or one is
+  Container Apps', so add them first: one added after that would change the choice stops the app host as it starts.
+- **Published to Azure.** It adds instead an Azure Database for PostgreSQL flexible server, `<name>-postgres`, that signs in with
   a password, as the services connect with a plain connection string; a Key Vault of its own, `<name>-postgres-kv`,
   where Aspire keeps the administrator's connection string; and the database, `<name>-db`, called `<name>` on the server.
   `database.Server` and `database.Vault` are their builders, such as for
