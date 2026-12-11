@@ -97,7 +97,7 @@ describe('signedInGuard', () => {
         http.expectOne(SESSION).flush({ name: 'ada' });
 
         expect(await first).toBe(true);
-        expect(TestBed.inject(Session).state()).toEqual({ state: 'signedIn', name: 'ada', roles: [] });
+        expect(TestBed.inject(Session).state()).toEqual({ state: 'signedIn', name: 'ada', roles: [], details: null });
         expect(await router.navigateByUrl('/orders/17')).toBe(true);
         expect(router.url).toBe('/orders/17');
         http.verify();
@@ -201,7 +201,7 @@ describe('sessionInterceptor', () => {
         await expect(map).rejects.toMatchObject({ status: 401 });
         await settle();
         expect(router.url).toBe('/open');
-        expect(TestBed.inject(Session).state()).toEqual({ state: 'signedIn', name: 'ada', roles: [] });
+        expect(TestBed.inject(Session).state()).toEqual({ state: 'signedIn', name: 'ada', roles: [], details: null });
     });
 
     it('leaves other failures alone', async () => {
@@ -216,6 +216,10 @@ describe('sessionInterceptor', () => {
         expect(router.url).toBe('/open');
     });
 });
+
+function isPerson(details: unknown): details is { readonly personId: string } {
+    return typeof details === 'object' && details !== null && typeof (details as { personId?: unknown }).personId === 'string';
+}
 
 describe('Session', () => {
     beforeEach(() => {
@@ -235,6 +239,26 @@ describe('Session', () => {
 
         expect(session.state()).toEqual({ state: 'signedOut' });
         expect(TestBed.inject(Router).url).toBe('/sign-in');
+    });
+    it("learns the API's details of the person, for the app to read as its own type", async () => {
+        const session = TestBed.inject(Session);
+
+        const asking = session.refresh();
+        TestBed.inject(HttpTestingController)
+            .expectOne(SESSION)
+            .flush({ name: 'ada', roles: [], details: { personId: 'p-17' } });
+        await asking;
+
+        expect(session.details(isPerson)?.personId).toBe('p-17');
+        expect(session.details((details): details is string => typeof details === 'string')).toBeNull();
+    });
+
+    it('has no details when the API gave none or no one is signed in', () => {
+        const session = TestBed.inject(Session);
+
+        expect(session.details(isPerson)).toBeNull();
+        session.signedIn('ada');
+        expect(session.details(isPerson)).toBeNull();
     });
 });
 
@@ -285,8 +309,8 @@ describe('Session signing in', () => {
         expect(request.request.body).toEqual({ name: 'Ada' });
         request.flush({ name: 'Ada', roles: ['admin'] });
 
-        expect(await signingIn).toEqual({ state: 'signedIn', name: 'Ada', roles: ['admin'] });
-        expect(session.state()).toEqual({ state: 'signedIn', name: 'Ada', roles: ['admin'] });
+        expect(await signingIn).toEqual({ state: 'signedIn', name: 'Ada', roles: ['admin'], details: null });
+        expect(session.state()).toEqual({ state: 'signedIn', name: 'Ada', roles: ['admin'], details: null });
     });
 
     it('leaves the person signed out when the API refuses the name', async () => {
@@ -346,7 +370,7 @@ describe('roles', () => {
         await opening;
 
         expect(router.url).toBe('/no-access');
-        expect(TestBed.inject(Session).state()).toEqual({ state: 'signedIn', name: 'bob', roles: [] });
+        expect(TestBed.inject(Session).state()).toEqual({ state: 'signedIn', name: 'bob', roles: [], details: null });
     });
 
     it('sends a person who is not signed in to sign in and come back', async () => {

@@ -71,7 +71,7 @@ describe('loading the session on start', () => {
             .expectOne(SESSION)
             .flush({ name: 'ada', roles: ['admin'] });
 
-        return expect(session.known()).resolves.toEqual({ state: 'signedIn', name: 'ada', roles: ['admin'] });
+        return expect(session.known()).resolves.toEqual({ state: 'signedIn', name: 'ada', roles: ['admin'], details: null });
     });
 
     it('leaves the state unknown when the API fails, for the first guard to ask again', async () => {
@@ -123,7 +123,7 @@ describe('Session.refresh', () => {
         session.signedIn('ada', ['admin']);
         TestBed.inject(HttpTestingController).expectOne(SESSION).flush(null, { status: 401, statusText: 'Unauthorized' });
 
-        expect(await asked).toEqual({ state: 'signedIn', name: 'ada', roles: ['admin'] });
+        expect(await asked).toEqual({ state: 'signedIn', name: 'ada', roles: ['admin'], details: null });
     });
 });
 
@@ -264,7 +264,7 @@ describe("Session finishing the app's own sign-in", () => {
             .flush({ name: '7', roles: ['member'] });
 
         expect(await finishing).toEqual({ id: 7 });
-        expect(session.state()).toEqual({ state: 'signedIn', name: '7', roles: ['member'] });
+        expect(session.state()).toEqual({ state: 'signedIn', name: '7', roles: ['member'], details: null });
         expect(session.signingIn()).toBe(false);
     });
 
@@ -279,7 +279,7 @@ describe("Session finishing the app's own sign-in", () => {
             .flush({ name: '7', roles: ['member'] });
 
         await expect(finishing).rejects.toThrow('refused');
-        expect(session.state()).toEqual({ state: 'signedIn', name: '7', roles: ['member'] });
+        expect(session.state()).toEqual({ state: 'signedIn', name: '7', roles: ['member'], details: null });
         expect(session.signingIn()).toBe(false);
     });
 
@@ -298,7 +298,7 @@ describe("Session finishing the app's own sign-in", () => {
         await settle();
         http.expectOne(SESSION).flush({ name: 'ada' });
         await finishing;
-        expect(session.state()).toEqual({ state: 'signedIn', name: 'ada', roles: [] });
+        expect(session.state()).toEqual({ state: 'signedIn', name: 'ada', roles: [], details: null });
     });
 
     it('leaves the state unknown when the API cannot say who signed in, for the guard to ask again', async () => {

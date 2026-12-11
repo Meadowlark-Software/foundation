@@ -189,7 +189,8 @@
             "items": {
               "type": "string"
             }
-          }
+          },
+          "details": { }
         }
       }
     }

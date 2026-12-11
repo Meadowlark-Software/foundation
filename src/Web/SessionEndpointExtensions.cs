@@ -17,7 +17,8 @@ public static class SessionEndpointExtensions
     /// <summary>
     /// Maps <paramref name="pattern"/>, such as <c>api/session</c>: GET answers who is signed in, as
     /// <c>{ "name": ..., "roles": [...] }</c>, with the roles in order, or 401, or 503 when <c>AddPersonRoles</c>'s roles could
-    /// not be found out, as <see cref="PersonRolesUnavailableException"/> says; DELETE ends the session and answers 204, whether or not there was one. Each
+    /// not be found out, as <see cref="PersonRolesUnavailableException"/> says, with <c>"details"</c> beside them when the app
+    /// registered an <see cref="ISessionDetails"/> with <c>AddSessionDetails</c>; DELETE ends the session and answers 204, whether or not there was one. Each
     /// <see cref="ISessionSignIn"/> registered maps its own endpoints under it: with <c>AddOpenIdSignIn</c>, from
     /// <c>Meadowlark.Foundation.Web.SignIn</c>, <c>sign-in?returnUrl=/a/place</c>, which sends the browser to the
     /// provider and back to that place, or, in development with no provider, <c>development</c>, where a POST of
@@ -34,7 +35,12 @@ public static class SessionEndpointExtensions
         }
 
         var session = endpoints.MapGroup(pattern);
-        session.MapGet(string.Empty, (HttpContext context) => TypedResults.Ok(new SessionAnswer(context.User.Identity?.Name, PersonRolesTransformation.RolesOf(context.User))));
+        // Two parameters, so the handler is not taken for a RequestDelegate, whose result would be dropped.
+        session.MapGet(string.Empty, async (System.Security.Claims.ClaimsPrincipal person, HttpContext context) => TypedResults.Ok(
+            new SessionAnswer(person.Identity?.Name, PersonRolesTransformation.RolesOf(person))
+            {
+                Details = await DetailsOfAsync(context, person).ConfigureAwait(false),
+            }));
 
         // Anonymous because ending a session that has already ended, or lapsed, is no failure.
         session.MapDelete(string.Empty, SignOutAsync).AllowAnonymous();
@@ -52,6 +58,17 @@ public static class SessionEndpointExtensions
         context.Response.StatusCode = StatusCodes.Status204NoContent;
     }
 
-    /// <summary>Who is signed in, and the roles they have, as the client reads them.</summary>
-    internal sealed record SessionAnswer(string? Name, IReadOnlyList<string> Roles);
+    /// <summary>What the app's <see cref="ISessionDetails"/> says of <paramref name="person"/>, or null when it registered none.</summary>
+    private static ValueTask<object?> DetailsOfAsync(HttpContext context, System.Security.Claims.ClaimsPrincipal person) =>
+        context.RequestServices.GetService<ISessionDetails>() is { } details
+            ? details.DetailsOfAsync(person, context.RequestAborted)
+            : ValueTask.FromResult<object?>(null);
+
+    /// <summary>Who is signed in, the roles they have and the app's details of them, as the client reads them.</summary>
+    /// <remarks><see cref="Details"/> is a property, not a parameter, so the API's document does not call it required: it is left out when null.</remarks>
+    internal sealed record SessionAnswer(string? Name, IReadOnlyList<string> Roles)
+    {
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public object? Details { get; init; }
+    }
 }

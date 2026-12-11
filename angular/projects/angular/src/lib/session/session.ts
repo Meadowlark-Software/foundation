@@ -19,6 +19,7 @@ export type { SessionState } from './session-store';
 interface SessionAnswer {
     readonly name?: string | null;
     readonly roles?: readonly string[] | null;
+    readonly details?: unknown;
 }
 
 /**
@@ -203,13 +204,26 @@ export class Session {
      */
     async signInByName(name: string): Promise<SessionState> {
         const answer = await firstValueFrom(this.http.post<SessionAnswer>(this.developmentUrl(), { name }));
-        this.signedIn(answer.name ?? null, answer.roles ?? []);
+        this.signedIn(answer.name ?? null, answer.roles ?? [], answer.details ?? null);
         return this.store.state();
     }
 
-    /** Records that the person has just signed in, with the roles the API gave them, as the sign-in page does once the API accepts them. */
-    signedIn(name: string | null, roles: readonly string[] = []): void {
-        this.store.change({ state: 'signedIn', name, roles });
+    /**
+     * Records that the person has just signed in, with the roles and details the API gave them, as the sign-in page does
+     * once the API accepts them.
+     */
+    signedIn(name: string | null, roles: readonly string[] = [], details: unknown = null): void {
+        this.store.change({ state: 'signedIn', name, roles, details });
+    }
+
+    /**
+     * What the API's `ISessionDetails` says of the signed-in person, as the app's own type once `is` accepts it, such as
+     * `session.details(isPersonDetails)?.personId`; null when no one is signed in, it said nothing, or `is` refuses what
+     * it said. It reads the state, so a template or `computed` that calls it follows the session.
+     */
+    details<T>(is: (details: unknown) => details is T): T | null {
+        const known = this.store.state();
+        return known.state === 'signedIn' && is(known.details) ? known.details : null;
     }
 
     /**
@@ -233,7 +247,7 @@ export class Session {
         let learned: SessionState;
         try {
             const answer = await firstValueFrom(this.http.get<SessionAnswer>(this.settings.url));
-            learned = { state: 'signedIn', name: answer.name ?? null, roles: answer.roles ?? [] };
+            learned = { state: 'signedIn', name: answer.name ?? null, roles: answer.roles ?? [], details: answer.details ?? null };
         } catch (error) {
             if (!(error instanceof HttpErrorResponse && error.status === 401)) {
                 throw error;

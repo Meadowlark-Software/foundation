@@ -131,12 +131,21 @@ internal sealed class SignInEndpoints : ISessionSignIn
 
         var person = new ClaimsPrincipal(identity);
         await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, person).ConfigureAwait(false);
-        return TypedResults.Ok(new SignedIn(name, [.. roles.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)]));
+        return TypedResults.Ok(new SignedIn(name, [.. roles.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)])
+        {
+            Details = context.RequestServices.GetService<ISessionDetails>() is { } details
+                ? await details.DetailsOfAsync(person, context.RequestAborted).ConfigureAwait(false)
+                : null,
+        });
     }
 
     /// <summary>The name a person signs in as in development.</summary>
     internal sealed record DevelopmentSignInRequest(string? Name);
 
     /// <summary>Who signed in, and the roles they have, as <c>MapSession</c>'s GET answers them.</summary>
-    internal sealed record SignedIn(string Name, IReadOnlyList<string> Roles);
+    internal sealed record SignedIn(string Name, IReadOnlyList<string> Roles)
+    {
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public object? Details { get; init; }
+    }
 }
