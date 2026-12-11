@@ -65,8 +65,8 @@ build agree.
 
 `MF0002` reports a class or record class that is neither `sealed`, `abstract` nor `static`, so inheritance is a
 decision rather than a default. CA1852 already does this for internal types the assembly never derives from; this
-covers public types too. xUnit's generated entry point, and the class the compiler makes for top-level statements,
-are skipped.
+covers public types too. xUnit's generated entry point, the class the compiler makes for top-level statements, and a
+class with a BenchmarkDotNet `[Benchmark]` method, which BenchmarkDotNet derives from to run it, are skipped.
 
 ## Null guards
 

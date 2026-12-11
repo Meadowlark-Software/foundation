@@ -26,7 +26,8 @@ internal sealed class ProjectReader
         {
             var relative = Path.GetRelativePath(_repositoryRoot, path).Replace('\\', '/');
             var folders = relative.Split('/')[..^1];
-            if (folders.Any(folder => folder is "bin" or "obj") || IsTemplateContent(folders))
+            // A folder whose name starts with a dot, such as .claude/worktrees or .git, holds copies or tools, not projects.
+            if (folders.Any(folder => folder is "bin" or "obj" || folder.StartsWith('.', StringComparison.Ordinal)) || IsTemplateContent(folders))
             {
                 continue;
             }

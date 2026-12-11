@@ -41,11 +41,17 @@ public sealed class SealedAnalyzer : DiagnosticAnalyzer
             || type.IsStatic
             || type.IsImplicitlyDeclared
             || type.GetMembers(WellKnownMemberNames.TopLevelStatementsEntryPointMethodName).Length > 0
-            || type.ContainingNamespace.ToDisplayString().StartsWith(XunitGeneratedNamespace, StringComparison.Ordinal))
+            || type.ContainingNamespace.ToDisplayString().StartsWith(XunitGeneratedNamespace, StringComparison.Ordinal)
+            || IsBenchmark(type))
         {
             return;
         }
 
         context.ReportDiagnostic(Diagnostic.Create(Rule, type.Locations[0], type.Name));
     }
+
+    // BenchmarkDotNet runs a benchmark class through a class it generates to derive from it, so it cannot be sealed.
+    private static bool IsBenchmark(INamedTypeSymbol type) =>
+        type.GetMembers().OfType<IMethodSymbol>().Any(method => method.GetAttributes().Any(attribute =>
+            attribute.AttributeClass is { Name: "BenchmarkAttribute", ContainingNamespace: { Name: "Attributes", ContainingNamespace: { Name: "BenchmarkDotNet", ContainingNamespace.IsGlobalNamespace: true } } }));
 }

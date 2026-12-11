@@ -10,7 +10,7 @@ namespace Meadowlark.Foundation.Architecture;
 /// factory lambda.
 /// </summary>
 /// <remarks>
-/// A behavior type is a class that is not abstract and implements an interface declared among the given types. Only
+/// A behavior type is a class, not a record, that is not abstract and implements an interface declared among the given types. Only
 /// factories for the library's own service types count: the framework registers some of its own with factories. A
 /// forward, <c>services.Forward&lt;IService, Implementation&gt;()</c> from <c>Meadowlark.Foundation.Platform</c>, is not
 /// a factory lambda: it hands out the instance registered by type, so one instance can serve two interfaces. Nor is a
@@ -49,7 +49,7 @@ public sealed class RegistrationCheck : IArchitectureCheck
 
         var interfaces = _types.Where(type => type.IsInterface).ToHashSet();
         var behaviors = _types
-            .Where(type => type.IsClass && !type.IsAbstract && !type.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false))
+            .Where(type => type.IsClass && !type.IsAbstract && !IsRecord(type) && !type.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false))
             .Where(type => type.GetInterfaces().Any(implemented => interfaces.Contains(implemented.IsGenericType ? implemented.GetGenericTypeDefinition() : implemented)))
             .ToList();
         var typedClients = services.Where(IsTypedClient).Select(descriptor => descriptor.ServiceType).ToList();
@@ -111,4 +111,8 @@ public sealed class RegistrationCheck : IArchitectureCheck
     private static bool IsTypedClient(ServiceDescriptor descriptor) =>
         !descriptor.IsKeyedService
         && descriptor.ImplementationFactory?.Method.DeclaringType?.Assembly.GetName().Name == "Microsoft.Extensions.Http";
+
+    // A record is data, as MF0007 treats it, even when it implements an interface; the compiler gives every record class
+    // this clone method.
+    private static bool IsRecord(Type type) => type.GetMethod("<Clone>$") is not null;
 }
