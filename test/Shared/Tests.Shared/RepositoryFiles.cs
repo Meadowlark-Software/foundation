@@ -21,6 +21,6 @@ public static class RepositoryFiles
     public static async Task<XDocument> ReadProjectAsync(string project) =>
         XDocument.Parse(await FileSystem.ReadAllTextAsync(project, Token));
 
-    public static async Task<string> ReadVersionAsync(string project) =>
-        (await ReadProjectAsync(project)).Descendants("Version").Single().Value;
+    public static async Task<string> ReadSharedVersionAsync() =>
+        (await ReadProjectAsync(Path.Combine(RepositoryRoot, "Directory.Build.props"))).Descendants("Version").Single().Value;
 }

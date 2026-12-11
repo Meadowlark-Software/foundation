@@ -1,6 +1,6 @@
 {
   "name": "@meadowlark-software/typescript-config",
-  "version": "0.2.0",
+  "version": "0.11.0",
   "description": "The strict compiler, lint and format settings every Meadowlark TypeScript project builds with, whatever its framework.",
   "license": "MIT",
   "author": "Meadowlark Software",
@@ -44,6 +44,6 @@
     "typescript-eslint": "^8.74.0"
   },
   "scripts": {
-    "prepack": "node -e \"require('node:fs').copyFileSync('../../../LICENSE', 'LICENSE')\""
+    "prepack": "node -e \"for (const file of ['LICENSE', 'CHANGELOG.md']) require('node:fs').copyFileSync('../../../' + file, file)\""
   }
 }

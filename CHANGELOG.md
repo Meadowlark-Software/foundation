@@ -1,0 +1,1514 @@
+# Changelog
+
+Every package this repository publishes, to nuget.org and npmjs.com, shares one version. Each release lists the
+packages that changed under their own headings; a package not listed was released unchanged. Each entry starts with
+**Added**, **Changed**, **Fixed**, **Removed** or **Upgrading**; an **Upgrading** entry says what a consumer changes to
+take the version. Changes waiting for a release are under **Unreleased**.
+
+## Unreleased
+
+### Every package
+
+- **Changed** Every package is released at one version, which starts at 0.11.0, and a release publishes every package
+  at it. This changelog, packed into each package, replaces each package's own: a release lists each package that
+  changed under its own heading, and a package not listed was released unchanged.
+- **Upgrading** Upgrade every Meadowlark package to the same version. A package of this repository depends on the
+  others at that version, so mixing versions restores older packages beside newer ones.
+
+### Meadowlark.Foundation.AppHost
+
+- **Added** `ServiceDatabaseConventions`, the application role, its password parameter and the variables the migration
+  job reads them from, for a package that adds the service database on another server, and
+  `PublishTarget.EnvironmentOf`, the compute environment a resource is published to. Both were internal, compiled into
+  `Meadowlark.Foundation.AppHost.Azure` as source.
+
+### Meadowlark.Foundation.AppHost.Azure
+
+- **Changed** Takes the service database's conventions and the publish target from `Meadowlark.Foundation.AppHost`
+  instead of its own copies of them; what it adds and publishes is unchanged.
+
+### Meadowlark.Foundation.Build
+
+- **Changed** IDE0130 is an error: a file's namespace must be its project's root namespace followed by the folders it
+  sits in, as Rider and Visual Studio already suggest.
+- **Changed** A constant, a field or a local alike, must be PascalCase (IDE1006), so the build and Rider, which
+  otherwise wants local constants in camelCase, agree.
+- **Upgrading** Move each reported type into the namespace its folder gives, and update the `using` directives that
+  name its old one; or, where a folder should not be part of the namespace, move the file.
+- **Upgrading** Rename each reported constant in PascalCase, such as `const string source` to `Source`.
+- **Removed** The pack no longer compares a package packed at its released version with that release's dependencies
+  and build files. Packages that share one version are released together at each new version, so none is packed at a
+  released version that its siblings have moved past.
+
+### Meadowlark.Foundation.Templates
+
+- **Changed** A new repository pins every Meadowlark package at one version, in `MeadowlarkFoundationVersion` in its
+  `Directory.Packages.props`.
+- **Changed** A new repository takes the `Meadowlark.Foundation.Build` that makes a namespace that does not match its
+  file's folder (IDE0130), or a constant that is not PascalCase, an error.
+
+## Before 0.11.0
+
+Each package was versioned on its own.
+
+### Meadowlark.Foundation.AppHost.Azure
+
+#### 0.4.0 (2026-12-10)
+
+- **Added** `WithLogAnalyticsLimits(retentionInDays, dailyCapInGb)` on a Container Apps environment, which, published,
+  sets the retention and the daily cap of the Log Analytics workspace Aspire makes for it. The figures are the app's.
+  An environment given its own workspace with `WithAzureLogAnalyticsWorkspace` stops the publish.
+- **Added** `WithLowestCost(backupRetentionInDays = 7)` on a flexible server, such as `database.Server?.WithLowestCost()`,
+  which, published, makes it Burstable `Standard_B1ms` with 32 GB of storage, backups kept for the days given in its
+  region only, and no high availability, leaving its other settings as they are.
+
+#### 0.3.1 (2026-12-10)
+
+- **Fixed** `WithKeyVaultDataProtection(vault)` on a service that references `vault`, such as through one of its secrets,
+  took away the Key Vault Secrets User role Aspire gives such a service, as Aspire gives a vault's default roles only to
+  a service with no role of its own on it. Given the vault `AddAzureServiceDatabase` makes, the migration job could no
+  longer read the administrator's connection string, and the deploy failed. The service now keeps the roles it had on
+  the vault, beside Key Vault Crypto User; one given the database with `WithServiceDatabase` still has none but Crypto
+  User.
+
+#### 0.3.0 (2026-12-09)
+
+- **Added** `WithAzureAllowedHosts(otherHosts)`, which, published to Azure Container Apps, sets `AllowedHosts` to the
+  host name Azure gives the service's container app, `<service>.<environment's domain>`, or
+  `<service>.internal.<environment's domain>` when its `http` endpoint is not external, followed by any other names,
+  such as a custom domain, separated by `;`. Run here, or published anywhere else, it changes nothing.
+- **Changed** `WithKeyVaultDataProtection(vault)` publishes the vault with purge protection, so a deleted vault and its
+  data protection key can be recovered for the vault's retention period, 90 days unless set otherwise, and no one can
+  wipe them before. Azure never turns purge protection off once it is on, and a deleted vault keeps its name for the
+  retention period, so a deployment torn down cannot make a vault of the same name until then.
+  `new KeyVaultDataProtectionOptions { PurgeProtection = false }`, passed as a new third parameter, opts out; every
+  service given the same vault must ask for the same.
+- **Upgrading** The next deploy of a vault given to `WithKeyVaultDataProtection` turns its purge protection on, and that
+  cannot be undone. If the vault is one made and torn down often, such as for tests, pass
+  `new KeyVaultDataProtectionOptions { PurgeProtection = false }` to every `WithKeyVaultDataProtection` call that names
+  it before deploying. Remove any `ConfigureInfrastructure` of the vault that only turned purge protection on. An app
+  host built against 0.2.0 is rebuilt, as the method has a new optional parameter; its source needs no change.
+
+#### 0.2.0 (2026-12-09)
+
+- **Added** `AzureServiceDatabaseNames`, passed to `AddAzureServiceDatabase(..., names: ...)`, which names the
+  published flexible server, its Key Vault and the migration job where they depart from `<name>-postgres`,
+  `<name>-postgres-kv` and `<name>-migrations`, so an app host takes over a service database already deployed under
+  other names instead of adding an empty one beside it. The administrator's login and password parameters follow the
+  server's name, `<server>-username` and `<server>-password`. Run here, the names change nothing. The README says what
+  else such a takeover needs: the server's settings kept, the services' connection string name, the application role
+  and the migration history.
+- **Upgrading** `AddAzureServiceDatabase` has a fifth optional parameter, `names`, so an app host built against 0.1.0
+  is rebuilt; its source needs no change.
+- **Fixed** `WithKeyVaultDataProtection(vault)` on a resource published as a Container Apps job, such as the migration
+  job `AddAzureServiceDatabase` adds, which Aspire refused, as it may not have a container app's customization beside
+  its own. A job is now given the same Key Vault Crypto User role and `DataProtection__*` settings as a container app,
+  and has no `autoConfigureDataProtection` to turn off.
+
+#### 0.1.0 (2026-12-09)
+
+- **Added** `builder.AddAzureServiceDatabase(name, migrations)`, for an Aspire app host that publishes to Azure
+  Container Apps. Run here, it makes exactly what `AddServiceDatabase` from `Meadowlark.Foundation.AppHost` makes.
+  Published, it adds an Azure Database for PostgreSQL flexible server, `<name>-postgres`, that signs in with a password
+  kept in a Key Vault of its own, `<name>-postgres-kv`; its database, `<name>-db`; the same application role and
+  generated password; and the migration job, `<name>-migrations`, as a manually started Container Apps job, which
+  `aspire deploy` runs in the step `migrate-<name>` and waits for before it provisions the services. It returns
+  an `AzureServiceDatabase`, whose `Local` is the `ServiceDatabase` run here and whose `Server` and `Vault` are the
+  Azure resources when published.
+- **Added** `WithServiceDatabase(AzureServiceDatabase)`, which gives a service the application role's connection string,
+  over TLS when published, starts it once the database is up and the migration job has finished, and, published, gives
+  it no role on the administrator's vault and provisions it only after the migration job has succeeded.
+- **Added** `WithKeyVaultDataProtection(vault)`, which, published to Azure Container Apps, provisions an RSA key, `data-protection`, that may
+  only wrap and unwrap, once per vault; gives the service's identity Key Vault Crypto User on the vault; and sets
+  `DataProtection__Protection=AzureKeyVault`, `DataProtection__KeyVaultKeyId` and
+  `DataProtection__ManagedIdentityClientId`; and turns off the container app's own `autoConfigureDataProtection`. Run
+  here, or published anywhere else, it changes nothing but the key.
+
+### Meadowlark.Foundation.AppHost
+
+#### 0.6.0 (2026-12-10)
+
+- **Added** `ContainerAppsBuilderExtensions.IngressNetwork`, `100.100.0.0/16`, the network Azure Container Apps'
+  ingress reaches a container from in the environments Aspire makes, to pass to
+  `PublishBehindContainerAppsIngress(ingressNetwork)` in place of an app's own constant. The parameterless call still
+  trusts any sender.
+
+#### 0.5.0 (2026-12-09)
+
+- **Added** `api.WithClient(name, appDirectory, buildDirectory)` gives a service its JavaScript client from the same
+  origin. Run, the client's development server runs as `name` with its `start` script, after the service, on an
+  external HTTP endpoint whose port it is told in `PORT`, with the service's address to pass the API's paths on to.
+  Published, to Azure Container Apps or Docker Compose alike, the client is built in a Node.js image and
+  `buildDirectory`, such as `dist/orders-app/browser`, is copied into the service's image as `wwwroot`; the client is
+  not deployed. `ClientOptions` gives another run script, a fixed development port, a development server that starts
+  beside the service rather than after it, or a Dockerfile of the client's own and the directory it builds from. The
+  package now brings `Aspire.Hosting.JavaScript`.
+- **Upgrading** An app host that started the client's development server only when run, and called
+  `PublishWithContainerFiles` with a `ContainerFilesSourceAnnotation` when published, replaces both with
+  `WithClient`; a service project that built the client in its own publish targets can drop them.
+- **Added** `WithCertificateDataProtection()`, which, published to Docker Compose, mounts the PFX file the parameter
+  `data-protection-certificate-file` names on the Docker host, read-only, at `/run/secrets/data-protection.pfx`, and sets
+  `DataProtection__Protection=Certificate`, `DataProtection__CertificatePath` and `DataProtection__CertificatePassword`,
+  from the secret parameter `data-protection-certificate-password`. Every service it is called for shares the two
+  parameters, which are added only when a service is published to Compose, so a deploy to anywhere else never asks
+  for them. Run here, or published anywhere else, it changes nothing.
+
+#### 0.4.0 (2026-12-09)
+
+- **Changed** `WithHealthProbes()` keeps the health endpoint internal when the app host runs too, not only when it is
+  published, even when `WithExternalHttpEndpoints()` is called after it. It is still put back to internal as the app
+  starts, so a model read without starting the app sees it internal only when `WithExternalHttpEndpoints()` is called
+  first.
+- **Upgrading** An app host that called `WithHealthProbes()` after `WithExternalHttpEndpoints()`, or kept a comment
+  saying to, may call them in either order.
+
+#### 0.3.0 (2026-12-08)
+
+- **Changed** `WithHealthProbes()`, published, fixes the health endpoint's port in the container at 8081, so the
+  platform's probes know where to ask, and keeps the endpoint internal even when `WithExternalHttpEndpoints()` is called
+  after it, so the ingress never offers it and Azure Container Apps, which takes one external endpoint, publishes the
+  service. Published to Docker Compose, the service also gets a healthcheck that asks `/health/live` every 30 seconds
+  with bash's `/dev/tcp`, as the .NET images have no curl; one the app host sets with `PublishAsDockerComposeService`
+  is kept. A port the app host moves with `WithEndpoint("health", …)` is the one the healthcheck asks, and publishing
+  stops when the health port is another endpoint's too. Run here, nothing changes. The package now brings
+  `Aspire.Hosting.Docker`.
+- **Added** `WithHealthProbes(options)`, whose `HealthProbeOptions.PublishedPort` gives another published port.
+- **Upgrading** A published service's health port moves from the one Aspire picked to 8081; give
+  `HealthProbeOptions.PublishedPort` if a service already listens there. An app host that fixed the port, marked
+  only its other endpoints external or added the Compose healthcheck itself can drop that code.
+
+#### 0.2.0 (2026-12-08)
+
+- **Added** `PublishBehindContainerAppsIngress()`, for a service published to Azure Container Apps: it sets
+  `ASPNETCORE_FORWARDEDHEADERS_ENABLED` and `ForwardedHeaders__TrustAnyProxy`, so the service takes the visitor's address
+  and scheme from the environment's ingress and `Meadowlark.Foundation.Web` starts. It applies only when the service is
+  published to a Container Apps environment, the one it is bound to or the app host's only compute environment; run, or
+  published to Docker Compose or Kubernetes, it changes nothing. `PublishBehindContainerAppsIngress(ingressNetwork)`
+  trusts only that network instead, as `ForwardedHeaders__KnownNetworks__0`, for an environment where something besides
+  the ingress can reach the container. Aspire sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED` on each published project with
+  an endpoint, so a published web host that lists no proxy stops as it starts.
+- **Added** `ProjectHost.BuildAsync(resource, entryPoint, options, cancellationToken)`, in
+  `Meadowlark.Foundation.AppHost.Testing`, for a service's tests: it reads the environment the app host's model gives a
+  resource, as published by default, and runs the host's entry point with it until it has built its host, so a key the
+  app host gives and the host does not read, which `AddSettings` refuses, fails the test instead of the deploy. The host
+  is never run, even when it is built after the test gave up on it. `ProjectHostOptions` reads the environment as run
+  instead, and gives values in place of the app host's expressions.
+
+#### 0.1.0 (2026-12-07)
+
+- **Added** `builder.AddServiceDatabase(name, migrations)`, for an Aspire app host: a Postgres container with its data
+  in a volume, its database, a generated secret for the application role's password, kept in the app host's user
+  secrets, and the migration job, which waits for the database, migrates it as the administrator and keeps the role in
+  step. It returns a `ServiceDatabase`, whose `Server`, `Database` and `Migrations` builders change what it made, and
+  `ServiceDatabaseOptions` names another role or leaves out the volume.
+- **Added** `WithServiceDatabase(database)`, which gives a service the application role's connection string, never the
+  administrator's, and starts it once the database is up and the migration job has finished.
+- **Added** `WithHealthProbes()`, which gives a .NET project a `health` endpoint on the port `Health__Port` names, kept
+  out of its other endpoints, and probes `/health/live` and `/health/ready` there, as
+  `Meadowlark.Foundation.ServiceDefaults` answers them.
+
+### Meadowlark.Foundation.Architecture.Xunit
+
+#### 0.3.1 (2026-12-08)
+
+- **Changed** Depends on `Meadowlark.Foundation.Architecture` 0.7.1, whose `RegistrationCheck` counts a typed client
+  from `AddHttpClient` as registered by type.
+
+#### 0.3.0 (2026-12-07)
+
+- **Changed** Depends on `Meadowlark.Foundation.Architecture` 0.7.0, so each violation a failure lists names its
+  subject once, before its message, instead of twice for the registration, solution and package-free checks.
+- **Upgrading** As for `Meadowlark.Foundation.Architecture` 0.7.0: a test that asserts on a violation's message drops
+  the subject from the start of the expected text.
+
+#### 0.2.1 (2026-12-06)
+
+- **Changed** Depends on `Meadowlark.Foundation.Architecture` 0.6.0, whose dependency table check reads several
+  projects in a row, adds "also" rows to their pattern row, and reports cells that name no project without saying
+  "none".
+- **Upgrading** As for `Meadowlark.Foundation.Architecture` 0.6.0: write "none" in each references cell that names no
+  project, and give an exception inside a pattern row's cell a row of its own.
+
+#### 0.2.0
+
+The changes up to this version are in the repository's commit history.
+
+### Meadowlark.Foundation.Architecture
+
+#### 0.7.1 (2026-12-08)
+
+- **Fixed** `RegistrationCheck` reported a typed client, registered with `AddHttpClient<TClient>` or
+  `AddHttpClient<TClient, TImplementation>`, as a factory lambda, though the framework registers every typed client
+  through a factory of its own. A typed client now counts as registered by type, and so do the implementations of the
+  interface it is registered as.
+- **Changed** `RegistrationCheck` counts a type a factory makes as registered: an implementation of one of the
+  library's interfaces that a public method of a registered type returns, or returns a task of, such as a reader made
+  for a path given at run time. Before, giving such a type an interface, as `csharp 8` asks, made the check report it.
+
+#### 0.7.0 (2026-12-07)
+
+- **Changed** Each violation names its subject once: `Location` names it, and `Message` no longer repeats it, so a
+  failure reads "src/Tools/Tools.csproj: is not in …" rather than "src/Tools/Tools.csproj: src/Tools/Tools.csproj is
+  not in …". The registration, solution and package-free checks' messages lose their leading subject.
+- **Upgrading** A test that asserts on a violation's `Message` from the registration, solution or package-free check
+  drops the subject from the start of the expected text, or asserts on `ToString()`, which still starts with it.
+
+#### 0.6.0 (2026-12-06)
+
+- **Added** A dependency table row may name several projects in its first cell, such as `` `Messaging`, `Shared` ``;
+  each gets the row's references. Before, only the first was read.
+- **Added** An exact row whose references cell starts with "also" adds to the references of the pattern row its project
+  matches, instead of repeating them.
+- **Changed** A references cell that names no project in backticks is reported unless it says "none" or "no project",
+  since words such as "anything" allowed nothing.
+- **Changed** A slice row, such as `X.Services`, whose references name a project the row itself covers is reported,
+  since every slice's project could then reference that one. A wildcard row such as `*` is not.
+- **Upgrading** Write "none" in each references cell that allows no project and names none, and move an exception
+  written inside a slice row's cell to an exact row of its own, with "also" to keep the pattern row's references.
+
+#### 0.5.0
+
+The changes up to this version are in the repository's commit history.
+
+### Meadowlark.Foundation.Build
+
+#### 0.6.1 (2026-12-08)
+
+- **Added** A code fix for `MF0006` names each argument passed by position after the parameter at its position, so
+  "Fix all" in the IDE, or `dotnet format analyzers --diagnostics MF0006`, names a repository's calls at once. Several
+  arguments of an expanded `params` parameter become one collection expression, or for a `params` array an array
+  creation where that would bind another constructor or before C# 12. A call is named only if it still builds the
+  record with the same constructor and compiles.
+
+#### 0.6.0 (2026-12-08)
+
+- **Changed** `MF0010` also reports a comment citing a plan named `<anything>-plan.md`, such as `docs/suite-plan.md`,
+  as it reported `plan-<anything>.md`.
+- **Changed** `MF0006` reports a call that builds a positional record of more than three parameters with any argument
+  passed by position, instead of the record's declaration, which named arguments make harmless.
+- **Changed** `System.Console`'s ban points to `IConsole` from `Meadowlark.Foundation.Platform`.
+- **Upgrading** Name every argument of each newly reported call, and remove the `MF0006` suppressions on records'
+  declarations, which no longer report anything.
+- **Upgrading** Say the fact each newly reported comment cites a `*-plan.md` file for, as for the plan files `MF0010`
+  reported before.
+
+#### 0.5.0 (2026-12-06)
+
+- **Changed** MF0003 no longer asks for a comment on a `!` in tests and libraries only tests use, which `csharp 14` no
+  longer requires there; it still reports null guards in them. A repository that turned MF0003 off in its tests can
+  turn it back on.
+
+- **Added** MF0010 reports a comment that cites a plan or a decision record by its file or folder, such as
+  `docs/plan-deletion.md` or `docs/decisions/`, an error like MF0005.
+- **Upgrading** Rewrite each comment MF0010 reports to say the fact the plan or record holds. To do that over time, add
+  `MF0010` to `NoWarn` where the comments are, and list them as existing code not to copy.
+
+- **Fixed** MF0001 reads a capital before a digit as the start of a code, so `AP2Factory` ("a P2 factory") is no
+  longer reported; `MaxUTF8Length` still is.
+- **Fixed** MF0003 accepts the comment of a `!` at the end of a chain over several lines on the line of the `!` or the
+  line above it, as well as on the line above the chain.
+
+#### 0.4.1 (2026-12-06)
+
+- **Changed** MF0004 no longer counts test methods, those with xUnit's `Fact` attribute or one derived from it such as
+  `Theory`, toward a type's method limit; helpers and the line limit still count.
+- **Changed** Test projects and packages used only by tests may use `System.IO.File`, `Directory`, `FileInfo`,
+  `DirectoryInfo`, `FileStream` and `Path.GetTempPath`; the bans moved to `BannedSymbols.Files.txt`, which applies to
+  the rest.
+- **Changed** CA1716 and CA1062 are off, and CA1848 and CA1873 only suggest, so Visual Basic keywords in names, missing
+  null guards and log calls without `LoggerMessage` no longer fail the build.
+
+#### 0.4.0
+
+The changes up to this version are in the repository's commit history.
+
+### Meadowlark.Foundation.DataProtection.Azure
+
+#### 0.1.0 (2026-12-09)
+
+- **Added** `AzureKeyVaultProtection.Way`, a `KeyProtectionWay` for `Meadowlark.Foundation.DataProtection` 0.2.0 that
+  `DataProtection:Protection` names as `AzureKeyVault`, `AzureKeyVaultProtection.Name`: it wraps each data protection
+  key with the Azure Key Vault key `DataProtection:KeyVaultKeyId` names, reached as the managed identity
+  `DataProtection:ManagedIdentityClientId` names, or, unset, as `DefaultAzureCredential` does by default. Both are read
+  when the keys are first used.
+
+### Meadowlark.Foundation.DataProtection
+
+#### 0.2.0 (2026-12-09)
+
+- **Changed** `SharedDataProtection.FromConfiguration` reads, checks and acts on the `Protection` settings, and loads
+  the certificate or key, only when the host is started or the key ring is first read or written; never while the
+  host is built, as data protection is registered, nor when `IDataProtectionProvider` is made or options are checked
+  on start. So a host that is only built, such as with `ProjectHost` in a test, needs none of them, and settings added
+  to the configuration after the call are the ones used. A deployment whose settings are unusable still fails to
+  start, naming the setting, through a hosted service, since ASP.NET's own read of the key ring as the host starts
+  only logs a failure.
+- **Changed** A certificate or key that could not be loaded is loaded again on the next use, so a secret mounted a
+  moment late does not fail the process until it restarts.
+- **Changed** Every known way is registered, whichever `Protection` names, so keys one way encrypted stay readable after
+  a deployment moves to another, while the settings that way decrypts with, such as `CertificatePath`, stay set.
+- **Changed** The `Certificate` way names `CertificatePath` when its file cannot be read as a PFX file with
+  `CertificatePassword`, or its certificate has no private key.
+- **Added** `DataProtection:PreviousCertificates`, each a `Path` and a `Password`, such as
+  `DataProtection__PreviousCertificates__0__Path`: certificates kept after `CertificatePath` is rotated, only to decrypt
+  the keys they encrypted. Keep one until every key it encrypted has expired, a year at most.
+- **Removed** `KeyProtectionWay.Protect`, which ran as data protection was registered, once the settings were checked.
+- **Added** `KeyProtectionWay.Register`, which runs as data protection is registered, for every way given, before any
+  setting is checked, given the live `DataProtection` section. It registers factories that read the section when first
+  resolved; what it registers to configure `KeyManagementOptions`, which sets the encryptor of new keys, runs only when
+  `Protection` names the way, after its `RequiredSettings` are checked.
+- **Upgrading** A `KeyProtectionWay` sets `Register` instead of `Protect`, and reads its settings only inside the
+  factories it registers, such as `ProtectKeysWithAzureKeyVault(services => keyId(section), services =>
+  credential(section))` instead of `ProtectKeysWithAzureKeyVault(keyId(section), credential(section))`. For Azure Key
+  Vault, take `AzureKeyVaultProtection.Way` from `Meadowlark.Foundation.DataProtection.Azure` instead, whose key setting
+  is `KeyVaultKeyId`. A test that expected the host's build to throw for unusable settings now expects its start, or the
+  first use of the keys, to. A process that starts its host with no key material, such as a build that writes an API's
+  OpenAPI document by starting it, does not register data protection from configuration there, as
+  `Meadowlark.Foundation.Persistence.Postgres` does not.
+
+#### 0.1.0 (2026-12-07)
+
+- **Added** `AddSharedDataProtection`, for the processes that read the data protection keys and make none, and
+  `AddDataProtectionKeyStock` with `IDataProtectionKeyStock`, for the one that stores them a year ahead and copies them
+  once from the store they were kept in before. `SharedDataProtection` names the application and how the keys are
+  encrypted. The store comes from another package, such as `Meadowlark.Foundation.Persistence.Postgres`.
+- **Added** `SharedDataProtection.FromConfiguration(builder, ways)`, which reads the `DataProtection` section:
+  `Protection` names how the keys are encrypted, `Certificate`, built in, from the PFX file `CertificatePath` with the
+  password `CertificatePassword`, or a `KeyProtectionWay` the caller gives by name, such as `AzureKeyVault`, and
+  `ApplicationName`, if set, the application name. Outside development an unset `Protection` refuses to start, as does
+  an unknown one or a missing setting the way needs, each naming the setting, so no deployment stores the keys
+  unencrypted; they are checked as data protection is registered with the result.
+
+### Meadowlark.Foundation.Hosting
+
+#### 0.4.1 (2026-12-08)
+
+- **Added** `builder.AddLocalSettings()` reads `appsettings.Local.json` from the content root in Development only: a
+  developer's own values for their machine, kept out of source control. It comes after the tracked settings files,
+  `appsettings.json`, `appsettings.Development.json` and `{ApplicationName}.settings.json` and its Development file, so
+  it overrides them and user secrets, environment variables and the command line still override it; a builder that
+  reads none of them reads it last. A missing file is fine, and a change is reloaded as the tracked files' are. Hosting now depends on `Microsoft.Extensions.Configuration.Json`.
+
+#### 0.4.0 (2026-12-07)
+
+- **Added** Metrics on the `Meadowlark.Foundation.Hosting` meter: `meadowlark.job.passes`, each pass counted by job
+  and outcome, and `meadowlark.job.pass.duration`, how long it took. `Meadowlark.Foundation.ServiceDefaults` 0.2.0
+  exports them.
+- **Added** `builder.AddSettings<TSettings>("Market")` binds a service's own section to a record, checks it and
+  registers it: a key no property reads, at any depth, a value that breaks a data annotation, or one that
+  `ICheckedSettings.Check` refuses through `SettingsCheck.Require`, `Within` and `Each` stops the start, every mistake
+  named by its configuration key in one message. Hosting now depends on `Microsoft.Extensions.Configuration.Binder`.
+- **Added** `SettingsReader.Read<TSettings>(configuration, "Market")` reads and checks a section as `AddSettings` does
+  without registering it, and `SettingsReader.ProblemsOf(settings, "Market")` lists what is wrong with settings made in
+  code, for their tests.
+- **Added** `ClaimsPrincipal.PersonKey()` and `RequiredPersonKey()`, the key a signed-in person is known by: their
+  `NameIdentifier` claim, else their `Name`. The Web package's rate limits and the Postgres package's sessions read it,
+  so a service that keeps a person's data under it agrees with both.
+
+#### 0.3.0 (2026-12-07)
+
+- **Added** `IHostApplicationBuilder` forms of `AddScheduledJob<TJob>`, `AddRunOnceJob<TJob>` and
+  `AddHostingServices`, which return the builder, so a composition root registers everything on the builder. The
+  `IServiceCollection` forms stay, for library code.
+- **Added** `ApiDocumentBuild.IsRunning`: whether this process is the build writing an API's OpenAPI document, which
+  `Microsoft.Extensions.ApiDescription.Server` does by starting the API's host inside its `GetDocument.Insider` tool.
+- **Changed** In that build no scheduled job runs: `AddScheduledJob` registers the job but not its hosted service, so
+  the build reaches nothing a job works on, such as a database. Before, every job started with the host.
+
+- **Added** `JobStatus.LockUnreachable`: whether the process stands by because its `IJobLock` failed, such as during
+  a database outage, rather than because another process holds the job.
+- **Fixed** A process whose job lock failed logged that another process ran the job and showed `HeldElsewhere` on its
+  board, so during a database outage a service of one process seemed to have another. It now logs only the lock's
+  failure and shows `LockUnreachable`.
+
+#### 0.2.0 (2026-12-07)
+
+- **Added** `StepTimings.Steps` lists the steps marked in a run so far, each a `TimedStep` with its name, time and
+  note, so a test can check which steps a service marked and with what notes.
+- **Changed** Registering a scheduled job now reads the host configuration's `Jobs` section, with no other call,
+  where 0.1.0 read it only when the composition root bound it to `JobSettings`: a job is switched off by its name in
+  `Jobs:Off`, or by its own `Jobs:<name>:Enabled=false`, which a later settings file adds to instead of overwriting
+  `Jobs:Off` by position. A name no registered job has, or an `Enabled` that is neither true nor false, stops the host
+  at startup.
+- **Upgrading** Check the `Jobs` section of each host's settings, which now takes effect whether or not the host bound
+  it: a `Jobs:<name>:Enabled`, which 0.1.0 ignored, switches its job off when false, and stops the host if it names no
+  registered job or is neither true nor false. A binding of the section to `JobSettings` of your own, such as
+  `services.Configure<JobSettings>(configuration.GetSection("Jobs"))`, is no longer needed and can go.
+
+#### 0.1.0
+
+The changes up to this version are in the repository's commit history.
+
+### Meadowlark.Foundation.Persistence.Postgres.Testing
+
+#### 0.2.0 (2026-12-07)
+
+- **Added** `PostgresServerFixture`, an xUnit v3 assembly fixture that starts one `PostgresTestServer` for a test
+  assembly, removes it after the last test, and creates a database for each test that asks. A test assembly derives a
+  sealed class that names its image and declares it with `[assembly: AssemblyFixture(...)]`. The package now depends
+  on `xunit.v3.extensibility.core`.
+- **Upgrading** A test assembly that copied the README's wrapper around `PostgresTestServer` can replace it with
+  `public sealed class PostgresServer() : PostgresServerFixture("<image>");`, keeping its `AssemblyFixture`
+  declaration and the tests that take it through their constructors. Nothing changes for one that keeps its own.
+- **Changed** `PostgresTestServer.CreateDatabaseAsync` returns a connection string with pooling off
+  (`Pooling=false`), so a run that creates a database per test no longer keeps a pool of idle connections for each
+  and cannot pass the server's connection limit.
+- **Upgrading** A consumer that appended `;Pooling=false` to the connection string can drop it; keeping it changes
+  nothing. One that relied on pooling across a test's connections now opens a new connection each time.
+
+#### 0.1.0
+
+The changes up to this version are in the repository's commit history.
+
+### Meadowlark.Foundation.Persistence.Postgres
+
+#### 0.7.0 (2026-12-09)
+
+- **Changed** After keeping the application role in step, the migration job signs in as it, to the same host and
+  database with the same SSL settings, and fails, naming the role and the database, when it cannot. Before, a role the
+  services could not sign in as, such as one without `CONNECT` on the database, passed the deploy and failed only once
+  the services started.
+- **Upgrading** If the migration job now fails saying the application role cannot sign in, fix what the error names
+  before the services start, such as with `GRANT CONNECT ON DATABASE <database> TO <role>`.
+- **Added** `AddPostgresMigration<TContext>(PostgresMigration)` and `TableRights`: a context can give the application
+  role fewer rights than reading, adding, changing and deleting rows, on all its tables with
+  `ApplicationRoleRights` or on some entity types' tables with `ApplicationRoleRightsByEntity`, such as no `UPDATE` on a
+  table whose rows are only added and deleted. Every right stays the default.
+
+#### 0.6.0 (2026-12-09)
+
+- **Changed** Depends on `Meadowlark.Foundation.DataProtection` 0.2.0, which checks the `DataProtection` settings, and
+  loads the certificate or key, only when the host starts or the keys are first read or stored, so a service's host is
+  built, and its options, including the keys table, are checked, without them.
+- **Upgrading** Follow the Upgrading entries of `Meadowlark.Foundation.DataProtection` 0.2.0, which this version brings
+  with it.
+
+#### 0.5.1 (2026-12-08)
+
+- **Changed** Depends on `Meadowlark.Foundation.Hosting` 0.4.1, which adds `AddLocalSettings`.
+
+#### 0.5.0 (2026-12-07)
+
+- **Added** `AddPostgresDevelopmentData<TContext, TData>()` and `IDevelopmentData<TContext>`: in `Development` only, the
+  migration job adds a developer's starting rows after migrating.
+- **Added** `HasRowVersion`, `ExpectVersion` and `SaveUnlessChangedAsync`, in the `Concurrency` namespace: an entity's
+  version is the row's `xmin`, an edit says which version it was made to, and a save of a row changed since answers
+  false instead of overwriting it, for the endpoint to answer 409.
+- **Changed** An outbox event whose handler has failed `OutboxSettings.MaxAttempts` times, 80 unless set (about three days), is stuck: it
+  is logged once as critical and no longer tried, but stays in the table. Before, every event was tried for ever.
+- **Added** `IStuckOutboxMessages<TContext>`, registered by `AddOutbox`, lists stuck events with their last error, and
+  sends one, or all, back to be tried at once.
+- **Added** Metrics on the `Meadowlark.Foundation.Persistence.Postgres` meter: `meadowlark.outbox.deliveries`, counted
+  by outbox, event and outcome, and `meadowlark.outbox.delivery.wait`, how long a delivered event waited.
+- **Upgrading** An outbox whose events may fail for longer than about three days before someone fixes the handler sets
+  `MaxAttempts` higher; otherwise, watch for the critical log or the `stuck` outcome and retry with
+  `IStuckOutboxMessages`.
+- **Changed** Depends on `Meadowlark.Foundation.Hosting` 0.4.0, and keys each session by `PersonKey()`, the same rule
+  as before.
+- **Changed** `ContextsWithPendingModelChanges` throws an `InvalidOperationException` naming the context and its
+  `PostgresContext.MigrationsAssembly` when that assembly cannot be loaded, because the project calling it does not
+  reference it, instead of EF's `FileNotFoundException`, which named only the assembly.
+
+#### 0.4.0 (2026-12-07)
+
+- **Added** `IServiceProvider.ContextsWithPendingModelChanges()`, the contexts the migration job migrates whose model
+  differs from their migrations' snapshot, each built as the job builds it, without connecting. A test of the
+  migration host asserts it is empty, so a change to how a context is registered, such as `SnakeCaseNames` turning on
+  by default, fails the test instead of the deploy.
+- **Changed** The migration job refuses a context whose history table records none of its migrations while tables
+  its model maps already exist, naming them and `PostgresContext.HistorySchema`, and migrates nothing more. The
+  database was migrated with the history elsewhere, such as in `public` before 0.3.0, and the job would otherwise apply
+  every migration again from the first, failing on a table that exists.
+
+#### 0.3.0 (2026-12-07)
+
+- **Changed** `AddPostgresDataProtection` and `AddPostgresDataProtectionKeys` moved to
+  `PostgresDataProtectionHostApplicationBuilderExtensions`, in the same namespace, so a call compiles as it is; code
+  built against 0.2 is rebuilt.
+- **Added** `IHostApplicationBuilder` forms of `AddPostgresMigration<TContext>`, `AddPostgresServices`,
+  `AddOutbox<TContext>` and `AddOutboxEvent<TContext, TEvent, THandler>`, which return the builder, so a composition
+  root registers everything on the builder, beside `AddPostgresContext` and `AddPostgresMigrationJob`. The
+  `IServiceCollection` forms stay, for library code.
+- **Changed** `PostgresContext.SnakeCaseNames` is on by default, so a context's tables, columns, keys and indexes get
+  snake_case names unless it is turned off.
+- **Changed** When `PostgresContext.HistorySchema` is null, a context's migrations history table goes in the schema
+  its model's `HasDefaultSchema` sets, so each context keeps its own history without saying so. Before, EF left the
+  table unqualified, so Postgres put it in the first schema of the search path, usually `public`, and every context of
+  the database shared it. A model with no default schema still leaves it unqualified.
+- **Upgrading** Keep an already migrated database as it is. A context that did not set `SnakeCaseNames` sets
+  `SnakeCaseNames = false`, or its next migration renames every table, column, key and index. A context whose model
+  calls `HasDefaultSchema` and that did not set `HistorySchema` sets `HistorySchema = "public"`, or whichever schema
+  `SELECT table_schema FROM information_schema.tables WHERE table_name = '__EFMigrationsHistory'` gives, or the
+  migration job, finding no history, applies every migration again. A context that set `SnakeCaseNames = true` and
+  `HistorySchema` to its model's default schema, as a repository made by the template does, may drop both.
+- **Changed** In the build that writes an API's OpenAPI document, which `ApiDocumentBuild.IsRunning` from
+  `Meadowlark.Foundation.Hosting` tells, nothing connects to a database: `AddPostgresContext` needs no connection
+  string and uses none that is set, and adds no readiness check; `AddPostgresDataProtection` keeps the keys in memory and
+  does not call `SharedDataProtection.Protect`; `AddPostgresJobLock` needs no connection string and adds no lock; and
+  the sessions' sweeper, like every scheduled job, does not run. Before, that build needed a placeholder connection
+  string, and read the keys from, and took the sweeper's lock on, whatever database it named.
+- **Upgrading** A service that kept that build off the database itself, such as with a placeholder connection string,
+  an in-memory key store or `Jobs:session-sweeper:Enabled=false` set only under `GetDocument.Insider`, can drop it.
+
+- **Changed** A service no longer makes data protection keys, and the migration job's application role may only read
+  a migrated schema's `data_protection_keys` table. Whoever could write as the application, such as through SQL
+  injection or with the role's password, could add a key they knew, which ASP.NET accepts even when
+  `ProtectKeysWith…` encrypts its own, and forge sessions with it, or rewrite or delete every key.
+- **Added** `builder.AddPostgresDataProtectionKeys<TContext>()`, for the migration host: after migrating, the job
+  stores data protection keys for a year ahead, each taking over two days before the one before it expires, through
+  `Meadowlark.Foundation.DataProtection`. Given `importFrom`, the store the keys were kept in before, such as ASP.NET's
+  Redis store, it first copies its keys and revocations into the table, as they are, so what they protected stays
+  readable.
+- **Changed** `AddPostgresDataProtection` and `AddPostgresDataProtectionKeys` take a `SharedDataProtection`, in place of
+  the `protect` callback, with an `ApplicationName` that several services, such as an API and a worker, can share.
+- **Upgrading** Replace `AddPostgresDataProtection<TContext>(protect)` with
+  `AddPostgresDataProtection<TContext>(new SharedDataProtection { Protect = protect })`. In the migration host, call
+  `AddPostgresDataProtectionKeys` with the same context and `SharedDataProtection`, and run the job at least once a
+  year. A service with no key that has not expired cannot protect anything until the job has run. A service that set
+  its own application discriminator sets `ApplicationName` to it instead, or it can no longer read what it protected.
+- **Fixed** The migration job also fails, naming `Persistence:ApplicationRole:Name`, when that role owns, or is a
+  member of the owner of, a table, view, sequence or function in a migrated schema, or is a member of
+  `pg_read_all_data`, `pg_write_all_data`, `pg_read_server_files`, `pg_write_server_files`,
+  `pg_execute_server_program`, `pg_signal_backend`, `pg_monitor`, `pg_checkpoint` or `pg_create_subscription`. It set
+  such a role's password and kept those rights, so the services ran with them.
+- **Upgrading** If the migration job now fails naming `Persistence:ApplicationRole:Name`, give the objects the error
+  names to the role the migrations connect as, or take the predefined roles it names from the application role.
+- **Changed** `AddPostgresDataProtection` and `AddPostgresSessions` stop the host from starting, with an
+  `OptionsValidationException` naming `HasDataProtectionKeys()` or `HasSessions()` and the context, when the context's
+  model lacks it. Before, the first read of the key ring or the first sign-in failed, with an error naming an internal
+  type.
+- **Changed** `AddPostgresMigrationJob` fails when `Persistence:ApplicationRole:Name` is set without
+  `Persistence:ApplicationRole:Password`, as it already did for the password without the name. Before, the job only
+  logged a warning and skipped the grants, so the tables the latest migrations added stayed closed to the role.
+- **Upgrading** If the migration host now fails naming `Persistence:ApplicationRole:Password`, set the password where
+  the name is set, or remove the name where no role is wanted, such as in tests.
+- **Changed** Depends on `Meadowlark.Foundation.Hosting` 0.3.0.
+
+#### 0.2.0 (2026-12-07)
+
+- **Changed** Depends on `Meadowlark.Foundation.Hosting` 0.2.0.
+- **Added** `services.MigratedContexts()` lists the contexts added with `AddPostgresMigration`, in the order the
+  migration job migrates them, read from the registrations without building a container.
+- **Added** `services.AddPostgresContext<TContext>(configuration, context)` registers a context on an
+  `IServiceCollection`, reading its connection string from the configuration given, as the `IHostApplicationBuilder`
+  overload does, so code that registers on the services alone need not take the builder.
+- **Added** `PostgresContext.ReadinessCheck`, on by default: turned off, the context's database gets no `postgres-`
+  readiness check, such as when Aspire's Npgsql integration already adds one.
+- **Added** `ICollisionRetry` runs work again on a serialization failure or deadlock, as `ISerializableWork` does,
+  but opens no transaction: the body opens its own at the isolation level it needs, or runs without one.
+  `AddPostgresServices`, and so `AddPostgresContext`, registers it.
+- **Fixed** Signing in on a request that already carries a session, which the cookie handler renews rather than
+  replaces, now moves the session to the person signing in, so `IPersonSessions.EndAllAsync` ends it for them and no
+  longer for whoever signed in on it before.
+- **Fixed** The migration job fails, naming `Persistence:ApplicationRole:Name`, when that role already exists with more
+  rights than the grants give it: when it is, or is a member of, the role the job connects as, owns a migrated schema
+  or is a member of its owner, or has `SUPERUSER`, `CREATEROLE`, `CREATEDB`, `BYPASSRLS` or `REPLICATION`. It set
+  such a role's password and kept its rights, so the services ran with them.
+- **Upgrading** If the migration job now fails naming `Persistence:ApplicationRole:Name`, set it to a role made for
+  the application alone, or a name no role has yet so the job makes one, or take the rights the error names from it.
+- **Added** `AddPostgresDataProtection<TContext>(protect)`, which encrypts each data protection key before it is
+  stored, such as with Azure Key Vault or a certificate, so reading the keys table is not enough to forge a session.
+
+#### 0.1.0
+
+The changes up to this version are in the repository's commit history.
+
+### Meadowlark.Foundation.Platform.Testing
+
+#### 0.1.2 (2026-12-08)
+
+- **Changed** Depends on `Meadowlark.Foundation.Platform` 0.2.0, with synchronous text reads and `IConsole`.
+- **Added** `InMemoryConsole`, an `IConsole` that reads given input and keeps what is written, in `Written` and
+  `ErrorWritten`.
+
+#### 0.1.1
+
+The changes up to this version are in the repository's commit history.
+
+### Meadowlark.Foundation.Platform
+
+#### 0.2.0 (2026-12-08)
+
+- **Added** `fileSystem.ReadAllText(path)` and `ReadAllLines(path)` read a file synchronously, for code that is
+  synchronous itself, such as a parser run inside a script engine. Prefer `ReadAllTextAsync` wherever the caller can
+  wait.
+- **Added** `IConsole`, implemented by `ProcessConsole` and registered by `AddPlatformServices`: standard output, error
+  and input, for a command-line tool to print its usage or read its input with `System.Console` banned.
+
+#### 0.1.1
+
+The changes up to this version are in the repository's commit history.
+
+### Meadowlark.Foundation.ServiceDefaults
+
+#### 0.3.0 (2026-12-09)
+
+- **Added** Npgsql's traces and metrics are recorded, from its `Npgsql` activity source and meter, as Aspire's Npgsql
+  integration recorded them, so a service that registers its contexts with `AddPostgresContext` shows its database
+  commands as spans and its connection pools' metrics on the dashboard.
+
+#### 0.2.1 (2026-12-08)
+
+- **Added** `/health/ready` leaves out checks tagged `HealthEndpoints.NotForReadinessTag`, so an outage of a connection
+  the service can work without no longer takes it out of rotation. Tag a check another package registers, such as
+  Aspire.Npgsql's, with `builder.Services.AddHealthChecks().ExcludeFromReadiness("PostgreSql")`; a name that matches
+  no check stops the process from starting. Every check without the tag still counts, as before.
+
+#### 0.2.0 (2026-12-07)
+
+- **Added** Metrics from the Foundation packages' `Meadowlark.Foundation.*` meters are exported: job passes and how
+  long they took, outbox deliveries, failures and stuck messages, and requests refused as cross-site or from an
+  unlisted proxy.
+
+#### 0.1.0
+
+The changes up to this version are in the repository's commit history.
+
+### Meadowlark.Foundation.Templates
+
+#### 0.7.3 (2026-12-10)
+
+- **Changed** A new repository takes `Meadowlark.Foundation.AppHost` 0.6.0, which adds
+  `ContainerAppsBuilderExtensions.IngressNetwork`.
+
+#### 0.7.2 (2026-12-10)
+
+- **Changed** A new repository takes `Meadowlark.Foundation.Web.SignIn` 0.5.0, which no longer shows a person's
+  `preferred_username`, often their email, as their name when the provider's ID token has no `name`, and no longer
+  brings the vulnerable `Microsoft.Bcl.Cryptography` 10.0.2.
+
+#### 0.7.1 (2026-12-09)
+
+- **Changed** A new repository takes `Meadowlark.Foundation.Persistence.Postgres` 0.7.0, whose migration job checks
+  that the application role signs in, and `Meadowlark.Foundation.ServiceDefaults` 0.3.0, which records Npgsql's traces
+  and metrics.
+
+#### 0.7.0 (2026-12-09)
+
+- **Changed** A new repository's API no longer sets `"AllowedHosts": "*"`, and its app host gives it `AllowedHosts`
+  from the `<name>-allowed-hosts` parameter when publishing, so `aspire publish` and `aspire deploy` ask for the host
+  names it is reached by; under `aspire run` it answers for any host.
+- **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.10.0, `Meadowlark.Foundation.Web.SignIn` 0.4.0 and
+  `Meadowlark.Foundation.Web.Testing` 0.8.0, whose API signs a person out everywhere when they sign out and refuses to
+  start outside Development without `AllowedHosts`, and whose client pages answer a path under `/health` 404.
+- **Changed** A new repository's app host gives the API its client with `WithClient`, from
+  `Meadowlark.Foundation.AppHost` 0.5.0: run, the client's development server, as before; published, the client is
+  built in a Node.js image and its build copied into the API's image as `wwwroot`, for Azure Container Apps and Docker
+  Compose alike. The API's project no longer builds the client in `dotnet publish`, and `-p:BuildClient` is gone.
+- **Upgrading** A repository made by an earlier version takes `Meadowlark.Foundation.AppHost` 0.5.0 and
+  `Meadowlark.Foundation.Web` 0.10.0, then:
+  - In `src/Web.Api.Host/Web.Api.Host.csproj`, deletes the `ClientDirectory`, `ClientBuildDirectory` and `BuildClient`
+    properties and the `BuildClient` and `PublishClient` targets, and adds
+    `<OpenApiGenerateDocuments Condition="'$(RuntimeIdentifier)' != ''">false</OpenApiGenerateDocuments>`, so building
+    the API's image for another system does not run the OpenAPI document's tool on it.
+  - In `src/AppHost/Program.cs`, replaces the client's `AddJavaScriptApp` and its `IsRunMode` branch with
+    `.WithClient("<name>-client", "../../angular-app", "dist/<name>-app/browser")` on the API.
+  - Adds `angular-app/.dockerignore` holding `node_modules/`, `dist/`, `.angular/`, `coverage/` and `src/paraglide/`.
+  - Drops `-p:BuildClient=false` from any CI job that publishes the API.
+- **Changed** A new repository takes `Meadowlark.Foundation.Persistence.Postgres` 0.6.0, whose data protection
+  settings are checked only when the keys are first used, and encrypts its keys with Azure Key Vault through
+  `Meadowlark.Foundation.DataProtection.Azure` 0.1.0, which replaces its own references to the Azure packages. Its
+  key setting is now `DataProtection:KeyVaultKeyId`, not `DataProtection:KeyId`, and
+  `DataProtection:ManagedIdentityClientId` may name the identity that reaches the vault.
+- **Upgrading** In a repository made by an earlier version, once it references `Meadowlark.Foundation.Persistence.Postgres`
+  0.6.0, replace the `AzureKeyVault` entry of `KeyProtection.Ways` in `src/Host.Persistence/KeyProtection.cs`, which
+  sets `Protect`, with `[AzureKeyVaultProtection.Name] = AzureKeyVaultProtection.Way`; reference
+  `Meadowlark.Foundation.DataProtection.Azure` 0.1.0 from `Host.Persistence` in place of
+  `Azure.Extensions.AspNetCore.DataProtection.Keys` and `Azure.Identity`; and, in each deployment, rename the
+  `DataProtection__KeyId` setting of the API and the migration job to `DataProtection__KeyVaultKeyId`.
+
+#### 0.6.6 (2026-12-09)
+
+- **Changed** A new repository takes `Meadowlark.Foundation.AppHost` 0.4.0, whose health endpoint stays internal when
+  the app host runs too.
+
+#### 0.6.5 (2026-12-08)
+
+- **Added** A new repository's API reads `src/Web.Api.Host/appsettings.Local.json` in Development, through
+  `AddLocalSettings` from `Meadowlark.Foundation.Hosting` 0.4.1, which it now references; git ignores the file and
+  publish leaves it out.
+- **Changed** A new repository takes `Meadowlark.Foundation.Persistence.Postgres` 0.5.1, which depends on Hosting 0.4.1.
+- **Changed** A new repository takes `Meadowlark.Foundation.AppHost` 0.3.0, whose health probes listen on 8081 and stay
+  internal when published, with a Docker Compose healthcheck.
+- **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.9.0, `Meadowlark.Foundation.Web.SignIn` 0.3.0 and
+  `Meadowlark.Foundation.Web.Testing` 0.7.0, and its API host passes `ApiPrefix = "api"` to `UseWebDefaults`: the API's
+  answers carry `SecurityHeaders.ApiPolicy` and `Cache-Control: private, no-store`, as a slice's `ApiSite` tests see
+  them.
+
+#### 0.6.4 (2026-12-08)
+
+- **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.8.0, which answers 503 when a person's roles cannot
+  be found out, and `Meadowlark.Foundation.Web.SignIn` 0.2.0 and `Meadowlark.Foundation.Web.Testing` 0.6.0, which
+  require it.
+- **Changed** A new repository takes `Meadowlark.Foundation.Build` 0.6.1, whose code fix names the arguments `MF0006`
+  reports.
+- **Changed** A new repository takes `Meadowlark.Foundation.ServiceDefaults` 0.2.1, which lets a service leave a check
+  out of `/health/ready`.
+- **Changed** A new repository takes `Meadowlark.Foundation.AppHost` 0.2.0, which adds `PublishBehindContainerAppsIngress`
+  for Azure Container Apps and `ProjectHost`, which builds a host in a test with the environment the app host gives it.
+
+#### 0.6.3 (2026-12-08)
+
+- **Changed** A new repository's `docs/agents/` copies are of the shared rules at documents commit `bffbe68`, which adds
+  `typescript.md`: the rules every TypeScript project shares, which `angular 8`, `8a`, `9` and `12` move to as
+  `typescript 2`, `3`, `4` and `6`. Its `AGENTS.md` asks for `typescript.md` to be read beside `angular.md`.
+
+#### 0.6.2 (2026-12-08)
+
+- **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.7.1, which keeps Astro's hashed `_astro` files for a
+  year, with `Web.SignIn` 0.1.1 and `Web.Testing` 0.5.3, which depend on it.
+
+#### 0.6.1 (2026-12-08)
+
+- **Changed** A new repository's `Web.Api.Host` takes `Meadowlark.Foundation.Web.SignIn` 0.1.0 for `AddOpenIdSignIn`,
+  which `Meadowlark.Foundation.Web` 0.7.0 no longer holds.
+- **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.7.0 and `Web.Testing` 0.5.2, whose `UseWebDefaults`
+  adds CORS and the output cache, which apply only to the endpoints that ask for them.
+
+- **Changed** A new repository's `docs/agents/` copies are of the shared rules at documents commit `19d3c4b`: `csharp 9`
+  asks for named arguments past three parameters instead of a limit, `csharp 11` and `12` say what a factory makes and
+  which process fact a static may keep, `csharp 16` adds `IConsole`, and `csharp 19` lets a package read its own fixed
+  section.
+
+#### 0.6.0 (2026-12-08)
+
+- **Changed** A new repository takes `Meadowlark.Foundation.Build` 0.6.0, whose `MF0010` also reports comments citing a
+  `*-plan.md` file, `Meadowlark.Foundation.Platform` 0.2.0, with synchronous text reads, and
+  `Meadowlark.Foundation.Architecture.Xunit` 0.3.1, whose registration check counts a typed client and a type a
+  registered factory makes as registered.
+- **Changed** A new repository takes `Meadowlark.Foundation.Web` 0.6.0 and `Web.Testing` 0.5.1, which refuse a request
+  body that leaves out a constructor parameter, and its Build package reports a long positional record built with an
+  argument by position, rather than its declaration.
+- **Fixed** A new slice added its references to the first project file found in the repository's folder or any folder
+  above it, such as one an IDE left in a parent folder, instead of to the API and migration hosts. It now runs
+  `dotnet reference add` naming each host.
+
+#### 0.5.0 (2026-12-07)
+
+- **Changed** A new repository takes `Meadowlark.Foundation.ServiceDefaults` 0.2.0, which exports the Foundation
+  packages' metrics.
+- **Changed** A new slice reads the signed-in person with `RequiredPersonKey()` from
+  `Meadowlark.Foundation.Hosting`, instead of its own copy of the rule.
+- **Changed** A new repository takes `Meadowlark.Foundation.Persistence.Postgres` 0.5.0, whose
+  `ContextsWithPendingModelChanges` says which context's migrations assembly a test cannot load, and
+  `Meadowlark.Foundation.Web` and `Web.Testing` 0.5.0, with roles.
+
+#### 0.4.0 (2026-12-07)
+
+- **Added** A new repository's `MigrationJobTests` checks that every context the migration job migrates matches its
+  migrations, with `ContextsWithPendingModelChanges` from `Meadowlark.Foundation.Persistence.Postgres` 0.4.0, so a
+  change to how a context is registered fails `dotnet test` instead of the deploy. A repository made by an earlier
+  version may add the test from the template.
+- **Changed** A new repository takes `Meadowlark.Foundation.Web` and `Web.Testing` 0.4.0: its client pages are compressed again, and a key in the
+  `ForwardedHeaders`, `Hsts` or `RateLimits` section that no setting reads stops its start.
+
+#### 0.3.0 (2026-12-07)
+
+- **Changed** A new repository's API signs people in with `builder.AddOpenIdSignIn()`, from
+  `Meadowlark.Foundation.Web` 0.3.0, in place of `AddCookieSignIn()`, so its first `aspire run` signs someone in: in
+  development with no provider, the client's sign-in page signs in the name it is given. Before, nothing signed anyone
+  in, and every call the client made was answered 401. A deployment sets `SignIn:OpenId:Authority`, `ClientId` and,
+  if the provider gave one, `ClientSecret`, and registers `https://<host>/signin-oidc` with the provider; the README
+  says how. A repository made by an earlier version may make the same change in `src/Web.Api.Host/Program.cs`.
+- **Changed** A new repository's API maps its endpoints, its session and the client's pages with
+  `var api = app.MapApi("api")`, from `Meadowlark.Foundation.Web` 0.3.0, which says the prefix once. A repository made
+  by an earlier version may replace `app.MapGroup("api")`, `app.MapSession("api/session")` and
+  `app.MapClientPages("api")` in `src/Web.Api.Host/Program.cs` with it; they do the same.
+- **Changed** A new slice's endpoint tests run its endpoints behind the service's own pipeline, with an `ApiSite` from
+  `Meadowlark.Foundation.Web.Testing` 0.3.0, in place of a pipeline of their own with a hand-written sign-in. A
+  repository made by an earlier version may do the same in each slice's `*EndpointsTests`.
+
+- **Changed** A new repository's app host takes Postgres, the migration job, the application role and the API's health
+  probes from `Meadowlark.Foundation.AppHost` 0.1.0, with `AddServiceDatabase`, `WithServiceDatabase` and
+  `WithHealthProbes`, in place of its own code and `HealthProbeExtensions.cs`; the resources, names and settings are
+  the same, so a fix to them now comes with a package update. A repository made by an earlier version may reference the
+  package, replace the database, role, migration job and API lines of `src/AppHost/Program.cs` with
+  `var database = builder.AddServiceDatabase("<name>", "../Persistence.Migrations.Host/Persistence.Migrations.Host.csproj")`
+  and `.WithServiceDatabase(database).WithHealthProbes()` on the API, and delete `HealthProbeExtensions.cs`.
+- **Changed** A new repository's API takes its pipeline with `app.UseWebDefaults()`, from `Meadowlark.Foundation.Web`
+  0.3.0, in place of nine steps in a fixed order. A repository made by an earlier version may replace the steps from
+  `app.UseTransportSecurity()` to `app.UseAuthorization()` in `src/Web.Api.Host/Program.cs` with it; they do the same.
+- **Changed** A new repository adds its contexts to the migration job with `builder.AddPostgresMigration<TContext>()`,
+  on the builder like its other registrations, in place of `builder.Services.AddPostgresMigration<TContext>()`.
+- **Changed** A new repository's contexts no longer set `HistorySchema` and `SnakeCaseNames`:
+  `Meadowlark.Foundation.Persistence.Postgres` 0.3.0 gives the same by default, so its database and migrations are
+  unchanged.
+- **Changed** A new repository's migration job stores the data protection keys, a year ahead, with
+  `AddPostgresDataProtectionKeys`, and the API, whose role may now only read them, makes none. Whoever could write as
+  the API could add a key they knew and forge sessions with it. The migration job needs the same `DataProtection`
+  settings as the API.
+- **Upgrading** In a repository made by an earlier version, pass
+  `SharedDataProtection.FromConfiguration(builder, KeyProtection.Ways)` to `AddPostgresDataProtection` in
+  `AddHostPersistence`, add `builder.AddPostgresDataProtectionKeys<HostContext>` with the same to `AddHostMigration`,
+  give the migration job the API's `DataProtection` settings, and, with Azure Key Vault, let the job's identity wrap
+  keys with the key.
+
+- **Changed** A new repository references `Meadowlark.Foundation.Web` 0.3.0, which, outside development, refuses a
+  request whose scheme an unlisted proxy forwarded.
+- **Changed** A new repository references `Meadowlark.Foundation.Web` 0.3.0, which logs cross-site refusals at most once
+  a minute.
+- **Changed** A new repository references `Meadowlark.Foundation.Web` 0.3.0, which compresses only the client's files.
+- **Changed** A new repository references `Meadowlark.Foundation.Persistence.Postgres` 0.3.0.
+- **Fixed** `dotnet publish` of a new repository's API, and so `aspire publish` and `aspire deploy`, builds the client
+  with `npm ci` and `npm run build` in `angular-app/` and puts its build in the published `wwwroot`. Before, nothing
+  put it there, so a published API served no pages. `-p:BuildClient=false` takes a client CI has already built;
+  `dotnet build` still runs no npm.
+- **Added** A new repository's architecture tests fail when the migration job leaves out the context of a
+  `*.Persistence` project, such as a slice whose `builder.AddXMigration(Database)` was never added. Before, every
+  finish command passed, since a slice's tests migrate their own context, and the slice's schema was never made where
+  the service runs. The migration host's calls are in `Program.AddMigrations`, in the same `Program.cs`, which the
+  tests read without building a container; `Architecture.Tests` references `Persistence.Migrations.Host` for it.
+- **Fixed** A new slice keeps a person's data under their `NameIdentifier` claim, else their `Name`, as the sessions
+  and rate limits do. Before, it used `Name` alone, so two people with the same name shared their notes, and a person
+  who changed their name lost them. The README says to put a key that never changes in `NameIdentifier`.
+- **Upgrading** In a slice made by an earlier version, whose people sign in with a `NameIdentifier` claim, take each
+  person's key from `NameIdentifier`, as a new slice's `AuthorOf` does, and move the rows kept under their name to it.
+- **Fixed** Building a new repository no longer prints `fail:` stack traces, and never connects to a database. The
+  build that writes the OpenAPI document runs the API's `Program.cs`, which started the host against a placeholder
+  `Host=localhost`: data protection read its keys from it, and the job that removes lapsed sessions took its lock
+  there, so a developer with a Postgres on port 5432 got a real connection. The packages now keep that build off the
+  database, so `Program.cs` calls `AddHostPersistence` as it always does, with no placeholder connection string and no
+  branch for the build, and `KeyProtection.For` reads the `DataProtection` settings only when data protection is
+  registered with it, which that build does not do.
+- **Upgrading** In a repository made by an earlier version, once it references `Meadowlark.Foundation.Persistence.Postgres`
+  and `Meadowlark.Foundation.Hosting` 0.3.0, remove the `GetDocument.Insider` branch and its placeholder connection
+  string from `src/Web.Api.Host/Program.cs`. To drop the `GetDocument.Insider` check from `KeyProtection.For` too, have
+  it return an action that reads the settings when called, as a new repository's does; dropped alone, the build fails
+  outside development for want of `DataProtection:Protection`.
+- **Fixed** A new repository's README shows how to add a slice with placeholder names, `<Slices>` and `<Slice>`.
+  Before, it named `Orders`, which told a repository whose first slice was `Orders` to add it again.
+- **Fixed** A new repository's README and `scripts/update-api.sh` say that the script copies the OpenAPI document to
+  `openapi/` and regenerates the client's types, for the developer to commit; it never committed them.
+- **Added** A new repository's README says how to remove a slice: its calls and `using` lines in the hosts, the
+  hosts' references, its projects, the client's page, and the schema and grants it leaves in the database.
+- **Fixed** The steps `dotnet new meadowlark-slice` prints after it runs name the `using` lines the three calls need.
+- **Changed** A new repository references `Meadowlark.Foundation.Architecture.Xunit` 0.3.0.
+
+#### 0.2.3 (2026-12-07)
+
+- **Changed** A new repository references `Meadowlark.Foundation.Web` 0.2.0.
+- **Changed** A new repository references `Meadowlark.Foundation.Web.Testing` 0.2.0.
+- **Changed** A new repository references `Meadowlark.Foundation.Persistence.Postgres` 0.2.0.
+- **Changed** A new repository references `Meadowlark.Foundation.Persistence.Postgres.Testing` 0.2.0.
+- **Changed** A slice's tests take their Postgres server from `PostgresServerFixture` in
+  `Meadowlark.Foundation.Persistence.Postgres.Testing`, in a one-line `PostgresServer` subclass, instead of a wrapper of
+  their own.
+- **Fixed** A new repository's API keeps ASP.NET's data protection keys in Postgres, in `HostContext` of the new
+  `src/Host.Persistence`, which the migration job migrates. Before, each process made its own keys, which a new
+  container loses, so every deploy or restart signed everyone out, and two replicas refused each other's cookies.
+- **Changed** Adding a slice takes three lines by hand instead of about nine steps. `dotnet new meadowlark-slice` adds
+  the slice's projects to the solution and references them from the hosts. Each slice has one call for the API host,
+  `builder.AddX(Database)`, beside `api.MapX()`, and one for the migration host, `builder.AddXMigration(Database)`,
+  which replaces `builder.Services.AddXMigration()`. `AGENTS.md`'s dependency table names slices by the pattern `X`,
+  and the architecture test finds each slice's contracts project by its services project, so neither lists slices.
+  The API host gives the OpenAPI build a placeholder connection string instead of skipping persistence.
+- **Changed** A new repository keeps each session in Postgres, in `HostContext`, with `AddPostgresSessions`, so
+  signing out ends a session in every browser that holds a copy of its cookie, and every session of a person can be
+  ended at once. One process at a time removes the lapsed ones, through `AddPostgresJobLock`.
+- **Changed** Outside development, a new repository's API encrypts its data protection keys before it stores them, and
+  refuses to start until `DataProtection:Protection` says how: `Certificate`, from a PFX file, or `AzureKeyVault`, with
+  a key in Azure Key Vault. Another way is one entry in `src/Host.Persistence/KeyProtection.cs`.
+- **Changed** A new repository reads its `DataProtection` settings, and refuses to start outside development with the
+  keys unencrypted, through `SharedDataProtection.FromConfiguration` of `Meadowlark.Foundation.DataProtection`, so a
+  package update fixes that rule in every repository. `src/Host.Persistence/KeyProtection.cs` holds only the
+  `AzureKeyVault` way, and `DataProtection:ApplicationName`, if set, names the application the keys protect values
+  under.
+
+#### 0.2.2 (2026-12-06)
+
+- **Changed** A new repository references `Meadowlark.Foundation.Build` 0.5.0 and
+  `Meadowlark.Foundation.Architecture.Xunit` 0.2.1.
+- **Changed** A new repository's copies of the shared rules in `docs/agents/` are those of `documents` c529556: a
+  project's map and tables move to `docs/` when `AGENTS.md` passes its budget, a test's `!` needs no comment, and
+  `MF0010` enforces `AGENTS 9` beside `MF0005`.
+
+#### 0.2.1 (2026-12-06)
+
+- **Changed** A new repository references `Meadowlark.Foundation.Build` 0.4.1.
+- **Changed** A new repository's copies of the shared rules in `docs/agents/` are those of `documents` 44d79a7: work
+  started by a message, retry or schedule is safe to run twice (`AGENTS 5a`), decision records go in
+  `docs/decisions/`, templates use the built-in control flow with lazy routes (`angular 6a`), conditions are booleans
+  (`angular 8a`), tests are exempt from the method limit and the file seam, and only packages have XML docs.
+
+#### 0.2.0
+
+The changes up to this version are in the repository's commit history.
+
+### Meadowlark.Foundation.Web.SignIn
+
+#### 0.5.0 (2026-12-10)
+
+- **Changed** A provider's ID token without the name claim gives a person with no name, rather than one named by its
+  `preferred_username`, which providers such as Microsoft Entra External ID fill with the person's email, so the email
+  no longer reaches the session cookie, `GET /api/session` or the client's page.
+- **Added** `OpenIdSignInSettings.FallbackNameClaim` (`SignIn:OpenId:FallbackNameClaim`), the claim to take as the name
+  when the ID token lacks the name claim; unset by default.
+- **Fixed** References `Microsoft.Bcl.Cryptography` 11.0.1, so an app no longer gets the 10.0.2 that
+  `Microsoft.IdentityModel.Tokens` asks for, which has a high-severity advisory (GHSA-jhxf-6qff-p2jg) and made its
+  restore warn NU1903.
+- **Upgrading** To keep showing `preferred_username` for a person whose token has no name, set
+  `SignIn:OpenId:FallbackNameClaim` to `preferred_username`, or `openId with { FallbackNameClaim = "preferred_username" }`.
+
+#### 0.4.0 (2026-12-09)
+
+- **Changed** Requires `Meadowlark.Foundation.Web` 0.10.0, which signs a person out everywhere when they sign out,
+  refuses to start outside Development when `AllowedHosts` is `*` or not set, limits a request body to a megabyte, and
+  answers a path under `/health` 404 rather than with a client page.
+- **Upgrading** Follow the Upgrading entries of `Meadowlark.Foundation.Web` 0.10.0, which this version brings with it.
+
+#### 0.3.0 (2026-12-08)
+
+- **Changed** Requires `Meadowlark.Foundation.Web` 0.9.0, which marks the API's answers `Cache-Control: private,
+  no-store` unless an endpoint says otherwise.
+- **Upgrading** Follow the Upgrading entries of `Meadowlark.Foundation.Web` 0.9.0, which this version brings with it.
+
+#### 0.2.0 (2026-12-08)
+
+- **Fixed** The development sign-in asks for the person's roles before it signs them in, so an `IPersonRoles` that
+  throws `PersonRolesUnavailableException` answers 503 and sets no session, rather than a 500 after the cookie was set.
+
+- **Changed** Requires `Meadowlark.Foundation.Web` 0.8.0, which answers 503 when a person's roles cannot be found out,
+  asks for them only for an endpoint that needs someone signed in, and references `Microsoft.AspNetCore.OpenApi`.
+- **Upgrading** Follow the Upgrading entries of `Meadowlark.Foundation.Web` 0.8.0, which this version brings with it.
+
+#### 0.1.1 (2026-12-08)
+
+- **Changed** Depends on `Meadowlark.Foundation.Web` 0.7.1, which keeps Astro's hashed `_astro` files for a year.
+
+#### 0.1.0 (2026-12-08)
+
+- **Added** `AddOpenIdSignIn` and `OpenIdSignInSettings`, moved from `Meadowlark.Foundation.Web` 0.6.0 and otherwise
+  unchanged: sign-in through an OpenID Connect provider into the session cookie, and by name in development with no
+  provider. They are in `Meadowlark.Foundation.Web.SignIn.DependencyInjection` and `Meadowlark.Foundation.Web.SignIn`.
+
+### Meadowlark.Foundation.Web.Testing
+
+#### 0.8.0 (2026-12-09)
+
+- **Added** `LoopbackSite`, and so `ApiSite`, sets `AllowedHosts` to `127.0.0.1;localhost`, the names their clients
+  reach them by, unless their `Settings` set it, as `Meadowlark.Foundation.Web` 0.10.0 refuses to start outside
+  Development without it.
+- **Changed** Requires `Meadowlark.Foundation.Web` 0.10.0, whose client pages answer a path under `/health` 404.
+- **Upgrading** A test that sends a request naming another host, in its `Host` header, adds that name to
+  `AllowedHosts` in its `Settings`, or is answered 400. Follow the Upgrading entries of `Meadowlark.Foundation.Web`
+  0.10.0 too.
+
+#### 0.7.0 (2026-12-08)
+
+- **Added** `LoopbackCookies`, a handler that keeps the cookies a site sets, Secure ones included, over a test's plain
+  HTTP to a loopback address, as a browser does on `localhost`, and follows no redirects; it keeps and sends cookies
+  only for a loopback address, and forgets one whose `Expires` is past; `ClientKeepingCookies()`, on
+  `LoopbackSite` and `ApiSite`, gives a client with one, which the site disposes.
+- **Added** `KeptOpenApiDocument.AssertServedAsync(client, keptPath, cancellationToken)` checks that the OpenAPI document
+  an API serves is the one kept in the repository, and when it is not, writes it there and throws
+  `OpenApiDocumentChangedException`, so the change fails once and shows in review; `AssertMadeAsync(services, ...)`
+  does the same with the document made from an app that is built but not started.
+- **Changed** An `ApiSite` takes `ApiSiteOptions.Prefix` as the API's prefix in `UseWebDefaults`, as a service does, so
+  its answers carry `SecurityHeaders.ApiPolicy` and `Cache-Control: private, no-store`.
+- **Changed** Requires `Meadowlark.Foundation.Web` 0.9.0.
+- **Upgrading** A test that expected an `ApiSite`'s answers to carry `SecurityHeaders.SameOriginPolicy` expects
+  `SecurityHeaders.ApiPolicy`. Follow the Upgrading entries of `Meadowlark.Foundation.Web` 0.9.0, which this version
+  brings with it.
+
+#### 0.6.0 (2026-12-08)
+
+- **Changed** Requires `Meadowlark.Foundation.Web` 0.8.0, which answers 503 when a person's roles cannot be found out,
+  asks for them only for an endpoint that needs someone signed in, and references `Microsoft.AspNetCore.OpenApi`.
+- **Upgrading** Follow the Upgrading entries of `Meadowlark.Foundation.Web` 0.8.0, which this version brings with it.
+
+#### 0.5.3 (2026-12-08)
+
+- **Changed** Depends on `Meadowlark.Foundation.Web` 0.7.1, which keeps Astro's hashed `_astro` files for a year.
+
+#### 0.5.2 (2026-12-08)
+
+- **Changed** Depends on `Meadowlark.Foundation.Web` 0.7.0, which serves static sites and keeps and shares answers when
+  asked.
+
+#### 0.5.1 (2026-12-08)
+
+- **Changed** Depends on `Meadowlark.Foundation.Web` 0.6.0, which refuses a request body that leaves out a constructor
+  parameter.
+
+#### 0.5.0 (2026-12-07)
+
+- **Changed** An `ApiSite` refuses a request that breaks its type's data annotations, as `MapApi` does.
+- **Added** `ApiSite.ClientSignedInAs(key, name, roles)` gives the test person `Role` claims, for an endpoint that
+  requires a role. Code compiled against 0.4 is rebuilt, as the method gained a parameter.
+- **Changed** Depends on `Meadowlark.Foundation.Hosting` 0.4.0, through `Meadowlark.Foundation.Web`.
+- **Changed** Depends on `Meadowlark.Foundation.Web` 0.5.0.
+
+#### 0.4.0 (2026-12-07)
+
+- **Changed** Depends on `Meadowlark.Foundation.Web` 0.4.0, so an `ApiSite` compresses the client's pages as the
+  service does.
+
+#### 0.3.0 (2026-12-07)
+
+- **Added** `ApiSite`, a loopback site that runs a service's endpoints behind `UseWebDefaults`, as the service does,
+  with a test sign-in in place of the session cookie: `site.ClientSignedInAs(key, name)` sends requests as that person,
+  and `site.Client` as no one. A slice's endpoint tests no longer build a pipeline of their own, which lacked the
+  cross-site guard, the security headers and the rate limits.
+- **Changed** The package depends on `Meadowlark.Foundation.Web` 0.3.0, whose defaults an `ApiSite` runs.
+
+#### 0.2.0 (2026-12-07)
+
+- **Changed** A site checks every registration when it is built, and refuses a scoped service resolved from the root,
+  in every environment, not only in `Development`. A service that cannot be built now fails the site's constructor
+  with an `AggregateException` naming it, on every machine.
+- **Upgrading** Fix each registration the check reports, such as a service whose dependency the test never
+  registered. Drop your own `UseDefaultServiceProvider` call that turns on `ValidateOnBuild` and `ValidateScopes` in
+  `Register`, if you had one; a call there still replaces the site's options, for a test that must turn them off.
+
+#### 0.1.0
+
+The changes up to this version are in the repository's commit history.
+
+### Meadowlark.Foundation.Web
+
+#### 0.10.0 (2026-12-09)
+
+- **Added** Signing out ends every session of the person signed in before it, in any browser and on every instance
+  that shares the app's `IDistributedCache`, not only the browser's own: the time is recorded for `SignIn:MaxAge` and
+  a session signed in before it is refused from its next request. `IPersonSignOuts.SignOutEverywhereAsync(person)`,
+  which `AddCookieSignIn` registers, does the same for someone else, such as a person an administrator bars. With no
+  cache registered, `AddCookieSignIn` keeps the record in the process, and logs a warning as the app starts outside
+  Development. With the cache out of reach, a session stands by its age alone and signing out still clears the
+  browser's cookie, each logged; a call to the cache is given up after a second, and after a read fails the cache is
+  not read for ten seconds. `SignOutEverywhereAsync` throws the cache's exception, or a `TimeoutException`.
+- **Changed** `AddWebDefaults` stops Kestrel sending a `Server` header, and limits a request body to
+  `Kestrel:Limits:MaxRequestBodySize`, or `WebDefaults.MaxRequestBodyBytes`, a megabyte unless set, where Kestrel
+  allowed about 28 MB; a larger body is answered 413, and a limit below 1 byte stops the start. The limit wins over a
+  `ConfigureKestrel` registered before `AddWebDefaults`.
+- **Changed** Outside Development, `AddWebDefaults` refuses to start, with an `OptionsValidationException` naming
+  `AllowedHosts`, when that setting is `*`, `0.0.0.0`, `[::]` or not set, so a deployed service answers 400 to a request for a host that is
+  not its own. The build that writes the OpenAPI document is not checked.
+- **Upgrading** Set `AllowedHosts` in each deployed environment to the host names the service is reached by, separated
+  by `;`, such as `"AllowedHosts": "app.example.com"`, and remove `"AllowedHosts": "*"` from `appsettings.json`, or move
+  it to `appsettings.Development.json`. A test that starts the app outside Development sets it too; `ApiSite` and
+  `LoopbackSite` in `Meadowlark.Foundation.Web.Testing` 0.8.0 set it to their loopback names, so a test that sends
+  another `Host` adds that name.
+- **Upgrading** An endpoint that reads a body larger than a megabyte, such as an upload, takes
+  `[RequestSizeLimit(bytes)]`, or `.WithMetadata(new RequestSizeLimitAttribute(bytes))`, or the service sets
+  `Kestrel:Limits:MaxRequestBodySize`. A service that set `Limits.MaxRequestBodySize` in its own `ConfigureKestrel`
+  moves it to that key or to `WebDefaults.MaxRequestBodyBytes`.
+- **Upgrading** A service run as more than one instance registers an `IDistributedCache` they share, such as Redis's
+  with `AddStackExchangeRedisCache`, so a sign-out reaches every instance. A service that kept its own record of
+  sign-outs, refusing a session signed in before one in `OnValidatePrincipal` and recording one in `OnSigningOut`,
+  removes it, and calls `IPersonSignOuts` where it signed a person out itself; the package's record starts empty, so a
+  session signed in before a sign-out the service recorded stands until `SignIn:MaxAge`.
+- **Changed** `MapClientPages`, and so `MapApi`, answers a path under `/health` 404 rather than with a page, as it
+  does a path under the API's prefix: the service defaults answer their probes there on a port of their own, so a
+  probe pointed at the service's port now fails rather than passing on the client's page.
+- **Upgrading** A client with a page of its own under `/health` moves it to another path.
+
+#### 0.9.0 (2026-12-08)
+
+- **Added** `ServiceUnavailableException`, thrown where what an answer needs cannot be had for now, such as when a
+  worker does not answer: the request is answered 503 as a problem with the code `serviceUnavailable`, or the
+  exception's `Code`, with `Retry-After` and `retryAfterSeconds` when its `RetryAfter` is set, and a warning is logged.
+  `WebDefaults.ServiceUnavailableExceptions` lists other exception types answered the same way, such as
+  `typeof(TimeoutException)` for a message bus whose requests throw it. `PersonRolesUnavailableException` is answered by
+  the same handler, as before.
+- **Added** `[SessionSignIn("api/session", Documented = true)]` keeps a sign-in controller's actions in the API
+  explorer and the OpenAPI document, for a client that calls the sign-in through the document's types.
+- **Added** `options.FitForGeneratedClients(title)`, on `AddOpenApi`'s options, fits the document for a client whose
+  types are generated from it: a number is a number, not a number or a string, each property whose C# type cannot be
+  null is required unless the JSON options may leave it out when writing, the title is the one given, and no servers
+  are listed.
+- **Changed** An answer under `WebPipeline.ApiPrefix`, or the `apiPrefix` of `UseSecurityHeaders`, that says nothing of
+  caching gets `Cache-Control: private, no-store`, so neither the browser nor a proxy keeps a person's data. An endpoint
+  that `CacheAnswers` keeps its `public, max-age` for a 200 to someone not signed in, and one that sets
+  `Cache-Control` itself keeps what it set.
+- **Fixed** `CacheAnswers` on a controller's actions, such as `app.MapControllers().CacheAnswers(duration)`, no longer
+  marks an answer that is not a 200, such as `NotFound()`, as one the browser may keep: a controller's result is read
+  for its status as a minimal endpoint's is.
+- **Fixed** `CacheAnswers` tells the browser it may keep a minimal endpoint's file, such as `TypedResults.File(...)`, as
+  the server already kept it; a result that says no status counts as a 200, and an answer that starts with another
+  status, such as a redirect, has the header taken back.
+- **Fixed** `CacheAnswers` no longer writes its `Cache-Control` over one the endpoint set itself.
+- **Changed** A `PersonRolesUnavailableException` is now logged as a warning, with the request's method and path, as a
+  `ServiceUnavailableException` is; ASP.NET logged nothing for it once answered.
+- **Upgrading** An API answer that should be kept by the browser or a proxy, and is not from an endpoint that
+  `CacheAnswers`, sets `Cache-Control` itself; one that marked its answers `private, no-store` itself, such as with an
+  attribute of its own, may stop. A test that expected no `Cache-Control` on an API answer expects
+  `private, no-store`.
+- **Changed** Depends on `Meadowlark.Foundation.Hosting` 0.4.1, which adds `AddLocalSettings`.
+
+#### 0.8.0 (2026-12-08)
+
+- **Added** `PersonRolesUnavailableException`, which an `IPersonRoles` throws when it cannot find out a person's roles
+  for now, such as when the worker that owns them does not answer. Every request to an endpoint that needs someone
+  signed in, the session's GET included, is then answered 503 as a problem with the code `rolesUnavailable`, and
+  `Retry-After` when the exception's `RetryAfter` is set, before authorization decides, so no check runs without the
+  roles.
+- **Added** `WebPipeline.CompressApi`, with `ApiPrefix`, compresses the API's JSON and problem answers with Brotli or
+  gzip at the fastest level, outside the output cache, for an API none of whose answers holds a secret beside what a
+  request put in it; `UseApiCompression(apiPrefix)` is the step, for a pipeline of the service's own, which stops the
+  start when it comes after `UseRouting`. An endpoint opts out with `IHttpsCompressionFeature`.
+- **Added** `options.AddTooManyRequestsDocumentation()`, on `AddOpenApi`'s options, says on each operation that
+  declares a 429 that it carries `Retry-After`, and a problem when the operation did not say what it carries, under
+  the schema id the document's `CreateSchemaReferenceId` gives.
+- **Added** `[SessionSignIn("api/session")]` puts an MVC controller that signs people in under the session, as an
+  `ISessionSignIn` does minimal endpoints: each action answers under the session's path, to anyone, limited by
+  `RateLimits.SignIn`, unless it carries `[Authorize]`, its own or its controller's, or an absolute route; the actions
+  are left out of the OpenAPI document.
+- **Changed** Depends on `Microsoft.AspNetCore.OpenApi` 11.0.0, which every service with an OpenAPI document references
+  already.
+- **Changed** `AddPersonRoles` asks `IPersonRoles` only for a request routed to an endpoint that does not allow
+  anonymous requests, so a client page, a sign-in or a 404 never waits on it.
+- **Upgrading** An endpoint that allows anonymous requests no longer sees the roles `AddPersonRoles` gives: a signed-in
+  person's `User.IsInRole` is false there for those roles. Give such an endpoint a policy, or read the roles some
+  other way.
+- **Upgrading** The roles `AddPersonRoles` gives are read in authentication only once routing has chosen an endpoint.
+  A pipeline of its own that calls `UseAuthentication` before `UseRouting` moves it after, and middleware or an
+  `app.Map` or `UseWhen` branch that reads `User.IsInRole` outside an endpoint reads the roles some other way.
+- **Upgrading** A service that gave a person a role of its own to mean that their roles are unknown, and answered it
+  with an `IAuthorizationMiddlewareResultHandler` of its own, throws `PersonRolesUnavailableException` from its
+  `IPersonRoles` instead and removes the role and the handler.
+- **Upgrading** A consumer now takes `Microsoft.AspNetCore.OpenApi` 11.0.0, and through it `Microsoft.OpenApi` 3.11 or
+  later: one that pins an older version of either raises it.
+
+#### 0.7.1 (2026-12-08)
+
+- **Fixed** A file Astro names by its content in its `_astro` folder, such as `_astro/index.DiD7r5gU.js`, is kept for a
+  year, as `main-RWNBKTSF.js` is, so a static site need not rename Astro's output. A dot before the hash counts only
+  there, since elsewhere a name such as `vendor.licenses.js` can be an ordinary one.
+
+#### 0.7.0 (2026-12-08)
+
+- **Added** `MapClientPages(apiPrefix, layout)` serves a static site's build: `ClientPageLayout.FilePerPage` answers
+  `/guides/setup` with `guides/setup.html`, as Astro's `build.format: 'file'` writes it, and
+  `ClientPageLayout.FolderPerPage` with `guides/setup/index.html`; any other path is answered 404 with the site's
+  `404.html`.
+- **Added** `SecurityHeaders.StaticSitePolicy`, for a site whose pages carry their own script policy in a `<meta>`, and
+  `SecurityHeaders.ApiPolicy`; `WebPipeline.ApiPrefix` and `ApiContentSecurityPolicy`, and
+  `UseSecurityHeaders(policy, apiPrefix, apiPolicy)`, give the API's answers a policy of their own.
+- **Added** `.CacheAnswers(duration)` keeps an endpoint's successful answers on the server and tells the browser it
+  may keep them as long, within `OutputCache:SizeLimitMegabytes`; `.AllowCrossOrigin()` lets the sites in
+  `Cors:AllowedOrigins` read an endpoint's answers with GET and HEAD, each with a kept answer of its own.
+- **Changed** `UseWebDefaults` adds `UseCors` after `UseRouting` and `UseOutputCache` last, and `AddWebDefaults`
+  registers CORS and the output cache, and stops the start for a key in the `Cors` or `OutputCache` section it does
+  not read.
+- **Removed** `AddOpenIdSignIn` and `OpenIdSignInSettings`, and the dependency on
+  `Microsoft.AspNetCore.Authentication.OpenIdConnect`, are in the new `Meadowlark.Foundation.Web.SignIn` package.
+- **Added** `ISessionSignIn`, a way of signing people in that maps its own endpoints under the session, which
+  `MapSession` asks each one registered to do.
+- **Upgrading** A service that calls `AddOpenIdSignIn` adds `Meadowlark.Foundation.Web.SignIn` and
+  `using Meadowlark.Foundation.Web.SignIn.DependencyInjection;`, and `using Meadowlark.Foundation.Web.SignIn;` where it
+  names `OpenIdSignInSettings`. The log category of a failed sign-in is now
+  `Meadowlark.Foundation.Web.SignIn.OpenIdSignIn`.
+- **Upgrading** Remove a `UseCors` or `UseOutputCache` that follows `UseWebDefaults`, and move a setting of the
+  service's own out of a `Cors` or `OutputCache` section, or replace it with `Cors:AllowedOrigins`,
+  `OutputCache:SizeLimitMegabytes`, `.AllowCrossOrigin()` and `.CacheAnswers(duration)`.
+
+#### 0.6.0 (2026-12-08)
+
+- **Changed** `AddWebDefaults` sets `RespectRequiredConstructorParameters` on the JSON options that minimal APIs read
+  request bodies with, so a body that leaves out a constructor parameter, such as a field of a positional record, is
+  answered 400, where before it was filled with the type's default.
+- **Upgrading** Give a default value in the constructor to each parameter of a request record that a client may leave
+  out, such as `int Page = 1`, or make it an `init` property.
+
+#### 0.5.0 (2026-12-07)
+
+- **Added** `MapJobBoard(pattern, roles)` maps a GET that answers what each scheduled job of the process did last,
+  from `IJobBoard`, to a person with one of the roles only, with the last pass's time in milliseconds.
+- **Added** Metrics on the `Meadowlark.Foundation.Web` meter: `meadowlark.web.refusals`, each request refused as
+  cross-site or from an unlisted proxy, tagged by `reason`.
+- **Added** Every endpoint on `MapApi`'s group refuses a request whose arguments break their types' data annotations
+  or `IValidatableObject` checks, before it runs, as `Problems.Invalid` does, with a code for each rule, such as
+  `required` or `tooLong`, under each field's JSON path; `.ValidateRequests()` does the same for another group.
+- **Upgrading** An endpoint under `MapApi` whose request type already carries data annotations now answers 400 for a
+  request that breaks them, instead of running; remove an annotation the endpoint means to accept.
+- **Added** Roles. `builder.AddPersonRoles<TRoles>()` gives each request's person the roles the service's own
+  `IPersonRoles` says they have; `SignIn:OpenId:RoleClaim` keeps a provider's roles in the session; and
+  `.RequireRole("admin")` on an endpoint or group answers anyone else signed in 403. The session endpoint answers the
+  roles as `{ "name": ..., "roles": [...] }`, and the development sign-in by name answers them too.
+- **Changed** Depends on `Meadowlark.Foundation.Hosting` 0.4.0, and counts a signed-in person's requests under
+  `PersonKey()`, the same rule as before.
+- **Added** `WebDefaults.OwnRateLimitSettings`, the type a service binds its own settings in the `RateLimits` section
+  to. With `OwnRateLimits` set, a key in that section that is neither its property nor the package's setting stops the
+  start, naming it, as without `OwnRateLimits`; left null, the section is not checked, as in 0.4.0.
+
+#### 0.4.0 (2026-12-07)
+
+- **Added** `WebDefaults.OwnRateLimits`, a service's own rate limits, applied after the package's, so what it sets,
+  such as its own `GlobalLimiter` or `OnRejected`, wins. `RateLimits.SignIn`, `RateLimits.Costly` and the limit on the
+  client's files stay. Before, a service replaced the package's limiter only by calling `AddRateLimiter` after
+  `AddWebDefaults`, which worked because of the order of the calls.
+- **Changed** `AddWebDefaults` stops the start when the `ForwardedHeaders`, `Hsts` or `RateLimits` section holds a key
+  that is none of the package's settings, naming it. Binding ignored it, so a misspelled limit changed nothing. The
+  `RateLimits` section may hold any key when `OwnRateLimits` is set.
+- **Upgrading** A service whose `ForwardedHeaders`, `Hsts` or `RateLimits` section holds other keys corrects or
+  removes them; the error names each. One that keeps its own rate limits in the `RateLimits` section and applies them
+  with `AddRateLimiter` after `AddWebDefaults` moves that call into
+  `AddWebDefaults(web => web with { OwnRateLimits = options => ... })`.
+
+- **Fixed** The page `MapClientPages` answers with, for a reload or a bookmark of one of the client's paths, is
+  compressed again when the browser accepts it. 0.3.0 compressed only what `UseClientFiles` served, so the page went
+  out whole. It is a file from `wwwroot` and holds nothing from the request; the API's answers stay uncompressed.
+
+#### 0.3.0 (2026-12-07)
+
+- **Added** `builder.AddOpenIdSignIn()`, which signs people in through the OpenID Connect provider the `SignIn:OpenId`
+  section names (`Authority`, `ClientId`, `ClientSecret`), by the authorization code flow with PKCE, into the session
+  `AddCookieSignIn` keeps, with the provider's `sub` as the person's key. `MapApi` and `MapSession` map
+  `<session>/sign-in?returnUrl=/a/place`, which sends the browser to the provider and back to that place on this site,
+  and refuses a place on another site. In development with no provider, `<session>/development` signs in the name it
+  is given instead, only to a request from this machine, with a warning in the log; outside development with none,
+  the app refuses to start. A new service
+  had no way to sign anyone in, so every call its client made was answered 401. `AddOpenIdSignIn(configure,
+  configureOpenId)` changes the settings in code and adds scopes and events; a change to the flow's essentials stops
+  the start. The package now depends on `Microsoft.AspNetCore.Authentication.OpenIdConnect` and
+  `Meadowlark.Foundation.Hosting`.
+- **Added** `app.MapApi("api")`, which maps the group the API's endpoints go on and returns it, the session under it
+  at `api/session`, and the client's pages for every path outside it. A service wrote its prefix three times, for
+  `MapGroup`, `MapSession` and `MapClientPages`, and a page answered an API route if one of them differed.
+  `MapSession` and `MapClientPages` stay public for a service that needs them apart.
+- **Changed** The app refuses to start, naming each change, when a service changed the session cookie's name, path,
+  domain, `SecurePolicy`, `HttpOnly` or `SameSite`, with `AddCookieSignIn(configure)` or `Configure` on the cookie's
+  options. Before, the change went through, and the cookie lost what its `__Host-` name promises, or was dropped by the
+  browser and ended every session.
+- **Upgrading** A service that changed any of those cookie options drops the change; set only the cookie's events in
+  `AddCookieSignIn(configure)`.
+- **Added** `app.UseWebDefaults()`, which takes every step of the pipeline in the order they need, with authentication
+  and authorization only when they are registered, and `WebPipeline`, for a service's own content security policy or
+  an API that serves no client files. A service had to call nine steps itself, in an order only the README gave. The
+  steps stay public for a service that needs its own order.
+- **Added** `AddWebDefaults(configure)` and `AddCookieSignIn(configure)`, which let the composition root change in code
+  the settings read from the `ForwardedHeaders`, `Hsts`, `RateLimits` and `SignIn` sections, as the records
+  `WebDefaults`, `ForwardedHeadersSettings`, `HstsSettings`, `RateLimitSettings` and `SignInSettings`. A value set in
+  code wins over configuration, and the result is checked as configuration alone is. Before, they were read once from
+  configuration, and nothing else could change them. `AddCookieSignIn(configure, configureCookie)` sets the settings and
+  the session cookie's options together.
+- **Changed** Outside development, a request whose `X-Forwarded-Proto` came from a proxy not listed in
+  `ForwardedHeaders:KnownProxies` or `KnownNetworks` is answered 400 with a problem, and the proxy's address is logged
+  once as an error. It was answered as if it came from the proxy over plain HTTP, with only a warning.
+- **Upgrading** A service behind a proxy lists it in `ForwardedHeaders:KnownProxies` or `KnownNetworks`, or, where
+  only the platform's ingress can reach it, sets `ForwardedHeaders:TrustAnyProxy=true` with
+  `ASPNETCORE_FORWARDEDHEADERS_ENABLED`, before taking this version. A warning naming the proxy in its log says it needs
+  to.
+- **Changed** The cross-site guard logs a refusal at most once a minute, with a count of those not logged since, and
+  cuts the path past 200 characters and `Sec-Fetch-Site` past 32. It logged every refusal in full, so a page that sent
+  many could fill the log.
+- **Changed** `UseClientFiles` compresses only the client's files in `wwwroot`. It compressed every answer after it of a
+  compressed type, so an endpoint's `text/html` answer that held a secret beside what the request put in it could give
+  the secret away (BREACH). The pages, such as `index.html`, are no longer compressed either.
+
+#### 0.2.0 (2026-12-07)
+
+- **Added** `RateLimits.Costly`, a policy for endpoints that cost much more than a read: `RateLimits:CostlyPermitsPerMinute`
+  requests a minute from each person or address, 30 unless set.
+- **Added** A cap on how many of one person's, or address's, requests are under way at once: `RateLimits:RequestsAtOnce`
+  (8 unless set), with `RateLimits:RequestsWaiting` more waiting for a place (32 unless set).
+- **Added** A limit on the client's files, counted by address: `RateLimits:FilePermitsPerMinute` a minute, 300 unless
+  set. They were not counted before.
+- **Added** A 429 is a problem whose `retryAfterSeconds` (`Problems.RetryAfterSecondsMember`) says how many seconds to
+  wait, as `Retry-After` does.
+- **Upgrading** A service that answered more than 8 requests at once from one person, or 300 of the client's files a
+  minute from one address, raises `RateLimits:RequestsAtOnce` or `RateLimits:FilePermitsPerMinute`. One that replaced
+  the package's limits for these can drop its own and use the settings and `RateLimits.Costly`.
+- **Fixed** An error answered by an `IExceptionHandler` of the service's own with only a status, such as a 503, is
+  given a problem body, as the README says, instead of going out empty. `UseProblemAnswers` now runs the status code
+  pages outside the exception handler.
+- **Upgrading** A service that ran `UseStatusCodePages` outside `UseProblemAnswers` itself, to get those bodies, can
+  drop it.
+
+- **Added** The app refuses to start, naming the step and where it goes, when `UseClientFiles` has no explicit
+  `UseRouting` after it, or `UseRateLimits` is not after `UseRouting` and `UseAuthentication` and before
+  `UseAuthorization`. Out of order, the client's files were answered with `index.html`, endpoint limits were skipped, or
+  people were counted by address. A step without `AddWebDefaults`, or `MapSession` without `AddCookieSignIn`, now says
+  which call is missing, instead of naming an internal type.
+- **Upgrading** A pipeline with these steps out of order now fails to start: put them in the README's order. With
+  sign-in, call `UseAuthentication` yourself before `UseRateLimits`, rather than leaving it to the `WebApplication`.
+- **Added** `AddCookieSignIn(configure)`, to set the session cookie's options, such as an `OnValidatePrincipal` that
+  checks a person may still sign in.
+- **Fixed** Cookie events a service sets run with the package's, whether it sets them before or after
+  `AddCookieSignIn`. Before, one set first was dropped, and one set after replaced the package's, so a session outlived
+  its age limit. `EventsType`, whose events would skip that limit, is refused.
+
+#### 0.1.0
+
+The changes up to this version are in the repository's commit history.
+
+### @meadowlark-software/angular-config
+
+#### 0.3.0 (2026-12-08)
+
+- **Changed** Takes its settings from `@meadowlark-software/typescript-config` 0.2.0, so an inline type specifier,
+  `import { a, type B }` or `export { a, type B }`, is an error: a type-only import or export is a statement of its
+  own.
+- **Added** `restrictedProperties` and `restrictedSyntax` options, which add properties and AST selectors to ban to the
+  shared ones.
+- **Upgrading** Split each inline type specifier into a statement of its own, `import { a } from 'x'` and
+  `import type { B } from 'x'`; `eslint --fix` does not do it.
+
+#### 0.2.2 (2026-12-08)
+
+- **Changed** Takes its framework-free settings from `@meadowlark-software/typescript-config` 0.1.0, which it depends
+  on, and adds Angular's own; a `*.test.ts` file is now linted as a spec is. Nothing else a client sees changes.
+
+#### 0.2.1 (2026-12-06)
+
+- **Changed** `max-lines` no longer applies to `*.spec.ts` files, so a spec may run as long as its cases.
+- **Upgrading** Delete each `eslint-disable max-lines` comment from a spec: it no longer disables anything, and ESLint
+  reports an unused disable comment.
+
+#### 0.2.0 (2026-12-06)
+
+- **Changed** `@typescript-eslint/strict-boolean-expressions` rejects strings and numbers as conditions, since `''` and
+  `0` would pass for missing.
+- **Changed** Prettier wraps at 160 columns instead of 120.
+- **Upgrading** Compare strings and numbers explicitly in conditions, such as `name !== ''` or `count > 0`, and run
+  Prettier to rewrap.
+
+#### 0.1.0
+
+The changes up to this version are in the repository's commit history.
+
+### @meadowlark-software/angular
+
+#### 0.4.0 (2026-12-09)
+
+- **Added** For an app's own sign-in, an `ISessionSignIn` or `[SessionSignIn]` controller under the API's session that
+  sends the browser to another site and back, such as an OAuth provider's: `session.leaveToSignIn(start, next)` asks
+  the app's sign-in, through `start`, a `SignInCall`, where to send the browser, keeps `next` for the tab, and goes
+  there, once however often it is asked until the page is shown again; `session.takePlaceAfterSignIn()` gives that
+  place back once the browser has returned; and `session.finishSignIn(finish)` runs the app's call that finishes it,
+  gives back its answer, and then asks the API for the name and roles, even when the call fails. `session.signingIn`
+  is true meanwhile, and the guards wait for it. The place a sign-in finished on, whose code is used, is never kept.
+- **Added** `session.known()`, the state once known: it waits for a sign-in that is finishing, asks the API if no one
+  has yet, and asks again when a sign-in that began meanwhile dropped the answer. The guards use it.
+- **Changed** `provideSession` asks the API who is signed in as the app starts in the browser, so a header can show
+  the person before any guard asks; a failure leaves the state unknown, for the next guard to ask again.
+  `provideSession({ ..., loadOnStart: false })` turns it off.
+- **Changed** `session.refresh()` shares one request among calls made together, and drops an answer to a request made
+  before a sign-in or sign-out here, which would otherwise undo it.
+- **Changed** `sessionInterceptor` leaves a 401 from a sign-in under the session endpoint, such as `/api/session/callback`,
+  to whoever asked, as it did the session endpoint's own. `session.isSessionRequest(url)` resolves both addresses
+  against the page's base, so `api/session/callback` and an absolute address on this site count too.
+- **Upgrading** A test that provides the session now sees a request to the session endpoint as the app starts in the
+  browser: answer it, or pass `loadOnStart: false` to `provideSession`. Code that keeps `provideSession`'s answer as a
+  `Provider[]` types it `(Provider | EnvironmentProviders)[]`, since it now holds an environment initializer.
+- **Upgrading** `session.refresh()` can resolve to the `unknown` state, when a sign-in or sign-out here began while it
+  asked and its answer was dropped: code that took its answer as signed in or out treats `unknown` as not yet known,
+  or awaits `session.known()` instead.
+- **Upgrading** A 401 from an address under the session endpoint, such as an app's own sign-in callback, no longer
+  sends the person to sign in: the page that called it words the failure, as it does any other.
+
+#### 0.3.1 (2026-12-08)
+
+- **Changed** `@meadowlark-software/angular/testing` exports its types in `export type` statements of their own;
+  the types and values it exports are the same.
+
+#### 0.3.0 (2026-12-07)
+
+- **Added** `JobOnBoard`, the type of one job as the API's `MapJobBoard` answers it.
+- **Added** Roles. `Session`'s signed-in state holds the roles the API's session endpoint answers, `session.hasRole(role)`
+  says whether the person has one, and `canActivate: [roleGuard('admin')]` opens a route only to a person with one of its
+  roles, sending anyone else signed in to `noAccessPath` in `provideSession`, or home. `Session.signedIn(name, roles)`
+  takes the roles too.
+- **Upgrading** The `signedIn` state of `SessionState` has `roles`; code that builds one, such as a test's expected
+  state, adds `roles: []`.
+
+#### 0.2.0 (2026-12-07)
+
+- **Added** `Session.signInThroughProvider(next)`, which sends the browser to the API's sign-in through its OpenID
+  Connect provider (`AddOpenIdSignIn` in `Meadowlark.Foundation.Web`), to come back signed in to `next` or home; and
+  `Session.signsInByName()` and `Session.signInByName(name)`, for the sign-in by name the API offers in development
+  with no provider. A client had no way to sign anyone in.
+
+#### 0.1.1 (2026-12-06)
+
+- **Changed** Formatted with the stricter `@meadowlark-software/angular-config` 0.2.0; no behavior changed.
+
+#### 0.1.0
+
+The changes up to this version are in the repository's commit history.
+
+### @meadowlark-software/schematics
+
+#### 0.5.0 (2026-12-09)
+
+- **Changed** A new client takes `@meadowlark-software/angular` 0.4.0, so it asks the API who is signed in as it
+  starts. Its sign-in page's test turns that off, as it asks only whether the API signs in by name.
+- **Added** A new client has a `.dockerignore` that leaves out `node_modules/`, `dist/`, `.angular/`, `coverage/` and
+  `src/paraglide/`, so the image the app host's `WithClient` builds it in installs its own packages, for its own
+  system, and is not given this machine's.
+
+#### 0.4.2 (2026-12-08)
+
+- **Changed** A new client takes `@meadowlark-software/angular-config` 0.3.0, built on
+  `@meadowlark-software/typescript-config` 0.2.0, and `@meadowlark-software/angular` 0.3.1.
+
+#### 0.4.1 (2026-12-08)
+
+- **Changed** A new client takes `@meadowlark-software/angular-config` 0.2.2, built on
+  `@meadowlark-software/typescript-config` 0.1.0.
+
+#### 0.4.0 (2026-12-07)
+
+- **Changed** A new client takes `@meadowlark-software/angular` 0.3.0, with roles.
+
+#### 0.3.0 (2026-12-07)
+
+- **Added** The client `ng-new` makes signs people in: its sign-in page has a button that goes to the API's sign-in
+  through its OpenID Connect provider and comes back to where the person was going, or, when the API signs in by name,
+  as `AddOpenIdSignIn` does in development with no provider, a form for the name. Its development server sends
+  `/signin-oidc`, where the provider answers, on to the API with `/api`. It said signing in was not set up yet. It uses
+  `@meadowlark-software/angular` 0.2.0.
+
+#### 0.2.0 (2026-12-07)
+
+- **Added** `ng generate slice --slice Invoices --item Invoice`, run in a client, adds a slice's page: the page, its
+  API client and tests, its messages, and its entry in `src/app/slices.ts`, from which the shell makes its routes and
+  links. The client lists `@meadowlark-software/schematics` in its devDependencies and in `angular.json`'s
+  `schematicCollections`, so `ng generate` finds it.
+- **Changed** `ng-new` makes the first slice's page with `slice`, and the shell's routes and links come from
+  `src/app/slices.ts` instead of naming the first slice.
+
+#### 0.1.2 (2026-12-06)
+
+- **Changed** The client it makes uses `@meadowlark-software/angular-config` 0.2.1.
+
+#### 0.1.1 (2026-12-06)
+
+- **Changed** The client it makes is formatted for, and passes, `@meadowlark-software/angular-config` 0.2.0.
+
+#### 0.1.0
+
+The changes up to this version are in the repository's commit history.
+
+### @meadowlark-software/typescript-config
+
+#### 0.2.0 (2026-12-08)
+
+- **Changed** An inline type specifier, `import { a, type B }` or `export { a, type B }`, is an error: a type-only
+  import or export is a statement of its own, `import type { B }`, as the fixes of `consistent-type-imports` already
+  wrote it.
+- **Added** A `restrictedSyntax` option, which adds AST selectors to ban to those on reading the time, as
+  `restrictedProperties` adds properties.
+- **Added** A `javascriptFiles` option, which lints the project's own JavaScript, such as its `.mjs` scripts, with
+  ESLint's recommended rules and Node's globals, as CommonJS for a `.cjs` file and for a `.js` one unless the project's
+  `package.json` says `"type": "module"`. The bans on reading the time do not apply to these files.
+- **Added** `@meadowlark-software/typescript-config/prettier-config`, a function that returns the format settings with
+  the project's Prettier plugins, for a `.prettierrc.mjs` such as an Astro site's.
+- **Upgrading** Split each inline type specifier into a statement of its own, `import { a } from 'x'` and
+  `import type { B } from 'x'`; `eslint --fix` does not do it.
+- **Upgrading** Optionally, drop the workarounds these options replace: move the selectors and properties of a block of
+  your own that sets `no-restricted-syntax` or `no-restricted-properties` to `restrictedSyntax` and
+  `restrictedProperties`, deleting any copy of the shared `Date` selectors; replace a `.prettierrc.mjs` that spreads
+  `prettier.json` with `prettierConfig({ plugins })`; and replace an extension that lints `.js` or `.mjs` files with
+  `@eslint/js` with `javascriptFiles`.
+
+#### 0.1.1 (2026-12-08)
+
+- **Fixed** A spec or test written as `.tsx`, `.mts` or `.cts`, such as a React component's `Button.test.tsx`, is
+  linted as a `.ts` one is, without the 300-line limit and with the looser rules for mocks and fixtures.
+
+#### 0.1.0 (2026-12-08)
+
+- **Added** The strict compiler, lint and format settings of `@meadowlark-software/angular-config` 0.2.1 that hold for
+  any TypeScript project, for one that is not an Angular client: `tsconfig.json`, `eslint.js` and `prettier.json`.
+  Reading the time says to take it from a clock the code is given, and a `*.test.ts` file is linted as a spec is.

@@ -1,7 +1,8 @@
 name: Changelogs
 
-# Fails a pull request that changes what a package ships without an entry in that package's CHANGELOG.md. A change a
-# consumer would not notice, such as a refactor, takes the "no changelog" label instead, which reruns this check.
+# Fails a pull request that changes what a package ships without an entry under that package's heading in CHANGELOG.md.
+# A change a consumer would not notice, such as a refactor, takes the "no changelog" label instead, which reruns this
+# check.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]

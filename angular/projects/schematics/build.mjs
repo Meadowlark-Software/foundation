@@ -1,5 +1,6 @@
 // Builds @meadowlark-software/schematics into dist/schematics: the factory, compiled to CommonJS as the schematics engine
-// loads it, beside the collection, the schema, the client's files and the changelog, which are copied as they are, and the license.
+// loads it, beside the collection, the schema and the client's files, which are copied as they are, and the repository's
+// license and changelog.
 import { execFileSync } from 'node:child_process';
 import { cpSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 
@@ -8,10 +9,12 @@ const output = new URL('../../dist/schematics/', import.meta.url);
 
 rmSync(output, { recursive: true, force: true });
 execFileSync('npx', ['tsc', '-p', new URL('tsconfig.build.json', source).pathname], { stdio: 'inherit' });
-for (const path of ['package.json', 'README.md', 'CHANGELOG.md', 'collection.json', 'ng-new/schema.json', 'ng-new/files', 'slice/schema.json', 'slice/files']) {
+for (const path of ['package.json', 'README.md', 'collection.json', 'ng-new/schema.json', 'ng-new/files', 'slice/schema.json', 'slice/files']) {
     cpSync(new URL(path, source), new URL(path, output), { recursive: true });
 }
-cpSync(new URL('../../../LICENSE', source), new URL('LICENSE', output));
+for (const file of ['LICENSE', 'CHANGELOG.md']) {
+    cpSync(new URL(`../../../${file}`, source), new URL(file, output));
+}
 
 // The client's package.json names no versions, only "$workspace": it installs what this workspace builds and tests
 // with, and the library and config at the versions being released, so updating the workspace updates the client.

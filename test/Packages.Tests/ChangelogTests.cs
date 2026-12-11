@@ -1,104 +1,75 @@
-using System.Text.Json;
 using static Meadowlark.Foundation.Tests.Shared.RepositoryFiles;
 
 namespace Meadowlark.Foundation.Packages.Tests;
 
 public sealed class ChangelogTests
 {
-    // Every project under src is a package except Build.Analyzers and Build.CodeFixes, which ship inside the Build package.
-    public static TheoryData<string> Packages => new(
-        FileSystem.GetDirectories(Path.Combine(RepositoryRoot, "src"), "*", recursive: false)
-            .Where(directory => Path.GetFileName(directory) is not ("Build.Analyzers" or "Build.CodeFixes"))
-            .Concat(FileSystem.GetDirectories(Path.Combine(RepositoryRoot, "angular", "projects"), "*", recursive: false))
-            .Select(directory => Path.GetRelativePath(RepositoryRoot, directory).Replace('\\', '/'))
-            .Order(StringComparer.Ordinal));
+    [Fact]
+    public async Task TheChangelogStartsItsSectionsWithUnreleased()
+    {
+        var changelog = await ReadChangelogAsync();
+
+        Assert.True(changelog.Headings.Count > 0 && changelog.Headings[0] == "## Unreleased", $"{Changelog.FileName} does not start its sections with '## Unreleased'.");
+    }
 
     [Fact]
-    public void ThePackagesIncludeBothKinds()
+    public async Task EachUnreleasedEntryStartsWithItsKind()
     {
-        var packages = Packages.Select(row => row.Data).ToList();
-
-        Assert.Contains("src/Build", packages);
-        Assert.Contains("angular/projects/angular", packages);
-        Assert.DoesNotContain("src/Build.Analyzers", packages);
-        Assert.DoesNotContain("src/Build.CodeFixes", packages);
-    }
-
-    [Theory]
-    [MemberData(nameof(Packages))]
-    public async Task EachPackageHasUnreleasedFollowedByItsLastReleasedVersion(string package)
-    {
-        var changelog = await ReadChangelogAsync(package);
-
-        Assert.True(changelog.Headings.Count > 0 && changelog.Headings[0] == "## Unreleased", $"{package}/{Changelog.FileName} does not start its sections with '## Unreleased'.");
-
-        // A package never released has no version yet; its first release gives the Unreleased entries one.
-        Assert.True(
-            changelog.LastReleased is not null || changelog.UnreleasedLines.Count > 0,
-            $"{package}/{Changelog.FileName} has no '## <version>' heading after Unreleased, and no Unreleased entries for a first release.");
-    }
-
-    [Theory]
-    [MemberData(nameof(Packages))]
-    public async Task EachUnreleasedEntryStartsWithItsKind(string package)
-    {
-        var changelog = await ReadChangelogAsync(package);
+        var changelog = await ReadChangelogAsync();
 
         Assert.All(changelog.Entries, line => Assert.True(
             Changelog.IsEntry(line),
-            $"'{line}' in {package}/{Changelog.FileName} is not '- **Added**', '**Changed**', '**Fixed**', '**Removed**' or '**Upgrading**' followed by text."));
+            $"'{line}' in {Changelog.FileName} is not '- **Added**', '**Changed**', '**Fixed**', '**Removed**' or '**Upgrading**' followed by text."));
     }
 
-    [Theory]
-    [MemberData(nameof(Packages))]
-    public async Task APackageHasUnreleasedEntriesExactlyWhenItsVersionIsPastItsLastRelease(string package)
+    [Fact]
+    public async Task EachUnreleasedEntryIsUnderAPackagesHeading()
     {
-        var changelog = await ReadChangelogAsync(package);
-        var version = await VersionAsync(package);
+        var changelog = await ReadChangelogAsync();
+        var packages = await RepositoryPackages.ReadIdsAsync();
+
+        Assert.False(changelog.HasEntryOutsideAPackage, $"{Changelog.FileName} has Unreleased entries before the first '### <package>' heading.");
+        Assert.All(changelog.UnreleasedPackages, heading => Assert.True(
+            heading == Changelog.EveryPackage || packages.Contains(heading),
+            $"'### {heading}' in {Changelog.FileName} names no package; use a package's ID or '{Changelog.EveryPackage}'."));
+    }
+
+    [Fact]
+    public async Task UnreleasedHasEntriesExactlyWhenTheVersionIsPastTheLastRelease()
+    {
+        var changelog = await ReadChangelogAsync();
+        var version = await ReadSharedVersionAsync();
 
         if (changelog.UnreleasedLines.Count > 0)
         {
-            Assert.True(version != changelog.LastReleased, $"{package} has Unreleased entries but is still at its released version {version}; raise its version.");
+            Assert.True(version != changelog.LastReleased, $"{Changelog.FileName} has Unreleased entries but the version is still the released {version}; raise it.");
         }
         else
         {
-            Assert.True(version == changelog.LastReleased, $"{package} is at {version}, past its last release {changelog.LastReleased}, but has no Unreleased entries.");
+            Assert.True(version == changelog.LastReleased, $"The version is {version}, past the last release {changelog.LastReleased}, but {Changelog.FileName} has no Unreleased entries.");
         }
     }
 
-    [Theory]
-    [MemberData(nameof(Packages))]
-    public async Task ANuGetPackageComparesWithTheVersionItsChangelogLastReleased(string package)
+    [Fact]
+    public async Task OnceReleasedAtTheSharedVersionEveryPackageComparesWithThatRelease()
     {
-        var project = Path.Combine(RepositoryRoot, package, $"{Path.GetFileName(package)}.csproj");
-        if (!FileSystem.FileExists(project))
+        var changelog = await ReadChangelogAsync();
+        if (changelog.LastReleased is null)
         {
             return;
         }
 
-        var baseline = (await ReadProjectAsync(project)).Descendants("PackageValidationBaselineVersion").SingleOrDefault()?.Value;
-        var changelog = await ReadChangelogAsync(package);
+        var shared = (await ReadProjectAsync(Path.Combine(RepositoryRoot, "Directory.Build.props")))
+            .Descendants("PackageValidationBaselineVersion").SingleOrDefault()?.Value;
+        Assert.True(shared == changelog.LastReleased, $"Directory.Build.props compares with {shared}, but {Changelog.FileName} last released {changelog.LastReleased}.");
 
-        Assert.True(baseline == changelog.LastReleased, $"{package} compares with {baseline}, but its changelog last released {changelog.LastReleased}.");
-    }
-
-    private static async Task<Changelog> ReadChangelogAsync(string package)
-    {
-        var path = Path.Combine(RepositoryRoot, package, Changelog.FileName);
-        Assert.True(FileSystem.FileExists(path), $"{package} has no {Changelog.FileName}.");
-        return Changelog.Parse(await FileSystem.ReadAllTextAsync(path, Token));
-    }
-
-    private static async Task<string> VersionAsync(string package)
-    {
-        var project = Path.Combine(RepositoryRoot, package, $"{Path.GetFileName(package)}.csproj");
-        if (FileSystem.FileExists(project))
+        foreach (var project in FileSystem.GetFiles(Path.Combine(RepositoryRoot, "src"), "*.csproj", recursive: true))
         {
-            return await ReadVersionAsync(project);
+            var own = (await ReadProjectAsync(project)).Descendants("PackageValidationBaselineVersion").SingleOrDefault()?.Value;
+            Assert.True(own is null, $"{project} compares with {own} of its own; Directory.Build.props sets it for every package.");
         }
-
-        using var manifest = JsonDocument.Parse(await FileSystem.ReadAllTextAsync(Path.Combine(RepositoryRoot, package, "package.json"), Token));
-        return manifest.RootElement.GetProperty("version").GetString()
-            ?? throw new InvalidOperationException($"{package}/package.json has no version.");
     }
+
+    private static async Task<Changelog> ReadChangelogAsync() =>
+        Changelog.Parse(await FileSystem.ReadAllTextAsync(Path.Combine(RepositoryRoot, Changelog.FileName), Token));
 }

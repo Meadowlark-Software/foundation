@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "ng": "ng",
-    "build": "ng build angular && node -e \"require('node:fs').copyFileSync('../LICENSE', 'dist/angular/LICENSE')\" && node -e \"if (require('./dist/angular/package.json').scripts?.prepublishOnly) { console.error('dist/angular was compiled in full compilation mode; build the production configuration, which compiles in partial mode.'); process.exit(1); }\"",
+    "build": "ng build angular && node -e \"for (const file of ['LICENSE', 'CHANGELOG.md']) require('node:fs').copyFileSync('../' + file, 'dist/angular/' + file)\" && node -e \"if (require('./dist/angular/package.json').scripts?.prepublishOnly) { console.error('dist/angular was compiled in full compilation mode; build the production configuration, which compiles in partial mode.'); process.exit(1); }\"",
     "build:schematics": "node projects/schematics/build.mjs",
     "test": "ng test angular --watch=false && npm run test:schematics && npm run test:config",
     "test:config": "vitest run --root projects/typescript-config/test",

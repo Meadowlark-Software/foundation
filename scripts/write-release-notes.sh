@@ -1,35 +1,28 @@
 #!/usr/bin/env bash
-# Prints a release's notes from the parts write-package-notes.sh wrote: every Upgrading entry first, under the package
-# it belongs to, so a consumer sees what to change before what changed, then each package's part.
-# Usage: write-release-notes.sh <part.md>...
+# Prints a release's notes from CHANGELOG.md's Unreleased section, which is what the release publishes: every Upgrading
+# entry first, under the package it belongs to, so a consumer sees what to change before what changed, then the section.
+# Usage: write-release-notes.sh <CHANGELOG.md>
 set -euo pipefail
 
-if (( $# == 0 )); then
-  echo "usage: write-release-notes.sh <part.md>..." >&2
+changelog="${1:?usage: write-release-notes.sh <CHANGELOG.md>}"
+
+# shellcheck source=scripts/changelog.sh
+source "$(dirname "$0")/changelog.sh"
+
+section="$(unreleased_section "$changelog" | sed -e '/./,$!d' | sed -e ':a' -e '/^\n*$/{$d;N;ba' -e '}')"
+if [[ -z "$section" ]]; then
+  echo "$changelog has nothing under Unreleased, but a release publishes it." >&2
   exit 1
 fi
 
-for part in "$@"; do
-  if [[ "$(head -n 1 "$part")" != "## "* ]]; then
-    echo "$part does not start with a '## <name> <version>' heading, so write-package-notes.sh did not write it." >&2
-    exit 1
-  fi
-done
-
-upgrading="$(for part in "$@"; do
-  awk '
-    NR == 1 { package = substr($0, 4); next }
-    /^- \*\*Upgrading\*\*/ { if (!named) { print "**" package "**\n"; named = 1 } entry = 1; print; next }
-    /^- / { entry = 0 }
-    /^  / && entry { print }
-    END { if (named) print "" }
-  ' "$part"
-done)"
+upgrading="$(awk '
+  /^### / { package = substr($0, 5); named = 0; entry = 0; next }
+  /^- \*\*Upgrading\*\*/ { if (!named) { if (printed) print ""; print "**" package "**\n"; named = 1; printed = 1 } entry = 1; print; next }
+  /^- / { entry = 0 }
+  /^  / && entry { print }
+' <<< "$section")"
 
 if [[ -n "$upgrading" ]]; then
-  printf '# Upgrading\n\n%s\n\n# Packages\n\n' "$upgrading"
+  printf '## Upgrading\n\n%s\n\n## Packages\n\n' "$upgrading"
 fi
-for part in "$@"; do
-  cat "$part"
-  echo
-done
+printf '%s\n' "$section"

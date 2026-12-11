@@ -4,5 +4,7 @@ dist/
 coverage/
 
 # Copied from the repository root by the package's prepack script.
+projects/angular-config/CHANGELOG.md
 projects/angular-config/LICENSE
+projects/typescript-config/CHANGELOG.md
 projects/typescript-config/LICENSE

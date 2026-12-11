@@ -1,6 +1,9 @@
 # Packages
 
-What each package is for, and how a consumer takes them up.
+What each package is for, and how a consumer takes them up. Every package is released at one version, so a consumer
+takes all it uses at the same version, which a repository made from the templates sets once, in
+`MeadowlarkFoundationVersion` in its `Directory.Packages.props`. What each release changed is in
+[`CHANGELOG.md`](../CHANGELOG.md), which every package also carries.
 
 | Package | Purpose |
 | --- | --- |

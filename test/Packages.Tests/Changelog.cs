@@ -6,7 +6,11 @@ internal sealed partial class Changelog
 {
     public const string FileName = "CHANGELOG.md";
 
+    public const string EveryPackage = "Every package";
+
     private const string UnreleasedHeading = "## Unreleased";
+
+    private const string PackageHeading = "### ";
 
     private Changelog(IReadOnlyList<string> headings, IReadOnlyList<string> unreleased)
     {
@@ -21,8 +25,18 @@ internal sealed partial class Changelog
     public string? LastReleased => Headings.Skip(1).Select(heading => ReleasedHeading().Match(heading))
         .Where(match => match.Success).Select(match => match.Groups["version"].Value).FirstOrDefault();
 
+    public IEnumerable<string> UnreleasedPackages => UnreleasedLines
+        .Where(line => line.StartsWith(PackageHeading, StringComparison.Ordinal))
+        .Select(line => line[PackageHeading.Length..].Trim());
+
     // The first line of each Unreleased entry.
-    public IEnumerable<string> Entries => UnreleasedLines.Where(line => !line.StartsWith(' ', StringComparison.Ordinal));
+    public IEnumerable<string> Entries => UnreleasedLines
+        .Where(line => !line.StartsWith(' ', StringComparison.Ordinal) && !line.StartsWith(PackageHeading, StringComparison.Ordinal));
+
+    // Whether an entry comes before the first package's heading, which leaves it belonging to no package.
+    public bool HasEntryOutsideAPackage => UnreleasedLines
+        .TakeWhile(line => !line.StartsWith(PackageHeading, StringComparison.Ordinal))
+        .Any();
 
     public static Changelog Parse(string text)
     {

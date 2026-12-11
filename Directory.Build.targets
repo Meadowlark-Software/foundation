@@ -2,6 +2,21 @@
   <Import Project="$(MSBuildThisFileDirectory)src/Build/build/Meadowlark.Foundation.Build.targets" />
 
   <!--
+    A package's release notes are its own entries in the changelog's Unreleased section, which is what a release
+    publishes, then those for every package. In targets because a project file may set PackageId, which defaults to the assembly's name only later.
+  -->
+  <PropertyGroup Condition="'$(IsPackable)' == 'true'">
+    <_MeadowlarkUnreleased>$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)CHANGELOG.md')), '(?s)^.*?\n## Unreleased[ \t]*\r?\n(.*?)(\r?\n## .*)?$', '$1'))</_MeadowlarkUnreleased>
+    <_MeadowlarkOwnHeading>### $([System.Text.RegularExpressions.Regex]::Escape($([MSBuild]::ValueOrDefault('$(PackageId)', '$(AssemblyName)'))))</_MeadowlarkOwnHeading>
+    <_MeadowlarkOwnNotes Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(_MeadowlarkUnreleased), '(?m)^$(_MeadowlarkOwnHeading)[ \t]*\r?$'))">$([System.Text.RegularExpressions.Regex]::Replace($(_MeadowlarkUnreleased), '(?s)^(.*?\n)?$(_MeadowlarkOwnHeading)[ \t]*\r?\n(.*?)(\r?\n### .*)?$', '$2').Trim())</_MeadowlarkOwnNotes>
+    <_MeadowlarkEveryNotes Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(_MeadowlarkUnreleased), '(?m)^### Every package[ \t]*\r?$'))">$([System.Text.RegularExpressions.Regex]::Replace($(_MeadowlarkUnreleased), '(?s)^(.*?\n)?### Every package[ \t]*\r?\n(.*?)(\r?\n### .*)?$', '$2').Trim())</_MeadowlarkEveryNotes>
+    <PackageReleaseNotes>No changes but the version, which every package of this repository shares.</PackageReleaseNotes>
+    <PackageReleaseNotes Condition="'$(_MeadowlarkEveryNotes)' != ''">$(_MeadowlarkEveryNotes)</PackageReleaseNotes>
+    <PackageReleaseNotes Condition="'$(_MeadowlarkOwnNotes)' != ''">$(_MeadowlarkOwnNotes)</PackageReleaseNotes>
+    <PackageReleaseNotes Condition="'$(_MeadowlarkOwnNotes)' != '' and '$(_MeadowlarkEveryNotes)' != ''">$(_MeadowlarkOwnNotes)%0A%0A$(_MeadowlarkEveryNotes)</PackageReleaseNotes>
+  </PropertyGroup>
+
+  <!--
     The analyzers the Build package carries, run here from source as consumers run them from the package. In targets,
     after the project file, so that a project that already references Build.Analyzers, such as Build.CodeFixes for its
     rules' IDs, runs the assembly that reference gives instead of referencing the project a second time.
