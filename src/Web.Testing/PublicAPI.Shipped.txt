@@ -52,3 +52,9 @@ Meadowlark.Foundation.Web.Testing.OpenApiDocumentChangedException
 Meadowlark.Foundation.Web.Testing.OpenApiDocumentChangedException.Path.get -> string!
 Meadowlark.Foundation.Web.Testing.LoopbackSite.ClientKeepingCookies() -> System.Net.Http.HttpClient!
 Meadowlark.Foundation.Web.Testing.ApiSite.ClientKeepingCookies() -> System.Net.Http.HttpClient!
+Meadowlark.Foundation.Web.Testing.ApiSite.SignedOutEverywhere.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Pipeline.get -> System.Func<Meadowlark.Foundation.Web.WebPipeline!, Meadowlark.Foundation.Web.WebPipeline!>?
+Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Pipeline.init -> void
+Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Web.get -> System.Func<Meadowlark.Foundation.Web.WebDefaults!, Meadowlark.Foundation.Web.WebDefaults!>?
+Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Web.init -> void
+Meadowlark.Foundation.Web.Testing.ApiSite.ClientSignedInWithClaims(System.Collections.Generic.IReadOnlyCollection<System.Security.Claims.Claim!>! claims, string? key = null, string? name = null, System.Collections.Generic.IReadOnlyCollection<string!>? roles = null) -> System.Net.Http.HttpClient!

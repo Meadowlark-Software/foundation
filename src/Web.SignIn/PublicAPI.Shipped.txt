@@ -23,3 +23,5 @@ static Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.operator !=(Meadowl
 static Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.operator ==(Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings? left, Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings? right) -> bool
 Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.FallbackNameClaim.get -> string?
 Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.FallbackNameClaim.init -> void
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.CallbackPath.get -> string!
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.CallbackPath.init -> void

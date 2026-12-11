@@ -2,7 +2,6 @@
   <PropertyGroup>
     <!-- Used only by tests, so the rules that skip tests skip it too. -->
     <IsTestSupportProject>true</IsTestSupportProject>
-    <PackageValidationBaselineVersion>0.2.0</PackageValidationBaselineVersion>
     <Description>A real Postgres for tests, in a container started once per run, with an empty database for each test that asks.</Description>
     <PackageTags>postgres;testing;testcontainers</PackageTags>
   </PropertyGroup>

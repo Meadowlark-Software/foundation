@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <PackageValidationBaselineVersion>0.3.0</PackageValidationBaselineVersion>
     <Description>What every service shares: OpenTelemetry logs, metrics and traces, service discovery, and health probes answered on a port of their own.</Description>
     <PackageTags>aspire;opentelemetry;health-checks;service-discovery</PackageTags>
   </PropertyGroup>

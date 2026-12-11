@@ -7,6 +7,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+## 0.11.0 (2026-12-11)
+
 ### Every package
 
 - **Changed** Every package is released at one version, which starts at 0.11.0, and a release publishes every package

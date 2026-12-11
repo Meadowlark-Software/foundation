@@ -32,26 +32,6 @@ static Meadowlark.Foundation.AppHost.ServiceDatabaseBuilderExtensions.AddService
 static Meadowlark.Foundation.AppHost.ServiceDatabaseBuilderExtensions.WithServiceDatabase<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! service, Meadowlark.Foundation.AppHost.ServiceDatabase! database) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
 static Meadowlark.Foundation.AppHost.ServiceDatabaseOptions.operator !=(Meadowlark.Foundation.AppHost.ServiceDatabaseOptions? left, Meadowlark.Foundation.AppHost.ServiceDatabaseOptions? right) -> bool
 static Meadowlark.Foundation.AppHost.ServiceDatabaseOptions.operator ==(Meadowlark.Foundation.AppHost.ServiceDatabaseOptions? left, Meadowlark.Foundation.AppHost.ServiceDatabaseOptions? right) -> bool
-Meadowlark.Foundation.AppHost.ContainerAppsBuilderExtensions
-Meadowlark.Foundation.AppHost.Testing.ProjectHost
-Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions
-Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.<Clone>$() -> Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions!
-Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.Equals(Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? other) -> bool
-Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.Operation.get -> Aspire.Hosting.DistributedApplicationOperation
-Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.Operation.init -> void
-Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.ProjectHostOptions() -> void
-Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.Timeout.get -> System.TimeSpan
-Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.Timeout.init -> void
-Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.Values.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
-Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.Values.init -> void
-override Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.Equals(object? obj) -> bool
-override Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.GetHashCode() -> int
-override Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.ToString() -> string!
-static Meadowlark.Foundation.AppHost.ContainerAppsBuilderExtensions.PublishBehindContainerAppsIngress(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>! service) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>!
-static Meadowlark.Foundation.AppHost.ContainerAppsBuilderExtensions.PublishBehindContainerAppsIngress(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>! service, string! ingressNetwork) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>!
-static Meadowlark.Foundation.AppHost.Testing.ProjectHost.BuildAsync(Aspire.Hosting.ApplicationModel.IResourceWithEnvironment! resource, System.Reflection.Assembly! entryPoint, Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.Extensions.Hosting.IHost!>!
-static Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.operator !=(Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? left, Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? right) -> bool
-static Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.operator ==(Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? left, Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? right) -> bool
 Meadowlark.Foundation.AppHost.HealthProbeOptions
 Meadowlark.Foundation.AppHost.HealthProbeOptions.<Clone>$() -> Meadowlark.Foundation.AppHost.HealthProbeOptions!
 Meadowlark.Foundation.AppHost.HealthProbeOptions.Equals(Meadowlark.Foundation.AppHost.HealthProbeOptions? other) -> bool
@@ -90,4 +70,17 @@ static Meadowlark.Foundation.AppHost.ClientOptions.operator !=(Meadowlark.Founda
 static Meadowlark.Foundation.AppHost.ClientOptions.operator ==(Meadowlark.Foundation.AppHost.ClientOptions? left, Meadowlark.Foundation.AppHost.ClientOptions? right) -> bool
 Meadowlark.Foundation.AppHost.ClientOptions.WaitsForService.get -> bool
 Meadowlark.Foundation.AppHost.ClientOptions.WaitsForService.init -> void
-const Meadowlark.Foundation.AppHost.ContainerAppsBuilderExtensions.IngressNetwork = "100.100.0.0/16" -> string!
+const Meadowlark.Foundation.AppHost.ServiceDatabaseConventions.PasswordLength = 32 -> int
+const Meadowlark.Foundation.AppHost.ServiceDatabaseConventions.RoleNameVariable = "Persistence__ApplicationRole__Name" -> string!
+const Meadowlark.Foundation.AppHost.ServiceDatabaseConventions.RolePasswordVariable = "Persistence__ApplicationRole__Password" -> string!
+Meadowlark.Foundation.AppHost.PublishTarget
+Meadowlark.Foundation.AppHost.ServiceDatabaseConventions
+static Meadowlark.Foundation.AppHost.PublishTarget.EnvironmentOf(Aspire.Hosting.ApplicationModel.IResource! resource, System.Collections.Generic.IEnumerable<Aspire.Hosting.ApplicationModel.IResource!>! resources) -> Aspire.Hosting.ApplicationModel.IComputeEnvironmentResource?
+static Meadowlark.Foundation.AppHost.ServiceDatabaseConventions.AddRolePassword(Aspire.Hosting.IDistributedApplicationBuilder! builder, string! name) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ParameterResource!>!
+static Meadowlark.Foundation.AppHost.ServiceDatabaseConventions.RoleOf(string! name, Meadowlark.Foundation.AppHost.ServiceDatabaseOptions! options) -> string!
+Meadowlark.Foundation.AppHost.AllowedHostsBuilderExtensions
+Meadowlark.Foundation.AppHost.ComposeProxyBuilderExtensions
+const Meadowlark.Foundation.AppHost.ComposeProxyBuilderExtensions.DockerNetworks = "172.16.0.0/12" -> string!
+static Meadowlark.Foundation.AppHost.AllowedHostsBuilderExtensions.WithAllowedHosts<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! service, params Aspire.Hosting.ApplicationModel.ReferenceExpression![]! hosts) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
+static Meadowlark.Foundation.AppHost.ComposeProxyBuilderExtensions.PublishBehindComposeProxy(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>! service, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ParameterResource!>! proxyNetwork) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>!
+static Meadowlark.Foundation.AppHost.ComposeProxyBuilderExtensions.PublishBehindComposeProxy(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>! service, string! proxyNetwork) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>!
