@@ -1,8 +1,10 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Azure;
+using Aspire.Hosting.Azure.AppContainers;
 using Aspire.Hosting.Dotnet;
 
-namespace Meadowlark.Foundation.AppHost;
+namespace Meadowlark.Foundation.AppHost.Azure;
 
 /// <summary>What a service published to Azure Container Apps needs from the app host.</summary>
 /// <remarks>Static because extension methods must be.</remarks>
@@ -11,10 +13,6 @@ public static class ContainerAppsBuilderExtensions
     internal const string AspNetReadsHeadersVariable = "ASPNETCORE_FORWARDEDHEADERS_ENABLED";
     internal const string TrustAnyProxyVariable = "ForwardedHeaders__TrustAnyProxy";
     internal const string KnownNetworkVariable = "ForwardedHeaders__KnownNetworks__0";
-
-    // Named, not referenced, so an app host that never publishes to Azure does not take Azure's packages; the tests
-    // publish to a real Container Apps environment, so a rename in Aspire fails them rather than turning this off.
-    private const string ContainerAppsEnvironmentType = "Aspire.Hosting.Azure.AppContainers.AzureContainerAppEnvironmentResource";
 
     /// <summary>
     /// <c>100.100.0.0/16</c>, the network Azure Container Apps' ingress reaches a container from in the environments
@@ -91,23 +89,6 @@ public static class ContainerAppsBuilderExtensions
         return service.WithIngressEnvironment(KnownNetworkVariable, ingressNetwork);
     }
 
-    /// <summary>
-    /// Whether <paramref name="resource"/> is published to a Container Apps environment: the one it is bound to, or the
-    /// app host's only compute environment, as Aspire assigns it.
-    /// </summary>
-    internal static bool IsPublishedToContainerApps(IResource resource, IEnumerable<IResource> resources)
-    {
-        for (var type = PublishTarget.EnvironmentOf(resource, resources)?.GetType(); type is not null; type = type.BaseType)
-        {
-            if (type.FullName == ContainerAppsEnvironmentType)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     // Decided as the environment is read, once every resource and binding is in the model, not as this is called.
     private static IResourceBuilder<DotnetProjectResource> WithIngressEnvironment(
         this IResourceBuilder<DotnetProjectResource> service, string proxyVariable, string proxyValue)
@@ -115,7 +96,7 @@ public static class ContainerAppsBuilderExtensions
         var resources = service.ApplicationBuilder.Resources;
         return service.WithEnvironment(context =>
         {
-            if (context.ExecutionContext.IsPublishMode && IsPublishedToContainerApps(service.Resource, resources))
+            if (context.ExecutionContext.IsPublishMode && PublishTarget.EnvironmentOf(service.Resource, resources) is AzureContainerAppEnvironmentResource)
             {
                 context.EnvironmentVariables[AspNetReadsHeadersVariable] = "true";
                 context.EnvironmentVariables[proxyVariable] = proxyValue;

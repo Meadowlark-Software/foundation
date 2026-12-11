@@ -7,7 +7,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
-namespace Meadowlark.Foundation.AppHost.Tests;
+namespace Meadowlark.Foundation.AppHost.Testing.Tests;
 
 // Entry points written as a service's Program is; ProjectHost stops each before its host runs.
 // Static because entry points are.

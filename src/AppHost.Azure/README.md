@@ -176,6 +176,41 @@ left as it is.
 On Docker Compose, `Meadowlark.Foundation.AppHost`'s `WithCertificateDataProtection()` does the same with a mounted
 certificate.
 
+## Behind the ingress
+
+Aspire sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED` on each published project with an endpoint, unless
+`DisableForwardedHeaders()` says not to, and `Meadowlark.Foundation.Web` stops the start when it is set with no proxy
+listed and `TrustAnyProxy` not set. On Container Apps, the ingress forwards the visitor's address and scheme in
+`X-Forwarded-For` and `X-Forwarded-Proto` and has no fixed address to list; without the headers every visitor would seem
+to be the ingress, and the rate limits would count them as one. `PublishBehindContainerAppsIngress()` sets
+`ASPNETCORE_FORWARDEDHEADERS_ENABLED` and `ForwardedHeaders__TrustAnyProxy` when the service is published to a Container
+Apps environment: the one `WithComputeEnvironment` binds it to, or the app host's only compute environment. Run, or
+published anywhere else, such as to Docker Compose or Kubernetes, where a client could reach the service without a
+proxy, it changes nothing, and the service lists its proxy itself.
+
+```csharp
+// Aspire.Hosting.Azure.AppContainers
+if (builder.ExecutionContext.IsPublishMode)
+{
+    builder.AddAzureContainerAppEnvironment("orders-env");
+}
+
+builder
+    .AddDotnetProject("orders-api", "../Web.Api.Host/Web.Api.Host.csproj")
+    .PublishBehindContainerAppsIngress();
+```
+
+Trusting any sender is safe only where the ingress is the only thing that can reach the container. In an
+environment joined to a virtual network, or with other apps that call the service directly,
+`PublishBehindContainerAppsIngress(ContainerAppsBuilderExtensions.IngressNetwork)` trusts only the network the
+ingress comes from, as `ForwardedHeaders__KnownNetworks__0`, so a network the service lists itself goes at another
+index. `IngressNetwork` is `100.100.0.0/16`: Azure does not document where the ingress's requests come from, but it
+reserves ranges within that network for the environment's own infrastructure in the environments Aspire makes, which
+have workload profiles, and a deployed service has seen its ingress there. Where the ingress comes from elsewhere, the
+service sees every visitor as the ingress, so check the address requests come from after the first deploy. The
+parameterless call stays the default, as it is right wherever only the ingress can reach the container, whatever
+address the ingress has.
+
 ## Allowed hosts
 
 `Meadowlark.Foundation.Web` refuses to start outside Development when `AllowedHosts` is `*` or unset, so a service

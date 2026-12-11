@@ -1,1 +1,5 @@
 #nullable enable
+Meadowlark.Foundation.AppHost.Azure.ContainerAppsBuilderExtensions
+static Meadowlark.Foundation.AppHost.Azure.ContainerAppsBuilderExtensions.PublishBehindContainerAppsIngress(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>! service) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>!
+static Meadowlark.Foundation.AppHost.Azure.ContainerAppsBuilderExtensions.PublishBehindContainerAppsIngress(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>! service, string! ingressNetwork) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>!
+const Meadowlark.Foundation.AppHost.Azure.ContainerAppsBuilderExtensions.IngressNetwork = "100.100.0.0/16" -> string!

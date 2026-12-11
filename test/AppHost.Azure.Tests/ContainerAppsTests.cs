@@ -2,7 +2,7 @@ using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Meadowlark.Foundation.AppHost.Tests.Shared;
 
-namespace Meadowlark.Foundation.AppHost.Tests;
+namespace Meadowlark.Foundation.AppHost.Azure.Tests;
 
 public sealed class ContainerAppsTests
 {

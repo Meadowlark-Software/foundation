@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/AppHost.Testing/AppHost.Testing.csproj" />
+    <!-- The hosts built here are published behind Container Apps' ingress, with health probes, as a service's are. -->
+    <ProjectReference Include="../../src/AppHost.Azure/AppHost.Azure.csproj" />
+    <!-- The hosts built here check their settings as a service's do. -->
+    <ProjectReference Include="../../src/Hosting/Hosting.csproj" />
+    <ProjectReference Include="../../src/ServiceDefaults/ServiceDefaults.csproj" />
+    <ProjectReference Include="../../src/Web/Web.csproj" />
+    <ProjectReference Include="../Shared/AppHost.Tests.Shared/AppHost.Tests.Shared.csproj" />
+  </ItemGroup>
+</Project>
