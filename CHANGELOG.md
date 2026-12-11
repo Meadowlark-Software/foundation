@@ -108,6 +108,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Build
 
+- **Changed** CA1000 only suggests: a static factory on a generic result type, such as `Outcome<T>.Refuse`, is a
+  pattern the rules use.
 - **Changed** `MF0004` is split into four rules, so each limit has its own severity and suppression: `MF0011`, a
   type's lines; `MF0012`, its methods; `MF0013`, a constructor's parameters; and `MF0014`, a method's lines. Each
   limit can be set for the files an `.editorconfig` section covers, by `meadowlark_max_type_lines`,
@@ -169,6 +171,17 @@ take the version. Changes waiting for a release are under **Unreleased**.
   be at least 1; it is 0`.
 - **Changed** The `Persistence:ApplicationRole` section is read with `SettingsReader`: a key it does not read stops the
   migration job, and every mistake in it is named at once, as `<key> must be <expected>`.
+
+### Meadowlark.Foundation.Platform
+
+- **Added** `IConsole.IsOutputRedirected`, `IsErrorRedirected` and `IsInputRedirected`.
+- **Changed** `ProcessConsole` writes a redirected output or error as UTF-8 without a byte order mark, flushing every
+  write, where .NET used the console's code page.
+- **Upgrading** An `IConsole` of your own implements the three properties.
+
+### Meadowlark.Foundation.Platform.Testing
+
+- **Added** `InMemoryConsole.IsOutputRedirected`, `IsErrorRedirected` and `IsInputRedirected`, false unless set.
 
 ### Meadowlark.Foundation.ServiceDefaults
 

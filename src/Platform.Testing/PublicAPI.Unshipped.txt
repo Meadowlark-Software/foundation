@@ -1,1 +1,7 @@
 #nullable enable
+Meadowlark.Foundation.Platform.Testing.InMemoryConsole.IsErrorRedirected.get -> bool
+Meadowlark.Foundation.Platform.Testing.InMemoryConsole.IsErrorRedirected.init -> void
+Meadowlark.Foundation.Platform.Testing.InMemoryConsole.IsInputRedirected.get -> bool
+Meadowlark.Foundation.Platform.Testing.InMemoryConsole.IsInputRedirected.init -> void
+Meadowlark.Foundation.Platform.Testing.InMemoryConsole.IsOutputRedirected.get -> bool
+Meadowlark.Foundation.Platform.Testing.InMemoryConsole.IsOutputRedirected.init -> void

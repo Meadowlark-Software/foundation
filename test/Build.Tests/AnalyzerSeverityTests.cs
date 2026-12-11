@@ -38,6 +38,7 @@ public sealed class AnalyzerSeverityTests
 
     [Theory]
     [InlineData("CA1062", "none")]
+    [InlineData("CA1000", "suggestion")]
     [InlineData("CA1716", "none")]
     [InlineData("CA1848", "suggestion")]
     [InlineData("CA1873", "suggestion")]
