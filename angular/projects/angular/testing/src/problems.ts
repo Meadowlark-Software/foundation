@@ -12,6 +12,7 @@ export interface ProblemDetails {
     readonly traceId: string;
     readonly code?: string;
     readonly errors?: Readonly<Record<string, readonly string[]>>;
+    readonly retryAfterSeconds?: number;
 }
 
 /** What a fake problem says beyond its status. */
@@ -19,6 +20,8 @@ export interface ProblemOptions {
     readonly code?: string;
     readonly errors?: Readonly<Record<string, readonly string[]>>;
     readonly traceId?: string;
+    /** The seconds to wait before asking again, sent as `Retry-After` and as the problem's `retryAfterSeconds`, as the API sends a 429 or a 503. */
+    readonly retryAfterSeconds?: number;
 }
 
 /** The trace a fake problem carries unless told otherwise, in the W3C form ASP.NET writes. */
@@ -52,6 +55,7 @@ export function problemDetails(status: number, options: ProblemOptions = {}): Pr
         status,
         ...(options.code === undefined ? {} : { code: options.code }),
         ...(errors === undefined ? {} : { errors }),
+        ...(options.retryAfterSeconds === undefined ? {} : { retryAfterSeconds: options.retryAfterSeconds }),
         traceId: options.traceId ?? FAKE_TRACE_ID,
     };
 }
@@ -64,7 +68,10 @@ export function flushProblem(request: TestRequest, status: number, options: Prob
     request.flush(problem, {
         status,
         statusText: problem.title,
-        headers: { 'Content-Type': 'application/problem+json' },
+        headers: {
+            'Content-Type': 'application/problem+json',
+            ...(options.retryAfterSeconds === undefined ? {} : { 'Retry-After': String(options.retryAfterSeconds) }),
+        },
     });
 }
 

@@ -8,6 +8,7 @@ import { firstValueFrom } from 'rxjs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BrowserNavigation } from '../navigation/browser-navigation';
 import { Session, provideSession } from './session';
+import type { SessionUnavailable } from './session-settings';
 import { roleGuard, signedInGuard } from './session-guards';
 import { signInPage } from './session-pages';
 import { sessionInterceptor } from './session-interceptor';
@@ -27,7 +28,7 @@ const navigation = {
     },
 };
 
-function setUp(platform = 'browser', loadOnStart = false): void {
+function setUp(platform = 'browser', loadOnStart = false, whenUnavailable: SessionUnavailable = 'fail'): void {
     navigation.visited = [];
     TestBed.configureTestingModule({
         providers: [
@@ -38,7 +39,7 @@ function setUp(platform = 'browser', loadOnStart = false): void {
                 { path: 'open', children: [] },
                 { path: '**', canActivate: [signedInGuard], children: [] },
             ]),
-            provideSession({ url: SESSION, signInPath: '/sign-in', loadOnStart }),
+            provideSession({ url: SESSION, signInPath: '/sign-in', loadOnStart, whenUnavailable }),
             { provide: PLATFORM_ID, useValue: platform },
             { provide: BrowserNavigation, useValue: navigation },
         ],
@@ -121,6 +122,29 @@ describe('signedInGuard', () => {
 
         await expect(opening).rejects.toMatchObject({ status: 503 });
         expect(TestBed.inject(Session).state()).toEqual({ state: 'unknown' });
+    });
+});
+
+describe('signedInGuard when the API cannot say who is signed in', () => {
+    async function openWhileUnavailable(whenUnavailable: SessionUnavailable): Promise<boolean> {
+        setUp('browser', false, whenUnavailable);
+        const router = TestBed.inject(Router);
+        const opening = router.navigateByUrl('/orders');
+        await settle();
+        TestBed.inject(HttpTestingController).expectOne(SESSION).flush(null, { status: 503, statusText: 'Service Unavailable' });
+        return opening;
+    }
+
+    it('sends the person to sign in and come back when told to', async () => {
+        await openWhileUnavailable('signIn');
+
+        expect(TestBed.inject(Router).url).toBe('/sign-in?next=%2Forders');
+        expect(TestBed.inject(Session).state()).toEqual({ state: 'unknown' });
+    });
+
+    it('opens the route when told to, for its page to show its own failures', async () => {
+        expect(await openWhileUnavailable('open')).toBe(true);
+        expect(TestBed.inject(Router).url).toBe('/orders');
     });
 });
 

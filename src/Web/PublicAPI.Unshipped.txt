@@ -2,3 +2,7 @@
 const Meadowlark.Foundation.Web.WebPipeline.DefaultApiPrefix = "api" -> string!
 static Meadowlark.Foundation.Web.ApiEndpointExtensions.MapApi(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
 static Meadowlark.Foundation.Web.ApiEndpointExtensions.MapApi(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! prefix, Meadowlark.Foundation.Web.ClientPageLayout layout) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
+Meadowlark.Foundation.Web.DependencyInjection.PersonCheckHostApplicationBuilderExtensions
+Meadowlark.Foundation.Web.IPersonCheck
+Meadowlark.Foundation.Web.IPersonCheck.MayKeepSessionAsync(System.Security.Claims.ClaimsPrincipal! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
+static Meadowlark.Foundation.Web.DependencyInjection.PersonCheckHostApplicationBuilderExtensions.AddPersonCheck<TCheck>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!

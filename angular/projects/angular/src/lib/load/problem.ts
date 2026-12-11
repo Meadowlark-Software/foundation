@@ -3,13 +3,15 @@ import type { Failure } from './failure';
 /**
  * A failure the API answered with problem details: its status, the `code` naming an expected failure (such as
  * `orderShipped`), the codes for each field of a request it refused as invalid, keyed by the field's path in the
- * request's JSON (such as `items[0].name`), and the `traceId` that finds it in the API's logs.
+ * request's JSON (such as `items[0].name`), the `traceId` that finds it in the API's logs, and the seconds to wait
+ * before asking again, as the failure has them.
  */
 export interface Problem {
     readonly status: number;
     readonly code: string | null;
     readonly errors: Readonly<Record<string, readonly string[]>>;
     readonly traceId: string | null;
+    readonly retryAfterSeconds: number | null;
 }
 
 /** The problem details a failure's body holds, or null when it holds none. */
@@ -24,6 +26,7 @@ export function problemOf(failure: Failure): Problem | null {
         code: typeof body['code'] === 'string' ? body['code'] : null,
         errors: errorsOf(body['errors']),
         traceId: typeof body['traceId'] === 'string' ? body['traceId'] : null,
+        retryAfterSeconds: failure.retryAfterSeconds,
     };
 }
 

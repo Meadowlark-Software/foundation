@@ -57,6 +57,8 @@ export interface Failure {
     // (undocumented)
     readonly reason: FailureReason;
     // (undocumented)
+    readonly retryAfterSeconds: number | null;
+    // (undocumented)
     readonly status: number;
 }
 
@@ -180,6 +182,8 @@ export interface Problem {
     // (undocumented)
     readonly errors: Readonly<Record<string, readonly string[]>>;
     // (undocumented)
+    readonly retryAfterSeconds: number | null;
+    // (undocumented)
     readonly status: number;
     // (undocumented)
     readonly traceId: string | null;
@@ -245,6 +249,7 @@ export interface SessionSettings {
     readonly noAccessPath?: string;
     readonly signInPath?: string;
     readonly url?: string;
+    readonly whenUnavailable?: SessionUnavailable;
 }
 
 // @public
@@ -257,6 +262,9 @@ export type SessionState = {
 } | {
     readonly state: 'signedOut';
 };
+
+// @public
+export type SessionUnavailable = 'fail' | 'signIn' | 'open';
 
 // @public
 export const signedInGuard: CanActivateFn;

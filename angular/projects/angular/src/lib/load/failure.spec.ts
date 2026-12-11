@@ -1,4 +1,4 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { describe, expect, it } from 'vitest';
 import { failureOf, reasonOf } from './failure';
 
@@ -21,10 +21,26 @@ describe('reasonOf', () => {
 });
 
 describe('failureOf', () => {
-    it('keeps the status and an object body', () => {
+    it('keeps the status, an object body, and the wait the body asks for', () => {
         const error = new HttpErrorResponse({ status: 429, error: { retryAfterSeconds: 30 } });
 
-        expect(failureOf(error)).toEqual({ reason: 'rateLimited', status: 429, body: { retryAfterSeconds: 30 } });
+        expect(failureOf(error)).toEqual({ reason: 'rateLimited', status: 429, body: { retryAfterSeconds: 30 }, retryAfterSeconds: 30 });
+    });
+
+    it('takes the wait from Retry-After before the body', () => {
+        const error = new HttpErrorResponse({ status: 503, headers: new HttpHeaders({ 'Retry-After': '5' }), error: { retryAfterSeconds: 30 } });
+
+        expect(failureOf(error).retryAfterSeconds).toBe(5);
+    });
+
+    it('asks for no wait when neither says one in whole seconds', () => {
+        const error = new HttpErrorResponse({
+            status: 503,
+            headers: new HttpHeaders({ 'Retry-After': 'Wed, 21 Oct 2026 07:28:00 GMT' }),
+            error: { retryAfterSeconds: 'soon' },
+        });
+
+        expect(failureOf(error).retryAfterSeconds).toBeNull();
     });
 
     it('drops a body that is not an object', () => {
@@ -32,6 +48,6 @@ describe('failureOf', () => {
     });
 
     it('reads anything else thrown as no answer', () => {
-        expect(failureOf(new TypeError('Failed to fetch'))).toEqual({ reason: 'unreachable', status: 0, body: null });
+        expect(failureOf(new TypeError('Failed to fetch'))).toEqual({ reason: 'unreachable', status: 0, body: null, retryAfterSeconds: null });
     });
 });
