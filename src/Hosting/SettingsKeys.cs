@@ -12,42 +12,47 @@ namespace Meadowlark.Foundation.Hosting;
 /// <remarks>Static because it holds only the walk.</remarks>
 internal static class SettingsKeys
 {
-    /// <summary>Each key under <paramref name="section"/> that <paramref name="type"/> has no property for, in order.</summary>
+    /// <summary>
+    /// Each key under <paramref name="section"/> that none of <paramref name="types"/> has a property for, in order. With
+    /// more than one type, a key counts as known when any of them reads it, and is followed into the types that do.
+    /// </summary>
     [RequiresUnreferencedCode("Reads the public properties of the settings' type and of the types they hold.")]
-    public static IReadOnlyList<string> Unknown(IConfigurationSection section, Type type)
+    public static IReadOnlyList<string> Unknown(IConfigurationSection section, params IReadOnlyList<Type> types)
     {
         var unknown = new List<string>();
-        Walk(section, type, unknown);
+        Walk(section, types, unknown);
         return [.. unknown.Order(StringComparer.Ordinal)];
     }
 
     [RequiresUnreferencedCode("Reads the public properties of the settings' type and of the types they hold.")]
-    private static void Walk(IConfigurationSection section, Type type, List<string> unknown)
+    private static void Walk(IConfigurationSection section, IReadOnlyList<Type> types, List<string> unknown)
     {
-        if (IsLeaf(type))
+        if (types.Any(IsLeaf))
         {
             return;
         }
 
-        if (ItemType(type) is { } item)
+        Type[] items = [.. types.Select(ItemType).OfType<Type>()];
+        if (items.Length > 0)
         {
             // A list's keys are its indexes and a dictionary's are the service's own, so only what each item holds is checked.
             foreach (var child in section.GetChildren())
             {
-                Walk(child, item, unknown);
+                Walk(child, items, unknown);
             }
 
             return;
         }
 
-        var properties = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+        var properties = types
+            .SelectMany(type => type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
             .Where(property => property.GetIndexParameters().Length == 0)
-            .ToDictionary(property => property.Name, property => property.PropertyType, StringComparer.OrdinalIgnoreCase);
+            .ToLookup(property => property.Name, property => property.PropertyType, StringComparer.OrdinalIgnoreCase);
         foreach (var child in section.GetChildren())
         {
-            if (properties.TryGetValue(child.Key, out var propertyType))
+            if (properties.Contains(child.Key))
             {
-                Walk(child, propertyType, unknown);
+                Walk(child, [.. properties[child.Key]], unknown);
             }
             else
             {

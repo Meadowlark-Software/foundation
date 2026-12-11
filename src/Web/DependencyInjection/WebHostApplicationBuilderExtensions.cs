@@ -17,7 +17,9 @@ namespace Meadowlark.Foundation.Web.DependencyInjection;
 /// <remarks>Static because extension methods must be.</remarks>
 public static class WebHostApplicationBuilderExtensions
 {
-    private const string MaxRequestBodySizeKey = "Kestrel:Limits:MaxRequestBodySize";
+    private const string KestrelLimitsSection = "Kestrel:Limits";
+
+    private const string MaxRequestBodySizeSetting = "MaxRequestBodySize";
 
     /// <summary>
     /// Binds the trusted proxies from the <c>ForwardedHeaders</c> section (<c>KnownProxies</c>, <c>KnownNetworks</c>,
@@ -64,30 +66,35 @@ public static class WebHostApplicationBuilderExtensions
             CrossOrigin = builder.Configuration.GetSection(CrossOriginSettings.SectionName).Get<CrossOriginSettings>() ?? new CrossOriginSettings(),
             OutputCache = builder.Configuration.GetSection(AnswerCacheSettings.SectionName).Get<AnswerCacheSettings>() ?? new AnswerCacheSettings(),
             RateLimits = builder.Configuration.GetSection(RateLimitSettings.SectionName).Get<RateLimitSettings>() ?? new RateLimitSettings(),
-            MaxRequestBodyBytes = builder.Configuration.GetValue<long?>(MaxRequestBodySizeKey) ?? WebDefaults.DefaultMaxRequestBodyBytes,
+            MaxRequestBodyBytes = builder.Configuration.GetValue<long?>($"{KestrelLimitsSection}:{MaxRequestBodySizeSetting}") ?? WebDefaults.DefaultMaxRequestBodyBytes,
         };
         var web = configure(configured);
-        SettingsSection.ThrowIfUnknown<ForwardedHeadersSettings>(builder.Configuration, ForwardedHeadersSettings.SectionName);
-        SettingsSection.ThrowIfUnknown<HstsSettings>(builder.Configuration, HstsSettings.SectionName);
-        SettingsSection.ThrowIfUnknown<CrossOriginSettings>(builder.Configuration, CrossOriginSettings.SectionName);
-        SettingsSection.ThrowIfUnknown<AnswerCacheSettings>(builder.Configuration, AnswerCacheSettings.SectionName);
-        if (web.OwnRateLimits is null)
-        {
-            SettingsSection.ThrowIfUnknown<RateLimitSettings>(
-                builder.Configuration,
-                RateLimitSettings.SectionName,
-                $" A service with rate limits of its own applies them with {nameof(WebDefaults)}.{nameof(WebDefaults.OwnRateLimits)}, and may then keep its settings in that section, " +
-                $"named by {nameof(WebDefaults)}.{nameof(WebDefaults.OwnRateLimitSettings)}.");
-        }
-        else if (web.OwnRateLimitSettings is { } own)
-        {
-            SettingsSection.ThrowIfUnknown<RateLimitSettings>(builder.Configuration, RateLimitSettings.SectionName, own: own);
-        }
-
         var forwarded = web.ForwardedHeaders;
         var reading = new ForwardedHeadersReading(
             string.Equals(builder.Configuration[ForwardedHeadersSettings.AspNetReadsHeaders], "true", StringComparison.OrdinalIgnoreCase));
-        forwarded.ThrowIfInvalid(reading.ByAspNet);
+        var forwardedCheck = Checked(builder.Configuration, ForwardedHeadersSettings.SectionName, forwarded);
+        forwarded.CheckReading(forwardedCheck, reading.ByAspNet);
+
+        // A service with limits of its own may keep their settings in the same section, named by OwnRateLimitSettings;
+        // with none named, the section may hold anything.
+        Type[] rateLimitReaders = web.OwnRateLimits is null ? [typeof(RateLimitSettings)]
+            : web.OwnRateLimitSettings is { } own ? [typeof(RateLimitSettings), own]
+            : [];
+        var rateLimitCheck = new SettingsCheck(RateLimitSettings.SectionName);
+        if (rateLimitReaders.Length > 0)
+        {
+            rateLimitCheck.RejectUnknownKeys(builder.Configuration, rateLimitReaders);
+        }
+
+        SettingsCheck.ThrowIfAny(
+            forwardedCheck,
+            Checked(builder.Configuration, HstsSettings.SectionName, web.Hsts),
+            Checked(builder.Configuration, CrossOriginSettings.SectionName, web.CrossOrigin),
+            Checked(builder.Configuration, AnswerCacheSettings.SectionName, web.OutputCache),
+            rateLimitCheck.Validate(web.RateLimits),
+            new SettingsCheck(KestrelLimitsSection).Require(
+                web.MaxRequestBodyBytes >= 1, MaxRequestBodySizeSetting, $"at least 1 byte; it is {web.MaxRequestBodyBytes}"));
+
         builder.Services.Configure<ForwardedHeadersOptions>(forwarded.ApplyTo);
         builder.Services.AddSingleton(reading);
         builder.Services.TryAddSingleton<WebMetrics>();
@@ -96,11 +103,6 @@ public static class WebHostApplicationBuilderExtensions
             refuses: !services.GetRequiredService<IHostEnvironment>().IsDevelopment()));
 
         builder.Services.Configure<HstsOptions>(web.Hsts.ApplyTo);
-
-        if (web.MaxRequestBodyBytes < 1)
-        {
-            throw new InvalidOperationException($"{MaxRequestBodySizeKey} must be at least 1 byte; it is {web.MaxRequestBodyBytes}.");
-        }
 
         // After ASP.NET binds the Kestrel section, so the limit is never unlimited and no answer says what serves it.
         builder.Services.Configure<KestrelServerOptions>(kestrel =>
@@ -117,7 +119,6 @@ public static class WebHostApplicationBuilderExtensions
         }
 
         var rateLimits = web.RateLimits;
-        rateLimits.ThrowIfInvalid();
         builder.Services.AddRateLimiter(options =>
         {
             rateLimits.ApplyTo(options);
@@ -126,12 +127,10 @@ public static class WebHostApplicationBuilderExtensions
         builder.Services.AddSingleton(rateLimits);
 
         var crossOrigin = web.CrossOrigin;
-        crossOrigin.ThrowIfInvalid();
         builder.Services.AddSingleton(crossOrigin);
         builder.Services.AddCors(crossOrigin.ApplyTo);
 
         var outputCache = web.OutputCache;
-        outputCache.ThrowIfInvalid();
         builder.Services.AddOutputCache(outputCache.ApplyTo);
 
         builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ProblemShape.Apply);
@@ -158,4 +157,7 @@ public static class WebHostApplicationBuilderExtensions
         });
         return builder;
     }
+
+    private static SettingsCheck Checked(IConfiguration configuration, string section, object settings) =>
+        new SettingsCheck(section).RejectUnknownKeys(configuration, settings.GetType()).Validate(settings);
 }

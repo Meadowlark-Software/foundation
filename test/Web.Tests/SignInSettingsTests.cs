@@ -13,10 +13,27 @@ namespace Meadowlark.Foundation.Web.Tests;
 
 public sealed class SignInSettingsTests
 {
+    [Fact]
+    public void AKeyTheSignInSectionDoesNotReadStopsTheStartAndTheOpenIdSectionIsLeftToItsPackage()
+    {
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["SignIn:IdleTimeot"] = "00:30:00",
+            ["SignIn:OpenId:Authority"] = "https://id.example",
+        });
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.AddCookieSignIn());
+
+        Assert.Equal(
+            "The SignIn settings are wrong, so the host does not start: SignIn:IdleTimeot is not a setting SignInSettings or OpenIdSignIn reads.",
+            exception.Message);
+    }
+
     [Theory]
-    [InlineData("00:00:00", "12:00:00")]
-    [InlineData("13:00:00", "12:00:00")]
-    public void AnIdleTimeoutThatIsNotAboveZeroOrIsLongerThanTheAgeLimitStopsTheStart(string idleTimeout, string maxAge)
+    [InlineData("00:00:00", "12:00:00", "SignIn:IdleTimeout must be above zero")]
+    [InlineData("13:00:00", "12:00:00", "SignIn:MaxAge must be no shorter than SignIn:IdleTimeout")]
+    public void AnIdleTimeoutThatIsNotAboveZeroOrIsLongerThanTheAgeLimitStopsTheStart(string idleTimeout, string maxAge, string expected)
     {
         var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
@@ -27,7 +44,7 @@ public sealed class SignInSettingsTests
 
         var exception = Assert.Throws<InvalidOperationException>(() => builder.AddCookieSignIn());
 
-        Assert.Contains("SignIn:IdleTimeout must be above zero", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(expected, exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -56,7 +73,7 @@ public sealed class SignInSettingsTests
         var exception = Assert.Throws<InvalidOperationException>(() =>
             builder.AddCookieSignIn(signIn => signIn with { IdleTimeout = TimeSpan.FromHours(2) }));
 
-        Assert.Contains("SignIn:IdleTimeout must be above zero and no longer than SignIn:MaxAge; they are 02:00:00 and 01:00:00", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("SignIn:MaxAge must be no shorter than SignIn:IdleTimeout, 02:00:00; it is 01:00:00", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

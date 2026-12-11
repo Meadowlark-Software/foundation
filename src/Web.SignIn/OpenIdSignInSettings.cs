@@ -1,3 +1,4 @@
+using Meadowlark.Foundation.Hosting;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text;
@@ -56,44 +57,32 @@ public sealed record OpenIdSignInSettings
     /// <summary>Whether people sign in through the provider, rather than by name in development.</summary>
     internal bool HasProvider => Authority is not null;
 
+    /// <summary>
+    /// Records what is wrong with the settings: no provider outside development; a provider with no client ID or name
+    /// claim; or its address not absolute, or not HTTPS outside development.
+    /// </summary>
+    /// <param name="check">The check of the <c>SignIn:OpenId</c> section.</param>
     /// <param name="development">Whether the host runs in development, where a provider over plain HTTP is allowed.</param>
     /// <param name="documentBuild">Whether this is the build that writes the API's OpenAPI document, which signs no one in.</param>
-    /// <exception cref="InvalidOperationException">
-    /// No provider is set outside development; the provider has no client ID or name claim; or its address is not
-    /// absolute, or not HTTPS outside development. The message names each setting by its configuration key.
-    /// </exception>
-    internal void ThrowIfInvalid(bool development, bool documentBuild)
+    internal void Check(SettingsCheck check, bool development, bool documentBuild)
     {
         if (Authority is null)
         {
-            if (development || documentBuild)
-            {
-                return;
-            }
-
-            throw new InvalidOperationException(
-                $"{SectionName}:{nameof(Authority)} is not set, so no one could sign in. Set {SectionName}:{nameof(Authority)} and "
-                + $"{SectionName}:{nameof(ClientId)}, and {SectionName}:{nameof(ClientSecret)} if the provider gave one, to the "
-                + "provider's; only development signs people in by name without them.");
+            check.Require(
+                development || documentBuild,
+                nameof(Authority),
+                $"the provider's address, with {SectionName}:{nameof(ClientId)}, and {SectionName}:{nameof(ClientSecret)} if the provider gave one; "
+                + "unset, no one could sign in, as only development signs people in by name without them");
+            return;
         }
 
-        if (!Authority.IsAbsoluteUri || (Authority.Scheme != Uri.UriSchemeHttps && !(development && Authority.Scheme == Uri.UriSchemeHttp)))
-        {
-            throw new InvalidOperationException(
-                $"{SectionName}:{nameof(Authority)} is '{Authority.OriginalString}'; expected the provider's absolute HTTPS address"
-                + (development ? ", or HTTP in development." : "."));
-        }
-
-        if (string.IsNullOrWhiteSpace(ClientId))
-        {
-            throw new InvalidOperationException(
-                $"{SectionName}:{nameof(ClientId)} is not set; expected the client ID the provider at {Authority} gave the service.");
-        }
-
-        if (string.IsNullOrWhiteSpace(NameClaim))
-        {
-            throw new InvalidOperationException($"{SectionName}:{nameof(NameClaim)} is empty; expected the claim that holds the name to show, such as name.");
-        }
+        check
+            .Require(
+                Authority.IsAbsoluteUri && (Authority.Scheme == Uri.UriSchemeHttps || (development && Authority.Scheme == Uri.UriSchemeHttp)),
+                nameof(Authority),
+                $"the provider's absolute HTTPS address{(development ? ", or HTTP in development" : string.Empty)}; it is '{Authority.OriginalString}'")
+            .Require(!string.IsNullOrWhiteSpace(ClientId), nameof(ClientId), $"the client ID the provider at {Authority} gave the service; it is not set")
+            .Require(!string.IsNullOrWhiteSpace(NameClaim), nameof(NameClaim), "the claim that holds the name to show, such as name; it is empty");
     }
 
     /// <summary>

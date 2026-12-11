@@ -98,7 +98,7 @@ public sealed class DevelopmentSignInTests
     {
         var refused = Assert.Throws<InvalidOperationException>(() => Site(environment, authority: null));
 
-        Assert.Contains("SignIn:OpenId:Authority is not set", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("SignIn:OpenId:Authority must be the provider's address", refused.Message, StringComparison.Ordinal);
         Assert.Contains("SignIn:OpenId:ClientId", refused.Message, StringComparison.Ordinal);
     }
 

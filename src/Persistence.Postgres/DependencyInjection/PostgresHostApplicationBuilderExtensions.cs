@@ -216,8 +216,7 @@ public static class PostgresHostApplicationBuilderExtensions
     /// <exception cref="InvalidOperationException">The application role's settings are not valid.</exception>
     public static IHostApplicationBuilder AddPostgresMigrationJob(this IHostApplicationBuilder builder)
     {
-        var role = builder.Configuration.GetSection(ApplicationRoleSettings.SectionName).Get<ApplicationRoleSettings>() ?? new();
-        role.ThrowIfInvalid();
+        var role = SettingsReader.Read<ApplicationRoleSettings>(builder.Configuration, ApplicationRoleSettings.SectionName);
 
         builder.Services.AddSingleton(role);
         builder.Services.TryAddScoped<IApplicationRole, PostgresApplicationRole>();

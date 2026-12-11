@@ -78,7 +78,7 @@ public sealed class WebDefaultsTests
         var error = Assert.Throws<InvalidOperationException>(() =>
             builder.AddWebDefaults(web => web with { ForwardedHeaders = web.ForwardedHeaders with { ForwardLimit = 0 } }));
 
-        Assert.Contains("ForwardedHeaders:ForwardLimit is 0", error.Message, StringComparison.Ordinal);
+        Assert.Contains("ForwardedHeaders:ForwardLimit must be the number of proxies in front of the API, at least 1; it is 0", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -105,7 +105,28 @@ public sealed class WebDefaultsTests
 
         var error = Assert.Throws<InvalidOperationException>(() => builder.AddWebDefaults());
 
-        Assert.StartsWith(expected, error.Message, StringComparison.Ordinal);
+        Assert.Contains(expected, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MistakesInSeveralSectionsAreNamedAtOnce()
+    {
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ForwardedHeaders:KnownProxies:0"] = "not-an-address",
+            ["Cors:AllowedOrigins:0"] = "https://shop.example/",
+            ["RateLimits:RequestsAtOnce"] = "0",
+            ["RateLimits:RequestsWaiting"] = "-1",
+        });
+
+        var error = Assert.Throws<InvalidOperationException>(() => builder.AddWebDefaults());
+
+        Assert.StartsWith("The ForwardedHeaders, Cors and RateLimits settings are wrong, so the host does not start: ", error.Message, StringComparison.Ordinal);
+        Assert.Contains("ForwardedHeaders:KnownProxies:0 must be an IP address; it is 'not-an-address'", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Cors:AllowedOrigins:0 must be an origin as a browser sends it", error.Message, StringComparison.Ordinal);
+        Assert.Contains("RateLimits:RequestsAtOnce must be at least 1; it is 0", error.Message, StringComparison.Ordinal);
+        Assert.Contains("RateLimits:RequestsWaiting must be at least 0; it is -1", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -159,7 +180,7 @@ public sealed class WebDefaultsTests
     [Theory]
     [InlineData("RateLimits:Everything:Burst", null)]
     [InlineData("RateLimits:PermitsPerMinute", null)]
-    [InlineData("RateLimits:Everythng:Burst", "RateLimits:Everythng is not a setting Meadowlark.Foundation.Web or OwnLimits reads")]
+    [InlineData("RateLimits:Everythng:Burst", "RateLimits:Everythng is not a setting RateLimitSettings or OwnLimits reads")]
     public void OwnRateLimitSettingsAreKnownBesideThePackagesAndAnyOtherKeyStopsTheStart(string key, string? expected)
     {
         var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
@@ -177,7 +198,7 @@ public sealed class WebDefaultsTests
         }
         else
         {
-            Assert.StartsWith(expected, Assert.IsType<InvalidOperationException>(error).Message, StringComparison.Ordinal);
+            Assert.Contains(expected, Assert.IsType<InvalidOperationException>(error).Message, StringComparison.Ordinal);
         }
     }
 

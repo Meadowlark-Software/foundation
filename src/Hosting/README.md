@@ -67,7 +67,10 @@ that registers on the services alone.
   `SettingsReader.Read<MarketSettings>(configuration, "Market")` reads and checks a section the same way without
   registering it, for code that has the configuration but no builder, or settings read more than once. A test of the
   settings themselves asks `SettingsReader.ProblemsOf(settings, "Market")`, which lists what is wrong with settings made
-  in code, each as the host would name it, and is empty when nothing is.
+  in code, each as the host would name it, and is empty when nothing is. A package that binds sections itself checks
+  them the same way: `new SettingsCheck("Market")` with `RejectUnknownKeys(configuration, typeof(MarketSettings))`,
+  which may name more than one type when others keep their settings in the section too, and `Validate(settings)`, then
+  `SettingsCheck.ThrowIfAny(market, orders)` to stop the host naming every mistake of every section at once.
 - **A developer's own settings.** `builder.AddLocalSettings()` reads `appsettings.Local.json`, beside the host's
   other settings files, in Development only, so one developer can narrow what their machine runs, such as
   `Jobs:market-sweeper:Enabled=false`, without changing everyone's Development. It comes after the tracked settings
