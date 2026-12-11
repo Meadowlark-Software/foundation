@@ -7,8 +7,11 @@ what a consumer changes to take the version. Changes waiting for a release are u
 
 - **Changed** IDE0130 is an error: a file's namespace must be its project's root namespace followed by the folders it
   sits in, as Rider and Visual Studio already suggest.
+- **Changed** A constant, a field or a local alike, must be PascalCase (IDE1006), so the build and Rider, which
+  otherwise wants local constants in camelCase, agree.
 - **Upgrading** Move each reported type into the namespace its folder gives, and update the `using` directives that
   name its old one; or, where a folder should not be part of the namespace, move the file.
+- **Upgrading** Rename each reported constant in PascalCase, such as `const string source` to `Source`.
 
 ## 0.6.1 (2026-12-08)
 
