@@ -211,7 +211,7 @@ describe("Session leaving for the app's own sign-in", () => {
         setItem.mockRestore();
         expect(navigation.visited).toEqual(['https://login.example/authorize']);
 
-        sessionStorage.setItem('meadowlark-sign-in-next', '/orders');
+        sessionStorage.setItem('meadowlark.signInNext', '/orders');
         const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
             throw new Error('blocked');
         });
@@ -222,7 +222,7 @@ describe("Session leaving for the app's own sign-in", () => {
     it('never comes back to the place a sign-in finished on, whose code is used', async () => {
         const session = TestBed.inject(Session);
         navigation.place = '/callback?code=used&state=1';
-        sessionStorage.setItem('meadowlark-sign-in-next', '/callback?code=older');
+        sessionStorage.setItem('meadowlark.signInNext', '/callback?code=older');
 
         const finishing = session.finishSignIn(() => Promise.reject(new Error('refused')));
         await settle();

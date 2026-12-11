@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ThemeService, applyStoredTheme } from './theme';
+import { ThemeService, applyStoredTheme, provideTheme } from './theme';
 
 const root = document.documentElement.classList;
 
@@ -49,5 +49,25 @@ describe('applyStoredTheme', () => {
         applyStoredTheme();
 
         expect(root.contains('theme-dark')).toBe(true);
+    });
+});
+
+describe("a theme kept under a key of the app's own", () => {
+    beforeEach(() => {
+        localStorage.clear();
+        root.remove('theme-light', 'theme-dark');
+    });
+
+    it('is applied before the app starts and kept under that key', () => {
+        localStorage.setItem('orders.theme', 'light');
+
+        applyStoredTheme({ storageKey: 'orders.theme' });
+        TestBed.configureTestingModule({ providers: [provideTheme({ storageKey: 'orders.theme' })] });
+        const theme = TestBed.inject(ThemeService);
+        theme.choose('dark');
+
+        expect(theme.choice()).toBe('dark');
+        expect(localStorage.getItem('orders.theme')).toBe('dark');
+        expect(localStorage.getItem('meadowlark.theme')).toBeNull();
     });
 });

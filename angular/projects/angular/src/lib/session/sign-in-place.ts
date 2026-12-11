@@ -1,7 +1,7 @@
 import { isOwnPlace } from '../navigation/own-place';
 
 /** Where `Session.leaveToSignIn` keeps the place to come back to while the browser is at another site, for this tab only. */
-const NEXT_KEY = 'meadowlark-sign-in-next';
+const NEXT_KEY = 'meadowlark.signInNext';
 
 /** Where the sign-in page goes once the person is signed in: its `next`, if that is a place in this site, else home. */
 export function placeAfterSignIn(next: string | null): string {

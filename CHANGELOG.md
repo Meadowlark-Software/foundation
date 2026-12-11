@@ -17,12 +17,22 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### @meadowlark-software/angular
 
+- **Added** `provideSession()` needs no settings: `url` is `/api/session` and `signInPath` `/sign-in` unless set, as the
+  repository template and the schematics have them.
+- **Added** `provideTheme({ storageKey })` and `applyStoredTheme({ storageKey })` keep the theme under a key of the
+  app's own, so an app that kept the choice itself before keeps everyone's choice when it moves to `ThemeService`.
+- **Changed** The place to come back to after signing in is kept in the tab's storage as `meadowlark.signInNext`, named
+  as the package's other keys are; a sign-in under way during the upgrade comes back home.
 - **Added** `signInPage(place)`, the sign-in page told to come back to `place`, for a guard of the app's own.
 - **Removed** `Session.signInPage`, `Session.noAccessPage`, `Session.isSessionRequest` and `Session.ended`, which only
   the package's guards and interceptor used. The session's state now lives in a service of the package's own, so the
   interceptor records an ended session without `Session` offering that to apps.
 - **Upgrading** Replace `session.signInPage(url)` with `signInPage(url)`, called where `inject` works. A test that
   ended the session with `session.ended(place)` makes a request the API answers 401 instead, as the interceptor sees it.
+
+### @meadowlark-software/schematics
+
+- **Changed** The app calls `provideSession()`, the session's defaults being the paths it gave.
 
 ### Meadowlark.Foundation.AppHost
 

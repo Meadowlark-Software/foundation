@@ -1,4 +1,5 @@
-import { DOCUMENT, Injectable, computed, effect, inject, signal } from '@angular/core';
+import type { Provider } from '@angular/core';
+import { DOCUMENT, Injectable, InjectionToken, computed, effect, inject, signal } from '@angular/core';
 
 /** Light or dark as the system has it, or one of them whatever the system says. */
 export type ThemeChoice = 'system' | 'light' | 'dark';
@@ -6,11 +7,30 @@ export type ThemeChoice = 'system' | 'light' | 'dark';
 /** The theme the page is drawn in. */
 export type Scheme = 'light' | 'dark';
 
-const storageKey = 'meadowlark.theme';
+/** How the theme is kept; each is optional, and unset it is the package's. */
+export interface ThemeSettings {
+    /**
+     * The key the choice is kept under in this browser's local storage; `meadowlark.theme` unless set. An app that kept
+     * its own choice before keeps its key here, so the people who chose a theme keep it.
+     */
+    readonly storageKey?: string;
+}
+
+const defaultStorageKey = 'meadowlark.theme';
 const systemDark = '(prefers-color-scheme: dark)';
 
+const THEME_SETTINGS = new InjectionToken<ThemeSettings>('How the theme is kept');
+
+/**
+ * Has {@link ThemeService} keep the choice as `settings` says. Give `applyStoredTheme` the same settings, as it runs
+ * before the app has any providers.
+ */
+export function provideTheme(settings: ThemeSettings): Provider[] {
+    return [{ provide: THEME_SETTINGS, useValue: settings }];
+}
+
 /** The theme chosen in this browser; the system's until one is chosen, or when storage cannot be read. */
-function storedTheme(): ThemeChoice {
+function storedTheme(storageKey: string): ThemeChoice {
     try {
         const chosen = localStorage.getItem(storageKey);
         return chosen === 'light' || chosen === 'dark' ? chosen : 'system';
@@ -19,7 +39,7 @@ function storedTheme(): ThemeChoice {
     }
 }
 
-function storeTheme(choice: ThemeChoice): void {
+function storeTheme(storageKey: string, choice: ThemeChoice): void {
     try {
         if (choice === 'system') {
             localStorage.removeItem(storageKey);
@@ -48,8 +68,8 @@ function systemQuery(document: Document): MediaQueryList | undefined {
  * Applies the theme chosen in this browser before the app starts, so the page is not drawn first in the system's and
  * then again. Call it first thing in `main.ts`.
  */
-export function applyStoredTheme(): void {
-    markTheme(document, storedTheme());
+export function applyStoredTheme(settings: ThemeSettings = {}): void {
+    markTheme(document, storedTheme(settings.storageKey ?? defaultStorageKey));
 }
 
 /**
@@ -60,8 +80,9 @@ export function applyStoredTheme(): void {
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
     private readonly document = inject(DOCUMENT);
+    private readonly storageKey = inject(THEME_SETTINGS, { optional: true })?.storageKey ?? defaultStorageKey;
     private readonly query = systemQuery(this.document);
-    private readonly chosen = signal<ThemeChoice>(storedTheme());
+    private readonly chosen = signal<ThemeChoice>(storedTheme(this.storageKey));
     private readonly systemIsDark = signal(this.query?.matches ?? false);
 
     readonly choice = this.chosen.asReadonly();
@@ -87,7 +108,7 @@ export class ThemeService {
 
     choose(choice: ThemeChoice): void {
         this.chosen.set(choice);
-        storeTheme(choice);
+        storeTheme(this.storageKey, choice);
     }
 
     private matchBrowserBar(): void {
