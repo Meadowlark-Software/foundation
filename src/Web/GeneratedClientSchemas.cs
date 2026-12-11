@@ -7,11 +7,10 @@ namespace Meadowlark.Foundation.Web;
 
 /// <summary>
 /// Makes each schema say what the API writes, rather than all it would read, for a client whose types are generated from
-/// the document: a number is a number, not a number or a string, and a property that cannot be null is required.
+/// the document: a property that cannot be null is required.
 /// </summary>
 /// <remarks>
-/// The web defaults read a number sent as a string, which ASP.NET documents as <c>["integer", "string"]</c> with a
-/// pattern, so a generated type would be <c>number | string</c>. The API writes every property, nulls included, so one
+/// The API writes every property, nulls included, so one
 /// whose C# type cannot be null is always there; a property with a default, such as a record parameter's, would otherwise
 /// look optional. A property the JSON options may leave out when writing, such as with
 /// <c>[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]</c>, is left as ASP.NET documents it.
@@ -20,14 +19,6 @@ internal sealed class GeneratedClientSchemas : IOpenApiSchemaTransformer
 {
     public Task TransformAsync(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
     {
-        if (schema.Type is { } type
-            && (type.HasFlag(JsonSchemaType.Integer) || type.HasFlag(JsonSchemaType.Number))
-            && type.HasFlag(JsonSchemaType.String))
-        {
-            schema.Type = type & ~JsonSchemaType.String;
-            schema.Pattern = null;
-        }
-
         if (context.JsonTypeInfo.Kind == JsonTypeInfoKind.Object && schema.Properties is { Count: > 0 } properties)
         {
             var nullability = new NullabilityInfoContext();

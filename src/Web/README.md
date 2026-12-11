@@ -134,6 +134,9 @@ Meadowlark.Foundation.Hosting, and one message names every mistake in all of the
   give every constructor parameter: one left out answers 400 as a bad request, where System.Text.Json would otherwise
   fill it with its type's default, such as a price of 0. A property that may be left out has a default value in the
   constructor, or is an `init` property instead.
+- **Numbers and enums.** A number in JSON is only a number, where ASP.NET's web defaults also read one from a string
+  and so type it in the API's document, and the generated client, as number or string. An enum is written and read by
+  name, so the document and the client say `"Pending"`, not `1`, and no enum needs a `[JsonConverter]` of its own.
 - **Sign-in.** `AddCookieSignIn` keeps a session in a `__Host-session` cookie: sent only to this host, over HTTPS, with
   the site's own requests, and never readable by scripts. A session ends after `SignIn:IdleTimeout` unused (an hour
   unless set), each use past halfway renewing it, and `SignIn:MaxAge` after signing in (twelve hours unless set),
@@ -218,8 +221,7 @@ Meadowlark.Foundation.Hosting, and one message names every mistake in all of the
   the 429 where the rate limits apply, such as on the API's group, with
   `api.ProducesProblem(StatusCodes.Status429TooManyRequests)`; an operation that declares none is left as it is.
   A client whose types are generated from the document, which the repository keeps (`csharp 27`), adds
-  `options.FitForGeneratedClients("Orders API")`: a number is documented as a number, not as the number or string the
-  web defaults would read, so a generated type is `number`, not `number | string`; each property whose C# type cannot
+  `options.FitForGeneratedClients("Orders API")`: each property whose C# type cannot
   be null is required, as the API always writes it, even one with a default; the title is the one given rather than
   the host's assembly's; and no servers are listed, whose address differs on every machine. `KeptOpenApiDocument`, in
   `Meadowlark.Foundation.Web.Testing`, checks the served document against the kept one.
