@@ -1,13 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../../src/AppHost/AppHost.csproj" />
-    <!-- The hosts ProjectHostTests builds check their settings as a service's do. -->
-    <ProjectReference Include="../../src/Hosting/Hosting.csproj" />
     <ProjectReference Include="../../src/Platform/Platform.csproj" />
     <ProjectReference Include="../../src/ServiceDefaults/ServiceDefaults.csproj" />
-    <ProjectReference Include="../../src/Web/Web.csproj" />
     <ProjectReference Include="../Shared/AppHost.Tests.Shared/AppHost.Tests.Shared.csproj" />
-    <!-- A real Container Apps environment, so a rename in Aspire fails the tests rather than turning the ingress helper off. -->
+    <!-- Real Container Apps and Compose environments, for the helpers that act on only one of them. -->
     <PackageReference Include="Aspire.Hosting.Azure.AppContainers" />
     <PackageReference Include="Aspire.Hosting.Docker" />
   </ItemGroup>

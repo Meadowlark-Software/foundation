@@ -22,10 +22,26 @@ take the version. Changes waiting for a release are under **Unreleased**.
   `PublishTarget.EnvironmentOf`, the compute environment a resource is published to. Both were internal, compiled into
   `Meadowlark.Foundation.AppHost.Azure` as source.
 
+- **Removed** `ProjectHost` and `ProjectHostOptions`, now in `Meadowlark.Foundation.AppHost.Testing`, so an app host
+  no longer ships a test's code.
+- **Removed** `ContainerAppsBuilderExtensions`, `PublishBehindContainerAppsIngress` and `IngressNetwork`, now in
+  `Meadowlark.Foundation.AppHost.Azure`, which knows a Container Apps environment by its type rather than its name.
+- **Upgrading** A test project that calls `ProjectHost.BuildAsync` references `Meadowlark.Foundation.AppHost.Testing`;
+  its namespace, `Meadowlark.Foundation.AppHost.Testing`, is unchanged.
+- **Upgrading** An app host that calls `PublishBehindContainerAppsIngress` references
+  `Meadowlark.Foundation.AppHost.Azure` and imports `Meadowlark.Foundation.AppHost.Azure`.
+
 ### Meadowlark.Foundation.AppHost.Azure
 
+- **Added** `PublishBehindContainerAppsIngress()`, `PublishBehindContainerAppsIngress(ingressNetwork)` and
+  `ContainerAppsBuilderExtensions.IngressNetwork`, from `Meadowlark.Foundation.AppHost`, unchanged in what they set.
 - **Changed** Takes the service database's conventions and the publish target from `Meadowlark.Foundation.AppHost`
   instead of its own copies of them; what it adds and publishes is unchanged.
+
+### Meadowlark.Foundation.AppHost.Testing
+
+- **Added** The package, with `ProjectHost` and `ProjectHostOptions` from `Meadowlark.Foundation.AppHost`: builds a
+  service's host in a test with the environment the app host's model gives it.
 
 ### Meadowlark.Foundation.Build
 

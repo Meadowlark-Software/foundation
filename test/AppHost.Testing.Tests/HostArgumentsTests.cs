@@ -1,6 +1,6 @@
 using Meadowlark.Foundation.AppHost.Testing;
 
-namespace Meadowlark.Foundation.AppHost.Tests;
+namespace Meadowlark.Foundation.AppHost.Testing.Tests;
 
 public sealed class HostArgumentsTests
 {

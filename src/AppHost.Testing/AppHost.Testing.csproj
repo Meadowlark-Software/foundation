@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Used only by tests, so the rules that skip tests skip it too. -->
+    <IsTestSupportProject>true</IsTestSupportProject>
+    <Description>For a Meadowlark service's tests: builds the service's host with the environment its Aspire app host's model gives it, run or published, so a setting the app host gives and the host does not read stops the test, not the deploy.</Description>
+    <PackageTags>aspire;apphost;testing</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting" />
+    <InternalsVisibleTo Include="$(OrganizationName).$(ProductName).AppHost.Testing.Tests" />
+  </ItemGroup>
+</Project>

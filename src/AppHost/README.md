@@ -100,39 +100,6 @@ await builder.Build().RunAsync();
   role `RoleOf(name, options)` gives, the password parameter `AddRolePassword(builder, name)` adds, and the variables
   `RoleNameVariable` and `RolePasswordVariable` the migration job reads them from. `PublishTarget.EnvironmentOf` gives
   the compute environment a resource is published to, as this package decides it.
-- **Azure Container Apps.** Aspire sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED` on each published project with an
-  endpoint, unless `DisableForwardedHeaders()` says not to, and `Meadowlark.Foundation.Web` stops the start when it is
-  set with no proxy listed and `TrustAnyProxy` not set. On Container Apps, the ingress forwards the visitor's address and
-  scheme in `X-Forwarded-For` and `X-Forwarded-Proto` and has no fixed address to list; without the headers every
-  visitor would seem to be the ingress, and the rate limits would count them as one.
-  `PublishBehindContainerAppsIngress()` sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED` and `ForwardedHeaders__TrustAnyProxy`
-  when the service is published to a Container Apps environment: the one `WithComputeEnvironment` binds it to, or the
-  app host's only compute environment. Run, or published anywhere else, such as to Docker Compose or Kubernetes, where a
-  client could reach the service without a proxy, it changes nothing, and the service lists its proxy itself.
-
-  ```csharp
-  // Aspire.Hosting.Azure.AppContainers
-  if (builder.ExecutionContext.IsPublishMode)
-  {
-      builder.AddAzureContainerAppEnvironment("orders-env");
-  }
-
-  builder
-      .AddDotnetProject("orders-api", "../Web.Api.Host/Web.Api.Host.csproj")
-      .PublishBehindContainerAppsIngress();
-  ```
-
-  Trusting any sender is safe only where the ingress is the only thing that can reach the container. In an
-  environment joined to a virtual network, or with other apps that call the service directly,
-  `PublishBehindContainerAppsIngress(ContainerAppsBuilderExtensions.IngressNetwork)` trusts only the network the
-  ingress comes from, as `ForwardedHeaders__KnownNetworks__0`, so a network the service lists itself goes at another
-  index. `IngressNetwork` is `100.100.0.0/16`: Azure does not document where the ingress's requests come from, but it
-  reserves ranges within that network for the environment's own infrastructure in the environments Aspire makes, which
-  have workload profiles, and a deployed service has seen its ingress there. Where the ingress comes from elsewhere, the
-  service sees every visitor as the ingress, so check the address requests come from after the first deploy. The
-  parameterless call stays the default, as it is right wherever only the ingress can reach the container, whatever
-  address the ingress has.
-
 - **Data protection on Docker Compose.** `WithCertificateDataProtection()` has a service published to Docker Compose
   encrypt its data protection keys with a certificate, as `Meadowlark.Foundation.DataProtection`'s `Certificate` way
   reads it: it mounts the PFX file the parameter `data-protection-certificate-file` names on the Docker host, read-only,
@@ -152,66 +119,8 @@ await builder.Build().RunAsync();
 
 ## Testing what the app host gives a service
 
-A host whose settings are checked, with `AddSettings` or `AddWebDefaults`, stops as it starts on a key it does not
-read. A key the app host sets and the host does not read therefore passes every test that builds the host with
-settings of its own, and stops the deploy. `ProjectHost.BuildAsync`, in `Meadowlark.Foundation.AppHost.Testing`, reads
-the environment the app host's model gives a resource, through Aspire's `ExecutionConfigurationBuilder`, and runs the
-host's entry point with it until it has built its host. The host's composition runs, with its settings checks and the
-options checked as it starts, and the host is not run: no hosted service starts, and nothing is migrated or connected
-to, even when the entry point builds its host only after the test has given up on it.
+`Meadowlark.Foundation.AppHost.Testing` builds a service's host, in a test, with the environment the app host's model
+gives it.
 
-The test project references the app host, the host, `Aspire.Hosting.Testing` and this package, and builds the app host's
-model as `aspire publish` does:
-
-```csharp
-using System.Reflection;
-using Aspire.Hosting.ApplicationModel;
-using Aspire.Hosting.Testing;
-using Meadowlark.Foundation.AppHost.Testing;
-
-public sealed class DeploymentTests
-{
-    [Fact]
-    public async Task TheMigrationJobStartsWithWhatADeploymentGivesIt()
-    {
-        var token = TestContext.Current.CancellationToken;
-        await using var appHost = await DistributedApplicationTestingBuilder.CreateAsync<Projects.AppHost>(["--operation", "publish"], token);
-        var migrations = appHost.Resources.OfType<IResourceWithEnvironment>().Single(resource => resource.Name == "orders-migrations");
-
-        // Published, the connection string is the expression a deployment resolves, which the host would parse.
-        using var host = await ProjectHost.BuildAsync(
-            migrations,
-            Assembly.Load("Orders.Persistence.Migrations.Host"),
-            new ProjectHostOptions
-            {
-                Values = new Dictionary<string, string> { ["ConnectionStrings__orders-db"] = "Host=localhost;Database=orders;Username=test;Password=test" },
-            },
-            token);
-    }
-}
-```
-
-- **What the host is given.** Each variable is given as the configuration the host would read from it: `__` as `:`, a
-  `DOTNET_` variable also without the prefix, and an `ASPNETCORE_` one also without it when the host is a web host, one
-  whose assembly uses `Microsoft.AspNetCore`. They are passed as command-line arguments, so the test process's own
-  variables stay as they are for the tests beside it; they still reach the host, as they always do. The host's
-  environment is `Production`, as deployed, unless the app host names another, and its content root is the project's
-  directory, so it reads its own `appsettings.json`. The entry point must take `args`, as a top-level `Program` does.
-- **What it is not given.** The environment is the one the model gives, not all a deployment gives: what a publisher
-  adds as it deploys, such as Azure's `AZURE_CLIENT_ID`, what a `PublishAsAzureContainerApp` callback changes, what a
-  `BeforeStartEvent` subscriber adds, and the arguments `WithArgs` gives are left out.
-- **Values.** Published, a value a deployment resolves is the expression it resolves, such as
-  `{orders-db.connectionString}`. A port of the resource's own endpoint, such as the `Health__Port` `WithHealthProbes`
-  gives, is given as the endpoint's target port, or 0, any free port, where the app host leaves it to the deployment.
-  `ProjectHostOptions.Values` gives another value for any variable the app host gives, matched whatever its case;
-  naming one it does not give is refused, so the host is never given a key a deployment does not give it. A failure
-  names the variables still holding an expression.
-- **Run.** `ProjectHostOptions.Operation = DistributedApplicationOperation.Run` reads what a running app host gives
-  instead. Build the model in the same operation, so the branches it takes on `IsPublishMode` are the ones being
-  tested. Run, every endpoint the values name must be allocated, so the app must have been started; reading stops after
-  `ProjectHostOptions.Timeout` when it is not. The values are then the real ones, secrets such as the application role's
-  password among them, read into the test process.
-- **A failure** is an `InvalidOperationException` naming the host and the resource, with what the host threw, such as
-  `Orders:Unread is not a setting OrdersSettings reads`, as its message and inner exception.
-- **The entry point** is stopped as it builds the host, through the announcement the generic host makes, as
-  `WebApplicationFactory` does, and so is one that builds after `ProjectHostOptions.Timeout` or the test's cancellation.
+What a service published to Azure Container Apps needs, such as `PublishBehindContainerAppsIngress`, is in
+`Meadowlark.Foundation.AppHost.Azure`.

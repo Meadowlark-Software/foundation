@@ -7,8 +7,9 @@ takes all it uses at the same version, which a repository made from the template
 
 | Package | Purpose |
 | --- | --- |
-| `Meadowlark.Foundation.AppHost` | What every service's Aspire app host shares: Postgres with a data volume, the migration job that runs first and keeps a least-privilege role in step, services that connect as that role, health probes on an internal port the service defaults answer them on, fixed when published, with a Docker Compose healthcheck, what Azure Container Apps' ingress needs, the service's client, run on its development server and built into the service's image when published, a certificate for the data protection keys on Docker Compose, and `ProjectHost`, which builds a service's host in a test with the environment the app host's model gives it; used only by the app host and its tests |
-| `Meadowlark.Foundation.AppHost.Azure` | What an app host adds to publish to Azure Container Apps: the service database on Azure Database for PostgreSQL flexible server, with its administrator's secret in a Key Vault of its own, the same least-privilege role and the migration job as a Container Apps job, run here exactly as AppHost's, data protection keys encrypted with a Key Vault key in a vault with purge protection, the host names Azure gives a service as its `AllowedHosts`, and the Log Analytics workspace's retention and daily cap and the cheapest flexible server, for an app that should cost little; used only by the app host |
+| `Meadowlark.Foundation.AppHost` | What every service's Aspire app host shares: Postgres with a data volume, the migration job that runs first and keeps a least-privilege role in step, services that connect as that role, health probes on an internal port the service defaults answer them on, fixed when published, with a Docker Compose healthcheck, the service's client, run on its development server and built into the service's image when published, and a certificate for the data protection keys on Docker Compose; used only by the app host |
+| `Meadowlark.Foundation.AppHost.Azure` | What an app host adds to publish to Azure Container Apps: the service database on Azure Database for PostgreSQL flexible server, with its administrator's secret in a Key Vault of its own, the same least-privilege role and the migration job as a Container Apps job, run here exactly as AppHost's, the forwarded headers a service behind Container Apps' ingress reads, data protection keys encrypted with a Key Vault key in a vault with purge protection, the host names Azure gives a service as its `AllowedHosts`, and the Log Analytics workspace's retention and daily cap and the cheapest flexible server, for an app that should cost little; used only by the app host |
+| `Meadowlark.Foundation.AppHost.Testing` | `ProjectHost`, which builds a service's host in a test with the environment the app host's model gives it, so a setting the app host gives and the host does not read stops the test; used only by tests |
 | `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `6a`, `7`, `8`'s names, `9`'s positional records, `10`, `12`'s static state, `13`, `14`, `16`, `17`, `18`, `20` and `21`, and `AGENTS 9` and `13`, in a consuming repository |
 | `Meadowlark.Foundation.DataProtection` | ASP.NET data protection keys that one process stores, a year ahead, and every other only reads: a shared application name, encryption, and a one-time copy from the store they were kept in before; the store comes from another package, such as Persistence.Postgres |
 | `Meadowlark.Foundation.DataProtection.Azure` | The `AzureKeyVault` way of encrypting DataProtection's keys, with a key in Azure Key Vault reached as the process's managed identity; kept apart so a service that encrypts them another way does not take the Azure SDK |
@@ -38,12 +39,13 @@ tests sets `<IsTestSupportProject>true</IsTestSupportProject>`, so the analyzers
 skip it.
 
 An Aspire app host adds `<PackageReference Include="Meadowlark.Foundation.AppHost" />` beside `Aspire.Hosting.AppHost`
-and calls `AddServiceDatabase`, `WithServiceDatabase`, `WithHealthProbes` and, published to Azure Container Apps,
-`PublishBehindContainerAppsIngress`, as its README shows; it brings `Aspire.Hosting.Docker`, `Aspire.Hosting.Dotnet`
-and `Aspire.Hosting.PostgreSQL` with it. A test project that references the app host references the package too, for
-`ProjectHost`. An app host that publishes to Azure adds `Meadowlark.Foundation.AppHost.Azure` and calls
-`AddAzureServiceDatabase` in place of `AddServiceDatabase`, `WithKeyVaultDataProtection` and `WithAzureAllowedHosts`; it brings AppHost and
-Aspire's Container Apps, Key Vault and Azure PostgreSQL hosting packages with it.
+and calls `AddServiceDatabase`, `WithServiceDatabase` and `WithHealthProbes`, as its README shows; it brings
+`Aspire.Hosting.Docker`, `Aspire.Hosting.Dotnet` and `Aspire.Hosting.PostgreSQL` with it. A test project that builds a
+service's host with what the app host gives it references `Meadowlark.Foundation.AppHost.Testing`, for `ProjectHost`.
+An app host that publishes to Azure adds `Meadowlark.Foundation.AppHost.Azure` and calls `AddAzureServiceDatabase` in
+place of `AddServiceDatabase`, `PublishBehindContainerAppsIngress`, `WithKeyVaultDataProtection` and
+`WithAzureAllowedHosts`; it brings AppHost and Aspire's Container Apps, Key Vault and Azure PostgreSQL hosting packages
+with it.
 
 ## Defaults and deviations
 
