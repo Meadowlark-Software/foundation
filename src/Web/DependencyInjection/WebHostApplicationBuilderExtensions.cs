@@ -1,6 +1,6 @@
 using System.Diagnostics.Metrics;
-using System.Text.Json.Serialization;
 using Meadowlark.Foundation.Hosting;
+using Meadowlark.Foundation.Platform;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.AspNetCore.HttpsPolicy;
@@ -145,16 +145,9 @@ public static class WebHostApplicationBuilderExtensions
         builder.Services.Configure<ServiceUnavailableOptions>(options => options.ExceptionTypes = [.. options.ExceptionTypes, .. unavailable]);
         ServiceUnavailableHandler.AddTo(builder.Services);
 
-        // A request body read into a positional record is refused when it leaves out a constructor parameter, which
-        // System.Text.Json would otherwise fill with its type's default, such as a price of 0. Numbers are only numbers,
-        // where the web defaults also read them from strings and so type each in the API's document, and the client, as
-        // number or string. Enums are written by name, so the document and the client say "Pending", not 1.
-        builder.Services.ConfigureHttpJsonOptions(options =>
-        {
-            options.SerializerOptions.RespectRequiredConstructorParameters = true;
-            options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
-            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
-        });
+        // Numbers read only from numbers matter here beyond reading: the web defaults also read them from strings, and so
+        // type each in the API's document, and the client, as number or string.
+        builder.Services.ConfigureHttpJsonOptions(options => JsonDefaults.Apply(options.SerializerOptions));
 
         // Over HTTPS too, which ASP.NET leaves off because of BREACH: UseClientFiles compresses only the client's own
         // files, which hold nothing about anyone, so it cannot apply.

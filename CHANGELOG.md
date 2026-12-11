@@ -11,6 +11,11 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Changed** Every package is at 0.12.0, which `Meadowlark.Foundation.Platform`'s new `IConsole` members need.
 
+### @meadowlark-software/typescript-config
+
+- **Changed** A spec may pass a fake for a class it cannot build, such as `{} as ActivatedRouteSnapshot`:
+  `no-unsafe-class-instance-assignment` is off in specs.
+
 ### Meadowlark.Foundation.Architecture
 
 - **Fixed** The checks skip a project in a folder whose name starts with a dot, such as an agent's worktree under
@@ -30,6 +35,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Platform
 
+- **Added** `JsonDefaults.Options` and `JsonDefaults.Apply`: the JSON settings `Meadowlark.Foundation.Web` reads and
+  writes bodies with, for a data file the repository keeps.
 - **Added** `IConsole.IsOutputRedirected`, `IsErrorRedirected` and `IsInputRedirected`.
 - **Changed** `ProcessConsole` writes a redirected output or error as UTF-8 without a byte order mark, flushing every
   write, where .NET used the console's code page.
@@ -37,14 +44,22 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Platform.Testing
 
+- **Added** `RepositoryRoot`, the repository a test runs from, for a test that reads a file kept in it.
 - **Added** `InMemoryConsole.IsOutputRedirected`, `IsErrorRedirected` and `IsInputRedirected`, false unless set.
 
 ### Meadowlark.Foundation.Templates
 
+- **Changed** The architecture tests find the repository with `RepositoryRoot` from
+  `Meadowlark.Foundation.Platform.Testing`.
 - **Changed** The shared rules in `docs/agents/` are those of the documents repository's commit `804c698`, with what
   Owl's conversion taught: uncommittable fixtures, Rx's `IScheduler`, durations from `GetElapsedTime`, and when to
   suppress CA1822 and CA2012.
 
+
+### Meadowlark.Foundation.Web
+
+- **Changed** Bodies are read and written with `JsonDefaults` from `Meadowlark.Foundation.Platform`, which the package
+  now depends on; the settings are unchanged.
 
 ## 0.11.0 (2026-12-11)
 

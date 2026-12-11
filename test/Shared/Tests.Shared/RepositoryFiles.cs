@@ -10,11 +10,7 @@ public static class RepositoryFiles
 
     public static readonly PhysicalFileSystem FileSystem = new();
 
-    private static readonly Lazy<string> Root = new(() =>
-        FileSystem.FindAncestorContaining(AppContext.BaseDirectory, SolutionFile)
-        ?? throw new InvalidOperationException($"No directory above '{AppContext.BaseDirectory}' contains {SolutionFile}."));
-
-    public static string RepositoryRoot => Root.Value;
+    public static string RepositoryRoot => Platform.Testing.RepositoryRoot.Path;
 
     public static CancellationToken Token => TestContext.Current.CancellationToken;
 

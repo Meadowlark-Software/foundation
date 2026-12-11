@@ -16,6 +16,7 @@
     <PackageVersion Include="Meadowlark.Foundation.Persistence.Postgres" Version="$(MeadowlarkFoundationVersion)" />
     <PackageVersion Include="Meadowlark.Foundation.Persistence.Postgres.Testing" Version="$(MeadowlarkFoundationVersion)" />
     <PackageVersion Include="Meadowlark.Foundation.Platform" Version="$(MeadowlarkFoundationVersion)" />
+    <PackageVersion Include="Meadowlark.Foundation.Platform.Testing" Version="$(MeadowlarkFoundationVersion)" />
     <PackageVersion Include="Meadowlark.Foundation.ServiceDefaults" Version="$(MeadowlarkFoundationVersion)" />
     <PackageVersion Include="Meadowlark.Foundation.Web" Version="$(MeadowlarkFoundationVersion)" />
     <PackageVersion Include="Meadowlark.Foundation.Web.SignIn" Version="$(MeadowlarkFoundationVersion)" />

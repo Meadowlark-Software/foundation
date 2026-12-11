@@ -2,6 +2,7 @@
   <ItemGroup>
     <PackageReference Include="Meadowlark.Foundation.Architecture.Xunit" />
     <PackageReference Include="Meadowlark.Foundation.Platform" />
+    <PackageReference Include="Meadowlark.Foundation.Platform.Testing" />
     <!-- For MigrationJobTests, which reads the contexts the migration job migrates. -->
     <ProjectReference Include="../../src/Persistence.Migrations.Host/Persistence.Migrations.Host.csproj" />
   </ItemGroup>
