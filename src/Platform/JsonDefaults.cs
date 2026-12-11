@@ -19,11 +19,16 @@ public static class JsonDefaults
     public static JsonSerializerOptions Options { get; } = Create();
 
     /// <summary>Applies these settings to <paramref name="options"/>, such as the options ASP.NET Core serializes with.</summary>
-    public static void Apply(JsonSerializerOptions options)
+    /// <param name="options">The options to change.</param>
+    /// <param name="enumNaming">
+    /// How an enum's names are written, such as <see cref="JsonNamingPolicy.CamelCase"/> for <c>"pending"</c>; null writes
+    /// them as C# does.
+    /// </param>
+    public static void Apply(JsonSerializerOptions options, JsonNamingPolicy? enumNaming = null)
     {
         options.RespectRequiredConstructorParameters = true;
         options.NumberHandling = JsonNumberHandling.Strict;
-        options.Converters.Add(new JsonStringEnumConverter());
+        options.Converters.Add(new JsonStringEnumConverter(enumNaming));
     }
 
     private static JsonSerializerOptions Create()

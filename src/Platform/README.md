@@ -22,7 +22,7 @@ Register all three with `services.AddPlatformServices()`.
 `JsonDefaults.Options` reads and writes JSON as `Meadowlark.Foundation.Web` does request and response bodies: the web
 defaults, a positional record refused when its JSON leaves out a constructor parameter, numbers only from numbers, and
 enums by name. Read a data file the repository keeps with it, so the file follows the API's rules;
-`JsonDefaults.Apply(options)` sets the same on options of your own.
+`JsonDefaults.Apply(options)` sets the same on options of your own, and takes a `JsonNamingPolicy` for the enums' names.
 
 To let one instance serve two interfaces, register it by its own type and forward each interface to it:
 

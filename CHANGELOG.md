@@ -7,6 +7,24 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.13.0, which the change to controllers in `Meadowlark.Foundation.Web` needs.
+
+### Meadowlark.Foundation.Platform
+
+- **Changed** `JsonDefaults.Apply` takes how an enum's names are written, such as `JsonNamingPolicy.CamelCase`.
+
+### Meadowlark.Foundation.Web
+
+- **Added** `WebDefaults.EnumNaming` sets how the API writes and reads an enum's names, such as
+  `JsonNamingPolicy.CamelCase` for `"pending"`.
+- **Fixed** Controllers read and write JSON as minimal endpoints do: enums by name, numbers only as numbers, and a
+  body that leaves out a constructor parameter refused. The API's document already said so.
+- **Upgrading** A service with controllers now answers with an enum's name where it gave its number, and refuses a
+  number sent as a string: check its clients, and drop its own `AddJsonOptions` for the same settings. Replace an enum
+  converter registered ahead of `AddWebDefaults` with `EnumNaming`.
+
 ## 0.12.0 (2026-12-11)
 
 ### Every package
@@ -267,9 +285,12 @@ take the version. Changes waiting for a release are under **Unreleased**.
   types a number as a number and lists an enum's names.
 - **Removed** `FitForGeneratedClients` no longer rewrites a number documented as a number or a string, which the
   defaults no longer read.
-- **Upgrading** A client that sends an enum as a number, or a number as a string, sends its name or a number instead;
+- **Upgrading** Answers change too: an enum the API gave as a number, or in camelCase by a converter of its own added
+  after `AddWebDefaults`, is now its name as C# has it, so check every client that reads one, above all a client already
+  installed. A client that sends an enum as a number, or a number as a string, sends its name or a number instead;
   regenerate a client from the API's document. Drop a `[JsonConverter(typeof(JsonStringEnumConverter<...>))]` on an
-  enum, and the same settings in `ConfigureHttpJsonOptions`, which the defaults now cover.
+  enum only the API writes, and the same settings in `ConfigureHttpJsonOptions`, which the defaults now cover; keep it
+  on an enum also sent over a message bus or stored as JSON, which the defaults do not reach.
 - **Added** `AddSessionDetails<TDetails>()` has the session's answer carry `details`, what an `ISessionDetails` of
   the service's own says of the person, such as its own id for them; without it the answer is as before.
 - **Added** `WebDefaults.CompressedFileTypes` sets which of the client's files are compressed, beside

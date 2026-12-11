@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using ControllerJsonOptions = Microsoft.AspNetCore.Mvc.JsonOptions;
 
 namespace Meadowlark.Foundation.Web.DependencyInjection;
 
@@ -147,7 +148,9 @@ public static class WebHostApplicationBuilderExtensions
 
         // Numbers read only from numbers matter here beyond reading: the web defaults also read them from strings, and so
         // type each in the API's document, and the client, as number or string.
-        builder.Services.ConfigureHttpJsonOptions(options => JsonDefaults.Apply(options.SerializerOptions));
+        // Controllers have options of their own, while the document is made from the minimal endpoints', so both are set.
+        builder.Services.ConfigureHttpJsonOptions(options => JsonDefaults.Apply(options.SerializerOptions, web.EnumNaming));
+        builder.Services.Configure<ControllerJsonOptions>(options => JsonDefaults.Apply(options.JsonSerializerOptions, web.EnumNaming));
 
         // Over HTTPS too, which ASP.NET leaves off because of BREACH: UseClientFiles compresses only the client's own
         // files, which hold nothing about anyone, so it cannot apply.

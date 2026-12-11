@@ -135,7 +135,10 @@ Meadowlark.Foundation.Hosting, and one message names every mistake in all of the
   constructor, or is an `init` property instead.
 - **Numbers and enums.** A number in JSON is only a number, where ASP.NET's web defaults also read one from a string
   and so type it in the API's document, and the generated client, as number or string. An enum is written and read by
-  name, so the document and the client say `"Pending"`, not `1`, and no enum needs a `[JsonConverter]` of its own.
+  name, so the document and the client say `"Pending"`, not `1`, and no enum needs a `[JsonConverter]` of its own for
+  the API. For `"pending"`, set `AddWebDefaults(web => web with { EnumNaming = JsonNamingPolicy.CamelCase })`. These
+  and the rule on missing fields hold for minimal endpoints and controllers alike, but not for JSON the service writes
+  elsewhere: an enum also sent over a message bus or stored keeps its `[JsonConverter]`.
 - **Sign-in.** `AddCookieSignIn` keeps a session in a `__Host-session` cookie: sent only to this host, over HTTPS, with
   the site's own requests, and never readable by scripts. A session ends after `SignIn:IdleTimeout` unused (an hour
   unless set), each use past halfway renewing it, and `SignIn:MaxAge` after signing in (twelve hours unless set),
