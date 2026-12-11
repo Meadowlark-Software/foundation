@@ -16,6 +16,7 @@ public sealed class AnalyzerSeverityTests
     [InlineData("MF0009")]
     [InlineData("MF0010")]
     [InlineData("MF0011")]
+    [InlineData("MF0015")]
     [InlineData("MF0012")]
     [InlineData("MF0013")]
     [InlineData("MF0014")]

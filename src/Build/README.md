@@ -89,7 +89,20 @@ files an `.editorconfig` section covers, by `meadowlark_max_type_lines`, `meadow
 meadowlark_max_type_lines = 1200
 ```
 
-A value that is not a positive whole number is ignored. Each part of a partial type is measured on its
+A value that is not a positive whole number is ignored.
+
+A type that is past a limit and cannot be split yet records the debt as a ceiling, in a section for its file alone:
+`meadowlark_type_lines_ceiling`, `meadowlark_methods_ceiling`, `meadowlark_constructor_parameters_ceiling` or
+`meadowlark_method_lines_ceiling`. The file's code may grow to the ceiling and no further, and `MF0015` reports a
+ceiling above the largest value in its file, saying what to lower it to, or to remove it once the code is within the
+limit, so the debt only shrinks. Prefer a ceiling to suppressing a size rule, which lets the type keep growing:
+
+```ini
+[src/Engine/Planner.cs]
+meadowlark_type_lines_ceiling = 950
+```
+
+Each part of a partial type is measured on its
 own, and records are exempt from the constructor limit, since their parameters are data, not dependencies. A test, a
 method with xUnit's `[Fact]` or an attribute derived from it such as `[Theory]`, does not count toward the 20 methods:
 one test per behavior makes a long class that still reads clearly, and the line limit still bounds it. Past a
