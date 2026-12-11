@@ -80,10 +80,11 @@ both:
   signs in as `DefaultAzureCredential` does, which takes `AZURE_CLIENT_ID`.
 
 `Meadowlark.Foundation.DataProtection` reads these settings only when the host starts or the keys are first used, so a
-test can build the API's host without them, and builds in `Certificate`; `AzureKeyVault`, from
-`Meadowlark.Foundation.DataProtection.Azure`, is the one entry of `Ways` in `src/Host.Persistence/KeyProtection.cs`. To
-protect them another way, add an entry there that names the settings of the `DataProtection` section it needs. `DataProtection:ApplicationName`, if set, is the name values are
-protected under, which a worker that reads what the API protected shares with it; unset, it is the API's own.
+test can build the API's host without them, and builds in `Certificate`; `AzureKeyVaultProtection.FromConfiguration`,
+from `Meadowlark.Foundation.DataProtection.Azure`, adds `AzureKeyVault`. To protect them another way, call
+`SharedDataProtection.FromConfiguration` with a way that names the settings of the `DataProtection` section it needs.
+`DataProtection:ApplicationName`, if set, is the name values are protected under, which a worker that reads what the
+API protected shares with it; unset, it is the API's own.
 
 ## Publishing
 

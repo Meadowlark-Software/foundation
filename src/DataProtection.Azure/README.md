@@ -4,13 +4,16 @@ The `AzureKeyVault` way of encrypting the data protection keys that `Meadowlark.
 key is wrapped with an RSA key in Azure Key Vault, which never leaves the vault, reached with the process's Azure
 identity. It is a package of its own so a service that encrypts its keys another way does not take the Azure SDK.
 
-Give the way to `SharedDataProtection.FromConfiguration` under its name, in every process that shares the keys, such as
-the API and the migration job that stores them:
+Read the settings with `AzureKeyVaultProtection.FromConfiguration`, in every process that shares the keys, such as the
+API and the migration job that stores them. It reads them as `SharedDataProtection.FromConfiguration` does, with this
+way known beside the built-in `Certificate`, and a name given in code wins over `DataProtection:ApplicationName`:
 
 ```csharp
-var ways = new Dictionary<string, KeyProtectionWay> { [AzureKeyVaultProtection.Name] = AzureKeyVaultProtection.Way };
-var protection = SharedDataProtection.FromConfiguration(builder, ways);
+var protection = AzureKeyVaultProtection.FromConfiguration(builder, applicationName: "Meadowlark.Orders");
 ```
+
+A process that knows other ways too gives `AzureKeyVaultProtection.Way` to `SharedDataProtection.FromConfiguration`
+under `AzureKeyVaultProtection.Name`, beside them.
 
 Then set, in each of those processes:
 

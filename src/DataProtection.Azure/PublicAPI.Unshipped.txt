@@ -1,1 +1,2 @@
 #nullable enable
+static Meadowlark.Foundation.DataProtection.Azure.AzureKeyVaultProtection.FromConfiguration(Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, string? applicationName = null) -> Meadowlark.Foundation.DataProtection.SharedDataProtection!
