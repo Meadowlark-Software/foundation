@@ -89,6 +89,55 @@ public static class ContainerAppsBuilderExtensions
         return service.WithIngressEnvironment(KnownNetworkVariable, ingressNetwork);
     }
 
+    /// <summary>
+    /// When the service is published to an Azure Container Apps environment, runs it as one replica, never more, and,
+    /// with <paramref name="stopWhenIdle"/>, none while no request is under way, so the first request after a quiet spell
+    /// waits for it to start. Run here, or published anywhere else, it changes nothing.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Left to Azure, a container app adds a replica for every ten requests under way, up to ten, so a flood from anyone
+    /// is paid for ten times over; and each replica keeps its own rate-limit counts and runs every scheduled job, so ten
+    /// replicas let ten times as many requests through. One replica suits an app used by few people; a service that must
+    /// stay up through a replica's restart sets its own scale with <c>PublishAsAzureContainerApp</c> instead.
+    /// </para>
+    /// <para>
+    /// The scale is set beside any other customization of the container app, such as a custom domain. A deploy still runs
+    /// the new revision's replica beside the old one's for a minute or two. The service is published to Container Apps as
+    /// for <see cref="PublishBehindContainerAppsIngress(IResourceBuilder{DotnetProjectResource})"/>.
+    /// </para>
+    /// </remarks>
+    /// <typeparam name="T">The service's resource type, such as a .NET project.</typeparam>
+    /// <param name="service">The service, which is not a Container Apps job.</param>
+    /// <param name="stopWhenIdle">Whether to run no replica while no request is under way.</param>
+    /// <returns><paramref name="service"/>, for chaining.</returns>
+    public static IResourceBuilder<T> PublishAsOneContainerAppReplica<T>(this IResourceBuilder<T> service, bool stopWhenIdle = false)
+        where T : IComputeResource
+    {
+        var builder = service.ApplicationBuilder;
+        if (!builder.ExecutionContext.IsPublishMode)
+        {
+            return service;
+        }
+
+        // Decided as the app starts, once the service's environment is known: a Container Apps customization on a service
+        // published elsewhere would be misread.
+        builder.Eventing.Subscribe<BeforeStartEvent>((started, _) =>
+        {
+            if (PublishTarget.EnvironmentOf(service.Resource, started.Model.Resources) is AzureContainerAppEnvironmentResource)
+            {
+                service.WithAnnotation(new AzureContainerAppCustomizationAnnotation((_, app) =>
+                {
+                    app.Template.Scale.MinReplicas = stopWhenIdle ? 0 : 1;
+                    app.Template.Scale.MaxReplicas = 1;
+                }));
+            }
+
+            return Task.CompletedTask;
+        });
+        return service;
+    }
+
     // Decided as the environment is read, once every resource and binding is in the model, not as this is called.
     private static IResourceBuilder<DotnetProjectResource> WithIngressEnvironment(
         this IResourceBuilder<DotnetProjectResource> service, string proxyVariable, string proxyValue)
