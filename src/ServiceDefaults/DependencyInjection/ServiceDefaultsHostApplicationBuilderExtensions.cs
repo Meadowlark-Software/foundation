@@ -1,11 +1,11 @@
+using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.ServiceDefaults.Health;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
@@ -38,17 +38,41 @@ public static class ServiceDefaultsHostApplicationBuilderExtensions
     /// It adds no resilience handler to HTTP clients: retries that suit one source can break another, so each typed
     /// client adds the handling its source allows.
     /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// The <c>Health</c> section holds a key no setting reads, or a port out of range; every such mistake is named.
+    /// </exception>
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder)
+        where TBuilder : IHostApplicationBuilder =>
+        builder.AddServiceDefaults(settings => settings);
+
+    /// <summary>
+    /// Adds what every service shares as <see cref="AddServiceDefaults{TBuilder}(TBuilder)"/> does, with the settings
+    /// read from configuration changed by <paramref name="configure"/>, such as
+    /// <c>settings =&gt; settings with { Meters = ["Orders"] }</c>.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// The <c>Health</c> section holds a key no setting reads, or the health port is out of range once configured;
+    /// every such mistake is named.
+    /// </exception>
+    public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder, Func<ServiceDefaultSettings, ServiceDefaultSettings> configure)
         where TBuilder : IHostApplicationBuilder
     {
-        builder.AddOpenTelemetry();
-        builder.AddHealthServer();
+        var settings = configure(new ServiceDefaultSettings
+        {
+            Health = builder.Configuration.GetSection(HealthEndpointSettings.SectionName).Get<HealthEndpointSettings>() ?? new HealthEndpointSettings(),
+        });
+        SettingsCheck.ThrowIfAny(new SettingsCheck(HealthEndpointSettings.SectionName)
+            .RejectUnknownKeys(builder.Configuration, typeof(HealthEndpointSettings))
+            .Validate(settings.Health));
+
+        builder.AddOpenTelemetry(settings);
+        builder.AddHealthServer(settings.Health);
         builder.Services.AddServiceDiscovery();
         builder.Services.ConfigureHttpClientDefaults(http => http.AddServiceDiscovery());
         return builder;
     }
 
-    private static void AddOpenTelemetry(this IHostApplicationBuilder builder)
+    private static void AddOpenTelemetry(this IHostApplicationBuilder builder, ServiceDefaultSettings settings)
     {
         builder.Logging.AddOpenTelemetry(logging =>
         {
@@ -62,10 +86,12 @@ public static class ServiceDefaultsHostApplicationBuilderExtensions
                 .AddHttpClientInstrumentation()
                 .AddRuntimeInstrumentation()
                 .AddMeter(FoundationMeters)
-                .AddMeter(Npgsql))
+                .AddMeter(Npgsql)
+                .AddMeter([.. settings.Meters]))
             .WithTracing(tracing => tracing
                 .AddSource(builder.Environment.ApplicationName)
                 .AddSource(Npgsql)
+                .AddSource([.. settings.ActivitySources])
                 .AddAspNetCoreInstrumentation(aspNetCore => aspNetCore.Filter = context => !IsProbe(context.Request.Path))
                 .AddHttpClientInstrumentation());
 
@@ -75,13 +101,10 @@ public static class ServiceDefaultsHostApplicationBuilderExtensions
         }
     }
 
-    private static void AddHealthServer(this IHostApplicationBuilder builder)
+    private static void AddHealthServer(this IHostApplicationBuilder builder, HealthEndpointSettings settings)
     {
         builder.Services.AddHealthChecks().AddCheck("self", () => HealthCheckResult.Healthy(), [HealthEndpoints.LiveTag]);
-        builder.Services.AddOptions<HealthEndpointSettings>()
-            .Bind(builder.Configuration.GetSection(HealthEndpointSettings.SectionName))
-            .ValidateOnStart();
-        builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<HealthEndpointSettings>, HealthEndpointSettingsValidator>());
+        builder.Services.AddSingleton(settings);
         builder.Services.AddHostedService<HealthEndpointServer>();
     }
 

@@ -2,8 +2,11 @@ using Meadowlark.Foundation.Hosting;
 
 namespace Meadowlark.Foundation.ServiceDefaults.Health;
 
-/// <summary>The port the health server listens on, bound from the <c>Health</c> section.</summary>
-internal sealed record HealthEndpointSettings : ICheckedSettings
+/// <summary>
+/// The port the health server listens on, read from the <c>Health</c> section and changed, if at all, by
+/// <c>AddServiceDefaults</c>' configure.
+/// </summary>
+public sealed record HealthEndpointSettings : ICheckedSettings
 {
     /// <summary>The configuration section this is bound from.</summary>
     public const string SectionName = "Health";
@@ -16,6 +19,7 @@ internal sealed record HealthEndpointSettings : ICheckedSettings
     /// </summary>
     public int? Port { get; init; }
 
+    /// <inheritdoc/>
     public void Check(SettingsCheck check) =>
         check.Require(Port is null or (>= 0 and <= MaxPort), nameof(Port), $"a port from 0 to {MaxPort}, or none for no health server; it is {Port}");
 }

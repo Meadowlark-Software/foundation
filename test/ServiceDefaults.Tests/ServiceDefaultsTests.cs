@@ -47,11 +47,9 @@ public sealed class ServiceDefaultsTests
     }
 
     [Fact]
-    public async Task AHealthKeyNoSettingReadsStopsTheHostFromStartingAndIsNamed()
+    public void AHealthKeyNoSettingReadsIsRefusedAndNamed()
     {
-        using var host = Build(new() { ["Health:Prot"] = "8081" });
-
-        var error = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(Token));
+        var error = Assert.Throws<InvalidOperationException>(() => Build(new() { ["Health:Prot"] = "8081" }));
 
         Assert.Contains("Health:Prot is not a setting HealthEndpointSettings reads", error.Message, StringComparison.Ordinal);
     }
@@ -59,11 +57,9 @@ public sealed class ServiceDefaultsTests
     [Theory]
     [InlineData("70000")]
     [InlineData("-1")]
-    public async Task AHealthPortThatIsNotOneStopsTheHostFromStartingAndIsNamed(string port)
+    public void AHealthPortThatIsNotOneIsRefusedAndNamed(string port)
     {
-        using var host = Build(new() { [PortSetting] = port });
-
-        var error = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(Token));
+        var error = Assert.Throws<InvalidOperationException>(() => Build(new() { [PortSetting] = port }));
 
         Assert.Contains($"Health:Port must be a port from 0 to 65535, or none for no health server; it is {port}", error.Message, StringComparison.Ordinal);
     }
@@ -98,11 +94,56 @@ public sealed class ServiceDefaultsTests
         Assert.True(measured);
     }
 
-    private static IHost Build(Dictionary<string, string?> settings, Action<HostApplicationBuilder>? configure = null)
+    [Fact]
+    public async Task AServiceCanMoveTheHealthPortInCode()
+    {
+        using var host = Build([], defaults: settings => settings with { Health = new HealthEndpointSettings { Port = 0 } });
+
+        await host.StartAsync(Token);
+        var server = host.Services.GetServices<IHostedService>().OfType<HealthEndpointServer>().Single();
+        await host.StopAsync(Token);
+
+        Assert.NotNull(server.ListeningPort);
+    }
+
+    [Fact]
+    public void AHealthPortSetOutOfRangeInCodeIsRefused()
+    {
+        var error = Assert.Throws<InvalidOperationException>(
+            () => Build([], defaults: settings => settings with { Health = new HealthEndpointSettings { Port = -1 } }));
+
+        Assert.Contains("Health:Port must be a port from 0 to 65535", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AServicesOwnMetersAndSourcesAreRecorded()
+    {
+        using var host = Build(
+            [],
+            builder => builder.Services.ConfigureOpenTelemetryMeterProvider(
+                metrics => metrics.AddReader(new BaseExportingMetricReader(new DiscardingExporter()))),
+            settings => settings with { Meters = ["Orders.*"], ActivitySources = ["Orders import"] });
+        await host.StartAsync(Token);
+        using var source = new ActivitySource("Orders import");
+        using var meter = new Meter("Orders.Placing");
+        var placed = meter.CreateCounter<long>("orders.placed");
+
+        var traced = source.HasListeners();
+        var measured = placed.Enabled;
+        await host.StopAsync(Token);
+
+        Assert.True(traced);
+        Assert.True(measured);
+    }
+
+    private static IHost Build(
+        Dictionary<string, string?> settings,
+        Action<HostApplicationBuilder>? configure = null,
+        Func<ServiceDefaultSettings, ServiceDefaultSettings>? defaults = null)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         builder.Configuration.AddInMemoryCollection(settings);
-        builder.AddServiceDefaults();
+        builder.AddServiceDefaults(defaults ?? (given => given));
         configure?.Invoke(builder);
         return builder.Build();
     }

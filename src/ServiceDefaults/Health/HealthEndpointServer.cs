@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.ServiceDefaults.Health;
 
@@ -22,12 +21,12 @@ namespace Meadowlark.Foundation.ServiceDefaults.Health;
 /// </remarks>
 internal sealed class HealthEndpointServer : IHostedService, IAsyncDisposable
 {
-    private readonly IOptions<HealthEndpointSettings> _settings;
+    private readonly HealthEndpointSettings _settings;
     private readonly HealthCheckService _checks;
     private readonly ILoggerFactory _loggerFactory;
     private WebApplication? _server;
 
-    public HealthEndpointServer(IOptions<HealthEndpointSettings> settings, HealthCheckService checks, ILoggerFactory loggerFactory)
+    public HealthEndpointServer(HealthEndpointSettings settings, HealthCheckService checks, ILoggerFactory loggerFactory)
     {
         _settings = settings;
         _checks = checks;
@@ -39,7 +38,7 @@ internal sealed class HealthEndpointServer : IHostedService, IAsyncDisposable
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        if (_settings.Value.Port is not { } port)
+        if (_settings.Port is not { } port)
         {
             return;
         }

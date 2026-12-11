@@ -124,7 +124,7 @@ public sealed class HealthEndpointServerTests : IAsyncDisposable
     private async Task<HealthEndpointServer> StartAsync(int? port)
     {
         _server = new HealthEndpointServer(
-            Options.Create(new HealthEndpointSettings { Port = port }),
+            new HealthEndpointSettings { Port = port },
             _provider.GetRequiredService<HealthCheckService>(),
             _provider.GetRequiredService<ILoggerFactory>());
         await _server.StartAsync(Token);
