@@ -2,40 +2,40 @@ is_global = true
 global_level = 100
 
 # Identifiers, including test names, are PascalCase without underscores, and write abbreviations as words: Io, not IO.
-dotnet_diagnostic.CA1707.severity = error
-dotnet_diagnostic.MF0001.severity = error
+dotnet_diagnostic.CA1707.severity = warning
+dotnet_diagnostic.MF0001.severity = warning
 
 # Meadowlark's own rules: sealed classes, no null guards, size limits, no rule, plan or decision citations, short
 # positional records.
-dotnet_diagnostic.MF0002.severity = error
-dotnet_diagnostic.MF0003.severity = error
-dotnet_diagnostic.MF0004.severity = error
-dotnet_diagnostic.MF0005.severity = error
-dotnet_diagnostic.MF0006.severity = error
-dotnet_diagnostic.MF0010.severity = error
+dotnet_diagnostic.MF0002.severity = warning
+dotnet_diagnostic.MF0003.severity = warning
+dotnet_diagnostic.MF0004.severity = warning
+dotnet_diagnostic.MF0005.severity = warning
+dotnet_diagnostic.MF0006.severity = warning
+dotnet_diagnostic.MF0010.severity = warning
 
 # Outside tests and libraries only tests use: implementations named for their mechanism, dependencies in fields, no
 # mutable static state.
-dotnet_diagnostic.MF0007.severity = error
-dotnet_diagnostic.MF0008.severity = error
-dotnet_diagnostic.MF0009.severity = error
+dotnet_diagnostic.MF0007.severity = warning
+dotnet_diagnostic.MF0008.severity = warning
+dotnet_diagnostic.MF0009.severity = warning
 
 # Seal internal types that nothing derives from.
-dotnet_diagnostic.CA1852.severity = error
+dotnet_diagnostic.CA1852.severity = warning
 
 # Pass the CancellationToken on.
-dotnet_diagnostic.CA2016.severity = error
+dotnet_diagnostic.CA2016.severity = warning
 
 # Log with constant message templates.
-dotnet_diagnostic.CA2254.severity = error
+dotnet_diagnostic.CA2254.severity = warning
 
 # Pass the culture and string comparison wherever the default depends on the machine.
-dotnet_diagnostic.CA1304.severity = error
-dotnet_diagnostic.CA1305.severity = error
-dotnet_diagnostic.CA1307.severity = error
-dotnet_diagnostic.CA1309.severity = error
-dotnet_diagnostic.CA1310.severity = error
-dotnet_diagnostic.CA1311.severity = error
+dotnet_diagnostic.CA1304.severity = warning
+dotnet_diagnostic.CA1305.severity = warning
+dotnet_diagnostic.CA1307.severity = warning
+dotnet_diagnostic.CA1309.severity = warning
+dotnet_diagnostic.CA1310.severity = warning
+dotnet_diagnostic.CA1311.severity = warning
 
 # Trust the nullable annotations instead of guarding public arguments; Recommended leaves it off, and so must a
 # stricter mode a project chooses.
@@ -49,21 +49,21 @@ dotnet_diagnostic.CA1873.severity = suggestion
 dotnet_diagnostic.CA1716.severity = none
 
 # Banned APIs, listed in BannedSymbols.txt.
-dotnet_diagnostic.RS0030.severity = error
+dotnet_diagnostic.RS0030.severity = warning
 
-csharp_style_namespace_declarations = file_scoped:error
-csharp_using_directive_placement = outside_namespace:error
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_using_directive_placement = outside_namespace:warning
 dotnet_sort_system_directives_first = true
 csharp_style_var_for_built_in_types = true:suggestion
 csharp_style_var_when_type_is_apparent = true:suggestion
-csharp_prefer_braces = true:error
-dotnet_style_readonly_field = true:error
-dotnet_style_require_accessibility_modifiers = for_non_interface_members:error
+csharp_prefer_braces = true:warning
+dotnet_style_readonly_field = true:warning
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
 
 # Static readonly lookup tables are PascalCase; instance dependencies are _camelCase.
 dotnet_naming_rule.static_readonly_fields_are_pascal.symbols = static_readonly_fields
 dotnet_naming_rule.static_readonly_fields_are_pascal.style = pascal
-dotnet_naming_rule.static_readonly_fields_are_pascal.severity = error
+dotnet_naming_rule.static_readonly_fields_are_pascal.severity = warning
 dotnet_naming_symbols.static_readonly_fields.applicable_kinds = field
 dotnet_naming_symbols.static_readonly_fields.required_modifiers = static, readonly
 dotnet_naming_style.pascal.capitalization = pascal_case
@@ -71,13 +71,13 @@ dotnet_naming_style.pascal.capitalization = pascal_case
 # Constants are PascalCase, in a type or a method alike, as in .NET's own code.
 dotnet_naming_rule.constants_are_pascal.symbols = constants
 dotnet_naming_rule.constants_are_pascal.style = pascal
-dotnet_naming_rule.constants_are_pascal.severity = error
+dotnet_naming_rule.constants_are_pascal.severity = warning
 dotnet_naming_symbols.constants.applicable_kinds = field, local
 dotnet_naming_symbols.constants.required_modifiers = const
 
 dotnet_naming_rule.private_fields_are_underscored.symbols = private_fields
 dotnet_naming_rule.private_fields_are_underscored.style = underscore_camel
-dotnet_naming_rule.private_fields_are_underscored.severity = error
+dotnet_naming_rule.private_fields_are_underscored.severity = warning
 dotnet_naming_symbols.private_fields.applicable_kinds = field
 dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_symbols.private_fields.required_modifiers = readonly
@@ -85,8 +85,8 @@ dotnet_naming_style.underscore_camel.required_prefix = _
 dotnet_naming_style.underscore_camel.capitalization = camel_case
 
 # Naming rules are reported in the build only with an explicit severity.
-dotnet_diagnostic.IDE1006.severity = error
+dotnet_diagnostic.IDE1006.severity = warning
 
 # A file's namespace is its project's root namespace followed by its folders, so a type is found where its namespace says.
 dotnet_style_namespace_match_folder = true
-dotnet_diagnostic.IDE0130.severity = error
+dotnet_diagnostic.IDE0130.severity = warning

@@ -40,10 +40,9 @@ The package's settings load after `Directory.Build.props`, so a repository canno
 
 ## Counting failures
 
-A repository being converted to these rules can first count what fails, by rule. `-p:TreatWarningsAsErrors=false`
-is not enough: the package sets its rules' severities to error, and an error in one project stops every project that
-references it from building, so most failures never show. `MeadowlarkCountOnly` reports the package's errors as
-warnings instead, so every project builds:
+A repository being converted to these rules can first count what fails, by rule. The rules are warnings, which
+`TreatWarningsAsErrors` turns into errors, and an error in one project stops every project that references it from
+building, so most failures never show. `MeadowlarkCountOnly` leaves them warnings, so every project builds:
 
 ```bash
 dotnet build --no-incremental -tl:off -p:MeadowlarkCountOnly=true 2>&1 \

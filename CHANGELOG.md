@@ -36,6 +36,11 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Upgrading** Move each reported type into the namespace its folder gives, and update the `using` directives that
   name its old one; or, where a folder should not be part of the namespace, move the file.
 - **Upgrading** Rename each reported constant in PascalCase, such as `const string source` to `Source`.
+- **Changed** The rules are set to warning rather than error, and fail the build through `TreatWarningsAsErrors`, which
+  the package already turns on. A build behaves as before, but a suppression can now be scoped like any warning's,
+  and `MeadowlarkCountOnly` simply leaves the rules warnings.
+- **Upgrading** A project that turns `TreatWarningsAsErrors` off now reports the rules' failures as warnings instead of
+  failing on them. Remove that setting, or list the warnings it should still fail on in `WarningsAsErrors`.
 - **Removed** The pack no longer compares a package packed at its released version with that release's dependencies
   and build files. Packages that share one version are released together at each new version, so none is packed at a
   released version that its siblings have moved past.
