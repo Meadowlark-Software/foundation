@@ -1,10 +1,18 @@
+using Meadowlark.Foundation.Hosting;
+
 namespace Meadowlark.Foundation.Persistence.Postgres;
 
-/// <summary>How one <c>DbContext</c> uses Postgres, given when it is registered.</summary>
-public sealed record PostgresContext
+/// <summary>
+/// How one <c>DbContext</c> uses Postgres, given when it is registered, in code or read from a configuration section
+/// with <c>SettingsReader</c>.
+/// </summary>
+public sealed record PostgresContext : ICheckedSettings
 {
-    /// <summary>The name of its connection string, read from <c>ConnectionStrings:&lt;name&gt;</c>, as Aspire sets it.</summary>
-    public required string ConnectionStringName { get; init; }
+    /// <summary>
+    /// The name of its connection string, read from <c>ConnectionStrings:&lt;name&gt;</c>, as Aspire sets it; it must be
+    /// set.
+    /// </summary>
+    public string ConnectionStringName { get; init; } = "";
 
     /// <summary>The assembly holding its migrations, when that is not the context's own; only the migration host needs it.</summary>
     public string? MigrationsAssembly { get; init; }
@@ -34,4 +42,10 @@ public sealed record PostgresContext
     /// contexts is checked when any of them leaves it on.
     /// </summary>
     public bool ReadinessCheck { get; init; } = true;
+
+    /// <inheritdoc/>
+    public void Check(SettingsCheck check) => check.Require(
+        !string.IsNullOrWhiteSpace(ConnectionStringName),
+        nameof(ConnectionStringName),
+        "the name of a connection string, such as \"app\"; it is empty");
 }

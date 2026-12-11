@@ -85,7 +85,7 @@ public sealed class CollisionRetryTests : ContextHostTests<OrdersContext>
         }));
 
         Assert.Equal(PostgresErrors.Deadlock, error.SqlState);
-        Assert.Equal(BackoffCollisionRetry.MaxAttempts, attempts);
+        Assert.Equal(new CollisionRetrySettings().MaxAttempts, attempts);
     }
 
     [Fact]

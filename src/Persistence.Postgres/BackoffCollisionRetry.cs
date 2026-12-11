@@ -8,16 +8,14 @@ namespace Meadowlark.Foundation.Persistence.Postgres;
 internal sealed class BackoffCollisionRetry : ICollisionRetry
 {
     /// <summary>The most attempts made; the last failure is thrown.</summary>
-    internal const int MaxAttempts = 5;
-
     private static readonly string[] RetryableSqlStates = [PostgresErrorCodes.SerializationFailure, PostgresErrorCodes.DeadlockDetected];
 
-    private static readonly TimeSpan WaitStep = TimeSpan.FromMilliseconds(20);
-
+    private readonly CollisionRetrySettings _settings;
     private readonly TimeProvider _time;
 
-    public BackoffCollisionRetry(TimeProvider time)
+    public BackoffCollisionRetry(CollisionRetrySettings settings, TimeProvider time)
     {
+        _settings = settings;
         _time = time;
     }
 
@@ -29,7 +27,7 @@ internal sealed class BackoffCollisionRetry : ICollisionRetry
             {
                 return await body(cancellationToken);
             }
-            catch (Exception exception) when (attempt < MaxAttempts && IsCollision(exception))
+            catch (Exception exception) when (attempt < _settings.MaxAttempts && IsCollision(exception))
             {
                 // The next attempt cannot begin a transaction while the failed one's is still open.
                 if (context.Database.CurrentTransaction is { } open)
@@ -39,7 +37,7 @@ internal sealed class BackoffCollisionRetry : ICollisionRetry
 
                 // The failed attempt's changes must not be saved by the next one.
                 context.ChangeTracker.Clear();
-                await Task.Delay(WaitStep * attempt, _time, cancellationToken);
+                await Task.Delay(_settings.WaitStep * attempt, _time, cancellationToken);
             }
         }
     }

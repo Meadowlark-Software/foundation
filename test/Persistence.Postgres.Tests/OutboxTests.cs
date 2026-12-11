@@ -174,7 +174,7 @@ public sealed class OutboxTests : ContextHostTests<ShopContext>
     [InlineData(10, 3600)]
     [InlineData(1000, 3600)]
     public void EachFailureDoublesTheWaitUpToAnHour(int failures, int seconds) =>
-        Assert.Equal(TimeSpan.FromSeconds(seconds), OutboxDeliveryJob<ShopContext>.RetryAfter(failures));
+        Assert.Equal(TimeSpan.FromSeconds(seconds), OutboxDeliveryJob<ShopContext>.RetryAfter(new OutboxSettings(), failures));
 
     private async Task SaveAsync(params object[] events) => await InScope(async (services, token) =>
     {

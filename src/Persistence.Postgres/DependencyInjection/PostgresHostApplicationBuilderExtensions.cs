@@ -26,7 +26,7 @@ public static class PostgresHostApplicationBuilderExtensions
     /// is registered with no connection string, even when one is set, and with no readiness check, so it cannot connect.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    /// The connection string is not set. Under <c>dotnet ef</c>, which builds the model without connecting, and in the
+    /// <see cref="PostgresContext.ConnectionStringName"/> is empty, or the connection string is not set. Under <c>dotnet ef</c>, which builds the model without connecting, and in the
     /// build that writes the API's document, none is needed.
     /// </exception>
     public static IHostApplicationBuilder AddPostgresContext<TContext>(this IHostApplicationBuilder builder, PostgresContext context)
@@ -42,7 +42,7 @@ public static class PostgresHostApplicationBuilderExtensions
     /// <see cref="IServiceCollection"/>.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    /// The connection string is not set. Under <c>dotnet ef</c>, which builds the model without connecting, and in the
+    /// <see cref="PostgresContext.ConnectionStringName"/> is empty, or the connection string is not set. Under <c>dotnet ef</c>, which builds the model without connecting, and in the
     /// build that writes the API's document, none is needed.
     /// </exception>
     public static IServiceCollection AddPostgresContext<TContext>(
@@ -59,6 +59,10 @@ public static class PostgresHostApplicationBuilderExtensions
         bool writingApiDocument)
         where TContext : DbContext
     {
+        var check = new SettingsCheck(typeof(TContext).Name);
+        context.Check(check);
+        SettingsCheck.ThrowIfAny(check);
+
         // The build that writes the API's document reads only the model, and must not connect even where the developer's
         // settings name a database.
         var connectionString = writingApiDocument ? null : configuration.GetConnectionString(context.ConnectionStringName);
@@ -267,12 +271,14 @@ public static class PostgresHostApplicationBuilderExtensions
     }
 
     /// <summary>
-    /// Registers <see cref="ISerializableWork"/> and <see cref="ICollisionRetry"/> as singletons, and
-    /// <see cref="TimeProvider.System"/> as the clock, unless the container already has registrations for them.
+    /// Registers <see cref="ISerializableWork"/> and <see cref="ICollisionRetry"/> as singletons, the retry with
+    /// <see cref="CollisionRetrySettings"/>' defaults, and <see cref="TimeProvider.System"/> as the clock, unless the
+    /// container already has registrations for them.
     /// </summary>
     public static IServiceCollection AddPostgresServices(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton(new CollisionRetrySettings());
         services.TryAddSingleton<ICollisionRetry, BackoffCollisionRetry>();
         services.TryAddSingleton<ISerializableWork, RetryingSerializableWork>();
         return services;

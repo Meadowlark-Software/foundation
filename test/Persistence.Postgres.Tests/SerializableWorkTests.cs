@@ -8,7 +8,7 @@ public sealed class SerializableWorkTests : ContextHostTests<OrdersContext>
 {
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
-    private readonly RetryingSerializableWork _work = new(new BackoffCollisionRetry(TimeProvider.System));
+    private readonly RetryingSerializableWork _work = new(new BackoffCollisionRetry(new CollisionRetrySettings(), TimeProvider.System));
 
     public SerializableWorkTests(PostgresServer server)
         : base(server, TestHosts.Orders)
@@ -82,7 +82,7 @@ public sealed class SerializableWorkTests : ContextHostTests<OrdersContext>
         }));
 
         Assert.Equal(PostgresErrors.SerializationFailure, error.SqlState);
-        Assert.Equal(BackoffCollisionRetry.MaxAttempts, attempts);
+        Assert.Equal(new CollisionRetrySettings().MaxAttempts, attempts);
     }
 
     [Fact]
