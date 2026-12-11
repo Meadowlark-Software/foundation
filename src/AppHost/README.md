@@ -19,7 +19,10 @@ await builder.Build().RunAsync();
 
 - **The database.** `builder.AddServiceDatabase(name, migrations)` adds a Postgres container, `<name>-postgres`, with
   its data in a volume, so it survives a restart, and its database, `<name>-db`, called `<name>` on the server. `name`
-  is lowercase letters, digits and hyphens.
+  is lowercase letters, digits and hyphens. Published, the volume is `<name>-postgres-data`, so publishing from another
+  checkout finds the same data; run here, Aspire names it for the app host's directory. Published to Docker Compose,
+  the server gets a healthcheck, `pg_isready` over TCP, unless the app host sets one, and the migration job waits for
+  it to pass, not merely for the container to start.
 - **The application role.** Services connect as a role that may read and change rows but not tables, `<name>_app`
   with each hyphen an underscore. Its password is a parameter, `<name>-db-app-password`, a secret of 32 letters and
   digits generated on the first run and kept in the app host's user secrets, so give the app host a `UserSecretsId`.
@@ -100,6 +103,16 @@ await builder.Build().RunAsync();
   role `RoleOf(name, options)` gives, the password parameter `AddRolePassword(builder, name)` adds, and the variables
   `RoleNameVariable` and `RolePasswordVariable` the migration job reads them from. `PublishTarget.EnvironmentOf` gives
   the compute environment a resource is published to, as this package decides it.
+- **The hosts a service answers for.** `WithAllowedHosts(hosts)` sets `AllowedHosts` when published, to each of
+  `hosts` separated by `;`, such as `ReferenceExpression.Create($"{builder.AddParameter("orders-allowed-hosts")}")`;
+  `Meadowlark.Foundation.Web` refuses to start outside Development without it. Run here it changes nothing. On Azure
+  Container Apps, `Meadowlark.Foundation.AppHost.Azure`'s `WithAzureAllowedHosts` adds the name Azure gives the service.
+- **Behind a proxy on Docker Compose.** `PublishBehindComposeProxy(ComposeProxyBuilderExtensions.DockerNetworks)` has a
+  service published to Compose take the visitor's address and scheme from the headers a proxy beside it forwards, such
+  as Caddy's, when they come from that network: `172.16.0.0/12`, Docker's, or a parameter, for a server that runs
+  Podman, whose networks are in `10.89.0.0/16`. It sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED` and
+  `ForwardedHeaders__KnownNetworks__0`. Run here, or published anywhere else, it changes nothing; on Azure Container
+  Apps, `PublishBehindContainerAppsIngress` does the same for the ingress.
 - **Data protection on Docker Compose.** `WithCertificateDataProtection()` has a service published to Docker Compose
   encrypt its data protection keys with a certificate, as `Meadowlark.Foundation.DataProtection`'s `Certificate` way
   reads it: it mounts the PFX file the parameter `data-protection-certificate-file` names on the Docker host, read-only,

@@ -28,3 +28,9 @@ static Meadowlark.Foundation.AppHost.ServiceDatabaseConventions.RoleOf(string! n
 *REMOVED*static Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.operator !=(Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? left, Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? right) -> bool
 *REMOVED*static Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.operator ==(Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? left, Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? right) -> bool
 *REMOVED*const Meadowlark.Foundation.AppHost.ContainerAppsBuilderExtensions.IngressNetwork = "100.100.0.0/16" -> string!
+Meadowlark.Foundation.AppHost.AllowedHostsBuilderExtensions
+Meadowlark.Foundation.AppHost.ComposeProxyBuilderExtensions
+const Meadowlark.Foundation.AppHost.ComposeProxyBuilderExtensions.DockerNetworks = "172.16.0.0/12" -> string!
+static Meadowlark.Foundation.AppHost.AllowedHostsBuilderExtensions.WithAllowedHosts<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! service, params Aspire.Hosting.ApplicationModel.ReferenceExpression![]! hosts) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
+static Meadowlark.Foundation.AppHost.ComposeProxyBuilderExtensions.PublishBehindComposeProxy(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>! service, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ParameterResource!>! proxyNetwork) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>!
+static Meadowlark.Foundation.AppHost.ComposeProxyBuilderExtensions.PublishBehindComposeProxy(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>! service, string! proxyNetwork) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>!

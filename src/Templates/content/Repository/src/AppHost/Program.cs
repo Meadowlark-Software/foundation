@@ -17,9 +17,6 @@ var api = builder
 // A deployment names the hosts the API answers for, such as starling.example.com, separated by ';': outside Development
 // the API refuses to start without them. Under aspire run it answers for any, as the client's development server
 // reaches it by a name of its own.
-if (builder.ExecutionContext.IsPublishMode)
-{
-    api.WithEnvironment("AllowedHosts", builder.AddParameter("starling-allowed-hosts"));
-}
+api.WithAllowedHosts(ReferenceExpression.Create($"{builder.AddParameter("starling-allowed-hosts")}"));
 
 await builder.Build().RunAsync();

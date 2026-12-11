@@ -41,6 +41,16 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.AppHost
 
+- **Added** Published to Docker Compose, `AddServiceDatabase`'s server gets a `pg_isready` healthcheck, unless the app
+  host sets one, and the migration job waits for it to pass, not merely for the container to start.
+- **Changed** Published, `AddServiceDatabase`'s volume is named `<name>-postgres-data`, not for the app host's
+  directory, so publishing from another checkout finds the same data.
+- **Upgrading** A database already published to Docker Compose with the package's volume keeps its data in the volume
+  Aspire named, `<app host>-<hash>-<name>-postgres-data`: copy it to `<name>-postgres-data` before deploying, or keep
+  it with `DataVolume = false` and `database.Server.WithDataVolume("<the old name>")`.
+- **Added** `WithAllowedHosts(hosts)` sets `AllowedHosts` when published, wherever the service is published to.
+- **Added** `PublishBehindComposeProxy(network)` has a service published to Docker Compose trust the forwarded headers
+  of a proxy on that network, such as `ComposeProxyBuilderExtensions.DockerNetworks`.
 - **Added** `ServiceDatabaseConventions`, the application role, its password parameter and the variables the migration
   job reads them from, for a package that adds the service database on another server, and
   `PublishTarget.EnvironmentOf`, the compute environment a resource is published to. Both were internal, compiled into
@@ -133,6 +143,7 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Templates
 
+- **Changed** The app host sets the API's allowed hosts with `WithAllowedHosts`.
 - **Changed** The API host calls `UseWebDefaults()` and `MapApi()`, the prefix being the default `api`.
 - **Changed** A new repository reads its data protection settings with `AzureKeyVaultProtection.FromConfiguration`, and
   has no `KeyProtection` class.
