@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 
 namespace Meadowlark.Foundation.Web.Tests;
 
@@ -12,8 +13,8 @@ public sealed class CrossSiteProtectionTests : IAsyncLifetime
 {
     private const string Things = "/things";
 
-    private readonly TestMeters _meters = new();
     private readonly LoopbackSite _site;
+    private MetricCollector<long>? _refusals;
 
     public CrossSiteProtectionTests()
     {
@@ -23,18 +24,22 @@ public sealed class CrossSiteProtectionTests : IAsyncLifetime
                 app.UseCrossSiteProtection();
                 app.MapPost(Things, () => Results.NoContent());
                 app.MapGet(Things, () => Results.NoContent());
-            },
-            register: builder => builder.Services.AddSingleton<IMeterFactory>(_meters));
+            });
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    public async ValueTask InitializeAsync() => await _site.StartAsync(Token);
+    // The site's own meter factory, so a test running at the same time on a meter of the same name is not counted.
+    public async ValueTask InitializeAsync()
+    {
+        await _site.StartAsync(Token);
+        _refusals = new MetricCollector<long>(_site.Services.GetRequiredService<IMeterFactory>(), WebMetrics.MeterName, "meadowlark.web.refusals");
+    }
 
     public async ValueTask DisposeAsync()
     {
+        _refusals?.Dispose();
         await _site.DisposeAsync();
-        _meters.Dispose();
     }
 
     [Fact]
@@ -43,7 +48,7 @@ public sealed class CrossSiteProtectionTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, await SendAsync(HttpMethod.Post, "same-site"));
 
         Assert.Contains("same-site", Assert.Single(_site.Logs.GetSnapshot(), logged => logged.Level >= LogLevel.Warning).Message, StringComparison.Ordinal);
-        var counted = Assert.Single(_meters.Measurements, measured => measured.Instrument == "meadowlark.web.refusals");
+        var counted = Assert.Single(_refusals!.GetMeasurementSnapshot());
         Assert.Equal("crossSite", counted.Tags["reason"]);
     }
 

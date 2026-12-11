@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../../src/Hosting/Hosting.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <!-- The settings tests build a host, as a service's composition root would. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
