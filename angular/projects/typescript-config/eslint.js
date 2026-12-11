@@ -144,6 +144,8 @@ function typescriptConfig({
                 '@typescript-eslint/no-unsafe-assignment': 'off',
                 '@typescript-eslint/no-unsafe-member-access': 'off',
                 '@typescript-eslint/no-unsafe-call': 'off',
+                // a spec passes a fake for a class it cannot build, such as `{} as ActivatedRouteSnapshot`
+                '@typescript-eslint/no-unsafe-class-instance-assignment': 'off',
                 '@typescript-eslint/unbound-method': 'off',
                 '@typescript-eslint/no-non-null-assertion': 'off',
             },

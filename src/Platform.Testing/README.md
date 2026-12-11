@@ -5,6 +5,10 @@ In-memory doubles of the `Meadowlark.Foundation.Platform` seams, for tests.
 - `InMemoryFileSystem` behaves like `PhysicalFileSystem`, exceptions included, and takes its last-write times from an
   injected `TimeProvider`. Paths are case-sensitive unless `InMemoryFileSystemOptions.IgnoreCase` is set.
 - `InMemoryEnvironment` reports the variables and directories given in `InMemoryEnvironmentOptions`.
+- `RepositoryRoot.Path` is the repository a test runs from, the nearest folder above the test's binaries holding
+  `Directory.Packages.props`, and `RepositoryRoot.Combine("data", "seed.json")` a path below it, for a test that reads
+  a file kept in the repository. `RepositoryRoot.Containing(fileName)` looks for another marker, such as a solution
+  file in a subfolder.
 - `InMemoryConsole` reads the input it is given and keeps what is written, in `Written` and `ErrorWritten`; set
   `IsOutputRedirected`, `IsErrorRedirected` or `IsInputRedirected` to test a tool that behaves differently in a pipe.
 

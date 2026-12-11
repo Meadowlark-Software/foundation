@@ -1,4 +1,5 @@
 using Meadowlark.Foundation.Platform;
+using Meadowlark.Foundation.Platform.Testing;
 
 namespace Meadowlark.Starling.Architecture.Tests;
 
@@ -14,7 +15,7 @@ public sealed class ApiDocumentTests
     [Fact]
     public async Task TheCommittedApiDocumentDescribesTheApiAsBuilt()
     {
-        var root = RepositoryArchitectureTests.RepositoryRoot();
+        var root = RepositoryRoot.Path;
         var built = Path.Combine(root, Built);
         Assert.True(FileSystem.FileExists(built), $"{Built} is written by building Web.Api.Host; build the solution first.");
 

@@ -2,6 +2,7 @@ using Meadowlark.Foundation.Architecture;
 using Meadowlark.Foundation.Architecture.Xunit;
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Meadowlark.Foundation.Platform;
+using Meadowlark.Foundation.Platform.Testing;
 using Microsoft.Extensions.Hosting;
 using GenericHost = Microsoft.Extensions.Hosting.Host;
 
@@ -17,7 +18,7 @@ public sealed class MigrationJobTests
     // and its schema is then never made where the service runs.
     [Fact]
     public Task TheMigrationJobMigratesTheContextOfEveryPersistenceProject() => ArchitectureAssert.PassesAsync(
-        new MigrationCheck(FileSystem, RepositoryArchitectureTests.RepositoryRoot(), AssemblyPrefix, MigrationHost().Services.MigratedContexts()),
+        new MigrationCheck(FileSystem, RepositoryRoot.Path, AssemblyPrefix, MigrationHost().Services.MigratedContexts()),
         TestContext.Current.CancellationToken);
 
     // A context the job builds differently from how its migrations were made, such as after a Foundation default

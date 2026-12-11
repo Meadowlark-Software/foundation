@@ -8,6 +8,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <ProjectReference Include="../Hosting/Hosting.csproj" />
+    <ProjectReference Include="../Platform/Platform.csproj" />
   </ItemGroup>
 
   <ItemGroup>
