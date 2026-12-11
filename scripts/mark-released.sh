@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Marks each package that a release published as released, for the pull request that follows the release.
+# Marks the shared version as released, for the pull request that follows the release.
 # Usage: mark-released.sh [date], the release's date as yyyy-mm-dd, today in UTC by default.
-# A package counts as published when its changelog's Unreleased section has entries and nuget.org or npmjs.com lists its
-# version. For each, it gives the Unreleased entries a heading of their own, "## <version> (<date>)"; for a NuGet
-# package, it also moves PublicAPI.Unshipped.txt to the end of PublicAPI.Shipped.txt and sets
-# PackageValidationBaselineVersion to the version; for the Build package, it moves the analyzer releases too. A package
-# already marked, or not published, is left as it is, so running it twice changes nothing more. It names each package
-# with Unreleased entries whose version is not listed yet, such as one nuget.org is still validating, and then fails.
+# Once nuget.org and npmjs.com list every package at the version, it gives CHANGELOG.md's Unreleased entries a heading
+# of their own, "## <version> (<date>)", moves each package's PublicAPI.Unshipped.txt to the end of its
+# PublicAPI.Shipped.txt and the Build package's analyzer releases to their shipped file, and sets
+# PackageValidationBaselineVersion in Directory.Build.props to the version. A version already marked is left as it is,
+# so running it twice changes nothing more. It names each package not listed at the version yet, such as one nuget.org
+# is still validating, and then fails.
 set -euo pipefail
 
 date="${1:-$(date -u +%F)}"
@@ -52,55 +52,53 @@ mark_analyzer_releases() {
   fi
 }
 
-marked=0
+version="$(sed -n 's|^ *<Version>\(.*\)</Version> *$|\1|p' Directory.Build.props)"
+if grep -q "^## $version " CHANGELOG.md; then
+  echo "$version is already marked as released."
+  exit 0
+fi
+if ! has_unreleased CHANGELOG.md; then
+  echo "CHANGELOG.md has nothing under Unreleased, so $version was not released." >&2
+  exit 1
+fi
+
 waiting=0
 for project in src/*/*.csproj; do
-  directory="$(dirname "$project")"
-  [[ -f "$directory/CHANGELOG.md" ]] && has_unreleased "$directory/CHANGELOG.md" || continue
   package="$(nuget_package "$project")"
   [[ -n "$package" ]] || continue
-  read -r id version <<< "$package"
+  read -r id _ <<< "$package"
   if ! nuget_has "$id" "$version"; then
     echo "Not on nuget.org yet: $id $version."
     waiting=$((waiting + 1))
-    continue
   fi
-
-  mark_changelog "$directory/CHANGELOG.md" "$version"
-  mark_public_api "$directory"
-  if grep -q '<PackageValidationBaselineVersion>' "$project"; then
-    sed -i.bak "s|<PackageValidationBaselineVersion>.*</PackageValidationBaselineVersion>|<PackageValidationBaselineVersion>$version</PackageValidationBaselineVersion>|" "$project"
-  else
-    # a package's first release: from now on it is compared with it
-    sed -i.bak "s|^\( *\)<Version>\(.*\)</Version>|&\n\1<PackageValidationBaselineVersion>$version</PackageValidationBaselineVersion>|" "$project"
-  fi
-  rm "$project.bak"
-  if [[ "$directory" == src/Build ]]; then
-    mark_analyzer_releases "$version"
-  fi
-  echo "Marked $id $version as released."
-  marked=$((marked + 1))
 done
-
 for manifest in angular/projects/*/package.json; do
-  directory="$(dirname "$manifest")"
-  [[ -f "$directory/CHANGELOG.md" ]] && has_unreleased "$directory/CHANGELOG.md" || continue
-  package="$(npm_package "$manifest")"
-  read -r name version <<< "$package"
+  read -r name _ <<< "$(npm_package "$manifest")"
   if ! npm_has "$name" "$version"; then
     echo "Not on npmjs.com yet: $name $version."
     waiting=$((waiting + 1))
-    continue
   fi
-
-  mark_changelog "$directory/CHANGELOG.md" "$version"
-  echo "Marked $name $version as released."
-  marked=$((marked + 1))
 done
-
-echo "Marked $marked packages as released."
 if ((waiting > 0)); then
-  echo "$waiting packages with Unreleased entries are not listed at their version. nuget.org lists a version a few" \
-    "minutes after it is pushed: once the release's publish job has passed, run this again; it marks only what it has not." >&2
+  echo "$waiting packages are not listed at $version. nuget.org lists a version a few minutes after it is pushed: once" \
+    "the release's publish job has passed, run this again." >&2
   exit 1
 fi
+
+mark_changelog CHANGELOG.md "$version"
+for unshipped in src/*/PublicAPI.Unshipped.txt; do
+  mark_public_api "$(dirname "$unshipped")"
+done
+mark_analyzer_releases "$version"
+for project in src/*/*.csproj; do
+  sed -i.bak '/<PackageValidationBaselineVersion>/d' "$project"
+  rm "$project.bak"
+done
+if grep -q '<PackageValidationBaselineVersion>' Directory.Build.props; then
+  sed -i.bak "s|<PackageValidationBaselineVersion>.*</PackageValidationBaselineVersion>|<PackageValidationBaselineVersion>$version</PackageValidationBaselineVersion>|" Directory.Build.props
+else
+  # the first release at the shared version: from now on every package is compared with it
+  sed -i.bak "s|^\( *\)<Version>\(.*\)</Version>|&\n\1<PackageValidationBaselineVersion>$version</PackageValidationBaselineVersion>|" Directory.Build.props
+fi
+rm Directory.Build.props.bak
+echo "Marked $version as released."

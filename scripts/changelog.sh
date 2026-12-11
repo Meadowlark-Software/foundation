@@ -1,4 +1,4 @@
-# Reads a package's CHANGELOG.md. Sourced by the release scripts.
+# Reads the repository's CHANGELOG.md. Sourced by the release scripts.
 
 # Usage: unreleased_section <CHANGELOG.md>
 # Prints the lines between "## Unreleased" and the next "## " heading.

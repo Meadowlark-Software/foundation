@@ -157,7 +157,8 @@ seen by another.
 A package project that sets `PackageValidationBaselineVersion` to the version it was last released at is compared with
 that version, restored from the package feed, each time it is packed. A breaking change to its public API, such as a
 removed member or a changed signature, fails the pack unless the version was raised for it: the minor version before
-1.0 (`0.3.x` to `0.4.0`), the major after (`1.4.x` to `2.0.0`). Set the property after each release:
+1.0 (`0.3.x` to `0.4.0`), the major after (`1.4.x` to `2.0.0`). Set the property after each release, for every
+package of the repository at once where they share one version:
 
 ```xml
 <PropertyGroup>
@@ -167,10 +168,3 @@ removed member or a changed signature, fails the pack unless the version was rai
 ```
 
 The check covers the public API only, not behavior.
-
-A package packed at the very version it was last released at, with `Version` equal to `PackageValidationBaselineVersion`,
-must be the package that was released, since a feed keeps the first package pushed under a version. The pack fails if
-its dependencies or framework references differ from the release's, or a file outside `lib/`, `ref/` and `runtimes/`
-other than an assembly or symbol file does, such as one in `build/` or `content/`; the error lists both sides. A
-dependency on another package of the same repository whose version was raised is the usual cause: raise this package's
-version too. Assemblies are not compared, since a build elsewhere never reproduces them byte for byte.

@@ -49,4 +49,5 @@ dependency table and the architecture tests cover every slice by name pattern, s
 the slice's page to the client.
 
 The package versions in a new repository are those this release of the templates was tested with. Raise them as any
-repository does.
+repository does; every Meadowlark package takes the one version in `MeadowlarkFoundationVersion`, in
+`Directory.Packages.props`.

@@ -3,9 +3,7 @@
 # slice is renamed, with the client @meadowlark-software/schematics makes for it, then the same repository with a second slice
 # added the way its next steps say. Between the two it builds the API's image, with the client's build in it, as the
 # app host publishes it, runs it, and checks what it serves. It is the end-to-end check for every package the templates
-# use, and needs the network, for packages from nuget.org and npmjs.com, Docker or Podman, and openssl. Last, it packs
-# a small library of two packages with the Build package, to check that a package packed at its released version must
-# match that release.
+# use, and needs the network, for packages from nuget.org and npmjs.com, Docker or Podman, and openssl.
 # Usage: scripts/check-templates.sh, after dotnet pack -o artifacts and, in angular/, npm run pack.
 set -euo pipefail
 
@@ -23,32 +21,21 @@ cli="$(node -p "require('$root/angular/package.json').devDependencies['@angular/
 hive="$work/hive"
 repository="$work/Wren"
 
-# Writes nuget.config in the current folder: Meadowlark.Foundation.* from artifacts/, the rest from nuget.org, and, if
-# given, a source's key, its folder and the patterns of the packages taken from it.
+# Writes nuget.config in the current folder: Meadowlark.Foundation.* from artifacts/, the rest from nuget.org.
 write_nuget_config() {
-  local sources="" mappings=""
-  if (($# > 0)); then
-    sources="    <add key=\"$1\" value=\"$2\" />"$'\n'
-    mappings="    <packageSource key=\"$1\">"$'\n'
-    local pattern
-    for pattern in "${@:3}"; do
-      mappings+="      <package pattern=\"$pattern\" />"$'\n'
-    done
-    mappings+="    </packageSource>"$'\n'
-  fi
   cat > nuget.config <<EOF
 <?xml version="1.0" encoding="utf-8"?>
 <configuration>
   <packageSources>
     <clear />
     <add key="artifacts" value="$root/artifacts" />
-${sources}    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
   </packageSources>
   <packageSourceMapping>
     <packageSource key="artifacts">
       <package pattern="Meadowlark.Foundation.*" />
     </packageSource>
-${mappings}    <packageSource key="nuget.org">
+    <packageSource key="nuget.org">
       <package pattern="*" />
     </packageSource>
   </packageSourceMapping>
@@ -211,72 +198,4 @@ scripts/update-api.sh
 dotnet test
 (cd angular-app && npx ng generate slice --slice Invoices --item Invoice && npm run check)
 
-echo "Checking that a package packed at its released version must match that release"
-build_package="$(ls "$root"/artifacts/Meadowlark.Foundation.Build.*.nupkg)"
-build_version="$(basename "$build_package" .nupkg)"
-build_version="${build_version#Meadowlark.Foundation.Build.}"
-lark="$work/Lark"
-mkdir -p "$lark/released" "$lark/Lark" "$lark/Lark.Testing/build"
-cd "$lark"
-write_nuget_config released "$lark/released" "Lark.*" Lark
-cat > Directory.Build.props <<EOF
-<Project>
-  <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
-    <Authors>Lark</Authors>
-    <Description>A package for checking released versions.</Description>
-    <!--
-      Restore skips the imports of packages, so the Build package's own setting cannot make it download the released
-      package to compare with; this repository's files must.
-    -->
-    <EnablePackageValidation>true</EnablePackageValidation>
-  </PropertyGroup>
-  <ItemGroup>
-    <PackageReference Include="Meadowlark.Foundation.Build" Version="$build_version" PrivateAssets="all" />
-  </ItemGroup>
-</Project>
-EOF
-cat > Lark/Lark.csproj <<'EOF'
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <Version>1.0.0</Version>
-  </PropertyGroup>
-</Project>
-EOF
-cat > Lark.Testing/Lark.Testing.csproj <<'EOF'
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <Version>1.0.0</Version>
-  </PropertyGroup>
-  <ItemGroup>
-    <ProjectReference Include="../Lark/Lark.csproj" />
-    <None Include="build/Lark.Testing.props" Pack="true" PackagePath="build/" />
-  </ItemGroup>
-</Project>
-EOF
-printf '<Project />\n' > Lark.Testing/build/Lark.Testing.props
-dotnet pack Lark.Testing -o released >/dev/null
-
-# The pack fails, with an error naming what differs, or passes, as the first argument says.
-pack_lark() {
-  if dotnet pack Lark.Testing -tl:off -o "$lark/packed" > "$work/lark.log" 2>&1; then
-    test "$1" = passes || { cat "$work/lark.log"; echo "Packing Lark.Testing passed, but it should fail: $3"; exit 1; }
-  else
-    test "$1" = fails || { cat "$work/lark.log"; echo "Packing Lark.Testing failed, but it should pass: $3"; exit 1; }
-    grep -qF "$2" "$work/lark.log" || { cat "$work/lark.log"; echo "The error did not name '$2'."; exit 1; }
-  fi
-}
-
-replace_in Lark.Testing/Lark.Testing.csproj '<Version>1.0.0</Version>' \
-  '<Version>1.0.0</Version><PackageValidationBaselineVersion>1.0.0</PackageValidationBaselineVersion>'
-pack_lark passes "" "naming the released version as the baseline changes nothing the package contains."
-printf '<Project>\n  <PropertyGroup />\n</Project>\n' > Lark.Testing/build/Lark.Testing.props
-pack_lark fails "Packed but not released: file build/Lark.Testing.props" "a file in build/ changed."
-printf '<Project />\n' > Lark.Testing/build/Lark.Testing.props
-replace_in Lark/Lark.csproj '<Version>1.0.0</Version>' '<Version>1.1.0</Version>'
-pack_lark fails "Packed but not released: dependency Lark 1.1.0 for net11.0, exclude Build,Analyzers. Released but not packed: dependency Lark 1.0.0" \
-  "Lark.Testing depends on a newer Lark."
-replace_in Lark.Testing/Lark.Testing.csproj '<Version>1.0.0</Version>' '<Version>1.0.1</Version>'
-pack_lark passes "" "Lark.Testing's version is raised past the release."
-
-echo "The templates' repository, client and slice build and pass their checks, and a package packed at its released version must match it."
+echo "The templates' repository, client and slice build and pass their checks."

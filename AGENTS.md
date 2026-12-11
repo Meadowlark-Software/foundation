@@ -29,16 +29,17 @@ consumer adds them.
 
 Packages are MIT licensed and published to nuget.org and npmjs.com; see [`docs/releasing.md`](docs/releasing.md). Each
 project under `src/` except `Build.Analyzers` and `Build.CodeFixes`, which ship inside the Build package, is a package
-and needs a `README.md` and a `CHANGELOG.md` beside it, which are packed, and `PublicAPI.Shipped.txt` and
-`PublicAPI.Unshipped.txt`, which PublicApiAnalyzers checks against the package's public surface.
-`@meadowlark-software/angular` declares its surface the same way, in the API Extractor reports under
-`angular/projects/angular/api/`. Each npm package under `angular/projects/` has a `README.md` and a `CHANGELOG.md` too.
+and needs a `README.md` beside it, which is packed, and `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`, which
+PublicApiAnalyzers checks against the package's public surface. `@meadowlark-software/angular` declares its surface
+the same way, in the API Extractor reports under `angular/projects/angular/api/`. Each npm package under
+`angular/projects/` has a `README.md` too. Every package packs the root `CHANGELOG.md`.
 
-Here, `dotnet pack` enforces `packages 1` for a NuGet package still at its released version, whose dependencies and
-build files must match that release's; for `Build`, a new banned symbol or a stricter severity is a breaking change.
-`release.yml` enforces `packages 2`: a `release/<name>` tag on `main` releases every package whose version nuget.org or
-npmjs.com lacks ([`docs/releasing.md`](docs/releasing.md)). `changelogs.yml` and `ChangelogTests` enforce `packages 3`;
-a pull request that changes nothing a consumer can notice takes the `no changelog` label.
+Every package shares the version in `Directory.Build.props`, which each `package.json` repeats; `VersionTests` holds
+them equal. For `packages 1`, `dotnet pack` fails a breaking change the version does not allow; for `Build`, a new
+banned symbol or a stricter severity is a breaking change. `release.yml` enforces `packages 2`: a `release/<name>` tag
+on `main` releases every package at the version, if nuget.org or npmjs.com lacks it
+([`docs/releasing.md`](docs/releasing.md)). `changelogs.yml` and `ChangelogTests` enforce `packages 3`; a pull request
+that changes nothing a consumer can notice takes the `no changelog` label.
 
 ## Dependencies
 
@@ -68,14 +69,13 @@ scripts/check-templates.sh
 scripts/check-changelogs.sh origin/main
 ```
 
-`dotnet build` must report zero warnings. `dotnet pack` checks that each package still packs, that a released
-package's breaking changes match its version, and that a package still at its released version matches that release.
+`dotnet build` must report zero warnings. `dotnet pack` checks that each package still packs and that its breaking
+changes since the last release match the version.
 `npm run check` lints, checks formatting, runs the tests, builds the library and the schematics, packs the npm packages
 into `artifacts/`, and fails when `@meadowlark-software/angular`'s public API differs from its reports in `api/`;
 `npm run api:update` rewrites them, and the change shows in review.
 `scripts/check-templates.sh` makes a repository with the templates and its client with the schematics, checks both, then
-adds a second slice and checks them again, all against the packages in `artifacts/`, and last packs a small library
-with the Build package to check that comparison with a release; it needs Docker or Podman.
+adds a second slice and checks them again, all against the packages in `artifacts/`; it needs Docker or Podman.
 
 ## Project rules
 

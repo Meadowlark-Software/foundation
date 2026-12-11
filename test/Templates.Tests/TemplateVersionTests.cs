@@ -11,17 +11,19 @@ public sealed class TemplateVersionTests
     [Fact]
     public async Task EachFoundationPackageTheTemplateUsesIsAtTheVersionThisRepositoryBuilds()
     {
+        var props = XDocument.Parse(await FileSystem.ReadAllTextAsync(Path.Combine(RepositoryRoot, Template, "Directory.Packages.props"), Token));
         var used = (await VersionsAsync($"{Template}/Directory.Packages.props"))
             .Where(package => package.Key.StartsWith(PackagePrefix, StringComparison.Ordinal))
             .ToList();
+        var version = props.Descendants("MeadowlarkFoundationVersion").Single().Value;
 
         Assert.NotEmpty(used);
-        foreach (var (package, version) in used)
+        Assert.Equal(await ReadSharedVersionAsync(), version);
+        foreach (var (package, pinned) in used)
         {
-            var project = Path.Combine(RepositoryRoot, "src", package[PackagePrefix.Length..], $"{package[PackagePrefix.Length..]}.csproj");
-            Assert.True(FileSystem.FileExists(project), $"The template uses {package}, which no project under src builds.");
-            var built = await ReadVersionAsync(project);
-            Assert.True(built == version, $"The template uses {package} {version}, but this repository builds {built}.");
+            var name = package[PackagePrefix.Length..];
+            Assert.True(FileSystem.FileExists(Path.Combine(RepositoryRoot, "src", name, $"{name}.csproj")), $"The template uses {package}, which no project under src builds.");
+            Assert.True(pinned == "$(MeadowlarkFoundationVersion)", $"The template pins {package} at {pinned}, not at $(MeadowlarkFoundationVersion).");
         }
     }
 
