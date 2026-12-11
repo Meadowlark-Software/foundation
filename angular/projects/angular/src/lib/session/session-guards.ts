@@ -1,22 +1,18 @@
 import { isPlatformServer } from '@angular/common';
 import { PLATFORM_ID, inject } from '@angular/core';
-import type { CanActivateFn } from '@angular/router';
+import type { CanActivateFn, UrlTree } from '@angular/router';
 import { Session } from './session';
+import { SessionPages } from './session-pages';
+import type { SessionState } from './session-store';
+
+type SignedIn = Extract<SessionState, { readonly state: 'signedIn' }>;
 
 /**
  * Lets a route open only when the person is signed in, else sends them to sign in and come back. Asks the API the
  * first time, and waits for a sign-in that is finishing; on the server it lets every route open, since a page holds no
  * data and the browser checks again.
  */
-export const signedInGuard: CanActivateFn = async (_route, state) => {
-    if (isPlatformServer(inject(PLATFORM_ID))) {
-        return true;
-    }
-
-    const session = inject(Session);
-    const known = await session.known();
-    return known.state === 'signedIn' ? true : session.signInPage(state.url);
-};
+export const signedInGuard: CanActivateFn = sessionGuard(() => true);
 
 /**
  * Lets a route open only for a signed-in person with at least one of `roles`, such as
@@ -28,17 +24,20 @@ export function roleGuard(...roles: readonly string[]): CanActivateFn {
         throw new Error('roleGuard needs at least one role, or it would open the route to no one.');
     }
 
+    return sessionGuard((known, pages) => (roles.some((role) => known.roles.includes(role)) ? true : pages.noAccess()));
+}
+
+/** Opens every route on the server, sends anyone not signed in to sign in and come back, and asks `allow` about the rest. */
+function sessionGuard(allow: (known: SignedIn, pages: SessionPages) => true | UrlTree): CanActivateFn {
     return async (_route, state) => {
         if (isPlatformServer(inject(PLATFORM_ID))) {
             return true;
         }
 
+        // Before the first await: inject works only while the guard is being called.
         const session = inject(Session);
+        const pages = inject(SessionPages);
         const known = await session.known();
-        if (known.state !== 'signedIn') {
-            return session.signInPage(state.url);
-        }
-
-        return roles.some((role) => known.roles.includes(role)) ? true : session.noAccessPage();
+        return known.state === 'signedIn' ? allow(known, pages) : pages.signIn(state.url);
     };
 }

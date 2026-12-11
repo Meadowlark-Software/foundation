@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { BrowserNavigation } from '../navigation/browser-navigation';
 import { Session, provideSession } from './session';
 import { roleGuard, signedInGuard } from './session-guards';
+import { signInPage } from './session-pages';
 import { sessionInterceptor } from './session-interceptor';
 import { placeAfterSignIn } from './sign-in-place';
 
@@ -48,6 +49,18 @@ function setUp(platform = 'browser', loadOnStart = false): void {
 function settle(): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve));
 }
+
+describe('signInPage', () => {
+    beforeEach(() => {
+        setUp();
+    });
+
+    it("is the sign-in page, told to come back to the place, for a guard of the app's own", () => {
+        const page = TestBed.runInInjectionContext(() => signInPage('/reports?year=2026'));
+
+        expect(TestBed.inject(Router).serializeUrl(page)).toBe('/sign-in?next=%2Freports%3Fyear%3D2026');
+    });
+});
 
 describe('signedInGuard', () => {
     beforeEach(() => {

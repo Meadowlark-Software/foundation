@@ -2,7 +2,6 @@ import { DOCUMENT, isPlatformServer } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import type { EnvironmentProviders, Provider, Signal } from '@angular/core';
 import { Injectable, PLATFORM_ID, computed, inject, provideEnvironmentInitializer, signal } from '@angular/core';
-import type { UrlTree } from '@angular/router';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { BrowserNavigation } from '../navigation/browser-navigation';
@@ -10,13 +9,11 @@ import type { SessionSettings } from './session-settings';
 import { SESSION_SETTINGS } from './session-settings';
 import type { SignInCall } from './sign-in-call';
 import { settle } from './sign-in-call';
-import { isUnder, keepPlaceAfterSignIn, pathOf, placeAfterSignIn, takePlaceAfterSignIn } from './sign-in-place';
+import type { SessionState } from './session-store';
+import { SessionStore } from './session-store';
+import { keepPlaceAfterSignIn, pathOf, placeAfterSignIn, takePlaceAfterSignIn } from './sign-in-place';
 
-/** Whether the person is signed in: not yet known, signed in with the name and roles the API gave, or signed out. */
-export type SessionState =
-    | { readonly state: 'unknown' }
-    | { readonly state: 'signedIn'; readonly name: string | null; readonly roles: readonly string[] }
-    | { readonly state: 'signedOut' };
+export type { SessionState } from './session-store';
 
 /** Who is signed in, as the API's session endpoint answers. */
 interface SessionAnswer {
@@ -50,18 +47,16 @@ export class Session {
     private readonly settings = inject(SESSION_SETTINGS);
     private readonly navigation = inject(BrowserNavigation);
     private readonly document = inject(DOCUMENT);
-    private readonly current = signal<SessionState>({ state: 'unknown' });
+    private readonly store = inject(SessionStore);
     private readonly finishing = signal<readonly Promise<unknown>[]>([]);
 
-    /** Counts the changes made here, so an answer asked for before one is dropped rather than undoing it. */
-    private changes = 0;
     private asking: { readonly changes: number; readonly answer: Promise<SessionState> } | null = null;
     private leaving: Promise<void> | null = null;
     /** The paths `finishSignIn` has run on, never to come back to, since their query holds a code already used. */
     private readonly finishedOn = new Set<string>();
 
     /** Whether the person is signed in, as last learned. */
-    readonly state: Signal<SessionState> = this.current.asReadonly();
+    readonly state: Signal<SessionState> = this.store.state;
 
     /** Whether `finishSignIn` is under way, for the page to show it is signing the person in. */
     readonly signingIn: Signal<boolean> = computed(() => this.finishing().length > 0);
@@ -72,16 +67,17 @@ export class Session {
      * dropped, so it cannot undo the change.
      */
     refresh(): Promise<SessionState> {
-        if (this.asking?.changes === this.changes) {
+        const changes = this.store.changes;
+        if (this.asking?.changes === changes) {
             return this.asking.answer;
         }
 
-        const answer = this.ask(this.changes).finally(() => {
+        const answer = this.ask(changes).finally(() => {
             if (this.asking?.answer === answer) {
                 this.asking = null;
             }
         });
-        this.asking = { changes: this.changes, answer };
+        this.asking = { changes, answer };
         return answer;
     }
 
@@ -95,7 +91,7 @@ export class Session {
                 await Promise.allSettled(this.finishing());
             }
 
-            const now = this.current();
+            const now = this.store.state();
             if (now.state !== 'unknown') {
                 return now;
             }
@@ -163,14 +159,14 @@ export class Session {
      */
     async finishSignIn<T>(finish: SignInCall<T>): Promise<T> {
         this.finishedOn.add(pathOf(this.navigation.currentPlace()));
-        this.changes++;
+        this.store.changes++;
         const finished = (async () => {
             try {
                 return await settle(finish);
             } finally {
-                this.changes++;
+                this.store.changes++;
                 await this.refresh().catch(() => {
-                    this.current.set({ state: 'unknown' });
+                    this.store.forget();
                 });
             }
         })();
@@ -206,12 +202,12 @@ export class Session {
     async signInByName(name: string): Promise<SessionState> {
         const answer = await firstValueFrom(this.http.post<SessionAnswer>(this.developmentUrl(), { name }));
         this.signedIn(answer.name ?? null, answer.roles ?? []);
-        return this.current();
+        return this.store.state();
     }
 
     /** Records that the person has just signed in, with the roles the API gave them, as the sign-in page does once the API accepts them. */
     signedIn(name: string | null, roles: readonly string[] = []): void {
-        this.change({ state: 'signedIn', name, roles });
+        this.store.change({ state: 'signedIn', name, roles });
     }
 
     /**
@@ -220,39 +216,15 @@ export class Session {
      * every request.
      */
     hasRole(role: string): boolean {
-        const known = this.current();
+        const known = this.store.state();
         return known.state === 'signedIn' && known.roles.includes(role);
-    }
-
-    /** Where `roleGuard` sends a signed-in person who lacks a route's role. */
-    noAccessPage(): UrlTree {
-        return this.router.parseUrl(this.settings.noAccessPath ?? '/');
     }
 
     /** Ends the session with the API, then goes to the sign-in page. */
     async signOut(): Promise<void> {
         await firstValueFrom(this.http.delete(this.settings.url));
-        this.change({ state: 'signedOut' });
+        this.store.change({ state: 'signedOut' });
         await this.router.navigateByUrl(this.settings.signInPath);
-    }
-
-    /** Records that the session has ended, and sends the person to sign in, to come back to `place`. */
-    ended(place: string): Promise<boolean> {
-        this.change({ state: 'signedOut' });
-        return this.router.navigateByUrl(this.signInPage(place));
-    }
-
-    /** The sign-in page, told to come back to `place` once signed in. */
-    signInPage(place: string): UrlTree {
-        return this.router.createUrlTree([this.settings.signInPath], { queryParams: { next: place } });
-    }
-
-    /**
-     * Whether a request went to the session endpoint itself, or to a sign-in under it, both resolved against the page's
-     * base address, so a relative `api/session/callback` and an absolute address count as `/api/session`'s.
-     */
-    isSessionRequest(url: string): boolean {
-        return isUnder(url, this.settings.url, this.document.baseURI);
     }
 
     private async ask(changes: number): Promise<SessionState> {
@@ -269,16 +241,8 @@ export class Session {
         }
 
         // A sign-in or sign-out here since the request went out is newer than its answer.
-        if (changes === this.changes) {
-            this.current.set(learned);
-        }
-
-        return this.current();
-    }
-
-    private change(state: SessionState): void {
-        this.changes++;
-        this.current.set(state);
+        this.store.learn(learned, changes);
+        return this.store.state();
     }
 
     private placeToKeep(next: string | null): string {

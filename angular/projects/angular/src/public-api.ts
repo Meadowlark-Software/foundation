@@ -25,5 +25,6 @@ export type { SignInCall } from './lib/session/sign-in-call';
 export { Session, provideSession } from './lib/session/session';
 export { placeAfterSignIn } from './lib/session/sign-in-place';
 export { roleGuard, signedInGuard } from './lib/session/session-guards';
+export { signInPage } from './lib/session/session-pages';
 export { sessionInterceptor } from './lib/session/session-interceptor';
 export type { JobOnBoard } from './lib/jobs/job-board';

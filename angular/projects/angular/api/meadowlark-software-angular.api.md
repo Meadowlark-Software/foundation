@@ -214,18 +214,14 @@ export function serverErrorsOf(form: ReadonlyFieldTree<unknown>, error: unknown)
 
 // @public
 export class Session {
-    ended(place: string): Promise<boolean>;
     finishSignIn<T>(finish: SignInCall<T>): Promise<T>;
     hasRole(role: string): boolean;
-    isSessionRequest(url: string): boolean;
     known(): Promise<SessionState>;
     leaveToSignIn(start: SignInCall<string>, next: string | null): Promise<void>;
-    noAccessPage(): UrlTree;
     refresh(): Promise<SessionState>;
     signedIn(name: string | null, roles?: readonly string[]): void;
     signInByName(name: string): Promise<SessionState>;
     readonly signingIn: Signal<boolean>;
-    signInPage(place: string): UrlTree;
     signInThroughProvider(next: string | null): void;
     signOut(): Promise<void>;
     signsInByName(): Promise<boolean>;
@@ -264,6 +260,9 @@ export const signedInGuard: CanActivateFn;
 
 // @public
 export type SignInCall<T> = () => Promise<T> | Observable<T>;
+
+// @public
+export function signInPage(place: string): UrlTree;
 
 // @public
 export interface SortOrder<K extends string = string> {

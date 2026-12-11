@@ -15,6 +15,15 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Upgrading** Upgrade every Meadowlark package to the same version. A package of this repository depends on the
   others at that version, so mixing versions restores older packages beside newer ones.
 
+### @meadowlark-software/angular
+
+- **Added** `signInPage(place)`, the sign-in page told to come back to `place`, for a guard of the app's own.
+- **Removed** `Session.signInPage`, `Session.noAccessPage`, `Session.isSessionRequest` and `Session.ended`, which only
+  the package's guards and interceptor used. The session's state now lives in a service of the package's own, so the
+  interceptor records an ended session without `Session` offering that to apps.
+- **Upgrading** Replace `session.signInPage(url)` with `signInPage(url)`, called where `inject` works. A test that
+  ended the session with `session.ended(place)` makes a request the API answers 401 instead, as the interceptor sees it.
+
 ### Meadowlark.Foundation.AppHost
 
 - **Added** `ServiceDatabaseConventions`, the application role, its password parameter and the variables the migration
