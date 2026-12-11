@@ -6,3 +6,6 @@ Meadowlark.Foundation.Web.DependencyInjection.PersonCheckHostApplicationBuilderE
 Meadowlark.Foundation.Web.IPersonCheck
 Meadowlark.Foundation.Web.IPersonCheck.MayKeepSessionAsync(System.Security.Claims.ClaimsPrincipal! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
 static Meadowlark.Foundation.Web.DependencyInjection.PersonCheckHostApplicationBuilderExtensions.AddPersonCheck<TCheck>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+Meadowlark.Foundation.Web.WebDefaults.CompressedFileTypes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.Web.WebDefaults.CompressedFileTypes.init -> void
+static readonly Meadowlark.Foundation.Web.WebDefaults.DefaultCompressedFileTypes -> System.Collections.Generic.IReadOnlyList<string!>!

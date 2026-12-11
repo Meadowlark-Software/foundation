@@ -39,8 +39,12 @@ const USE_CLOCK = 'Read the time from Clock in @meadowlark-software/angular; tes
  * @param {string[]} [options.ignores] More files to leave unlinted, such as other generated code.
  * @param {{ object?: string, property: string, message: string }[]} [options.restrictedProperties] More properties to ban.
  * @param {{ selector: string, message: string }[]} [options.restrictedSyntax] More syntax to ban, by AST selector.
+ * @param {string[]} [options.javascriptFiles] The client's own JavaScript, such as scripts, to lint with ESLint's
+ *     recommended rules, as `@meadowlark-software/typescript-config` does.
+ * @param {import('eslint').Linter.Config[]} [options.extensions] More settings, applied after Angular's and before
+ *     Prettier's, such as a rule turned off for one folder.
  */
-function angularConfig({ tsconfigRootDir, prefix = 'app', ignores = [], restrictedProperties = [], restrictedSyntax = [] }) {
+function angularConfig({ tsconfigRootDir, prefix = 'app', ignores = [], restrictedProperties = [], restrictedSyntax = [], javascriptFiles, extensions = [] }) {
     return typescriptConfig({
         tsconfigRootDir,
         // src/paraglide is compiled from messages/, and src/app/api is generated from the OpenAPI document
@@ -48,6 +52,7 @@ function angularConfig({ tsconfigRootDir, prefix = 'app', ignores = [], restrict
         timeMessage: USE_CLOCK,
         restrictedProperties: [...restrictedProperties, ...notYetInTarget],
         restrictedSyntax,
+        javascriptFiles,
         extensions: [
             {
                 files: ['**/*.ts'],
@@ -68,6 +73,7 @@ function angularConfig({ tsconfigRootDir, prefix = 'app', ignores = [], restrict
                 files: ['**/*.html'],
                 extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
             },
+            ...extensions,
         ],
     });
 }

@@ -20,8 +20,8 @@ public static class OpenIdSignInHostApplicationBuilderExtensions
     /// which it calls unless the service already has. The person is the provider's <c>sub</c>, as the
     /// <c>NameIdentifier</c> claim, and is named by its <c>name</c> claim. <c>MapApi</c> or <c>MapSession</c> then maps
     /// <c>&lt;session&gt;/sign-in?returnUrl=/a/place</c>, which sends the browser to the provider and, once it has
-    /// signed in, back to that place on this site; the provider sends it back to <c>/signin-oidc</c>, the redirect URI
-    /// to register with it. Only that endpoint goes to the provider: any other request without a session is still
+    /// signed in, back to that place on this site; the provider sends it back to <c>/signin-oidc</c>, or the
+    /// <c>CallbackPath</c> the section sets, the redirect URI to register with it. Only that endpoint goes to the provider: any other request without a session is still
     /// answered 401, never a redirect.
     /// <para>
     /// In development with no <c>Authority</c>, it signs people in by name instead, at <c>&lt;session&gt;/development</c>,

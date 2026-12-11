@@ -26,7 +26,9 @@ Its peer dependencies (`eslint`, `@eslint/js`, `typescript-eslint`, `angular-esl
   ```
 
   Options: `prefix`, the selector prefix (`app` unless set); `ignores`, more files to leave unlinted; and
-  `restrictedProperties` and `restrictedSyntax`, more properties and AST selectors to ban. Generated code in
+  `restrictedProperties` and `restrictedSyntax`, more properties and AST selectors to ban; `javascriptFiles`, the
+  client's own scripts, linted as `@meadowlark-software/typescript-config` lints them; and `extensions`, more settings
+  applied after Angular's, such as a rule turned off for one folder. Generated code in
   `src/paraglide/` and `src/app/api/` is already left out. Add a ban through these two options, never through a block
   of your own that sets `no-restricted-properties` or `no-restricted-syntax`: ESLint lets the later block replace the
   rule's whole list, so the shared bans would be lost.

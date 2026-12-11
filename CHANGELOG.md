@@ -38,6 +38,11 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Upgrading** Replace `session.signInPage(url)` with `signInPage(url)`, called where `inject` works. A test that
   ended the session with `session.ended(place)` makes a request the API answers 401 instead, as the interceptor sees it.
 
+### @meadowlark-software/angular-config
+
+- **Added** `angularConfig({ javascriptFiles, extensions })` passes both on, as `@meadowlark-software/typescript-config`
+  takes them: the client's own scripts to lint, and settings applied after Angular's.
+
 ### @meadowlark-software/schematics
 
 - **Changed** The app calls `provideSession()`, the session's defaults being the paths it gave.
@@ -157,6 +162,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Web
 
+- **Added** `WebDefaults.CompressedFileTypes` sets which of the client's files are compressed, beside
+  `DefaultCompressedFileTypes`, such as JSON files a site serves of its own.
 - **Added** `AddPersonCheck<TCheck>()` asks an `IPersonCheck` of the service's own whether a signed-in person may keep
   their session, such as whether their account still exists, for each request to an endpoint that needs a person. A
   session it refuses ends; a `ServiceUnavailableException` from it answers 503 and keeps the session.
@@ -177,6 +184,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Web.SignIn
 
+- **Added** `SignIn:OpenId:CallbackPath`, or `OpenIdSignInSettings.CallbackPath`, sets where the provider sends the
+  browser back after sign-in, `/signin-oidc` unless set; a value that is not a path on this site stops the start.
 - **Changed** `AddOpenIdSignIn` refuses a key in the `SignIn:OpenId` section that `OpenIdSignInSettings` does not
   read, and names every mistake in the section at once, as `<key> must be <expected>`.
 

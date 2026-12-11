@@ -17,7 +17,9 @@ var api = app.MapApi("api");
 `AddOpenIdSignIn` signs people in through any OpenID Connect provider, such as Microsoft Entra ID,
 Google, Auth0 or Keycloak, into the session `AddCookieSignIn` keeps, which it calls unless the service already has (to
 change the session's timeouts, call `AddCookieSignIn(signIn => ...)` first). Register the service with the provider
-as a web application, with `https://<host>/signin-oidc` as its redirect URI, and give it the provider's address in
+as a web application, with `https://<host>/signin-oidc` as its redirect URI, or the path `SignIn:OpenId:CallbackPath`
+sets, such as `/api/auth/callback`, under the API's prefix so a client's development server sends it on with the rest
+of the API, and give it the provider's address in
 `SignIn:OpenId:Authority` and the client ID in `SignIn:OpenId:ClientId`, and, if the provider gave one, its secret in
 `SignIn:OpenId:ClientSecret`, from a secret store or the environment (`SignIn__OpenId__ClientSecret`), never a
 tracked file. The client sends the browser to `api/session/sign-in?returnUrl=/a/place`, which `MapApi` maps: it goes

@@ -1,1 +1,3 @@
 #nullable enable
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.CallbackPath.get -> string!
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.CallbackPath.init -> void

@@ -66,4 +66,15 @@ public sealed record WebDefaults
     /// <see cref="ServiceUnavailableException.ProblemCode"/>, with no <c>Retry-After</c>, rather than 500. Empty unless set.
     /// </summary>
     public IReadOnlyList<Type> ServiceUnavailableExceptions { get; init; } = [];
+
+    /// <summary>
+    /// The types of the client's files that are compressed as they are served: <see cref="DefaultCompressedFileTypes"/>
+    /// unless set, such as <c>web =&gt; web with { CompressedFileTypes = [.. web.CompressedFileTypes, "application/json"] }</c>
+    /// for a site that serves JSON files of its own, such as a search index. The API's answers are not among them;
+    /// <c>WebPipeline.CompressApi</c> decides those.
+    /// </summary>
+    public IReadOnlyList<string> CompressedFileTypes { get; init; } = DefaultCompressedFileTypes;
+
+    /// <summary>The client's files compressed unless a service says otherwise: HTML, CSS, scripts and SVG, text that shrinks several times over.</summary>
+    public static readonly IReadOnlyList<string> DefaultCompressedFileTypes = ClientPages.CompressedTypes;
 }
