@@ -26,7 +26,8 @@ public sealed class AnswerCacheTests : IAsyncLifetime
         _site = WebSite.Create(
             app =>
             {
-                app.UseWebDefaults(new WebPipeline { ServesClientFiles = false });
+                // No API prefix, so an answer's Cache-Control is only what the cache and the endpoint set.
+                app.UseWebDefaults(new WebPipeline { ServesClientFiles = false, ApiPrefix = null });
                 app.MapGet(Kept, () => TypedResults.Ok(Interlocked.Increment(ref _answers)))
                     .CacheAnswers(TimeSpan.FromMinutes(5))
                     .AllowCrossOrigin();

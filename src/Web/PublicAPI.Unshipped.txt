@@ -1,1 +1,4 @@
 #nullable enable
+const Meadowlark.Foundation.Web.WebPipeline.DefaultApiPrefix = "api" -> string!
+static Meadowlark.Foundation.Web.ApiEndpointExtensions.MapApi(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
+static Meadowlark.Foundation.Web.ApiEndpointExtensions.MapApi(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! prefix, Meadowlark.Foundation.Web.ClientPageLayout layout) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!

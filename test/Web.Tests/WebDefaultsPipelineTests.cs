@@ -27,7 +27,7 @@ public sealed class WebDefaultsPipelineTests
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Equal(ProblemType, response.Content.Headers.ContentType?.MediaType);
-        Assert.Equal(SecurityHeaders.SameOriginPolicy, response.Headers.GetValues("Content-Security-Policy").Single());
+        Assert.Equal(SecurityHeaders.ApiPolicy, response.Headers.GetValues("Content-Security-Policy").Single());
         Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
     }
 

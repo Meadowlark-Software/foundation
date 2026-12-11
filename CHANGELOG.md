@@ -124,6 +124,7 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Templates
 
+- **Changed** The API host calls `UseWebDefaults()` and `MapApi()`, the prefix being the default `api`.
 - **Changed** A new repository reads its data protection settings with `AzureKeyVaultProtection.FromConfiguration`, and
   has no `KeyProtection` class.
 - **Changed** A new repository pins every Meadowlark package at one version, in `MeadowlarkFoundationVersion` in its
@@ -133,6 +134,13 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Web
 
+- **Added** `MapApi()` maps the API under `api`, and `MapApi(prefix, layout)` lays the client's pages out as asked,
+  such as `ClientPageLayout.FilePerPage` for a static site.
+- **Changed** `WebPipeline.ApiPrefix` is `api` unless set, as `MapApi()` maps it, so `UseWebDefaults()` alone gives
+  the API's answers the API's content security policy and `Cache-Control: private, no-store`. A service with no API
+  under `api` that relied on neither sets `ApiPrefix = null`.
+- **Changed** `MapApi` maps the session only when sign-in is registered, and no longer refuses to run without it, so a
+  site no one signs in to maps its API with it, its requests checked, instead of a bare `MapGroup`.
 - **Fixed** An endpoint that sets a security header itself, such as `Referrer-Policy: no-referrer` on a feed, keeps its
   own value; the pipeline set every one of them as the answer started, over the endpoint's.
 - **Changed** `AddWebDefaults` and `AddCookieSignIn` check their sections with Hosting's `SettingsCheck`: a key no

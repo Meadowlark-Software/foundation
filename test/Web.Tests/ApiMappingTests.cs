@@ -37,11 +37,38 @@ public sealed class ApiMappingTests
     }
 
     [Fact]
-    public void TheApiWithoutSignInIsRefused()
+    public async Task WithoutSignInTheApiIsMappedWithNoSessionAndItsPagesLaidOutAsAsked()
     {
-        var exception = Assert.Throws<InvalidOperationException>(() => WebSite.Create(app => app.MapApi("api")));
+        await using var site = WebSite.Create(
+            app =>
+            {
+                app.UseWebDefaults();
+                app.MapApi(WebPipeline.DefaultApiPrefix, ClientPageLayout.FilePerPage).MapGet("open", () => TypedResults.Ok());
+            });
+        await site.StartAsync(Token);
 
-        Assert.Contains("builder.AddCookieSignIn()", exception.Message, StringComparison.Ordinal);
+        using var open = await site.Client.GetAsync("/api/open", Token);
+        using var session = await site.Client.GetAsync("/api/session", Token);
+
+        Assert.Equal(HttpStatusCode.OK, open.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, session.StatusCode);
+    }
+
+    [Fact]
+    public async Task WithNoPrefixGivenTheApiIsUnderApiAndItsAnswersAreTheApis()
+    {
+        await using var site = WebSite.Create(app =>
+        {
+            app.UseWebDefaults();
+            app.MapApi().MapGet("open", () => TypedResults.Ok());
+        });
+        await site.StartAsync(Token);
+
+        using var open = await site.Client.GetAsync("/api/open", Token);
+
+        Assert.Equal(HttpStatusCode.OK, open.StatusCode);
+        Assert.Equal(SecurityHeaders.ApiPolicy, open.Headers.GetValues("Content-Security-Policy").Single());
+        Assert.Equal("no-store, private", open.Headers.CacheControl?.ToString());
     }
 
     private static LoopbackSite ApiSite(string prefix) =>
