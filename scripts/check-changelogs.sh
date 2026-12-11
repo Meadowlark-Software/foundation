@@ -18,7 +18,8 @@ shipped_paths() {
   local path
   while IFS= read -r path; do
     case "$path" in
-      "" | */README.md | */PublicAPI.*.txt | */AnalyzerReleases.*.md | *.spec.ts | angular/projects/angular/api/*) ;;
+      # A package's own CHANGELOG.md is a copy of the root's, made when it is packed.
+      "" | */README.md | */CHANGELOG.md | */PublicAPI.*.txt | */AnalyzerReleases.*.md | *.spec.ts | angular/projects/angular/api/*) ;;
       src/Build.Analyzers/* | src/Build.CodeFixes/*) echo "Meadowlark.Foundation.Build $path" ;;
       src/*/*) echo "Meadowlark.Foundation.$(cut -d/ -f2 <<< "$path") $path" ;;
       angular/projects/*/*)
