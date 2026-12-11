@@ -75,6 +75,11 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.AppHost.Azure
 
+- **Changed** Published to a compute environment that is not Azure Container Apps, such as Docker Compose,
+  `AddAzureServiceDatabase` makes what `AddServiceDatabase` makes there, `Local` included, rather than Azure's server.
+  It decides from the environments added before it; one added after it that would change that stops the start.
+- **Upgrading** Add the app host's compute environments before calling `AddAzureServiceDatabase`. An app host that
+  branched between it and `AddServiceDatabase` by target can call it alone.
 - **Added** `WithLogAnalyticsLimits(LogAnalyticsLimits)` takes the retention and the daily cap as a record whose cap is
   optional, so an environment can keep its logs for as long as its policy says without capping what it takes in.
 - **Added** `PublishBehindContainerAppsIngress()`, `PublishBehindContainerAppsIngress(ingressNetwork)` and

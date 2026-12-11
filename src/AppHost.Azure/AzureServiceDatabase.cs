@@ -5,8 +5,8 @@ using Aspire.Hosting.Dotnet;
 namespace Meadowlark.Foundation.AppHost.Azure;
 
 /// <summary>
-/// A service's database, made by <c>AddAzureServiceDatabase</c>: run here, the Postgres container
-/// <c>AddServiceDatabase</c> makes; published, an Azure Database for PostgreSQL flexible server with its administrator's
+/// A service's database, made by <c>AddAzureServiceDatabase</c>: run here, or published anywhere but Azure Container
+/// Apps, the Postgres container <c>AddServiceDatabase</c> makes; published to Azure, an Azure Database for PostgreSQL flexible server with its administrator's
 /// secret in a Key Vault of its own. Either way, the migration job and the role the services connect as. Change a
 /// resource through its builder, such as <c>Server?.ConfigureInfrastructure(...)</c> or
 /// <c>Migrations.WithEnvironment(...)</c>.
@@ -43,24 +43,24 @@ public sealed record AzureServiceDatabase
         ApplicationConnectionString = applicationConnectionString;
     }
 
-    /// <summary>Published, the name of the deploy step that runs the migration job; run here, null.</summary>
+    /// <summary>Published to Azure, the name of the deploy step that runs the migration job; otherwise, null.</summary>
     internal string? MigrationStep { get; }
 
     /// <summary>
-    /// Run here, what <c>AddServiceDatabase</c> made, the same in every way, such as for
-    /// <c>Local.Server.WithPgWeb()</c>; published, null.
+    /// Run here, or published anywhere but Azure Container Apps, what <c>AddServiceDatabase</c> made, the same in every
+    /// way, such as for <c>Local.Server.WithPgWeb()</c>; published to Azure, null.
     /// </summary>
     public ServiceDatabase? Local { get; }
 
     /// <summary>
-    /// Published, the flexible server, named <c>&lt;name&gt;-postgres</c> unless <see cref="AzureServiceDatabaseNames.Server"/>
-    /// names it; run here, null.
+    /// Published to Azure, the flexible server, named <c>&lt;name&gt;-postgres</c> unless <see cref="AzureServiceDatabaseNames.Server"/>
+    /// names it; otherwise, null.
     /// </summary>
     public IResourceBuilder<AzurePostgresFlexibleServerResource>? Server { get; }
 
     /// <summary>
-    /// Published, the Key Vault that holds the administrator's connection string, named <c>&lt;name&gt;-postgres-kv</c>
-    /// unless <see cref="AzureServiceDatabaseNames.Vault"/> names it, which only the migration job may read; run here, null.
+    /// Published to Azure, the Key Vault that holds the administrator's connection string, named <c>&lt;name&gt;-postgres-kv</c>
+    /// unless <see cref="AzureServiceDatabaseNames.Vault"/> names it, which only the migration job may read; otherwise, null.
     /// </summary>
     public IResourceBuilder<AzureKeyVaultResource>? Vault { get; }
 

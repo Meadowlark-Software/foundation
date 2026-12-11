@@ -43,7 +43,13 @@ public static class AzureServiceDatabaseBuilderExtensions
     /// A deploy run some other way, such as with the Bicep alone, does not run the job: start it with
     /// <c>az containerapp job start</c>.
     /// </para>
-    /// <para><see cref="ServiceDatabaseOptions.DataVolume"/> applies only run here, as the flexible server keeps its own data.</para>
+    /// <para>
+    /// Published to a compute environment that is not Azure Container Apps, such as Docker Compose, it does what
+    /// <c>AddServiceDatabase</c> does there, as run here, so one app host publishes to either. It decides from the compute
+    /// environments added before it is called: Azure when there is none or one is Container Apps'. An environment added
+    /// after it that would change that stops the app host as it starts.
+    /// </para>
+    /// <para><see cref="ServiceDatabaseOptions.DataVolume"/> applies only to a Postgres container, as the flexible server keeps its own data.</para>
     /// <para>
     /// Azure names each resource from its name here, so a database already deployed under other names is taken over by
     /// giving them in <paramref name="names"/>; with the defaults, the deploy would add a new, empty server beside it.
@@ -66,7 +72,9 @@ public static class AzureServiceDatabaseBuilderExtensions
         ServiceDatabaseOptions? options = null,
         AzureServiceDatabaseNames? names = null)
     {
-        if (!builder.ExecutionContext.IsPublishMode)
+        var toAzure = builder.ExecutionContext.IsPublishMode && PublishesToContainerApps(builder.Resources);
+        RefuseAnotherTargetLater(builder, name, toAzure);
+        if (!toAzure)
         {
             return new AzureServiceDatabase(builder.AddServiceDatabase(name, migrations, options));
         }
@@ -109,6 +117,34 @@ public static class AzureServiceDatabaseBuilderExtensions
         var connectionString = ReferenceExpression.Create(
             $"Host={server.Resource.HostName};Port=5432;Database={name};Username={role};Password={password.Resource};SSL Mode=Require");
         return new AzureServiceDatabase(server, vault, database, migrationJob, password, role, connectionString, migrateStep);
+    }
+
+    // Published with no compute environment yet, the database goes to Azure, as before an environment chose otherwise.
+    private static bool PublishesToContainerApps(IEnumerable<IResource> resources)
+    {
+        var environments = resources.OfType<IComputeEnvironmentResource>().ToList();
+        return environments.Count == 0 || environments.Any(environment => environment is AzureContainerAppEnvironmentResource);
+    }
+
+    // The choice is made as the call is, from the environments added by then; one added later would be missed.
+    private static void RefuseAnotherTargetLater(IDistributedApplicationBuilder builder, string name, bool toAzure)
+    {
+        if (!builder.ExecutionContext.IsPublishMode)
+        {
+            return;
+        }
+
+        builder.Eventing.Subscribe<BeforeStartEvent>((started, _) =>
+        {
+            if (PublishesToContainerApps(started.Model.Resources) != toAzure)
+            {
+                throw new InvalidOperationException(
+                    $"AddAzureServiceDatabase(\"{name}\") put the database {(toAzure ? "on Azure" : "in a Postgres container")}, but the app host's compute "
+                    + $"environments, added after it, publish {(toAzure ? "elsewhere" : "to Azure Container Apps")}; add the environments before AddAzureServiceDatabase.");
+            }
+
+            return Task.CompletedTask;
+        });
     }
 
     /// <summary>

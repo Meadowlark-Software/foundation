@@ -67,6 +67,46 @@ public sealed class AzureServiceDatabaseTests
     }
 
     [Fact]
+    public async Task PublishedToComposeItMakesWhatAddServiceDatabaseMakesThere()
+    {
+        var files = await Model.PublishAsync(builder =>
+        {
+            builder.AddDockerComposeEnvironment(Environment);
+            var database = builder.AddAzureServiceDatabase(Service, Model.MigrationsProject);
+            Assert.NotNull(database.Local);
+            Assert.Null(database.Server);
+            builder.AddDotnetProject(Api, Model.ApiProject).WithServiceDatabase(database);
+        });
+
+        var compose = files["docker-compose.yaml"];
+        Assert.Contains("orders-postgres:", compose, StringComparison.Ordinal);
+        Assert.Contains("pg_isready", compose, StringComparison.Ordinal);
+        Assert.DoesNotContain(files.Keys, file => file.EndsWith(".bicep", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void PublishedWithContainerAppsBesideComposeTheDatabaseGoesToAzure()
+    {
+        var builder = Model.CreatePublishBuilder();
+        builder.AddDockerComposeEnvironment("orders-compose");
+        builder.AddAzureContainerAppEnvironment(Environment);
+
+        Assert.NotNull(builder.AddAzureServiceDatabase(Service, Model.MigrationsProject).Server);
+    }
+
+    [Fact]
+    public async Task AnEnvironmentAddedAfterTheDatabaseThatWouldMoveItStopsTheStart()
+    {
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => Model.PublishAsync(builder =>
+        {
+            builder.AddAzureServiceDatabase(Service, Model.MigrationsProject);
+            builder.AddDockerComposeEnvironment(Environment);
+        }));
+
+        Assert.Contains("add the environments before AddAzureServiceDatabase", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task PublishedTheServerSignsInWithAPasswordKeptInItsOwnVault()
     {
         var files = await Model.PublishAsync(builder =>
