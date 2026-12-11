@@ -26,13 +26,7 @@ internal sealed class ContextSessionsValidation<TContext> : IValidateOptions<Coo
             return ValidateOptionsResult.Skip;
         }
 
-        using var scope = _scopes.CreateScope();
-        var context = typeof(TContext).Name;
-        return scope.ServiceProvider.GetRequiredService<TContext>().Model.FindEntityType(typeof(SessionRow)) is null
-            ? ValidateOptionsResult.Fail(
-                $"AddPostgresSessions<{context}>() keeps the sessions in {context}, but its model has no sessions table; "
-                + $"expected modelBuilder.{nameof(SessionModelBuilderExtensions.HasSessions)}() in {context}.OnModelCreating, "
-                + "and a migration that adds the table.")
-            : ValidateOptionsResult.Success;
+        return ContextTables.Validate<TContext>(
+            _scopes, typeof(SessionRow), "AddPostgresSessions", "sessions", "sessions", nameof(SessionModelBuilderExtensions.HasSessions));
     }
 }

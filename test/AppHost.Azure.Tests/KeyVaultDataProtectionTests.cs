@@ -1,6 +1,7 @@
 using Aspire.Hosting;
 using Aspire.Hosting.Azure;
 using Meadowlark.Foundation.AppHost.Tests.Shared;
+using static Meadowlark.Foundation.AppHost.Tests.Shared.PublishedText;
 
 namespace Meadowlark.Foundation.AppHost.Azure.Tests;
 
@@ -267,9 +268,4 @@ public sealed class KeyVaultDataProtectionTests
         builder.AddDotnetProject(Api, Model.ApiProject).WithKeyVaultDataProtection(vault);
         builder.AddDotnetProject(Worker, Model.ApiProject).WithKeyVaultDataProtection(vault);
     });
-
-    // Bicep with no whitespace, so an assertion reads across lines without depending on the indentation.
-    private static string Squeezed(string text) => string.Concat(text.Where(character => !char.IsWhiteSpace(character)));
-
-    private static int Occurrences(string text, string part) => (text.Length - text.Replace(part, "", StringComparison.Ordinal).Length) / part.Length;
 }

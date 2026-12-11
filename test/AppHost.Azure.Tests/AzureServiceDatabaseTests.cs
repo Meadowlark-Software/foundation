@@ -3,6 +3,7 @@ using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Azure;
 using Aspire.Hosting.Pipelines;
 using Meadowlark.Foundation.AppHost.Tests.Shared;
+using static Meadowlark.Foundation.AppHost.Tests.Shared.PublishedText;
 
 namespace Meadowlark.Foundation.AppHost.Azure.Tests;
 
@@ -252,7 +253,4 @@ public sealed class AzureServiceDatabaseTests
     // Each resource by its name and type, so a resource added, left out or made differently changes it.
     private static IReadOnlyList<string> Shape(IDistributedApplicationBuilder builder) =>
         [.. builder.Resources.Select(resource => $"{resource.Name}:{resource.GetType().Name}").Order(StringComparer.Ordinal)];
-
-    // Bicep with no whitespace, so an assertion reads across lines without depending on the indentation.
-    private static string Squeezed(string text) => string.Concat(text.Where(character => !char.IsWhiteSpace(character)));
 }

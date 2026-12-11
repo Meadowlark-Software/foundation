@@ -1,5 +1,6 @@
 using Aspire.Hosting;
 using Meadowlark.Foundation.AppHost.Tests.Shared;
+using static Meadowlark.Foundation.AppHost.Tests.Shared.PublishedText;
 
 namespace Meadowlark.Foundation.AppHost.Azure.Tests;
 
@@ -62,8 +63,6 @@ public sealed class LogAnalyticsLimitsTests
 
         Assert.Throws<ArgumentOutOfRangeException>(() => environment.WithLogAnalyticsLimits(retentionInDays, dailyCapInGb));
     }
-
-    private static string Squeezed(string text) => string.Concat(text.Where(character => !char.IsWhiteSpace(character)));
 
     // The publish step wraps what the infrastructure's configuration throws.
     private static string Messages(Exception exception) =>
