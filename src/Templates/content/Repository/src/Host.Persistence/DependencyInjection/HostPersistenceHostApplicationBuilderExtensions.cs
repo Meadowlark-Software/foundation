@@ -1,4 +1,5 @@
 using Meadowlark.Foundation.DataProtection;
+using Meadowlark.Foundation.DataProtection.Azure;
 using Meadowlark.Foundation.Persistence.Postgres;
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -31,11 +32,11 @@ public static class HostPersistenceHostApplicationBuilderExtensions
         return builder;
     }
 
-    // The API and the migration job protect the keys alike, as the DataProtection section says, each refusing to start
-    // outside development until it says how; only the API protects anything with them, under its own name unless the
-    // section names another.
+    // The API and the migration job protect the keys alike, as the DataProtection section says: with a certificate, or a
+    // key in Azure Key Vault, each refusing to start outside development until it says how. Only the API protects
+    // anything with them, under its own name unless the section names another.
     private static SharedDataProtection Protection(IHostApplicationBuilder builder) =>
-        SharedDataProtection.FromConfiguration(builder, KeyProtection.Ways);
+        AzureKeyVaultProtection.FromConfiguration(builder);
 
     private static void AddContext(IHostApplicationBuilder builder, string connectionStringName) =>
         builder.AddPostgresContext<HostContext>(new PostgresContext { ConnectionStringName = connectionStringName });

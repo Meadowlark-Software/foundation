@@ -61,8 +61,16 @@ take the version. Changes waiting for a release are under **Unreleased**.
   and build files. Packages that share one version are released together at each new version, so none is packed at a
   released version that its siblings have moved past.
 
+### Meadowlark.Foundation.DataProtection.Azure
+
+- **Added** `AzureKeyVaultProtection.FromConfiguration(builder, applicationName)`, which reads the `DataProtection`
+  section as `SharedDataProtection.FromConfiguration` does with the `AzureKeyVault` way known, in place of a dictionary
+  of ways written out by hand; a name given in code wins over `DataProtection:ApplicationName`.
+
 ### Meadowlark.Foundation.Templates
 
+- **Changed** A new repository reads its data protection settings with `AzureKeyVaultProtection.FromConfiguration`, and
+  has no `KeyProtection` class.
 - **Changed** A new repository pins every Meadowlark package at one version, in `MeadowlarkFoundationVersion` in its
   `Directory.Packages.props`.
 - **Changed** A new repository takes the `Meadowlark.Foundation.Build` that makes a namespace that does not match its

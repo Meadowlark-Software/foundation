@@ -1,15 +1,15 @@
 using Azure.Identity;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.DataProtection.Azure;
 
 /// <summary>
 /// The <c>AzureKeyVault</c> way of encrypting the data protection keys: each key is wrapped with an RSA key in Azure Key
-/// Vault, which never leaves the vault, reached with the process's Azure identity. Give it to
-/// <see cref="SharedDataProtection.FromConfiguration"/> under <see cref="Name"/>, and set
-/// <c>DataProtection__Protection=AzureKeyVault</c> and <c>DataProtection__KeyVaultKeyId</c> in each process that shares
-/// the keys.
+/// Vault, which never leaves the vault, reached with the process's Azure identity. Read the settings with
+/// <see cref="FromConfiguration"/>, and set <c>DataProtection__Protection=AzureKeyVault</c> and
+/// <c>DataProtection__KeyVaultKeyId</c> in each process that shares the keys.
 /// </summary>
 /// <remarks>Static because it holds only the way and its name, which are the same for every service.</remarks>
 public static class AzureKeyVaultProtection
@@ -37,6 +37,23 @@ public static class AzureKeyVaultProtection
         RequiredSettings = [KeyVaultKeyIdKey],
         Register = (protection, section) => protection.ProtectKeysWithAzureKeyVault(_ => KeyId(section), _ => Credential(section)),
     };
+
+    /// <summary>
+    /// How the keys are shared and encrypted, read from the <c>DataProtection</c> section as
+    /// <see cref="SharedDataProtection.FromConfiguration"/> reads it, with this way known beside the built-in
+    /// <c>Certificate</c>. Call it the same way in every process that shares the keys.
+    /// </summary>
+    /// <param name="builder">The host's builder, whose configuration holds the <c>DataProtection</c> section.</param>
+    /// <param name="applicationName">
+    /// The name the keys protect under, which wins over <c>DataProtection:ApplicationName</c>; null leaves the setting's,
+    /// or ASP.NET's default.
+    /// </param>
+    /// <returns>What <c>AddSharedDataProtection</c>, or a store's own registration, takes.</returns>
+    public static SharedDataProtection FromConfiguration(IHostApplicationBuilder builder, string? applicationName = null)
+    {
+        var protection = SharedDataProtection.FromConfiguration(builder, new Dictionary<string, KeyProtectionWay> { [Name] = Way });
+        return applicationName is null ? protection : protection with { ApplicationName = applicationName };
+    }
 
     internal static Uri KeyId(IConfigurationSection section)
     {

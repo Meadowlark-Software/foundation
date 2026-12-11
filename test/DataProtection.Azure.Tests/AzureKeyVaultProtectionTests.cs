@@ -32,7 +32,7 @@ public sealed class AzureKeyVaultProtectionTests
     {
         var builder = Builder(new() { ["DataProtection:Protection"] = AzureKeyVaultProtection.Name });
         builder.Services.AddOptions<KeyManagementOptions>().ValidateOnStart();
-        builder.AddSharedDataProtection(SharedDataProtection.FromConfiguration(builder, Ways()), _ => new MemoryKeys());
+        builder.AddSharedDataProtection(AzureKeyVaultProtection.FromConfiguration(builder), _ => new MemoryKeys());
         using var host = builder.Build();
 
         await host.Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
@@ -44,7 +44,7 @@ public sealed class AzureKeyVaultProtectionTests
     public void WithoutAKeyVaultKeyIdTheFirstUseOfTheKeysFailsNamingIt()
     {
         var builder = Builder(new() { ["DataProtection:Protection"] = AzureKeyVaultProtection.Name });
-        builder.AddSharedDataProtection(SharedDataProtection.FromConfiguration(builder, Ways()), _ => new MemoryKeys());
+        builder.AddSharedDataProtection(AzureKeyVaultProtection.FromConfiguration(builder), _ => new MemoryKeys());
         using var host = builder.Build();
 
         var error = Record.Exception(() => host.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose).Protect(Token));
@@ -133,6 +133,15 @@ public sealed class AzureKeyVaultProtectionTests
             AzureKeyVaultProtection.CredentialOptions(section).ManagedIdentityClientId);
     }
 
+    [Fact]
+    public void TheApplicationNameGivenInCodeWinsOverTheSetting()
+    {
+        var builder = Builder(new() { ["DataProtection:ApplicationName"] = "FromSettings" });
+
+        Assert.Equal("FromCode", AzureKeyVaultProtection.FromConfiguration(builder, "FromCode").ApplicationName);
+        Assert.Equal("FromSettings", AzureKeyVaultProtection.FromConfiguration(builder).ApplicationName);
+    }
+
     private static IHost Started(string? keyId)
     {
         var builder = Builder(new()
@@ -140,11 +149,9 @@ public sealed class AzureKeyVaultProtectionTests
             ["DataProtection:Protection"] = AzureKeyVaultProtection.Name,
             ["DataProtection:KeyVaultKeyId"] = keyId,
         });
-        builder.AddSharedDataProtection(SharedDataProtection.FromConfiguration(builder, Ways()), _ => new MemoryKeys());
+        builder.AddSharedDataProtection(AzureKeyVaultProtection.FromConfiguration(builder), _ => new MemoryKeys());
         return builder.Build();
     }
-
-    private static Dictionary<string, KeyProtectionWay> Ways() => new() { [AzureKeyVaultProtection.Name] = AzureKeyVaultProtection.Way };
 
     private static ServiceProvider Registered(IConfigurationSection section)
     {
