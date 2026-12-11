@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace Meadowlark.Foundation.Web;
@@ -66,6 +67,12 @@ public sealed record WebDefaults
     /// <see cref="ServiceUnavailableException.ProblemCode"/>, with no <c>Retry-After</c>, rather than 500. Empty unless set.
     /// </summary>
     public IReadOnlyList<Type> ServiceUnavailableExceptions { get; init; } = [];
+
+    /// <summary>
+    /// How the API writes and reads an enum's names, in its answers, request bodies and document, such as
+    /// <see cref="JsonNamingPolicy.CamelCase"/> for <c>"pending"</c>. Null, unless set, keeps the names C# has, <c>"Pending"</c>.
+    /// </summary>
+    public JsonNamingPolicy? EnumNaming { get; init; }
 
     /// <summary>
     /// The types of the client's files that are compressed as they are served: <see cref="DefaultCompressedFileTypes"/>

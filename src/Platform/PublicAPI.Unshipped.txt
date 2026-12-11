@@ -1,1 +1,3 @@
 #nullable enable
+*REMOVED*static Meadowlark.Foundation.Platform.JsonDefaults.Apply(System.Text.Json.JsonSerializerOptions! options) -> void
+static Meadowlark.Foundation.Platform.JsonDefaults.Apply(System.Text.Json.JsonSerializerOptions! options, System.Text.Json.JsonNamingPolicy? enumNaming = null) -> void

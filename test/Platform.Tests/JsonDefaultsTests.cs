@@ -36,6 +36,17 @@ public sealed class JsonDefaultsTests
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Line>("""{ "name": "tea", "count": "3" }""", options));
     }
 
+    [Fact]
+    public void AnEnumsNamesFollowTheNamingGiven()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+
+        JsonDefaults.Apply(options, JsonNamingPolicy.CamelCase);
+
+        Assert.Equal("\"shipped\"", JsonSerializer.Serialize(Stage.Shipped, options));
+        Assert.Equal(Stage.Shipped, JsonSerializer.Deserialize<Stage>("\"shipped\"", options));
+    }
+
     public sealed record Line(string Name, int Count);
 
     public enum Stage

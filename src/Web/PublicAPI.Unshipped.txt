@@ -1,1 +1,3 @@
 #nullable enable
+Meadowlark.Foundation.Web.WebDefaults.EnumNaming.get -> System.Text.Json.JsonNamingPolicy?
+Meadowlark.Foundation.Web.WebDefaults.EnumNaming.init -> void
