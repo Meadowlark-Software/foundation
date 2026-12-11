@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Net.Http.Headers;
 
 namespace Meadowlark.Foundation.Web;
 
@@ -250,12 +251,13 @@ public static class WebPipelineExtensions
                     headers.CacheControl = NoStore;
                 }
 
-                headers.ContentSecurityPolicy = contentSecurityPolicy(context.Request);
-                headers.XContentTypeOptions = "nosniff";
-                headers.XFrameOptions = "DENY";
-                headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-                headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
-                headers["Cross-Origin-Opener-Policy"] = "same-origin";
+                // An endpoint that set one of these, such as a feed's Referrer-Policy: no-referrer, keeps its own.
+                headers.TryAdd(HeaderNames.ContentSecurityPolicy, contentSecurityPolicy(context.Request));
+                headers.TryAdd(HeaderNames.XContentTypeOptions, "nosniff");
+                headers.TryAdd(HeaderNames.XFrameOptions, "DENY");
+                headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
+                headers.TryAdd("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+                headers.TryAdd("Cross-Origin-Opener-Policy", "same-origin");
                 return Task.CompletedTask;
             });
 

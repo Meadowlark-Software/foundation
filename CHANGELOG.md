@@ -104,6 +104,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Web
 
+- **Fixed** An endpoint that sets a security header itself, such as `Referrer-Policy: no-referrer` on a feed, keeps its
+  own value; the pipeline set every one of them as the answer started, over the endpoint's.
 - **Changed** `AddWebDefaults` and `AddCookieSignIn` check their sections with Hosting's `SettingsCheck`: a key no
   setting reads is refused at any depth, not only at the top of the section, the `SignIn` section's keys are checked
   too, and one message names every mistake in every section, each as `<key> must be <expected>` or

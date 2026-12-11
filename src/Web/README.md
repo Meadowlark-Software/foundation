@@ -107,6 +107,9 @@ Meadowlark.Foundation.Hosting, and one message names every mistake in all of the
   ```csharp
   app.UseWebDefaults(new WebPipeline { ContentSecurityPolicy = SecurityHeaders.StaticSitePolicy, ApiPrefix = "api" });
   ```
+
+  An endpoint that sets one of these headers itself keeps its own value, such as a feed answering with
+  `Referrer-Policy: no-referrer`, as it keeps its own `Cache-Control`.
 - **Problem details.** Every error is answered as `application/problem+json`, with the request's `traceId` to find it
   in the logs. An exception no endpoint caught is logged and answered 500 without its message, or with a bad request's
   own status; an error status with no body, such as a 404, the cross-site guard's 403 or a status set by an
