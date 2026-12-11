@@ -102,6 +102,27 @@ public sealed class WebDefaultsPipelineTests
     }
 
     [Fact]
+    public async Task AnEndpointKeepsASecurityHeaderItSetsItselfAndGetsTheRest()
+    {
+        await using var site = WebSite.Create(app =>
+        {
+            app.UseWebDefaults(new WebPipeline { ServesClientFiles = false, ApiPrefix = "api" });
+            app.MapGet(Things, (HttpContext context) =>
+            {
+                context.Response.Headers["Referrer-Policy"] = "no-referrer";
+                return TypedResults.NoContent();
+            });
+        });
+        await site.StartAsync(Token);
+
+        using var response = await site.Client.GetAsync(Things, Token);
+
+        Assert.Equal("no-referrer", response.Headers.GetValues("Referrer-Policy").Single());
+        Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
+        Assert.Equal(SecurityHeaders.ApiPolicy, response.Headers.GetValues("Content-Security-Policy").Single());
+    }
+
+    [Fact]
     public async Task AServiceCanGiveItsOwnPolicyAndServeNoFiles()
     {
         await using var site = WebSite.Create(app =>
