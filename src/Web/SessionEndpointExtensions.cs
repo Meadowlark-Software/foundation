@@ -36,10 +36,11 @@ public static class SessionEndpointExtensions
 
         var session = endpoints.MapGroup(pattern);
         // Two parameters, so the handler is not taken for a RequestDelegate, whose result would be dropped.
-        session.MapGet(string.Empty, async (System.Security.Claims.ClaimsPrincipal person, HttpContext context) => TypedResults.Ok(new SessionAnswer(
-            person.Identity?.Name,
-            PersonRolesTransformation.RolesOf(person),
-            await DetailsOfAsync(context, person).ConfigureAwait(false))));
+        session.MapGet(string.Empty, async (System.Security.Claims.ClaimsPrincipal person, HttpContext context) => TypedResults.Ok(
+            new SessionAnswer(person.Identity?.Name, PersonRolesTransformation.RolesOf(person))
+            {
+                Details = await DetailsOfAsync(context, person).ConfigureAwait(false),
+            }));
 
         // Anonymous because ending a session that has already ended, or lapsed, is no failure.
         session.MapDelete(string.Empty, SignOutAsync).AllowAnonymous();
@@ -64,8 +65,10 @@ public static class SessionEndpointExtensions
             : ValueTask.FromResult<object?>(null);
 
     /// <summary>Who is signed in, the roles they have and the app's details of them, as the client reads them.</summary>
-    internal sealed record SessionAnswer(
-        string? Name,
-        IReadOnlyList<string> Roles,
-        [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] object? Details);
+    /// <remarks><see cref="Details"/> is a property, not a parameter, so the API's document does not call it required: it is left out when null.</remarks>
+    internal sealed record SessionAnswer(string? Name, IReadOnlyList<string> Roles)
+    {
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public object? Details { get; init; }
+    }
 }

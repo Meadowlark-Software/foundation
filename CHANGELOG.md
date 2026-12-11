@@ -163,6 +163,7 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Templates
 
+- **Changed** The committed API document describes the session's optional `details`.
 - **Changed** The architecture tests check the migration job with `MigrationCheck`.
 - **Changed** The app host sets the API's allowed hosts with `WithAllowedHosts`.
 - **Changed** The API host calls `UseWebDefaults()` and `MapApi()`, the prefix being the default `api`.
