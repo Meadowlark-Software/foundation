@@ -1,5 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using System.Diagnostics.Metrics;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 
 namespace Meadowlark.Foundation.Hosting.Tests;
 
@@ -114,7 +117,11 @@ public sealed class JobHostPassTests
     [Fact]
     public async Task EachPassIsCountedByJobAndOutcomeWithHowLongItTook()
     {
-        using var meters = new TestMeters();
+        // A factory of the test's own, so a test running at the same time on a meter of the same name is not counted.
+        using var services = new ServiceCollection().AddMetrics().BuildServiceProvider();
+        var meters = services.GetRequiredService<IMeterFactory>();
+        using var passes = new MetricCollector<long>(meters, HostingMetrics.MeterName, "meadowlark.job.passes");
+        using var durations = new MetricCollector<double>(meters, HostingMetrics.MeterName, "meadowlark.job.pass.duration");
         var job = new TestJob();
         _board.Register(TestJob.Schedule, true);
         var host = new JobRunner<TestJob>(new(TestJob.Schedule), new TestScopes(job), _board, new HostingMetrics(meters), _time, NullLogger<JobRunner<TestJob>>.Instance);
@@ -123,10 +130,10 @@ public sealed class JobHostPassTests
         job.Failure = new InvalidOperationException("the source is down");
         await host.Pass(Token);
 
-        var passes = meters.Measurements.Where(measured => measured.Instrument == "meadowlark.job.passes").ToList();
-        Assert.Equal(["succeeded", "failed"], passes.Select(pass => pass.Tags["outcome"]));
-        Assert.All(passes, pass => Assert.Equal(TestJob.JobName, pass.Tags["job"]));
-        Assert.Equal(2, meters.Measurements.Count(measured => measured.Instrument == "meadowlark.job.pass.duration"));
+        var counted = passes.GetMeasurementSnapshot();
+        Assert.Equal(["succeeded", "failed"], counted.Select(pass => pass.Tags["outcome"]));
+        Assert.All(counted, pass => Assert.Equal(TestJob.JobName, pass.Tags["job"]));
+        Assert.Equal(2, durations.GetMeasurementSnapshot().Count);
     }
 
     private JobRunner<TestJob> Host(TestJob job)
