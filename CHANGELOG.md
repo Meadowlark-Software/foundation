@@ -90,8 +90,13 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.ServiceDefaults
 
-- **Changed** A key of the `Health` section that is not `Port` stops the start, and a wrong port is named as
-  `Health:Port must be …`. The package now depends on `Meadowlark.Foundation.Hosting`, whose `SettingsCheck` checks it.
+- **Added** `AddServiceDefaults(configure)` takes the settings read from configuration as a `ServiceDefaultSettings`,
+  as `AddWebDefaults` does: `Meters` and `ActivitySources` add a service's own to what is exported, and `Health`, the
+  now public `HealthEndpointSettings`, may set the health port in code.
+- **Changed** The `Health` section is checked by Hosting's `SettingsCheck` when `AddServiceDefaults` is called, as
+  Web's sections are: a key that is not `Port`, or a port out of range, throws `InvalidOperationException` from the
+  call, naming it as `Health:Port must be …`, where a wrong port stopped `StartAsync` before. The package now depends
+  on `Meadowlark.Foundation.Hosting`.
 
 ### Meadowlark.Foundation.Templates
 
