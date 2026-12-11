@@ -27,4 +27,14 @@ public sealed class ConsoleTests
         Assert.NotNull(console.Error);
         Assert.NotNull(console.In);
     }
+
+    [Fact]
+    public void AnInMemoryConsoleIsATerminalUnlessToldItIsRedirected()
+    {
+        using var terminal = new InMemoryConsole();
+        using var piped = new InMemoryConsole { IsOutputRedirected = true, IsErrorRedirected = true, IsInputRedirected = true };
+
+        Assert.False(terminal.IsOutputRedirected || terminal.IsErrorRedirected || terminal.IsInputRedirected);
+        Assert.True(piped.IsOutputRedirected && piped.IsErrorRedirected && piped.IsInputRedirected);
+    }
 }

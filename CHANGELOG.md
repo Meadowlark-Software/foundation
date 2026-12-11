@@ -7,6 +7,26 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.12.0, which `Meadowlark.Foundation.Platform`'s new `IConsole` members need.
+
+### Meadowlark.Foundation.Build
+
+- **Changed** CA1000 only suggests: a static factory on a generic result type, such as `Outcome<T>.Refuse`, is a
+  pattern the rules use.
+
+### Meadowlark.Foundation.Platform
+
+- **Added** `IConsole.IsOutputRedirected`, `IsErrorRedirected` and `IsInputRedirected`.
+- **Changed** `ProcessConsole` writes a redirected output or error as UTF-8 without a byte order mark, flushing every
+  write, where .NET used the console's code page.
+- **Upgrading** An `IConsole` of your own implements the three properties.
+
+### Meadowlark.Foundation.Platform.Testing
+
+- **Added** `InMemoryConsole.IsOutputRedirected`, `IsErrorRedirected` and `IsInputRedirected`, false unless set.
+
 ## 0.11.0 (2026-12-11)
 
 ### Every package

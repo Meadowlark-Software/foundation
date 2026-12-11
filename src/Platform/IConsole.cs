@@ -12,4 +12,13 @@ public interface IConsole
 
     /// <summary>Standard input.</summary>
     TextReader In { get; }
+
+    /// <summary>Whether standard output goes to a file or a pipe rather than a terminal, so colors or progress would garble it.</summary>
+    bool IsOutputRedirected { get; }
+
+    /// <summary>Whether standard error goes to a file or a pipe rather than a terminal.</summary>
+    bool IsErrorRedirected { get; }
+
+    /// <summary>Whether standard input comes from a file or a pipe rather than a terminal, so no one is there to prompt.</summary>
+    bool IsInputRedirected { get; }
 }

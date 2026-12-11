@@ -28,6 +28,18 @@ public sealed class InMemoryConsole : IConsole, IDisposable
     /// <inheritdoc/>
     public TextReader In => _in;
 
+    /// <inheritdoc/>
+    /// <remarks>False unless set, as for a terminal.</remarks>
+    public bool IsOutputRedirected { get; init; }
+
+    /// <inheritdoc/>
+    /// <remarks>False unless set, as for a terminal.</remarks>
+    public bool IsErrorRedirected { get; init; }
+
+    /// <inheritdoc/>
+    /// <remarks>False unless set, as for a terminal.</remarks>
+    public bool IsInputRedirected { get; init; }
+
     /// <summary>Everything written to standard output so far.</summary>
     public string Written => _out.ToString();
 

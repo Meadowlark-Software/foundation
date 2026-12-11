@@ -1,1 +1,7 @@
 #nullable enable
+Meadowlark.Foundation.Platform.IConsole.IsErrorRedirected.get -> bool
+Meadowlark.Foundation.Platform.IConsole.IsInputRedirected.get -> bool
+Meadowlark.Foundation.Platform.IConsole.IsOutputRedirected.get -> bool
+Meadowlark.Foundation.Platform.ProcessConsole.IsErrorRedirected.get -> bool
+Meadowlark.Foundation.Platform.ProcessConsole.IsInputRedirected.get -> bool
+Meadowlark.Foundation.Platform.ProcessConsole.IsOutputRedirected.get -> bool
