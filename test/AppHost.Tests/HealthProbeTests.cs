@@ -1,6 +1,7 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Dotnet;
+using Meadowlark.Foundation.AppHost.Tests.Shared;
 using Meadowlark.Foundation.ServiceDefaults.Health;
 
 namespace Meadowlark.Foundation.AppHost.Tests;

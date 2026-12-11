@@ -1,5 +1,5 @@
 using System.Text.Json;
-using static Meadowlark.Foundation.Tests.RepositoryFiles;
+using static Meadowlark.Foundation.Tests.Shared.RepositoryFiles;
 
 namespace Meadowlark.Foundation.Packages.Tests;
 

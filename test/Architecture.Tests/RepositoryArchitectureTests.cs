@@ -6,7 +6,7 @@ using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Meadowlark.Foundation.Platform;
 using Meadowlark.Foundation.Platform.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using static Meadowlark.Foundation.Tests.RepositoryFiles;
+using static Meadowlark.Foundation.Tests.Shared.RepositoryFiles;
 
 namespace Meadowlark.Foundation.Architecture.Tests;
 

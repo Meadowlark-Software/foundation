@@ -2,9 +2,9 @@ using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
-using static Meadowlark.Foundation.Tests.RepositoryFiles;
+using static Meadowlark.Foundation.Tests.Shared.RepositoryFiles;
 
-namespace Meadowlark.Foundation.AppHost.Tests;
+namespace Meadowlark.Foundation.AppHost.Tests.Shared;
 
 /// <summary>
 /// An app host's model, built without running it, in the repository template's app host directory, so the projects it

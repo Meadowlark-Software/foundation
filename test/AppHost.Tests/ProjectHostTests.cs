@@ -2,9 +2,10 @@ using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Dotnet;
 using Meadowlark.Foundation.AppHost.Testing;
+using Meadowlark.Foundation.AppHost.Tests.Shared;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using static Meadowlark.Foundation.Tests.RepositoryFiles;
+using static Meadowlark.Foundation.Tests.Shared.RepositoryFiles;
 
 namespace Meadowlark.Foundation.AppHost.Tests;
 
