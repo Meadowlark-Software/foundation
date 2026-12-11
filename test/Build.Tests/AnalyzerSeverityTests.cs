@@ -26,11 +26,11 @@ public sealed class AnalyzerSeverityTests
     [InlineData("CA1310")]
     [InlineData("CA1311")]
     [InlineData("RS0030")]
-    public void EachAnalyzerTheRulesNameIsAnError(string diagnosticId)
+    public void EachAnalyzerTheRulesNameIsAWarningTheBuildFailsOn(string diagnosticId)
     {
         var lines = PackageFile.ReadLines(GlobalConfig);
 
-        Assert.Contains($"dotnet_diagnostic.{diagnosticId}.severity = error", lines);
+        Assert.Contains($"dotnet_diagnostic.{diagnosticId}.severity = warning", lines);
     }
 
     [Theory]
@@ -45,16 +45,12 @@ public sealed class AnalyzerSeverityTests
         Assert.Contains($"dotnet_diagnostic.{diagnosticId}.severity = {severity}", lines);
     }
 
-    // MeadowlarkCountOnly rewrites "= error" and ":error" to warnings; an error written any other way would stay one.
     [Fact]
-    public void EveryErrorIsWrittenInAFormTheCountRewrites()
+    public void NoRuleIsAnErrorThatCountingWouldLeaveFailingTheBuild()
     {
         var settings = PackageFile.ReadLines(GlobalConfig).Where(line => !line.StartsWith('#', StringComparison.Ordinal)).ToList();
-        var errors = settings.Where(line => line.Contains("error", StringComparison.Ordinal)).ToList();
 
-        Assert.NotEmpty(errors);
-        Assert.All(errors, line => Assert.True(
-            line.EndsWith("= error", StringComparison.Ordinal) || line.EndsWith(":error", StringComparison.Ordinal),
-            $"'{line}' sets an error the count would not rewrite."));
+        Assert.Contains(settings, line => line.EndsWith("= warning", StringComparison.Ordinal));
+        Assert.DoesNotContain(settings, line => line.Contains("error", StringComparison.Ordinal));
     }
 }
