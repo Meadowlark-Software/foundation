@@ -8,7 +8,7 @@ import type { Signal } from '@angular/core';
  */
 export type SessionState =
     | { readonly state: 'unknown' }
-    | { readonly state: 'signedIn'; readonly name: string | null; readonly roles: readonly string[]; readonly details?: unknown }
+    | { readonly state: 'signedIn'; readonly name: string | null; readonly roles: readonly string[]; readonly details: unknown }
     | { readonly state: 'signedOut' };
 
 /**
