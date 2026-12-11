@@ -15,9 +15,6 @@ internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
     /// <summary>The longest error kept on a row; a longer message is cut.</summary>
     public const int MaxErrorLength = 2000;
 
-    private static readonly TimeSpan FirstRetry = TimeSpan.FromSeconds(10);
-    private static readonly TimeSpan LongestRetry = TimeSpan.FromHours(1);
-
     private readonly TContext _context;
     private readonly IEnumerable<IOutboxRoute<TContext>> _routes;
     private readonly OutboxEvents<TContext> _events;
@@ -43,12 +40,19 @@ internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
         _logger = logger;
     }
 
-    /// <summary>How long to wait after a delivery that failed for the given time in a row: doubling from ten seconds, up to an hour.</summary>
-    internal static TimeSpan RetryAfter(int failures)
+    /// <summary>
+    /// How long to wait after a delivery that failed for the given time in a row: doubling from
+    /// <see cref="OutboxSettings.FirstRetry"/>, up to <see cref="OutboxSettings.LongestRetry"/>.
+    /// </summary>
+    internal static TimeSpan RetryAfter(OutboxSettings settings, int failures)
     {
-        var doublings = Math.Min(failures - 1, 16);
-        var wait = TimeSpan.FromTicks(FirstRetry.Ticks << Math.Max(doublings, 0));
-        return wait < LongestRetry ? wait : LongestRetry;
+        var wait = settings.FirstRetry;
+        for (var doubling = 1; doubling < failures && wait < settings.LongestRetry; doubling++)
+        {
+            wait *= 2;
+        }
+
+        return wait < settings.LongestRetry ? wait : settings.LongestRetry;
     }
 
     public async Task<JobPass> RunPassAsync(CancellationToken cancellationToken)
@@ -89,7 +93,7 @@ internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
             _context.ChangeTracker.Clear();
             _context.Attach(message);
             message.Attempts++;
-            message.NextAttemptAt = _time.GetUtcNow() + RetryAfter(message.Attempts);
+            message.NextAttemptAt = _time.GetUtcNow() + RetryAfter(_settings, message.Attempts);
             var error = $"{exception.GetType().Name}: {exception.Message}";
             message.LastError = error.Length > MaxErrorLength ? error[..MaxErrorLength] : error;
             await _context.SaveChangesAsync(cancellationToken);

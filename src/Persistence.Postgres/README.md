@@ -6,6 +6,19 @@ everything on its `IHostApplicationBuilder`, as below, and each call returns the
 `AddPostgresMigration`, `AddPostgresServices`, `AddOutbox` and `AddOutboxEvent` also have `IServiceCollection` forms,
 for library code that registers on the services alone.
 
+Each feature that can be tuned takes a settings record whose defaults are the baseline: `PostgresContext`,
+`PostgresMigration`, `OutboxSettings`, `SessionSettings` and `CollisionRetrySettings`. Each is given in code, changed
+from its defaults with `with`, or read from a configuration section with Hosting's `SettingsReader`, which refuses a
+key the record does not read:
+
+```csharp
+var outbox = SettingsReader.Read<OutboxSettings>(builder.Configuration, "Orders:Outbox");
+builder.AddOutbox<OrdersContext>(outbox);
+```
+
+A value out of range, such as an empty `ConnectionStringName` or a `BatchSize` of 0, stops the registration with one
+message naming every such value.
+
 - **Contexts.** `builder.AddPostgresContext<OrdersContext>(new PostgresContext { ConnectionStringName = "orders-db" })`
   registers the context on Npgsql with the connection string `ConnectionStrings:orders-db`, and throws at startup when
   it is not set (except under `dotnet ef`, which needs none). Tables, columns, keys and indexes get snake_case names,
@@ -69,14 +82,16 @@ for library code that registers on the services alone.
   lock is freed when the process stops, dies or is cut off, and another process takes the job over within the
   schedule's `RetryWhileHeldElsewhere`. Advisory locks need no privileges, so the application role can hold them.
 - **Serializable work.** `ISerializableWork.RunAsync(context, body, cancellationToken)` runs `body` in a Serializable
-  transaction and runs it again, up to five attempts, when Postgres reports a serialization failure or deadlock. The
+  transaction and runs it again, up to five attempts in all, 20, 40, 60 and 80 milliseconds apart, when Postgres reports
+  a serialization failure or deadlock. The
   body commits with `context.Database.CommitTransactionAsync` when its work should stand.
   `AddPostgresContext` registers it; `builder.AddPostgresServices()` registers it alone.
 - **Retry on a collision.** `ICollisionRetry.RunAsync(context, body, cancellationToken)` is the same retry without the
   transaction: the body opens its own, at the isolation level it needs, such as Repeatable Read, and commits it, or runs
   without one. Before the next attempt, the context's tracked changes are cleared and a transaction the body left open
   is rolled back; one it committed stays, so each attempt must be safe to run again. It is registered beside
-  `ISerializableWork`.
+  `ISerializableWork`. `builder.AddPostgresServices(new CollisionRetrySettings { MaxAttempts = 8 })` changes how
+  often both try and `WaitStep` how long they wait, before or after the calls that register them.
 - **Data protection keys.** `builder.AddPostgresDataProtection<OrdersContext>(protection)` reads ASP.NET's data
   protection keys, which protect session cookies and anything else a service protects, from the context's
   `data_protection_keys` table, through `Meadowlark.Foundation.DataProtection`, whose README says how the keys are
@@ -102,7 +117,8 @@ for library code that registers on the services alone.
   to whoever signs in, so call `HttpContext.SignOutAsync` first, which ends it, and the sign-in then gets a new key that
   a cookie planted beforehand does not hold. The rows hold the person's claims protected by data protection, so every
   process must share its keys, as `AddPostgresDataProtection` does. A job named `session-sweeper` removes lapsed rows
-  hourly. Call `modelBuilder.HasSessions()` in the context and add a migration; without it, the host fails to start.
+  hourly; `AddPostgresSessions<OrdersContext>(new SessionSettings { SweepInterval = TimeSpan.FromMinutes(15) })` sweeps
+  more often, and `SweeperJobName` and `RetryAfterFailure` name the job and its wait after a failure. Call `modelBuilder.HasSessions()` in the context and add a migration; without it, the host fails to start.
 - **Readiness.** `AddPostgresContext` adds a health check of its database, `postgres-` and the connection string's name,
   once for contexts that share one. It connects as the service does and has five seconds to answer. The health
   server's `/health/ready` runs it, and `/health/live` does not, so a database outage takes processes out of rotation
@@ -134,8 +150,8 @@ for library code that registers on the services alone.
   `IOutbox<TContext>.Add` puts the event in the context as a row of its `outbox_messages` table, so it commits with
   the order or not at all. A scheduled job, named by `JobName`, reads due events oldest first, up to `BatchSize` a
   pass, hands each to its `IOutboxHandler<TEvent>` and deletes it; with the outbox empty it looks again after
-  `PollInterval`. A handler that throws leaves its event in the table with the error, tried again after 10 seconds,
-  doubling each time up to an hour. After `MaxAttempts` (80, about three days) it is stuck: logged once as critical and
+  `PollInterval`. A handler that throws leaves its event in the table with the error, tried again after `FirstRetry` (10
+  seconds), doubling each time up to `LongestRetry` (an hour). After `MaxAttempts` (80, about three days) it is stuck: logged once as critical and
   no longer tried, but kept. `IStuckOutboxMessages<TContext>` lists stuck events with their last error and sends one,
   or all, back to be tried at once, for an operator's page once the handler is fixed. Delivery is at least once and only roughly in order, so a handler
   must cope with an event twice. An event is stored as JSON under the name it was added with, so renaming its type

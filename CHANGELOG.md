@@ -85,6 +85,18 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Persistence.Postgres
 
+- **Added** `SessionSettings`, taken by a new `AddPostgresSessions<TContext>(settings)`, names the session sweeper and
+  sets how often it sweeps and how long it waits after a failure; the defaults are the sweeper as it was.
+- **Added** `CollisionRetrySettings`, taken by a new `AddPostgresServices(retry)` on the builder and the services, sets
+  how many times `ICollisionRetry` and `ISerializableWork` try and how long they wait, whether it is called before or
+  after the features that register them; the defaults are the retry as it was.
+- **Added** `OutboxSettings.FirstRetry` and `LongestRetry` set the waits between an event's failed deliveries, ten
+  seconds and an hour unless set.
+- **Changed** `PostgresContext.ConnectionStringName` and `OutboxSettings.JobName` are no longer `required`, so both
+  records, like the new ones, can be read from configuration with `SettingsReader`. Each is checked when it is
+  registered instead: an empty name, or another value out of range, stops the registration with one message naming
+  every such value, such as `OrdersContext:ConnectionStringName must be ...` or `OrdersContext:Outbox:BatchSize must
+  be at least 1; it is 0`.
 - **Changed** The `Persistence:ApplicationRole` section is read with `SettingsReader`: a key it does not read stops the
   migration job, and every mistake in it is named at once, as `<key> must be <expected>`.
 

@@ -19,7 +19,7 @@ public static class OutboxServiceCollectionExtensions
     /// <see cref="OutboxModelBuilderExtensions.HasOutbox"/>. Add each event type with
     /// <see cref="AddOutboxEvent{TContext, TEvent, THandler}"/>.
     /// </summary>
-    /// <exception cref="InvalidOperationException">The context already has an outbox, or <see cref="OutboxSettings.MaxAttempts"/> is below 1.</exception>
+    /// <exception cref="InvalidOperationException">The context already has an outbox, or a value of <paramref name="settings"/> is out of range.</exception>
     public static IServiceCollection AddOutbox<TContext>(this IServiceCollection services, OutboxSettings settings)
         where TContext : DbContext
     {
@@ -28,10 +28,9 @@ public static class OutboxServiceCollectionExtensions
             throw new InvalidOperationException($"{typeof(TContext).Name} already has an outbox.");
         }
 
-        if (settings.MaxAttempts < 1)
-        {
-            throw new InvalidOperationException($"{typeof(TContext).Name}'s outbox has MaxAttempts {settings.MaxAttempts}; it must be at least 1.");
-        }
+        var check = new SettingsCheck($"{typeof(TContext).Name}:Outbox");
+        settings.Check(check);
+        SettingsCheck.ThrowIfAny(check);
 
         services.AddSingleton(new OutboxEvents<TContext>(settings));
         services.AddScoped<IOutbox<TContext>, ChangeTrackerOutbox<TContext>>();
