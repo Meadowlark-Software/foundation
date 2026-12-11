@@ -6,11 +6,8 @@ using static Meadowlark.Foundation.Tests.Shared.RepositoryFiles;
 
 namespace Meadowlark.Foundation.AppHost.Tests.Shared;
 
-/// <summary>
-/// An app host's model, built without running it, in the repository template's app host directory, so the projects it
-/// adds are the template's own; and what its resources would be given when published.
-/// </summary>
-/// <remarks>Static because it holds only pure helpers.</remarks>
+// Built in the repository template's app host directory, so the projects it adds are the template's own.
+// Static because it holds only pure helpers.
 public static class Model
 {
     public const string MigrationsProject = "../Persistence.Migrations.Host/Persistence.Migrations.Host.csproj";
@@ -21,8 +18,8 @@ public static class Model
     // As `aspire publish` starts an app host, and as a service's test builds its app host's model to read what a deployment gives.
     public static IDistributedApplicationBuilder CreatePublishBuilder() => CreateBuilder(["--operation", "publish"]);
 
-    // Runs Aspire's publish step, as `aspire publish` does, and gives each file it writes by its name in the output
-    // directory; the publishers read the model only as the app starts, so this is the only way to see what they write.
+    // The publishers read the model only as the app starts, so running the publish step is the only way to see what
+    // they write.
     public static async Task<IReadOnlyDictionary<string, string>> PublishAsync(Action<IDistributedApplicationBuilder> model)
     {
         var output = Path.Combine(Path.GetTempPath(), $"apphost-publish-{Guid.NewGuid():N}");
@@ -50,9 +47,8 @@ public static class Model
         }
     }
 
-    // Raises the event the app raises as it starts, run or published, before the orchestrator or any publisher reads the
-    // model. Run, starting itself would need Aspire's orchestrator, whose paths
-    // Aspire's own handlers of the event ask for though they start nothing, so they are given ones that are not there.
+    // Raised as the app starts, before the orchestrator or any publisher reads the model. When run, Aspire's own handlers
+    // of it ask for the orchestrator's paths though they start nothing, so they are given ones that are not there.
     public static async Task StartingAsync(IDistributedApplicationBuilder builder)
     {
         if (!builder.ExecutionContext.IsPublishMode)

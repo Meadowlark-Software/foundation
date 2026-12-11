@@ -2,7 +2,6 @@ using System.Text.RegularExpressions;
 
 namespace Meadowlark.Foundation.Packages.Tests;
 
-// A package's CHANGELOG.md: its Unreleased entries and the versions released under their own headings.
 internal sealed partial class Changelog
 {
     public const string FileName = "CHANGELOG.md";
@@ -12,21 +11,18 @@ internal sealed partial class Changelog
     private Changelog(IReadOnlyList<string> headings, IReadOnlyList<string> unreleased)
     {
         Headings = headings;
-        Unreleased = unreleased;
+        UnreleasedLines = unreleased;
     }
 
-    // Every second-level heading, in order.
     public IReadOnlyList<string> Headings { get; }
 
-    // The non-blank lines under Unreleased, an entry's continuation lines included.
-    public IReadOnlyList<string> Unreleased { get; }
+    public IReadOnlyList<string> UnreleasedLines { get; }
 
-    // The version of the first heading after Unreleased that names one, or null when none does.
     public string? LastReleased => Headings.Skip(1).Select(heading => ReleasedHeading().Match(heading))
         .Where(match => match.Success).Select(match => match.Groups["version"].Value).FirstOrDefault();
 
     // The first line of each Unreleased entry.
-    public IEnumerable<string> Entries => Unreleased.Where(line => !line.StartsWith(' ', StringComparison.Ordinal));
+    public IEnumerable<string> Entries => UnreleasedLines.Where(line => !line.StartsWith(' ', StringComparison.Ordinal));
 
     public static Changelog Parse(string text)
     {

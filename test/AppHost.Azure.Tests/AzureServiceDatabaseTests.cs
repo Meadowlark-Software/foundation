@@ -6,7 +6,6 @@ using Meadowlark.Foundation.AppHost.Tests.Shared;
 
 namespace Meadowlark.Foundation.AppHost.Azure.Tests;
 
-/// <summary>The model <c>AddAzureServiceDatabase</c> builds, and what Aspire's Container Apps publisher writes from it.</summary>
 public sealed class AzureServiceDatabaseTests
 {
     private const string Service = "orders";

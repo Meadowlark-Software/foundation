@@ -79,13 +79,13 @@ public sealed class DataProtectionTests
     {
         var old = new MemoryXmlStore();
         string protectedText;
-        using (var before = OldService(old))
+        using (var before = ServiceBeforeTheMove(old))
         {
             protectedText = Protector(before).Protect("ada");
         }
 
         var database = await CreateVaultAsync(stock: false);
-        using var job = KeyJob(database, importFrom: old);
+        using var job = MigrationJobKeyStorage(database, importFrom: old);
         var stock = job.Services.GetRequiredService<IDataProtectionKeyStock>();
         stock.Fill();
         var stored = (await StoredKeysAsync(job)).Count;
@@ -169,8 +169,7 @@ public sealed class DataProtectionTests
     private static SharedDataProtection Protected(X509Certificate2 certificate) =>
         new() { Protect = protection => protection.ProtectKeysWithCertificate(certificate) };
 
-    // A service before the move, making its own keys in another store.
-    private static IHost OldService(MemoryXmlStore old)
+    private static IHost ServiceBeforeTheMove(MemoryXmlStore old)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings { ApplicationName = "shop" });
         builder.Services.AddDataProtection().SetApplicationName("shop");
@@ -178,8 +177,7 @@ public sealed class DataProtectionTests
         return builder.Build();
     }
 
-    // The part of the migration job that stores the keys.
-    private static IHost KeyJob(string connectionString, X509Certificate2? certificate = null, MemoryXmlStore? importFrom = null)
+    private static IHost MigrationJobKeyStorage(string connectionString, X509Certificate2? certificate = null, MemoryXmlStore? importFrom = null)
     {
         var builder = Builder(connectionString, "migrations", AppContext.BaseDirectory);
         var protection = certificate is null ? new SharedDataProtection() : Protected(certificate);
@@ -198,7 +196,7 @@ public sealed class DataProtectionTests
     private async Task<string> CreateVaultAsync(bool stock = true, X509Certificate2? certificate = null)
     {
         var database = await _server.CreateDatabaseAsync(Token);
-        using var job = KeyJob(database, certificate: certificate);
+        using var job = MigrationJobKeyStorage(database, certificate: certificate);
         await using (var scope = job.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<VaultContext>().Database.EnsureCreatedAsync(Token);

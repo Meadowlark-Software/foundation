@@ -9,19 +9,14 @@ using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.AppHost.Tests;
 
-/// <summary>
-/// Entry points written as a service's <c>Program</c> is, for <c>ProjectHost</c> to build: each builds its host from the
-/// arguments it is given and runs it, which <c>ProjectHost</c> stops before it happens.
-/// </summary>
-/// <remarks>Static because entry points are.</remarks>
+// Entry points written as a service's Program is; ProjectHost stops each before its host runs.
+// Static because entry points are.
 internal static class TestHosts
 {
     public const string Section = "Orders";
 
-    /// <summary>What a deployed API's own settings hold, as its <c>appsettings.json</c> or its app host would give it.</summary>
     private static readonly Dictionary<string, string?> DeployedSettings = new() { ["AllowedHosts"] = "orders.example.com" };
 
-    /// <summary>A web host with the web defaults and settings of its own, which awaits before it builds, as an async Main may.</summary>
     public static async Task OrdersApiAsync(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
@@ -29,12 +24,12 @@ internal static class TestHosts
         builder.AddWebDefaults();
         builder.AddSettings<OrdersSettings>(Section);
         builder.Services.AddHostedService<RecordingService>();
+        // Awaits before it builds, as an async Main may.
         await Task.Yield();
         var app = builder.Build();
         await app.RunAsync();
     }
 
-    /// <summary>A web host as the repository template's API builds it: the service defaults, with the health server, and the web defaults.</summary>
     public static async Task TemplateApiAsync(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
@@ -45,10 +40,7 @@ internal static class TestHosts
         await app.RunAsync();
     }
 
-    /// <summary>
-    /// A web host that builds only once <paramref name="release"/> completes, long after it was given up on, and
-    /// completes <paramref name="aborted"/> when it is stopped as it builds; were it run, its recording service would start.
-    /// </summary>
+    // Builds only long after ProjectHost gave up on it; were it run, its recording service would start.
     public static async Task LateApiAsync(string[] args, Task release, TaskCompletionSource aborted)
     {
         var builder = WebApplication.CreateBuilder(args);
@@ -66,7 +58,6 @@ internal static class TestHosts
         }
     }
 
-    /// <summary>A generic host that keeps what its configuration says, for a test of the keys it is given.</summary>
     public static void ConfigurationJob(string[] args)
     {
         var builder = Host.CreateApplicationBuilder(args);
@@ -76,7 +67,7 @@ internal static class TestHosts
 
     public sealed record GivenConfiguration(IReadOnlyDictionary<string, string?> Values);
 
-    /// <summary>A generic host, as a migration job is, with settings checked only as the host starts.</summary>
+    // As a migration job is.
     public static void OrdersJob(string[] args)
     {
         var builder = Host.CreateApplicationBuilder(args);
@@ -84,10 +75,8 @@ internal static class TestHosts
         builder.Build().Run();
     }
 
-    /// <summary>An entry point that fails before it builds a host.</summary>
     public static void Failing(string[] args) => throw new InvalidOperationException(FailureMessage);
 
-    /// <summary>An entry point that returns without building a host.</summary>
     public static void Empty(string[] args)
     {
     }
@@ -100,7 +89,7 @@ internal static class TestHosts
         public int Limit { get; init; } = 1;
     }
 
-    /// <summary>Records whether the host was run, which it must not be.</summary>
+    // The host must never be run.
     public sealed class RecordingService : IHostedService
     {
         public static int Started;

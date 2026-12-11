@@ -5,10 +5,6 @@ using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
-/// <summary>
-/// Before each test, builds a host with <typeparamref name="TContext"/> on a database of its own and prepares the
-/// database; after it, disposes the host.
-/// </summary>
 // Abstract because it only sets up the tests of a class derived from it, which adds its own registrations and data.
 public abstract class ContextHostTests<TContext> : IAsyncLifetime
     where TContext : DbContext
@@ -47,16 +43,14 @@ public abstract class ContextHostTests<TContext> : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
-    /// <summary>Adds what the tests need beyond the context.</summary>
     protected virtual void Register(HostApplicationBuilder builder)
     {
     }
 
-    /// <summary>Makes the context's tables, by its migrations unless overridden, and adds any rows every test starts with.</summary>
+    // Overridden to add the rows every test starts with.
     protected virtual Task PrepareAsync(TContext context, CancellationToken cancellationToken) =>
         context.Database.MigrateAsync(cancellationToken);
 
-    /// <summary>Runs <paramref name="body"/> with the services of a scope of its own.</summary>
     protected async Task<T> InScope<T>(Func<IServiceProvider, CancellationToken, Task<T>> body)
     {
         await using var scope = Host.Services.CreateAsyncScope();

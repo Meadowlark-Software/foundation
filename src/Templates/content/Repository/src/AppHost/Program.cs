@@ -2,8 +2,8 @@ using Meadowlark.Foundation.AppHost;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-// Postgres, and the migration job, which runs first and keeps the role the API connects as in step; the API never gets
-// the administrator's login.
+// The migration job runs first and keeps the role the API connects as in step; the API never gets the administrator's
+// login.
 var database = builder.AddServiceDatabase("starling", "../Persistence.Migrations.Host/Persistence.Migrations.Host.csproj");
 
 // The API serves the client from its own origin. Run here, the client's development server serves the pages and sends

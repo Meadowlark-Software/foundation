@@ -94,7 +94,6 @@ public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    // A test is a method with xUnit's Fact attribute or one derived from it, as Theory is.
     private static bool IsTest(SemanticModel model, MethodDeclarationSyntax method, CancellationToken cancellationToken) =>
         method.AttributeLists.Count > 0
         && model.GetDeclaredSymbol(method, cancellationToken) is { } symbol

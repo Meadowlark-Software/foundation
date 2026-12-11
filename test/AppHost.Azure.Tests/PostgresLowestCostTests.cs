@@ -4,7 +4,6 @@ using Meadowlark.Foundation.AppHost.Tests.Shared;
 
 namespace Meadowlark.Foundation.AppHost.Azure.Tests;
 
-/// <summary>What <c>WithLowestCost</c> makes of a flexible server, read from the Bicep Aspire writes.</summary>
 public sealed class PostgresLowestCostTests
 {
     private const string Service = "orders";

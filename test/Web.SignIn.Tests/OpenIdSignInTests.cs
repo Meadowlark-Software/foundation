@@ -63,10 +63,10 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
 
         // The provider signs the person in and sends the browser back, a cross-site navigation by GET.
         using var atProvider = await _browser.GetAsync(toProvider, Token);
-        Assert.Equal("code", _provider.Authorization["response_type"]);
-        Assert.False(_provider.Authorization.ContainsKey("response_mode"), "The code flow's own mode, the query, needs no response_mode.");
-        Assert.Equal("S256", _provider.Authorization["code_challenge_method"]);
-        Assert.Equal(new Uri(Site.Address, "/signin-oidc").ToString(), _provider.Authorization["redirect_uri"]);
+        Assert.Equal("code", _provider.LastAuthorizationQuery["response_type"]);
+        Assert.False(_provider.LastAuthorizationQuery.ContainsKey("response_mode"), "The code flow's own mode, the query, needs no response_mode.");
+        Assert.Equal("S256", _provider.LastAuthorizationQuery["code_challenge_method"]);
+        Assert.Equal(new Uri(Site.Address, "/signin-oidc").ToString(), _provider.LastAuthorizationQuery["redirect_uri"]);
         var back = atProvider.Headers.Location ?? throw new InvalidOperationException("The provider sent the browser nowhere.");
 
         // The cross-site guard lets the callback through, as it is a GET; the session cookie, Strict, is not sent with it.
@@ -121,7 +121,7 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("notOwnPlace", await response.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
-        Assert.Empty(_provider.Authorization);
+        Assert.Empty(_provider.LastAuthorizationQuery);
     }
 
     [Fact]

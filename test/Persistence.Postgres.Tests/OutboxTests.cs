@@ -111,13 +111,11 @@ public sealed class OutboxTests : ContextHostTests<ShopContext>
             _time.Advance(TimeSpan.FromHours(1));
         }
 
-        // Kept with its error, but no longer tried, however long the job runs.
         Assert.Equal(JobPass.After(PollInterval), await PassAsync());
         var stuck = Assert.Single(await InScope((services, token) => services.GetRequiredService<IStuckOutboxMessages<ShopContext>>().ListAsync(token)));
         Assert.Equal(("item-added", MaxAttempts, "InvalidOperationException: The handler was told to fail."), (stuck.Type, stuck.Attempts, stuck.LastError));
         Assert.False(await InScope((services, token) => services.GetRequiredService<IStuckOutboxMessages<ShopContext>>().RetryAsync(stuck.Id + 1, token)));
 
-        // Its handler fixed, it is tried again at once.
         Assert.Equal(1, await InScope((services, token) => services.GetRequiredService<IStuckOutboxMessages<ShopContext>>().RetryAllAsync(token)));
         Assert.Equal(JobPass.After(PollInterval, "1 delivered, 0 failed"), await PassAsync());
         Assert.Equal([new ItemAdded("kettle", 1)], _deliveries.Handled);

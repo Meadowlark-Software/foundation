@@ -178,7 +178,7 @@ public sealed class KeyStockTests
         return store;
     }
 
-    // As a service protected its tokens before the move: ASP.NET making its own keys in the old store.
+    // As a service protected its tokens before the move.
     private static string ProtectedBefore(MemoryKeys old, SharedDataProtection protection)
     {
         var builder = Builder("Api");

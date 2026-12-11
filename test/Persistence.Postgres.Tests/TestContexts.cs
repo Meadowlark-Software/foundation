@@ -83,7 +83,7 @@ public sealed class ReadingSource
     public required string System { get; set; }
 }
 
-/// <summary>A model only, with a derived and an owned type in their base's table; it is never migrated.</summary>
+// Never migrated: it only gives a derived and an owned type in their base's table.
 public sealed class MeterContext : DbContext
 {
     public const string Schema = "meter";

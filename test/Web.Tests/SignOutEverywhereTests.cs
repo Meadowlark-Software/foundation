@@ -17,7 +17,6 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Meadowlark.Foundation.Web.Tests;
 
-/// <summary>Two instances of one service, sharing a distributed cache and the keys that protect the session cookie.</summary>
 public sealed class SignOutEverywhereTests : IAsyncLifetime
 {
     private const string Session = "/api/session";
@@ -277,10 +276,7 @@ public sealed class SignOutEverywhereTests : IAsyncLifetime
                 builder.Services.AddSingleton(_keys);
             });
 
-    /// <summary>
-    /// A cache every instance shares, as Redis would be, that can be put out of reach, made to throw a cancellation of its
-    /// own, or made to hang, and keeps how long the last entry lasts and how often it was read.
-    /// </summary>
+    // Shared by every instance, as Redis would be.
     private sealed class SharedCache : IDistributedCache
     {
         private readonly MemoryDistributedCache _inner = new(Options.Create(new MemoryDistributedCacheOptions()));

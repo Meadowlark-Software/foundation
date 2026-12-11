@@ -232,7 +232,7 @@ public sealed class PersonRolesTests : IAsyncLifetime
         return await _site.Client.SendAsync(request, Token);
     }
 
-    /// <summary>The roles each person has, as a service's own table would hold them.</summary>
+    // As a service's own table would hold them.
     internal sealed class RoleTable
     {
         private readonly Dictionary<string, string[]> _roles = new(StringComparer.Ordinal);
@@ -274,7 +274,7 @@ public sealed class PersonRolesTests : IAsyncLifetime
         }
     }
 
-    /// <summary>Reads the roles from the table, as a service's own <see cref="IPersonRoles"/> would from its database.</summary>
+    // As a service's own IPersonRoles would read them from its database.
     internal sealed class TableRoles : IPersonRoles
     {
         private readonly RoleTable _table;
@@ -288,7 +288,7 @@ public sealed class PersonRolesTests : IAsyncLifetime
             ValueTask.FromResult(_table.Of(person));
     }
 
-    /// <summary>A result handler of a service's own, which must stay the one ASP.NET uses.</summary>
+    // A service's own, which must stay the one ASP.NET uses.
     internal sealed class OwnResultHandler : IAuthorizationMiddlewareResultHandler
     {
         private readonly AuthorizationMiddlewareResultHandler _aspNet = new();

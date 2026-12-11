@@ -118,7 +118,7 @@ public sealed class GeneratedClientDocumentTests : IAsyncLifetime
 
     private async Task<JsonElement> DocumentAsync() => await _site.Client.GetFromJsonAsync<JsonElement>("/openapi/v1.json", Token);
 
-    /// <summary>An order as a client sends it: its default would otherwise make <c>Rush</c> look optional.</summary>
+    // As a client sends it: its default would otherwise make Rush look optional.
     internal sealed record Order(
         string Reference,
         int Quantity,

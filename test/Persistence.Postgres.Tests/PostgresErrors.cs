@@ -2,7 +2,6 @@ using Npgsql;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
-/// <summary>The errors Postgres reports when transactions collide, made without a server.</summary>
 // Static because it holds only constants and a factory of exceptions.
 internal static class PostgresErrors
 {

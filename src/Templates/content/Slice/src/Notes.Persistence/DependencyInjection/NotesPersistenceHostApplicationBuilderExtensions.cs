@@ -24,7 +24,6 @@ public static class NotesPersistenceHostApplicationBuilderExtensions
         return builder;
     }
 
-    // The migration host's one call for the slice.
     public static IHostApplicationBuilder AddNotesMigration(this IHostApplicationBuilder builder, string connectionStringName)
     {
         builder.AddNotesPersistence(connectionStringName);

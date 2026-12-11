@@ -249,10 +249,8 @@ public sealed class RateLimitTests
         return statuses;
     }
 
-    /// <summary>
-    /// Asks once the slow request holds the person's one place, and returns the refusal's body. Asking before it did, a
-    /// request could take the place for a moment and have the slow one refused instead.
-    /// </summary>
+    // Asked before the slow request holds the person's one place, a request could take it for a moment and have the
+    // slow one refused instead.
     private static async Task<string> RefusedAsync(LoopbackSite site, string person)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, Things);

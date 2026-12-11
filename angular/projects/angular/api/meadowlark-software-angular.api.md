@@ -288,6 +288,7 @@ export type ThemeChoice = 'system' | 'light' | 'dark';
 // @public
 export class ThemeService {
     constructor();
+    // (undocumented)
     readonly choice: Signal<ThemeChoice>;
     // (undocumented)
     choose(choice: ThemeChoice): void;

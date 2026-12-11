@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Http;
 
 namespace Meadowlark.Foundation.Web.SignIn.Tests;
 
-/// <summary>Which of the ID token's claims the session keeps as the person's name.</summary>
 public sealed class NameClaimTests
 {
     private const string Subject = "person-1";

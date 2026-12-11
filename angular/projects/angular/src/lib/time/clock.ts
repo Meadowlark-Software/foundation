@@ -10,7 +10,6 @@ export abstract class Clock {
     abstract now(): number;
 }
 
-/** The computer's own clock. */
 class SystemClock extends Clock {
     now(): number {
         // eslint-disable-next-line no-restricted-properties -- the clock is the one place that reads the time

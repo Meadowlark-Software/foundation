@@ -64,7 +64,6 @@ export class ThemeService {
     private readonly chosen = signal<ThemeChoice>(storedTheme());
     private readonly systemIsDark = signal(this.query?.matches ?? false);
 
-    /** The theme chosen. */
     readonly choice = this.chosen.asReadonly();
 
     /** The theme the page is drawn in now. */

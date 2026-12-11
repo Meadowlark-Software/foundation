@@ -11,10 +11,6 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Meadowlark.Foundation.Web.SignIn.Tests;
 
-/// <summary>
-/// An OpenID Connect provider on a loopback port, with the discovery document, keys, authorization endpoint and token
-/// endpoint the code flow uses, which signs in one person, and refuses a code whose PKCE verifier does not match.
-/// </summary>
 internal sealed class FakeOpenIdProvider : IAsyncDisposable
 {
     public const string Code = "the-authorization-code";
@@ -51,13 +47,12 @@ internal sealed class FakeOpenIdProvider : IAsyncDisposable
         });
     }
 
-    /// <summary>The provider's address, as its ID tokens name it, with no trailing slash.</summary>
+    // As its ID tokens name it.
     public string Issuer() => _site.Address.GetLeftPart(UriPartial.Authority);
 
-    /// <summary>The query of the last request to the authorization endpoint, as the browser brought it.</summary>
-    public IReadOnlyDictionary<string, string> Authorization => _authorization;
+    public IReadOnlyDictionary<string, string> LastAuthorizationQuery => _authorization;
 
-    /// <summary>A client of the provider's own, as the browser that follows its redirects.</summary>
+    // Plays the browser that follows the provider's redirects.
     public HttpClient Client => _site.Client;
 
     public Task StartAsync(CancellationToken cancellationToken) => _site.StartAsync(cancellationToken);
@@ -96,7 +91,7 @@ internal sealed class FakeOpenIdProvider : IAsyncDisposable
         });
     }
 
-    /// <summary>Signs the person in at once, as a provider does for someone already signed in there.</summary>
+    // At once, as a provider does for someone already signed in there.
     private RedirectHttpResult Authorize(HttpRequest request)
     {
         _authorization = request.Query.ToDictionary(pair => pair.Key, pair => pair.Value.ToString(), StringComparer.Ordinal);

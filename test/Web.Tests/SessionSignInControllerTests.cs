@@ -144,7 +144,7 @@ public sealed class SessionSignInControllerTests : IAsyncLifetime
         Assert.Throws<ArgumentException>(() => new SessionSignInAttribute("/"));
 }
 
-/// <summary>A sign-in by name, as a service that keeps to controllers would write its provider's.</summary>
+// As a service that keeps to controllers would write its provider's sign-in.
 [ApiController]
 [SessionSignIn("api/session")]
 public sealed class NameSignInController : ControllerBase
@@ -166,7 +166,7 @@ public sealed class NameSignInController : ControllerBase
     public IActionResult Elsewhere() => NoContent();
 }
 
-/// <summary>A sign-in whose controller has a route of its own, which goes under the session's.</summary>
+// Its own route goes under the session's.
 [ApiController]
 [SessionSignIn("api/session")]
 [Route("name")]
@@ -176,7 +176,7 @@ public sealed class NameProviderController : ControllerBase
     public IActionResult Provider() => Content("names");
 }
 
-/// <summary>A sign-in the client calls through the document's types, as one that posts back a provider's code does.</summary>
+// Called through the document's types, as a sign-in that posts back a provider's code is.
 [ApiController]
 [SessionSignIn("api/session", Documented = true)]
 public sealed class CodeSignInController : ControllerBase
@@ -185,7 +185,6 @@ public sealed class CodeSignInController : ControllerBase
     public IActionResult SignIn() => NoContent();
 }
 
-/// <summary>A controller of the API's own, which the OpenAPI document describes.</summary>
 [ApiController]
 [Route("api/visible")]
 public sealed class VisibleController : ControllerBase
