@@ -78,8 +78,18 @@ since the line before it usually sets up or asserts the value; they still drop n
 
 ## Size limits
 
-`MF0004` reports a type over 800 lines or 20 methods, a class or struct whose constructor takes more than 6
-parameters, and a method or constructor over 150 lines, in tests too. Each part of a partial type is measured on its
+Four rules hold types and methods small, in tests too: `MF0011` reports a type over 800 lines, `MF0012` one with over
+20 methods, `MF0013` a class or struct whose constructor takes more than 6 parameters, and `MF0014` a method or
+constructor over 150 lines. Each has its own severity and suppression, and its limit can be raised or lowered for the
+files an `.editorconfig` section covers, by `meadowlark_max_type_lines`, `meadowlark_max_methods`,
+`meadowlark_max_constructor_parameters` and `meadowlark_max_method_lines`:
+
+```ini
+[test/**.cs]
+meadowlark_max_type_lines = 1200
+```
+
+A value that is not a positive whole number is ignored. Each part of a partial type is measured on its
 own, and records are exempt from the constructor limit, since their parameters are data, not dependencies. A test, a
 method with xUnit's `[Fact]` or an attribute derived from it such as `[Theory]`, does not count toward the 20 methods:
 one test per behavior makes a long class that still reads clearly, and the line limit still bounds it. Past a

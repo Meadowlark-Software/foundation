@@ -9,10 +9,13 @@ dotnet_diagnostic.MF0001.severity = warning
 # positional records.
 dotnet_diagnostic.MF0002.severity = warning
 dotnet_diagnostic.MF0003.severity = warning
-dotnet_diagnostic.MF0004.severity = warning
 dotnet_diagnostic.MF0005.severity = warning
 dotnet_diagnostic.MF0006.severity = warning
 dotnet_diagnostic.MF0010.severity = warning
+dotnet_diagnostic.MF0011.severity = warning
+dotnet_diagnostic.MF0012.severity = warning
+dotnet_diagnostic.MF0013.severity = warning
+dotnet_diagnostic.MF0014.severity = warning
 
 # Outside tests and libraries only tests use: implementations named for their mechanism, dependencies in fields, no
 # mutable static state.

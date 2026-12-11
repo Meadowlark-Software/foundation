@@ -8,16 +8,27 @@ internal sealed class BuildProperties : AnalyzerConfigOptionsProvider
 {
     private readonly Options _global;
 
+    private readonly Options _files;
+
     public BuildProperties(IReadOnlyDictionary<string, string> properties)
+        : this(properties, new Dictionary<string, string>())
+    {
+    }
+
+    private BuildProperties(IReadOnlyDictionary<string, string> properties, IReadOnlyDictionary<string, string> editorConfig)
     {
         _global = new Options(properties.ToDictionary(pair => "build_property." + pair.Key, pair => pair.Value, StringComparer.Ordinal));
+        _files = new Options(editorConfig.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal));
     }
 
     public static BuildProperties None { get; } = new(new Dictionary<string, string>());
 
+    /// <summary>Options an .editorconfig section sets for every file, such as a size limit.</summary>
+    public static BuildProperties EditorConfig(IReadOnlyDictionary<string, string> settings) => new(new Dictionary<string, string>(), settings);
+
     public override AnalyzerConfigOptions GlobalOptions => _global;
 
-    public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => Options.Empty;
+    public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => _files;
 
     public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => Options.Empty;
 

@@ -11,6 +11,7 @@ public sealed class TypeShapeAnalyzerTests
     {
         var diagnostic = Assert.Single(await Snippet.DiagnosticsAsync(Analyzer, WithMethods("Busy", TypeShapeAnalyzer.MaxMethods + 1)));
 
+        Assert.Equal(TypeShapeAnalyzer.MethodsId, diagnostic.Id);
         Assert.Equal("'Busy' has 21 methods; the limit is 20; split it by responsibility", MessageOf(diagnostic));
         Assert.Empty(await Snippet.DiagnosticsAsync(Analyzer, WithMethods("Busy", TypeShapeAnalyzer.MaxMethods)));
     }
@@ -62,9 +63,45 @@ public sealed class TypeShapeAnalyzerTests
         var longMethod = $"public sealed class Long\n{{\n    public int Run()\n    {{\n        var total = 0;\n{methodBody}        return total;\n    }}\n}}\n";
         var longType = $"public sealed class Tall\n{{\n{string.Concat(Enumerable.Repeat("\n", TypeShapeAnalyzer.MaxTypeLines))}}}\n";
 
-        Assert.Equal(["Run"], await Snippet.ReportedTextAsync(Analyzer, longMethod));
-        Assert.Equal(["Tall"], await Snippet.ReportedTextAsync(Analyzer, longType));
+        Assert.Equal([TypeShapeAnalyzer.MethodLinesId], (await Snippet.DiagnosticsAsync(Analyzer, longMethod)).Select(diagnostic => diagnostic.Id));
+        Assert.Equal([TypeShapeAnalyzer.TypeLinesId], (await Snippet.DiagnosticsAsync(Analyzer, longType)).Select(diagnostic => diagnostic.Id));
     }
+
+    [Fact]
+    public async Task AConstructorPastTheLimitIsItsOwnRule()
+    {
+        var parameters = string.Join(", ", Enumerable.Range(1, TypeShapeAnalyzer.MaxConstructorParameters + 1).Select(i => $"int p{i}"));
+
+        var diagnostic = Assert.Single(await Snippet.DiagnosticsAsync(Analyzer, $"public sealed class Needy({parameters});"));
+
+        Assert.Equal(TypeShapeAnalyzer.ConstructorParametersId, diagnostic.Id);
+    }
+
+    [Fact]
+    public async Task AnEditorConfigRaisesOrLowersALimitForItsFiles()
+    {
+        var source = WithMethods("Busy", TypeShapeAnalyzer.MaxMethods + 1);
+
+        Assert.Empty(await Snippet.DiagnosticsAsync(Analyzer, source, Limit(TypeShapeAnalyzer.MaxMethodsKey, "30")));
+        var lowered = Assert.Single(await Snippet.DiagnosticsAsync(Analyzer, WithMethods("Few", 3), Limit(TypeShapeAnalyzer.MaxMethodsKey, "2")));
+        Assert.Equal("'Few' has 3 methods; the limit is 2; split it by responsibility", MessageOf(lowered));
+        Assert.Single(await Snippet.DiagnosticsAsync(Analyzer, source, Limit(TypeShapeAnalyzer.MaxTypeLinesKey, "30")));
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-5")]
+    [InlineData("many")]
+    [InlineData("")]
+    public async Task ALimitThatIsNotAPositiveWholeNumberIsIgnored(string value)
+    {
+        var diagnostics = await Snippet.DiagnosticsAsync(
+            Analyzer, WithMethods("Busy", TypeShapeAnalyzer.MaxMethods + 1), Limit(TypeShapeAnalyzer.MaxMethodsKey, value));
+
+        Assert.Equal("'Busy' has 21 methods; the limit is 20; split it by responsibility", MessageOf(Assert.Single(diagnostics)));
+    }
+
+    private static BuildProperties Limit(string key, string value) => BuildProperties.EditorConfig(new Dictionary<string, string> { [key] = value });
 
     private static string WithMethods(string name, int count) =>
         $"public sealed class {name} {{ {string.Concat(Enumerable.Range(1, count).Select(i => $"public void M{i}() {{ }} "))}}}";
