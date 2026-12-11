@@ -67,8 +67,10 @@ builder.AddCookieSignIn(signIn => signIn with { IdleTimeout = TimeSpan.FromMinut
 ```
 
 A value set in code wins over configuration, and one it leaves keeps what configuration says, so a setting that differs
-between environments stays in configuration. A key in the `ForwardedHeaders`, `Hsts`, `RateLimits`, `Cors` or `OutputCache` section that is
-none of the settings below, such as a misspelled one, stops the start, naming it, rather than changing nothing.
+between environments stays in configuration. A key in the `ForwardedHeaders`, `Hsts`, `RateLimits`, `Cors`,
+`OutputCache` or `SignIn` section that is none of the settings below, at any depth, such as a misspelled one, stops the
+start rather than changing nothing. The sections are checked as `AddSettings` checks a service's own, from
+Meadowlark.Foundation.Hosting, and one message names every mistake in all of them by its configuration key.
 
 - **Forwarded headers.** Only listed proxies may say how a request reached them: `ForwardedHeaders:KnownProxies`,
   `KnownNetworks` (such as `ForwardedHeaders__KnownNetworks__0=10.0.0.0/8`) and `ForwardLimit`, the number of proxies in

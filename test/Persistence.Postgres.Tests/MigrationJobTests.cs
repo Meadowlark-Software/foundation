@@ -407,7 +407,7 @@ public sealed class MigrationJobTests
 
         var error = Assert.Throws<InvalidOperationException>(builder.AddPostgresMigrationJob);
 
-        Assert.Contains("Persistence:ApplicationRole:Name is not", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Persistence:ApplicationRole:Name must be set when Persistence:ApplicationRole:Password is", error.Message, StringComparison.Ordinal);
     }
 
     // A role name without its password, such as when the password's secret did not reach the job, only logged a warning,
@@ -419,7 +419,7 @@ public sealed class MigrationJobTests
 
         var error = Assert.Throws<InvalidOperationException>(builder.AddPostgresMigrationJob);
 
-        Assert.Contains("Persistence:ApplicationRole:Password is not", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Persistence:ApplicationRole:Password must be set when Persistence:ApplicationRole:Name is", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

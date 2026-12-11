@@ -148,6 +148,38 @@ public sealed class SettingsTests
         Assert.Empty(SettingsReader.ProblemsOf(new MarketSettings(), "Market"));
     }
 
+    [Fact]
+    public void ChecksOfSeveralSectionsNameEveryMistakeInEachAtOnce()
+    {
+        var configuration = Builder(new() { ["Market:Sweap:MaxPages"] = "2", ["Orders:Unread"] = "1" }).Configuration;
+        var market = new SettingsCheck("Market").RejectUnknownKeys(configuration, typeof(MarketSettings)).Validate(new MarketSettings { ScanIntervalMinutes = 1 });
+        var orders = new SettingsCheck("Orders").RejectUnknownKeys(configuration, typeof(SweepSettings));
+
+        var refused = Assert.Throws<InvalidOperationException>(() => SettingsCheck.ThrowIfAny(market, orders, new SettingsCheck("Quiet")));
+
+        Assert.Equal(
+            "The Market and Orders settings are wrong, so the host does not start: Market:Sweap is not a setting MarketSettings reads; "
+            + "Market:ScanIntervalMinutes must be at least 5, because the source keeps orders for five minutes; "
+            + "Orders:Unread is not a setting SweepSettings reads.",
+            refused.Message);
+    }
+
+    [Fact]
+    public void AKeyAnyOfSeveralReadersReadsIsKnownAndFollowedIntoTheReadersThatHaveIt()
+    {
+        var configuration = Builder(new() { ["Market:MaxPages"] = "2", ["Market:Sweep:MaxPages"] = "3", ["Market:Sweep:Pages"] = "4" }).Configuration;
+
+        var check = new SettingsCheck("Market").RejectUnknownKeys(configuration, typeof(MarketSettings), typeof(SweepSettings));
+
+        Assert.Equal(["Market:Sweep:Pages is not a setting MarketSettings or SweepSettings reads"], check.Problems);
+    }
+
+    [Fact]
+    public void ChecksThatFoundNothingDoNotThrow()
+    {
+        SettingsCheck.ThrowIfAny(new SettingsCheck("Market").Validate(new MarketSettings()));
+    }
+
     private static HostApplicationBuilder Builder(Dictionary<string, string?> settings)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());

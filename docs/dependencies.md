@@ -19,7 +19,7 @@ Which project may reference which.
 | `Persistence.Postgres.Testing` | No project; the `Npgsql`, `Testcontainers.PostgreSql` and `xunit.v3.extensibility.core` packages |
 | `Platform` | No project and no package |
 | `Platform.Testing` | `Platform` |
-| `ServiceDefaults` | No project; the ASP.NET Core framework, `Microsoft.Extensions.ServiceDiscovery` and the `OpenTelemetry` exporter, hosting and instrumentation packages |
+| `ServiceDefaults` | `Hosting`, whose settings check the health port's; the ASP.NET Core framework, `Microsoft.Extensions.ServiceDiscovery` and the `OpenTelemetry` exporter, hosting and instrumentation packages |
 | `Web` | `Hosting`; the ASP.NET Core framework and the `Microsoft.AspNetCore.OpenApi` package |
 | `Web.SignIn` | `Web`; the ASP.NET Core framework and the `Microsoft.AspNetCore.Authentication.OpenIdConnect` package |
 | `Web.Testing` | `Web`; the ASP.NET Core framework and the `Microsoft.Extensions.Diagnostics.Testing` package |

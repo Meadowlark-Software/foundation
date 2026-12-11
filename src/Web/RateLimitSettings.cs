@@ -14,7 +14,7 @@ namespace Meadowlark.Foundation.Web;
 /// client's files; and how many of one person's requests may be under way at once. Bound from the <c>RateLimits</c>
 /// section; a limit below 1, or a negative <see cref="RequestsWaiting"/>, stops the start.
 /// </summary>
-public sealed record RateLimitSettings
+public sealed record RateLimitSettings : ICheckedSettings
 {
     internal const string SectionName = "RateLimits";
 
@@ -49,21 +49,13 @@ public sealed record RateLimitSettings
     /// </summary>
     public int RequestsWaiting { get; init; } = 32;
 
-    internal void ThrowIfInvalid()
-    {
-        if (PermitsPerMinute < 1 || SignInPermitsPerMinute < 1 || CostlyPermitsPerMinute < 1 || FilePermitsPerMinute < 1 || RequestsAtOnce < 1)
-        {
-            throw new InvalidOperationException(
-                $"{SectionName}:{nameof(PermitsPerMinute)}, {nameof(SignInPermitsPerMinute)}, {nameof(CostlyPermitsPerMinute)}, " +
-                $"{nameof(FilePermitsPerMinute)} and {nameof(RequestsAtOnce)} must be at least 1; they are {PermitsPerMinute}, " +
-                $"{SignInPermitsPerMinute}, {CostlyPermitsPerMinute}, {FilePermitsPerMinute} and {RequestsAtOnce}.");
-        }
-
-        if (RequestsWaiting < 0)
-        {
-            throw new InvalidOperationException($"{SectionName}:{nameof(RequestsWaiting)} must be at least 0; it is {RequestsWaiting}.");
-        }
-    }
+    void ICheckedSettings.Check(SettingsCheck check) => check
+        .Require(PermitsPerMinute >= 1, nameof(PermitsPerMinute), $"at least 1; it is {PermitsPerMinute}")
+        .Require(SignInPermitsPerMinute >= 1, nameof(SignInPermitsPerMinute), $"at least 1; it is {SignInPermitsPerMinute}")
+        .Require(CostlyPermitsPerMinute >= 1, nameof(CostlyPermitsPerMinute), $"at least 1; it is {CostlyPermitsPerMinute}")
+        .Require(FilePermitsPerMinute >= 1, nameof(FilePermitsPerMinute), $"at least 1; it is {FilePermitsPerMinute}")
+        .Require(RequestsAtOnce >= 1, nameof(RequestsAtOnce), $"at least 1; it is {RequestsAtOnce}")
+        .Require(RequestsWaiting >= 0, nameof(RequestsWaiting), $"at least 0; it is {RequestsWaiting}");
 
     internal void ApplyTo(RateLimiterOptions options)
     {

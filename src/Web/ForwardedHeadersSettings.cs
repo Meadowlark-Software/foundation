@@ -1,3 +1,4 @@
+using Meadowlark.Foundation.Hosting;
 using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -9,7 +10,7 @@ namespace Meadowlark.Foundation.Web;
 /// proxy listed here, or the machine itself, may say the request came over HTTPS or from another address; anyone else
 /// could otherwise claim it.
 /// </summary>
-public sealed record ForwardedHeadersSettings
+public sealed record ForwardedHeadersSettings : ICheckedSettings
 {
     internal const string SectionName = "ForwardedHeaders";
 
@@ -40,29 +41,33 @@ public sealed record ForwardedHeadersSettings
     /// </summary>
     public bool TrustAnyProxy { get; init; }
 
-    /// <param name="aspNetReadsHeaders">Whether <see cref="AspNetReadsHeaders"/> is set.</param>
-    /// <exception cref="InvalidOperationException">
-    /// An entry is not an address or a network, the limit is below 1, or ASP.NET reads the headers with no proxy listed
-    /// and <see cref="TrustAnyProxy"/> is not set.
-    /// </exception>
-    internal void ThrowIfInvalid(bool aspNetReadsHeaders)
+    void ICheckedSettings.Check(SettingsCheck check)
     {
-        var proxies = Proxies();
-        var networks = Networks();
-        if (ForwardLimit < 1)
+        for (var index = 0; index < KnownProxies.Count; index++)
         {
-            throw new InvalidOperationException(
-                $"{SectionName}:{nameof(ForwardLimit)} is {ForwardLimit}; expected the number of proxies in front of the API, at least 1.");
+            check.Require(IPAddress.TryParse(KnownProxies[index], out _), $"{nameof(KnownProxies)}:{index}", $"an IP address; it is '{KnownProxies[index]}'");
         }
 
-        if (aspNetReadsHeaders && proxies.Count == 0 && networks.Count == 0 && !TrustAnyProxy)
+        for (var index = 0; index < KnownNetworks.Count; index++)
         {
-            throw new InvalidOperationException(
-                $"ASPNETCORE_{AspNetReadsHeaders} is set and no proxy is listed, so ASP.NET would take any sender's word for its address and scheme. "
-                + $"List the proxies in {SectionName}:{nameof(KnownProxies)} or {nameof(KnownNetworks)}, or, where nothing but the "
-                + $"platform's ingress can reach the API, set {SectionName}:{nameof(TrustAnyProxy)} to true.");
+            check.Require(
+                System.Net.IPNetwork.TryParse(KnownNetworks[index], out _),
+                $"{nameof(KnownNetworks)}:{index}",
+                $"a network such as 10.0.0.0/8; it is '{KnownNetworks[index]}'");
         }
+
+        check.Require(ForwardLimit >= 1, nameof(ForwardLimit), $"the number of proxies in front of the API, at least 1; it is {ForwardLimit}");
     }
+
+    /// <summary>
+    /// Records that a proxy must be listed, or <see cref="TrustAnyProxy"/> set, when <paramref name="aspNetReadsHeaders"/>:
+    /// ASP.NET would otherwise take any sender's word for its address and scheme.
+    /// </summary>
+    internal void CheckReading(SettingsCheck check, bool aspNetReadsHeaders) => check.Require(
+        !aspNetReadsHeaders || TrustAnyProxy || KnownProxies.Count > 0 || KnownNetworks.Count > 0,
+        nameof(TrustAnyProxy),
+        $"true, or a proxy listed in {SectionName}:{nameof(KnownProxies)} or {nameof(KnownNetworks)}, while ASPNETCORE_{AspNetReadsHeaders} " +
+        "is set, or ASP.NET would take any sender's word for its address and scheme; set it only where nothing but the platform's ingress can reach the API");
 
     internal void ApplyTo(ForwardedHeadersOptions options)
     {
@@ -79,17 +84,7 @@ public sealed record ForwardedHeadersSettings
         }
     }
 
-    private List<IPAddress> Proxies() =>
-    [
-        .. KnownProxies.Select(proxy => IPAddress.TryParse(proxy, out var address)
-            ? address
-            : throw new InvalidOperationException($"{SectionName}:{nameof(KnownProxies)} has '{proxy}', which is not an IP address.")),
-    ];
+    private List<IPAddress> Proxies() => [.. KnownProxies.Select(IPAddress.Parse)];
 
-    private List<System.Net.IPNetwork> Networks() =>
-    [
-        .. KnownNetworks.Select(network => System.Net.IPNetwork.TryParse(network, out var parsed)
-            ? parsed
-            : throw new InvalidOperationException($"{SectionName}:{nameof(KnownNetworks)} has '{network}', which is not a network such as 10.0.0.0/8.")),
-    ];
+    private List<System.Net.IPNetwork> Networks() => [.. KnownNetworks.Select(System.Net.IPNetwork.Parse)];
 }

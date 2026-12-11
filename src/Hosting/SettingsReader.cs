@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Configuration;
 
@@ -33,18 +32,8 @@ public static class SettingsReader
     public static TSettings Read<TSettings>(IConfiguration configuration, string section, Func<TSettings, TSettings> configure)
         where TSettings : class, new()
     {
-        var bound = configuration.GetSection(section);
-        var settings = configure(bound.Get<TSettings>() ?? new TSettings());
-        List<string> problems =
-        [
-            .. SettingsKeys.Unknown(bound, typeof(TSettings)).Select(key => $"{key} is not a setting {typeof(TSettings).Name} reads"),
-            .. ProblemsOf(settings, section),
-        ];
-        if (problems.Count > 0)
-        {
-            throw new InvalidOperationException($"The {section} settings are wrong, so the host does not start: {string.Join("; ", problems)}.");
-        }
-
+        var settings = configure(configuration.GetSection(section).Get<TSettings>() ?? new TSettings());
+        SettingsCheck.ThrowIfAny(new SettingsCheck(section).RejectUnknownKeys(configuration, typeof(TSettings)).Validate(settings));
         return settings;
     }
 
@@ -55,22 +44,5 @@ public static class SettingsReader
     /// it cannot see keys no property reads, which only configuration has.
     /// </summary>
     [RequiresUnreferencedCode("Reads the data annotations of the settings' properties.")]
-    public static IReadOnlyList<string> ProblemsOf(object settings, string section)
-    {
-        var results = new List<ValidationResult>();
-        Validator.TryValidateObject(settings, new ValidationContext(settings), results, validateAllProperties: true);
-        List<string> problems =
-        [
-            .. results.SelectMany(result => result.MemberNames.DefaultIfEmpty(string.Empty), (result, member) =>
-                $"{section}{(member.Length == 0 ? string.Empty : ":" + member)}: {result.ErrorMessage}"),
-        ];
-        if (settings is ICheckedSettings checkedSettings)
-        {
-            var check = new SettingsCheck(section);
-            checkedSettings.Check(check);
-            problems.AddRange(check.Problems);
-        }
-
-        return problems;
-    }
+    public static IReadOnlyList<string> ProblemsOf(object settings, string section) => new SettingsCheck(section).Validate(settings).Problems;
 }

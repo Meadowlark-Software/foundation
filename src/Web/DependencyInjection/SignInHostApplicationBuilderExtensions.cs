@@ -58,7 +58,9 @@ public static class SignInHostApplicationBuilderExtensions
         Action<CookieAuthenticationOptions>? configureCookie = null)
     {
         var settings = configure(builder.Configuration.GetSection(SignInSettings.SectionName).Get<SignInSettings>() ?? new SignInSettings());
-        settings.ThrowIfInvalid();
+        SettingsCheck.ThrowIfAny(new SettingsCheck(SignInSettings.SectionName)
+            .RejectUnknownKeys(builder.Configuration, typeof(SignInSettings), typeof(OpenIdSignIn))
+            .Validate(settings));
 
         builder.Services.AddSingleton(settings);
         builder.Services.TryAddSingleton(TimeProvider.System);

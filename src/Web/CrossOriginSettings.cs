@@ -1,3 +1,4 @@
+using Meadowlark.Foundation.Hosting;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,7 +10,7 @@ namespace Meadowlark.Foundation.Web;
 /// <c>Cors</c> section. Only GET and HEAD, never with the person's cookies, as no other site acts for anyone signed in
 /// here; an origin that is not a plain <c>https://host[:port]</c> or <c>http://host[:port]</c> stops the start.
 /// </summary>
-public sealed record CrossOriginSettings
+public sealed record CrossOriginSettings : ICheckedSettings
 {
     internal const string SectionName = "Cors";
 
@@ -21,15 +22,15 @@ public sealed record CrossOriginSettings
     /// </summary>
     public IReadOnlyList<string> AllowedOrigins { get; init; } = [];
 
-    internal void ThrowIfInvalid()
+    void ICheckedSettings.Check(SettingsCheck check)
     {
-        string[] invalid = [.. AllowedOrigins.Where(origin => !IsOrigin(origin))];
-        if (invalid.Length > 0)
+        for (var index = 0; index < AllowedOrigins.Count; index++)
         {
-            throw new InvalidOperationException(
-                $"{SectionName}:{nameof(AllowedOrigins)} holds {string.Join(", ", invalid.Select(origin => $"\"{origin}\""))}, " +
-                "which a browser never sends as an origin: give each as https://host or https://host:port, with no path, " +
-                "trailing slash or wildcard.");
+            var origin = AllowedOrigins[index];
+            check.Require(
+                IsOrigin(origin),
+                $"{nameof(AllowedOrigins)}:{index}",
+                $"an origin as a browser sends it, https://host or https://host:port, with no path, trailing slash or wildcard; it is \"{origin}\"");
         }
     }
 

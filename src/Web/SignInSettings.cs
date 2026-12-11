@@ -11,7 +11,7 @@ namespace Meadowlark.Foundation.Web;
 /// How long a session lasts, bound from the <c>SignIn</c> section: renewed by use until it has been idle too long, and
 /// never past its age limit. An idle timeout not above zero, or longer than the age limit, stops the start.
 /// </summary>
-public sealed record SignInSettings
+public sealed record SignInSettings : ICheckedSettings
 {
     internal const string SectionName = "SignIn";
 
@@ -27,14 +27,9 @@ public sealed record SignInSettings
     /// <summary>How long after signing in a session ends, however much it is used; twelve hours unless set.</summary>
     public TimeSpan MaxAge { get; init; } = TimeSpan.FromHours(12);
 
-    internal void ThrowIfInvalid()
-    {
-        if (IdleTimeout <= TimeSpan.Zero || MaxAge < IdleTimeout)
-        {
-            throw new InvalidOperationException(
-                $"{SectionName}:{nameof(IdleTimeout)} must be above zero and no longer than {SectionName}:{nameof(MaxAge)}; they are {IdleTimeout} and {MaxAge}.");
-        }
-    }
+    void ICheckedSettings.Check(SettingsCheck check) => check
+        .Require(IdleTimeout > TimeSpan.Zero, nameof(IdleTimeout), $"above zero; it is {IdleTimeout}")
+        .Require(MaxAge >= IdleTimeout, nameof(MaxAge), $"no shorter than {SectionName}:{nameof(IdleTimeout)}, {IdleTimeout}; it is {MaxAge}");
 
     internal void ApplyTo(CookieAuthenticationOptions options, TimeProvider time)
     {

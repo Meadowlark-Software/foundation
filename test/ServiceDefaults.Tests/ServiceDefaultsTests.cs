@@ -46,6 +46,16 @@ public sealed class ServiceDefaultsTests
         Assert.Null(server.ListeningPort);
     }
 
+    [Fact]
+    public async Task AHealthKeyNoSettingReadsStopsTheHostFromStartingAndIsNamed()
+    {
+        using var host = Build(new() { ["Health:Prot"] = "8081" });
+
+        var error = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(Token));
+
+        Assert.Contains("Health:Prot is not a setting HealthEndpointSettings reads", error.Message, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("70000")]
     [InlineData("-1")]
@@ -55,7 +65,7 @@ public sealed class ServiceDefaultsTests
 
         var error = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(Token));
 
-        Assert.Contains($"Health:Port is {port}; expected a port from 0 to 65535", error.Message, StringComparison.Ordinal);
+        Assert.Contains($"Health:Port must be a port from 0 to 65535, or none for no health server; it is {port}", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

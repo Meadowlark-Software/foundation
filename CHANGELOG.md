@@ -67,6 +67,23 @@ take the version. Changes waiting for a release are under **Unreleased**.
   section as `SharedDataProtection.FromConfiguration` does with the `AzureKeyVault` way known, in place of a dictionary
   of ways written out by hand; a name given in code wins over `DataProtection:ApplicationName`.
 
+### Meadowlark.Foundation.Hosting
+
+- **Added** `SettingsCheck` is a package's way to check sections it binds itself as `AddSettings` checks a service's:
+  `new SettingsCheck(section)`, `RejectUnknownKeys(configuration, readers)`, which may name several types that share
+  the section, `Validate(settings)`, `Problems`, and `SettingsCheck.ThrowIfAny(checks)`, which names every mistake of
+  every section in one message.
+
+### Meadowlark.Foundation.Persistence.Postgres
+
+- **Changed** The `Persistence:ApplicationRole` section is read with `SettingsReader`: a key it does not read stops the
+  migration job, and every mistake in it is named at once, as `<key> must be <expected>`.
+
+### Meadowlark.Foundation.ServiceDefaults
+
+- **Changed** A key of the `Health` section that is not `Port` stops the start, and a wrong port is named as
+  `Health:Port must be …`. The package now depends on `Meadowlark.Foundation.Hosting`, whose `SettingsCheck` checks it.
+
 ### Meadowlark.Foundation.Templates
 
 - **Changed** A new repository reads its data protection settings with `AzureKeyVaultProtection.FromConfiguration`, and
@@ -75,6 +92,19 @@ take the version. Changes waiting for a release are under **Unreleased**.
   `Directory.Packages.props`.
 - **Changed** A new repository takes the `Meadowlark.Foundation.Build` that makes a namespace that does not match its
   file's folder (IDE0130), or a constant that is not PascalCase, an error.
+
+### Meadowlark.Foundation.Web
+
+- **Changed** `AddWebDefaults` and `AddCookieSignIn` check their sections with Hosting's `SettingsCheck`: a key no
+  setting reads is refused at any depth, not only at the top of the section, the `SignIn` section's keys are checked
+  too, and one message names every mistake in every section, each as `<key> must be <expected>` or
+  `<key> is not a setting <type> reads`, where each section's first mistake alone was named before.
+- **Upgrading** Remove any key the start now refuses, such as a misspelled one under `SignIn`, which changed nothing.
+
+### Meadowlark.Foundation.Web.SignIn
+
+- **Changed** `AddOpenIdSignIn` refuses a key in the `SignIn:OpenId` section that `OpenIdSignInSettings` does not
+  read, and names every mistake in the section at once, as `<key> must be <expected>`.
 
 ## Before 0.11.0
 

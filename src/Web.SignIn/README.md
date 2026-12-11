@@ -40,7 +40,9 @@ of `{ "name": "Ada" }` to `api/session/development` signs in `Ada`, whose key is
 answers 204, for the client to show its form. That endpoint exists only then, and answers only a request from a
 loopback address, as the client's development server's are, so a host started as Development by mistake, where others
 can reach it, lets none of them sign in; to anyone else it answers 404. Outside development, with no provider,
-the app refuses to start, except in the build that writes the OpenAPI document, which signs no one in.
+the app refuses to start, except in the build that writes the OpenAPI document, which signs no one in. A key in the
+`SignIn:OpenId` section that `OpenIdSignInSettings` does not read, such as a misspelled secret, stops the start too,
+with every mistake in the section named in one message.
 
 `AddOpenIdSignIn` takes the `SignIn:OpenId` section as an `OpenIdSignInSettings`, a record to return changed with
 `with`; a value set in code wins over configuration:

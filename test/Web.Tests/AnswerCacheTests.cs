@@ -168,7 +168,7 @@ public sealed class AnswerCacheTests : IAsyncLifetime
     {
         var error = Assert.Throws<InvalidOperationException>(() => Register(new() { [key] = value }));
 
-        Assert.StartsWith(expected, error.Message, StringComparison.Ordinal);
+        Assert.Contains(expected, error.Message, StringComparison.Ordinal);
     }
 
     private static void Register(Dictionary<string, string?> settings)

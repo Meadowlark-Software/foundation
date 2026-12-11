@@ -75,7 +75,9 @@ public static class OpenIdSignInHostApplicationBuilderExtensions
         var settings = configure(
             builder.Configuration.GetSection(OpenIdSignInSettings.SectionName).Get<OpenIdSignInSettings>() ?? new OpenIdSignInSettings());
         var development = builder.Environment.IsDevelopment();
-        settings.ThrowIfInvalid(development, ApiDocumentBuild.IsRunning);
+        var check = new SettingsCheck(OpenIdSignInSettings.SectionName).RejectUnknownKeys(builder.Configuration, typeof(OpenIdSignInSettings));
+        settings.Check(check, development, ApiDocumentBuild.IsRunning);
+        SettingsCheck.ThrowIfAny(check);
 
         // A service that sets the session's own settings has called it already, and a second call would add the scheme twice.
         if (!builder.Services.Any(descriptor => descriptor.ServiceType == typeof(SignInSettings)))

@@ -1,3 +1,4 @@
+using Meadowlark.Foundation.Hosting;
 using Microsoft.AspNetCore.OutputCaching;
 
 namespace Meadowlark.Foundation.Web;
@@ -6,20 +7,15 @@ namespace Meadowlark.Foundation.Web;
 /// How much the server keeps of the answers of the endpoints that <c>CacheAnswers</c>, bound from the
 /// <c>OutputCache</c> section; a size below 1 stops the start.
 /// </summary>
-public sealed record AnswerCacheSettings
+public sealed record AnswerCacheSettings : ICheckedSettings
 {
     internal const string SectionName = "OutputCache";
 
     /// <summary>The most the kept answers may take in memory, in megabytes, past which none is kept; 32 unless set.</summary>
     public int SizeLimitMegabytes { get; init; } = 32;
 
-    internal void ThrowIfInvalid()
-    {
-        if (SizeLimitMegabytes < 1)
-        {
-            throw new InvalidOperationException($"{SectionName}:{nameof(SizeLimitMegabytes)} must be at least 1; it is {SizeLimitMegabytes}.");
-        }
-    }
+    void ICheckedSettings.Check(SettingsCheck check) =>
+        check.Require(SizeLimitMegabytes >= 1, nameof(SizeLimitMegabytes), $"at least 1; it is {SizeLimitMegabytes}");
 
     internal void ApplyTo(OutputCacheOptions options)
     {

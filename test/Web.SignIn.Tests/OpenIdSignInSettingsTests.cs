@@ -1,3 +1,4 @@
+using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.Web.SignIn.DependencyInjection;
 using Meadowlark.Foundation.Web.DependencyInjection;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -15,15 +16,15 @@ public sealed class OpenIdSignInSettingsTests
     private const string FakeClientSecret = "not-a-real-secret";
 
     [Theory]
-    [InlineData("http://id.example", "Production", "expected the provider's absolute HTTPS address.")]
-    [InlineData("id.example", "Development", "expected the provider's absolute HTTPS address, or HTTP in development.")]
+    [InlineData("http://id.example", "Production", "the provider's absolute HTTPS address")]
+    [InlineData("id.example", "Development", "the provider's absolute HTTPS address, or HTTP in development")]
     public void AProviderAddressThatIsNotAbsoluteHttpsStopsTheStart(string authority, string environment, string expected)
     {
         var builder = Builder(environment, new Dictionary<string, string?> { ["SignIn:OpenId:Authority"] = authority, ["SignIn:OpenId:ClientId"] = ClientId });
 
         var exception = Assert.Throws<InvalidOperationException>(() => builder.AddOpenIdSignIn());
 
-        Assert.Contains($"SignIn:OpenId:Authority is '{authority}'; {expected}", exception.Message, StringComparison.Ordinal);
+        Assert.Contains($"SignIn:OpenId:Authority must be {expected}; it is '{authority}'", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -33,13 +34,32 @@ public sealed class OpenIdSignInSettingsTests
 
         var exception = Assert.Throws<InvalidOperationException>(() => builder.AddOpenIdSignIn());
 
-        Assert.Contains("SignIn:OpenId:ClientId is not set", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("SignIn:OpenId:ClientId must be the client ID", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AKeyTheOpenIdSectionDoesNotReadStopsTheStart()
+    {
+        var builder = Builder("Production", new Dictionary<string, string?>
+        {
+            ["SignIn:OpenId:Authority"] = Provider,
+            ["SignIn:OpenId:ClientId"] = ClientId,
+            ["SignIn:OpenId:ClientSecrett"] = "secret",
+        });
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.AddOpenIdSignIn());
+
+        Assert.Contains("SignIn:OpenId:ClientSecrett is not a setting OpenIdSignInSettings reads", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void TheBuildThatWritesTheApiDocumentStartsWithNoProvider()
     {
-        new OpenIdSignInSettings().ThrowIfInvalid(development: false, documentBuild: true);
+        var check = new SettingsCheck(OpenIdSignInSettings.SectionName);
+
+        new OpenIdSignInSettings().Check(check, development: false, documentBuild: true);
+
+        Assert.Empty(check.Problems);
     }
 
     [Fact]
