@@ -7,6 +7,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+## 0.12.0 (2026-12-11)
+
 ### Every package
 
 - **Changed** Every package is at 0.12.0, which `Meadowlark.Foundation.Platform`'s new `IConsole` members need.

@@ -1,12 +1,1 @@
 #nullable enable
-Meadowlark.Foundation.Platform.Testing.InMemoryConsole.IsErrorRedirected.get -> bool
-Meadowlark.Foundation.Platform.Testing.InMemoryConsole.IsErrorRedirected.init -> void
-Meadowlark.Foundation.Platform.Testing.InMemoryConsole.IsInputRedirected.get -> bool
-Meadowlark.Foundation.Platform.Testing.InMemoryConsole.IsInputRedirected.init -> void
-Meadowlark.Foundation.Platform.Testing.InMemoryConsole.IsOutputRedirected.get -> bool
-Meadowlark.Foundation.Platform.Testing.InMemoryConsole.IsOutputRedirected.init -> void
-Meadowlark.Foundation.Platform.Testing.RepositoryRoot
-const Meadowlark.Foundation.Platform.Testing.RepositoryRoot.Marker = "Directory.Packages.props" -> string!
-static Meadowlark.Foundation.Platform.Testing.RepositoryRoot.Combine(params string![]! parts) -> string!
-static Meadowlark.Foundation.Platform.Testing.RepositoryRoot.Containing(string! fileName) -> string!
-static Meadowlark.Foundation.Platform.Testing.RepositoryRoot.Path.get -> string!
