@@ -1,5 +1,4 @@
-<!-- Temporary copy of documents/agents/csharp.md (commit bffbe68, 2026-12-07), until the sync script exists. Edit it there, not here. -->
-
+<!-- Temporary copy of documents/agents/csharp.md (commit 804c698, 2026-12-11), until the sync script exists. Edit it there, not here. -->
 # C# rules
 
 Rules 5, 8, 10 to 12, 14's `!` comment and 16's file seam do not apply to tests or libraries only tests use
@@ -29,7 +28,7 @@ Rules 5, 8, 10 to 12, 14's `!` comment and 16's file seam do not apply to tests 
    `Add<Project>Services` method in its own `DependencyInjection` folder.**
    Register types, not lambdas; `AddHttpClient<T>` is by type. Per-type methods such as `AddScheduledJob<T>` may sit
    beside it. A library may build a host only for a server it runs apart from the application's pipeline, such as
-   health probes.
+   health probes. A CLI may build a container per command.
    **Enforced by.** The registration check, for the library's own registrations.
 
 6. **One type per file, named after the type.**
@@ -63,23 +62,22 @@ Rules 5, 8, 10 to 12, 14's `!` comment and 16's file seam do not apply to tests 
 
 10. **A class with behavior takes its dependencies through its constructor into `private readonly _fields`.**
     Primary constructors are for records and for constructors that only pass arguments to a base.
-    **Why.** A primary constructor parameter can be reassigned and is not a field, so it hides state.
     **Enforced by.** `MF0008`.
 
 11. **A behavior instance comes from the container, never `new`; one that needs runtime input comes from a factory that
     only creates.**
     Reading, parsing or computing the input is a separate component that calls the factory. The factory is
-    registered; what it makes is not.
+    registered; what it makes is not. A generic factory, such as `IFactory<TService, TArgs>`, may serve them all.
 
 12. **A `static` member is a pure function, a registration extension method, or a `readonly` lookup table; no static
     holds mutable state.**
     A reader or parser of a format is never static. Registration running before any container may keep one process
-    fact in a static, passed as a parameter.
+    fact in a static, passed as a parameter. A method writing through a seam it is passed is impure, so it suppresses
+    CA1822.
     **Enforced by.** `MF0009`, for mutable state.
 
 13. **A type stays under 800 lines, 20 methods and 6 constructor dependencies, and a method under 150 lines.**
-    Methods count private methods, not tests, properties or constructors. Past a limit, split by responsibility.
-    Never make a dependency optional to stay under.
+    Past a limit, split by responsibility. Never make a dependency optional to stay under.
     **Enforced by.** `MF0004`.
 
 ## Nulls and failures
@@ -96,10 +94,10 @@ Rules 5, 8, 10 to 12, 14's `!` comment and 16's file seam do not apply to tests 
 
 ## Environment
 
-16. **Get time from `TimeProvider`, files from `IFileSystem`, process facts from `IEnvironment`, the console from
-    `IConsole`, and randomness from a `Random`, all injected.**
-    Store times as UTC `DateTimeOffset`. Tests use
-    `FakeTimeProvider` when time must advance, and a hand-written clock when it is fixed or goes back.
+16. **Get time from `TimeProvider` (or Rx's `IScheduler`), files from `IFileSystem`, process facts from `IEnvironment`,
+    the console from `IConsole`, and randomness from a `Random`, all injected.**
+    Store instants as UTC `DateTimeOffset`; measure durations with `GetTimestamp` and `GetElapsedTime`. Tests advance
+    time with `FakeTimeProvider` or `TestScheduler`, and fix or rewind it with a hand-written clock.
     **Enforced by.** `BannedSymbols.txt` (RS0030).
 
 17. **Every async method that does I/O takes a `CancellationToken` and passes it on.**
@@ -122,7 +120,6 @@ Rules 5, 8, 10 to 12, 14's `!` comment and 16's file seam do not apply to tests 
 ## Documentation
 
 21. **Only packages have XML docs: `<summary>` says what, `<remarks>` why the code is not obvious.**
-    They state meaning, units and edge cases.
     **Enforced by.** CS1591, in packable projects.
 
 ## Persistence
@@ -156,7 +153,8 @@ Rules 5, 8, 10 to 12, 14's `!` comment and 16's file seam do not apply to tests 
 ## Tests
 
 29. **Tests use xUnit v3 and NSubstitute with its analyzers; records are constructed, never substituted.**
-    Write a small fake by hand when its behavior matters to the test.
+    Write a small fake by hand when its behavior matters to the test. A class setting up a substitute's `ValueTask`
+    member suppresses CA2012, which no setup satisfies.
 
 30. **Persistence tests run against the production database engine, never SQLite or the in-memory provider.**
 

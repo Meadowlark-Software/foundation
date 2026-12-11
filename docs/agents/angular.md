@@ -1,5 +1,4 @@
-<!-- Temporary copy of documents/agents/angular.md (commit bffbe68, 2026-12-07), until the sync script exists. Edit it there, not here. -->
-
+<!-- Temporary copy of documents/agents/angular.md (commit 804c698, 2026-12-11), until the sync script exists. Edit it there, not here. -->
 # Angular rules
 
 For every Angular client, with `AGENTS.md` and `typescript.md`. Packages `ng new` installs and

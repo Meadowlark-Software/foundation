@@ -1,5 +1,4 @@
-<!-- Temporary copy of documents/agents/typescript.md (commit bffbe68, 2026-12-07), until the sync script exists. Edit it there, not here. -->
-
+<!-- Temporary copy of documents/agents/typescript.md (commit 804c698, 2026-12-11), until the sync script exists. Edit it there, not here. -->
 # TypeScript rules
 
 For every TypeScript project, with `AGENTS.md`; an Angular client adds `angular.md`.
