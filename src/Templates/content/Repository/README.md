@@ -67,15 +67,27 @@ migration job stores them, a year ahead, and the API may only read them, so whoe
 key they know and forge sessions with it. The job runs at each deploy; a service left a year without one stops being
 able to sign anyone in until it runs again. Outside development the keys are encrypted before they are stored, and the
 API and the migration job each refuse to start until `DataProtection:Protection` says how, with the same settings for
-both:
+both. The app host sets them when it publishes to a compute environment it adds:
+
+- To Docker Compose, `builder.AddDockerComposeEnvironment(...)` from `Aspire.Hosting.Docker`,
+  `WithCertificateDataProtection()`, in `src/AppHost/Program.cs`, mounts the PFX file the
+  `data-protection-certificate-file` parameter names on the Docker host into both, with the
+  `data-protection-certificate-password` secret, and sets the `Certificate` way. Make one with
+  `openssl req -x509 -newkey rsa:3072 -nodes -days 3650 -subj /CN=starling-data-protection -keyout key.pem -out cert.pem`
+  and `openssl pkcs12 -export -inkey key.pem -in cert.pem -out data-protection.pfx`, and keep a copy apart from the
+  server: losing it signs everyone out.
+- To Azure Container Apps, replace those two calls with `WithKeyVaultDataProtection(vault)`, from
+  `Meadowlark.Foundation.AppHost.Azure`, on both, with a vault from `builder.AddAzureKeyVault`: the deploy makes the
+  key, gives both identities the role to use it and sets the `AzureKeyVault` way.
+
+Elsewhere, set the settings yourself:
 
 - `Certificate`: `DataProtection:CertificatePath` names a PFX file, such as a mounted secret, and
   `DataProtection:CertificatePassword` its password. After a rotation, keep the old one in
   `DataProtection:PreviousCertificates:0:Path` and `:Password` until the keys it encrypted expire, a year at most.
 - `AzureKeyVault`: `DataProtection:KeyVaultKeyId` names an RSA key in Azure Key Vault, such as
   `https://<vault>.vault.azure.net/keys/data-protection`, that the identities of the migration job, which wraps keys,
-  and the API, which unwraps them, may use (the Key Vault Crypto Service Encryption User role). Make the key once, with
-  `az keyvault key create --vault-name <vault> --name data-protection --kty RSA --size 3072`.
+  and the API, which unwraps them, may use (the Key Vault Crypto User role).
   `DataProtection:ManagedIdentityClientId`, if set, names the managed identity to reach it as; unset, each process
   signs in as `DefaultAzureCredential` does, which takes `AZURE_CLIENT_ID`.
 

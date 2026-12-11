@@ -19,4 +19,10 @@ var api = builder
 // reaches it by a name of its own.
 api.WithAllowedHosts(ReferenceExpression.Create($"{builder.AddParameter("starling-allowed-hosts")}"));
 
+// Published to Docker Compose, the migration job, which stores the data protection keys, and the API, which reads them,
+// encrypt them with the certificate the deploy names; on Azure Container Apps, WithKeyVaultDataProtection, from
+// Meadowlark.Foundation.AppHost.Azure, takes their place. Run here, the keys need no encryption.
+database.Migrations.WithCertificateDataProtection();
+api.WithCertificateDataProtection();
+
 await builder.Build().RunAsync();
