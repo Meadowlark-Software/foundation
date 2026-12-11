@@ -1,5 +1,8 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Docker;
+using Aspire.Hosting.Docker.Resources.ServiceNodes;
+using Aspire.Hosting.Dotnet;
 
 namespace Meadowlark.Foundation.AppHost;
 
@@ -7,12 +10,30 @@ namespace Meadowlark.Foundation.AppHost;
 /// <remarks>Static because extension methods must be.</remarks>
 public static class ServiceDatabaseBuilderExtensions
 {
+    private const string HealthyCondition = "service_healthy";
+
+    // Over TCP: the image's first start runs a server on the socket alone while it makes the database, then restarts it.
+    private static Healthcheck ServerHealthcheck => new()
+    {
+        Test = ["CMD", "pg_isready", "--host", "127.0.0.1", "--port", "5432"],
+        Interval = "5s",
+        Timeout = "5s",
+        Retries = 12,
+        StartPeriod = "10s",
+    };
+
     /// <summary>
     /// Adds a Postgres container, <c>&lt;name&gt;-postgres</c>, with its data in a volume; its database,
     /// <c>&lt;name&gt;-db</c>, called <c>&lt;name&gt;</c> on the server; a generated secret, kept in the app host's user
     /// secrets, for the password of the role the services connect as; and the migration job, <c>&lt;name&gt;-migrations</c>,
     /// which waits for the database, migrates it as the administrator and keeps that role in step.
     /// </summary>
+    /// <remarks>
+    /// Published, the volume is named <c>&lt;name&gt;-postgres-data</c>, so publishing from another checkout finds the
+    /// same data; run here, Aspire names it for the app host's directory. Published to Docker Compose, the server gets a
+    /// healthcheck that asks it with <c>pg_isready</c>, unless the app host sets one, and the migration job waits for
+    /// it to pass, not merely for the container to start.
+    /// </remarks>
     /// <param name="builder">The app host's builder.</param>
     /// <param name="name">The service's name, such as <c>orders</c>: lowercase letters, digits and hyphens, starting with a letter.</param>
     /// <param name="migrations">The migration host's project file, relative to the app host's directory.</param>
@@ -29,7 +50,7 @@ public static class ServiceDatabaseBuilderExtensions
         var server = builder.AddPostgres($"{name}-postgres");
         if (options.DataVolume)
         {
-            server.WithDataVolume();
+            server.WithDataVolume(builder.ExecutionContext.IsPublishMode ? $"{server.Resource.Name}-data" : null);
         }
 
         var database = server.AddDatabase($"{name}-db", name);
@@ -41,7 +62,42 @@ public static class ServiceDatabaseBuilderExtensions
             .WithEnvironment(ServiceDatabaseConventions.RolePasswordVariable, password)
             .WaitFor(database);
 
+        WaitForHealthyServerOnCompose(builder, server, migrationJob);
         return new ServiceDatabase(server, database, migrationJob, password, role);
+    }
+
+    // Decided as the app starts, once every resource and binding is in the model. A Compose customization added for a
+    // resource that is not published to Compose stops the publish, so they are added only for one that is.
+    private static void WaitForHealthyServerOnCompose(
+        IDistributedApplicationBuilder builder, IResourceBuilder<PostgresServerResource> server, IResourceBuilder<DotnetProjectResource> migrations)
+    {
+        if (!builder.ExecutionContext.IsPublishMode)
+        {
+            return;
+        }
+
+        builder.Eventing.Subscribe<BeforeStartEvent>((started, _) =>
+        {
+            if (PublishTarget.EnvironmentOf(server.Resource, started.Model.Resources) is DockerComposeEnvironmentResource)
+            {
+                // Added after the app host's own customizations, so it leaves a healthcheck they set.
+                server.WithAnnotation(new DockerComposeServiceCustomizationAnnotation(
+                    (_, service) => service.Healthcheck ??= ServerHealthcheck));
+            }
+
+            if (PublishTarget.EnvironmentOf(migrations.Resource, started.Model.Resources) is DockerComposeEnvironmentResource)
+            {
+                migrations.WithAnnotation(new DockerComposeServiceCustomizationAnnotation((_, service) =>
+                {
+                    if (service.DependsOn.TryGetValue(server.Resource.Name, out var dependency))
+                    {
+                        dependency.Condition = HealthyCondition;
+                    }
+                }));
+            }
+
+            return Task.CompletedTask;
+        });
     }
 
     /// <summary>
