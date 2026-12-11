@@ -173,6 +173,7 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Templates
 
+- **Changed** The committed API document types a numeric route or query parameter as an integer only.
 - **Changed** The committed API document describes the session's optional `details`.
 - **Changed** The architecture tests check the migration job with `MigrationCheck`.
 - **Changed** The app host sets the API's allowed hosts with `WithAllowedHosts`.
@@ -186,6 +187,13 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Web
 
+- **Changed** `AddWebDefaults` writes and reads enums by name, and numbers only as numbers, so the API's document
+  types a number as a number and lists an enum's names.
+- **Removed** `FitForGeneratedClients` no longer rewrites a number documented as a number or a string, which the
+  defaults no longer read.
+- **Upgrading** A client that sends an enum as a number, or a number as a string, sends its name or a number instead;
+  regenerate a client from the API's document. Drop a `[JsonConverter(typeof(JsonStringEnumConverter<...>))]` on an
+  enum, and the same settings in `ConfigureHttpJsonOptions`, which the defaults now cover.
 - **Added** `AddSessionDetails<TDetails>()` has the session's answer carry `details`, what an `ISessionDetails` of
   the service's own says of the person, such as its own id for them; without it the answer is as before.
 - **Added** `WebDefaults.CompressedFileTypes` sets which of the client's files are compressed, beside

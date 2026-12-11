@@ -59,6 +59,27 @@ public sealed class GeneratedClientDocumentTests : IAsyncLifetime
         Assert.False(schema.TryGetProperty("pattern", out _));
     }
 
+    [Fact]
+    public async Task AnEnumIsDocumentedAndWrittenByName()
+    {
+        var document = await DocumentAsync();
+        using var answer = await _site.Client.PostAsJsonAsync(
+            "/api/orders", new { reference = "A-1", quantity = 1, price = 2.5m, discount = (decimal?)null, note = (string?)null, lines = Array.Empty<string>(), state = "Shipped" }, Token);
+
+        var names = document.GetProperty("components").GetProperty("schemas").GetProperty("OrderState").GetProperty("enum");
+        Assert.Equal(["Pending", "Shipped"], names.EnumerateArray().Select(name => name.GetString()));
+        Assert.Equal("Shipped", (await answer.Content.ReadFromJsonAsync<JsonElement>(Token)).GetProperty("state").GetString());
+    }
+
+    [Fact]
+    public async Task ANumberSentAsAStringIsRefused()
+    {
+        using var answer = await _site.Client.PostAsJsonAsync(
+            "/api/orders", new { reference = "A-1", quantity = "1", price = 2.5m, discount = (decimal?)null, note = (string?)null, lines = Array.Empty<string>() }, Token);
+
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, answer.StatusCode);
+    }
+
     // ASP.NET requires each constructor parameter without a default, as the web defaults read them; the fit adds those
     // with a default that cannot be null, which the API always writes, but not one it may leave out, such as Priority.
     [Fact]
@@ -66,7 +87,7 @@ public sealed class GeneratedClientDocumentTests : IAsyncLifetime
     {
         var required = OrderSchema(await DocumentAsync()).GetProperty("required").EnumerateArray().Select(name => name.GetString()).Order(StringComparer.Ordinal);
 
-        Assert.Equal(["discount", "lines", "note", "price", "quantity", "reference", "rush"], required);
+        Assert.Equal(["discount", "lines", "note", "price", "quantity", "reference", "rush", "state"], required);
     }
 
     [Fact]
@@ -128,5 +149,12 @@ public sealed class GeneratedClientDocumentTests : IAsyncLifetime
         IReadOnlyList<string> Lines,
         bool Rush = false,
         string? Coupon = null,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Priority = 0);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Priority = 0,
+        OrderState State = OrderState.Pending);
+
+    internal enum OrderState
+    {
+        Pending,
+        Shipped,
+    }
 }

@@ -17,8 +17,7 @@ public static class OpenApiOptionsExtensions
 
     /// <summary>
     /// Fits the document for a client whose types are generated from it, as it is kept in the repository:
-    /// <c>builder.Services.AddOpenApi(options =&gt; options.FitForGeneratedClients("Orders API"))</c>. A number is
-    /// documented as a number, not as a number or a string, as the web defaults would read it; each property whose C# type
+    /// <c>builder.Services.AddOpenApi(options =&gt; options.FitForGeneratedClients("Orders API"))</c>. Each property whose C# type
     /// cannot be null is required, since the API always writes it; the document's title is <paramref name="title"/>; and it
     /// lists no servers, whose address differs on every machine and deployment.
     /// </summary>
