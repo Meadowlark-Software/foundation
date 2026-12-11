@@ -175,6 +175,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Templates
 
+- **Changed** The app host has the API and the migration job encrypt their data protection keys with a certificate
+  when published to Docker Compose, and the README says how to do the same with Key Vault on Azure Container Apps.
 - **Changed** The committed API document types a numeric route or query parameter as an integer only.
 - **Changed** The committed API document describes the session's optional `details`.
 - **Changed** The architecture tests check the migration job with `MigrationCheck`.
