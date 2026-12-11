@@ -250,12 +250,13 @@ export function serverErrorsOf(form: ReadonlyFieldTree<unknown>, error: unknown)
 
 // @public
 export class Session {
+    details<T>(is: (details: unknown) => details is T): T | null;
     finishSignIn<T>(finish: SignInCall<T>): Promise<T>;
     hasRole(role: string): boolean;
     known(): Promise<SessionState>;
     leaveToSignIn(start: SignInCall<string>, next: string | null): Promise<void>;
     refresh(): Promise<SessionState>;
-    signedIn(name: string | null, roles?: readonly string[]): void;
+    signedIn(name: string | null, roles?: readonly string[], details?: unknown): void;
     signInByName(name: string): Promise<SessionState>;
     readonly signingIn: Signal<boolean>;
     signInThroughProvider(next: string | null): void;
@@ -288,6 +289,7 @@ export type SessionState = {
     readonly state: 'signedIn';
     readonly name: string | null;
     readonly roles: readonly string[];
+    readonly details?: unknown;
 } | {
     readonly state: 'signedOut';
 };

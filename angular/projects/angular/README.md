@@ -45,7 +45,9 @@ error); })` shows each code the API gave a field as an error of that kind on it,
   `next`. In development with no provider, `await session.signsInByName()` is true, and the page shows a form whose
   name `session.signInByName(name)` signs in; a name the API refuses rejects with its answer, for `serverErrorsOf`.
   The session is asked for as the app starts in the browser, so a header can show `session.state()` at once;
-  `loadOnStart: false` turns that off, and the guards ask anyway. When the API cannot say who is signed in, such as a
+  `loadOnStart: false` turns that off, and the guards ask anyway. When the API registers `AddSessionDetails`, the
+  session carries its details of the person too, such as the app's own id for them: read them with
+  `session.details(isPersonDetails)`, with a type guard of the app's own, which follows the session as `state` does. When the API cannot say who is signed in, such as a
   503 with its database down, a guard fails the navigation unless `whenUnavailable` says otherwise: `'signIn'` sends the
   person to sign in and come back, `'open'` opens the page for its own requests to show the failure.
 - **The app's own sign-in.** An API that signs people in its own way, through an `ISessionSignIn` or a

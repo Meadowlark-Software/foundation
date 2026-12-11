@@ -140,7 +140,10 @@ Meadowlark.Foundation.Hosting, and one message names every mistake in all of the
   however much it is used. Every endpoint needs a signed-in person unless it allows anonymous requests (`csharp 26`);
   the client's pages do. A request without a session is answered 401, and one its person may not make 403, never a
   redirect. `AddOpenIdSignIn`, from `Meadowlark.Foundation.Web.SignIn`, signs people in; without it the app does, with `HttpContext.SignInAsync` once it has checked who they are;
-  `MapApi("api")`, or `MapSession("api/session")`, answers at `api/session` who is signed in, as `{ "name": ..., "roles": [...] }`, and ends the session on DELETE. The
+  `MapApi("api")`, or `MapSession("api/session")`, answers at `api/session` who is signed in, as `{ "name": ..., "roles": [...] }`, and ends the session on DELETE.
+  `builder.AddSessionDetails<PersonDetails>()` adds `"details"`, what an `ISessionDetails` of the service's own says of
+  the person, from the request's scope, such as its own id for them and what they may switch between, so the client
+  learns it with the session rather than by asking again; a `ServiceUnavailableException` from it answers 503. The
   session is kept only in the cookie unless the service keeps it on the server. Ending it clears the browser's copy and
   records, in the app's `IDistributedCache`, when its person signed out, so every session of theirs signed in before
   then, in any browser and any copy of a cookie, is refused from its next request, on every instance that shares the

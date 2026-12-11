@@ -17,6 +17,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### @meadowlark-software/angular
 
+- **Added** The signed-in state carries `details`, what the API's `ISessionDetails` says of the person, or null, and
+  `session.details(isMine)` reads them as the app's own type, once its type guard accepts them.
 - **Added** `provideSession()` needs no settings: `url` is `/api/session` and `signInPath` `/sign-in` unless set, as the
   repository template and the schematics have them.
 - **Added** `provideTheme({ storageKey })` and `applyStoredTheme({ storageKey })` keep the theme under a key of the
@@ -173,6 +175,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Web
 
+- **Added** `AddSessionDetails<TDetails>()` has the session's answer carry `details`, what an `ISessionDetails` of
+  the service's own says of the person, such as its own id for them; without it the answer is as before.
 - **Added** `WebDefaults.CompressedFileTypes` sets which of the client's files are compressed, beside
   `DefaultCompressedFileTypes`, such as JSON files a site serves of its own.
 - **Added** `AddPersonCheck<TCheck>()` asks an `IPersonCheck` of the service's own whether a signed-in person may keep
@@ -195,6 +199,7 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Web.SignIn
 
+- **Added** A sign-in by name in development answers the session's `details` too, when the service registers them.
 - **Added** `SignIn:OpenId:CallbackPath`, or `OpenIdSignInSettings.CallbackPath`, sets where the provider sends the
   browser back after sign-in, `/signin-oidc` unless set; a value that is not a path on this site stops the start.
 - **Changed** `AddOpenIdSignIn` refuses a key in the `SignIn:OpenId` section that `OpenIdSignInSettings` does not

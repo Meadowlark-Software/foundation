@@ -9,3 +9,7 @@ static Meadowlark.Foundation.Web.DependencyInjection.PersonCheckHostApplicationB
 Meadowlark.Foundation.Web.WebDefaults.CompressedFileTypes.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Meadowlark.Foundation.Web.WebDefaults.CompressedFileTypes.init -> void
 static readonly Meadowlark.Foundation.Web.WebDefaults.DefaultCompressedFileTypes -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.Web.DependencyInjection.SessionDetailsHostApplicationBuilderExtensions
+Meadowlark.Foundation.Web.ISessionDetails
+Meadowlark.Foundation.Web.ISessionDetails.DetailsOfAsync(System.Security.Claims.ClaimsPrincipal! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<object?>
+static Meadowlark.Foundation.Web.DependencyInjection.SessionDetailsHostApplicationBuilderExtensions.AddSessionDetails<TDetails>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!

@@ -1,10 +1,14 @@
 import { Injectable, signal } from '@angular/core';
 import type { Signal } from '@angular/core';
 
-/** Whether the person is signed in: not yet known, signed in with the name and roles the API gave, or signed out. */
+/**
+ * Whether the person is signed in: not yet known, signed in with the name, roles and details the API gave, or signed
+ * out. `details` is what the API's `ISessionDetails` says of the person, as JSON, or null when it said nothing; the app
+ * reads it with `Session.details(is)`.
+ */
 export type SessionState =
     | { readonly state: 'unknown' }
-    | { readonly state: 'signedIn'; readonly name: string | null; readonly roles: readonly string[] }
+    | { readonly state: 'signedIn'; readonly name: string | null; readonly roles: readonly string[]; readonly details?: unknown }
     | { readonly state: 'signedOut' };
 
 /**
