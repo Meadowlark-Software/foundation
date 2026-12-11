@@ -24,6 +24,9 @@ internal sealed class TestSignIn(IOptionsMonitor<AuthenticationSchemeOptions> op
     public const string NameHeader = "X-Test-Person-Name";
     public const string RolesHeader = "X-Test-Person-Roles";
 
+    /// <summary>Other claims, each <c>type=value</c>, both percent-encoded, joined by commas.</summary>
+    public const string ClaimsHeader = "X-Test-Person-Claims";
+
     /// <summary>
     /// Signs people in by the test headers and, with the fallback policy <c>AddCookieSignIn</c> sets, lets no one else
     /// reach an endpoint unless it allows anonymous requests.
@@ -57,6 +60,12 @@ internal sealed class TestSignIn(IOptionsMonitor<AuthenticationSchemeOptions> op
         claims.AddRange(Request.Headers[RolesHeader].ToString()
             .Split(',', StringSplitOptions.RemoveEmptyEntries)
             .Select(role => new Claim(ClaimTypes.Role, Uri.UnescapeDataString(role))));
+        foreach (var entry in Request.Headers[ClaimsHeader].ToString().Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var (type, value) = entry.Split('=') is [var written, var given] ? (written, given) : (entry, string.Empty);
+            claims.Add(new Claim(Uri.UnescapeDataString(type), Uri.UnescapeDataString(value)));
+        }
+
         var person = new ClaimsPrincipal(new ClaimsIdentity(claims, SchemeName, ClaimTypes.Name, ClaimTypes.Role));
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(person, SchemeName)));
     }

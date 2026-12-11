@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.Extensions.DependencyInjection;
 using Meadowlark.Foundation.Web.DependencyInjection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Logging.Testing;
@@ -20,6 +22,7 @@ public sealed class ApiSite : IAsyncDisposable
 {
     private readonly LoopbackSite _site;
     private readonly List<HttpClient> _people = [];
+    private readonly RecordedSignOuts _signOuts = new();
 
     /// <summary>Builds the site, running the registrations, the pipeline and the mapping; nothing listens until <see cref="StartAsync"/>.</summary>
     /// <exception cref="AggregateException">A registered service needs one that is not registered.</exception>
@@ -31,15 +34,17 @@ public sealed class ApiSite : IAsyncDisposable
             Settings = options.Settings,
             Register = builder =>
             {
-                builder.AddWebDefaults();
+                builder.AddWebDefaults(options.Web ?? (web => web));
                 TestSignIn.AddTo(builder.Services);
+                builder.Services.AddSingleton<IPersonSignOuts>(_signOuts);
                 options.Register?.Invoke(builder);
             },
             Pipeline = app =>
             {
                 // The prefix is the API's, as in the service, so its answers carry the API's policy and are not stored.
                 var prefix = options.Prefix.Trim('/');
-                app.UseWebDefaults(new WebPipeline { ServesClientFiles = false, ApiPrefix = prefix.Length > 0 ? prefix : null });
+                var pipeline = new WebPipeline { ServesClientFiles = false, ApiPrefix = prefix.Length > 0 ? prefix : null };
+                app.UseWebDefaults(options.Pipeline?.Invoke(pipeline) ?? pipeline);
                 options.Map(app.MapGroup(options.Prefix).ValidateRequests());
             },
         });
@@ -57,6 +62,12 @@ public sealed class ApiSite : IAsyncDisposable
 
     /// <summary>A client whose relative requests go to the site from no one signed in, once it has started; it keeps no cookies.</summary>
     public HttpClient Client => _site.Client;
+
+    /// <summary>
+    /// The people the endpoints signed out everywhere through <see cref="IPersonSignOuts"/>, in order, which the site
+    /// registers in place of the sessions a service ends.
+    /// </summary>
+    public IReadOnlyList<string> SignedOutEverywhere => _signOuts.People;
 
     /// <summary>Starts listening on a free loopback port.</summary>
     public Task StartAsync(CancellationToken cancellationToken) => _site.StartAsync(cancellationToken);
@@ -77,7 +88,20 @@ public sealed class ApiSite : IAsyncDisposable
     /// </summary>
     /// <exception cref="ArgumentException">Neither a key nor a name is given; <see cref="Client"/> sends requests from no one.</exception>
     /// <exception cref="InvalidOperationException">The site has not started.</exception>
-    public HttpClient ClientSignedInAs(string? key = null, string? name = null, IReadOnlyCollection<string>? roles = null)
+    public HttpClient ClientSignedInAs(string? key = null, string? name = null, IReadOnlyCollection<string>? roles = null) =>
+        SignedIn(key, name, roles, []);
+
+    /// <summary>
+    /// A client signed in as <see cref="ClientSignedInAs"/> says, who also carries <paramref name="claims"/>, such as an
+    /// id of the app's own that its endpoints read. The site disposes it.
+    /// </summary>
+    /// <exception cref="ArgumentException">Neither <paramref name="key"/> nor <paramref name="name"/> is given.</exception>
+    /// <exception cref="InvalidOperationException">The site has not started.</exception>
+    public HttpClient ClientSignedInWithClaims(
+        IReadOnlyCollection<Claim> claims, string? key = null, string? name = null, IReadOnlyCollection<string>? roles = null) =>
+        SignedIn(key, name, roles, claims);
+
+    private HttpClient SignedIn(string? key, string? name, IReadOnlyCollection<string>? roles, IReadOnlyCollection<Claim> claims)
     {
         if (string.IsNullOrEmpty(key) && string.IsNullOrEmpty(name))
         {
@@ -98,6 +122,13 @@ public sealed class ApiSite : IAsyncDisposable
         if (roles is { Count: > 0 })
         {
             client.DefaultRequestHeaders.Add(TestSignIn.RolesHeader, string.Join(',', roles.Select(Uri.EscapeDataString)));
+        }
+
+        if (claims.Count > 0)
+        {
+            client.DefaultRequestHeaders.Add(
+                TestSignIn.ClaimsHeader,
+                string.Join(',', claims.Select(claim => $"{Uri.EscapeDataString(claim.Type)}={Uri.EscapeDataString(claim.Value)}")));
         }
 
         lock (_people)

@@ -124,7 +124,7 @@ public sealed class ApiCompressionTests
     public void CompressingTheApiWithoutItsPrefixIsRefused()
     {
         var refusal = Assert.Throws<ArgumentException>(() =>
-            WebSite.Create(app => app.UseWebDefaults(new WebPipeline { ServesClientFiles = false, CompressApi = true })));
+            WebSite.Create(app => app.UseWebDefaults(new WebPipeline { ServesClientFiles = false, ApiPrefix = null, CompressApi = true })));
 
         Assert.Contains("ApiPrefix", refusal.Message, StringComparison.Ordinal);
     }

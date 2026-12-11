@@ -8,7 +8,6 @@ using Meadowlark.Starling.Notes.Persistence.DependencyInjection;
 using Meadowlark.Starling.Notes.WebApi;
 
 const string Database = "starling-db";
-const string ApiPrefix = "api";
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddLocalSettings();
@@ -21,10 +20,11 @@ builder.AddNotes(Database);
 
 var app = builder.Build();
 
-// The API's answers carry the API's content security policy and are not stored, as an ApiSite's are in the slices' tests.
-app.UseWebDefaults(new WebPipeline { ApiPrefix = ApiPrefix });
+// The API's answers, under api, carry the API's content security policy and are not stored, as an ApiSite's are in the
+// slices' tests.
+app.UseWebDefaults();
 
-var api = app.MapApi(ApiPrefix);
+var api = app.MapApi();
 api.MapNotes();
 
 await app.RunAsync();

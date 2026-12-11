@@ -10,12 +10,15 @@ builder.AddOpenIdSignIn(); // from Meadowlark.Foundation.Web.SignIn
 var app = builder.Build();
 
 app.UseWebDefaults();
-var api = app.MapApi("api");
+var api = app.MapApi();
 // the API's endpoints, on api
 ```
 
-`MapApi("api")` maps the group the API's endpoints go on, the session under it at `api/session`, and the client's
-pages for every path outside it, so the three agree on the prefix. A service that needs them apart calls
+`MapApi()` maps the group the API's endpoints go on, under `api`, the prefix `UseWebDefaults` gives the API's answers
+their own policy under unless told otherwise; the session under it at `api/session`, when sign-in is registered; and
+the client's pages for every path outside it, so the three agree on the prefix. `MapApi("v1")` puts the API elsewhere,
+with `new WebPipeline { ApiPrefix = "v1" }` to match, and `MapApi("api", ClientPageLayout.FilePerPage)` serves a static
+site's pages. A service that needs them apart calls
 `app.MapSession("api/session")` and `app.MapClientPages("api")` itself, with `app.MapGroup("api")` for its endpoints.
 
 `UseWebDefaults` takes every step below in the order they need, with authentication and authorization only when they
@@ -47,7 +50,7 @@ The app refuses to start, with a message naming the step and where it goes, when
 - `UseClientFiles` is not followed by an explicit `UseRouting`;
 - `UseRateLimits` is not after `UseRouting` and, with sign-in, `UseAuthentication`, or is not before `UseAuthorization`;
 - a step runs without `AddWebDefaults`;
-- `MapApi` or `MapSession` runs without `AddOpenIdSignIn` or `AddCookieSignIn`;
+- `MapSession` runs without `AddOpenIdSignIn` or `AddCookieSignIn`;
 - outside development, `AddOpenIdSignIn`, from `Meadowlark.Foundation.Web.SignIn`, has no provider: `SignIn:OpenId:Authority` and `SignIn:OpenId:ClientId`.
 - outside development, `AllowedHosts` is `*` or not set, with `AddWebDefaults`.
 
@@ -101,8 +104,8 @@ Meadowlark.Foundation.Hosting, and one message names every mistake in all of the
   forbid MIME sniffing, framing and device access. `SecurityHeaders.SameOriginPolicy` allows only the site itself. A
   static site whose build writes each page's script policy into a `<meta>`, with a hash of each script it inlines, as
   Astro's `security.csp` does, takes `SecurityHeaders.StaticSitePolicy`, which adds only what a `<meta>` cannot carry:
-  no framing, plugins, or base URL or forms elsewhere. With `ApiPrefix` set, the API's answers carry a policy of their
-  own, `SecurityHeaders.ApiPolicy` unless set, which lets nothing load from them:
+  no framing, plugins, or base URL or forms elsewhere. The API's answers, under `ApiPrefix`, `api` unless set, carry a
+  policy of their own, `SecurityHeaders.ApiPolicy` unless set, which lets nothing load from them:
 
   ```csharp
   app.UseWebDefaults(new WebPipeline { ContentSecurityPolicy = SecurityHeaders.StaticSitePolicy, ApiPrefix = "api" });
@@ -248,7 +251,7 @@ Meadowlark.Foundation.Hosting, and one message names every mistake in all of the
   `Cache-Control: private, no-store`, so neither the browser nor a proxy keeps a person's data, nor shows it again from
   the back button after they sign out. An endpoint that `CacheAnswers` keeps its `public, max-age` for a 200 to someone
   not signed in, and one that sets `Cache-Control` itself, such as `no-cache`, keeps what it set, with `CacheAnswers` or
-  without. Without `ApiPrefix`, no answer is given one; the repository template sets it.
+  without. A service with no API sets `ApiPrefix = null`, and then no answer is given one.
 - **Other sites.** An endpoint that other sites' pages may read adds `.AllowCrossOrigin()`, and the sites are listed in
   `Cors:AllowedOrigins`, each as a browser sends it, such as `https://tools.example.com`; one with a path, a trailing
   slash or a wildcard stops the start. They may read with GET and HEAD only, without the person's cookies, and may read

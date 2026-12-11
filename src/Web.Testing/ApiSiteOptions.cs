@@ -18,6 +18,18 @@ public sealed class ApiSiteOptions
     /// </summary>
     public Action<WebApplicationBuilder>? Register { get; init; }
 
+    /// <summary>
+    /// Changes the web defaults read from <see cref="Settings"/>, as the service's <c>AddWebDefaults(configure)</c> does,
+    /// such as <c>web =&gt; web with { ServiceUnavailableExceptions = [typeof(TimeoutException)] }</c>.
+    /// </summary>
+    public Func<WebDefaults, WebDefaults>? Web { get; init; }
+
+    /// <summary>
+    /// Changes the pipeline the site runs, which serves no client files and takes <see cref="Prefix"/> as the API's, as
+    /// the service's <c>UseWebDefaults(pipeline)</c> does, such as <c>pipeline =&gt; pipeline with { CompressApi = true }</c>.
+    /// </summary>
+    public Func<WebPipeline, WebPipeline>? Pipeline { get; init; }
+
     /// <summary>The path the endpoints are mapped under; <c>api</c> unless set, as in the service.</summary>
     public string Prefix { get; init; } = "api";
 
