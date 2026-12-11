@@ -9,6 +9,7 @@ say) fails instead of passing.
 | `DependencyTableCheck` | Project references follow the dependency table in `AGENTS.md` |
 | `SolutionCheck` | Every project is in the `.slnx` solution, and every project it lists exists |
 | `PackageFreeCheck` | The named projects, such as `Shared`, reference no package or framework |
+| `MigrationCheck` | The migration job migrates the context of every project whose name ends `.Persistence`, and no other, given the contexts it migrates, such as `MigratedContexts()` from `Meadowlark.Foundation.Persistence.Postgres`; the test project references every persistence project, so their assemblies load |
 | `RegistrationCheck` | A library's registration method registers each behavior type, by type, not with a lambda; a `Forward` from `Meadowlark.Foundation.Platform` and a typed client from `AddHttpClient` count as by type, and a type a registered factory's public method returns needs no registration |
 
 ## Dependency table patterns

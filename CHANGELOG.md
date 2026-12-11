@@ -92,6 +92,11 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Added** The package, with `ProjectHost` and `ProjectHostOptions` from `Meadowlark.Foundation.AppHost`: builds a
   service's host in a test with the environment the app host's model gives it.
 
+### Meadowlark.Foundation.Architecture
+
+- **Added** `MigrationCheck` checks that the migration job migrates the context of every persistence project, and no
+  other, from the contexts it is given, such as `MigratedContexts()`, so a slice left out of the job fails a test.
+
 ### Meadowlark.Foundation.Build
 
 - **Changed** IDE0130 is an error: a file's namespace must be its project's root namespace followed by the folders it
@@ -156,6 +161,7 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Templates
 
+- **Changed** The architecture tests check the migration job with `MigrationCheck`.
 - **Changed** The app host sets the API's allowed hosts with `WithAllowedHosts`.
 - **Changed** The API host calls `UseWebDefaults()` and `MapApi()`, the prefix being the default `api`.
 - **Changed** A new repository reads its data protection settings with `AzureKeyVaultProtection.FromConfiguration`, and

@@ -1,1 +1,5 @@
 #nullable enable
+Meadowlark.Foundation.Architecture.MigrationCheck
+Meadowlark.Foundation.Architecture.MigrationCheck.Name.get -> string!
+Meadowlark.Foundation.Architecture.MigrationCheck.RunAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Architecture.CheckResult!>!
+Meadowlark.Foundation.Architecture.MigrationCheck.MigrationCheck(Meadowlark.Foundation.Platform.IFileSystem! fileSystem, string! repositoryRoot, string! assemblyPrefix, System.Collections.Generic.IReadOnlyCollection<System.Type!>! migrated, string! projectSuffix = ".Persistence") -> void
