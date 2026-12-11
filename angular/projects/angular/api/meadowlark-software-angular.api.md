@@ -8,6 +8,7 @@ import { CanActivateFn } from '@angular/router';
 import { EnvironmentProviders } from '@angular/core';
 import { HttpInterceptorFn } from '@angular/common/http';
 import * as i0 from '@angular/core';
+import { InjectionToken } from '@angular/core';
 import { NavigationError } from '@angular/router';
 import { Observable } from 'rxjs';
 import { PipeTransform } from '@angular/core';
@@ -17,6 +18,25 @@ import { Signal } from '@angular/core';
 import { UrlTree } from '@angular/router';
 import { ValidationError } from '@angular/forms/signals';
 import { WritableSignal } from '@angular/core';
+
+// @public
+export interface Action<A> {
+    clearProblem(): void;
+    readonly failure: Signal<Failure | null>;
+    readonly pending: Signal<A | null>;
+    readonly problem: Signal<string | null>;
+    run(argument: A): void;
+    readonly running: Signal<boolean>;
+}
+
+// @public
+export function action<A = void, T = unknown>(request: (argument: A) => Observable<T>, options?: ActionOptions<A, T>): Action<A>;
+
+// @public (undocumented)
+export interface ActionOptions<A, T> {
+    readonly done?: (value: T, argument: A) => void;
+    readonly failed?: (failure: Failure, argument: A, error: unknown) => string | null;
+}
 
 // @public
 export class AgoPipe implements PipeTransform {
@@ -63,10 +83,16 @@ export interface Failure {
 }
 
 // @public
+export const FAILURE_WORDS: InjectionToken<FailureWords>;
+
+// @public
 export function failureOf(error: unknown): Failure;
 
 // @public
 export type FailureReason = 'unreachable' | 'signIn' | 'noAccess' | 'gone' | 'conflict' | 'rateLimited' | 'unavailable' | 'failed';
+
+// @public
+export type FailureWords = (failure: Failure) => string | null;
 
 // @public
 export function injectNow(periodMs?: number): WritableSignal<number>;
@@ -191,6 +217,9 @@ export interface Problem {
 
 // @public
 export function problemOf(failure: Failure): Problem | null;
+
+// @public
+export function provideFailureWords(words: FailureWords): EnvironmentProviders;
 
 // @public
 export function providePageTitles(applicationName: string): Provider[];

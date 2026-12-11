@@ -19,6 +19,12 @@ npm install --save-exact @meadowlark-software/angular
   problem details the API answered with: the `code` naming an expected failure, such as `orderShipped`, the codes for
   each field, and the `traceId`. A failure's `retryAfterSeconds` is the wait the API asked for, by `Retry-After` or the
   problem's own, as it sends a 429 or a 503, or null, for the page to say when to try again.
+- **Actions.** `action((id: string) => api.deleteOrder(id), { done: () => orders.reload() })` is one thing a page asks
+  the server to do, such as save or delete, as signals: `running`, `pending`, the argument of the run under way, so a
+  row can say it is its own, `failure` and `problem`, the failure worded for the person. `run(id)` does nothing while a
+  run is under way. `provideFailureWords((failure) => ...)` words every action's failure the same way across the app,
+  by its `reason` or its `problemOf(failure)?.code`; a page's own `failed` words it instead, or says nothing by
+  answering null.
 - **Paged loads.** `pagedLoadable((order, after) => api.orders(order, after))` loads rows a page at a time from an API
   that answers `{ items, next }`, as `ToPageAsync` does. `items` holds every row so far, `loadMore()` asks for the next
   page, and `hasMore` and `loadingMore` drive the "more" button. Like `loadable`, it asks for nothing, and its state

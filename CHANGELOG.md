@@ -24,6 +24,9 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Changed** The place to come back to after signing in is kept in the tab's storage as `meadowlark.signInNext`, named
   as the package's other keys are; a sign-in under way during the upgrade comes back home.
 - **Added** `signInPage(place)`, the sign-in page told to come back to `place`, for a guard of the app's own.
+- **Added** `action(request, { done, failed })`, one thing a page asks the server to do, as signals: `running`,
+  `pending`, `failure` and `problem`, with one run at a time. `provideFailureWords(words)` words every action's failure
+  across the app, and a page's `failed` words it instead.
 - **Added** A `Failure` and a `Problem` carry `retryAfterSeconds`, the wait the API asked for by `Retry-After` or in
   the problem, as it sends a 429 or a 503, or null; `flushProblem` takes `retryAfterSeconds` and sends both.
 - **Added** `provideSession({ whenUnavailable })` says what the guards do when the API cannot say who is signed in:
