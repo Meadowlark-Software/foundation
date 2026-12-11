@@ -24,6 +24,9 @@ take the version. Changes waiting for a release are under **Unreleased**.
   to the ceiling, and `MF0015` reports a ceiling above the file's largest value, so the debt only shrinks.
 - **Added** `meadowlark_rule_citation_pattern` and `meadowlark_document_citation_pattern` add a repository's own
   citation forms, as regular expressions, to `MF0005` and `MF0010`.
+- **Added** A code fix for `MF0008`, which takes a class's primary constructor parameters through an ordinary
+  constructor into fields, moving the initializers that read them, in every part of a partial class.
+- **Changed** `MF0006`'s code fix wraps a named call that runs past the line's width one argument to a line.
 - **Fixed** `MF0002` skips a class with a BenchmarkDotNet `[Benchmark]` method, which BenchmarkDotNet derives from.
 - **Changed** CA1000 only suggests: a static factory on a generic result type, such as `Outcome<T>.Refuse`, is a
   pattern the rules use.

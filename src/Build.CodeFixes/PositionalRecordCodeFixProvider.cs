@@ -1,11 +1,13 @@
 using System.Collections.Immutable;
 using System.Composition;
+using System.Globalization;
 using Meadowlark.Foundation.Build.Analyzers;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
 
 namespace Meadowlark.Foundation.Build.CodeFixes;
 
@@ -15,6 +17,11 @@ namespace Meadowlark.Foundation.Build.CodeFixes;
 public sealed class PositionalRecordCodeFixProvider : CodeFixProvider
 {
     private const string Title = "Name each argument";
+
+    // The width a named call wraps past when the repository sets no max_line_length, and the indentation it wraps to
+    // when it sets no indent_size.
+    private const int StandardWidth = 120;
+    private const int StandardIndent = 4;
 
     public override ImmutableArray<string> FixableDiagnosticIds => [PositionalRecordAnalyzer.DiagnosticId];
 
@@ -74,7 +81,7 @@ public sealed class PositionalRecordCodeFixProvider : CodeFixProvider
             var changed = calls.Where(call => !call.Value.BindsTheSame(namedRoot, namedModel, cancellationToken)).Select(call => call.Key).ToList();
             if (changed.Count == 0)
             {
-                return named;
+                return await WrapAsync(named, [.. calls.Values.Select(call => call.Annotation)], cancellationToken).ConfigureAwait(false);
             }
 
             foreach (var arguments in changed.Where(arguments => !calls[arguments].TryArrayCreation()))
@@ -85,6 +92,70 @@ public sealed class PositionalRecordCodeFixProvider : CodeFixProvider
 
         return null;
     }
+
+    // Names make a call longer, so a named list that was on one line and now runs past the line's width is wrapped, one
+    // argument to a line, indented a level past the line the call starts on. The outermost list is wrapped first, since
+    // that moves the lists inside it onto lines of their own, which may then fit; a list wrapped by hand is left as it is.
+    private static async Task<Document> WrapAsync(
+        Document document, IReadOnlyList<SyntaxAnnotation> annotations, CancellationToken cancellationToken)
+    {
+        var tree = await document.GetSyntaxTreeAsync(cancellationToken).ConfigureAwait(false);
+        if (tree is null)
+        {
+            return document;
+        }
+
+        var options = document.Project.AnalyzerOptions.AnalyzerConfigOptionsProvider.GetOptions(tree);
+        var width = Setting(options, "max_line_length") ?? StandardWidth;
+        var indent = new string(' ', Setting(options, "indent_size") ?? StandardIndent);
+
+        while (true)
+        {
+            var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
+            var text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
+            var list = root is null ? null : annotations
+                .SelectMany(annotation => root.GetAnnotatedNodes(annotation))
+                .OfType<ArgumentListSyntax>()
+                .Where(candidate => candidate.Arguments.Count > 0 && IsTooLong(candidate, text, width))
+                .OrderBy(candidate => candidate.SpanStart)
+                .FirstOrDefault();
+            if (root is null || list is null)
+            {
+                return document;
+            }
+
+            document = document.WithSyntaxRoot(root.ReplaceNode(list, Wrapped(list, text, indent)));
+        }
+    }
+
+    private static bool IsTooLong(ArgumentListSyntax list, SourceText text, int width)
+    {
+        var lines = text.Lines.GetLinePositionSpan(list.Span);
+        return lines.Start.Line == lines.End.Line && text.Lines[lines.Start.Line].Span.Length > width;
+    }
+
+    private static ArgumentListSyntax Wrapped(ArgumentListSyntax list, SourceText text, string indent)
+    {
+        var line = text.Lines.GetLineFromPosition(list.SpanStart).ToString();
+        var lineIndent = line.Substring(0, line.Length - line.TrimStart().Length);
+        var newLine = SyntaxFactory.EndOfLine(text.ToString().Contains("\r\n") ? "\r\n" : "\n");
+        var argumentIndent = SyntaxFactory.Whitespace(lineIndent + indent);
+        var arguments = list.Arguments.Select(argument => argument.WithLeadingTrivia(argumentIndent).WithoutTrailingTrivia());
+        var separators = list.Arguments.GetSeparators()
+            .Select(separator => separator.WithLeadingTrivia().WithTrailingTrivia(newLine));
+        return list
+            .WithOpenParenToken(list.OpenParenToken.WithTrailingTrivia(newLine))
+            .WithArguments(SyntaxFactory.SeparatedList(arguments, separators))
+            .WithCloseParenToken(list.CloseParenToken.WithLeadingTrivia());
+    }
+
+    // A value that is not a positive whole number is ignored, as the analyzers ignore one.
+    private static int? Setting(Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions options, string key) =>
+        options.TryGetValue(key, out var text)
+        && int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var value)
+        && value > 0
+            ? value
+            : null;
 
     // The callback of ReplaceNodes gets each list with the lists nested in it already rewritten, which keeps its count of
     // arguments, so the list's arguments are still those of the original call.
