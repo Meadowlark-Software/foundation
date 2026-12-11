@@ -46,7 +46,7 @@ public sealed class AbbreviationAnalyzerTests
     [Fact]
     public async Task EveryKindOfDeclaredNameIsChecked()
     {
-        const string source = """
+        const string Source = """
             using System;
             using System.Collections.Generic;
 
@@ -76,13 +76,13 @@ public sealed class AbbreviationAnalyzerTests
         Assert.Equal(
             ["OnURL", "XMLFile", "PointXY", "TIOValue", "_rawURL", "SizeKB", "LoadedURL", "rawID", "localID", "PrintURL",
                 "itemID", "errorIO", "textID", "numberID"],
-            await Snippet.ReportedTextAsync(Analyzer, source));
+            await Snippet.ReportedTextAsync(Analyzer, Source));
     }
 
     [Fact]
     public async Task AnOverrideAndAnInterfaceImplementationAreReportedOnlyWhereTheirNamesAreDeclared()
     {
-        const string source = """
+        const string Source = """
             public interface ILoader { void LoadURL(string rawURL); }
             public abstract class Reader { public abstract void ReadXML(int sizeKB); }
             public sealed class Both : Reader, ILoader
@@ -92,6 +92,6 @@ public sealed class AbbreviationAnalyzerTests
             }
             """;
 
-        Assert.Equal(["LoadURL", "rawURL", "ReadXML", "sizeKB"], await Snippet.ReportedTextAsync(Analyzer, source));
+        Assert.Equal(["LoadURL", "rawURL", "ReadXML", "sizeKB"], await Snippet.ReportedTextAsync(Analyzer, Source));
     }
 }
