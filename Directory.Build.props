@@ -58,11 +58,7 @@
     <AdditionalFiles Include="PublicAPI.Shipped.txt;PublicAPI.Unshipped.txt" />
   </ItemGroup>
 
-  <!-- The analyzers the Build package carries, run here from source as consumers run them from the package. -->
-  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Build.Analyzers'">
-    <ProjectReference Include="$(MSBuildThisFileDirectory)src/Build.Analyzers/Build.Analyzers.csproj"
-                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-  </ItemGroup>
+  <!-- The analyzers the Build package carries are run here from source, from Directory.Build.targets. -->
 
   <!-- The Build project references the analyzer itself, as a dependency its package passes on. -->
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'Build'">

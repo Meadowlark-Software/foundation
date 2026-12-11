@@ -1,3 +1,24 @@
 <Project>
   <Import Project="$(MSBuildThisFileDirectory)src/Build/build/Meadowlark.Foundation.Build.targets" />
+
+  <!--
+    The analyzers the Build package carries, run here from source as consumers run them from the package. In targets,
+    after the project file, so that a project that already references Build.Analyzers, such as Build.CodeFixes for its
+    rules' IDs, runs the assembly that reference gives instead of referencing the project a second time.
+  -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Build.Analyzers'">
+    <_MeadowlarkAnalyzersReference Include="@(ProjectReference->WithMetadataValue('Filename', 'Build.Analyzers'))" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src/Build.Analyzers/Build.Analyzers.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false"
+                      Condition="'@(_MeadowlarkAnalyzersReference)' == ''" />
+  </ItemGroup>
+
+  <Target Name="_MeadowlarkRunReferencedAnalyzers"
+          AfterTargets="ResolveProjectReferences"
+          Condition="'@(_MeadowlarkAnalyzersReference)' != ''">
+    <ItemGroup>
+      <Analyzer Include="@(_ResolvedProjectReferencePaths)"
+                Condition="'%(Filename)' == '$(OrganizationName).$(ProductName).Build.Analyzers'" />
+    </ItemGroup>
+  </Target>
 </Project>
