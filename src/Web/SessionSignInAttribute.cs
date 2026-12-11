@@ -15,7 +15,7 @@ namespace Meadowlark.Foundation.Web;
 /// </summary>
 /// <remarks>
 /// A controller's route comes from its attributes, not from the session's group, so the attribute names the session's
-/// path, which <c>MapApi("api")</c> maps at <c>api/session</c>. A <c>[Route]</c> of the controller's own goes under it.
+/// path, which <c>MapApi()</c> maps at <c>api/session</c>. A <c>[Route]</c> of the controller's own goes under it.
 /// Conventions added to the API's group, such as <c>ValidateRequests</c>, are a minimal API's and do not reach a
 /// controller; MVC's own, such as <c>[ApiController]</c>'s model validation, take their place.
 /// </remarks>

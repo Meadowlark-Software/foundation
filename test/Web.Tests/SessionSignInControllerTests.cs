@@ -24,7 +24,7 @@ public sealed class SessionSignInControllerTests : IAsyncLifetime
         app =>
         {
             app.UseWebDefaults(new WebPipeline { ServesClientFiles = false });
-            app.MapApi("api");
+            app.MapApi();
             app.MapControllers();
         },
         settings: new Dictionary<string, string?> { ["RateLimits:SignInPermitsPerMinute"] = $"{SignInPermitsPerMinute}" },

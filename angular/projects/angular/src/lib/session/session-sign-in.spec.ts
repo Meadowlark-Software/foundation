@@ -1,3 +1,4 @@
+import { SessionStore } from './session-store';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -120,7 +121,7 @@ describe('Session.refresh', () => {
         const session = TestBed.inject(Session);
 
         const asked = session.refresh();
-        session.signedIn('ada', ['admin']);
+        signInHere('ada', ['admin']);
         TestBed.inject(HttpTestingController).expectOne(SESSION).flush(null, { status: 401, statusText: 'Unauthorized' });
 
         expect(await asked).toEqual({ state: 'signedIn', name: 'ada', roles: ['admin'], details: null });
@@ -270,7 +271,7 @@ describe("Session finishing the app's own sign-in", () => {
 
     it('asks the API again when the sign-in fails, since a person already signed in may still be, and rejects', async () => {
         const session = TestBed.inject(Session);
-        session.signedIn('7', ['member']);
+        signInHere('7', ['member']);
 
         const finishing = session.finishSignIn(() => Promise.reject(new Error('refused')));
         await settle();
@@ -386,7 +387,7 @@ describe('Session.signOut and an answer asked for before it', () => {
     it('drops the answer, so the person stays signed out', async () => {
         const session = TestBed.inject(Session);
         const http = TestBed.inject(HttpTestingController);
-        session.signedIn('ada');
+        signInHere('ada', []);
 
         const asked = session.refresh();
         const signingOut = session.signOut();
@@ -434,7 +435,7 @@ describe('sessionInterceptor and sign-ins under the session', () => {
     it('still sends the person to sign in for a 401 from an address that only starts like the session', async () => {
         const router = TestBed.inject(Router);
         await router.navigateByUrl('/callback');
-        TestBed.inject(Session).signedIn('ada');
+        signInHere('ada', []);
 
         const sessions = firstValueFrom(TestBed.inject(HttpClient).get('/api/sessions'));
         TestBed.inject(HttpTestingController).expectOne('/api/sessions').flush(null, { status: 401, statusText: 'Unauthorized' });
@@ -444,3 +445,7 @@ describe('sessionInterceptor and sign-ins under the session', () => {
         expect(router.url).toBe('/sign-in?next=%2Fcallback');
     });
 });
+
+function signInHere(name: string, roles: readonly string[]): void {
+    TestBed.inject(SessionStore).change({ state: 'signedIn', name, roles, details: null });
+}

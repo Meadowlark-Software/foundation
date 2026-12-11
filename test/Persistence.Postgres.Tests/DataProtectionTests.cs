@@ -156,7 +156,7 @@ public sealed class DataProtectionTests
         var builder = Builder(connectionString, applicationName, contentRoot);
         if (certificate is null)
         {
-            builder.AddPostgresDataProtection<VaultContext>();
+            builder.AddPostgresDataProtection<VaultContext>(new SharedDataProtection());
         }
         else
         {

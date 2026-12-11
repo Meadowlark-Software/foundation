@@ -66,19 +66,18 @@ public sealed class SessionTests : IAsyncLifetime
                 builder.Services.AddSingleton<TimeProvider>(_time);
                 builder.AddPostgresContext<DoorContext>(new PostgresContext { ConnectionStringName = TestHosts.OrdersConnection });
                 builder.AddPostgresSessions<DoorContext>();
+                builder.AddWebDefaults();
                 builder.AddCookieSignIn();
             },
             Pipeline = app =>
             {
-                app.UseRouting();
-                app.UseAuthentication();
-                app.UseAuthorization();
+                app.UseWebDefaults(new WebPipeline { ServesClientFiles = false });
                 app.MapPost("/api/test-sign-in/{person}", SignInPersonAsync).AllowAnonymous();
                 app.MapPost("/api/test-sign-out-and-in/{person}", SignOutAndInAsync).AllowAnonymous();
                 app.MapPost("/api/test-end-all/{person}", (string person, IPersonSessions sessions) => sessions.EndAllAsync(person, CancellationToken.None))
                     .AllowAnonymous();
                 app.MapGet(Orders, () => TypedResults.Ok(Array.Empty<string>()));
-                app.MapSession("api/session");
+                app.MapApi();
             },
         });
 

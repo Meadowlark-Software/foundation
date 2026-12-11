@@ -204,16 +204,8 @@ export class Session {
      */
     async signInByName(name: string): Promise<SessionState> {
         const answer = await firstValueFrom(this.http.post<SessionAnswer>(this.developmentUrl(), { name }));
-        this.signedIn(answer.name ?? null, answer.roles ?? [], answer.details ?? null);
+        this.store.change({ state: 'signedIn', name: answer.name ?? null, roles: answer.roles ?? [], details: answer.details ?? null });
         return this.store.state();
-    }
-
-    /**
-     * Records that the person has just signed in, with the roles and details the API gave them, as the sign-in page does
-     * once the API accepts them.
-     */
-    signedIn(name: string | null, roles: readonly string[] = [], details: unknown = null): void {
-        this.store.change({ state: 'signedIn', name, roles, details });
     }
 
     /**

@@ -256,7 +256,6 @@ export class Session {
     known(): Promise<SessionState>;
     leaveToSignIn(start: SignInCall<string>, next: string | null): Promise<void>;
     refresh(): Promise<SessionState>;
-    signedIn(name: string | null, roles?: readonly string[], details?: unknown): void;
     signInByName(name: string): Promise<SessionState>;
     readonly signingIn: Signal<boolean>;
     signInThroughProvider(next: string | null): void;

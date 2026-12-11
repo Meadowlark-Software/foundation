@@ -1,3 +1,4 @@
+using Meadowlark.Foundation.DataProtection;
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
@@ -26,7 +27,7 @@ public sealed class ModelCheckTests
     {
         var builder = TestHosts.Builder("Host=unused");
         builder.AddPostgresContext<BareContext>(Bare);
-        builder.AddPostgresDataProtection<BareContext>();
+        builder.AddPostgresDataProtection<BareContext>(new SharedDataProtection());
         using var host = builder.Build();
 
         var error = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(Token));

@@ -202,7 +202,7 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
             app =>
             {
                 app.UseWebDefaults();
-                var api = app.MapApi("api");
+                var api = app.MapApi();
                 api.MapGet("orders", () => TypedResults.Ok(Array.Empty<string>()));
                 api.MapGet("who", (ClaimsPrincipal person) => TypedResults.Ok(person.FindFirstValue(ClaimTypes.NameIdentifier)));
             },

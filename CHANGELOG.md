@@ -17,6 +17,7 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### @meadowlark-software/angular
 
+- **Removed** `Session.signedIn(...)`: a sign-in through the package records the session itself.
 - **Upgrading** A signed-in `SessionState` an app builds, such as in a test, sets `details`, null when the API gives
   none.
 - **Added** The signed-in state carries `details`, what the API's `ISessionDetails` says of the person, or null, and
@@ -148,6 +149,10 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Persistence.Postgres
 
+- **Removed** `AddPostgresDataProtection<TContext>()` and `AddPostgresDataProtectionKeys<TContext>()` with no
+  `SharedDataProtection`, which kept the keys unencrypted.
+- **Upgrading** Pass `SharedDataProtection.FromConfiguration(...)`, or `new SharedDataProtection()` where the keys may
+  stay unencrypted, such as in a test.
 - **Added** `SessionSettings`, taken by a new `AddPostgresSessions<TContext>(settings)`, names the session sweeper and
   sets how often it sweeps and how long it waits after a failure; the defaults are the sweeper as it was.
 - **Added** `CollisionRetrySettings`, taken by a new `AddPostgresServices(retry)` on the builder and the services, sets
@@ -191,6 +196,12 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Web
 
+- **Changed** `MapApi()` maps the API under the `WebPipeline.ApiPrefix` that `UseWebDefaults` was given, and lays out
+  the client's pages as the new `WebPipeline.ClientPages` says, so the prefix is said once; it must follow
+  `UseWebDefaults`.
+- **Removed** `MapApi(prefix)`, `MapApi(prefix, layout)` and `MapSession`, which `MapApi()` maps.
+- **Upgrading** Replace `MapApi(prefix)` with `MapApi()` after `UseWebDefaults(new WebPipeline { ApiPrefix = prefix })`,
+  `MapApi(prefix, layout)` with `ClientPages = layout` there too, and `MapSession(pattern)` with `MapApi()`.
 - **Changed** `AddWebDefaults` writes and reads enums by name, and numbers only as numbers, so the API's document
   types a number as a number and lists an enum's names.
 - **Removed** `FitForGeneratedClients` no longer rewrites a number documented as a number or a string, which the

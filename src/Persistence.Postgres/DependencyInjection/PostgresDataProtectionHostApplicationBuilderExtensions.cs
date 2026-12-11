@@ -18,16 +18,6 @@ namespace Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 public static class PostgresDataProtectionHostApplicationBuilderExtensions
 {
     /// <summary>
-    /// Reads ASP.NET's data protection keys, which protect session cookies and anything else a service protects, from the
-    /// keys table of <typeparamref name="TContext"/>, registered with <c>AddPostgresContext</c>, under the host's
-    /// application name, unencrypted. See
-    /// <see cref="AddPostgresDataProtection{TContext}(IHostApplicationBuilder, SharedDataProtection)"/>.
-    /// </summary>
-    public static IHostApplicationBuilder AddPostgresDataProtection<TContext>(this IHostApplicationBuilder builder)
-        where TContext : DbContext =>
-        builder.AddPostgresDataProtection<TContext>(new SharedDataProtection());
-
-    /// <summary>
     /// Reads ASP.NET's data protection keys from the keys table of <typeparamref name="TContext"/>, registered with
     /// <c>AddPostgresContext</c>, under <see cref="SharedDataProtection.ApplicationName"/>, decrypting them as
     /// <see cref="SharedDataProtection.Protect"/> says, so every process given the same reads what any of them protected.
@@ -64,14 +54,6 @@ public static class PostgresDataProtectionHostApplicationBuilderExtensions
         AddKeysTable<TContext>(builder);
         return builder.AddSharedDataProtection(protection, KeysTable<TContext>);
     }
-
-    /// <summary>
-    /// Has the migration job store unencrypted data protection keys. See
-    /// <see cref="AddPostgresDataProtectionKeys{TContext}(IHostApplicationBuilder, SharedDataProtection)"/>.
-    /// </summary>
-    public static IHostApplicationBuilder AddPostgresDataProtectionKeys<TContext>(this IHostApplicationBuilder builder)
-        where TContext : DbContext =>
-        builder.AddPostgresDataProtectionKeys<TContext>(new SharedDataProtection());
 
     /// <summary>
     /// Has the migration job store the data protection keys the services read with
