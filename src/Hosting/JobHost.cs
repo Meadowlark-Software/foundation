@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -53,9 +54,11 @@ internal sealed class JobHost<TJob> : BackgroundService
 
         try
         {
-            if (_schedule.StartDelay > TimeSpan.Zero)
+            // Spread, not secret: the generator only spares the host a Random to inject.
+            var startWait = StartWait(_schedule, RandomNumberGenerator.GetInt32(int.MaxValue) / (double)int.MaxValue);
+            if (startWait > TimeSpan.Zero)
             {
-                await Task.Delay(_schedule.StartDelay, _time, stoppingToken);
+                await Task.Delay(startWait, _time, stoppingToken);
             }
 
             while (!stoppingToken.IsCancellationRequested)
@@ -195,4 +198,7 @@ internal sealed class JobHost<TJob> : BackgroundService
             JobHostLog.LockFailed(_logger, exception, _schedule.Name);
         }
     }
+
+    /// <summary>The wait before the job starts: its start delay and <paramref name="sample"/>, from 0 to 1, of its jitter.</summary>
+    internal static TimeSpan StartWait(JobSchedule schedule, double sample) => schedule.StartDelay + (schedule.StartJitter * sample);
 }

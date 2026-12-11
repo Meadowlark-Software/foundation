@@ -41,14 +41,29 @@ internal sealed class ConfiguredJobSettingsFactory : OptionsFactory<JobSettings>
         var section = _configuration.GetSection(JobSettings.SectionName);
         var off = section.GetSection(nameof(JobSettings.Off)).GetChildren().Select(entry => entry.Value).OfType<string>().ToList();
         var enabled = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var job in section.GetChildren())
+        var timings = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal);
+        foreach (var job in section.GetChildren().Where(job => !string.Equals(job.Key, nameof(JobSettings.Off), StringComparison.Ordinal)))
         {
-            if (!string.Equals(job.Key, nameof(JobSettings.Off), StringComparison.Ordinal) && job[EnabledKey] is { } value)
+            if (job[EnabledKey] is { } value)
             {
                 enabled[job.Key] = value;
             }
+
+            var set = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var timing in JobSettings.Timings)
+            {
+                if (job[timing] is { } written)
+                {
+                    set[timing] = written;
+                }
+            }
+
+            if (set.Count > 0)
+            {
+                timings[job.Key] = set;
+            }
         }
 
-        return new JobSettings { Off = off, EnabledByJob = enabled };
+        return new JobSettings { Off = off, EnabledByJob = enabled, TimingsByJob = timings };
     }
 }

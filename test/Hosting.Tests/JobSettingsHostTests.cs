@@ -53,6 +53,63 @@ public sealed class JobSettingsHostTests
         await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(Token));
     }
 
+    [Fact]
+    public void AJobsTimingSettingsChangeItsScheduleForTheHostTheRunnerAndTheBoard()
+    {
+        using var host = Build(new()
+        {
+            [$"Jobs:{TestJob.JobName}:StartDelay"] = "00:00:10",
+            [$"Jobs:{TestJob.JobName}:StartJitter"] = "00:00:30",
+            [$"Jobs:{TestJob.JobName}:RetryAfterFailure"] = "00:02:00",
+            [$"Jobs:{TestJob.JobName}:RetryWhileHeldElsewhere"] = "00:01:00",
+        });
+
+        var schedule = host.Services.GetRequiredService<JobRegistration<TestJob>>().Schedule;
+
+        Assert.Equal(
+            TestJob.Schedule with
+            {
+                StartDelay = TimeSpan.FromSeconds(10),
+                StartJitter = TimeSpan.FromSeconds(30),
+                RetryAfterFailure = TimeSpan.FromMinutes(2),
+                RetryWhileHeldElsewhere = TimeSpan.FromMinutes(1),
+            },
+            schedule);
+    }
+
+    [Fact]
+    public void AJobWithNoTimingSettingsKeepsItsOwnSchedule()
+    {
+        using var host = Build(new() { [$"Jobs:{TestJob.JobName}:Enabled"] = "true" });
+
+        Assert.Equal(TestJob.Schedule, host.Services.GetRequiredService<JobRegistration<TestJob>>().Schedule);
+    }
+
+    [Theory]
+    [InlineData("Jobs:" + Misspelt + ":StartDelay", "00:00:10", "names tset, which no registered job has")]
+    [InlineData("Jobs:" + TestJob.JobName + ":RetryAfterFailure", "soon", "Jobs:test:RetryAfterFailure is \"soon\"; expected a time longer than zero")]
+    [InlineData("Jobs:" + TestJob.JobName + ":RetryWhileHeldElsewhere", "00:00:00", "expected a time longer than zero")]
+    [InlineData("Jobs:" + TestJob.JobName + ":StartDelay", "-00:00:01", "expected a time zero or longer")]
+    public async Task ATimingThatIsNotOneOrNamesNoRegisteredJobStopsTheHostAtStartupNamingIt(string key, string value, string named)
+    {
+        using var host = Build(new() { [key] = value });
+
+        var error = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(Token));
+
+        Assert.Contains(named, error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(0, 10)]
+    [InlineData(0.5, 25)]
+    [InlineData(1, 40)]
+    public void TheWaitBeforeAJobStartsIsItsDelayAndSomeOfItsJitter(double sample, int seconds)
+    {
+        var schedule = TestJob.Schedule with { StartDelay = TimeSpan.FromSeconds(10), StartJitter = TimeSpan.FromSeconds(30) };
+
+        Assert.Equal(TimeSpan.FromSeconds(seconds), JobHost<TestJob>.StartWait(schedule, sample));
+    }
+
     private static IHost Build(Dictionary<string, string?> settings, Action<HostApplicationBuilder>? register = null)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());

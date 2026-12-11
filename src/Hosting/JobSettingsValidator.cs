@@ -38,6 +38,27 @@ internal sealed class JobSettingsValidator : IValidateOptions<JobSettings>
             }
         }
 
+        foreach (var (job, timings) in options.TimingsByJob.OrderBy(entry => entry.Key, StringComparer.Ordinal))
+        {
+            if (!known.Contains(job, StringComparer.Ordinal))
+            {
+                failures.Add($"{JobSettings.SectionName}:{job}:{timings.Keys.Order(StringComparer.Ordinal).First()} names {job}, which no registered job has; {expected}");
+                continue;
+            }
+
+            foreach (var (timing, value) in timings.OrderBy(entry => entry.Key, StringComparer.Ordinal))
+            {
+                // A wait may be nothing; a retry of nothing would spin.
+                var least = timing is nameof(JobSchedule.StartDelay) or nameof(JobSchedule.StartJitter) ? "zero or longer" : "longer than zero";
+                var holds = JobSettings.TryParseTiming(value, out var parsed)
+                    && (least == "zero or longer" ? parsed >= TimeSpan.Zero : parsed > TimeSpan.Zero);
+                if (!holds)
+                {
+                    failures.Add($"{JobSettings.SectionName}:{job}:{timing} is \"{value}\"; expected a time {least}, such as 00:05:00.");
+                }
+            }
+        }
+
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
 }
