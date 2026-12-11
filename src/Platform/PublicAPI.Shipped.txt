@@ -74,5 +74,5 @@ Meadowlark.Foundation.Platform.ProcessConsole.IsErrorRedirected.get -> bool
 Meadowlark.Foundation.Platform.ProcessConsole.IsInputRedirected.get -> bool
 Meadowlark.Foundation.Platform.ProcessConsole.IsOutputRedirected.get -> bool
 Meadowlark.Foundation.Platform.JsonDefaults
-static Meadowlark.Foundation.Platform.JsonDefaults.Apply(System.Text.Json.JsonSerializerOptions! options) -> void
 static Meadowlark.Foundation.Platform.JsonDefaults.Options.get -> System.Text.Json.JsonSerializerOptions!
+static Meadowlark.Foundation.Platform.JsonDefaults.Apply(System.Text.Json.JsonSerializerOptions! options, System.Text.Json.JsonNamingPolicy? enumNaming = null) -> void

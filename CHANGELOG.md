@@ -7,6 +7,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+## 0.13.0 (2026-12-11)
+
 ### Every package
 
 - **Changed** Every package is at 0.13.0, which the change to controllers in `Meadowlark.Foundation.Web` needs.
