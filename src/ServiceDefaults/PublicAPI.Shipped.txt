@@ -8,3 +8,32 @@ static Meadowlark.Foundation.ServiceDefaults.DependencyInjection.ServiceDefaults
 const Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpoints.NotForReadinessTag = "not-for-readiness" -> string!
 Meadowlark.Foundation.ServiceDefaults.DependencyInjection.HealthChecksBuilderExtensions
 static Meadowlark.Foundation.ServiceDefaults.DependencyInjection.HealthChecksBuilderExtensions.ExcludeFromReadiness(this Microsoft.Extensions.DependencyInjection.IHealthChecksBuilder! checks, params string![]! names) -> Microsoft.Extensions.DependencyInjection.IHealthChecksBuilder!
+Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings
+Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings.<Clone>$() -> Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings!
+Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings.Check(Meadowlark.Foundation.Hosting.SettingsCheck! check) -> void
+Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings.Equals(Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings? other) -> bool
+Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings.HealthEndpointSettings() -> void
+Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings.Port.get -> int?
+Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings.Port.init -> void
+Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings
+Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings.<Clone>$() -> Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings!
+Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings.ActivitySources.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings.ActivitySources.init -> void
+Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings.Equals(Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings? other) -> bool
+Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings.Health.get -> Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings!
+Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings.Health.init -> void
+Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings.Meters.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings.Meters.init -> void
+Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings.ServiceDefaultSettings() -> void
+const Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings.SectionName = "Health" -> string!
+override Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings.Equals(object? obj) -> bool
+override Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings.GetHashCode() -> int
+override Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings.ToString() -> string!
+override Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings.Equals(object? obj) -> bool
+override Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings.GetHashCode() -> int
+override Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings.ToString() -> string!
+static Meadowlark.Foundation.ServiceDefaults.DependencyInjection.ServiceDefaultsHostApplicationBuilderExtensions.AddServiceDefaults<TBuilder>(this TBuilder builder, System.Func<Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings!, Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings!>! configure) -> TBuilder
+static Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings.operator !=(Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings? left, Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings? right) -> bool
+static Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings.operator ==(Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings? left, Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings? right) -> bool
+static Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings.operator !=(Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings? left, Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings? right) -> bool
+static Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings.operator ==(Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings? left, Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings? right) -> bool

@@ -2,3 +2,4 @@
 const Meadowlark.Foundation.DataProtection.Azure.AzureKeyVaultProtection.Name = "AzureKeyVault" -> string!
 Meadowlark.Foundation.DataProtection.Azure.AzureKeyVaultProtection
 static Meadowlark.Foundation.DataProtection.Azure.AzureKeyVaultProtection.Way.get -> Meadowlark.Foundation.DataProtection.KeyProtectionWay!
+static Meadowlark.Foundation.DataProtection.Azure.AzureKeyVaultProtection.FromConfiguration(Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, string? applicationName = null) -> Meadowlark.Foundation.DataProtection.SharedDataProtection!

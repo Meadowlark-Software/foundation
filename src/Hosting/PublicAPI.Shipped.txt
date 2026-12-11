@@ -145,3 +145,10 @@ static Meadowlark.Foundation.Hosting.SettingsReader.Read<TSettings>(Microsoft.Ex
 static Meadowlark.Foundation.Hosting.SettingsReader.Read<TSettings>(Microsoft.Extensions.Configuration.IConfiguration! configuration, string! section, System.Func<TSettings!, TSettings!>! configure) -> TSettings!
 const Meadowlark.Foundation.Hosting.DependencyInjection.SettingsHostApplicationBuilderExtensions.LocalSettingsFileName = "appsettings.Local.json" -> string!
 static Meadowlark.Foundation.Hosting.DependencyInjection.SettingsHostApplicationBuilderExtensions.AddLocalSettings(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+Meadowlark.Foundation.Hosting.SettingsCheck.Problems.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.Hosting.SettingsCheck.RejectUnknownKeys(Microsoft.Extensions.Configuration.IConfiguration! configuration, params System.Type![]! readers) -> Meadowlark.Foundation.Hosting.SettingsCheck!
+Meadowlark.Foundation.Hosting.SettingsCheck.SettingsCheck(string! section) -> void
+Meadowlark.Foundation.Hosting.SettingsCheck.Validate(object! settings) -> Meadowlark.Foundation.Hosting.SettingsCheck!
+static Meadowlark.Foundation.Hosting.SettingsCheck.ThrowIfAny(params Meadowlark.Foundation.Hosting.SettingsCheck![]! checks) -> void
+Meadowlark.Foundation.Hosting.JobSchedule.StartJitter.get -> System.TimeSpan
+Meadowlark.Foundation.Hosting.JobSchedule.StartJitter.init -> void

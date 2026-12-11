@@ -121,7 +121,6 @@ Meadowlark.Foundation.Persistence.Postgres.ICollisionRetry
 Meadowlark.Foundation.Persistence.Postgres.ICollisionRetry.RunAsync(Microsoft.EntityFrameworkCore.DbContext! context, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! body, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Meadowlark.Foundation.Persistence.Postgres.ICollisionRetry.RunAsync<T>(Microsoft.EntityFrameworkCore.DbContext! context, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>!>! body, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T>!
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresDataProtectionHostApplicationBuilderExtensions.AddPostgresDataProtection<TContext>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, Meadowlark.Foundation.DataProtection.SharedDataProtection! protection) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
-static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresDataProtectionHostApplicationBuilderExtensions.AddPostgresDataProtectionKeys<TContext>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresDataProtectionHostApplicationBuilderExtensions.AddPostgresDataProtectionKeys<TContext>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, Meadowlark.Foundation.DataProtection.SharedDataProtection! protection) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresDataProtectionHostApplicationBuilderExtensions.AddPostgresDataProtectionKeys<TContext>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, Meadowlark.Foundation.DataProtection.SharedDataProtection! protection, System.Func<System.IServiceProvider!, Microsoft.AspNetCore.DataProtection.Repositories.IXmlRepository!>! importFrom) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.OutboxHostApplicationBuilderExtensions
@@ -129,7 +128,6 @@ static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.OutboxHost
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.OutboxHostApplicationBuilderExtensions.AddOutboxEvent<TContext, TEvent, THandler>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, string! name) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresMigration<TContext>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresServices(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
-static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresDataProtectionHostApplicationBuilderExtensions.AddPostgresDataProtection<TContext>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresDataProtectionHostApplicationBuilderExtensions
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.ContextsWithPendingModelChanges(this System.IServiceProvider! services) -> System.Collections.Generic.IReadOnlyList<System.Type!>!
 Meadowlark.Foundation.Persistence.Postgres.Outbox.IStuckOutboxMessages<TContext>
@@ -188,3 +186,43 @@ static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHo
 static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.PostgresHostApplicationBuilderExtensions.AddPostgresMigration<TContext>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, Meadowlark.Foundation.Persistence.Postgres.PostgresMigration! migration) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Persistence.Postgres.PostgresMigration.operator !=(Meadowlark.Foundation.Persistence.Postgres.PostgresMigration? left, Meadowlark.Foundation.Persistence.Postgres.PostgresMigration? right) -> bool
 static Meadowlark.Foundation.Persistence.Postgres.PostgresMigration.operator ==(Meadowlark.Foundation.Persistence.Postgres.PostgresMigration? left, Meadowlark.Foundation.Persistence.Postgres.PostgresMigration? right) -> bool
+Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings
+Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings.<Clone>$() -> Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings!
+Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings.Check(Meadowlark.Foundation.Hosting.SettingsCheck! check) -> void
+Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings.CollisionRetrySettings() -> void
+Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings.Equals(Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings? other) -> bool
+Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings.MaxAttempts.get -> int
+Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings.MaxAttempts.init -> void
+Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings.WaitStep.get -> System.TimeSpan
+Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings.WaitStep.init -> void
+Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.Check(Meadowlark.Foundation.Hosting.SettingsCheck! check) -> void
+Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.FirstRetry.get -> System.TimeSpan
+Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.FirstRetry.init -> void
+Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.LongestRetry.get -> System.TimeSpan
+Meadowlark.Foundation.Persistence.Postgres.Outbox.OutboxSettings.LongestRetry.init -> void
+Meadowlark.Foundation.Persistence.Postgres.PostgresContext.Check(Meadowlark.Foundation.Hosting.SettingsCheck! check) -> void
+Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings
+Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings.<Clone>$() -> Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings!
+Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings.Check(Meadowlark.Foundation.Hosting.SettingsCheck! check) -> void
+Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings.Equals(Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings? other) -> bool
+Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings.RetryAfterFailure.get -> System.TimeSpan
+Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings.RetryAfterFailure.init -> void
+Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings.SessionSettings() -> void
+Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings.SweepInterval.get -> System.TimeSpan
+Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings.SweepInterval.init -> void
+Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings.SweeperJobName.get -> string!
+Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings.SweeperJobName.init -> void
+override Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings.GetHashCode() -> int
+override Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings.ToString() -> string!
+override Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings.GetHashCode() -> int
+override Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings.ToString() -> string!
+static Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings.operator !=(Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings? left, Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings? right) -> bool
+static Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings.operator ==(Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings? left, Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings? right) -> bool
+static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.CollisionRetryHostApplicationBuilderExtensions.AddPostgresServices(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings! retry) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.CollisionRetryHostApplicationBuilderExtensions.AddPostgresServices(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, Meadowlark.Foundation.Persistence.Postgres.CollisionRetrySettings! retry) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+static Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.SessionHostApplicationBuilderExtensions.AddPostgresSessions<TContext>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings! settings) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+static Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings.operator !=(Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings? left, Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings? right) -> bool
+static Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings.operator ==(Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings? left, Meadowlark.Foundation.Persistence.Postgres.Sessions.SessionSettings? right) -> bool
+Meadowlark.Foundation.Persistence.Postgres.DependencyInjection.CollisionRetryHostApplicationBuilderExtensions

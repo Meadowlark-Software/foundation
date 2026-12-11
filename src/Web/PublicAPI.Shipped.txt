@@ -8,14 +8,12 @@ Meadowlark.Foundation.Web.DependencyInjection.WebHostApplicationBuilderExtension
 Meadowlark.Foundation.Web.Problems
 Meadowlark.Foundation.Web.RateLimits
 Meadowlark.Foundation.Web.SecurityHeaders
-Meadowlark.Foundation.Web.SessionEndpointExtensions
 Meadowlark.Foundation.Web.WebPipelineExtensions
 static Meadowlark.Foundation.Web.ClientEndpointExtensions.MapClientPages(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! apiPrefix) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
 static Meadowlark.Foundation.Web.DependencyInjection.SignInHostApplicationBuilderExtensions.AddCookieSignIn(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Web.DependencyInjection.WebHostApplicationBuilderExtensions.AddWebDefaults(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Web.Problems.Failed(int statusCode, string! code) -> Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult!
 static Meadowlark.Foundation.Web.Problems.Invalid(params System.Collections.Generic.IEnumerable<(string! Field, string! Code)>! errors) -> Microsoft.AspNetCore.Http.HttpResults.ValidationProblem!
-static Meadowlark.Foundation.Web.SessionEndpointExtensions.MapSession(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
 static Meadowlark.Foundation.Web.WebPipelineExtensions.UseClientFiles(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 static Meadowlark.Foundation.Web.WebPipelineExtensions.UseCrossSiteProtection(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 static Meadowlark.Foundation.Web.WebPipelineExtensions.UseProblemAnswers(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
@@ -120,7 +118,6 @@ static Meadowlark.Foundation.Web.WebPipeline.operator ==(Meadowlark.Foundation.W
 static Meadowlark.Foundation.Web.WebPipelineExtensions.UseWebDefaults(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 static Meadowlark.Foundation.Web.WebPipelineExtensions.UseWebDefaults(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app, Meadowlark.Foundation.Web.WebPipeline! pipeline) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 Meadowlark.Foundation.Web.ApiEndpointExtensions
-static Meadowlark.Foundation.Web.ApiEndpointExtensions.MapApi(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! prefix) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
 Meadowlark.Foundation.Web.WebDefaults.OwnRateLimits.get -> System.Action<Microsoft.AspNetCore.RateLimiting.RateLimiterOptions!>?
 Meadowlark.Foundation.Web.WebDefaults.OwnRateLimits.init -> void
 Meadowlark.Foundation.Web.WebDefaults.OwnRateLimitSettings.get -> System.Type?
@@ -214,3 +211,18 @@ Meadowlark.Foundation.Web.IPersonSignOuts.SignOutEverywhereAsync(string! person,
 Meadowlark.Foundation.Web.WebDefaults.MaxRequestBodyBytes.get -> long
 Meadowlark.Foundation.Web.WebDefaults.MaxRequestBodyBytes.init -> void
 static readonly Meadowlark.Foundation.Web.WebDefaults.DefaultMaxRequestBodyBytes -> long
+const Meadowlark.Foundation.Web.WebPipeline.DefaultApiPrefix = "api" -> string!
+static Meadowlark.Foundation.Web.ApiEndpointExtensions.MapApi(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
+Meadowlark.Foundation.Web.DependencyInjection.PersonCheckHostApplicationBuilderExtensions
+Meadowlark.Foundation.Web.IPersonCheck
+Meadowlark.Foundation.Web.IPersonCheck.MayKeepSessionAsync(System.Security.Claims.ClaimsPrincipal! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
+static Meadowlark.Foundation.Web.DependencyInjection.PersonCheckHostApplicationBuilderExtensions.AddPersonCheck<TCheck>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+Meadowlark.Foundation.Web.WebDefaults.CompressedFileTypes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.Web.WebDefaults.CompressedFileTypes.init -> void
+static readonly Meadowlark.Foundation.Web.WebDefaults.DefaultCompressedFileTypes -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.Web.DependencyInjection.SessionDetailsHostApplicationBuilderExtensions
+Meadowlark.Foundation.Web.ISessionDetails
+Meadowlark.Foundation.Web.ISessionDetails.DetailsOfAsync(System.Security.Claims.ClaimsPrincipal! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<object?>
+static Meadowlark.Foundation.Web.DependencyInjection.SessionDetailsHostApplicationBuilderExtensions.AddSessionDetails<TDetails>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+Meadowlark.Foundation.Web.WebPipeline.ClientPages.get -> Meadowlark.Foundation.Web.ClientPageLayout
+Meadowlark.Foundation.Web.WebPipeline.ClientPages.init -> void

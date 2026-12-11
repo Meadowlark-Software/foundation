@@ -53,3 +53,22 @@ Meadowlark.Foundation.AppHost.Azure.LogAnalyticsBuilderExtensions
 Meadowlark.Foundation.AppHost.Azure.PostgresServerBuilderExtensions
 static Meadowlark.Foundation.AppHost.Azure.LogAnalyticsBuilderExtensions.WithLogAnalyticsLimits(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Azure.AppContainers.AzureContainerAppEnvironmentResource!>! environment, int retentionInDays, double dailyCapInGb) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Azure.AppContainers.AzureContainerAppEnvironmentResource!>!
 static Meadowlark.Foundation.AppHost.Azure.PostgresServerBuilderExtensions.WithLowestCost(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Azure.AzurePostgresFlexibleServerResource!>! server, int backupRetentionInDays = 7) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Azure.AzurePostgresFlexibleServerResource!>!
+Meadowlark.Foundation.AppHost.Azure.ContainerAppsBuilderExtensions
+static Meadowlark.Foundation.AppHost.Azure.ContainerAppsBuilderExtensions.PublishBehindContainerAppsIngress(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>! service) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>!
+static Meadowlark.Foundation.AppHost.Azure.ContainerAppsBuilderExtensions.PublishBehindContainerAppsIngress(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>! service, string! ingressNetwork) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>!
+const Meadowlark.Foundation.AppHost.Azure.ContainerAppsBuilderExtensions.IngressNetwork = "100.100.0.0/16" -> string!
+Meadowlark.Foundation.AppHost.Azure.LogAnalyticsLimits
+Meadowlark.Foundation.AppHost.Azure.LogAnalyticsLimits.<Clone>$() -> Meadowlark.Foundation.AppHost.Azure.LogAnalyticsLimits!
+Meadowlark.Foundation.AppHost.Azure.LogAnalyticsLimits.DailyCapInGb.get -> double?
+Meadowlark.Foundation.AppHost.Azure.LogAnalyticsLimits.DailyCapInGb.init -> void
+Meadowlark.Foundation.AppHost.Azure.LogAnalyticsLimits.Equals(Meadowlark.Foundation.AppHost.Azure.LogAnalyticsLimits? other) -> bool
+Meadowlark.Foundation.AppHost.Azure.LogAnalyticsLimits.LogAnalyticsLimits() -> void
+Meadowlark.Foundation.AppHost.Azure.LogAnalyticsLimits.RetentionInDays.get -> int
+Meadowlark.Foundation.AppHost.Azure.LogAnalyticsLimits.RetentionInDays.init -> void
+override Meadowlark.Foundation.AppHost.Azure.LogAnalyticsLimits.Equals(object? obj) -> bool
+override Meadowlark.Foundation.AppHost.Azure.LogAnalyticsLimits.GetHashCode() -> int
+override Meadowlark.Foundation.AppHost.Azure.LogAnalyticsLimits.ToString() -> string!
+static Meadowlark.Foundation.AppHost.Azure.LogAnalyticsBuilderExtensions.WithLogAnalyticsLimits(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Azure.AppContainers.AzureContainerAppEnvironmentResource!>! environment, Meadowlark.Foundation.AppHost.Azure.LogAnalyticsLimits! limits) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Azure.AppContainers.AzureContainerAppEnvironmentResource!>!
+static Meadowlark.Foundation.AppHost.Azure.LogAnalyticsLimits.operator !=(Meadowlark.Foundation.AppHost.Azure.LogAnalyticsLimits? left, Meadowlark.Foundation.AppHost.Azure.LogAnalyticsLimits? right) -> bool
+static Meadowlark.Foundation.AppHost.Azure.LogAnalyticsLimits.operator ==(Meadowlark.Foundation.AppHost.Azure.LogAnalyticsLimits? left, Meadowlark.Foundation.AppHost.Azure.LogAnalyticsLimits? right) -> bool
+static Meadowlark.Foundation.AppHost.Azure.ContainerAppsBuilderExtensions.PublishAsOneContainerAppReplica<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! service, bool stopWhenIdle = false) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
