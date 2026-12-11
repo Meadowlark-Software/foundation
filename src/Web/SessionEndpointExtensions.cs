@@ -9,7 +9,7 @@ namespace Meadowlark.Foundation.Web;
 
 /// <summary>Maps the endpoints through which the client learns whether its person is signed in, and signs them out.</summary>
 /// <remarks>Static because extension methods must be.</remarks>
-public static class SessionEndpointExtensions
+internal static class SessionEndpointExtensions
 {
     /// <summary>Where <c>MapApi</c> maps the session, under the API's prefix.</summary>
     internal const string SessionSegment = "session";
@@ -26,7 +26,7 @@ public static class SessionEndpointExtensions
     /// principal from its own check of who the person is.
     /// </summary>
     /// <exception cref="InvalidOperationException"><c>AddCookieSignIn</c> was not called.</exception>
-    public static IEndpointRouteBuilder MapSession(this IEndpointRouteBuilder endpoints, string pattern)
+    internal static IEndpointRouteBuilder MapSession(this IEndpointRouteBuilder endpoints, string pattern)
     {
         // Without sign-in, GET would answer that no one is signed in, to everyone, and DELETE would fail.
         if (endpoints.ServiceProvider.GetService<SignInSettings>() is null)

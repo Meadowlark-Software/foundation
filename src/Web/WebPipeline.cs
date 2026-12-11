@@ -15,13 +15,21 @@ public sealed record WebPipeline
     /// The first segment of the API's routes, such as <c>api</c>, whose answers carry
     /// <see cref="ApiContentSecurityPolicy"/> in place of <see cref="ContentSecurityPolicy"/>, and
     /// <c>Cache-Control: private, no-store</c> unless the endpoint <c>CacheAnswers</c> or sets <c>Cache-Control</c>
-    /// itself; <see cref="DefaultApiPrefix"/> unless set, as <c>MapApi()</c> maps it. A service with no API sets it null,
-    /// so every answer carries <see cref="ContentSecurityPolicy"/> and no <c>Cache-Control</c> the endpoint did not set.
+    /// itself, and under which <c>MapApi()</c> maps the API; <see cref="DefaultApiPrefix"/> unless set. A leading or
+    /// trailing <c>/</c> is ignored. A service with no API sets it null, so every answer carries
+    /// <see cref="ContentSecurityPolicy"/> and no <c>Cache-Control</c> the endpoint did not set.
     /// </summary>
     public string? ApiPrefix { get; init; } = DefaultApiPrefix;
 
-    /// <summary>The API's prefix unless one is given, here and to <c>MapApi</c>: <c>api</c>.</summary>
+    /// <summary>The API's prefix unless one is given: <c>api</c>.</summary>
     public const string DefaultApiPrefix = "api";
+
+    /// <summary>
+    /// How the client's build lays out its pages, which <c>MapApi()</c> answers every other path with;
+    /// <see cref="ClientPageLayout.SinglePageApp"/> unless set, or <see cref="ClientPageLayout.FilePerPage"/> for a static
+    /// site such as Astro's.
+    /// </summary>
+    public ClientPageLayout ClientPages { get; init; } = ClientPageLayout.SinglePageApp;
 
     /// <summary>
     /// The content security policy of an answer under <see cref="ApiPrefix"/>, when it is set; <see cref="SecurityHeaders.ApiPolicy"/>

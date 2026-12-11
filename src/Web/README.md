@@ -14,12 +14,11 @@ var api = app.MapApi();
 // the API's endpoints, on api
 ```
 
-`MapApi()` maps the group the API's endpoints go on, under `api`, the prefix `UseWebDefaults` gives the API's answers
-their own policy under unless told otherwise; the session under it at `api/session`, when sign-in is registered; and
-the client's pages for every path outside it, so the three agree on the prefix. `MapApi("v1")` puts the API elsewhere,
-with `new WebPipeline { ApiPrefix = "v1" }` to match, and `MapApi("api", ClientPageLayout.FilePerPage)` serves a static
-site's pages. A service that needs them apart calls
-`app.MapSession("api/session")` and `app.MapClientPages("api")` itself, with `app.MapGroup("api")` for its endpoints.
+`MapApi()`, after `UseWebDefaults`, maps the group the API's endpoints go on, under the pipeline's `ApiPrefix`, `api`
+unless told otherwise; the session under it at `api/session`, when sign-in is registered; and the client's pages for
+every path outside it, so the headers, the session and the pages agree on the prefix, said once.
+`new WebPipeline { ApiPrefix = "v1" }` puts the API elsewhere, and `ClientPages = ClientPageLayout.FilePerPage` serves
+a static site's pages.
 
 `UseWebDefaults` takes every step below in the order they need, with authentication and authorization only when they
 are registered, as `AddOpenIdSignIn` and `AddCookieSignIn` do. Where a service differs, it says so with a `WebPipeline`: its own content
@@ -143,7 +142,7 @@ Meadowlark.Foundation.Hosting, and one message names every mistake in all of the
   however much it is used. Every endpoint needs a signed-in person unless it allows anonymous requests (`csharp 26`);
   the client's pages do. A request without a session is answered 401, and one its person may not make 403, never a
   redirect. `AddOpenIdSignIn`, from `Meadowlark.Foundation.Web.SignIn`, signs people in; without it the app does, with `HttpContext.SignInAsync` once it has checked who they are;
-  `MapApi("api")`, or `MapSession("api/session")`, answers at `api/session` who is signed in, as `{ "name": ..., "roles": [...] }`, and ends the session on DELETE.
+  `MapApi()` answers at `api/session` who is signed in, as `{ "name": ..., "roles": [...] }`, and ends the session on DELETE.
   `builder.AddSessionDetails<PersonDetails>()` adds `"details"`, what an `ISessionDetails` of the service's own says of
   the person, from the request's scope, such as its own id for them and what they may switch between, so the client
   learns it with the session rather than by asking again; a `ServiceUnavailableException` from it answers 503. The
@@ -183,7 +182,7 @@ Meadowlark.Foundation.Hosting, and one message names every mistake in all of the
   `Meadowlark.Foundation.Web.SignIn`, whose `AddOpenIdSignIn` maps its endpoints under the session through
   `ISessionSignIn`. A service that signs people in some other way registers an `ISessionSignIn` of its own, or calls
   `HttpContext.SignInAsync` from its own endpoint. A service that keeps to MVC controllers puts
-  `[SessionSignIn("api/session")]` on its sign-in's controller, the session's path as `MapApi("api")` maps it: each
+  `[SessionSignIn("api/session")]` on its sign-in's controller, the session's path as `MapApi()` maps it: each
   action, such as `[HttpPost("sign-in")]`, answers under it, at `api/session/sign-in`, to anyone, limited by
   `RateLimits.SignIn`, and `MapControllers` maps it with the app's other controllers. An action that carries
   `[Authorize]`, or whose controller does, or whose route is absolute, such as `/elsewhere`, is left as it says: not

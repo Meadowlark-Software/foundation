@@ -1,3 +1,4 @@
+using Meadowlark.Foundation.DataProtection;
 using System.Globalization;
 using System.Security.Claims;
 using Meadowlark.Foundation.Persistence.Postgres.DataProtection;
@@ -125,7 +126,7 @@ public sealed class MigrationJobTests
         await RunAsync(KeyringMigrationHost(database, role));
         var builder = TestHosts.Builder(As(database, role, FirstPassword));
         builder.AddPostgresContext<KeyringContext>(Keyring);
-        builder.AddPostgresDataProtection<KeyringContext>();
+        builder.AddPostgresDataProtection<KeyringContext>(new SharedDataProtection());
         builder.AddPostgresSessions<KeyringContext>();
         using var host = builder.Build();
 
@@ -215,7 +216,7 @@ public sealed class MigrationJobTests
         await RunAsync(KeyringMigrationHost(database, role, new PostgresMigration { ApplicationRoleRights = TableRights.Select }));
         var builder = TestHosts.Builder(As(database, role, FirstPassword));
         builder.AddPostgresContext<KeyringContext>(Keyring);
-        builder.AddPostgresDataProtection<KeyringContext>();
+        builder.AddPostgresDataProtection<KeyringContext>(new SharedDataProtection());
         builder.AddPostgresSessions<KeyringContext>();
         using var host = builder.Build();
 
@@ -477,7 +478,7 @@ public sealed class MigrationJobTests
         var builder = TestHosts.Builder(database, Role(role, FirstPassword));
         builder.AddPostgresContext<KeyringContext>(Keyring);
         builder.Services.AddPostgresMigration<KeyringContext>(migration ?? new PostgresMigration());
-        builder.AddPostgresDataProtectionKeys<KeyringContext>();
+        builder.AddPostgresDataProtectionKeys<KeyringContext>(new SharedDataProtection());
         builder.AddPostgresMigrationJob();
         return builder;
     }

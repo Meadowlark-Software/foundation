@@ -30,7 +30,7 @@ public sealed class PersonRolesTests : IAsyncLifetime
             {
                 app.UseWebDefaults(new WebPipeline { ServesClientFiles = false });
                 app.MapPost("/test-sign-in/{name}", (HttpContext context, string name) => SignInAsync(context, name)).AllowAnonymous();
-                var api = app.MapApi("api");
+                var api = app.MapApi();
                 api.MapGet("admin", () => TypedResults.Ok("secrets")).RequireRole("admin", "owner");
                 api.MapGet("mine", () => TypedResults.Ok("mine"));
                 api.MapGet("not-suspended", () => TypedResults.Ok("in"))

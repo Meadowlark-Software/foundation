@@ -1,3 +1,4 @@
+import { SessionStore } from './session-store';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { HttpClient } from '@angular/common/http';
@@ -167,7 +168,7 @@ describe('sessionInterceptor', () => {
     it('sends the person to sign in when the API says their session has ended', async () => {
         const router = TestBed.inject(Router);
         await router.navigateByUrl('/open');
-        TestBed.inject(Session).signedIn('ada');
+        signInHere('ada', []);
 
         const orders = firstValueFrom(TestBed.inject(HttpClient).get('/api/orders'));
         TestBed.inject(HttpTestingController).expectOne('/api/orders').flush(null, { status: 401, statusText: 'Unauthorized' });
@@ -193,7 +194,7 @@ describe('sessionInterceptor', () => {
     it("leaves another site's 401 alone", async () => {
         const router = TestBed.inject(Router);
         await router.navigateByUrl('/open');
-        TestBed.inject(Session).signedIn('ada');
+        signInHere('ada', []);
 
         const map = firstValueFrom(TestBed.inject(HttpClient).get('https://maps.example/tiles'));
         TestBed.inject(HttpTestingController).expectOne('https://maps.example/tiles').flush(null, { status: 401, statusText: 'Unauthorized' });
@@ -228,7 +229,7 @@ describe('Session', () => {
 
     it('ends the session with the API and goes to sign in', async () => {
         const session = TestBed.inject(Session);
-        session.signedIn('ada');
+        signInHere('ada', []);
 
         const signingOut = session.signOut();
         await settle();
@@ -257,7 +258,7 @@ describe('Session', () => {
         const session = TestBed.inject(Session);
 
         expect(session.details(isPerson)).toBeNull();
-        session.signedIn('ada');
+        signInHere('ada', []);
         expect(session.details(isPerson)).toBeNull();
     });
 });
@@ -400,3 +401,7 @@ describe('placeAfterSignIn', () => {
         expect(placeAfterSignIn(next)).toBe(place);
     });
 });
+
+function signInHere(name: string, roles: readonly string[]): void {
+    TestBed.inject(SessionStore).change({ state: 'signedIn', name, roles, details: null });
+}

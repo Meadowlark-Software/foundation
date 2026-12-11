@@ -49,6 +49,7 @@ public static class WebPipelineExtensions
     public static IApplicationBuilder UseWebDefaults(this IApplicationBuilder app, WebPipeline pipeline)
     {
         PipelineOrder.RequireWebDefaults(app, nameof(UseWebDefaults));
+        app.Properties[ApiEndpointExtensions.PipelineProperty] = pipeline;
 
         // The same test a WebApplication uses to add them by itself, so a service without sign-in, or without
         // authorization, is not refused for lacking their services.

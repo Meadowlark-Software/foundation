@@ -37,13 +37,33 @@ public sealed class ApiMappingTests
     }
 
     [Fact]
+    public void AServiceWithNoApiPrefixHasNoApiToMap()
+    {
+        var exception = Assert.Throws<InvalidOperationException>(() => WebSite.Create(app =>
+        {
+            app.UseWebDefaults(new WebPipeline { ApiPrefix = null });
+            app.MapApi();
+        }));
+
+        Assert.Contains("set it to a segment", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheApiIsMappedOnlyAfterThePipelineNamesItsPrefix()
+    {
+        var exception = Assert.Throws<InvalidOperationException>(() => WebSite.Create(app => app.MapApi()));
+
+        Assert.Contains("call app.UseWebDefaults() before it", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task WithoutSignInTheApiIsMappedWithNoSessionAndItsPagesLaidOutAsAsked()
     {
         await using var site = WebSite.Create(
             app =>
             {
-                app.UseWebDefaults();
-                app.MapApi(WebPipeline.DefaultApiPrefix, ClientPageLayout.FilePerPage).MapGet("open", () => TypedResults.Ok());
+                app.UseWebDefaults(new WebPipeline { ClientPages = ClientPageLayout.FilePerPage });
+                app.MapApi().MapGet("open", () => TypedResults.Ok());
             });
         await site.StartAsync(Token);
 
@@ -75,8 +95,8 @@ public sealed class ApiMappingTests
         WebSite.Create(
             app =>
             {
-                app.UseWebDefaults();
-                var api = app.MapApi(prefix);
+                app.UseWebDefaults(new WebPipeline { ApiPrefix = prefix });
+                var api = app.MapApi();
                 api.MapGet("open", () => TypedResults.Ok()).AllowAnonymous();
                 api.MapGet("orders", () => TypedResults.Ok(Array.Empty<string>()));
             },
