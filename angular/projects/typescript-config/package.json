@@ -1,6 +1,6 @@
 {
   "name": "@meadowlark-software/typescript-config",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "The strict compiler, lint and format settings every Meadowlark TypeScript project builds with, whatever its framework.",
   "license": "MIT",
   "author": "Meadowlark Software",

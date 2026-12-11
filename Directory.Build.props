@@ -28,7 +28,7 @@
   -->
   <PropertyGroup Condition="$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src')) and '$(MSBuildProjectName)' != 'Build.Analyzers' and '$(MSBuildProjectName)' != 'Build.CodeFixes'">
     <IsPackable>true</IsPackable>
-    <Version>0.11.0</Version>
+    <Version>0.12.0</Version>
     <PackageValidationBaselineVersion>0.11.0</PackageValidationBaselineVersion>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
