@@ -27,6 +27,13 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Added** `InMemoryConsole.IsOutputRedirected`, `IsErrorRedirected` and `IsInputRedirected`, false unless set.
 
+### Meadowlark.Foundation.Templates
+
+- **Changed** The shared rules in `docs/agents/` are those of the documents repository's commit `804c698`, with what
+  Owl's conversion taught: uncommittable fixtures, Rx's `IScheduler`, durations from `GetElapsedTime`, and when to
+  suppress CA1822 and CA2012.
+
+
 ## 0.11.0 (2026-12-11)
 
 ### Every package

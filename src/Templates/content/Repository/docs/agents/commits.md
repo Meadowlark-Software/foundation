@@ -1,5 +1,4 @@
-<!-- Temporary copy of documents/agents/commits.md (commit bffbe68, 2026-12-07), until the sync script exists. Edit it there, not here. -->
-
+<!-- Temporary copy of documents/agents/commits.md (commit 804c698, 2026-12-11), until the sync script exists. Edit it there, not here. -->
 # Commits and pull requests
 
 Read before committing, pushing, or opening or merging a pull request (`AGENTS.md` 18).

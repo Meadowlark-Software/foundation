@@ -1,5 +1,4 @@
-<!-- Temporary copy of documents/agents/writing-rules.md (commit bffbe68, 2026-12-07), until the sync script exists. Edit it there, not here. -->
-
+<!-- Temporary copy of documents/agents/writing-rules.md (commit 804c698, 2026-12-11), until the sync script exists. Edit it there, not here. -->
 # Writing rules
 
 How a rule is written, changed and retired, in the shared files and in each project's `AGENTS.md`. Read this before

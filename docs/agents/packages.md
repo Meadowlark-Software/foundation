@@ -1,5 +1,4 @@
-<!-- Temporary copy of documents/agents/packages.md (commit 4daf8e9, 2026-12-10), until the sync script exists. Edit it there, not here. -->
-
+<!-- Temporary copy of documents/agents/packages.md (commit 804c698, 2026-12-11), until the sync script exists. Edit it there, not here. -->
 # Packages
 
 Read before changing a package's version, its changelog or how it is released. Only a repository that publishes
