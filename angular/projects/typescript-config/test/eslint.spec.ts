@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { ESLint } from 'eslint';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import angularConfig from '../../angular-config/eslint.js';
 import typescriptConfig from '../eslint.js';
 
 type Options = Omit<Parameters<typeof typescriptConfig>[0], 'tsconfigRootDir'>;
@@ -74,5 +75,29 @@ describe('the lint settings', { timeout: 60_000 }, () => {
 
     it('apply no rules to JavaScript unless javascriptFiles names it', async () => {
         expect(await messagesOf('scripts/other.mjs', 'console.log(undeclared);\n')).toEqual([]);
+    });
+});
+
+describe("the Angular client's lint settings", { timeout: 60_000 }, () => {
+    async function angularMessagesOf(file: string, text: string, options: Omit<Parameters<typeof angularConfig>[0], 'tsconfigRootDir'>): Promise<string[]> {
+        write(file, text);
+        const eslint = new ESLint({ cwd: project, overrideConfigFile: true, overrideConfig: angularConfig({ tsconfigRootDir: project, ...options }) });
+        const [result] = await eslint.lintFiles([file]);
+        return (result?.messages ?? []).map((message) => `${message.ruleId ?? 'fatal'}: ${message.message}`);
+    }
+
+    it("lint javascriptFiles as the TypeScript settings do, and apply extensions after Angular's", async () => {
+        const options = {
+            javascriptFiles: ['scripts/**/*.mjs'],
+            extensions: [{ files: ['legacy/**/*.ts'], rules: { '@typescript-eslint/no-explicit-any': 'off' as const } }],
+        };
+
+        expect(await angularMessagesOf('scripts/angular-broken.mjs', 'console.log(undeclared);\n', options)).toEqual([
+            "no-undef: 'undeclared' is not defined.",
+        ]);
+        expect(await angularMessagesOf('legacy/loose.ts', 'export const loose: any = 1;\n', options)).toEqual([]);
+        expect(await angularMessagesOf('strict/loose.ts', 'export const loose: any = 1;\n', options)).toEqual([
+            '@typescript-eslint/no-explicit-any: Unexpected any. Specify a different type.',
+        ]);
     });
 });

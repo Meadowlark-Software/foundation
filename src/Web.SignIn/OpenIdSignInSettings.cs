@@ -54,6 +54,13 @@ public sealed record OpenIdSignInSettings
     /// </summary>
     public string? RoleClaim { get; init; }
 
+    /// <summary>
+    /// The path on this site the provider sends the browser back to after sign-in, which the provider must have as a
+    /// redirect URI: <c>/signin-oidc</c>, ASP.NET's, unless set, such as <c>/api/auth/callback</c> for a provider whose
+    /// registration has that, or so a client's development server sends it on with the rest of <c>/api</c>.
+    /// </summary>
+    public string CallbackPath { get; init; } = "/signin-oidc";
+
     /// <summary>Whether people sign in through the provider, rather than by name in development.</summary>
     internal bool HasProvider => Authority is not null;
 
@@ -82,7 +89,11 @@ public sealed record OpenIdSignInSettings
                 nameof(Authority),
                 $"the provider's absolute HTTPS address{(development ? ", or HTTP in development" : string.Empty)}; it is '{Authority.OriginalString}'")
             .Require(!string.IsNullOrWhiteSpace(ClientId), nameof(ClientId), $"the client ID the provider at {Authority} gave the service; it is not set")
-            .Require(!string.IsNullOrWhiteSpace(NameClaim), nameof(NameClaim), "the claim that holds the name to show, such as name; it is empty");
+            .Require(!string.IsNullOrWhiteSpace(NameClaim), nameof(NameClaim), "the claim that holds the name to show, such as name; it is empty")
+            .Require(
+                CallbackPath.Length > 1 && CallbackPath[0] == '/' && !CallbackPath.Contains('?', StringComparison.Ordinal),
+                nameof(CallbackPath),
+                $"a path on this site, such as /signin-oidc; it is '{CallbackPath}'");
     }
 
     /// <summary>
@@ -98,6 +109,7 @@ public sealed record OpenIdSignInSettings
         options.Authority = Authority?.OriginalString;
         options.ClientId = ClientId;
         options.ClientSecret = ClientSecret;
+        options.CallbackPath = CallbackPath;
         options.ResponseType = OpenIdConnectResponseType.Code;
         options.ResponseMode = OpenIdConnectResponseMode.Query;
         options.UsePkce = true;

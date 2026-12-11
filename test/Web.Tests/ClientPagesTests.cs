@@ -2,7 +2,11 @@ using System.Net;
 using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Meadowlark.Foundation.Web.DependencyInjection;
+using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.Web.Tests;
 
@@ -84,6 +88,21 @@ public sealed class ClientPagesTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("br", Assert.Single(response.Content.Headers.ContentEncoding));
         Assert.Contains("Accept-Encoding", response.Headers.Vary);
+    }
+
+    [Fact]
+    public async Task TheFilesCompressedAreTheDefaultsUnlessTheServiceAddsItsOwn()
+    {
+        var plain = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+        var withJson = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+
+        plain.AddWebDefaults();
+        withJson.AddWebDefaults(web => web with { CompressedFileTypes = [.. web.CompressedFileTypes, "application/json"] });
+        await using var plainServices = plain.Services.BuildServiceProvider();
+        await using var withJsonServices = withJson.Services.BuildServiceProvider();
+
+        Assert.Equal(WebDefaults.DefaultCompressedFileTypes, plainServices.GetRequiredService<IOptions<ResponseCompressionOptions>>().Value.MimeTypes);
+        Assert.Equal([.. WebDefaults.DefaultCompressedFileTypes, "application/json"], withJsonServices.GetRequiredService<IOptions<ResponseCompressionOptions>>().Value.MimeTypes);
     }
 
     [Fact]

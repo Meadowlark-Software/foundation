@@ -262,7 +262,10 @@ Meadowlark.Foundation.Hosting, and one message names every mistake in all of the
   slash or a wildcard stops the start. They may read with GET and HEAD only, without the person's cookies, and may read
   a 429's `Retry-After`. Each allowed origin has its own kept answer, so one site's CORS headers are never replayed to
   another.
-- **The client.** The client's build in `wwwroot`, its pages included, is served compressed; the API's answers are
+- **The client.** The client's build in `wwwroot`, its pages included, is served compressed: HTML, CSS, scripts and
+  SVG, and the types a service adds, such as
+  `AddWebDefaults(web => web with { CompressedFileTypes = [.. web.CompressedFileTypes, "application/json"] })` for a
+  search index of its own. The API's answers are
   not, unless the service asks, so a secret is never compressed beside what a request put in the same answer
   (BREACH). An API none of whose answers holds a secret, such as a token, beside what a request put in it sets
   `CompressApi`, with `ApiPrefix`, and its JSON and problem answers are compressed with Brotli or gzip at the fastest

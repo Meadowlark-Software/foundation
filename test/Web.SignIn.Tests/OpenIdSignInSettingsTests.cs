@@ -85,6 +85,40 @@ public sealed class OpenIdSignInSettingsTests
     }
 
     [Fact]
+    public async Task TheProviderSendsThePersonBackToSignInOidcUnlessTheSectionSaysAnotherPath()
+    {
+        var provider = new Dictionary<string, string?> { ["SignIn:OpenId:Authority"] = Provider, ["SignIn:OpenId:ClientId"] = ClientId };
+        var unset = Builder("Production", provider);
+        var set = Builder("Production", new Dictionary<string, string?>(provider) { ["SignIn:OpenId:CallbackPath"] = "/api/auth/callback" });
+
+        unset.AddOpenIdSignIn();
+        set.AddOpenIdSignIn();
+        await using var unsetServices = unset.Services.BuildServiceProvider();
+        await using var setServices = set.Services.BuildServiceProvider();
+
+        Assert.Equal("/signin-oidc", CallbackPathOf(unsetServices));
+        Assert.Equal("/api/auth/callback", CallbackPathOf(setServices));
+    }
+
+    [Theory]
+    [InlineData("auth/callback")]
+    [InlineData("/")]
+    [InlineData("/callback?from=provider")]
+    public void ACallbackPathThatIsNotAPathOnThisSiteStopsTheStart(string path)
+    {
+        var builder = Builder("Production", new Dictionary<string, string?>
+        {
+            ["SignIn:OpenId:Authority"] = Provider,
+            ["SignIn:OpenId:ClientId"] = ClientId,
+            ["SignIn:OpenId:CallbackPath"] = path,
+        });
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.AddOpenIdSignIn());
+
+        Assert.Contains($"SignIn:OpenId:CallbackPath must be a path on this site, such as /signin-oidc; it is '{path}'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TheSecretIsLeftOutWhenTheSettingsArePrinted()
     {
         var printed = new OpenIdSignInSettings { Authority = new Uri(Provider), ClientId = ClientId, ClientSecret = FakeClientSecret }.ToString();
@@ -128,6 +162,9 @@ public sealed class OpenIdSignInSettingsTests
 
         Assert.Equal(TimeSpan.FromMinutes(20), Assert.Single(services.GetServices<SignInSettings>()).IdleTimeout);
     }
+
+    private static string? CallbackPathOf(IServiceProvider services) =>
+        services.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(OpenIdConnectDefaults.AuthenticationScheme).CallbackPath.Value;
 
     private static WebApplicationBuilder Builder(string environment, Dictionary<string, string?> settings)
     {

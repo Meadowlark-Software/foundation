@@ -153,7 +153,7 @@ public static class WebHostApplicationBuilderExtensions
         builder.Services.AddResponseCompression(options =>
         {
             options.EnableForHttps = true;
-            options.MimeTypes = ClientPages.CompressedTypes;
+            options.MimeTypes = web.CompressedFileTypes;
         });
         return builder;
     }
