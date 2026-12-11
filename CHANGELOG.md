@@ -90,6 +90,10 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Hosting
 
+- **Added** `Jobs:<name>:StartDelay`, `StartJitter`, `RetryAfterFailure` and `RetryWhileHeldElsewhere` change a job's
+  timings from its schedule's, for every job, the packages' own included, so a service tunes the session sweeper or an
+  outbox's job as it tunes its own. A value that is not a time, or is out of range, stops the host at startup.
+- **Added** `JobSchedule.StartJitter` adds a random part of itself to the start delay, none unless set.
 - **Added** `SettingsCheck` is a package's way to check sections it binds itself as `AddSettings` checks a service's:
   `new SettingsCheck(section)`, `RejectUnknownKeys(configuration, readers)`, which may name several types that share
   the section, `Validate(settings)`, `Problems`, and `SettingsCheck.ThrowIfAny(checks)`, which names every mistake of

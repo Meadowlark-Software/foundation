@@ -31,6 +31,13 @@ that registers on the services alone.
   the base file's first entry instead of adding to it, while each job's `Enabled` merges on its own. Settings switch a
   job off, never on. A name no registered job has, in either form, or an `Enabled` that is neither true nor false,
   stops the host at startup. A container without `IConfiguration`, as in a test, has no `Jobs` settings.
+- **Tuning a job's timings.** The same section changes any job's timings, the packages' own included, such as
+  `session-sweeper` or an outbox's job, in place of its schedule's: `Jobs:<name>:StartDelay`, `StartJitter`,
+  `RetryAfterFailure` and `RetryWhileHeldElsewhere`, each a time such as `Jobs__market-sweeper__RetryAfterFailure=00:02:00`.
+  `StartJitter`, none unless set, adds a random part of itself to the start delay, so jobs, or one job in several
+  processes, do not all start at once; a schedule may set it too. The board shows the timings in force. A value that is
+  not a time, a delay or jitter below zero, a retry of zero or less, or a job name no registered job has stops the host
+  at startup, naming it. Other keys under a job's name are left to the service.
 - **The API document build.** `Microsoft.Extensions.ApiDescription.Server` writes an API's OpenAPI document at build
   time by running its `Program.cs` inside the `GetDocument.Insider` tool, which starts the host, hosted services and
   all, with no server, to read the endpoints. `ApiDocumentBuild.IsRunning` is true in that process, and there no

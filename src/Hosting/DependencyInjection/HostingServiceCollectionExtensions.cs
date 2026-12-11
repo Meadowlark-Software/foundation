@@ -65,7 +65,8 @@ public static class HostingServiceCollectionExtensions
 
         services.AddHostingServices();
         services.AddSingleton(schedule);
-        services.AddSingleton(new JobRegistration<TJob>(schedule));
+        // The Jobs settings may change the schedule's timings; the board, the host and the runner all see the result.
+        services.AddSingleton(provider => new JobRegistration<TJob>(provider.GetRequiredService<IOptions<JobSettings>>().Value.ScheduleOf(schedule)));
         services.AddScoped<TJob>();
         services.AddSingleton<JobRunner<TJob>>();
 
