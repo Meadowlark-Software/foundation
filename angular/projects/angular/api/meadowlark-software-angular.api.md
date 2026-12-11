@@ -289,7 +289,7 @@ export type SessionState = {
     readonly state: 'signedIn';
     readonly name: string | null;
     readonly roles: readonly string[];
-    readonly details?: unknown;
+    readonly details: unknown;
 } | {
     readonly state: 'signedOut';
 };

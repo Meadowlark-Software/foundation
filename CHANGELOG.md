@@ -17,6 +17,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### @meadowlark-software/angular
 
+- **Upgrading** A signed-in `SessionState` an app builds, such as in a test, sets `details`, null when the API gives
+  none.
 - **Added** The signed-in state carries `details`, what the API's `ISessionDetails` says of the person, or null, and
   `session.details(isMine)` reads them as the app's own type, once its type guard accepts them.
 - **Added** `provideSession()` needs no settings: `url` is `/api/session` and `signInPath` `/sign-in` unless set, as the
