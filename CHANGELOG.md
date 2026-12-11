@@ -24,6 +24,11 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Changed** The place to come back to after signing in is kept in the tab's storage as `meadowlark.signInNext`, named
   as the package's other keys are; a sign-in under way during the upgrade comes back home.
 - **Added** `signInPage(place)`, the sign-in page told to come back to `place`, for a guard of the app's own.
+- **Added** A `Failure` and a `Problem` carry `retryAfterSeconds`, the wait the API asked for by `Retry-After` or in
+  the problem, as it sends a 429 or a 503, or null; `flushProblem` takes `retryAfterSeconds` and sends both.
+- **Added** `provideSession({ whenUnavailable })` says what the guards do when the API cannot say who is signed in:
+  `'fail'`, as before, fails the navigation, `'signIn'` sends the person to sign in and come back, and `'open'` opens
+  the page.
 - **Removed** `Session.signInPage`, `Session.noAccessPage`, `Session.isSessionRequest` and `Session.ended`, which only
   the package's guards and interceptor used. The session's state now lives in a service of the package's own, so the
   interceptor records an ended session without `Session` offering that to apps.
@@ -138,6 +143,9 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Web
 
+- **Added** `AddPersonCheck<TCheck>()` asks an `IPersonCheck` of the service's own whether a signed-in person may keep
+  their session, such as whether their account still exists, for each request to an endpoint that needs a person. A
+  session it refuses ends; a `ServiceUnavailableException` from it answers 503 and keeps the session.
 - **Added** `MapApi()` maps the API under `api`, and `MapApi(prefix, layout)` lays the client's pages out as asked,
   such as `ClientPageLayout.FilePerPage` for a static site.
 - **Changed** `WebPipeline.ApiPrefix` is `api` unless set, as `MapApi()` maps it, so `UseWebDefaults()` alone gives

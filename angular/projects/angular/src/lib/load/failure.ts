@@ -15,11 +15,15 @@ import { HttpErrorResponse } from '@angular/common/http';
  */
 export type FailureReason = 'unreachable' | 'signIn' | 'noAccess' | 'gone' | 'conflict' | 'rateLimited' | 'unavailable' | 'failed';
 
-/** A failed request: why, the status it came with (0 when there was no answer) and the body, if it was an object. */
+/**
+ * A failed request: why, the status it came with (0 when there was no answer), the body, if it was an object, and how
+ * many seconds the API asked to be left before asking again, as a 429 or a 503 says, or null when it asked nothing.
+ */
 export interface Failure {
     readonly reason: FailureReason;
     readonly status: number;
     readonly body: object | null;
+    readonly retryAfterSeconds: number | null;
 }
 
 /** What a status means; see {@link FailureReason}. */
@@ -49,13 +53,24 @@ export function reasonOf(status: number): FailureReason {
 /** What an error from `HttpClient` means; anything else thrown is a failure with no answer. */
 export function failureOf(error: unknown): Failure {
     if (!(error instanceof HttpErrorResponse)) {
-        return { reason: 'unreachable', status: 0, body: null };
+        return { reason: 'unreachable', status: 0, body: null, retryAfterSeconds: null };
     }
 
     const body: unknown = error.error;
+    const object = typeof body === 'object' && body !== null ? body : null;
     return {
         reason: reasonOf(error.status),
         status: error.status,
-        body: typeof body === 'object' && body !== null ? body : null,
+        body: object,
+        retryAfterSeconds: secondsIn(error.headers.get('Retry-After')) ?? secondsIn((object as { retryAfterSeconds?: unknown } | null)?.retryAfterSeconds),
     };
+}
+
+/**
+ * The whole seconds `value` gives, as `Retry-After` and the problem's `retryAfterSeconds` write them, or null for
+ * anything else, such as the date form of `Retry-After`, which the API never sends.
+ */
+function secondsIn(value: unknown): number | null {
+    const seconds = typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value.trim()) : value;
+    return typeof seconds === 'number' && Number.isInteger(seconds) && seconds >= 0 ? seconds : null;
 }

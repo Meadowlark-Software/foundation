@@ -2,6 +2,7 @@ using System.Globalization;
 using Meadowlark.Foundation.Hosting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -75,7 +76,9 @@ public sealed record SignInSettings : ICheckedSettings
         var validatePrincipal = options.Events.OnValidatePrincipal;
         options.Events.OnValidatePrincipal = async context =>
         {
-            if (await EndIfTooOldAsync(context, time).ConfigureAwait(false) || await EndIfSignedOutSinceAsync(context).ConfigureAwait(false))
+            if (await EndIfTooOldAsync(context, time).ConfigureAwait(false)
+                || await EndIfSignedOutSinceAsync(context).ConfigureAwait(false)
+                || await EndIfRefusedAsync(context).ConfigureAwait(false))
             {
                 return;
             }
@@ -118,6 +121,26 @@ public sealed record SignInSettings : ICheckedSettings
 
         var signOuts = context.HttpContext.RequestServices.GetRequiredService<DistributedCacheSignOuts>();
         if (!await signOuts.SignedOutSinceAsync(person, signedInAt, context.HttpContext.RequestAborted).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        await EndAsync(context).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>
+    /// Ends the session if the app's <see cref="IPersonCheck"/> refuses its person, for an endpoint that needs one, and
+    /// says whether it did. An exception from the check goes on, for the request to be answered 503.
+    /// </summary>
+    private static async Task<bool> EndIfRefusedAsync(CookieValidatePrincipalContext context)
+    {
+        var http = context.HttpContext;
+        if (context.Principal is not { } person
+            || http.RequestServices.GetService<IPersonCheck>() is not { } check
+            || http.GetEndpoint() is not { } endpoint
+            || endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null
+            || await check.MayKeepSessionAsync(person, http.RequestAborted).ConfigureAwait(false))
         {
             return false;
         }

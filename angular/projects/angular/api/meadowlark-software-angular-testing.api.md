@@ -55,6 +55,8 @@ export interface ProblemDetails {
     // (undocumented)
     readonly errors?: Readonly<Record<string, readonly string[]>>;
     // (undocumented)
+    readonly retryAfterSeconds?: number;
+    // (undocumented)
     readonly status: number;
     // (undocumented)
     readonly title: string;
@@ -73,6 +75,7 @@ export interface ProblemOptions {
     readonly code?: string;
     // (undocumented)
     readonly errors?: Readonly<Record<string, readonly string[]>>;
+    readonly retryAfterSeconds?: number;
     // (undocumented)
     readonly traceId?: string;
 }

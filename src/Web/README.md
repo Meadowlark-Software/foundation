@@ -160,7 +160,12 @@ Meadowlark.Foundation.Hosting, and one message names every mistake in all of the
   `Meadowlark.Foundation.Persistence.Postgres` keeps it in the service's database instead, so ending it removes it
   there too, and `IPersonSessions` ends every session of one person at once. A service run in more than one process must share its data
   protection keys, or a session from one is refused by another: `AddPostgresDataProtection` there keeps them in its
-  database. To check each session yourself, such as whether its person may still sign in, pass the cookie's options
+  database. To end the session of a person who may no longer have one, such as one whose account was deleted,
+  `builder.AddPersonCheck<AccountCheck>()` asks an `IPersonCheck` of the service's own, from each request's scope, for
+  a request to an endpoint that needs a person: a session it refuses ends and the request is answered 401, as if no one
+  had signed in. When it cannot tell, such as with its database down, it throws a `ServiceUnavailableException`, with a
+  `Code` and a `RetryAfter` if it likes, and the request is answered 503 with the session kept, for the client to try
+  again rather than send everyone to sign in. To handle the cookie's events yourself, pass the cookie's options
   to `AddCookieSignIn(options => options.Events.OnValidatePrincipal = ...)`, the place for the cookie's events: your
   `OnValidatePrincipal` runs only for a session within its age limit, and your `OnSigningIn` after the package's. The
   cookie itself stays the package's: a change to its name, path, domain, `SecurePolicy`, `HttpOnly` or `SameSite`,

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Failure } from './failure';
 import { problemOf } from './problem';
 
-function failure(status: number, body: object | null): Failure {
-    return { reason: 'failed', status, body };
+function failure(status: number, body: object | null, retryAfterSeconds: number | null = null): Failure {
+    return { reason: 'failed', status, body, retryAfterSeconds };
 }
 
 describe('problemOf', () => {
@@ -20,6 +20,7 @@ describe('problemOf', () => {
             code: 'orderShipped',
             errors: {},
             traceId: '00-ab',
+            retryAfterSeconds: null,
         });
     });
 
@@ -42,5 +43,9 @@ describe('problemOf', () => {
     it('finds none in a body that is not problem details, or no body', () => {
         expect(problemOf(failure(500, { message: 'Internal Server Error' }))).toBeNull();
         expect(problemOf(failure(0, null))).toBeNull();
+    });
+
+    it('carries the wait the failure asked for', () => {
+        expect(problemOf(failure(503, { status: 503, code: 'rolesUnavailable' }, 5))?.retryAfterSeconds).toBe(5);
     });
 });

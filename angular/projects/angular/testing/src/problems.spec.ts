@@ -68,7 +68,7 @@ describe('flushProblem and flushInvalid', () => {
         });
 
         expect(failure.reason).toBe('conflict');
-        expect(problemOf(failure)).toEqual({ status: 409, code: 'orderShipped', errors: {}, traceId: FAKE_TRACE_ID });
+        expect(problemOf(failure)).toEqual({ status: 409, code: 'orderShipped', errors: {}, traceId: FAKE_TRACE_ID, retryAfterSeconds: null });
     });
 
     it('answers as problem details', async () => {
@@ -91,6 +91,16 @@ describe('flushProblem and flushInvalid', () => {
             code: null,
             errors: { email: ['taken'], 'items[0].name': ['required'] },
             traceId: FAKE_TRACE_ID,
+            retryAfterSeconds: null,
         });
+    });
+
+    it('asks the client to wait as the API does, in the header and the problem', async () => {
+        const failure = await failureFrom((http) => {
+            flushProblem(http.expectOne(ORDERS), 503, { code: 'rolesUnavailable', retryAfterSeconds: 5 });
+        });
+
+        expect(failure.retryAfterSeconds).toBe(5);
+        expect(failure.body).toMatchObject({ retryAfterSeconds: 5 });
     });
 });

@@ -20,7 +20,7 @@ export { ThemeService, applyStoredTheme, provideTheme } from './lib/theme/theme'
 export type { SortOrder } from './lib/table/sort';
 export { nextOrder, sortOrderFrom, sortParamOf, sortRows } from './lib/table/sort';
 export type { SessionState } from './lib/session/session';
-export type { SessionSettings } from './lib/session/session-settings';
+export type { SessionSettings, SessionUnavailable } from './lib/session/session-settings';
 export type { SignInCall } from './lib/session/sign-in-call';
 export { Session, provideSession } from './lib/session/session';
 export { placeAfterSignIn } from './lib/session/sign-in-place';

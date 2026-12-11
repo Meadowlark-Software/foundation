@@ -17,7 +17,8 @@ npm install --save-exact @meadowlark-software/angular
   `failureOf(error)` names why a request failed (`signIn`, `noAccess`, `gone`, `rateLimited`, `unavailable` and so
   on), for the page to word in its own messages. `problemOf(failure)` reads the
   problem details the API answered with: the `code` naming an expected failure, such as `orderShipped`, the codes for
-  each field, and the `traceId`.
+  each field, and the `traceId`. A failure's `retryAfterSeconds` is the wait the API asked for, by `Retry-After` or the
+  problem's own, as it sends a 429 or a 503, or null, for the page to say when to try again.
 - **Paged loads.** `pagedLoadable((order, after) => api.orders(order, after))` loads rows a page at a time from an API
   that answers `{ items, next }`, as `ToPageAsync` does. `items` holds every row so far, `loadMore()` asks for the next
   page, and `hasMore` and `loadingMore` drive the "more" button. Like `loadable`, it asks for nothing, and its state
@@ -38,7 +39,9 @@ error); })` shows each code the API gave a field as an error of that kind on it,
   `next`. In development with no provider, `await session.signsInByName()` is true, and the page shows a form whose
   name `session.signInByName(name)` signs in; a name the API refuses rejects with its answer, for `serverErrorsOf`.
   The session is asked for as the app starts in the browser, so a header can show `session.state()` at once;
-  `loadOnStart: false` turns that off, and the guards ask anyway.
+  `loadOnStart: false` turns that off, and the guards ask anyway. When the API cannot say who is signed in, such as a
+  503 with its database down, a guard fails the navigation unless `whenUnavailable` says otherwise: `'signIn'` sends the
+  person to sign in and come back, `'open'` opens the page for its own requests to show the failure.
 - **The app's own sign-in.** An API that signs people in its own way, through an `ISessionSignIn` or a
   `[SessionSignIn("api/session")]` controller, answers under the session too, and the app calls it through its own
   client service. For one that sends the browser to another site and back, such as an OAuth provider's, the sign-in
@@ -81,7 +84,8 @@ error); })` shows each code the API gave a field as an error of that kind on it,
 - **Problem answers.** With `provideHttpClientTesting()`, `flushProblem(http.expectOne('/api/orders'), 409, { code:
 'orderShipped' })` answers a request as the API does when `Problems.Failed` refuses it, and `flushInvalid(request, {
 email: ['taken'] })` as `Problems.Invalid` does: the same type, title, `code`, `errors` and `traceId`, as
-  `application/problem+json`. `problemDetails(status, options)` is the body alone, typed as `ProblemDetails`.
+  `application/problem+json`. `{ retryAfterSeconds: 5 }` sends the wait as the API does, as `Retry-After` and in the
+  problem. `problemDetails(status, options)` is the body alone, typed as `ProblemDetails`.
 - **Accessibility.** `await assertAccessible(fixture.nativeElement)` fails, naming each rule and where it is broken,
   when what a component renders breaks an [axe](https://github.com/dequelabs/axe-core) rule, such as a button with no
   name or an input with no label; `accessibilityViolations` returns them instead, and `{ skip: ['label'] }` leaves
