@@ -101,6 +101,49 @@ public sealed class TypeShapeAnalyzerTests
         Assert.Equal("'Busy' has 21 methods; the limit is 20; split it by responsibility", MessageOf(Assert.Single(diagnostics)));
     }
 
+    [Fact]
+    public async Task ACeilingLetsItsFileReachItButNoFurther()
+    {
+        var ceiling = Limit(TypeShapeAnalyzer.MethodsCeilingKey, "25");
+
+        Assert.Empty(await Snippet.DiagnosticsAsync(Analyzer, WithMethods("Indebted", 25), ceiling));
+        var past = Assert.Single(await Snippet.DiagnosticsAsync(Analyzer, WithMethods("Indebted", 26), ceiling));
+        Assert.Equal("'Indebted' has 26 methods; its ceiling is 25; split it by responsibility", MessageOf(past));
+    }
+
+    [Fact]
+    public async Task ACeilingAboveTheFilesLargestValueIsReportedWithTheValueToLowerItTo()
+    {
+        var source = WithMethods("Indebted", 23) + WithMethods("Small", 2);
+
+        var loose = Assert.Single(await Snippet.DiagnosticsAsync(Analyzer, source, Limit(TypeShapeAnalyzer.MethodsCeilingKey, "25")));
+
+        Assert.Equal(TypeShapeAnalyzer.LooseCeilingId, loose.Id);
+        Assert.Equal(
+            "This file's meadowlark_methods_ceiling is 25, but its busiest type has 23 methods; lower it to 23",
+            MessageOf(loose));
+    }
+
+    [Fact]
+    public async Task ACeilingOnCodeWithinTheLimitIsReportedForRemoval()
+    {
+        var loose = Assert.Single(await Snippet.DiagnosticsAsync(
+            Analyzer, WithMethods("Repaid", 4), Limit(TypeShapeAnalyzer.MethodsCeilingKey, "25")));
+
+        Assert.Equal(
+            "This file's meadowlark_methods_ceiling is 25, but its busiest type has 4 methods; remove it, since the code is "
+                + "within the limit of 20",
+            MessageOf(loose));
+    }
+
+    [Fact]
+    public async Task ACeilingBelowTheLimitNeitherLowersTheLimitNorIsReportedWhileTheCodeReachesIt()
+    {
+        var ceiling = Limit(TypeShapeAnalyzer.MethodsCeilingKey, "5");
+
+        Assert.Empty(await Snippet.DiagnosticsAsync(Analyzer, WithMethods("Busy", 12), ceiling));
+    }
+
     private static BuildProperties Limit(string key, string value) => BuildProperties.EditorConfig(new Dictionary<string, string> { [key] = value });
 
     private static string WithMethods(string name, int count) =>
