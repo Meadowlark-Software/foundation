@@ -1,4 +1,4 @@
-<!-- Temporary copy of documents/agents/packages.md (commit 0b6c871, 2026-12-10), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/packages.md (commit 4daf8e9, 2026-12-10), until the sync script exists. Edit it there, not here. -->
 
 # Packages
 
