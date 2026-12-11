@@ -113,6 +113,10 @@ scaling the API to zero, with `MinReplicas = 0` in `PublishAsAzureContainerApp`,
   builder.AddAzureContainerAppEnvironment("orders-env").WithLogAnalyticsLimits(retentionInDays: 30, dailyCapInGb: 0.15);
   ```
 
+  `WithLogAnalyticsLimits(new LogAnalyticsLimits { RetentionInDays = 90 })` takes the same figures as a record, in
+  which the cap is optional: with no `DailyCapInGb`, the workspace takes in all it is sent. Called again, the last
+  call's figures apply, an earlier cap included.
+
 - **Postgres.** `database.Server?.WithLowestCost(backupRetentionInDays)`, or the same on any
   `AddAzurePostgresFlexibleServer`, makes the server the cheapest Azure offers: Burstable `Standard_B1ms`, 32 GB of
   storage, backups kept for `backupRetentionInDays`, from 7, the default, to 35, in its region only, and no high

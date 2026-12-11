@@ -42,6 +42,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.AppHost.Azure
 
+- **Added** `WithLogAnalyticsLimits(LogAnalyticsLimits)` takes the retention and the daily cap as a record whose cap is
+  optional, so an environment can keep its logs for as long as its policy says without capping what it takes in.
 - **Added** `PublishBehindContainerAppsIngress()`, `PublishBehindContainerAppsIngress(ingressNetwork)` and
   `ContainerAppsBuilderExtensions.IngressNetwork`, from `Meadowlark.Foundation.AppHost`, unchanged in what they set.
 - **Changed** Takes the service database's conventions and the publish target from `Meadowlark.Foundation.AppHost`
