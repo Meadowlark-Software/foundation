@@ -226,3 +226,5 @@ Meadowlark.Foundation.Web.ISessionDetails.DetailsOfAsync(System.Security.Claims.
 static Meadowlark.Foundation.Web.DependencyInjection.SessionDetailsHostApplicationBuilderExtensions.AddSessionDetails<TDetails>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 Meadowlark.Foundation.Web.WebPipeline.ClientPages.get -> Meadowlark.Foundation.Web.ClientPageLayout
 Meadowlark.Foundation.Web.WebPipeline.ClientPages.init -> void
+Meadowlark.Foundation.Web.WebDefaults.EnumNaming.get -> System.Text.Json.JsonNamingPolicy?
+Meadowlark.Foundation.Web.WebDefaults.EnumNaming.init -> void
