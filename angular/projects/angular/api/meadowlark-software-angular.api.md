@@ -29,7 +29,7 @@ export class AgoPipe implements PipeTransform {
 }
 
 // @public
-export function applyStoredTheme(): void;
+export function applyStoredTheme(settings?: ThemeSettings): void;
 
 // @public
 export class BrowserNavigation {
@@ -192,7 +192,10 @@ export function problemOf(failure: Failure): Problem | null;
 export function providePageTitles(applicationName: string): Provider[];
 
 // @public
-export function provideSession(settings: SessionSettings): (Provider | EnvironmentProviders)[];
+export function provideSession(settings?: SessionSettings): (Provider | EnvironmentProviders)[];
+
+// @public
+export function provideTheme(settings: ThemeSettings): Provider[];
 
 // @public
 export function reasonOf(status: number): FailureReason;
@@ -240,8 +243,8 @@ export const sessionInterceptor: HttpInterceptorFn;
 export interface SessionSettings {
     readonly loadOnStart?: boolean;
     readonly noAccessPath?: string;
-    readonly signInPath: string;
-    readonly url: string;
+    readonly signInPath?: string;
+    readonly url?: string;
 }
 
 // @public
@@ -296,6 +299,11 @@ export class ThemeService {
     static ɵfac: i0.ɵɵFactoryDeclaration<ThemeService, never>;
     // (undocumented)
     static ɵprov: i0.ɵɵInjectableDeclaration<any>;
+}
+
+// @public
+export interface ThemeSettings {
+    readonly storageKey?: string;
 }
 
 // (No @packageDocumentation comment for this package)

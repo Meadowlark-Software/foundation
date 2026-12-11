@@ -50,6 +50,26 @@ function settle(): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve));
 }
 
+describe('provideSession with nothing set', () => {
+    it('finds the session at /api/session, signs in at /sign-in, and asks who is signed in as the app starts', () => {
+        TestBed.configureTestingModule({
+            providers: [
+                provideHttpClient(withInterceptors([sessionInterceptor])),
+                provideHttpClientTesting(),
+                provideRouter([]),
+                provideSession(),
+                { provide: PLATFORM_ID, useValue: 'browser' },
+                { provide: BrowserNavigation, useValue: navigation },
+            ],
+        });
+
+        const page = TestBed.runInInjectionContext(() => signInPage('/reports'));
+
+        expect(TestBed.inject(Router).serializeUrl(page)).toBe('/sign-in?next=%2Freports');
+        TestBed.inject(HttpTestingController).expectOne(SESSION).flush({ name: null, roles: null });
+    });
+});
+
 describe('signInPage', () => {
     beforeEach(() => {
         setUp();

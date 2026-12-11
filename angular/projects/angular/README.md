@@ -27,8 +27,9 @@ npm install --save-exact @meadowlark-software/angular
 error); })` shows each code the API gave a field as an error of that kind on it, such as `taken` on `email`, until
   the field changes. A failure that names no field the form has is an error on the form, of the problem's code or else
   the failure's reason. `@angular/forms` is an optional peer, needed only for this.
-- **Sign-in.** `provideSession({ url: '/api/session', signInPath: '/sign-in' })` points at the API's `MapSession`
-  endpoint and the app's sign-in page. `canActivate: [signedInGuard]` opens a route only for a signed-in person and
+- **Sign-in.** `provideSession()` points at the API's `MapSession` endpoint, `/api/session`, and the app's sign-in
+  page, `/sign-in`, as the repository template and the schematics have them; `provideSession({ url, signInPath })`
+  points elsewhere. `canActivate: [signedInGuard]` opens a route only for a signed-in person and
   sends anyone else to `/sign-in?next=...`; `provideHttpClient(withInterceptors([sessionInterceptor]))` does the same
   when the API answers 401 because a session has ended; another site's 401 is left to whoever asked. `Session` holds the
   state as a signal, records a sign-in, and signs out. The sign-in page goes on to `placeAfterSignIn(next)`, which is
@@ -66,7 +67,9 @@ error); })` shows each code the API gave a field as an error of that kind on it,
   `namePageAfter(() => order()?.number)` renames it once a page has loaded what it shows.
 - **Theme.** `ThemeService` keeps the person's choice of light, dark or the system's in this browser and puts
   `theme-light` or `theme-dark` on the root element, for the styles to set `color-scheme` from. Call
-  `applyStoredTheme()` first in `main.ts`, so the page is not drawn in the wrong theme first.
+  `applyStoredTheme()` first in `main.ts`, so the page is not drawn in the wrong theme first. The choice is kept under
+  `meadowlark.theme`; an app that kept it under a key of its own before gives both `provideTheme({ storageKey })` and
+  `applyStoredTheme({ storageKey })` that key, so no one's choice is lost.
 - **Table sorting.** `nextOrder`, `sortRows` (text in the locale's order with numbers by size, empty values last, ties
   stable) and `sortParamOf` and `sortOrderFrom`, which keep the order in the address.
 

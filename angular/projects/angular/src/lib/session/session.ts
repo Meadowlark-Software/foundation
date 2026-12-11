@@ -6,7 +6,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { BrowserNavigation } from '../navigation/browser-navigation';
 import type { SessionSettings } from './session-settings';
-import { SESSION_SETTINGS } from './session-settings';
+import { SESSION_SETTINGS, resolveSessionSettings } from './session-settings';
 import type { SignInCall } from './sign-in-call';
 import { settle } from './sign-in-call';
 import type { SessionState } from './session-store';
@@ -22,14 +22,16 @@ interface SessionAnswer {
 }
 
 /**
- * Tells the session, the guards and the interceptor where the session endpoint and the sign-in page are, and, unless
- * `loadOnStart` is false, asks the API who is signed in as the app starts in the browser.
+ * Tells the session, the guards and the interceptor where the session endpoint and the sign-in page are, `/api/session`
+ * and `/sign-in` unless set, and, unless `loadOnStart` is false, asks the API who is signed in as the app starts in the
+ * browser.
  */
-export function provideSession(settings: SessionSettings): (Provider | EnvironmentProviders)[] {
+export function provideSession(settings: SessionSettings = {}): (Provider | EnvironmentProviders)[] {
+    const resolved = resolveSessionSettings(settings);
     return [
-        { provide: SESSION_SETTINGS, useValue: settings },
+        { provide: SESSION_SETTINGS, useValue: resolved },
         provideEnvironmentInitializer(() => {
-            if (settings.loadOnStart !== false && !isPlatformServer(inject(PLATFORM_ID))) {
+            if (resolved.loadOnStart && !isPlatformServer(inject(PLATFORM_ID))) {
                 // A failure leaves the state unknown, and the first guard asks again.
                 inject(Session)
                     .refresh()

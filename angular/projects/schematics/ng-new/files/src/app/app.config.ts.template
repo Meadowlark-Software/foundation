@@ -12,7 +12,7 @@ export const appConfig: ApplicationConfig = {
         provideBrowserGlobalErrorListeners(),
         provideRouter(routes, withComponentInputBinding(), withNavigationErrorHandler(reloadOnStaleChunk)),
         provideHttpClient(withInterceptors([sessionInterceptor])),
-        provideSession({ url: '/api/session', signInPath: '/sign-in' }),
+        provideSession(),
         providePageTitles(m.app_name()),
         { provide: LOCALE_ID, useFactory: getLocale },
     ],
