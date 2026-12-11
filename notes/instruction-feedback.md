@@ -10,3 +10,7 @@ rule, says what happened, and suggests a change. To be taken back to `documents`
   `.Testing` package of its own would need a first release by hand. The rules skip `IsTestSupportProject` libraries
   whole; suggest they also skip a namespace such as `*.Testing` inside a package, or say which package a helper that
   tests what one package builds belongs in.
+- **`csharp 13`, enforced by.** It names `MF0004`, which `Meadowlark.Foundation.Build` split into `MF0011` (a type's
+  lines), `MF0012` (its methods), `MF0013` (a constructor's parameters) and `MF0014` (a method's lines), each with a
+  threshold an `.editorconfig` section may set. Suggest the rule names the four, and says where a repository may
+  change a limit, such as for its tests.

@@ -101,6 +101,14 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Build
 
+- **Changed** `MF0004` is split into four rules, so each limit has its own severity and suppression: `MF0011`, a
+  type's lines; `MF0012`, its methods; `MF0013`, a constructor's parameters; and `MF0014`, a method's lines. Each
+  limit can be set for the files an `.editorconfig` section covers, by `meadowlark_max_type_lines`,
+  `meadowlark_max_methods`, `meadowlark_max_constructor_parameters` and `meadowlark_max_method_lines`.
+- **Removed** `MF0004`.
+- **Upgrading** Replace each suppression of `MF0004`, such as `[SuppressMessage("Design", "MF0004")]` or
+  `dotnet_diagnostic.MF0004.severity`, with the rule the build now reports there, and drop one that no longer
+  suppresses anything.
 - **Changed** IDE0130 is an error: a file's namespace must be its project's root namespace followed by the folders it
   sits in, as Rider and Visual Studio already suggest.
 - **Changed** A constant, a field or a local alike, must be PascalCase (IDE1006), so the build and Rider, which
