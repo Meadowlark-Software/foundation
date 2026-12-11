@@ -77,6 +77,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.AppHost.Azure
 
+- **Added** `PublishAsOneContainerAppReplica(stopWhenIdle)` runs a service published to Container Apps as one
+  replica at most, and none while idle when asked, beside the app's own container app customization.
 - **Changed** Published to a compute environment that is not Azure Container Apps, such as Docker Compose,
   `AddAzureServiceDatabase` makes what `AddServiceDatabase` makes there, `Local` included, rather than Azure's server.
   It decides from the environments added before it; one added after it that would change that stops the start.

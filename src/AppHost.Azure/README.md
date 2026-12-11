@@ -103,8 +103,15 @@ await builder.Build().RunAsync();
 
 ## Costing little
 
-An app used by few people can run for a few dollars a month. Two calls keep the parts that cost most while idle small;
-scaling the API to zero, with `MinReplicas = 0` in `PublishAsAzureContainerApp`, is the app's own one line.
+An app used by few people can run for a few dollars a month. Three calls keep the parts that cost most small.
+
+- **Replicas.** `api.PublishAsOneContainerAppReplica()` runs the service as one replica, never more, and
+  `PublishAsOneContainerAppReplica(stopWhenIdle: true)` as none while no request is under way, so the first request
+  after a quiet spell waits a few seconds for it to start. Left to Azure, a container app adds a replica for every ten
+  requests under way, up to ten, so a flood from anyone is paid for ten times over, and each replica keeps its own
+  rate-limit counts and runs every scheduled job. The scale is set beside the app's own `PublishAsAzureContainerApp`
+  customization, such as a custom domain; a service that must stay up through a restart sets its own scale there
+  instead. Run here, or published elsewhere, it changes nothing.
 
 - **Logs.** `environment.WithLogAnalyticsLimits(retentionInDays, dailyCapInGb)`, on the Container Apps environment, has
   the Log Analytics workspace Aspire makes for it keep logs for `retentionInDays`, from 30 to 730, and stop taking them
