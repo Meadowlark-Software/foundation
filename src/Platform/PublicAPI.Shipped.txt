@@ -67,3 +67,12 @@ Meadowlark.Foundation.Platform.ProcessConsole.Error.get -> System.IO.TextWriter!
 Meadowlark.Foundation.Platform.ProcessConsole.In.get -> System.IO.TextReader!
 Meadowlark.Foundation.Platform.ProcessConsole.Out.get -> System.IO.TextWriter!
 Meadowlark.Foundation.Platform.ProcessConsole.ProcessConsole() -> void
+Meadowlark.Foundation.Platform.IConsole.IsErrorRedirected.get -> bool
+Meadowlark.Foundation.Platform.IConsole.IsInputRedirected.get -> bool
+Meadowlark.Foundation.Platform.IConsole.IsOutputRedirected.get -> bool
+Meadowlark.Foundation.Platform.ProcessConsole.IsErrorRedirected.get -> bool
+Meadowlark.Foundation.Platform.ProcessConsole.IsInputRedirected.get -> bool
+Meadowlark.Foundation.Platform.ProcessConsole.IsOutputRedirected.get -> bool
+Meadowlark.Foundation.Platform.JsonDefaults
+static Meadowlark.Foundation.Platform.JsonDefaults.Apply(System.Text.Json.JsonSerializerOptions! options) -> void
+static Meadowlark.Foundation.Platform.JsonDefaults.Options.get -> System.Text.Json.JsonSerializerOptions!

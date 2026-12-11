@@ -41,3 +41,11 @@ MF0014  | Design   | Error    | TypeShapeAnalyzer, a method's lines
 Rule ID | Category | Severity | Notes
 --------|----------|----------|------------------------------------------------
 MF0004  | Design   | Error    | TypeShapeAnalyzer, size limits
+
+## Release 0.12.0
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|------------------------------------------------
+MF0015  | Design   | Error    | TypeShapeAnalyzer, a size ceiling above the code
