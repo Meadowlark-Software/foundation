@@ -54,7 +54,9 @@ error); })` shows each code the API gave a field as an error of that kind on it,
 - **Roles.** The signed-in state holds the roles the API answers, from its `AddPersonRoles` or its provider.
   `session.hasRole('admin')` shows only what the person may use, and `canActivate: [roleGuard('admin', 'owner')]`
   opens a route only to a person with one of those roles, sending anyone not signed in to sign in, and anyone else to
-  `provideSession({ ..., noAccessPath: '/no-access' })`, or home. The API still checks every request.
+  `provideSession({ ..., noAccessPath: '/no-access' })`, or home. The API still checks every request. A guard of the
+  app's own, such as one that wraps `signedInGuard`, sends the person to sign in and come back with
+  `signInPage(state.url)`, called before its first `await`, as `inject` is.
 - **Job board.** `JobOnBoard` is one job as the API's `MapJobBoard` answers it, for an operator's page behind a role:
   `http.get<readonly JobOnBoard[]>('/api/jobs')`.
 - **Reload after a deploy.** A deploy renames the app's files, so a tab opened before it fails to load a page.

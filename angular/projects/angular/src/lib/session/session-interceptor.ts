@@ -4,7 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { tap } from 'rxjs';
-import { Session } from './session';
+import { SessionPages } from './session-pages';
 
 /**
  * Sends the person to sign in when the API answers 401 because their session has ended, to come back to where they
@@ -13,14 +13,14 @@ import { Session } from './session';
  * `provideHttpClient(withInterceptors([sessionInterceptor]))`.
  */
 export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
-    const session = inject(Session);
+    const pages = inject(SessionPages);
     const router = inject(Router);
     const page = inject(DOCUMENT).location.href;
     return next(request).pipe(
         tap({
             error: (error: unknown) => {
-                if (error instanceof HttpErrorResponse && error.status === 401 && isThisSite(request.url, page) && !session.isSessionRequest(request.url)) {
-                    void session.ended(router.url);
+                if (error instanceof HttpErrorResponse && error.status === 401 && isThisSite(request.url, page) && !pages.isSessionRequest(request.url)) {
+                    void pages.ended(router.url);
                 }
             },
         }),
