@@ -1,6 +1,7 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Meadowlark.Foundation.AppHost.Tests.Shared;
+using static Meadowlark.Foundation.AppHost.Tests.Shared.PublishedText;
 
 namespace Meadowlark.Foundation.AppHost.Tests;
 
@@ -102,13 +103,4 @@ public sealed class CertificateDataProtectionTests
         builder.AddDotnetProject(Api, Model.ApiProject).WithCertificateDataProtection();
         builder.AddDotnetProject(Worker, Model.ApiProject).WithCertificateDataProtection();
     });
-
-    private static string ComposeService(string compose, string name)
-    {
-        var start = compose.IndexOf($"\n  {name}:\n", StringComparison.Ordinal);
-        Assert.True(start >= 0, $"The Compose file has no service {name}:\n{compose}");
-        var lines = compose[(start + 1)..].Split('\n');
-        var own = lines.Skip(1).TakeWhile(line => line.StartsWith("    ", StringComparison.Ordinal));
-        return string.Join('\n', [lines[0], .. own]);
-    }
 }

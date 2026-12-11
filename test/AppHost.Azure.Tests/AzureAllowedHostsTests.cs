@@ -1,6 +1,7 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Meadowlark.Foundation.AppHost.Tests.Shared;
+using static Meadowlark.Foundation.AppHost.Tests.Shared.PublishedText;
 
 namespace Meadowlark.Foundation.AppHost.Azure.Tests;
 
@@ -106,7 +107,4 @@ public sealed class AzureAllowedHostsTests
 
         Assert.DoesNotContain("AllowedHosts", (await Model.EnvironmentAsync(api.Resource)).Keys);
     }
-
-    // Bicep with no whitespace, so an assertion reads across lines without depending on the indentation.
-    private static string Squeezed(string text) => string.Concat(text.Where(character => !char.IsWhiteSpace(character)));
 }

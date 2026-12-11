@@ -3,6 +3,7 @@ using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Docker.Resources.ServiceNodes;
 using Aspire.Hosting.Dotnet;
 using Meadowlark.Foundation.AppHost.Tests.Shared;
+using static Meadowlark.Foundation.AppHost.Tests.Shared.PublishedText;
 
 namespace Meadowlark.Foundation.AppHost.Tests;
 
@@ -26,7 +27,7 @@ public sealed class HealthProbePublishTests
         var files = await Model.PublishAsync(builder =>
         {
             builder.AddAzureContainerAppEnvironment(Environment);
-            ExternalApi(builder, externalFirst);
+            ExternalApis.Create(builder, Api, externalFirst);
         });
 
         var bicep = Squeezed(files[ApiBicep]);
@@ -43,10 +44,10 @@ public sealed class HealthProbePublishTests
         var files = await Model.PublishAsync(builder =>
         {
             builder.AddDockerComposeEnvironment(Environment);
-            ExternalApi(builder, externalFirst);
+            ExternalApis.Create(builder, Api, externalFirst);
         });
 
-        var service = Squeezed(ComposeService(files[ComposeFile]));
+        var service = Squeezed(ComposeService(files[ComposeFile], Api));
         Assert.Contains("Health__Port:\"8081\"", service, StringComparison.Ordinal);
         Assert.Contains("ports:-\"${ORDERS_API_PORT}\"expose:-\"8081\"networks:", service, StringComparison.Ordinal);
     }
@@ -60,7 +61,7 @@ public sealed class HealthProbePublishTests
             builder.AddDotnetProject(Api, Model.ApiProject).WithHealthProbes();
         });
 
-        var service = ComposeService(files[ComposeFile]);
+        var service = ComposeService(files[ComposeFile], Api);
         Assert.Contains("healthcheck:", service, StringComparison.Ordinal);
         Assert.Contains("- \"bash\"", service, StringComparison.Ordinal);
         Assert.Contains(
@@ -79,7 +80,7 @@ public sealed class HealthProbePublishTests
             builder.AddDotnetProject(Api, Model.ApiProject).WithHealthProbes(new HealthProbeOptions { PublishedPort = OtherPort });
         });
 
-        var service = ComposeService(files[ComposeFile]);
+        var service = ComposeService(files[ComposeFile], Api);
         Assert.Contains($"Health__Port: \"{OtherPort}\"", service, StringComparison.Ordinal);
         Assert.Contains($"- \"{OtherPort}\"", service, StringComparison.Ordinal);
         Assert.Contains($"/dev/tcp/127.0.0.1/{OtherPort} ", service, StringComparison.Ordinal);
@@ -100,7 +101,7 @@ public sealed class HealthProbePublishTests
                 .WithEndpoint(HealthProbeBuilderExtensions.EndpointName, endpoint => endpoint.TargetPort = OtherPort);
         });
 
-        var service = ComposeService(files[ComposeFile]);
+        var service = ComposeService(files[ComposeFile], Api);
         Assert.Contains($"Health__Port: \"{OtherPort}\"", service, StringComparison.Ordinal);
         Assert.Contains($"/dev/tcp/127.0.0.1/{OtherPort} ", service, StringComparison.Ordinal);
         Assert.DoesNotContain("8081", service, StringComparison.Ordinal);
@@ -133,7 +134,7 @@ public sealed class HealthProbePublishTests
                 .PublishAsDockerComposeService((_, service) => service.Healthcheck = new Healthcheck { Test = ["CMD-SHELL", OwnHealthcheck], Timeout = "5s", Interval = "10s", Retries = 3, StartPeriod = "10s" });
         });
 
-        var service = ComposeService(files[ComposeFile]);
+        var service = ComposeService(files[ComposeFile], Api);
         Assert.Contains(OwnHealthcheck, service, StringComparison.Ordinal);
         Assert.DoesNotContain("/dev/tcp", service, StringComparison.Ordinal);
     }
@@ -151,24 +152,4 @@ public sealed class HealthProbePublishTests
         Assert.Contains(ApiBicep, files.Keys);
         Assert.DoesNotContain(ComposeFile, files.Keys);
     }
-
-    private static IResourceBuilder<DotnetProjectResource> ExternalApi(IDistributedApplicationBuilder builder, bool externalFirst)
-    {
-        var api = builder.AddDotnetProject(Api, Model.ApiProject);
-        return externalFirst ? api.WithExternalHttpEndpoints().WithHealthProbes() : api.WithHealthProbes().WithExternalHttpEndpoints();
-    }
-
-    private static string ComposeService(string compose)
-    {
-        var start = compose.IndexOf($"\n  {Api}:\n", StringComparison.Ordinal);
-        Assert.True(start >= 0, $"The Compose file has no service {Api}:\n{compose}");
-        var lines = compose[(start + 1)..].Split('\n');
-        var own = lines.Skip(1).TakeWhile(line => line.StartsWith("    ", StringComparison.Ordinal));
-        return string.Join('\n', [lines[0], .. own]);
-    }
-
-    // Bicep and YAML with no whitespace, so an assertion reads across lines without depending on the indentation.
-    private static string Squeezed(string text) => string.Concat(text.Where(character => !char.IsWhiteSpace(character)));
-
-    private static int Occurrences(string text, string part) => (text.Length - text.Replace(part, "", StringComparison.Ordinal).Length) / part.Length;
 }

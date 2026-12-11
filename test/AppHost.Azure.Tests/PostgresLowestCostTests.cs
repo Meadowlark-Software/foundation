@@ -1,6 +1,7 @@
 using Aspire.Hosting;
 using Azure.Provisioning.PostgreSql;
 using Meadowlark.Foundation.AppHost.Tests.Shared;
+using static Meadowlark.Foundation.AppHost.Tests.Shared.PublishedText;
 
 namespace Meadowlark.Foundation.AppHost.Azure.Tests;
 
@@ -121,6 +122,4 @@ public sealed class PostgresLowestCostTests
 
         Assert.Throws<ArgumentOutOfRangeException>(() => server.WithLowestCost(backupRetentionInDays));
     }
-
-    private static string Squeezed(string text) => string.Concat(text.Where(character => !char.IsWhiteSpace(character)));
 }

@@ -19,15 +19,7 @@ internal sealed class ContextKeysValidation<TContext> : IValidateOptions<KeyMana
         _scopes = scopes;
     }
 
-    public ValidateOptionsResult Validate(string? name, KeyManagementOptions options)
-    {
-        using var scope = _scopes.CreateScope();
-        var context = typeof(TContext).Name;
-        return scope.ServiceProvider.GetRequiredService<TContext>().Model.FindEntityType(typeof(DataProtectionKeyRow)) is null
-            ? ValidateOptionsResult.Fail(
-                $"AddPostgresDataProtection<{context}>() keeps the data protection keys in {context}, but its model has no keys table; "
-                + $"expected modelBuilder.{nameof(DataProtectionModelBuilderExtensions.HasDataProtectionKeys)}() in {context}.OnModelCreating, "
-                + "and a migration that adds the table.")
-            : ValidateOptionsResult.Success;
-    }
+    public ValidateOptionsResult Validate(string? name, KeyManagementOptions options) =>
+        ContextTables.Validate<TContext>(
+            _scopes, typeof(DataProtectionKeyRow), "AddPostgresDataProtection", "data protection keys", "keys", nameof(DataProtectionModelBuilderExtensions.HasDataProtectionKeys));
 }
