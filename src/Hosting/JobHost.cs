@@ -63,14 +63,11 @@ internal sealed class JobHost<TJob> : BackgroundService
                 _lease = await TakeAsync(stoppingToken);
                 await _runner.Step("start", (job, token) => job.StartAsync(token), stoppingToken);
                 await RunWhileHeldAsync(_lease, stoppingToken);
-
-                // The hold was lost: let the job go and stand by until it can be taken again.
                 await ReleaseAsync();
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
-            // The host is stopping.
         }
     }
 

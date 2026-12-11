@@ -7,10 +7,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Meadowlark.Foundation.AppHost.Azure.Tests;
 
-/// <summary>
-/// How the deploy runs the migration job: what it asks Azure Resource Manager, and when it stops waiting. Azure's answers
-/// are shaped as the Microsoft.App REST API's own examples are.
-/// </summary>
+// Azure's answers are shaped as the Microsoft.App REST API's own examples are.
 public sealed class ArmContainerAppJobRunnerTests : IDisposable
 {
     private const string Job = "/subscriptions/sub/resourceGroups/orders/providers/Microsoft.App/jobs/orders-migrations";
@@ -20,7 +17,7 @@ public sealed class ArmContainerAppJobRunnerTests : IDisposable
     private const string Location = "https://management.azure.com/subscriptions/sub/providers/Microsoft.App/locations/eastus/containerappOperationResults/op1?api-version=2025-07-01";
 
     private readonly FakeTimeProvider _time = new();
-    private readonly Azure _azure = new();
+    private readonly FakeResourceManager _azure = new();
 
     public void Dispose() => _azure.Dispose();
 
@@ -133,8 +130,7 @@ public sealed class ArmContainerAppJobRunnerTests : IDisposable
         }
     }
 
-    // Azure Resource Manager as the runner sees it: each request is answered in turn by the next answer given for it.
-    private sealed class Azure : HttpMessageHandler
+    private sealed class FakeResourceManager : HttpMessageHandler
     {
         private readonly Dictionary<string, Queue<Func<HttpResponseMessage>>> _answers = new(StringComparer.Ordinal);
         private readonly Dictionary<string, Func<HttpResponseMessage>> _always = new(StringComparer.Ordinal);

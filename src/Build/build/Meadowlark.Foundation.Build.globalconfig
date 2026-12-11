@@ -51,7 +51,6 @@ dotnet_diagnostic.CA1716.severity = none
 # Banned APIs, listed in BannedSymbols.txt.
 dotnet_diagnostic.RS0030.severity = error
 
-# C# code style.
 csharp_style_namespace_declarations = file_scoped:error
 csharp_using_directive_placement = outside_namespace:error
 dotnet_sort_system_directives_first = true

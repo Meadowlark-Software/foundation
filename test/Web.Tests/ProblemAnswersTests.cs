@@ -144,7 +144,7 @@ public sealed class ProblemAnswersTests : IAsyncLifetime
         return (JsonElement.Parse(text), text);
     }
 
-    /// <summary>A service's own handler, which answers a worker that did not answer with a bare 503.</summary>
+    // Stands in for a service's own handler.
     private sealed class TimeoutAnswer : IExceptionHandler
     {
         public ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)

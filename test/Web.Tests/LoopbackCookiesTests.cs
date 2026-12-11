@@ -129,7 +129,6 @@ public sealed class LoopbackCookiesTests : IAsyncLifetime
         Assert.Equal("ada", cookies[Session]);
     }
 
-    /// <summary>Answers each request itself, without the network, setting the session, and records the cookie it was sent.</summary>
     private sealed class RecordingHandler : HttpMessageHandler
     {
         public string? Cookie { get; private set; }

@@ -120,7 +120,7 @@ public sealed class PipelineOrderTests
     private static LoopbackSite SignInSite(Action<WebApplication> pipeline) =>
         WebSite.Create(pipeline, register: builder => builder.AddCookieSignIn());
 
-    /// <summary>A step out of place is refused as it is added, which creating the site does, or as the app is built.</summary>
+    // Refused as the step is added, which creating the site does, or as the app is built.
     private static async Task AssertRefusedAsync(Func<LoopbackSite> create, string message)
     {
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(async () =>

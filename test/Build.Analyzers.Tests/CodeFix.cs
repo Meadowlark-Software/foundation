@@ -9,8 +9,8 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace Meadowlark.Foundation.Build.Analyzers.Tests;
 
-// Applies a code fix as the IDE does, in a workspace of one project holding each source as a document, then checks
-// that what it wrote compiles, is no longer reported, and builds each object with the constructor it built before.
+// Applies a code fix as the IDE does.
+// Static because it holds only helpers.
 internal static class CodeFix
 {
     private static readonly MetadataReference CoreLibrary = MetadataReference.CreateFromFile(typeof(object).Assembly.Location);
@@ -123,7 +123,9 @@ internal static class CodeFix
     {
         var project = solution.GetDocument(documents[0])!.Project; // The fix changes documents, never removes one.
         Assert.Empty(await DiagnosticsAsync(analyzer, project, cancellationToken));
-        Assert.Equal(await ConstructorsAsync(original, documents, cancellationToken), await ConstructorsAsync(solution, documents, cancellationToken));
+        Assert.Equal(
+            await BoundConstructorsAsync(original, documents, cancellationToken),
+            await BoundConstructorsAsync(solution, documents, cancellationToken));
 
         var texts = new List<string>();
         foreach (var id in documents)
@@ -134,8 +136,7 @@ internal static class CodeFix
         return texts;
     }
 
-    // The constructor each object creation binds, in the order of the creations in each document.
-    private static async Task<IReadOnlyList<string>> ConstructorsAsync(Solution solution, List<DocumentId> documents, CancellationToken cancellationToken)
+    private static async Task<IReadOnlyList<string>> BoundConstructorsAsync(Solution solution, List<DocumentId> documents, CancellationToken cancellationToken)
     {
         var constructors = new List<string>();
         foreach (var id in documents)

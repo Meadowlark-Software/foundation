@@ -115,7 +115,6 @@ public sealed class ServiceUnavailableTests : IAsyncLifetime
     public void AWaitThatIsNotAboveZeroIsRefused() =>
         Assert.Throws<ArgumentOutOfRangeException>(() => new ServiceUnavailableException { RetryAfter = TimeSpan.Zero });
 
-    /// <summary>Roles no one has.</summary>
     private sealed class NoRoles : IPersonRoles
     {
         public ValueTask<IReadOnlyCollection<string>> RolesOfAsync(string person, CancellationToken cancellationToken) =>

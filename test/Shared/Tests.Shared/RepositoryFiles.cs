@@ -3,8 +3,7 @@ using Meadowlark.Foundation.Platform;
 
 namespace Meadowlark.Foundation.Tests.Shared;
 
-/// <summary>This repository's own files, read by the tests that check them.</summary>
-/// <remarks>Static, because xUnit reads member data, which lists these files, from static members.</remarks>
+// Static because xUnit reads member data, which lists these files, from static members.
 public static class RepositoryFiles
 {
     public const string SolutionFile = "Foundation.slnx";

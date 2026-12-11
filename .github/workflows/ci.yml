@@ -1,13 +1,12 @@
 name: CI
 
-# Runs the finish commands on every pull request and on each push to main, and when started by hand.
+# Runs the finish commands.
 on:
   workflow_dispatch:
   pull_request:
   push:
     branches: [main]
 
-# A newer push to a pull request's branch cancels the run it replaces.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

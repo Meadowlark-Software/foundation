@@ -4,7 +4,6 @@ using Meadowlark.Foundation.AppHost.Tests.Shared;
 
 namespace Meadowlark.Foundation.AppHost.Tests;
 
-/// <summary>What <c>WithCertificateDataProtection</c> gives a service, read from the files Aspire's publishers write.</summary>
 public sealed class CertificateDataProtectionTests
 {
     private const string Api = "orders-api";
@@ -104,7 +103,6 @@ public sealed class CertificateDataProtectionTests
         builder.AddDotnetProject(Worker, Model.ApiProject).WithCertificateDataProtection();
     });
 
-    // The service's own lines of the Compose file: from its name to the next line indented as little.
     private static string ComposeService(string compose, string name)
     {
         var start = compose.IndexOf($"\n  {name}:\n", StringComparison.Ordinal);

@@ -4,7 +4,6 @@ using Meadowlark.Foundation.AppHost.Tests.Shared;
 
 namespace Meadowlark.Foundation.AppHost.Azure.Tests;
 
-/// <summary>What <c>WithAzureAllowedHosts</c> gives a service, read from the files Aspire's Container Apps publisher writes.</summary>
 public sealed class AzureAllowedHostsTests
 {
     private const string Api = "orders-api";

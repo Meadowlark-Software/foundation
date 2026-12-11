@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.DataProtection.Repositories;
 
 namespace Meadowlark.Foundation.DataProtection.Azure.Tests;
 
-/// <summary>A key store held in memory, standing in for a table.</summary>
+// Stands in for a table.
 internal sealed class MemoryKeys : IXmlRepository
 {
     private readonly List<XElement> _elements = [];

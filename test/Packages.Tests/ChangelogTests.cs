@@ -34,7 +34,7 @@ public sealed class ChangelogTests
 
         // A package never released has no version yet; its first release gives the Unreleased entries one.
         Assert.True(
-            changelog.LastReleased is not null || changelog.Unreleased.Count > 0,
+            changelog.LastReleased is not null || changelog.UnreleasedLines.Count > 0,
             $"{package}/{Changelog.FileName} has no '## <version>' heading after Unreleased, and no Unreleased entries for a first release.");
     }
 
@@ -56,7 +56,7 @@ public sealed class ChangelogTests
         var changelog = await ReadChangelogAsync(package);
         var version = await VersionAsync(package);
 
-        if (changelog.Unreleased.Count > 0)
+        if (changelog.UnreleasedLines.Count > 0)
         {
             Assert.True(version != changelog.LastReleased, $"{package} has Unreleased entries but is still at its released version {version}; raise its version.");
         }

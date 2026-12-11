@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Meadowlark.Foundation.Hosting.Tests;
 
-/// <summary>Logs for <typeparamref name="T"/> into a <see cref="RecordingLogger"/>, for a class that takes a typed logger.</summary>
+// For a class that takes a typed logger.
 internal sealed class CategoryLogger<T> : ILogger<T>
 {
     private readonly RecordingLogger _inner;

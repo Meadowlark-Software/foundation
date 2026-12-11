@@ -91,8 +91,8 @@ jobs:
         run: ../scripts/find-unreleased-npm-packages.sh >> "$GITHUB_OUTPUT"
       - if: steps.packages.outputs.packages != ''
         run: npm ci
-      # The checks CI runs, which pack every package into ../artifacts.
-      - if: steps.packages.outputs.packages != ''
+      - name: Run CI's checks, which pack every package into ../artifacts
+        if: steps.packages.outputs.packages != ''
         run: npm run check
       - name: Keep the unreleased packages
         if: steps.packages.outputs.packages != ''

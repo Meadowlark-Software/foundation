@@ -62,7 +62,7 @@ public sealed class ContainerAppsTests
     {
         var builder = Model.CreatePublishBuilder();
         var containerApps = builder.AddAzureContainerAppEnvironment(Environment);
-        builder.AddResource(new OtherEnvironment("orders-compose"));
+        builder.AddResource(new NonContainerAppsEnvironment("orders-compose"));
         var api = builder.AddDotnetProject(Api, Model.ApiProject).WithComputeEnvironment(containerApps).PublishBehindContainerAppsIngress();
 
         var environment = await Model.EnvironmentAsync(api.Resource);
@@ -74,7 +74,7 @@ public sealed class ContainerAppsTests
     public async Task PublishedToAnotherEnvironmentNoSenderIsTrusted()
     {
         var builder = Model.CreatePublishBuilder();
-        builder.AddResource(new OtherEnvironment("orders-compose"));
+        builder.AddResource(new NonContainerAppsEnvironment("orders-compose"));
         var api = builder.AddDotnetProject(Api, Model.ApiProject).PublishBehindContainerAppsIngress();
 
         var environment = await Model.EnvironmentAsync(api.Resource);
@@ -117,6 +117,5 @@ public sealed class ContainerAppsTests
         Assert.Contains($"'{network}'", refusal.Message, StringComparison.Ordinal);
     }
 
-    /// <summary>A compute environment that is not Container Apps, as Docker Compose's or Kubernetes' is.</summary>
-    private sealed class OtherEnvironment(string name) : Resource(name), IComputeEnvironmentResource;
+    private sealed class NonContainerAppsEnvironment(string name) : Resource(name), IComputeEnvironmentResource;
 }

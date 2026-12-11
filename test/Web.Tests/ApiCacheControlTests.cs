@@ -56,7 +56,7 @@ public sealed class ApiCacheControlTests : IAsyncLifetime
         Assert.NotEqual(NoStore, CacheControlOf(page));
     }
 
-    /// <summary>The header as the site sent it, which <c>CacheControlHeaderValue</c> would put in an order of its own.</summary>
+    // As the site sent it; CacheControlHeaderValue would put it in an order of its own.
     private static string? CacheControlOf(HttpResponseMessage answer) =>
         answer.Headers.NonValidated.TryGetValues("Cache-Control", out var values) ? values.ToString() : null;
 }

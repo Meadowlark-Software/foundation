@@ -163,10 +163,8 @@ public sealed class DevelopmentSignInTests
         return await site.Client.SendAsync(request, Token);
     }
 
-    /// <summary>Gives the person signed in as Ada in development the admin role.</summary>
     internal sealed class AdaIsAdmin : IPersonRoles
     {
-        /// <summary>The name of a person whose roles cannot be found out.</summary>
         public const string Unknowable = "Unknowable";
 
         public ValueTask<IReadOnlyCollection<string>> RolesOfAsync(string person, CancellationToken cancellationToken) =>

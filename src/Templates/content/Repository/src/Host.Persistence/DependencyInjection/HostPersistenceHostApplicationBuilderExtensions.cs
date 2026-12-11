@@ -8,11 +8,9 @@ namespace Meadowlark.Starling.Host.Persistence.DependencyInjection;
 // Static because extension methods must be.
 public static class HostPersistenceHostApplicationBuilderExtensions
 {
-    // Reads ASP.NET's data protection keys, which the migration job stores, from the database, encrypted as
-    // DataProtection:Protection says, so a restart or a deploy keeps everyone signed in, and every process of the API reads
-    // the cookies any of them wrote. Keeps each
-    // session there too, so signing out, or ending every session of a person, ends it in every browser that holds a copy;
-    // one process at a time removes the lapsed ones.
+    // Keys and sessions live in the database, where the migration job stores the keys: a restart or a deploy keeps
+    // everyone signed in, every process of the API reads the cookies any of them wrote, and signing out, or ending every
+    // session of a person, ends it in every browser that holds a copy. One process at a time removes the lapsed sessions.
     public static IHostApplicationBuilder AddHostPersistence(this IHostApplicationBuilder builder, string connectionStringName)
     {
         AddContext(builder, connectionStringName);

@@ -7,7 +7,6 @@ using static Meadowlark.Foundation.Tests.Shared.RepositoryFiles;
 
 namespace Meadowlark.Foundation.AppHost.Tests;
 
-/// <summary>The client a service serves: run on its development server here, built into the service's image when published.</summary>
 public sealed class ClientTests
 {
     private const string Api = "orders-api";

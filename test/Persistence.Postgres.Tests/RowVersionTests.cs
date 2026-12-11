@@ -82,7 +82,7 @@ public sealed class RowVersionTests : ContextHostTests<NotebookContext>
 
     private Task<Note> ReadAsync() => InNotebook(context => context.Notes.AsNoTracking().SingleAsync(Token));
 
-    // As an endpoint does: read the note, say which version the person edited, change it and save.
+    // As an endpoint does.
     private Task<bool> EditAsync(uint version, string text) => InNotebook(async context =>
     {
         var note = await context.Notes.SingleAsync(Token);

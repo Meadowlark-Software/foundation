@@ -6,7 +6,6 @@ using Meadowlark.Foundation.AppHost.Tests.Shared;
 
 namespace Meadowlark.Foundation.AppHost.Tests;
 
-/// <summary>What Aspire's own publishers write for a service with health probes, read from the files they write.</summary>
 public sealed class HealthProbePublishTests
 {
     private const string Api = "orders-api";
@@ -159,7 +158,6 @@ public sealed class HealthProbePublishTests
         return externalFirst ? api.WithExternalHttpEndpoints().WithHealthProbes() : api.WithHealthProbes().WithExternalHttpEndpoints();
     }
 
-    // The service's own lines of the Compose file: from its name to the next line indented as little.
     private static string ComposeService(string compose)
     {
         var start = compose.IndexOf($"\n  {Api}:\n", StringComparison.Ordinal);

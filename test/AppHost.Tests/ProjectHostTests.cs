@@ -235,7 +235,6 @@ public sealed class ProjectHostTests
         Assert.Contains("has no entry point", refusal.Message, StringComparison.Ordinal);
     }
 
-    // Published to Container Apps, behind its ingress, as a service's API is.
     private static IResourceBuilder<DotnetProjectResource> ContainerAppsApi()
     {
         var builder = Model.CreatePublishBuilder();

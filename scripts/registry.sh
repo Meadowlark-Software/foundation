@@ -2,7 +2,6 @@
 # Each function returns 0 when the registry lists the version and 1 when it does not, and exits the script on any other
 # answer, so a registry that is down never reads as a version that is, or is not, released.
 
-# Takes a registry's 200 or 404 for a URL; nothing else is an answer.
 registry_lists() {
   local url="$1" status
   status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$url")"

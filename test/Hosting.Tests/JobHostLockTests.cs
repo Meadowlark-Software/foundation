@@ -47,7 +47,7 @@ public sealed class JobHostLockTests
         await AdvanceUntil(second.Passed(1), TestJob.Schedule.RetryWhileHeldElsewhere);
         await secondHost.StopAsync(Token);
 
-        Assert.Equal(2, _lock.Released); // Each let go when it stopped.
+        Assert.Equal(2, _lock.Released);
         Assert.Equal(["start", "pass", "stop"], second.Steps);
         Assert.False(Assert.Single(_secondBoard.Snapshot()).HeldElsewhere);
     }

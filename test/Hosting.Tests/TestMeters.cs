@@ -2,10 +2,7 @@ using System.Diagnostics.Metrics;
 
 namespace Meadowlark.Foundation.Hosting.Tests;
 
-/// <summary>
-/// Meters of a test's own, whose measurements it collects by instrument name, apart from every other test's that run
-/// at the same time on meters of the same name.
-/// </summary>
+// Only this test's measurements, apart from those of tests running at the same time on meters of the same name.
 internal sealed class TestMeters : IMeterFactory
 {
     private readonly object _scope = new();
@@ -26,7 +23,6 @@ internal sealed class TestMeters : IMeterFactory
         _listener.Start();
     }
 
-    /// <summary>What was measured so far, in order.</summary>
     public IReadOnlyList<(string Instrument, double Value, Dictionary<string, object?> Tags)> Measurements
     {
         get

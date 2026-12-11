@@ -85,7 +85,7 @@ internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
-            // Drop whatever the handler left half done in the context, then record the failure alone.
+            // The handler's half-done changes must not be saved with the failure.
             _context.ChangeTracker.Clear();
             _context.Attach(message);
             message.Attempts++;

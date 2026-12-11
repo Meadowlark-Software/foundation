@@ -15,7 +15,7 @@ public sealed partial class Program
 {
     public const string Database = "starling-db";
 
-    // Every context the job migrates: the host's, and one call for each slice.
+    // One call for the host's context and one for each slice.
     public static void AddMigrations(IHostApplicationBuilder builder)
     {
         builder.AddHostMigration(Database);

@@ -3,7 +3,6 @@ using Meadowlark.Foundation.AppHost.Tests.Shared;
 
 namespace Meadowlark.Foundation.AppHost.Azure.Tests;
 
-/// <summary>What <c>WithLogAnalyticsLimits</c> sets on the environment's workspace, read from the Bicep Aspire writes.</summary>
 public sealed class LogAnalyticsLimitsTests
 {
     private const string Environment = "orders-env";

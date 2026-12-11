@@ -66,7 +66,7 @@ public sealed class ControllerAnswerCacheTests : IAsyncLifetime
     }
 }
 
-/// <summary>Counts its answers, so a kept one shows as the same count.</summary>
+// A kept answer shows as the same count.
 [ApiController]
 [Route("api/counted")]
 public sealed class CountedController : ControllerBase
@@ -91,7 +91,6 @@ public sealed class CountedController : ControllerBase
     public IActionResult Elsewhere() => Redirect("/api/counted");
 }
 
-/// <summary>How many answers a controller has given.</summary>
 public sealed class AnswerCount
 {
     private int _answers;
