@@ -64,6 +64,52 @@ public sealed class LogAnalyticsLimitsTests
         Assert.Throws<ArgumentOutOfRangeException>(() => environment.WithLogAnalyticsLimits(retentionInDays, dailyCapInGb));
     }
 
+    [Fact]
+    public async Task GivenLimitsWithNoCapTheWorkspaceKeepsLogsForTheDaysGivenWithNoCap()
+    {
+        var files = await Model.PublishAsync(builder =>
+            builder.AddAzureContainerAppEnvironment(Environment).WithLogAnalyticsLimits(new LogAnalyticsLimits { RetentionInDays = 90 }));
+
+        var environment = Squeezed(files[EnvironmentBicep]);
+        Assert.Contains("retentionInDays:90", environment, StringComparison.Ordinal);
+        Assert.Contains("workspaceCapping:{dailyQuotaGb:-1}", environment, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ALaterCallWithNoCapTakesAwayAnEarlierCallsCap()
+    {
+        var files = await Model.PublishAsync(builder => builder
+            .AddAzureContainerAppEnvironment(Environment)
+            .WithLogAnalyticsLimits(PolicyRetentionInDays, DailyCapInGb)
+            .WithLogAnalyticsLimits(new LogAnalyticsLimits()));
+
+        Assert.Contains("workspaceCapping:{dailyQuotaGb:-1}", Squeezed(files[EnvironmentBicep]), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GivenLimitsWithACapTheWorkspaceStopsAtIt()
+    {
+        var files = await Model.PublishAsync(builder =>
+            builder.AddAzureContainerAppEnvironment(Environment).WithLogAnalyticsLimits(new LogAnalyticsLimits { DailyCapInGb = DailyCapInGb }));
+
+        var environment = Squeezed(files[EnvironmentBicep]);
+        Assert.Contains("retentionInDays:30", environment, StringComparison.Ordinal);
+        Assert.Contains("workspaceCapping:{dailyQuotaGb:json('0.15')}", environment, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(29, null)]
+    [InlineData(731, null)]
+    [InlineData(PolicyRetentionInDays, 0.0)]
+    [InlineData(PolicyRetentionInDays, double.NaN)]
+    public void LimitsAzureWouldRefuseAreRefusedOnTheFirstRun(int retentionInDays, double? dailyCapInGb)
+    {
+        var environment = Model.CreateBuilder().AddAzureContainerAppEnvironment(Environment);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => environment.WithLogAnalyticsLimits(
+            new LogAnalyticsLimits { RetentionInDays = retentionInDays, DailyCapInGb = dailyCapInGb }));
+    }
+
     // The publish step wraps what the infrastructure's configuration throws.
     private static string Messages(Exception exception) =>
         exception.InnerException is { } inner ? $"{exception.Message} {Messages(inner)}" : exception.Message;

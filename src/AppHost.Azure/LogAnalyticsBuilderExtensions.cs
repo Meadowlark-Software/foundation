@@ -16,6 +16,9 @@ public static class LogAnalyticsBuilderExtensions
     /// <summary>The most days a workspace keeps its logs where they can be queried.</summary>
     internal const int MaxRetentionInDays = 730;
 
+    /// <summary>The daily quota with which a workspace takes in logs without a cap.</summary>
+    private const double NoDailyCap = -1;
+
     /// <summary>
     /// Published, has the environment's Log Analytics workspace keep its logs for <paramref name="retentionInDays"/>
     /// days, and stop taking in logs for the rest of the day, in UTC, once it has taken
@@ -43,12 +46,47 @@ public static class LogAnalyticsBuilderExtensions
     public static IResourceBuilder<AzureContainerAppEnvironmentResource> WithLogAnalyticsLimits(
         this IResourceBuilder<AzureContainerAppEnvironmentResource> environment, int retentionInDays, double dailyCapInGb)
     {
-        // Checked in either mode, so a mistake shows on the first run, not on the first deploy.
-        ArgumentOutOfRangeException.ThrowIfLessThan(retentionInDays, MinRetentionInDays);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(retentionInDays, MaxRetentionInDays);
         if (!(dailyCapInGb > 0))
         {
             throw new ArgumentOutOfRangeException(nameof(dailyCapInGb), dailyCapInGb, "The daily cap is in GB; expected more than 0.");
+        }
+
+        return environment.WithLogAnalyticsLimits(new LogAnalyticsLimits { RetentionInDays = retentionInDays, DailyCapInGb = dailyCapInGb });
+    }
+
+    /// <summary>
+    /// Published, has the environment's Log Analytics workspace keep its logs and cap what it takes in a day as
+    /// <paramref name="limits"/> says, such as <c>new LogAnalyticsLimits { RetentionInDays = 90 }</c> to keep them longer
+    /// with no cap. Run here, it changes nothing.
+    /// </summary>
+    /// <remarks>
+    /// The figures are the app's, as for <see cref="WithLogAnalyticsLimits(IResourceBuilder{AzureContainerAppEnvironmentResource}, int, double)"/>,
+    /// and the workspace is the one Aspire makes for the environment. Called again, the last call's figures apply.
+    /// </remarks>
+    /// <param name="environment">The Container Apps environment.</param>
+    /// <param name="limits">How long the workspace keeps logs, and the most it takes in a day, if any.</param>
+    /// <returns><paramref name="environment"/>, for chaining.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <see cref="LogAnalyticsLimits.RetentionInDays"/> is not from 30 to 730, or <see cref="LogAnalyticsLimits.DailyCapInGb"/>
+    /// is set and not more than 0.
+    /// </exception>
+    public static IResourceBuilder<AzureContainerAppEnvironmentResource> WithLogAnalyticsLimits(
+        this IResourceBuilder<AzureContainerAppEnvironmentResource> environment, LogAnalyticsLimits limits)
+    {
+        // Checked in either mode, so a mistake shows on the first run, not on the first deploy.
+        var retentionInDays = limits.RetentionInDays;
+        var dailyCapInGb = limits.DailyCapInGb;
+        if (retentionInDays is < MinRetentionInDays or > MaxRetentionInDays)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(limits),
+                retentionInDays,
+                $"LogAnalyticsLimits.RetentionInDays is in days; expected from {MinRetentionInDays} to {MaxRetentionInDays}.");
+        }
+
+        if (dailyCapInGb is { } cap && !(cap > 0))
+        {
+            throw new ArgumentOutOfRangeException(nameof(limits), cap, "LogAnalyticsLimits.DailyCapInGb is in GB; expected more than 0, or none for no cap.");
         }
 
         return environment.ConfigureInfrastructure(infrastructure =>
@@ -67,7 +105,8 @@ public static class LogAnalyticsBuilderExtensions
             foreach (var workspace in workspaces)
             {
                 workspace.RetentionInDays = retentionInDays;
-                workspace.WorkspaceCapping = new OperationalInsightsWorkspaceCapping { DailyQuotaInGB = dailyCapInGb };
+                // Set either way, so a later call with no cap takes away an earlier call's: -1 is Log Analytics' "no cap".
+                workspace.WorkspaceCapping = new OperationalInsightsWorkspaceCapping { DailyQuotaInGB = dailyCapInGb ?? NoDailyCap };
             }
         });
     }
