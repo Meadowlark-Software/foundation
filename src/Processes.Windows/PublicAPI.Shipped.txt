@@ -1,1 +1,140 @@
 #nullable enable
+const Meadowlark.Foundation.Processes.Windows.Input.Patch.EntryStubs.SignatureLength = 21 -> int
+const Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteProcess.MaxForwarderHops = 4 -> int
+Meadowlark.Foundation.Processes.Windows.DependencyInjection.WindowsProcessServiceCollectionExtensions
+Meadowlark.Foundation.Processes.Windows.Input.Cursor.SetCursorPosCursorMover
+Meadowlark.Foundation.Processes.Windows.Input.Cursor.SetCursorPosCursorMover.MoveTo(Meadowlark.Foundation.Processes.DiscretePoint screen) -> System.Threading.Tasks.ValueTask
+Meadowlark.Foundation.Processes.Windows.Input.Cursor.SetCursorPosCursorMover.Position.get -> Meadowlark.Foundation.Processes.DiscretePoint
+Meadowlark.Foundation.Processes.Windows.Input.Cursor.SetCursorPosCursorMover.SetCursorPosCursorMover() -> void
+Meadowlark.Foundation.Processes.Windows.Input.DependencyInjection.WindowsInputServiceCollectionExtensions
+Meadowlark.Foundation.Processes.Windows.Input.Patch.EntryStubs
+Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress
+Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress.<Clone>$() -> Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress.Address.get -> nint
+Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress.Address.init -> void
+Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress.Equals(Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress? other) -> bool
+Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress.ExportAddress() -> void
+Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress.ForwardedThrough.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress.ForwardedThrough.init -> void
+Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress.Module.get -> Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress.Module.init -> void
+Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress.Name.get -> string!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress.Name.init -> void
+Meadowlark.Foundation.Processes.Windows.Input.Patch.IInputPatcher
+Meadowlark.Foundation.Processes.Windows.Input.Patch.IInputPatcher.Apply(Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteProcess! target, Meadowlark.Foundation.Processes.Input.IPointer! buttons, Meadowlark.Foundation.Processes.Input.IKeyboard! keys, Meadowlark.Foundation.Processes.DiscretePoint aim, bool patchMouseLeave = true, Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageHover? hover = null) -> Meadowlark.Foundation.Processes.Windows.Input.Patch.PatchedInputSession!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.IPeImageSections
+Meadowlark.Foundation.Processes.Windows.Input.Patch.IPeImageSections.ContainsExecutableCode(System.ReadOnlySpan<byte> image, uint rva) -> bool
+Meadowlark.Foundation.Processes.Windows.Input.Patch.IPeImageSections.Describe(System.ReadOnlySpan<byte> image, uint rva) -> string!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.IRemotePatcher
+Meadowlark.Foundation.Processes.Windows.Input.Patch.IRemotePatcher.Apply(Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteProcess! target, nint address, System.ReadOnlySpan<byte> replacement, string! what) -> Meadowlark.Foundation.Processes.Windows.Input.Patch.RemotePatch!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.IRemoteProcessOpener
+Meadowlark.Foundation.Processes.Windows.Input.Patch.IRemoteProcessOpener.Open(int processId) -> Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteProcess!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.IRemoteProcessOpener.OpenForWrite(int processId) -> Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteProcess!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.IStaleStubRepair
+Meadowlark.Foundation.Processes.Windows.Input.Patch.IStaleStubRepair.Repair(Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteProcess! target, System.Collections.Generic.IReadOnlyDictionary<string!, Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress!>! exports) -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.PatchedInputComposer
+Meadowlark.Foundation.Processes.Windows.Input.Patch.PatchedInputComposer.For(Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteProcess! target, Meadowlark.Foundation.Processes.IWindow! window, Meadowlark.Foundation.Processes.DiscretePoint aim, System.TimeSpan? hold = null, bool patchMouseLeave = true, bool sendHoverPair = false) -> Meadowlark.Foundation.Processes.Windows.Input.Patch.PatchedInputSession!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.PatchedInputComposer.Open(Meadowlark.Foundation.Processes.Windows.Input.Patch.IRemoteProcessOpener! processes, Meadowlark.Foundation.Processes.IWindow! window, Meadowlark.Foundation.Processes.DiscretePoint aim, System.TimeSpan? hold = null, bool patchMouseLeave = true, bool sendHoverPair = false) -> (Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteProcess! Writable, Meadowlark.Foundation.Processes.Windows.Input.Patch.PatchedInputSession! Session)
+Meadowlark.Foundation.Processes.Windows.Input.Patch.PatchedInputComposer.PatchedInputComposer(Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInputComposer! posted, Meadowlark.Foundation.Processes.Windows.Input.Patch.IInputPatcher! sessions) -> void
+Meadowlark.Foundation.Processes.Windows.Input.Patch.PatchedInputSession
+Meadowlark.Foundation.Processes.Windows.Input.Patch.PatchedInputSession.Aim.get -> Meadowlark.Foundation.Processes.DiscretePoint
+Meadowlark.Foundation.Processes.Windows.Input.Patch.PatchedInputSession.AimCursorAt(Meadowlark.Foundation.Processes.DiscretePoint screen) -> void
+Meadowlark.Foundation.Processes.Windows.Input.Patch.PatchedInputSession.Applied.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.PatchedInputSession.Describe() -> string!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.PatchedInputSession.Dispose() -> void
+Meadowlark.Foundation.Processes.Windows.Input.Patch.PatchedInputSession.Keyboard.get -> Meadowlark.Foundation.Processes.Input.IKeyboard!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.PatchedInputSession.Pointer.get -> Meadowlark.Foundation.Processes.Input.IPointer!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.PatchedInputSession.Repaired.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.PeImageException
+Meadowlark.Foundation.Processes.Windows.Input.Patch.PeImageException.PeImageException(string! message) -> void
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule.<Clone>$() -> Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule.AddressOf(uint rva) -> nint
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule.BaseAddress.get -> nint
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule.BaseAddress.init -> void
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule.Equals(Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule? other) -> bool
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule.FileName.get -> string!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule.FileName.init -> void
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule.ImageSize.get -> int
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule.ImageSize.init -> void
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule.RemoteModule() -> void
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemotePatch
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemotePatch.Address.get -> nint
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemotePatch.Describe() -> string!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemotePatch.Dispose() -> void
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemotePatch.Length.get -> int
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemotePatch.Original.get -> System.ReadOnlyMemory<byte>
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemotePatch.RemotePatch(Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteProcess! target, nint address, byte[]! original, string! what) -> void
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemotePatch.Replace(System.ReadOnlySpan<byte> replacement) -> void
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemotePatch.Restore() -> void
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemotePatch.Restored.get -> bool
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteProcess
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteProcess.Dispose() -> void
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteProcess.Module(string! fileName) -> Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteProcess.Modules() -> System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule!>!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteProcess.ProcessId.get -> int
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteProcess.Read(nint address, int count) -> byte[]!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteProcess.Resolve(Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule! module, string! exportName) -> Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress!
+Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteProcess.Write(nint address, System.ReadOnlySpan<byte> bytes) -> void
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.IPostMessageApi
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.IPostMessageApi.CursorPosition.get -> Meadowlark.Foundation.Processes.DiscretePoint
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.IPostMessageApi.Post(nint window, uint message, nint wParam, nint lParam, string! what) -> void
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.IPostMessageApi.ScanCode(int virtualKey) -> ushort
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.IPostMessageApi.Send(nint window, uint message, nint wParam, nint lParam, string! what) -> (nint Result, bool Answered)
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.IPostMessageApi.ToClient(Meadowlark.Foundation.Processes.DiscretePoint clientOrigin, Meadowlark.Foundation.Processes.DiscretePoint screen) -> Meadowlark.Foundation.Processes.DiscretePoint
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageHover
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageHover.Hover(Meadowlark.Foundation.Processes.DiscretePoint screen) -> (bool Answered, nint HitTest)
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageHover.PostMessageHover(Meadowlark.Foundation.Processes.IWindow! window, Meadowlark.Foundation.Processes.Windows.Input.PostMessage.IPostMessageApi! api) -> void
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput.<Clone>$() -> Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput!
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput.Deconstruct(out Meadowlark.Foundation.Processes.Input.IPointer! Pointer, out Meadowlark.Foundation.Processes.Input.IKeyboard! Keyboard) -> void
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput.Equals(Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput? other) -> bool
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput.Keyboard.get -> Meadowlark.Foundation.Processes.Input.IKeyboard!
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput.Keyboard.init -> void
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput.Pointer.get -> Meadowlark.Foundation.Processes.Input.IPointer!
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput.Pointer.init -> void
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput.PostMessageInput(Meadowlark.Foundation.Processes.Input.IPointer! Pointer, Meadowlark.Foundation.Processes.Input.IKeyboard! Keyboard) -> void
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInputComposer
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInputComposer.For(Meadowlark.Foundation.Processes.IWindow! window, System.TimeSpan? hold = null, bool synchronousButtons = false, nint buttonUpWParam = 0) -> Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput!
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInputComposer.HoverFor(Meadowlark.Foundation.Processes.IWindow! window) -> Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageHover!
+Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInputComposer.PostMessageInputComposer(Meadowlark.Foundation.Processes.Windows.Input.PostMessage.IPostMessageApi! api, System.TimeProvider! timeProvider, Meadowlark.Foundation.Processes.Windows.Input.SendInput.SendInputKeyboard! holds) -> void
+Meadowlark.Foundation.Processes.Windows.Input.SendInput.ISendInputApi
+Meadowlark.Foundation.Processes.Windows.Input.SendInput.ISendInputApi.CursorPosition.get -> Meadowlark.Foundation.Processes.DiscretePoint
+Meadowlark.Foundation.Processes.Windows.Input.SendInput.ISendInputApi.Inject(uint flag, string! what) -> System.Threading.Tasks.ValueTask
+Meadowlark.Foundation.Processes.Windows.Input.SendInput.ISendInputApi.InjectKey(int virtualKey, bool keyUp) -> System.Threading.Tasks.ValueTask
+Meadowlark.Foundation.Processes.Windows.Input.SendInput.ISendInputApi.MoveTo(Meadowlark.Foundation.Processes.DiscretePoint screen) -> System.Threading.Tasks.ValueTask
+Meadowlark.Foundation.Processes.Windows.Input.SendInput.ISendInputApi.TapKey(int virtualKey, System.TimeSpan hold) -> System.Threading.Tasks.ValueTask
+Meadowlark.Foundation.Processes.Windows.Input.SendInput.SendInputKeyboard
+Meadowlark.Foundation.Processes.Windows.Input.SendInput.SendInputKeyboard.CanPress.get -> bool
+Meadowlark.Foundation.Processes.Windows.Input.SendInput.SendInputKeyboard.KeyDown(Meadowlark.Foundation.Processes.Input.InputKey key) -> System.Threading.Tasks.ValueTask
+Meadowlark.Foundation.Processes.Windows.Input.SendInput.SendInputKeyboard.KeyUp(Meadowlark.Foundation.Processes.Input.InputKey key) -> System.Threading.Tasks.ValueTask
+Meadowlark.Foundation.Processes.Windows.Input.SendInput.SendInputKeyboard.Press(Meadowlark.Foundation.Processes.Input.InputKey key, System.TimeSpan? hold = null) -> System.Threading.Tasks.ValueTask
+Meadowlark.Foundation.Processes.Windows.Input.SendInput.SendInputKeyboard.SendInputKeyboard(Meadowlark.Foundation.Processes.Windows.Input.SendInput.ISendInputApi! sendInput) -> void
+Meadowlark.Foundation.Processes.Windows.Input.WindowsInputKeyMap
+override Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress.GetHashCode() -> int
+override Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress.ToString() -> string!
+override Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule.GetHashCode() -> int
+override Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule.ToString() -> string!
+override Meadowlark.Foundation.Processes.Windows.Input.Patch.RemotePatch.ToString() -> string!
+override Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput.GetHashCode() -> int
+override Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput.ToString() -> string!
+static Meadowlark.Foundation.Processes.Windows.DependencyInjection.WindowsProcessServiceCollectionExtensions.AddWindowsProcessServices(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Meadowlark.Foundation.Processes.Windows.Input.DependencyInjection.WindowsInputServiceCollectionExtensions.AddWindowsInputServices(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Meadowlark.Foundation.Processes.Windows.Input.Patch.EntryStubs.HoldKeyState(int virtualKey) -> System.ReadOnlyMemory<byte>
+static Meadowlark.Foundation.Processes.Windows.Input.Patch.EntryStubs.IsStubbed(System.ReadOnlySpan<byte> head) -> bool
+static Meadowlark.Foundation.Processes.Windows.Input.Patch.EntryStubs.ReturnPoint(int x, int y) -> System.ReadOnlyMemory<byte>
+static Meadowlark.Foundation.Processes.Windows.Input.Patch.EntryStubs.ReturnTrue.get -> System.ReadOnlyMemory<byte>
+static Meadowlark.Foundation.Processes.Windows.Input.Patch.EntryStubs.ShiftMouseLeavePatch(System.ReadOnlySpan<byte> displaced) -> System.ReadOnlyMemory<byte>
+static Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress.operator !=(Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress? left, Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress? right) -> bool
+static Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress.operator ==(Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress? left, Meadowlark.Foundation.Processes.Windows.Input.Patch.ExportAddress? right) -> bool
+static Meadowlark.Foundation.Processes.Windows.Input.Patch.PatchedInputSession.PatchedExports.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule.operator !=(Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule? left, Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule? right) -> bool
+static Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule.operator ==(Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule? left, Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteModule? right) -> bool
+static Meadowlark.Foundation.Processes.Windows.Input.Patch.RemoteProcess.ProcessIdOf(nint window) -> int
+static Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageHover.DescribeHitTest(nint hitTest) -> string!
+static Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput.operator !=(Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput? left, Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput? right) -> bool
+static Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput.operator ==(Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput? left, Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput? right) -> bool
+static Meadowlark.Foundation.Processes.Windows.Input.WindowsInputKeyMap.Decode(Meadowlark.Foundation.Processes.Input.InputKey key) -> int

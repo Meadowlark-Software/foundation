@@ -76,3 +76,9 @@ Meadowlark.Foundation.Platform.ProcessConsole.IsOutputRedirected.get -> bool
 Meadowlark.Foundation.Platform.JsonDefaults
 static Meadowlark.Foundation.Platform.JsonDefaults.Options.get -> System.Text.Json.JsonSerializerOptions!
 static Meadowlark.Foundation.Platform.JsonDefaults.Apply(System.Text.Json.JsonSerializerOptions! options, System.Text.Json.JsonNamingPolicy? enumNaming = null) -> void
+Meadowlark.Foundation.Platform.IEnvironment.Is64BitProcess.get -> bool
+Meadowlark.Foundation.Platform.IEnvironment.ProcessId.get -> int
+Meadowlark.Foundation.Platform.IEnvironment.ProcessorCount.get -> int
+Meadowlark.Foundation.Platform.ProcessEnvironment.Is64BitProcess.get -> bool
+Meadowlark.Foundation.Platform.ProcessEnvironment.ProcessId.get -> int
+Meadowlark.Foundation.Platform.ProcessEnvironment.ProcessorCount.get -> int
