@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Commands/Commands.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,50 @@
+#nullable enable
+const Meadowlark.Foundation.Commands.StandardExitCodes.EnvironmentProblem = 1 -> int
+const Meadowlark.Foundation.Commands.StandardExitCodes.Ok = 0 -> int
+const Meadowlark.Foundation.Commands.StandardExitCodes.Usage = 64 -> int
+Meadowlark.Foundation.Commands.Arguments
+Meadowlark.Foundation.Commands.CommandContext
+Meadowlark.Foundation.Commands.CommandContext.<Clone>$() -> Meadowlark.Foundation.Commands.CommandContext!
+Meadowlark.Foundation.Commands.CommandContext.CommandContext(System.IServiceProvider! Services, System.CommandLine.ParseResult! ParseResult, Meadowlark.Foundation.Commands.OutputContext! Output) -> void
+Meadowlark.Foundation.Commands.CommandContext.Deconstruct(out System.IServiceProvider! Services, out System.CommandLine.ParseResult! ParseResult, out Meadowlark.Foundation.Commands.OutputContext! Output) -> void
+Meadowlark.Foundation.Commands.CommandContext.Equals(Meadowlark.Foundation.Commands.CommandContext? other) -> bool
+Meadowlark.Foundation.Commands.CommandContext.Output.get -> Meadowlark.Foundation.Commands.OutputContext!
+Meadowlark.Foundation.Commands.CommandContext.Output.init -> void
+Meadowlark.Foundation.Commands.CommandContext.ParseResult.get -> System.CommandLine.ParseResult!
+Meadowlark.Foundation.Commands.CommandContext.ParseResult.init -> void
+Meadowlark.Foundation.Commands.CommandContext.Services.get -> System.IServiceProvider!
+Meadowlark.Foundation.Commands.CommandContext.Services.init -> void
+Meadowlark.Foundation.Commands.CommandRunner
+Meadowlark.Foundation.Commands.ICommandDefinition
+Meadowlark.Foundation.Commands.ICommandDefinition.Description.get -> string!
+Meadowlark.Foundation.Commands.ICommandDefinition.Execute(Meadowlark.Foundation.Commands.CommandContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+Meadowlark.Foundation.Commands.ICommandDefinition.GetArguments() -> System.Collections.Generic.IReadOnlyList<System.CommandLine.Argument!>!
+Meadowlark.Foundation.Commands.ICommandDefinition.GetOptions() -> System.Collections.Generic.IReadOnlyList<System.CommandLine.Option!>!
+Meadowlark.Foundation.Commands.ICommandDefinition.GetSubCommands() -> System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Commands.ICommandDefinition!>!
+Meadowlark.Foundation.Commands.ICommandDefinition.Name.get -> string!
+Meadowlark.Foundation.Commands.ICommandDefinition.Register(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Meadowlark.Foundation.Commands.OutputContext
+Meadowlark.Foundation.Commands.OutputContext.<Clone>$() -> Meadowlark.Foundation.Commands.OutputContext!
+Meadowlark.Foundation.Commands.OutputContext.Deconstruct(out System.IO.TextWriter! Out, out System.IO.TextWriter! Error) -> void
+Meadowlark.Foundation.Commands.OutputContext.Equals(Meadowlark.Foundation.Commands.OutputContext? other) -> bool
+Meadowlark.Foundation.Commands.OutputContext.Error.get -> System.IO.TextWriter!
+Meadowlark.Foundation.Commands.OutputContext.Error.init -> void
+Meadowlark.Foundation.Commands.OutputContext.Out.get -> System.IO.TextWriter!
+Meadowlark.Foundation.Commands.OutputContext.Out.init -> void
+Meadowlark.Foundation.Commands.OutputContext.OutputContext(System.IO.TextWriter! Out, System.IO.TextWriter! Error) -> void
+Meadowlark.Foundation.Commands.StandardExitCodes
+override Meadowlark.Foundation.Commands.CommandContext.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Commands.CommandContext.GetHashCode() -> int
+override Meadowlark.Foundation.Commands.CommandContext.ToString() -> string!
+override Meadowlark.Foundation.Commands.OutputContext.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Commands.OutputContext.GetHashCode() -> int
+override Meadowlark.Foundation.Commands.OutputContext.ToString() -> string!
+static Meadowlark.Foundation.Commands.Arguments.Create<T>(string! name, string! description) -> System.CommandLine.Argument<T>!
+static Meadowlark.Foundation.Commands.Arguments.Create<T>(string! name, string! description, T defaultValue) -> System.CommandLine.Argument<T>!
+static Meadowlark.Foundation.Commands.Arguments.Optional<T>(string! name, string! description) -> System.CommandLine.Argument<T>!
+static Meadowlark.Foundation.Commands.CommandContext.operator !=(Meadowlark.Foundation.Commands.CommandContext? left, Meadowlark.Foundation.Commands.CommandContext? right) -> bool
+static Meadowlark.Foundation.Commands.CommandContext.operator ==(Meadowlark.Foundation.Commands.CommandContext? left, Meadowlark.Foundation.Commands.CommandContext? right) -> bool
+static Meadowlark.Foundation.Commands.CommandRunner.RunAsync(string![]! args, Meadowlark.Foundation.Commands.ICommandDefinition! rootDefinition, Meadowlark.Foundation.Commands.OutputContext! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static Meadowlark.Foundation.Commands.CommandRunner.RunAsync(string![]! args, System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Commands.ICommandDefinition!>! definitions, string! rootDescription, Meadowlark.Foundation.Commands.OutputContext! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static Meadowlark.Foundation.Commands.OutputContext.operator !=(Meadowlark.Foundation.Commands.OutputContext? left, Meadowlark.Foundation.Commands.OutputContext? right) -> bool
+static Meadowlark.Foundation.Commands.OutputContext.operator ==(Meadowlark.Foundation.Commands.OutputContext? left, Meadowlark.Foundation.Commands.OutputContext? right) -> bool

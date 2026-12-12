@@ -6,7 +6,7 @@ Injectable seams for the file system, the process environment and the console, s
 - `IFileSystem`, implemented by `PhysicalFileSystem`. It throws the same exceptions as `System.IO` for the same
   failures, reads and writes UTF-8 without a byte order mark, and returns listings sorted, as full paths.
 - `IEnvironment`, implemented by `ProcessEnvironment`: environment variables, the current and temporary directories,
-  and special folders.
+  special folders, and the process's ID, processor count and bitness.
 - `IConsole`, implemented by `ProcessConsole`: standard output, error and input, and whether each is redirected to a
   file or a pipe, for what a command-line tool says to whoever runs it, such as its usage. A redirected output or
   error is written as UTF-8 and flushed on every write, where .NET would use the console's code page. Diagnostics go

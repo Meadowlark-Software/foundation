@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Command-line tools built from command definitions: each names its arguments and options, registers its own services and runs in a container of its own.</Description>
+    <PackageTags>command-line;cli;commands;dependency-injection</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="System.CommandLine" />
+  </ItemGroup>
+</Project>

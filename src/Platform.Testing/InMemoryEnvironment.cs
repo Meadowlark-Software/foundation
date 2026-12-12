@@ -5,7 +5,7 @@ public sealed class InMemoryEnvironment : IEnvironment
 {
     private readonly InMemoryEnvironmentOptions _options;
 
-    /// <summary>Creates an environment with no variables and the default directories.</summary>
+    /// <summary>Creates an environment with no variables and the default directories and process facts.</summary>
     public InMemoryEnvironment()
         : this(new InMemoryEnvironmentOptions())
     {
@@ -33,4 +33,13 @@ public sealed class InMemoryEnvironment : IEnvironment
 
     /// <inheritdoc/>
     public string GetFolderPath(Environment.SpecialFolder folder) => _options.Folders.GetValueOrDefault(folder, string.Empty);
+
+    /// <inheritdoc/>
+    public int ProcessId => _options.ProcessId;
+
+    /// <inheritdoc/>
+    public int ProcessorCount => _options.ProcessorCount;
+
+    /// <inheritdoc/>
+    public bool Is64BitProcess => _options.Is64BitProcess;
 }

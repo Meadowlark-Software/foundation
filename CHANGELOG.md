@@ -7,6 +7,37 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.14.0, which `Meadowlark.Foundation.Platform`'s new `IEnvironment` members need.
+
+### Meadowlark.Foundation.Commands
+
+- **Added** A new package: command-line tools built from `ICommandDefinition`s, each with its own arguments, options,
+  sub-commands and services, run by `CommandRunner`.
+
+### Meadowlark.Foundation.Platform
+
+- **Added** `IEnvironment` reports the process's `ProcessId`, `ProcessorCount` and `Is64BitProcess`, which
+  `Meadowlark.Foundation.Build` already banned reading from `Environment` directly.
+- **Upgrading** An `IEnvironment` of your own implements the three properties.
+
+### Meadowlark.Foundation.Platform.Testing
+
+- **Added** `InMemoryEnvironmentOptions` sets `ProcessId`, `ProcessorCount` and `Is64BitProcess`. Unless set, they are
+  1, 1 and true on every machine.
+
+### Meadowlark.Foundation.Processes
+
+- **Added** A new package: interfaces for reading another process's memory and sending it keyboard and mouse input, with
+  byte patterns, module scans and region searches that need no operating system.
+
+### Meadowlark.Foundation.Processes.Windows
+
+- **Added** A new package that implements them on 64-bit Windows. `AddWindowsProcessServices` registers the reader, and
+  `AddWindowsInputServices` input that is injected, posted to a window, or posted with the target's cursor and key-state
+  functions patched while a session lasts.
+
 ## 0.13.0 (2026-12-11)
 
 ### Every package

@@ -28,6 +28,9 @@ use anything here under the MIT licence, but expect no support, and expect break
 | [`Meadowlark.Foundation.DataProtection.Azure`](src/DataProtection.Azure/README.md) | The `AzureKeyVault` way of encrypting those keys, with a key in Azure Key Vault |
 | [`Meadowlark.Foundation.Persistence.Postgres`](src/Persistence.Postgres/README.md) | EF Core on Postgres, a migration job with a least-privilege role, retried Serializable work, a job lock, a transactional outbox, keyset paging, a readiness check and shared data protection keys |
 | [`Meadowlark.Foundation.Persistence.Postgres.Testing`](src/Persistence.Postgres.Testing/README.md) | A Postgres container for tests, with a database per test |
+| [`Meadowlark.Foundation.Commands`](src/Commands/README.md) | Command-line tools whose commands each register their own services |
+| [`Meadowlark.Foundation.Processes`](src/Processes/README.md) | Interfaces for reading another process's memory and sending it input, with pattern scans and region searches |
+| [`Meadowlark.Foundation.Processes.Windows`](src/Processes.Windows/README.md) | Those interfaces on Windows: a memory reader, windows, and injected, posted or patched input |
 | [`Meadowlark.Foundation.Architecture`](src/Architecture/README.md) | Checks that a codebase follows its architecture rules, for use in tests |
 | [`Meadowlark.Foundation.Architecture.Xunit`](src/Architecture.Xunit/README.md) | xUnit assertions for those checks |
 | [`Meadowlark.Foundation.Templates`](src/Templates/README.md) | `dotnet new` templates for a whole service repository and for a slice in one, with these packages, `AGENTS.md` and the finish commands in place |

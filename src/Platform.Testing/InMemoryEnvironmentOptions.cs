@@ -15,4 +15,13 @@ public sealed record InMemoryEnvironmentOptions
     /// <summary>Special folder paths; a folder missing here is reported as an empty string.</summary>
     public IReadOnlyDictionary<Environment.SpecialFolder, string> Folders { get; init; } =
         new Dictionary<Environment.SpecialFolder, string>();
+
+    /// <summary>The process's ID.</summary>
+    public int ProcessId { get; init; } = 1;
+
+    /// <summary>How many logical processors the process may use; one unless set, so a test does not depend on its machine.</summary>
+    public int ProcessorCount { get; init; } = 1;
+
+    /// <summary>Whether the process is a 64-bit one, as it is unless set.</summary>
+    public bool Is64BitProcess { get; init; } = true;
 }

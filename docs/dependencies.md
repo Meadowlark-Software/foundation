@@ -12,6 +12,7 @@ Which project may reference which.
 | `Build` | `Build.Analyzers` and `Build.CodeFixes`, packed as analyzers; the `Microsoft.CodeAnalysis.BannedApiAnalyzers` package, passed on to consumers |
 | `Build.Analyzers` | No project; the `Microsoft.CodeAnalysis.CSharp` package |
 | `Build.CodeFixes` | `Build.Analyzers`, for its rules' IDs; the `Microsoft.CodeAnalysis.CSharp.Workspaces` package |
+| `Commands` | No project; the `Microsoft.Extensions.DependencyInjection` and `System.CommandLine` packages |
 | `DataProtection` | No project; the ASP.NET Core framework |
 | `DataProtection.Azure` | `DataProtection`; the ASP.NET Core framework; the `Azure.Extensions.AspNetCore.DataProtection.Keys` and `Azure.Identity` packages |
 | `Hosting` | No project; the `Microsoft.Extensions.Configuration.Binder` package, for `AddSettings`, and `Microsoft.Extensions.Configuration.Json`, for `AddLocalSettings` |
@@ -19,6 +20,8 @@ Which project may reference which.
 | `Persistence.Postgres.Testing` | No project; the `Npgsql`, `Testcontainers.PostgreSql` and `xunit.v3.extensibility.core` packages |
 | `Platform` | No project and no package |
 | `Platform.Testing` | `Platform` |
+| `Processes` | No project and no package |
+| `Processes.Windows` | `Platform`, for `IEnvironment`, `Processes` |
 | `ServiceDefaults` | `Hosting`, whose settings check the health port's; the ASP.NET Core framework, `Microsoft.Extensions.ServiceDiscovery` and the `OpenTelemetry` exporter, hosting and instrumentation packages |
 | `Web` | `Hosting`, `Platform`, for the JSON settings it applies to bodies; the ASP.NET Core framework and the `Microsoft.AspNetCore.OpenApi` package |
 | `Web.SignIn` | `Web`; the ASP.NET Core framework and the `Microsoft.AspNetCore.Authentication.OpenIdConnect` package |
@@ -30,11 +33,14 @@ Which project may reference which.
 | `Architecture.Tests` | `Architecture`, `Architecture.Xunit`, `Hosting`, `Persistence.Postgres`, `Platform.Testing`, `Tests.Shared`; the ASP.NET Core framework |
 | `Build.Analyzers.Tests` | `Build.Analyzers`, `Build.CodeFixes`; the `Microsoft.CodeAnalysis.CSharp` and `Microsoft.CodeAnalysis.CSharp.Workspaces` packages |
 | `Build.Tests` | No project; it embeds `src/Build/build/*` instead |
+| `Commands.Tests` | `Commands` |
 | `DataProtection.Azure.Tests` | `DataProtection.Azure` |
 | `DataProtection.Tests` | `DataProtection`; the `Microsoft.Extensions.TimeProvider.Testing` package |
 | `Hosting.Tests` | `Hosting`; the ASP.NET Core framework |
 | `Persistence.Postgres.Tests` | `Persistence.Postgres`, `Persistence.Postgres.Testing`, `Web`, `Web.Testing`; the ASP.NET Core framework |
 | `Platform.Tests` | `Platform`, `Platform.Testing` |
+| `Processes.Tests` | `Processes` |
+| `Processes.Windows.Tests` | `Architecture.Xunit`, for the registration check, which `Architecture.Tests` cannot run on a Windows assembly, `Platform`, `Processes`, `Processes.Windows`; the `Microsoft.Extensions.DependencyInjection` package |
 | `ServiceDefaults.Tests` | `ServiceDefaults` |
 | `Packages.Tests` | `Platform`, `Tests.Shared` |
 | `Templates.Tests` | `Platform`, `Tests.Shared` |

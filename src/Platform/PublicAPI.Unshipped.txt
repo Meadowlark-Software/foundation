@@ -1,1 +1,7 @@
 #nullable enable
+Meadowlark.Foundation.Platform.IEnvironment.Is64BitProcess.get -> bool
+Meadowlark.Foundation.Platform.IEnvironment.ProcessId.get -> int
+Meadowlark.Foundation.Platform.IEnvironment.ProcessorCount.get -> int
+Meadowlark.Foundation.Platform.ProcessEnvironment.Is64BitProcess.get -> bool
+Meadowlark.Foundation.Platform.ProcessEnvironment.ProcessId.get -> int
+Meadowlark.Foundation.Platform.ProcessEnvironment.ProcessorCount.get -> int
