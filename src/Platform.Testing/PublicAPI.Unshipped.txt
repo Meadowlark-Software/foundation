@@ -1,10 +1,1 @@
 #nullable enable
-Meadowlark.Foundation.Platform.Testing.InMemoryEnvironment.Is64BitProcess.get -> bool
-Meadowlark.Foundation.Platform.Testing.InMemoryEnvironment.ProcessId.get -> int
-Meadowlark.Foundation.Platform.Testing.InMemoryEnvironment.ProcessorCount.get -> int
-Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.Is64BitProcess.get -> bool
-Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.Is64BitProcess.init -> void
-Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.ProcessId.get -> int
-Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.ProcessId.init -> void
-Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.ProcessorCount.get -> int
-Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.ProcessorCount.init -> void

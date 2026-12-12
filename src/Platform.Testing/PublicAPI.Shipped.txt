@@ -77,3 +77,12 @@ const Meadowlark.Foundation.Platform.Testing.RepositoryRoot.Marker = "Directory.
 static Meadowlark.Foundation.Platform.Testing.RepositoryRoot.Combine(params string![]! parts) -> string!
 static Meadowlark.Foundation.Platform.Testing.RepositoryRoot.Containing(string! fileName) -> string!
 static Meadowlark.Foundation.Platform.Testing.RepositoryRoot.Path.get -> string!
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironment.Is64BitProcess.get -> bool
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironment.ProcessId.get -> int
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironment.ProcessorCount.get -> int
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.Is64BitProcess.get -> bool
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.Is64BitProcess.init -> void
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.ProcessId.get -> int
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.ProcessId.init -> void
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.ProcessorCount.get -> int
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.ProcessorCount.init -> void
