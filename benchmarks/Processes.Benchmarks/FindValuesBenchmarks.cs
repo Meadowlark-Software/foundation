@@ -1,0 +1,32 @@
+using System.Buffers.Binary;
+using BenchmarkDotNet.Attributes;
+
+namespace Meadowlark.Foundation.Processes.Benchmarks;
+
+/// <summary>The search for any of a set of pointers, at each eight-byte step.</summary>
+[MemoryDiagnoser]
+public class FindValuesBenchmarks : ScanBenchmarkBase
+{
+    [Benchmark(Baseline = true)]
+    public int PlainLoop()
+    {
+        var hits = 0;
+
+        foreach (var chunk in PlainChunks)
+        {
+            for (var offset = 0; offset + sizeof(long) <= chunk.Length; offset += sizeof(long))
+            {
+                if (Wanted.Contains(BinaryPrimitives.ReadInt64LittleEndian(chunk.AsSpan(offset, sizeof(long)))))
+                {
+                    hits++;
+                }
+            }
+        }
+
+        return hits;
+    }
+
+    [Benchmark]
+    public int ChunkedSearch() =>
+        ChunkedScan.FindValues(ValuePlan, ValueReader, Wanted, maximum: 8).Hits.Count;
+}

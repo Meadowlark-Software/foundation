@@ -41,6 +41,7 @@ Which project may reference which.
 | `Platform.Tests` | `Platform`, `Platform.Testing` |
 | `Processes.Tests` | `Processes` |
 | `Processes.Windows.Tests` | `Architecture.Xunit`, for the registration check, which `Architecture.Tests` cannot run on a Windows assembly, `Platform`, `Processes`, `Processes.Windows`; the `Microsoft.Extensions.DependencyInjection` package |
+| `Processes.Benchmarks` | `Processes`; the `BenchmarkDotNet` package |
 | `ServiceDefaults.Tests` | `ServiceDefaults` |
 | `Packages.Tests` | `Platform`, `Tests.Shared` |
 | `Templates.Tests` | `Platform`, `Tests.Shared` |
