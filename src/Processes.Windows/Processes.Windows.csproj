@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Only Input/ may change the target: WriteProcessMemory is declared in Input/Patch/, and everything outside Input/ only
+    reads. WritePathTests holds that line.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <!-- CI builds and packs on Linux. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- LibraryImport emits pointer-based stubs, and the reader passes a span's address to ReadProcessMemory. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Description>Reads another Windows process's memory, finds its window, and sends it input: injected, posted to its window, or posted with the target's own cursor and key-state functions patched.</Description>
+    <PackageTags>process;memory;windows;input;sendinput;postmessage</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Platform/Platform.csproj" />
+    <ProjectReference Include="../Processes/Processes.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(OrganizationName).$(ProductName).Processes.Windows.Tests" />
+  </ItemGroup>
+</Project>

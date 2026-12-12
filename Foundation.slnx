@@ -8,6 +8,7 @@
     <Project Path="src/Build.Analyzers/Build.Analyzers.csproj" />
     <Project Path="src/Build.CodeFixes/Build.CodeFixes.csproj" />
     <Project Path="src/Build/Build.csproj" />
+    <Project Path="src/Commands/Commands.csproj" />
     <Project Path="src/DataProtection/DataProtection.csproj" />
     <Project Path="src/DataProtection.Azure/DataProtection.Azure.csproj" />
     <Project Path="src/Hosting/Hosting.csproj" />
@@ -15,6 +16,8 @@
     <Project Path="src/Persistence.Postgres.Testing/Persistence.Postgres.Testing.csproj" />
     <Project Path="src/Platform/Platform.csproj" />
     <Project Path="src/Platform.Testing/Platform.Testing.csproj" />
+    <Project Path="src/Processes/Processes.csproj" />
+    <Project Path="src/Processes.Windows/Processes.Windows.csproj" />
     <Project Path="src/ServiceDefaults/ServiceDefaults.csproj" />
     <Project Path="src/Templates/Templates.csproj" />
     <Project Path="src/Web/Web.csproj" />
@@ -29,12 +32,15 @@
     <Project Path="test/Architecture.Tests/Architecture.Tests.csproj" />
     <Project Path="test/Build.Analyzers.Tests/Build.Analyzers.Tests.csproj" />
     <Project Path="test/Build.Tests/Build.Tests.csproj" />
+    <Project Path="test/Commands.Tests/Commands.Tests.csproj" />
     <Project Path="test/DataProtection.Azure.Tests/DataProtection.Azure.Tests.csproj" />
     <Project Path="test/DataProtection.Tests/DataProtection.Tests.csproj" />
     <Project Path="test/Hosting.Tests/Hosting.Tests.csproj" />
     <Project Path="test/Packages.Tests/Packages.Tests.csproj" />
     <Project Path="test/Persistence.Postgres.Tests/Persistence.Postgres.Tests.csproj" />
     <Project Path="test/Platform.Tests/Platform.Tests.csproj" />
+    <Project Path="test/Processes.Tests/Processes.Tests.csproj" />
+    <Project Path="test/Processes.Windows.Tests/Processes.Windows.Tests.csproj" />
     <Project Path="test/ServiceDefaults.Tests/ServiceDefaults.Tests.csproj" />
     <Project Path="test/Templates.Tests/Templates.Tests.csproj" />
     <Project Path="test/Shared/Tests.Shared/Tests.Shared.csproj" />

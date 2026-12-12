@@ -24,7 +24,7 @@ folder, and add a row for it there.
 
 ## Packages
 
-[`docs/packages.md`](docs/packages.md) lists the eighteen NuGet and four npm packages, what each is for, and how a
+[`docs/packages.md`](docs/packages.md) lists the twenty-one NuGet and four npm packages, what each is for, and how a
 consumer adds them.
 
 Packages are MIT licensed and published to nuget.org and npmjs.com; see [`docs/releasing.md`](docs/releasing.md). Each

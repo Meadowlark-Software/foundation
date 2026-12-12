@@ -10,6 +10,7 @@ What each folder of this repository holds.
 | `src/Build/` | `Meadowlark.Foundation.Build`: build settings, analyzer severities and `BannedSymbols.txt`, shipped in `build/` |
 | `src/Build.Analyzers/` | Meadowlark's own Roslyn analyzers, `MF0001` to `MF0010`; shipped inside the Build package, and run on this repository |
 | `src/Build.CodeFixes/` | Code fixes for those analyzers, apart from them because they need `Microsoft.CodeAnalysis.Workspaces`, which the compiler does not load; shipped inside the Build package |
+| `src/Commands/` | `CommandRunner`, which runs a command-line tool made of `ICommandDefinition`s, `Arguments` and `StandardExitCodes` |
 | `src/DataProtection/` | Data protection keys whose store another package gives: `SharedDataProtection`, read by hand or from the `DataProtection` section when the keys are first used, the `Certificate` way, the services' read-only key ring, and `IDataProtectionKeyStock`, which stores a year of keys ahead and copies them once from an old store |
 | `src/DataProtection.Azure/` | `AzureKeyVaultProtection`: the `AzureKeyVault` way of encrypting the keys, from `DataProtection:KeyVaultKeyId` and `ManagedIdentityClientId` |
 | `src/Hosting/` | Scheduled jobs, their board and the lock that runs each in one process, run-once jobs, step timings, and `AddHostingServices` |
@@ -17,6 +18,8 @@ What each folder of this repository holds.
 | `src/Persistence.Postgres.Testing/` | `PostgresTestServer`: a Postgres container with a database per test, and `PostgresServerFixture`, the xUnit assembly fixture that holds one |
 | `src/Platform/` | `IFileSystem` and `IEnvironment`, their real implementations, `AddPlatformServices`, `Forward` and `FindAncestorContaining` |
 | `src/Platform.Testing/` | `InMemoryFileSystem` and `InMemoryEnvironment` |
+| `src/Processes/` | The interfaces another process is read and sent input through, and, at its root, the byte patterns, chunked scans and region searches over its memory; `Input/` holds the pointer, the keyboard and `ChordedInput` |
+| `src/Processes.Windows/` | Those interfaces on Windows: at its root the reader and `AddWindowsProcessServices`; in `Input/`, the only part that can change a process, `SendInput/`, `PostMessage/`, `Cursor/` and `Patch/`, which replaces functions in the target, and `AddWindowsInputServices` |
 | `src/Architecture/` | Architecture checks that need a whole repository or a container, each returning what it inspected and its violations |
 | `src/Architecture.Xunit/` | `ArchitectureAssert.PassesAsync` for xUnit v3 |
 | `test/AppHost.Tests/` | Tests of the app host model the package builds, without running it, and of the files Aspire's Container Apps and Compose publishers write from it, in the repository template's app host directory, so the projects it adds are the template's, with a client of its own in `TestClient/` |
@@ -24,11 +27,14 @@ What each folder of this repository holds.
 | `test/AppHost.Azure.Tests/` | Tests of the model `AppHost.Azure` builds, run and published, of the files Aspire's Container Apps publisher writes from it, of its deploy steps and of how it runs the migration job, on the `Model` from `AppHost.Tests.Shared` |
 | `test/Build.Tests/` | Tests of the files the build package ships, read as embedded resources |
 | `test/Build.Analyzers.Tests/` | Tests of each analyzer on C# snippets compiled in memory, and of each code fix in a workspace held in memory |
+| `test/Commands.Tests/` | Tests of which command runs, with which services, and of the exit codes |
 | `test/DataProtection.Tests/` | Tests of the key stock, the copy, the shared application name and the `DataProtection` section, on keys held in memory and a fake clock |
 | `test/DataProtection.Azure.Tests/` | Tests of the `AzureKeyVault` way's settings, its encryptor and credential, made without reaching a vault |
 | `test/Hosting.Tests/` | Tests of the job hosts, the board and the step timer, on a fake clock |
 | `test/Persistence.Postgres.Tests/` | Tests against a real Postgres, started once per run with Testcontainers |
 | `test/Platform.Tests/` | Contract tests run against both file systems: the model for testing a seam and its double |
+| `test/Processes.Tests/` | Tests of the patterns, scans and searches over memory held in arrays, and of held modifier keys |
+| `test/Processes.Windows.Tests/` | Tests that patch and read their own process and a child, so they run only on Windows, in CI's `windows` job; also the registration check and `WritePathTests`, which keeps code that can change a process inside `Input/` |
 | `test/ServiceDefaults.Tests/` | Tests of the health server over loopback HTTP, and of hosts built with the defaults |
 | `test/Web.SignIn.Tests/` | Tests of sign-in through a fake OpenID Connect provider, its settings, and sign-in by name in development |
 | `test/Web.Tests/` | Tests of each pipeline step on a loopback site, with a client build embedded in the assembly, and of the loopback and API sites themselves |
