@@ -7,6 +7,21 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.14.0, which `Meadowlark.Foundation.Platform`'s new `IEnvironment` members need.
+
+### Meadowlark.Foundation.Platform
+
+- **Added** `IEnvironment` reports the process's `ProcessId`, `ProcessorCount` and `Is64BitProcess`, which
+  `Meadowlark.Foundation.Build` already banned reading from `Environment` directly.
+- **Upgrading** An `IEnvironment` of your own implements the three properties.
+
+### Meadowlark.Foundation.Platform.Testing
+
+- **Added** `InMemoryEnvironmentOptions` sets `ProcessId`, `ProcessorCount` and `Is64BitProcess`. Unless set, they are
+  1, 1 and true on every machine.
+
 ## 0.13.0 (2026-12-11)
 
 ### Every package

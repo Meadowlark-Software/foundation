@@ -32,4 +32,13 @@ public sealed class ProcessEnvironment : IEnvironment
 
     /// <inheritdoc/>
     public string GetFolderPath(Environment.SpecialFolder folder) => Environment.GetFolderPath(folder);
+
+    /// <inheritdoc/>
+    public int ProcessId => Environment.ProcessId;
+
+    /// <inheritdoc/>
+    public int ProcessorCount => Environment.ProcessorCount;
+
+    /// <inheritdoc/>
+    public bool Is64BitProcess => Environment.Is64BitProcess;
 }

@@ -30,6 +30,41 @@ public sealed class EnvironmentTests
     }
 
     [Fact]
+    public void TheProcessEnvironmentReportsTheRunningProcess()
+    {
+        var environment = new ProcessEnvironment();
+
+        Assert.True(environment.ProcessId > 0);
+        Assert.True(environment.ProcessorCount > 0);
+        Assert.Equal(IntPtr.Size == 8, environment.Is64BitProcess);
+    }
+
+    [Fact]
+    public void AnInMemoryEnvironmentReportsTheProcessFactsItWasGiven()
+    {
+        var environment = new InMemoryEnvironment(new InMemoryEnvironmentOptions
+        {
+            ProcessId = 42,
+            ProcessorCount = 8,
+            Is64BitProcess = false,
+        });
+
+        Assert.Equal(42, environment.ProcessId);
+        Assert.Equal(8, environment.ProcessorCount);
+        Assert.False(environment.Is64BitProcess);
+    }
+
+    [Fact]
+    public void AnInMemoryEnvironmentDoesNotDependOnTheMachineByDefault()
+    {
+        var environment = new InMemoryEnvironment();
+
+        Assert.Equal(1, environment.ProcessId);
+        Assert.Equal(1, environment.ProcessorCount);
+        Assert.True(environment.Is64BitProcess);
+    }
+
+    [Fact]
     public void AnInMemoryEnvironmentReportsTheVariablesItWasGiven()
     {
         var environment = new InMemoryEnvironment(new InMemoryEnvironmentOptions

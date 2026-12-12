@@ -4,7 +4,8 @@ In-memory doubles of the `Meadowlark.Foundation.Platform` seams, for tests.
 
 - `InMemoryFileSystem` behaves like `PhysicalFileSystem`, exceptions included, and takes its last-write times from an
   injected `TimeProvider`. Paths are case-sensitive unless `InMemoryFileSystemOptions.IgnoreCase` is set.
-- `InMemoryEnvironment` reports the variables and directories given in `InMemoryEnvironmentOptions`.
+- `InMemoryEnvironment` reports the variables, directories and process facts given in `InMemoryEnvironmentOptions`. It is
+  a 64-bit process with one processor unless the options say otherwise.
 - `RepositoryRoot.Path` is the repository a test runs from, the nearest folder above the test's binaries holding
   `Directory.Packages.props`, and `RepositoryRoot.Combine("data", "seed.json")` a path below it, for a test that reads
   a file kept in the repository. `RepositoryRoot.Containing(fileName)` looks for another marker, such as a solution
