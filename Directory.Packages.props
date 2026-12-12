@@ -10,6 +10,8 @@
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.1" />
     <PackageVersion Include="Azure.Extensions.AspNetCore.DataProtection.Keys" Version="1.6.5" />
     <PackageVersion Include="Azure.Identity" Version="1.21.0" />
+    <!-- A prerelease, because no stable BenchmarkDotNet knows net11.0 yet; take 0.16.0 when it is released. -->
+    <PackageVersion Include="BenchmarkDotNet" Version="0.16.0-preview.2" />
     <PackageVersion Include="EFCore.NamingConventions" Version="11.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
