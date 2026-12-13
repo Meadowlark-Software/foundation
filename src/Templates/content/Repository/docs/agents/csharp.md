@@ -1,4 +1,4 @@
-<!-- Temporary copy of documents/agents/csharp.md (commit 804c698, 2026-12-11), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/csharp.md (commit 2e90cac, 2026-12-12), until the sync script exists. Edit it there, not here. -->
 # C# rules
 
 Rules 5, 8, 10 to 12, 14's `!` comment and 16's file seam do not apply to tests or libraries only tests use
@@ -26,9 +26,9 @@ Rules 5, 8, 10 to 12, 14's `!` comment and 16's file seam do not apply to tests 
 
 5. **Only a composition root builds a container or resolves from one; a library registers its types in an
    `Add<Project>Services` method in its own `DependencyInjection` folder.**
-   Register types, not lambdas; `AddHttpClient<T>` is by type. Per-type methods such as `AddScheduledJob<T>` may sit
-   beside it. A library may build a host only for a server it runs apart from the application's pipeline, such as
-   health probes. A CLI may build a container per command.
+   Register types, not lambdas, except for a creation delegate; `AddHttpClient<T>` is by type. Per-type methods such as
+   `AddScheduledJob<T>` may sit beside it. A library may build a host only for a server it runs apart from the
+   application's pipeline, such as health probes. A CLI may build a container per command.
    **Enforced by.** The registration check, for the library's own registrations.
 
 6. **One type per file, named after the type.**
@@ -64,10 +64,10 @@ Rules 5, 8, 10 to 12, 14's `!` comment and 16's file seam do not apply to tests 
     Primary constructors are for records and for constructors that only pass arguments to a base.
     **Enforced by.** `MF0008`.
 
-11. **A behavior instance comes from the container, never `new`; one that needs runtime input comes from a factory that
-    only creates.**
-    Reading, parsing or computing the input is a separate component that calls the factory. The factory is
-    registered; what it makes is not. A generic factory, such as `IFactory<TService, TArgs>`, may serve them all.
+11. **A behavior instance comes from the container, or from a factory, creation delegate or composer whose one job is to
+    make it, never from its user's `new`.**
+    A composer makes parts that share state. What they make is not registered. Another type reads or computes the input.
+    **Enforced by.** The registration check.
 
 12. **A `static` member is a pure function, a registration extension method, or a `readonly` lookup table; no static
     holds mutable state.**
@@ -78,7 +78,7 @@ Rules 5, 8, 10 to 12, 14's `!` comment and 16's file seam do not apply to tests 
 
 13. **A type stays under 800 lines, 20 methods and 6 constructor dependencies, and a method under 150 lines.**
     Past a limit, split by responsibility. Never make a dependency optional to stay under.
-    **Enforced by.** `MF0004`.
+    **Enforced by.** `MF0011` to `MF0015`.
 
 ## Nulls and failures
 
