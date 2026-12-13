@@ -64,6 +64,12 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Changed** Depends on `Meadowlark.Foundation.Jobs`, whose `IJobLock` `AddPostgresJobLock` registers.
 
+### Meadowlark.Foundation.Platform
+
+- **Changed** `ConfigProblems.Require` is `AddUnless`, since it takes a whole problem, such as `is not a currency`, where
+  `SettingsCheck.Require` in `Meadowlark.Foundation.Hosting` takes what the value must be, such as `at least 5`.
+- **Upgrading** Call `problems.AddUnless(...)` in place of `problems.Require(...)`, with the same arguments.
+
 ### Meadowlark.Foundation.Processes.Windows
 
 - **Fixed** `AddWindowsInputServices` registers one `SendInputKeyboard`, which `IKeyboard` resolves to, where it made two.

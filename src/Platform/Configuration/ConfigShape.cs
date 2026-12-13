@@ -44,7 +44,7 @@ internal static class ConfigShape
                 break;
 
             case JsonTypeInfoKind.None when Reads(node, shape):
-                problems.Require(node is not JsonValue leaf || !leaf.TryGetValue<string>(out var text) || !string.IsNullOrWhiteSpace(text), path, "is blank");
+                problems.AddUnless(node is not JsonValue leaf || !leaf.TryGetValue<string>(out var text) || !string.IsNullOrWhiteSpace(text), path, "is blank");
                 break;
 
             default:

@@ -14,11 +14,11 @@ public sealed class ConfigProblems
     /// <param name="problem">What is wrong, as the rest of a sentence the path begins, such as <c>is not a currency</c>.</param>
     public void Add(string path, string problem) => _found.Add(path.Length == 0 ? problem : $"{path} {problem}");
 
-    /// <summary>Adds a problem unless a rule holds.</summary>
+    /// <summary>Adds a problem, as <see cref="Add"/> does, unless a rule holds.</summary>
     /// <param name="holds">Whether the file keeps the rule.</param>
     /// <param name="path">Where the rule is about.</param>
-    /// <param name="problem">What is wrong when it does not hold.</param>
-    public void Require(bool holds, string path, string problem)
+    /// <param name="problem">What is wrong when it does not hold, as the rest of a sentence the path begins.</param>
+    public void AddUnless(bool holds, string path, string problem)
     {
         if (!holds)
         {

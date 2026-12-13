@@ -1,1 +1,3 @@
 #nullable enable
+*REMOVED*Meadowlark.Foundation.Platform.Configuration.ConfigProblems.Require(bool holds, string! path, string! problem) -> void
+Meadowlark.Foundation.Platform.Configuration.ConfigProblems.AddUnless(bool holds, string! path, string! problem) -> void
