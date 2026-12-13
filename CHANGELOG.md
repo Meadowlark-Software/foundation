@@ -29,6 +29,15 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Changed** At 0.16.0 with every other package; nothing else changed.
 
+### Meadowlark.Foundation.AppHost.Azure
+
+- **Changed** `PublishBehindContainerAppsIngress()`, which trusts the forwarded headers of whatever reaches the service,
+  is `PublishBehindContainerAppsIngressTrustingAnyProxy()`, so an app host says so where it does. It sets what it did.
+  `PublishBehindContainerAppsIngress(ingressNetwork)`, which trusts only that network, keeps its name.
+- **Upgrading** Call `PublishBehindContainerAppsIngressTrustingAnyProxy()` where only the ingress can reach the service.
+  With a virtual network, or other apps that call it directly, pass `ContainerAppsBuilderExtensions.IngressNetwork` to
+  `PublishBehindContainerAppsIngress` instead.
+
 ### Meadowlark.Foundation.Architecture
 
 - **Changed** `RegistrationCheck` reports a singleton or scoped type registered by type for two services, such as its own
