@@ -1,7 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { Subject, map, throwError } from 'rxjs';
+import type { Observable } from 'rxjs';
+import { EMPTY, Subject, map, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
+import type { Action } from './action';
 import { action } from './action';
 import { provideFailureWords } from './failure-words';
 
@@ -96,5 +98,51 @@ describe('action', () => {
 
         expect(saving.problem()).toBeNull();
         expect(saving.failure()).toBeNull();
+    });
+
+    it('ends when the request gives no value, without telling done', () => {
+        const done = vi.fn();
+        const deleting = TestBed.runInInjectionContext(() => action((id: string) => EMPTY.pipe(map(() => id)), { done }));
+
+        deleting.run('order-17');
+
+        expect(deleting.running()).toBe(false);
+        expect(deleting.failure()).toBeNull();
+        expect(done).not.toHaveBeenCalled();
+    });
+
+    it('keeps the run that done started under way when the first request completes', () => {
+        const answers = [new Subject<string>(), new Subject<string>()];
+        const saving: Action<number> = TestBed.runInInjectionContext(() =>
+            action((step: number) => answers[step] ?? EMPTY, {
+                done: (_, step) => {
+                    saving.run(step + 1);
+                },
+            }),
+        );
+
+        saving.run(0);
+        answers[0]?.next('saved');
+        answers[0]?.complete();
+
+        expect(saving.pending()).toBe(1);
+    });
+
+    it('fails when the request throws before it returns, and can run again', () => {
+        const refused = new Error('order-17 is not saved yet');
+        const request = vi.fn<(id: string) => Observable<string>>(() => {
+            throw refused;
+        });
+        const failed = vi.fn(() => 'Choose an order.');
+        const deleting = TestBed.runInInjectionContext(() => action(request, { failed }));
+
+        deleting.run('order-17');
+
+        expect(deleting.running()).toBe(false);
+        expect(deleting.problem()).toBe('Choose an order.');
+        expect(failed).toHaveBeenCalledWith(expect.anything(), 'order-17', refused);
+
+        deleting.run('order-17');
+        expect(request).toHaveBeenCalledTimes(2);
     });
 });

@@ -1,6 +1,7 @@
 import type { Signal } from '@angular/core';
 import { DestroyRef, computed, inject, signal } from '@angular/core';
 import type { Observable, Subscription } from 'rxjs';
+import { defer } from 'rxjs';
 import type { Failure } from './failure';
 import { failureOf } from './failure';
 import { FAILURE_WORDS } from './failure-words';
@@ -35,8 +36,9 @@ export interface Action<A> {
 /**
  * One thing a page asks the server to do when the person says so, such as save, delete or send, as signals: whether
  * it is under way, and what went wrong. Only one run at a time; a click while one is under way does nothing. The last
- * failure is forgotten when another run starts. Call it where `inject` may be called; a run still under way when the
- * component goes is dropped, its answer unheard.
+ * failure is forgotten when another run starts. A request that throws before it returns has failed like any other, and
+ * one that ends without a value ends the run, with `done` not told. Call it where `inject` may be called; a run still
+ * under way when the component goes is dropped, its answer unheard.
  */
 export function action<A = void, T = unknown>(request: (argument: A) => Observable<T>, options: ActionOptions<A, T> = {}): Action<A> {
     const words = inject(FAILURE_WORDS, { optional: true });
@@ -58,9 +60,10 @@ export function action<A = void, T = unknown>(request: (argument: A) => Observab
                 return;
             }
 
-            under.set({ argument });
+            const mine = { argument };
+            under.set(mine);
             last.set(null);
-            current = request(argument).subscribe({
+            current = defer(() => request(argument)).subscribe({
                 next: (value) => {
                     under.set(null);
                     options.done?.(value, argument);
@@ -70,6 +73,12 @@ export function action<A = void, T = unknown>(request: (argument: A) => Observab
                     const failure = failureOf(error);
                     const problem = options.failed === undefined ? (words?.(failure) ?? null) : options.failed(failure, argument, error);
                     last.set({ failure, problem });
+                },
+                complete: () => {
+                    // Only a run that gave no value is still under way here; `done` may have started the next one.
+                    if (under() === mine) {
+                        under.set(null);
+                    }
                 },
             });
         },

@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { Subject, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { loadable } from './loadable';
 
@@ -58,5 +58,20 @@ describe('loadable', () => {
         expect(load.state()).toEqual({ state: 'loading' });
         answers.get('second')!.next('fresh');
         expect(load.value()).toBe('fresh');
+    });
+
+    it('fails when the request throws before it returns, and loads when asked again', () => {
+        const request = vi
+            .fn(() => of(ORDER))
+            .mockImplementationOnce(() => {
+                throw new Error('no order is chosen');
+            });
+        const load = TestBed.runInInjectionContext(() => loadable(request));
+
+        load.reload();
+        expect(load.state().state).toBe('failed');
+
+        load.reload();
+        expect(load.state()).toEqual({ state: 'ready', value: ORDER });
     });
 });

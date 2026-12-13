@@ -14,7 +14,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### @meadowlark-software/angular
 
-- **Changed** At 0.16.0 with every other package; nothing else changed.
+- **Fixed** An `action` whose request ends without a value, or throws before it returns, is no longer left running, which
+  ignored every later run; a `loadable` whose request throws loads again when asked. A throw is a failure like any other.
 
 ### @meadowlark-software/angular-config
 
