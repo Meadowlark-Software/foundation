@@ -1,3 +1,4 @@
+using Meadowlark.Foundation.Platform.DependencyInjection;
 using Meadowlark.Foundation.Processes.Input;
 using Meadowlark.Foundation.Processes.Windows.Input.Cursor;
 using Meadowlark.Foundation.Processes.Windows.Input.Patch;
@@ -25,8 +26,8 @@ public static class WindowsInputServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<ISendInputApi, SendInputApi>();
         services.AddSingleton<IPointer, SendInputPointer>();
-        services.AddSingleton<IKeyboard, SendInputKeyboard>();
-        services.AddSingleton<SendInputKeyboard>();
+        services.TryAddSingleton<SendInputKeyboard>();
+        services.Forward<IKeyboard, SendInputKeyboard>();
 
         services.AddSingleton<ICursorMover, SendInputCursorMover>();
         services.AddSingleton<SetCursorPosCursorMover>();

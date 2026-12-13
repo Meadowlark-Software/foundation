@@ -17,7 +17,7 @@ takes all it uses at the same version, which a repository made from the template
 | `Meadowlark.Foundation.Hosting` | Background work for a generic host: scheduled jobs, run in one process at a time, run-once jobs and step timings |
 | `Meadowlark.Foundation.Persistence.Postgres` | EF Core on Postgres: context registration, a migration job that keeps a least-privilege role in step, Serializable retry, a job lock, a transactional outbox, keyset paging, a readiness check, shared data protection keys and sessions kept on the server |
 | `Meadowlark.Foundation.Persistence.Postgres.Testing` | A Postgres container for tests, with an empty database per test, and the xUnit v3 assembly fixture that starts it; used only by tests |
-| `Meadowlark.Foundation.Platform` | The seams `csharp 16` requires: `IFileSystem` and `IEnvironment`; and a strict reader of configuration files people write |
+| `Meadowlark.Foundation.Platform` | The seams `csharp 16` requires: `IFileSystem`, `IEnvironment` and `IConsole`; the JSON settings every application shares; and a strict reader of configuration files people write |
 | `Meadowlark.Foundation.Platform.Testing` | In-memory doubles of those seams; used only by tests |
 | `Meadowlark.Foundation.Processes` | Interfaces for reading another process's memory and sending it input, and what of both needs no operating system: byte patterns, region searches and held modifier keys |
 | `Meadowlark.Foundation.Processes.Windows` | Those interfaces on 64-bit Windows: the memory reader, windows, and input that is injected, posted to a window, or posted with the target's cursor and key-state functions patched; it builds anywhere and runs on Windows |

@@ -126,6 +126,27 @@ public sealed class RegistrationCheckTests
         Assert.Equal(typeof(Samples.TwoPortBehavior).FullName, Assert.Single(result.Inspected));
     }
 
+    // DistributedCacheSignOuts was registered so, and the instance behind its interface did not share the other's state.
+    [Theory]
+    [InlineData(ServiceLifetime.Singleton)]
+    [InlineData(ServiceLifetime.Scoped)]
+    public async Task ATypeRegisteredByTypeForTwoServicesIsAViolation(ServiceLifetime lifetime)
+    {
+        var result = await TwiceRegistered(lifetime).RunAsync(Token);
+
+        var violation = Assert.Single(result.Violations);
+        Assert.Equal(typeof(Samples.TwoPortBehavior).FullName, violation.Subject);
+        Assert.Contains("an instance for each", violation.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ATransientRegisteredForTwoServicesPasses()
+    {
+        var result = await TwiceRegistered(ServiceLifetime.Transient).RunAsync(Token);
+
+        Assert.True(result.Passed, string.Join("; ", result.Violations));
+    }
+
     [Fact]
     public async Task AFactoryThatResolvesAnotherRegistrationByHandIsStillAViolation()
     {
@@ -196,4 +217,13 @@ public sealed class RegistrationCheckTests
 
         Assert.Equal(typeof(Samples.ReaderSession).FullName, Assert.Single(result.Violations).Subject);
     }
+
+    private static RegistrationCheck TwiceRegistered(ServiceLifetime lifetime) => new(
+        [typeof(Samples.IBehavior), typeof(Samples.TwoPortBehavior)],
+        services =>
+        {
+            services.Add(new ServiceDescriptor(typeof(Samples.TwoPortBehavior), typeof(Samples.TwoPortBehavior), lifetime));
+            services.Add(new ServiceDescriptor(typeof(Samples.IBehavior), typeof(Samples.TwoPortBehavior), lifetime));
+        },
+        []);
 }

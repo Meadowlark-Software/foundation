@@ -10,7 +10,7 @@ say) fails instead of passing.
 | `SolutionCheck` | Every project is in the `.slnx` solution, and every project it lists exists |
 | `PackageFreeCheck` | The named projects, such as `Shared`, reference no package or framework |
 | `MigrationCheck` | The migration job migrates the context of every project whose name ends `.Persistence`, and no other, given the contexts it migrates, such as `MigratedContexts()` from `Meadowlark.Foundation.Persistence.Postgres`; the test project references every persistence project, so their assemblies load |
-| `RegistrationCheck` | A library's registration method registers each behavior type, by type, not with a lambda; a `Forward` from `Meadowlark.Foundation.Platform` and a typed client from `AddHttpClient` count as by type, a delegate may be registered with a lambda, a type a registered factory's public method or a delegate returns needs no registration, and neither does one that a type named as a composer constructs |
+| `RegistrationCheck` | A library's registration method registers each behavior type, by type, not with a lambda; a `Forward` from `Meadowlark.Foundation.Platform` and a typed client from `AddHttpClient` count as by type, a delegate may be registered with a lambda, a type a registered factory's public method or a delegate returns needs no registration, and neither does one that a type named as a composer constructs; and no singleton or scoped type is registered by type for two services, which would make two instances |
 
 ## Dependency table patterns
 

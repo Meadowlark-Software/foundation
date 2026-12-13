@@ -9,7 +9,7 @@ return await CommandRunner.RunAsync(
     args,
     [new GreetCommand()],
     "Greets people.",
-    new OutputContext(Console.Out, Console.Error),
+    new ProcessConsole(),
     CancellationToken.None);
 
 internal sealed class GreetCommand : ICommandDefinition
@@ -27,7 +27,7 @@ internal sealed class GreetCommand : ICommandDefinition
     public async Task<int> Execute(CommandContext context, CancellationToken cancellationToken)
     {
         var greeting = context.Services.GetRequiredService<Greeter>().Greet(context.ParseResult.GetRequiredValue(_who));
-        await context.Output.Out.WriteLineAsync(greeting.AsMemory(), cancellationToken);
+        await context.Console.Out.WriteLineAsync(greeting.AsMemory(), cancellationToken);
 
         return StandardExitCodes.Ok;
     }
@@ -42,5 +42,6 @@ internal sealed class GreetCommand : ICommandDefinition
   omitted.
 - `RunAsync` returns the command's exit code, or `StandardExitCodes.Usage` (64) for a command line that does not parse,
   where `System.CommandLine` returns 1.
-- `OutputContext` is where the command, help and parse errors are written. It is in the command's container too, so a
-  service can take it, and a test can pass two `StringWriter`s.
+- The `IConsole` from `Meadowlark.Foundation.Platform` is where the command, help and parse errors are written, and
+  where a command reads its input. It is in the command's container too, so a service can take it: `ProcessConsole` is
+  the process's own, and a test passes `InMemoryConsole` from `Meadowlark.Foundation.Platform.Testing`.

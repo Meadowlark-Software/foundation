@@ -1,4 +1,5 @@
 using System.CommandLine;
+using Meadowlark.Foundation.Platform;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.Commands;
@@ -14,78 +15,78 @@ public static class CommandRunner
     /// <param name="args">The command line, without the executable's name.</param>
     /// <param name="definitions">The commands the tool offers.</param>
     /// <param name="rootDescription">What the tool does, shown in <c>--help</c>.</param>
-    /// <param name="output">Where commands, help and parse errors are written.</param>
+    /// <param name="console">Where commands, help and parse errors are written, and commands read their input.</param>
     /// <param name="cancellationToken">Cancels the command.</param>
     /// <returns>The command's exit code, or <see cref="StandardExitCodes.Usage"/> for a command line that does not parse.</returns>
     public static Task<int> RunAsync(
         string[] args,
         IReadOnlyList<ICommandDefinition> definitions,
         string rootDescription,
-        OutputContext output,
+        IConsole console,
         CancellationToken cancellationToken)
     {
         var root = new RootCommand(rootDescription);
 
-        AddSubCommands(root, definitions, output);
+        AddSubCommands(root, definitions, console);
 
-        return InvokeAsync(root, args, output, cancellationToken);
+        return InvokeAsync(root, args, console, cancellationToken);
     }
 
     /// <summary>Runs a tool whose root is itself a command and may also carry sub-commands.</summary>
     /// <param name="args">The command line, without the executable's name.</param>
     /// <param name="rootDefinition">The root command; its name is not used.</param>
-    /// <param name="output">Where commands, help and parse errors are written.</param>
+    /// <param name="console">Where commands, help and parse errors are written, and commands read their input.</param>
     /// <param name="cancellationToken">Cancels the command.</param>
     /// <returns>The command's exit code, or <see cref="StandardExitCodes.Usage"/> for a command line that does not parse.</returns>
     /// <remarks>The root runs when no sub-command is named; a named sub-command runs instead of it.</remarks>
     public static Task<int> RunAsync(
         string[] args,
         ICommandDefinition rootDefinition,
-        OutputContext output,
+        IConsole console,
         CancellationToken cancellationToken)
     {
         var root = new RootCommand(rootDefinition.Description);
 
-        Bind(root, rootDefinition, output);
-        SetAction(root, rootDefinition, output);
+        Bind(root, rootDefinition, console);
+        SetAction(root, rootDefinition, console);
 
-        return InvokeAsync(root, args, output, cancellationToken);
+        return InvokeAsync(root, args, console, cancellationToken);
     }
 
     private static async Task<int> InvokeAsync(
         RootCommand root,
         string[] args,
-        OutputContext output,
+        IConsole console,
         CancellationToken cancellationToken)
     {
         var parseResult = root.Parse(args);
         var exitCode = await parseResult
-            .InvokeAsync(new InvocationConfiguration { Output = output.Out, Error = output.Error }, cancellationToken)
+            .InvokeAsync(new InvocationConfiguration { Output = console.Out, Error = console.Error }, cancellationToken)
             .ConfigureAwait(false);
 
         // System.CommandLine's parse-error action returns 1, which means "environment problem" here; bad usage is EX_USAGE (64).
         return parseResult.Errors.Count > 0 ? StandardExitCodes.Usage : exitCode;
     }
 
-    private static void AddSubCommands(Command parent, IReadOnlyList<ICommandDefinition> definitions, OutputContext output)
+    private static void AddSubCommands(Command parent, IReadOnlyList<ICommandDefinition> definitions, IConsole console)
     {
         foreach (var definition in definitions)
         {
             var command = new Command(definition.Name, definition.Description);
 
-            Bind(command, definition, output);
+            Bind(command, definition, console);
 
             // A command with sub-commands only groups them, so naming it alone is a usage error.
             if (command.Subcommands.Count == 0)
             {
-                SetAction(command, definition, output);
+                SetAction(command, definition, console);
             }
 
             parent.Subcommands.Add(command);
         }
     }
 
-    private static void Bind(Command command, ICommandDefinition definition, OutputContext output)
+    private static void Bind(Command command, ICommandDefinition definition, IConsole console)
     {
         foreach (var argument in definition.GetArguments())
         {
@@ -97,21 +98,23 @@ public static class CommandRunner
             command.Options.Add(option);
         }
 
-        AddSubCommands(command, definition.GetSubCommands(), output);
+        AddSubCommands(command, definition.GetSubCommands(), console);
     }
 
-    private static void SetAction(Command command, ICommandDefinition definition, OutputContext output) =>
+    private static void SetAction(Command command, ICommandDefinition definition, IConsole console) =>
         command.SetAction(async (parseResult, cancellationToken) =>
         {
             var services = new ServiceCollection();
 
             definition.Register(services);
-            services.AddSingleton(output);
+
+            // Last, so it is the console even when the command registers the platform services.
+            services.AddSingleton(console);
 
             await using var provider = services.BuildServiceProvider();
 
             return await definition
-                .Execute(new CommandContext(provider, parseResult, output), cancellationToken)
+                .Execute(new CommandContext(provider, parseResult, console), cancellationToken)
                 .ConfigureAwait(false);
         });
 }

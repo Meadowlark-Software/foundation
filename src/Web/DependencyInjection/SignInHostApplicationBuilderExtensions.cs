@@ -1,4 +1,5 @@
 using Meadowlark.Foundation.Hosting;
+using Meadowlark.Foundation.Platform.DependencyInjection;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -74,7 +75,11 @@ public static class SignInHostApplicationBuilderExtensions
         // In this process only, unless the app registers a cache every instance shares, before or after this call.
         builder.Services.AddDistributedMemoryCache();
         builder.Services.TryAddSingleton<DistributedCacheSignOuts>();
-        builder.Services.TryAddSingleton<IPersonSignOuts, DistributedCacheSignOuts>();
+        if (!builder.Services.Any(descriptor => descriptor.ServiceType == typeof(IPersonSignOuts)))
+        {
+            builder.Services.Forward<IPersonSignOuts, DistributedCacheSignOuts>();
+        }
+
         if (!ApiDocumentBuild.IsRunning)
         {
             builder.Services.AddHostedService<InProcessSignOutsCheck>();

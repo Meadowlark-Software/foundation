@@ -14,6 +14,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
+using NSubstitute;
 
 namespace Meadowlark.Foundation.Web.Tests;
 
@@ -90,6 +91,24 @@ public sealed class SignOutEverywhereTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(_first, Orders, cookie));
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(_second, Orders, cookie));
+    }
+
+    // They were two instances, so what one learned of a cache out of reach the other did not know.
+    [Fact]
+    public void TheSignOutsAnAppCallsAreTheInstanceSessionsAreCheckedAgainst() =>
+        Assert.Same(_first.Services.GetRequiredService<DistributedCacheSignOuts>(), _first.Services.GetRequiredService<IPersonSignOuts>());
+
+    [Fact]
+    public void SignOutsAnAppRegistersFirstAreKept()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        var own = Substitute.For<IPersonSignOuts>();
+        builder.Services.AddSingleton(own);
+
+        builder.AddCookieSignIn();
+
+        using var provider = builder.Services.BuildServiceProvider();
+        Assert.Same(own, provider.GetRequiredService<IPersonSignOuts>());
     }
 
     [Fact]

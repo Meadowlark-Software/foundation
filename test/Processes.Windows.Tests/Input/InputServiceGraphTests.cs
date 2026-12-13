@@ -28,7 +28,7 @@ public sealed class InputServiceGraphTests
 
         Assert.NotNull(provider.GetRequiredService<ISendInputApi>());
         Assert.NotNull(provider.GetRequiredService<IPointer>());
-        Assert.NotNull(provider.GetRequiredService<IKeyboard>());
+        Assert.Same(provider.GetRequiredService<SendInputKeyboard>(), provider.GetRequiredService<IKeyboard>());
 
         // The posted-message transport.
         Assert.NotNull(provider.GetRequiredService<IPostMessageApi>());
