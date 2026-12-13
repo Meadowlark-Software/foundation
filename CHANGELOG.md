@@ -7,6 +7,16 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.15.1, for the refreshed rules in `Meadowlark.Foundation.Templates`.
+
+### Meadowlark.Foundation.Templates
+
+- **Changed** The shared rules in `docs/agents/` are those of the documents repository's commit `2e90cac`: a creation
+  delegate may be registered with a lambda, and an instance may come from one or from a composer, as `RegistrationCheck`
+  accepts since 0.15.0.
+
 ## 0.15.0 (2026-12-13)
 
 ### Every package

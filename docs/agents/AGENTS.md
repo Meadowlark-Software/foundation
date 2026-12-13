@@ -1,4 +1,4 @@
-<!-- Temporary copy of documents/agents/AGENTS.md (commit 804c698, 2026-12-11), until the sync script exists. Edit it there, not here. -->
+<!-- Temporary copy of documents/agents/AGENTS.md (commit 2e90cac, 2026-12-12), until the sync script exists. Edit it there, not here. -->
 # Shared agent rules
 
 **Optimize for the cost of the next change.** Every rule serves this, and it decides what no rule covers.
