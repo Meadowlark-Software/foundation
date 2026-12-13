@@ -12,6 +12,9 @@ public sealed class KeysetPagingTests : ContextHostTests<LedgerContext>
     private static readonly KeysetOrder<Order, DateTimeOffset, long> Newest = new(order => order.PlacedAt, order => order.Id, Descending: true);
     private static readonly KeysetOrder<Order, string, long> ByCustomer = new(order => order.Customer, order => order.Id);
 
+    private static readonly KeysetOrder<Order, DateTime, long> ByPayment = new(order => order.PaidAt, order => order.Id);
+    private static readonly KeysetOrder<Order, DateTime, long> ByDueDate = new(order => order.DueAt, order => order.Id);
+
     public KeysetPagingTests(PostgresServer server)
         : base(server, Ledger)
     {
@@ -79,6 +82,19 @@ public sealed class KeysetPagingTests : ContextHostTests<LedgerContext>
         var changed = new KeysetCursor<string, long>(ByCustomer.Name, "customer\0", 1).Write();
 
         Assert.Null(await PageAsync(ByCustomer, new PageRequest(changed, 2)));
+    }
+
+    // Npgsql refuses a DateTime whose kind does not fit its column, which only the column tells.
+    [Fact]
+    public async Task ACursorWhoseDateTimeDoesNotFitItsColumnIsNotRead()
+    {
+        var utc = Monday.UtcDateTime;
+        var unspecified = DateTime.SpecifyKind(utc, DateTimeKind.Unspecified);
+
+        Assert.Null(await PageAsync(ByPayment, new PageRequest(new KeysetCursor<DateTime, long>(ByPayment.Name, unspecified, 1).Write(), 2)));
+        Assert.Null(await PageAsync(ByDueDate, new PageRequest(new KeysetCursor<DateTime, long>(ByDueDate.Name, utc, 1).Write(), 2)));
+        Assert.Equal(await InOrderAsync(ByPayment), (await AllPagesAsync(ByPayment, size: 3)).SelectMany(page => page.Items).Select(order => order.Id));
+        Assert.Equal(await InOrderAsync(ByDueDate), (await AllPagesAsync(ByDueDate, size: 3)).SelectMany(page => page.Items).Select(order => order.Id));
     }
 
     [Fact]
@@ -152,6 +168,8 @@ public sealed class KeysetPagingTests : ContextHostTests<LedgerContext>
         {
             PlacedAt = Monday.AddHours(number - (number % 3 == 0 ? 1 : 0)),
             Customer = $"customer {(char)('a' + (number % 4))}",
+            PaidAt = Monday.AddDays(number).UtcDateTime,
+            DueAt = DateTime.SpecifyKind(Monday.AddDays(number).UtcDateTime, DateTimeKind.Unspecified),
         }));
         await context.SaveChangesAsync(cancellationToken);
     }

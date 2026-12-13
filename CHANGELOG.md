@@ -67,7 +67,10 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Changed** Depends on `Meadowlark.Foundation.Jobs`, whose `IJobLock` `AddPostgresJobLock` registers.
 - **Fixed** `ToPageAsync` no longer throws, which an API answers 500, for a cursor changed by hand: text with a null
-  character gives null, as any other bad cursor does, and a time with an offset is read as the same moment in UTC.
+  character gives null, as any other bad cursor does, and a time with an offset is read as the same moment in UTC. A
+  `DateTime` that does not fit its column, such as one with no zone, gives null too.
+- **Added** `OkOrBadCursor` answers a request with the page `ToPageAsync` read, each row turned into the API's own shape,
+  or 400 with the code `badCursor` when it gave null, which each endpoint had to answer itself.
 
 ### Meadowlark.Foundation.Persistence.Postgres.Testing
 

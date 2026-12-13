@@ -12,8 +12,8 @@ public static class KeysetPagingExtensions
 
     /// <summary>
     /// The page of <paramref name="query"/>, in <paramref name="order"/>, that <paramref name="request"/> asks for, or null
-    /// when its cursor was not written for this order, for the endpoint to answer as a bad request. Each page costs the
-    /// same however deep it is, and rows added or removed between pages neither repeat nor skip the rest.
+    /// when its cursor was not written for this order, which <see cref="PageAnswerExtensions"/> answers as a bad request.
+    /// Each page costs the same however deep it is, and rows added or removed between pages neither repeat nor skip the rest.
     /// </summary>
     public static async Task<Page<T>?> ToPageAsync<T, TSort, TKey>(
         this IQueryable<T> query,
@@ -37,7 +37,18 @@ public static class KeysetPagingExtensions
             : query.OrderBy(order.SortKey).ThenBy(order.UniqueKey);
 
         // One more than the page holds, to learn whether another page follows without counting.
-        var rows = await ordered.Take(request.Rows + 1).ToListAsync(cancellationToken).ConfigureAwait(false);
+        List<T> rows;
+        try
+        {
+            rows = await ordered.Take(request.Rows + 1).ToListAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidCastException exception) when (request.After is not null && exception.InnerException is ArgumentException)
+        {
+            // Npgsql refuses to send a DateTime whose Kind does not fit its column, such as one a cursor changed by hand
+            // gives no zone. Only the column says which fits, so the cursor cannot be checked before.
+            return null;
+        }
+
         if (rows.Count <= request.Rows)
         {
             return new Page<T>(rows, null);
