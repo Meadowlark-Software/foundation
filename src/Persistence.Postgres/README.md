@@ -113,9 +113,9 @@ message naming every such value.
   random key. Ending a session deletes its row, so a copy of the cookie stops working too, and
   `IPersonSessions.EndAllAsync(person, cancellationToken)` ends every session of one person, such as after a password
   change: `person` is their `NameIdentifier` claim at signing in, or their `Name` when they have none. Each request
-  reads its session's row. Signing in on a request that already carries a session keeps that session's key and gives it
-  to whoever signs in, so call `HttpContext.SignOutAsync` first, which ends it, and the sign-in then gets a new key that
-  a cookie planted beforehand does not hold. The rows hold the person's claims protected by data protection, so every
+  reads its session's row. With `AddCookieSignIn`, signing in on a request that already carries a session ends that one
+  and gives the new one a key of its own, which a cookie planted beforehand does not hold; an app with a cookie scheme
+  of its own calls `HttpContext.SignOutAsync` first, or the old key opens the new session. The rows hold the person's claims protected by data protection, so every
   process must share its keys, as `AddPostgresDataProtection` does. A job named `session-sweeper` removes lapsed rows
   hourly; `AddPostgresSessions<OrdersContext>(new SessionSettings { SweepInterval = TimeSpan.FromMinutes(15) })` sweeps
   more often, and `SweeperJobName` and `RetryAfterFailure` name the job and its wait after a failure. Call `modelBuilder.HasSessions()` in the context and add a migration; without it, the host fails to start.
