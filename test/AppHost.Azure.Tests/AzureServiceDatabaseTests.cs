@@ -123,6 +123,20 @@ public sealed class AzureServiceDatabaseTests
     }
 
     [Fact]
+    public async Task PublishedTheAdministratorsConnectionStringsCheckTheServersCertificateToo()
+    {
+        var files = await Model.PublishAsync(builder =>
+        {
+            builder.AddAzureContainerAppEnvironment(Environment);
+            builder.AddAzureServiceDatabase(Service, Model.MigrationsProject);
+        });
+
+        var values = files[ServerBicep].Split('\n').Where(line => line.Contains("Password=", StringComparison.Ordinal)).ToList();
+        Assert.Contains(values, value => value.Contains("Database=orders", StringComparison.Ordinal));
+        Assert.All(values, value => Assert.EndsWith(";SSL Mode=VerifyFull'", value.TrimEnd(), StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task PublishedTheMigrationJobIsAManualContainerAppsJobThatSignsInAsTheAdministratorAndKeepsTheRole()
     {
         var files = await Model.PublishAsync(builder =>
@@ -153,7 +167,7 @@ public sealed class AzureServiceDatabaseTests
 
         var api = files[ApiBicep];
         Assert.Contains(
-            "value: 'Host=${orders_postgres_outputs_hostname};Port=5432;Database=orders;Username=orders_app;Password=${orders_db_app_password_value};SSL Mode=Require'",
+            "value: 'Host=${orders_postgres_outputs_hostname};Port=5432;Database=orders;Username=orders_app;Password=${orders_db_app_password_value};SSL Mode=VerifyFull'",
             api,
             StringComparison.Ordinal);
         Assert.DoesNotContain("keyVaultUrl", api, StringComparison.Ordinal);

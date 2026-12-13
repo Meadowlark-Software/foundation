@@ -4,6 +4,7 @@ using Aspire.Hosting.Azure;
 using Aspire.Hosting.Azure.AppContainers;
 using Aspire.Hosting.Dotnet;
 using Aspire.Hosting.Pipelines;
+using Azure.Provisioning.Expressions;
 using Azure.Provisioning.KeyVault;
 using Meadowlark.Foundation.AppHost.Azure.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +23,9 @@ public static class AzureServiceDatabaseBuilderExtensions
 
     // The output of the environment's Bicep that holds its resource ID, which Aspire passes to every container app.
     internal const string EnvironmentIdOutput = "AZURE_CONTAINER_APPS_ENVIRONMENT_ID";
+
+    // Encrypts, and checks that the server's certificate chains to a root the container trusts and names the host.
+    private const string CheckedTls = "SSL Mode=VerifyFull";
 
     /// <summary>
     /// Run here, does exactly what <c>AddServiceDatabase</c> does: a Postgres container, <c>&lt;name&gt;-postgres</c>,
@@ -48,6 +52,10 @@ public static class AzureServiceDatabaseBuilderExtensions
     /// <c>AddServiceDatabase</c> does there, as run here, so one app host publishes to either. It decides from the compute
     /// environments added before it is called: Azure when there is none or one is Container Apps'. An environment added
     /// after it that would change that stops the app host as it starts.
+    /// </para>
+    /// <para>
+    /// On Azure, the services and the migration job connect only to a server whose certificate names its host and chains
+    /// to a root their container trusts.
     /// </para>
     /// <para><see cref="ServiceDatabaseOptions.DataVolume"/> applies only to a Postgres container, as the flexible server keeps its own data.</para>
     /// <para>
@@ -86,6 +94,7 @@ public static class AzureServiceDatabaseBuilderExtensions
 
         var vault = builder.AddAzureKeyVault(names.Vault ?? $"{name}-postgres-kv");
         var server = builder.AddAzurePostgresFlexibleServer(names.Server ?? $"{name}-postgres").WithPasswordAuthentication(vault);
+        CheckTheServersCertificate(server);
         var database = server.AddDatabase($"{name}-db", name);
 
         var migrateStep = $"migrate-{name}";
@@ -115,9 +124,22 @@ public static class AzureServiceDatabaseBuilderExtensions
             });
 
         var connectionString = ReferenceExpression.Create(
-            $"Host={server.Resource.HostName};Port=5432;Database={name};Username={role};Password={password.Resource};SSL Mode=Require");
+            $"Host={server.Resource.HostName};Port=5432;Database={name};Username={role};Password={password.Resource};{CheckedTls}");
         return new AzureServiceDatabase(server, vault, database, migrationJob, password, role, connectionString, migrateStep);
     }
+
+    // Aspire writes the administrator's connection strings with no SSL mode, with which Npgsql accepts any certificate. The
+    // migration job signs in with one before any service is deployed, so a certificate that cannot be checked stops the
+    // deploy there, with the services as they were.
+    private static void CheckTheServersCertificate(IResourceBuilder<AzurePostgresFlexibleServerResource> server) =>
+        server.ConfigureInfrastructure(infrastructure =>
+        {
+            foreach (var secret in infrastructure.GetProvisionableResources().OfType<KeyVaultSecret>())
+            {
+                var connectionString = secret.Properties.Value;
+                secret.Properties.Value = BicepFunction.Interpolate($"{connectionString};{CheckedTls}");
+            }
+        });
 
     // Published with no compute environment yet, the database goes to Azure, as before an environment chose otherwise.
     private static bool PublishesToContainerApps(IEnumerable<IResource> resources)

@@ -65,9 +65,14 @@ await builder.Build().RunAsync();
   the published Bicep by other means starts it with `az containerapp job start` before the services are updated.
 - **A service.** `WithServiceDatabase(database)` gives a service `ConnectionStrings__<name>-db`, which signs in as the
   application role, and starts it once the database is up and the migration job has finished, where the platform runs
-  waits. Published, its container app is provisioned only after the migration job has succeeded, and the connection string names the server's host on port 5432 with `SSL Mode=Require`, and the service
+  waits. Published, its container app is provisioned only after the migration job has succeeded, and the connection string names the server's host on port 5432 with `SSL Mode=VerifyFull`, and the service
   is given no role on the server's vault: Aspire takes the host as a use of the server, and would otherwise let the
   service read the administrator's login.
+- **The server's certificate.** The services and the migration job connect only when the server's certificate names its
+  host and chains to a root their container's operating system trusts, so nothing between can pose as the server. The
+  .NET images carry their system's certificates, which must hold the roots Azure's servers use, so rebuild them now and
+  then; an image of your own needs `ca-certificates`. The migration job connects first, as the administrator and as the application role, so a
+  certificate it cannot check stops the deploy there, with the services as they were.
 - **Taking over a database already deployed.** Azure names each resource from its name in the app host, such as
   `postgres-<suffix>` for a server named `postgres`, so publishing a database deployed under other names with the
   defaults adds a new, empty server beside it. Give its names, and the deploy changes the resources it has instead:

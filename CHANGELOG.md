@@ -29,6 +29,15 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Changed** At 0.16.0 with every other package; nothing else changed.
 
+### Meadowlark.Foundation.AppHost.Azure
+
+- **Changed** With `AddAzureServiceDatabase`, the services and the migration job check the database server's certificate,
+  with `SSL Mode=VerifyFull`: it must name the server's host and chain to a root the container trusts. The connection
+  was encrypted, but to whatever answered.
+- **Upgrading** Deploy to a test environment first. The images must trust the roots Azure's servers use: take a
+  current .NET image, and install `ca-certificates` in one of your own. Where the certificate cannot be checked, the migration
+  job fails and the deploy stops before it changes a service.
+
 ### Meadowlark.Foundation.Architecture
 
 - **Changed** `RegistrationCheck` reports a singleton or scoped type registered by type for two services, such as its own
