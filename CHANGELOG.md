@@ -98,17 +98,25 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Changed** Depends on `Microsoft.AspNetCore.OpenApi` 11.0.1.
 - **Fixed** `IPersonSignOuts` is the instance sessions are checked against, where `AddCookieSignIn` made two.
+- **Fixed** Signing in always starts a session with a new key when sessions are kept in a store, such as by
+  `AddPostgresSessions`, and ends the one the request carried. An app that called `HttpContext.SignInAsync` without
+  signing out first gave the new person the old session's key, which a cookie copied beforehand still opened. An app
+  that signs the same person in again, to change what their session holds, now changes its key too.
 - **Changed** Depends on `Meadowlark.Foundation.Jobs`, whose board `MapJobBoard` maps.
 - **Changed** The types of a person's session are in the namespace `Meadowlark.Foundation.Web.Sessions`: `SignInSettings`,
   `SessionSignInAttribute`, `ISessionSignIn`, `ISessionDetails`, `IPersonCheck`, `IPersonRoles`, `IPersonSignOuts` and
   `PersonRolesUnavailableException`.
 - **Changed** `AddWebDefaults` and `AddCookieSignIn` say so when they are called twice, where the app failed to start with
   ASP.NET's own error, such as `Scheme already exists: Cookies`.
+- **Changed** An app that calls `AddWebDefaults` and takes none of its steps, as when `UseWebDefaults` was forgotten,
+  refuses to start, where it answered every request with no cross-site guard, security headers or rate limits.
 - **Changed** Outside development, an app with `AddCookieSignIn` or `AddOpenIdSignIn` refuses to start unless it says
   where the data protection keys that open its sessions are kept. ASP.NET otherwise picks a place, which in a container
   goes with it: a restart signed everyone out, and one instance refused another's sessions.
 - **Upgrading** Add `using Meadowlark.Foundation.Web.Sessions;` to a file that names one of them. The registration calls,
   such as `AddCookieSignIn` and `AddPersonRoles`, stay in `Meadowlark.Foundation.Web.DependencyInjection`.
+- **Upgrading** If the app refuses to start because no step was taken, call `app.UseWebDefaults()` before mapping its
+  endpoints. A test site that calls `AddWebDefaults` needs it too.
 - **Upgrading** If the app refuses to start because no place is named for the keys, keep them in its database with
   `AddPostgresDataProtection`, or call `builder.Services.AddDataProtection().PersistKeysToFileSystem(directory)` with a
   directory that outlasts a deploy. Naming the directory ASP.NET used so far keeps everyone signed in.
@@ -117,9 +125,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Changed** Depends on `Microsoft.AspNetCore.Authentication.OpenIdConnect` 11.0.1.
 - **Changed** Built against the types in `Meadowlark.Foundation.Web.Sessions`; nothing a service calls changed.
-- **Fixed** Signing in through the provider ends a session the browser already held, so the new one has a new key. With
-  sessions kept in a store, such as by `AddPostgresSessions`, the person signed in on the old session's key, which a
-  cookie copied beforehand still opened, when the browser sent the old cookie with the provider's answer.
+- **Fixed** Signing in through the provider ends a session the browser already held, as every sign-in now does with
+  `Meadowlark.Foundation.Web`, so a cookie copied beforehand does not open the new one.
 
 ### Meadowlark.Foundation.Web.Testing
 

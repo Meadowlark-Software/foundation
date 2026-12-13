@@ -20,7 +20,7 @@ internal static class PipelineOrder
     public const string Authentication = "__AuthenticationMiddlewareSet";
     public const string Authorization = "__AuthorizationMiddlewareSet";
 
-    /// <summary>Throws unless <c>AddWebDefaults</c> registered what <paramref name="step"/> needs.</summary>
+    /// <summary>Throws unless <c>AddWebDefaults</c> registered what <paramref name="step"/> needs, and records that the app took it.</summary>
     public static void RequireWebDefaults(IApplicationBuilder app, string step)
     {
         if (app.ApplicationServices.GetService<RateLimitSettings>() is null)
@@ -28,7 +28,12 @@ internal static class PipelineOrder
             throw new InvalidOperationException(
                 $"{step} needs the services builder.AddWebDefaults() registers; call it before builder.Build().");
         }
+
+        Take(app);
     }
+
+    /// <summary>Records that the app took a step, for <see cref="PipelineRequired"/>; nothing without <c>AddWebDefaults</c>.</summary>
+    public static void Take(IApplicationBuilder app) => app.ApplicationServices.GetService<PipelineSteps>()?.Take();
 
     /// <summary>
     /// Throws unless the rate limits go after an explicit <c>UseRouting</c>, so an endpoint's own policy applies, after

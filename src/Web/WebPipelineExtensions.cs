@@ -157,6 +157,7 @@ public static class WebPipelineExtensions
     /// </summary>
     public static IApplicationBuilder UseCrossSiteProtection(this IApplicationBuilder app)
     {
+        PipelineOrder.Take(app);
         var refusals = new CrossSiteRefusalLog(
             app.ApplicationServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(CrossSiteRequestGuard)),
             app.ApplicationServices.GetService<TimeProvider>() ?? TimeProvider.System);
@@ -218,6 +219,7 @@ public static class WebPipelineExtensions
     public static IApplicationBuilder UseApiCompression(this IApplicationBuilder app, string apiPrefix)
     {
         var api = ApiPath(apiPrefix);
+        PipelineOrder.Take(app);
         PipelineOrder.CheckApiCompression(app);
         var compression = ApiCompression.Provider(app.ApplicationServices);
         return app.UseWhen(
@@ -236,8 +238,10 @@ public static class WebPipelineExtensions
         return api;
     }
 
-    private static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app, Func<HttpRequest, string> contentSecurityPolicy, PathString? api) =>
-        app.Use((context, next) =>
+    private static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app, Func<HttpRequest, string> contentSecurityPolicy, PathString? api)
+    {
+        PipelineOrder.Take(app);
+        return app.Use((context, next) =>
         {
             context.Response.OnStarting(() =>
             {
@@ -264,6 +268,7 @@ public static class WebPipelineExtensions
 
             return next(context);
         });
+    }
 
     /// <summary>
     /// Answers every error as problem details (<c>application/problem+json</c>, with the request's <c>traceId</c>): an

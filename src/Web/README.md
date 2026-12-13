@@ -49,7 +49,7 @@ app.UseOutputCache();
 The app refuses to start, with a message naming the step and where it goes, when:
 - `UseClientFiles` is not followed by an explicit `UseRouting`;
 - `UseRateLimits` is not after `UseRouting` and, with sign-in, `UseAuthentication`, or is not before `UseAuthorization`;
-- a step runs without `AddWebDefaults`;
+- a step runs without `AddWebDefaults`, or `AddWebDefaults` without any step, as when `UseWebDefaults` was forgotten;
 - `MapSession` runs without `AddOpenIdSignIn` or `AddCookieSignIn`;
 - outside development, `AddOpenIdSignIn`, from `Meadowlark.Foundation.Web.SignIn`, has no provider: `SignIn:OpenId:Authority` and `SignIn:OpenId:ClientId`;
 - outside development, `AllowedHosts` is `*` or not set, with `AddWebDefaults`;
@@ -188,7 +188,8 @@ Meadowlark.Foundation.Hosting, and one message names every mistake in all of the
 - **Signing in.** Sign-in through an OpenID Connect provider, with sign-in by name in development, is in
   `Meadowlark.Foundation.Web.SignIn`, whose `AddOpenIdSignIn` maps its endpoints under the session through
   `ISessionSignIn`. A service that signs people in some other way registers an `ISessionSignIn` of its own, or calls
-  `HttpContext.SignInAsync` from its own endpoint. A service that keeps to MVC controllers puts
+  `HttpContext.SignInAsync` from its own endpoint. However a person signs in, a session kept in a store that the browser
+  already held ends first, so the new one has a new key; the old session's person stays signed in elsewhere. A service that keeps to MVC controllers puts
   `[SessionSignIn("api/session")]` on its sign-in's controller, the session's path as `MapApi()` maps it: each
   action, such as `[HttpPost("sign-in")]`, answers under it, at `api/session/sign-in`, to anyone, limited by
   `RateLimits.SignIn`, and `MapControllers` maps it with the app's other controllers. An action that carries
