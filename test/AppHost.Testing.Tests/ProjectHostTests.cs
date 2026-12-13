@@ -240,7 +240,7 @@ public sealed class ProjectHostTests
     {
         var builder = Model.CreatePublishBuilder();
         builder.AddAzureContainerAppEnvironment("orders-env");
-        return builder.AddDotnetProject(Api, Model.ApiProject).PublishBehindContainerAppsIngress();
+        return builder.AddDotnetProject(Api, Model.ApiProject).PublishBehindContainerAppsIngressTrustingAnyProxy();
     }
 
     private static Task<IHost> BuildWebAsync(IResourceWithEnvironment resource, Func<string[], Task> entryPoint, ProjectHostOptions? options = null) =>

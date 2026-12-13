@@ -1,1 +1,3 @@
 #nullable enable
+*REMOVED*static Meadowlark.Foundation.AppHost.Azure.ContainerAppsBuilderExtensions.PublishBehindContainerAppsIngress(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>! service) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>!
+static Meadowlark.Foundation.AppHost.Azure.ContainerAppsBuilderExtensions.PublishBehindContainerAppsIngressTrustingAnyProxy(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>! service) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>!

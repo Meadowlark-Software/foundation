@@ -17,7 +17,7 @@ public static class ContainerAppsBuilderExtensions
     /// <summary>
     /// <c>100.100.0.0/16</c>, the network Azure Container Apps' ingress reaches a container from in the environments
     /// Aspire makes, which have workload profiles: pass it to
-    /// <see cref="PublishBehindContainerAppsIngress(IResourceBuilder{DotnetProjectResource}, string)"/>.
+    /// <see cref="PublishBehindContainerAppsIngress"/>.
     /// </summary>
     /// <remarks>
     /// Azure does not document where the ingress's requests come from. It reserves <c>100.100.0.0/17</c> and three
@@ -46,8 +46,8 @@ public static class ContainerAppsBuilderExtensions
     /// <para>
     /// Trusting any sender is safe only where the ingress is the only thing that can reach the container. In an
     /// environment joined to a virtual network, or with other apps beside it that call the service directly, anything
-    /// that reaches the container could name any address and claim HTTPS: use the overload that takes the ingress's
-    /// network there.
+    /// that reaches the container could name any address and claim HTTPS: use
+    /// <see cref="PublishBehindContainerAppsIngress"/> there, with the ingress's network.
     /// </para>
     /// <para>
     /// The service is published to Container Apps when it is bound to a Container Apps environment with
@@ -56,7 +56,7 @@ public static class ContainerAppsBuilderExtensions
     /// </remarks>
     /// <param name="service">The service, which calls <c>AddWebDefaults</c>.</param>
     /// <returns><paramref name="service"/>, for chaining.</returns>
-    public static IResourceBuilder<DotnetProjectResource> PublishBehindContainerAppsIngress(this IResourceBuilder<DotnetProjectResource> service) =>
+    public static IResourceBuilder<DotnetProjectResource> PublishBehindContainerAppsIngressTrustingAnyProxy(this IResourceBuilder<DotnetProjectResource> service) =>
         service.WithIngressEnvironment(TrustAnyProxyVariable, "true");
 
     /// <summary>
@@ -70,7 +70,7 @@ public static class ContainerAppsBuilderExtensions
     /// For an environment where something besides the ingress can reach the container, such as one joined to a virtual
     /// network, where trusting any sender would let it name any address. Azure does not document the ingress's range;
     /// <see cref="IngressNetwork"/> is the one deployed services see requests come from. The service counts as published
-    /// to Container Apps as for <see cref="PublishBehindContainerAppsIngress(IResourceBuilder{DotnetProjectResource})"/>.
+    /// to Container Apps as for <see cref="PublishBehindContainerAppsIngressTrustingAnyProxy"/>.
     /// </remarks>
     /// <param name="service">The service, which calls <c>AddWebDefaults</c>.</param>
     /// <param name="ingressNetwork">The network the ingress reaches the container from, usually <see cref="IngressNetwork"/>.</param>
@@ -104,7 +104,7 @@ public static class ContainerAppsBuilderExtensions
     /// <para>
     /// The scale is set beside any other customization of the container app, such as a custom domain. A deploy still runs
     /// the new revision's replica beside the old one's for a minute or two. The service is published to Container Apps as
-    /// for <see cref="PublishBehindContainerAppsIngress(IResourceBuilder{DotnetProjectResource})"/>.
+    /// for <see cref="PublishBehindContainerAppsIngressTrustingAnyProxy"/>.
     /// </para>
     /// </remarks>
     /// <typeparam name="T">The service's resource type, such as a .NET project.</typeparam>

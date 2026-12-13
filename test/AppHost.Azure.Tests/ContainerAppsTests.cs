@@ -22,7 +22,7 @@ public sealed class ContainerAppsTests
     {
         var builder = Model.CreatePublishBuilder();
         builder.AddAzureContainerAppEnvironment(Environment);
-        var api = builder.AddDotnetProject(Api, Model.ApiProject).PublishBehindContainerAppsIngress();
+        var api = builder.AddDotnetProject(Api, Model.ApiProject).PublishBehindContainerAppsIngressTrustingAnyProxy();
 
         var environment = await Model.EnvironmentAsync(api.Resource);
 
@@ -63,7 +63,7 @@ public sealed class ContainerAppsTests
         var builder = Model.CreatePublishBuilder();
         var containerApps = builder.AddAzureContainerAppEnvironment(Environment);
         builder.AddResource(new NonContainerAppsEnvironment("orders-compose"));
-        var api = builder.AddDotnetProject(Api, Model.ApiProject).WithComputeEnvironment(containerApps).PublishBehindContainerAppsIngress();
+        var api = builder.AddDotnetProject(Api, Model.ApiProject).WithComputeEnvironment(containerApps).PublishBehindContainerAppsIngressTrustingAnyProxy();
 
         var environment = await Model.EnvironmentAsync(api.Resource);
 
@@ -75,7 +75,7 @@ public sealed class ContainerAppsTests
     {
         var builder = Model.CreatePublishBuilder();
         builder.AddResource(new NonContainerAppsEnvironment("orders-compose"));
-        var api = builder.AddDotnetProject(Api, Model.ApiProject).PublishBehindContainerAppsIngress();
+        var api = builder.AddDotnetProject(Api, Model.ApiProject).PublishBehindContainerAppsIngressTrustingAnyProxy();
 
         var environment = await Model.EnvironmentAsync(api.Resource);
 
@@ -97,7 +97,7 @@ public sealed class ContainerAppsTests
     {
         var builder = Model.CreateBuilder();
         builder.AddAzureContainerAppEnvironment(Environment);
-        var api = builder.AddDotnetProject(Api, Model.ApiProject).PublishBehindContainerAppsIngress();
+        var api = builder.AddDotnetProject(Api, Model.ApiProject).PublishBehindContainerAppsIngressTrustingAnyProxy();
 
         var environment = await Model.EnvironmentAsync(api.Resource);
 
