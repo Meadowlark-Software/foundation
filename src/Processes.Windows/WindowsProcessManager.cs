@@ -188,7 +188,7 @@ internal sealed class WindowsProcessManager : IProcessManager
         throw new InvalidOperationException(
             $"Found {running.Length} processes named '{name}', and {withWindow.Count} of them have a main " +
             "window, so which one is the target cannot be decided here. Reading the wrong one would produce a " +
-            "plausible readings of something else. Close the others, or use a name only the target has.");
+            "plausible reading of something else. Close the others, or use a name only the target has.");
     }
 
     private static bool HasMainWindow(Process process)
@@ -210,42 +210,55 @@ internal sealed class WindowsProcessManager : IProcessManager
     /// <remarks>Requested only on access denied, and reported rather than silently applied.</remarks>
     private static (SafeProcessHandle Handle, string Privilege) OpenHandle(Process process, uint access)
     {
-        var raw = NativeMethods.OpenProcess(access, false, (uint)process.Id);
-        var privilege = "SeDebugPrivilege was not needed.";
+        var (raw, error, privilege) = OpenAskingForPrivilege(
+            () =>
+            {
+                var opened = NativeMethods.OpenProcess(access, false, (uint)process.Id);
+                return (opened, opened == 0 ? Marshal.GetLastPInvokeError() : 0);
+            },
+            ProcessPrivileges.TryEnableDebugPrivilege);
 
         if (raw == 0)
         {
-            var error = Marshal.GetLastPInvokeError();
-
-            if (error == NativeMethods.ErrorAccessDenied)
-            {
-                if (ProcessPrivileges.TryEnableDebugPrivilege(out var note))
-                {
-                    privilege = note;
-                    raw = NativeMethods.OpenProcess(access, false, (uint)process.Id);
-                }
-                else
-                {
-                    privilege = note;
-                }
-            }
-
-            if (raw == 0)
-            {
-                error = Marshal.GetLastPInvokeError();
-
-                throw new Win32Exception(
-                    error,
-                    $"OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, pid {process.Id}) failed. " +
-                    (error == NativeMethods.ErrorAccessDenied
-                        ? "Access is denied, which usually means the target is running " +
-                          "elevated and this process is not. " + privilege
-                        : "The target may have exited, or the handle may be owned by a higher integrity level."));
-            }
+            throw new Win32Exception(
+                error,
+                $"OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, pid {process.Id}) failed. " +
+                (error == NativeMethods.ErrorAccessDenied
+                    ? "Access is denied, which usually means the target is running " +
+                      "elevated and this process is not. " + privilege
+                    : "The target may have exited, or the handle may be owned by a higher integrity level."));
         }
 
         return (new SafeProcessHandle(raw, ownsHandle: true), privilege);
     }
+
+    /// <summary>
+    /// Opens a process with <paramref name="open"/>, and once more if access was denied and <paramref name="enable"/>
+    /// got the privilege.
+    /// </summary>
+    /// <remarks>
+    /// The error is the one the last <paramref name="open"/> gave: asking for the privilege makes system calls of its
+    /// own, which replace the thread's last error.
+    /// </remarks>
+    internal static (nint Handle, int Error, string Privilege) OpenAskingForPrivilege(Func<(nint Handle, int Error)> open, EnablePrivilege enable)
+    {
+        var (handle, error) = open();
+
+        if (handle != 0 || error != NativeMethods.ErrorAccessDenied)
+        {
+            return (handle, error, "SeDebugPrivilege was not needed.");
+        }
+
+        if (enable(out var note))
+        {
+            (handle, error) = open();
+        }
+
+        return (handle, error, note);
+    }
+
+    /// <summary>Asks for a privilege, and says whether this process now holds it and what happened either way.</summary>
+    internal delegate bool EnablePrivilege(out string note);
 
     /// <summary>
     /// Copies the process's module list out, with each module's version resource read once.

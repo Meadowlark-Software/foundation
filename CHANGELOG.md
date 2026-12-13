@@ -73,6 +73,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 ### Meadowlark.Foundation.Processes.Windows
 
 - **Fixed** `AddWindowsInputServices` registers one `SendInputKeyboard`, which `IKeyboard` resolves to, where it made two.
+- **Fixed** Opening a process that refuses access reports "access is denied", and what to do about it, when this process
+  could not get `SeDebugPrivilege`, rather than that the target may have exited.
 
 ### Meadowlark.Foundation.Templates
 
