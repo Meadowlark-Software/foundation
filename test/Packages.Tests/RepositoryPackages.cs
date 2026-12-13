@@ -10,7 +10,7 @@ internal static class RepositoryPackages
 
     // Every project under src is a package except Build.Analyzers and Build.CodeFixes, which ship inside the Build package.
     public static IReadOnlyList<string> NuGetIds =>
-        FileSystem.GetDirectories(Path.Combine(RepositoryRoot, "src"), "*", recursive: false)
+        FileSystem.Directories.EnumerateDirectories(Path.Combine(RepositoryRoot, "src"))
             .Select(Path.GetFileName)
             .Where(name => name is not ("Build.Analyzers" or "Build.CodeFixes"))
             .Select(name => NuGetPrefix + name)
@@ -18,7 +18,7 @@ internal static class RepositoryPackages
             .ToList();
 
     public static IReadOnlyList<string> NpmManifests =>
-        FileSystem.GetFiles(Path.Combine(RepositoryRoot, "angular", "projects"), "package.json", recursive: true)
+        FileSystem.Directories.EnumerateFilesRecursively(Path.Combine(RepositoryRoot, "angular", "projects"), "package.json")
             .Where(manifest => Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(manifest))) == "projects")
             .Order(StringComparer.Ordinal)
             .ToList();
@@ -36,5 +36,5 @@ internal static class RepositoryPackages
     }
 
     public static async Task<JsonDocument> ReadManifestAsync(string manifest) =>
-        JsonDocument.Parse(await FileSystem.ReadAllTextAsync(manifest, Token));
+        JsonDocument.Parse(await FileSystem.Files.ReadTextAsync(manifest, Token));
 }

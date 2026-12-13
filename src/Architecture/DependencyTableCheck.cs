@@ -42,7 +42,7 @@ public sealed class DependencyTableCheck : IArchitectureCheck
     public async Task<CheckResult> RunAsync(CancellationToken cancellationToken)
     {
         var instructions = await _fileSystem
-            .ReadAllTextAsync(Path.Combine(_repositoryRoot, _instructionsFile), cancellationToken)
+            .Files.ReadTextAsync(Path.Combine(_repositoryRoot, _instructionsFile), cancellationToken)
             .ConfigureAwait(false);
         var projects = await ReadProjectsAsync(cancellationToken).ConfigureAwait(false);
         var table = new DependencyTableParser(projects.Keys.ToHashSet(StringComparer.Ordinal), _instructionsFile).Parse(instructions);

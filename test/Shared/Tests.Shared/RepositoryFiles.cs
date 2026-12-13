@@ -15,7 +15,7 @@ public static class RepositoryFiles
     public static CancellationToken Token => TestContext.Current.CancellationToken;
 
     public static async Task<XDocument> ReadProjectAsync(string project) =>
-        XDocument.Parse(await FileSystem.ReadAllTextAsync(project, Token));
+        XDocument.Parse(await FileSystem.Files.ReadTextAsync(project, Token));
 
     public static async Task<string> ReadSharedVersionAsync() =>
         (await ReadProjectAsync(Path.Combine(RepositoryRoot, "Directory.Build.props"))).Descendants("Version").Single().Value;

@@ -22,7 +22,7 @@ internal sealed class ProjectReader
     public async Task<IReadOnlyList<ProjectFile>> ReadAsync(CancellationToken cancellationToken)
     {
         var projects = new List<ProjectFile>();
-        foreach (var path in _fileSystem.GetFiles(_repositoryRoot, "*.csproj", recursive: true))
+        foreach (var path in _fileSystem.Directories.EnumerateFilesRecursively(_repositoryRoot, "*.csproj"))
         {
             var relative = Path.GetRelativePath(_repositoryRoot, path).Replace('\\', '/');
             var folders = relative.Split('/')[..^1];
@@ -36,20 +36,19 @@ internal sealed class ProjectReader
             {
                 Name = Path.GetFileNameWithoutExtension(path),
                 RelativePath = relative,
-                Xml = XDocument.Parse(await _fileSystem.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false)),
+                Xml = XDocument.Parse(await _fileSystem.Files.ReadTextAsync(path, cancellationToken).ConfigureAwait(false)),
             });
         }
 
         return projects;
     }
 
-    // Asked of each folder rather than found by listing, since a listing skips hidden folders such as .template.config.
     private bool IsTemplateContent(string[] folders)
     {
         for (var depth = folders.Length; depth > 0; depth--)
         {
             var folder = Path.Combine([_repositoryRoot, .. folders[..depth]]);
-            if (_fileSystem.FileExists(Path.Combine(folder, ".template.config", "template.json")))
+            if (_fileSystem.Files.Exists(Path.Combine(folder, ".template.config", "template.json")))
             {
                 return true;
             }

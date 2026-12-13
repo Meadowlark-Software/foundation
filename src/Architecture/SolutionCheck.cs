@@ -57,7 +57,7 @@ public sealed class SolutionCheck : IArchitectureCheck
     {
         var solution = Path.Combine(_repositoryRoot, _solutionFile);
         var directory = Path.GetDirectoryName(solution) ?? _repositoryRoot;
-        var xml = XDocument.Parse(await _fileSystem.ReadAllTextAsync(solution, cancellationToken).ConfigureAwait(false));
+        var xml = XDocument.Parse(await _fileSystem.Files.ReadTextAsync(solution, cancellationToken).ConfigureAwait(false));
         return xml.Descendants("Project")
             .Select(project => (string?)project.Attribute("Path"))
             .OfType<string>()

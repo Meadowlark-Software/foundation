@@ -12,7 +12,7 @@ public sealed class InMemorySubject : IFileSystemSubject
     {
         var fileSystem = new InMemoryFileSystem(_clock);
         Root = Path.Combine(new InMemoryFileSystemOptions().CurrentDirectory, "work");
-        fileSystem.CreateDirectory(Root);
+        fileSystem.Directories.Create(Root);
         FileSystem = fileSystem;
     }
 

@@ -63,7 +63,7 @@ public sealed class ChangelogTests
             .Descendants("PackageValidationBaselineVersion").SingleOrDefault()?.Value;
         Assert.True(shared == changelog.LastReleased, $"Directory.Build.props compares with {shared}, but {Changelog.FileName} last released {changelog.LastReleased}.");
 
-        foreach (var project in FileSystem.GetFiles(Path.Combine(RepositoryRoot, "src"), "*.csproj", recursive: true))
+        foreach (var project in FileSystem.Directories.EnumerateFilesRecursively(Path.Combine(RepositoryRoot, "src"), "*.csproj"))
         {
             var own = (await ReadProjectAsync(project)).Descendants("PackageValidationBaselineVersion").SingleOrDefault()?.Value;
             Assert.True(own is null, $"{project} compares with {own} of its own; Directory.Build.props sets it for every package.");
@@ -71,5 +71,5 @@ public sealed class ChangelogTests
     }
 
     private static async Task<Changelog> ReadChangelogAsync() =>
-        Changelog.Parse(await FileSystem.ReadAllTextAsync(Path.Combine(RepositoryRoot, Changelog.FileName), Token));
+        Changelog.Parse(await FileSystem.Files.ReadTextAsync(Path.Combine(RepositoryRoot, Changelog.FileName), Token));
 }

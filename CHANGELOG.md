@@ -7,6 +7,63 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.17.0, which the new `IFileSystem` in `Meadowlark.Foundation.Platform` needs.
+
+### @meadowlark-software/angular
+
+- **Changed** At 0.17.0 with every other package; nothing else changed.
+
+### @meadowlark-software/angular-config
+
+- **Changed** At 0.17.0 with every other package; nothing else changed.
+
+### @meadowlark-software/schematics
+
+- **Changed** At 0.17.0 with every other package; nothing else changed.
+
+### @meadowlark-software/typescript-config
+
+- **Changed** At 0.17.0 with every other package; nothing else changed.
+
+### Meadowlark.Foundation.Platform
+
+- **Changed** `IFileSystem` has two halves, `Files` (`IFileManipulation`) and `Directories` (`IDirectoryManipulation`),
+  in place of its own methods. The container still registers only `IFileSystem`.
+- **Added** Synchronous `Files.ReadBytes`, `WriteText` and `WriteBytes`; `Files.ReadLines`, which reads a line at a time,
+  and `ReadLinesAsync`; and `Directories.GetParent`.
+- **Changed** `Files.Delete` does nothing when the file's directory is missing, where `DeleteFile` threw.
+- **Changed** `Files.OpenRead` opens a file that is open for writing, and one opened with `Files.OpenWrite` can be read
+  before it is closed.
+- **Fixed** Listings include hidden files and directories, such as those whose names start with a dot. They were left
+  out on disk, but not by `InMemoryFileSystem`.
+- **Removed** `CopyFile`, `GetLength` and `ReadAllBytesAsync`, and listing directories by pattern or recursively.
+- **Upgrading** Replace each call on `IFileSystem` or `PhysicalFileSystem`:
+
+  | Before | Now |
+  | --- | --- |
+  | `FileExists`, `DeleteFile`, `MoveFile` | `Files.Exists`, `Files.Delete`, `Files.Move` |
+  | `GetLastWriteTime` | `Files.LastWriteUtc` |
+  | `OpenRead`, `Create` | `Files.OpenRead`, `Files.OpenWrite` |
+  | `ReadAllTextAsync`, `WriteAllTextAsync` | `Files.ReadTextAsync`, `Files.WriteTextAsync` |
+  | `ReadAllText`, `ReadAllLines` | `Files.ReadText`, `Files.ReadLines` |
+  | `ReadAllBytesAsync`, `WriteAllBytesAsync` | `Files.ReadBytes`, `Files.WriteBytesAsync` |
+  | `DirectoryExists`, `CreateDirectory`, `DeleteDirectory` | `Directories.Exists`, `Directories.Create`, `Directories.Delete` |
+  | `GetFiles(path, pattern, recursive: false)` | `Directories.EnumerateFiles(path, pattern)` |
+  | `GetFiles(path, pattern, recursive: true)` | `Directories.EnumerateFilesRecursively(path, pattern)` |
+  | `GetDirectories(path, "*", recursive: false)` | `Directories.EnumerateDirectories(path)` |
+- **Upgrading** Where a listing should not see hidden entries, such as `.git` in a recursive one, filter them out.
+
+### Meadowlark.Foundation.Platform.Testing
+
+- **Changed** `InMemoryFileSystem` has the same two halves, and a stream from `Files.OpenWrite` stores what it holds when
+  flushed, not only when disposed.
+
+### Meadowlark.Foundation.Templates
+
+- **Changed** A new repository's architecture tests call the new `IFileSystem`.
+
 ## 0.16.0 (2026-12-13)
 
 ### Every package

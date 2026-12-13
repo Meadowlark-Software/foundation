@@ -9,7 +9,7 @@ public sealed class RepositoryRootTests
     [Fact]
     public void TheRootIsTheFolderAboveTheTestThatHoldsTheCentralPackageVersions()
     {
-        Assert.True(FileSystem.FileExists(Path.Combine(RepositoryRoot.Path, RepositoryRoot.Marker)));
+        Assert.True(FileSystem.Files.Exists(Path.Combine(RepositoryRoot.Path, RepositoryRoot.Marker)));
         Assert.StartsWith(RepositoryRoot.Path, AppContext.BaseDirectory, StringComparison.Ordinal);
         Assert.Equal(Path.Combine(RepositoryRoot.Path, "src", "Platform"), RepositoryRoot.Combine("src", "Platform"));
     }

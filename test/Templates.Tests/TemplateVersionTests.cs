@@ -11,7 +11,7 @@ public sealed class TemplateVersionTests
     [Fact]
     public async Task EachFoundationPackageTheTemplateUsesIsAtTheVersionThisRepositoryBuilds()
     {
-        var props = XDocument.Parse(await FileSystem.ReadAllTextAsync(Path.Combine(RepositoryRoot, Template, "Directory.Packages.props"), Token));
+        var props = XDocument.Parse(await FileSystem.Files.ReadTextAsync(Path.Combine(RepositoryRoot, Template, "Directory.Packages.props"), Token));
         var used = (await VersionsAsync($"{Template}/Directory.Packages.props"))
             .Where(package => package.Key.StartsWith(PackagePrefix, StringComparison.Ordinal))
             .ToList();
@@ -22,7 +22,7 @@ public sealed class TemplateVersionTests
         foreach (var (package, pinned) in used)
         {
             var name = package[PackagePrefix.Length..];
-            Assert.True(FileSystem.FileExists(Path.Combine(RepositoryRoot, "src", name, $"{name}.csproj")), $"The template uses {package}, which no project under src builds.");
+            Assert.True(FileSystem.Files.Exists(Path.Combine(RepositoryRoot, "src", name, $"{name}.csproj")), $"The template uses {package}, which no project under src builds.");
             Assert.True(pinned == "$(MeadowlarkFoundationVersion)", $"The template pins {package} at {pinned}, not at $(MeadowlarkFoundationVersion).");
         }
     }
@@ -54,12 +54,12 @@ public sealed class TemplateVersionTests
     [InlineData("docs/agents/writing-rules.md")]
     public async Task TheTemplateCarriesThisRepositorysCopyOf(string file) =>
         Assert.Equal(
-            await FileSystem.ReadAllTextAsync(Path.Combine(RepositoryRoot, file), Token),
-            await FileSystem.ReadAllTextAsync(Path.Combine(RepositoryRoot, Template, file), Token));
+            await FileSystem.Files.ReadTextAsync(Path.Combine(RepositoryRoot, file), Token),
+            await FileSystem.Files.ReadTextAsync(Path.Combine(RepositoryRoot, Template, file), Token));
 
     private static async Task<IReadOnlyDictionary<string, string>> VersionsAsync(string file)
     {
-        var props = XDocument.Parse(await FileSystem.ReadAllTextAsync(Path.Combine(RepositoryRoot, file), Token));
+        var props = XDocument.Parse(await FileSystem.Files.ReadTextAsync(Path.Combine(RepositoryRoot, file), Token));
         return props.Descendants("PackageVersion").ToDictionary(
             package => (string?)package.Attribute("Include") ?? throw new InvalidOperationException($"A PackageVersion in {file} names no package."),
             package => (string?)package.Attribute("Version") ?? throw new InvalidOperationException($"A PackageVersion in {file} has no version."),

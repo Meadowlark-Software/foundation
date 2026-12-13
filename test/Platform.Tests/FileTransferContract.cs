@@ -18,9 +18,9 @@ public abstract class FileTransferContract<TSubject> : IDisposable
     {
         var (source, destination) = await TwoFiles();
 
-        Assert.ThrowsAny<IOException>(() => FileSystem.MoveFile(source, destination, overwrite: false));
-        Assert.Equal(Original, await FileSystem.ReadAllTextAsync(source, Token));
-        Assert.Equal(Replacement, await FileSystem.ReadAllTextAsync(destination, Token));
+        Assert.ThrowsAny<IOException>(() => FileSystem.Files.Move(source, destination, overwrite: false));
+        Assert.Equal(Original, await FileSystem.Files.ReadTextAsync(source, Token));
+        Assert.Equal(Replacement, await FileSystem.Files.ReadTextAsync(destination, Token));
     }
 
     [Fact]
@@ -28,38 +28,17 @@ public abstract class FileTransferContract<TSubject> : IDisposable
     {
         var (source, destination) = await TwoFiles();
 
-        FileSystem.MoveFile(source, destination, overwrite: true);
+        FileSystem.Files.Move(source, destination, overwrite: true);
 
-        Assert.False(FileSystem.FileExists(source));
-        Assert.Equal(Original, await FileSystem.ReadAllTextAsync(destination, Token));
+        Assert.False(FileSystem.Files.Exists(source));
+        Assert.Equal(Original, await FileSystem.Files.ReadTextAsync(destination, Token));
     }
 
     [Fact]
     public void MovingAMissingFileThrowsFileNotFound()
     {
         Assert.Throws<FileNotFoundException>(
-            () => FileSystem.MoveFile(InRoot("missing.txt"), InRoot("moved.txt"), overwrite: false));
-    }
-
-    [Fact]
-    public async Task CopyingLeavesTheSourceInPlace()
-    {
-        var source = InRoot("source.txt");
-        await FileSystem.WriteAllTextAsync(source, Original, Token);
-
-        FileSystem.CopyFile(source, InRoot("copy.txt"), overwrite: false);
-
-        Assert.Equal(Original, await FileSystem.ReadAllTextAsync(source, Token));
-        Assert.Equal(Original, await FileSystem.ReadAllTextAsync(InRoot("copy.txt"), Token));
-    }
-
-    [Fact]
-    public async Task CopyingOntoAnExistingFileWithoutOverwriteThrowsIoException()
-    {
-        var (source, destination) = await TwoFiles();
-
-        Assert.ThrowsAny<IOException>(() => FileSystem.CopyFile(source, destination, overwrite: false));
-        Assert.Equal(Replacement, await FileSystem.ReadAllTextAsync(destination, Token));
+            () => FileSystem.Files.Move(InRoot("missing.txt"), InRoot("moved.txt"), overwrite: false));
     }
 
     public void Dispose()
@@ -72,8 +51,8 @@ public abstract class FileTransferContract<TSubject> : IDisposable
     {
         var source = InRoot("source.txt");
         var destination = InRoot("destination.txt");
-        await FileSystem.WriteAllTextAsync(source, Original, Token);
-        await FileSystem.WriteAllTextAsync(destination, Replacement, Token);
+        await FileSystem.Files.WriteTextAsync(source, Original, Token);
+        await FileSystem.Files.WriteTextAsync(destination, Replacement, Token);
         return (source, destination);
     }
 
