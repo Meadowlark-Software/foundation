@@ -10,7 +10,7 @@ declare it as the assembly's fixture:
 ```csharp
 [assembly: AssemblyFixture(typeof(PostgresServer))]
 
-public sealed class PostgresServer() : PostgresServerFixture("postgres:18.6");
+public sealed class PostgresServer() : PostgresServerFixture("postgres:18.7");
 ```
 
 A test takes `PostgresServer` through its constructor and calls `CreateDatabaseAsync` for a connection string to a

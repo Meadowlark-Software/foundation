@@ -8,7 +8,7 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Testing;
 /// </summary>
 /// <remarks>
 /// xUnit creates an assembly fixture through a parameterless constructor, so a test assembly derives a sealed class that
-/// names its image, such as <c>public sealed class PostgresServer() : PostgresServerFixture("postgres:18.6");</c>, and
+/// names its image, such as <c>public sealed class PostgresServer() : PostgresServerFixture("postgres:18.7");</c>, and
 /// declares it with <c>[assembly: AssemblyFixture(typeof(PostgresServer))]</c>. A test class, class fixture or collection
 /// fixture then takes that class through its constructor.
 /// </remarks>
@@ -17,7 +17,7 @@ public abstract class PostgresServerFixture : IAsyncLifetime
 {
     private readonly PostgresTestServer _server;
 
-    /// <summary>Creates the fixture, whose server runs <paramref name="image"/>, such as <c>postgres:18.6</c>.</summary>
+    /// <summary>Creates the fixture, whose server runs <paramref name="image"/>, such as <c>postgres:18.7</c>.</summary>
     protected PostgresServerFixture(string image)
     {
         _server = new PostgresTestServer(image);

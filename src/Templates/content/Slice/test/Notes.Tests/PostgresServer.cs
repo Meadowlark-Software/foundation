@@ -4,4 +4,4 @@ using Meadowlark.Foundation.Persistence.Postgres.Testing;
 
 namespace Meadowlark.Starling.Notes.Tests;
 
-public sealed class PostgresServer() : PostgresServerFixture("postgres:18.6");
+public sealed class PostgresServer() : PostgresServerFixture("postgres:18.7");

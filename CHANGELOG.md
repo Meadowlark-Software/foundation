@@ -38,6 +38,7 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Commands
 
+- **Changed** Depends on `Microsoft.Extensions.DependencyInjection` 11.0.1.
 - **Changed** `CommandRunner.RunAsync` and `CommandContext` take the `IConsole` of `Meadowlark.Foundation.Platform`, which
   the package now depends on, so a command can also read its input and tell whether its output is redirected.
 - **Removed** `OutputContext`.
@@ -47,6 +48,7 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Hosting
 
+- **Changed** Depends on `Microsoft.Extensions.Configuration.Binder` and `.Json` 11.0.1.
 - **Changed** The package now holds only what every host agrees on: its settings, `PersonKey()` and `ApiDocumentBuild`.
 - **Removed** Scheduled jobs, run-once jobs, their board and lock, and step timings, which are in the new
   `Meadowlark.Foundation.Jobs`.
@@ -67,6 +69,10 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Fixed** `ToPageAsync` no longer throws, which an API answers 500, for a cursor changed by hand: text with a null
   character gives null, as any other bad cursor does, and a time with an offset is read as the same moment in UTC.
 
+### Meadowlark.Foundation.Persistence.Postgres.Testing
+
+- **Changed** The documentation's example runs `postgres:18.7`; a service names its own image, so nothing changes for it.
+
 ### Meadowlark.Foundation.Platform
 
 - **Changed** `ConfigProblems.Require` is `AddUnless`, since it takes a whole problem, such as `is not a currency`, where
@@ -84,9 +90,13 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Changed** The shared rules in `docs/agents/` are those of the documents repository's commit `2e90cac`: a creation
   delegate may be registered with a lambda, and an instance may come from one or from a composer, as `RegistrationCheck`
   accepts since 0.15.0.
+- **Changed** A new repository takes the .NET 11.0.1 packages and `dotnet-ef`, whose release fixes security faults in
+  .NET, `xunit.v3` 4.0.4 and `setup-node` 7.2.0, and its tests run on `postgres:18.7`.
+- **Changed** A new repository needs the .NET SDK 11.0.101 or later, which has those fixes too.
 
 ### Meadowlark.Foundation.Web
 
+- **Changed** Depends on `Microsoft.AspNetCore.OpenApi` 11.0.1.
 - **Fixed** `IPersonSignOuts` is the instance sessions are checked against, where `AddCookieSignIn` made two.
 - **Changed** Depends on `Meadowlark.Foundation.Jobs`, whose board `MapJobBoard` maps.
 - **Changed** The types of a person's session are in the namespace `Meadowlark.Foundation.Web.Sessions`: `SignInSettings`,
@@ -99,6 +109,7 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Web.SignIn
 
+- **Changed** Depends on `Microsoft.AspNetCore.Authentication.OpenIdConnect` 11.0.1.
 - **Changed** Built against the types in `Meadowlark.Foundation.Web.Sessions`; nothing a service calls changed.
 - **Fixed** Signing in through the provider ends a session the browser already held, so the new one has a new key. With
   sessions kept in a store, such as by `AddPostgresSessions`, the person signed in on the old session's key, which a
