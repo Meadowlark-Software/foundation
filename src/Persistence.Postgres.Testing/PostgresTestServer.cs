@@ -12,7 +12,7 @@ public sealed class PostgresTestServer : IAsyncDisposable
     private readonly PostgreSqlContainer _container;
     private int _databases;
 
-    /// <summary>Creates the server, which runs <paramref name="image"/>, such as <c>postgres:18.6</c>, once started.</summary>
+    /// <summary>Creates the server, which runs <paramref name="image"/>, such as <c>postgres:18.7</c>, once started.</summary>
     public PostgresTestServer(string image)
     {
         _container = new PostgreSqlBuilder(image).Build();

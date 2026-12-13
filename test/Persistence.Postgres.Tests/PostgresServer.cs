@@ -6,5 +6,5 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
 public sealed class PostgresServer() : PostgresServerFixture(PostgresServer.Image)
 {
-    public const string Image = "postgres:18.6";
+    public const string Image = "postgres:18.7";
 }
