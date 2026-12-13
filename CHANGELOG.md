@@ -7,6 +7,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+## 0.16.0 (2026-12-13)
+
 ### Every package
 
 - **Changed** Every package is at 0.16.0, which the changes to `Meadowlark.Foundation.Commands` and

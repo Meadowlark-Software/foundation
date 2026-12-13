@@ -57,14 +57,6 @@ Meadowlark.Foundation.Web.RateLimitSettings.RequestsWaiting.get -> int
 Meadowlark.Foundation.Web.RateLimitSettings.RequestsWaiting.init -> void
 Meadowlark.Foundation.Web.RateLimitSettings.SignInPermitsPerMinute.get -> int
 Meadowlark.Foundation.Web.RateLimitSettings.SignInPermitsPerMinute.init -> void
-Meadowlark.Foundation.Web.SignInSettings
-Meadowlark.Foundation.Web.SignInSettings.<Clone>$() -> Meadowlark.Foundation.Web.SignInSettings!
-Meadowlark.Foundation.Web.SignInSettings.Equals(Meadowlark.Foundation.Web.SignInSettings? other) -> bool
-Meadowlark.Foundation.Web.SignInSettings.IdleTimeout.get -> System.TimeSpan
-Meadowlark.Foundation.Web.SignInSettings.IdleTimeout.init -> void
-Meadowlark.Foundation.Web.SignInSettings.MaxAge.get -> System.TimeSpan
-Meadowlark.Foundation.Web.SignInSettings.MaxAge.init -> void
-Meadowlark.Foundation.Web.SignInSettings.SignInSettings() -> void
 Meadowlark.Foundation.Web.WebDefaults
 Meadowlark.Foundation.Web.WebDefaults.<Clone>$() -> Meadowlark.Foundation.Web.WebDefaults!
 Meadowlark.Foundation.Web.WebDefaults.Equals(Meadowlark.Foundation.Web.WebDefaults? other) -> bool
@@ -92,16 +84,12 @@ override Meadowlark.Foundation.Web.HstsSettings.ToString() -> string!
 override Meadowlark.Foundation.Web.RateLimitSettings.Equals(object? obj) -> bool
 override Meadowlark.Foundation.Web.RateLimitSettings.GetHashCode() -> int
 override Meadowlark.Foundation.Web.RateLimitSettings.ToString() -> string!
-override Meadowlark.Foundation.Web.SignInSettings.Equals(object? obj) -> bool
-override Meadowlark.Foundation.Web.SignInSettings.GetHashCode() -> int
-override Meadowlark.Foundation.Web.SignInSettings.ToString() -> string!
 override Meadowlark.Foundation.Web.WebDefaults.Equals(object? obj) -> bool
 override Meadowlark.Foundation.Web.WebDefaults.GetHashCode() -> int
 override Meadowlark.Foundation.Web.WebDefaults.ToString() -> string!
 override Meadowlark.Foundation.Web.WebPipeline.Equals(object? obj) -> bool
 override Meadowlark.Foundation.Web.WebPipeline.GetHashCode() -> int
 override Meadowlark.Foundation.Web.WebPipeline.ToString() -> string!
-static Meadowlark.Foundation.Web.DependencyInjection.SignInHostApplicationBuilderExtensions.AddCookieSignIn(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Func<Meadowlark.Foundation.Web.SignInSettings!, Meadowlark.Foundation.Web.SignInSettings!>! configure, System.Action<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions!>? configureCookie = null) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Web.DependencyInjection.WebHostApplicationBuilderExtensions.AddWebDefaults(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Func<Meadowlark.Foundation.Web.WebDefaults!, Meadowlark.Foundation.Web.WebDefaults!>! configure) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Web.ForwardedHeadersSettings.operator !=(Meadowlark.Foundation.Web.ForwardedHeadersSettings? left, Meadowlark.Foundation.Web.ForwardedHeadersSettings? right) -> bool
 static Meadowlark.Foundation.Web.ForwardedHeadersSettings.operator ==(Meadowlark.Foundation.Web.ForwardedHeadersSettings? left, Meadowlark.Foundation.Web.ForwardedHeadersSettings? right) -> bool
@@ -109,8 +97,6 @@ static Meadowlark.Foundation.Web.HstsSettings.operator !=(Meadowlark.Foundation.
 static Meadowlark.Foundation.Web.HstsSettings.operator ==(Meadowlark.Foundation.Web.HstsSettings? left, Meadowlark.Foundation.Web.HstsSettings? right) -> bool
 static Meadowlark.Foundation.Web.RateLimitSettings.operator !=(Meadowlark.Foundation.Web.RateLimitSettings? left, Meadowlark.Foundation.Web.RateLimitSettings? right) -> bool
 static Meadowlark.Foundation.Web.RateLimitSettings.operator ==(Meadowlark.Foundation.Web.RateLimitSettings? left, Meadowlark.Foundation.Web.RateLimitSettings? right) -> bool
-static Meadowlark.Foundation.Web.SignInSettings.operator !=(Meadowlark.Foundation.Web.SignInSettings? left, Meadowlark.Foundation.Web.SignInSettings? right) -> bool
-static Meadowlark.Foundation.Web.SignInSettings.operator ==(Meadowlark.Foundation.Web.SignInSettings? left, Meadowlark.Foundation.Web.SignInSettings? right) -> bool
 static Meadowlark.Foundation.Web.WebDefaults.operator !=(Meadowlark.Foundation.Web.WebDefaults? left, Meadowlark.Foundation.Web.WebDefaults? right) -> bool
 static Meadowlark.Foundation.Web.WebDefaults.operator ==(Meadowlark.Foundation.Web.WebDefaults? left, Meadowlark.Foundation.Web.WebDefaults? right) -> bool
 static Meadowlark.Foundation.Web.WebPipeline.operator !=(Meadowlark.Foundation.Web.WebPipeline? left, Meadowlark.Foundation.Web.WebPipeline? right) -> bool
@@ -123,8 +109,6 @@ Meadowlark.Foundation.Web.WebDefaults.OwnRateLimits.init -> void
 Meadowlark.Foundation.Web.WebDefaults.OwnRateLimitSettings.get -> System.Type?
 Meadowlark.Foundation.Web.WebDefaults.OwnRateLimitSettings.init -> void
 Meadowlark.Foundation.Web.DependencyInjection.PersonRolesHostApplicationBuilderExtensions
-Meadowlark.Foundation.Web.IPersonRoles
-Meadowlark.Foundation.Web.IPersonRoles.RolesOfAsync(string! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyCollection<string!>!>
 Meadowlark.Foundation.Web.RoleEndpointConventionBuilderExtensions
 static Meadowlark.Foundation.Web.DependencyInjection.PersonRolesHostApplicationBuilderExtensions.AddPersonRoles<TRoles>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static Meadowlark.Foundation.Web.RoleEndpointConventionBuilderExtensions.RequireRole<TBuilder>(this TBuilder builder, params string![]! roles) -> TBuilder
@@ -150,8 +134,6 @@ Meadowlark.Foundation.Web.CrossOriginSettings.AllowedOrigins.get -> System.Colle
 Meadowlark.Foundation.Web.CrossOriginSettings.AllowedOrigins.init -> void
 Meadowlark.Foundation.Web.CrossOriginSettings.CrossOriginSettings() -> void
 Meadowlark.Foundation.Web.CrossOriginSettings.Equals(Meadowlark.Foundation.Web.CrossOriginSettings? other) -> bool
-Meadowlark.Foundation.Web.ISessionSignIn
-Meadowlark.Foundation.Web.ISessionSignIn.MapEndpoints(Microsoft.AspNetCore.Routing.RouteGroupBuilder! session) -> void
 Meadowlark.Foundation.Web.WebDefaults.CrossOrigin.get -> Meadowlark.Foundation.Web.CrossOriginSettings!
 Meadowlark.Foundation.Web.WebDefaults.CrossOrigin.init -> void
 Meadowlark.Foundation.Web.WebDefaults.OutputCache.get -> Meadowlark.Foundation.Web.AnswerCacheSettings!
@@ -176,24 +158,11 @@ static Meadowlark.Foundation.Web.CrossOriginEndpointConventionBuilderExtensions.
 static Meadowlark.Foundation.Web.CrossOriginSettings.operator !=(Meadowlark.Foundation.Web.CrossOriginSettings? left, Meadowlark.Foundation.Web.CrossOriginSettings? right) -> bool
 static Meadowlark.Foundation.Web.CrossOriginSettings.operator ==(Meadowlark.Foundation.Web.CrossOriginSettings? left, Meadowlark.Foundation.Web.CrossOriginSettings? right) -> bool
 static Meadowlark.Foundation.Web.WebPipelineExtensions.UseSecurityHeaders(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app, string! contentSecurityPolicy, string! apiPrefix, string! apiContentSecurityPolicy) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
-Meadowlark.Foundation.Web.PersonRolesUnavailableException
-const Meadowlark.Foundation.Web.PersonRolesUnavailableException.ProblemCode = "rolesUnavailable" -> string!
-Meadowlark.Foundation.Web.PersonRolesUnavailableException.PersonRolesUnavailableException() -> void
-Meadowlark.Foundation.Web.PersonRolesUnavailableException.PersonRolesUnavailableException(string! message) -> void
-Meadowlark.Foundation.Web.PersonRolesUnavailableException.PersonRolesUnavailableException(string! message, System.Exception! innerException) -> void
-Meadowlark.Foundation.Web.PersonRolesUnavailableException.RetryAfter.get -> System.TimeSpan?
-Meadowlark.Foundation.Web.PersonRolesUnavailableException.RetryAfter.init -> void
 Meadowlark.Foundation.Web.WebPipeline.CompressApi.get -> bool
 Meadowlark.Foundation.Web.WebPipeline.CompressApi.init -> void
 static Meadowlark.Foundation.Web.WebPipelineExtensions.UseApiCompression(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app, string! apiPrefix) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 Meadowlark.Foundation.Web.OpenApiOptionsExtensions
 static Meadowlark.Foundation.Web.OpenApiOptionsExtensions.AddTooManyRequestsDocumentation(this Microsoft.AspNetCore.OpenApi.OpenApiOptions! options) -> Microsoft.AspNetCore.OpenApi.OpenApiOptions!
-Meadowlark.Foundation.Web.SessionSignInAttribute
-Meadowlark.Foundation.Web.SessionSignInAttribute.Apply(Microsoft.AspNetCore.Mvc.ApplicationModels.ControllerModel! controller) -> void
-Meadowlark.Foundation.Web.SessionSignInAttribute.Session.get -> string!
-Meadowlark.Foundation.Web.SessionSignInAttribute.SessionSignInAttribute(string! session) -> void
-Meadowlark.Foundation.Web.SessionSignInAttribute.Documented.get -> bool
-Meadowlark.Foundation.Web.SessionSignInAttribute.Documented.set -> void
 Meadowlark.Foundation.Web.ServiceUnavailableException
 const Meadowlark.Foundation.Web.ServiceUnavailableException.ProblemCode = "serviceUnavailable" -> string!
 Meadowlark.Foundation.Web.ServiceUnavailableException.ServiceUnavailableException() -> void
@@ -206,25 +175,56 @@ Meadowlark.Foundation.Web.ServiceUnavailableException.RetryAfter.init -> void
 Meadowlark.Foundation.Web.WebDefaults.ServiceUnavailableExceptions.get -> System.Collections.Generic.IReadOnlyList<System.Type!>!
 Meadowlark.Foundation.Web.WebDefaults.ServiceUnavailableExceptions.init -> void
 static Meadowlark.Foundation.Web.OpenApiOptionsExtensions.FitForGeneratedClients(this Microsoft.AspNetCore.OpenApi.OpenApiOptions! options, string! title) -> Microsoft.AspNetCore.OpenApi.OpenApiOptions!
-Meadowlark.Foundation.Web.IPersonSignOuts
-Meadowlark.Foundation.Web.IPersonSignOuts.SignOutEverywhereAsync(string! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Meadowlark.Foundation.Web.WebDefaults.MaxRequestBodyBytes.get -> long
 Meadowlark.Foundation.Web.WebDefaults.MaxRequestBodyBytes.init -> void
 static readonly Meadowlark.Foundation.Web.WebDefaults.DefaultMaxRequestBodyBytes -> long
 const Meadowlark.Foundation.Web.WebPipeline.DefaultApiPrefix = "api" -> string!
 static Meadowlark.Foundation.Web.ApiEndpointExtensions.MapApi(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
 Meadowlark.Foundation.Web.DependencyInjection.PersonCheckHostApplicationBuilderExtensions
-Meadowlark.Foundation.Web.IPersonCheck
-Meadowlark.Foundation.Web.IPersonCheck.MayKeepSessionAsync(System.Security.Claims.ClaimsPrincipal! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
 static Meadowlark.Foundation.Web.DependencyInjection.PersonCheckHostApplicationBuilderExtensions.AddPersonCheck<TCheck>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 Meadowlark.Foundation.Web.WebDefaults.CompressedFileTypes.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Meadowlark.Foundation.Web.WebDefaults.CompressedFileTypes.init -> void
 static readonly Meadowlark.Foundation.Web.WebDefaults.DefaultCompressedFileTypes -> System.Collections.Generic.IReadOnlyList<string!>!
 Meadowlark.Foundation.Web.DependencyInjection.SessionDetailsHostApplicationBuilderExtensions
-Meadowlark.Foundation.Web.ISessionDetails
-Meadowlark.Foundation.Web.ISessionDetails.DetailsOfAsync(System.Security.Claims.ClaimsPrincipal! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<object?>
 static Meadowlark.Foundation.Web.DependencyInjection.SessionDetailsHostApplicationBuilderExtensions.AddSessionDetails<TDetails>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 Meadowlark.Foundation.Web.WebPipeline.ClientPages.get -> Meadowlark.Foundation.Web.ClientPageLayout
 Meadowlark.Foundation.Web.WebPipeline.ClientPages.init -> void
 Meadowlark.Foundation.Web.WebDefaults.EnumNaming.get -> System.Text.Json.JsonNamingPolicy?
 Meadowlark.Foundation.Web.WebDefaults.EnumNaming.init -> void
+Meadowlark.Foundation.Web.Sessions.SignInSettings
+Meadowlark.Foundation.Web.Sessions.SignInSettings.<Clone>$() -> Meadowlark.Foundation.Web.Sessions.SignInSettings!
+Meadowlark.Foundation.Web.Sessions.SignInSettings.Equals(Meadowlark.Foundation.Web.Sessions.SignInSettings? other) -> bool
+Meadowlark.Foundation.Web.Sessions.SignInSettings.IdleTimeout.get -> System.TimeSpan
+Meadowlark.Foundation.Web.Sessions.SignInSettings.IdleTimeout.init -> void
+Meadowlark.Foundation.Web.Sessions.SignInSettings.MaxAge.get -> System.TimeSpan
+Meadowlark.Foundation.Web.Sessions.SignInSettings.MaxAge.init -> void
+Meadowlark.Foundation.Web.Sessions.SignInSettings.SignInSettings() -> void
+override Meadowlark.Foundation.Web.Sessions.SignInSettings.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Web.Sessions.SignInSettings.GetHashCode() -> int
+override Meadowlark.Foundation.Web.Sessions.SignInSettings.ToString() -> string!
+static Meadowlark.Foundation.Web.DependencyInjection.SignInHostApplicationBuilderExtensions.AddCookieSignIn(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Func<Meadowlark.Foundation.Web.Sessions.SignInSettings!, Meadowlark.Foundation.Web.Sessions.SignInSettings!>! configure, System.Action<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions!>? configureCookie = null) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+static Meadowlark.Foundation.Web.Sessions.SignInSettings.operator !=(Meadowlark.Foundation.Web.Sessions.SignInSettings? left, Meadowlark.Foundation.Web.Sessions.SignInSettings? right) -> bool
+static Meadowlark.Foundation.Web.Sessions.SignInSettings.operator ==(Meadowlark.Foundation.Web.Sessions.SignInSettings? left, Meadowlark.Foundation.Web.Sessions.SignInSettings? right) -> bool
+Meadowlark.Foundation.Web.Sessions.IPersonRoles
+Meadowlark.Foundation.Web.Sessions.IPersonRoles.RolesOfAsync(string! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyCollection<string!>!>
+Meadowlark.Foundation.Web.Sessions.ISessionSignIn
+Meadowlark.Foundation.Web.Sessions.ISessionSignIn.MapEndpoints(Microsoft.AspNetCore.Routing.RouteGroupBuilder! session) -> void
+Meadowlark.Foundation.Web.Sessions.PersonRolesUnavailableException
+const Meadowlark.Foundation.Web.Sessions.PersonRolesUnavailableException.ProblemCode = "rolesUnavailable" -> string!
+Meadowlark.Foundation.Web.Sessions.PersonRolesUnavailableException.PersonRolesUnavailableException() -> void
+Meadowlark.Foundation.Web.Sessions.PersonRolesUnavailableException.PersonRolesUnavailableException(string! message) -> void
+Meadowlark.Foundation.Web.Sessions.PersonRolesUnavailableException.PersonRolesUnavailableException(string! message, System.Exception! innerException) -> void
+Meadowlark.Foundation.Web.Sessions.PersonRolesUnavailableException.RetryAfter.get -> System.TimeSpan?
+Meadowlark.Foundation.Web.Sessions.PersonRolesUnavailableException.RetryAfter.init -> void
+Meadowlark.Foundation.Web.Sessions.SessionSignInAttribute
+Meadowlark.Foundation.Web.Sessions.SessionSignInAttribute.Apply(Microsoft.AspNetCore.Mvc.ApplicationModels.ControllerModel! controller) -> void
+Meadowlark.Foundation.Web.Sessions.SessionSignInAttribute.Session.get -> string!
+Meadowlark.Foundation.Web.Sessions.SessionSignInAttribute.SessionSignInAttribute(string! session) -> void
+Meadowlark.Foundation.Web.Sessions.SessionSignInAttribute.Documented.get -> bool
+Meadowlark.Foundation.Web.Sessions.SessionSignInAttribute.Documented.set -> void
+Meadowlark.Foundation.Web.Sessions.IPersonSignOuts
+Meadowlark.Foundation.Web.Sessions.IPersonSignOuts.SignOutEverywhereAsync(string! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Meadowlark.Foundation.Web.Sessions.IPersonCheck
+Meadowlark.Foundation.Web.Sessions.IPersonCheck.MayKeepSessionAsync(System.Security.Claims.ClaimsPrincipal! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
+Meadowlark.Foundation.Web.Sessions.ISessionDetails
+Meadowlark.Foundation.Web.Sessions.ISessionDetails.DetailsOfAsync(System.Security.Claims.ClaimsPrincipal! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<object?>
