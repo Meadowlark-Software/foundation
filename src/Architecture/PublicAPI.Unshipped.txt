@@ -1,2 +1,1 @@
 #nullable enable
-Meadowlark.Foundation.Architecture.RegistrationCheck.RegistrationCheck(System.Collections.Generic.IReadOnlyList<System.Type!>! types, System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>! register, System.Collections.Generic.IReadOnlyCollection<System.Type!>! composers, System.Collections.Generic.IReadOnlyCollection<string!>! exceptions) -> void
