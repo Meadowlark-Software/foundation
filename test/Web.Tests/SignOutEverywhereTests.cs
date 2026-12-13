@@ -203,7 +203,7 @@ public sealed class SignOutEverywhereTests : IAsyncLifetime
     [Fact]
     public async Task OutsideDevelopmentKeepingSignOutsInTheProcessIsLoggedAsTheAppStartsAndASharedCacheIsNot()
     {
-        await using var alone = WebSite.Create(app => app.MapGet(Orders, () => TypedResults.NoContent()), register: builder => builder.AddCookieSignIn());
+        await using var alone = WebSite.Create(app => app.UseWebDefaults(), register: builder => builder.AddCookieSignIn());
         await alone.StartAsync(Token);
 
         Assert.Contains(alone.Logs.GetSnapshot(), logged => logged.Level == LogLevel.Warning && logged.Message.Contains("only on this instance", StringComparison.Ordinal));

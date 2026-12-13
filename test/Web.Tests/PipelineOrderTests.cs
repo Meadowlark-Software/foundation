@@ -112,6 +112,34 @@ public sealed class PipelineOrderTests
             () => new LoopbackSite(new LoopbackSiteOptions { Pipeline = app => app.UseProblemAnswers() }),
             "UseProblemAnswers needs the services builder.AddWebDefaults() registers");
 
+    [Theory]
+    [InlineData("Development")]
+    [InlineData("Production")]
+    public Task TheWebDefaultsWithoutAStepAreRefused(string environment) =>
+        AssertRefusedAsync(
+            () => WebSite.Create(app => app.MapGet("/api/things", () => TypedResults.NoContent()), environment),
+            "AddWebDefaults was called but none of its steps were");
+
+    [Fact]
+    public async Task AnyOneStepStarts()
+    {
+        Action<WebApplication>[] steps =
+        [
+            app => app.UseTransportSecurity(),
+            app => app.UseSecurityHeaders(SecurityHeaders.SameOriginPolicy),
+            app => app.UseApiCompression("api"),
+            app => app.UseProblemAnswers(),
+            app => app.UseCrossSiteProtection(),
+            app => app.Map("/branch", branch => branch.UseCrossSiteProtection()),
+        ];
+        foreach (var step in steps)
+        {
+            await using var site = WebSite.Create(step);
+
+            Assert.Null(await Record.ExceptionAsync(() => site.StartAsync(Token)));
+        }
+    }
+
     [Fact]
     public Task TheSessionEndpointsWithoutSignInSayWhatIsMissing() =>
         AssertRefusedAsync(

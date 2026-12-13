@@ -49,7 +49,7 @@ app.UseOutputCache();
 The app refuses to start, with a message naming the step and where it goes, when:
 - `UseClientFiles` is not followed by an explicit `UseRouting`;
 - `UseRateLimits` is not after `UseRouting` and, with sign-in, `UseAuthentication`, or is not before `UseAuthorization`;
-- a step runs without `AddWebDefaults`;
+- a step runs without `AddWebDefaults`, or `AddWebDefaults` without any step, as when `UseWebDefaults` was forgotten;
 - `MapSession` runs without `AddOpenIdSignIn` or `AddCookieSignIn`;
 - outside development, `AddOpenIdSignIn`, from `Meadowlark.Foundation.Web.SignIn`, has no provider: `SignIn:OpenId:Authority` and `SignIn:OpenId:ClientId`.
 - outside development, `AllowedHosts` is `*` or not set, with `AddWebDefaults`.
