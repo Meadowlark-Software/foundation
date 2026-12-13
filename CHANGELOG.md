@@ -34,9 +34,15 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Changed** `PublishBehindContainerAppsIngress()`, which trusts the forwarded headers of whatever reaches the service,
   is `PublishBehindContainerAppsIngressTrustingAnyProxy()`, so an app host says so where it does. It sets what it did.
   `PublishBehindContainerAppsIngress(ingressNetwork)`, which trusts only that network, keeps its name.
+- **Changed** With `AddAzureServiceDatabase`, the services and the migration job check the database server's certificate,
+  with `SSL Mode=VerifyFull`: it must name the server's host and chain to a root the container trusts. The connection
+  was encrypted, but to whatever answered.
 - **Upgrading** Call `PublishBehindContainerAppsIngressTrustingAnyProxy()` where only the ingress can reach the service.
   With a virtual network, or other apps that call it directly, pass `ContainerAppsBuilderExtensions.IngressNetwork` to
   `PublishBehindContainerAppsIngress` instead.
+- **Upgrading** Deploy to a test environment first, for the certificate check. The images must trust the roots Azure's
+  servers use: take a current .NET image, and install `ca-certificates` in one of your own. Where the certificate cannot
+  be checked, the migration job fails and the deploy stops before it changes a service.
 
 ### Meadowlark.Foundation.Architecture
 

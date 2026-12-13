@@ -1,4 +1,9 @@
-# Services keep SSL Mode=Require on Azure for now
+# Services check the Azure database server's certificate
+
+**Changed 2026-12-13.** The maintainer agreed to `VerifyFull`, for the services' connection string and the
+administrator's, which the migration job uses and which had no SSL mode. The migration job connects before any service
+is deployed, as the administrator and as the application role, so a certificate it cannot check stops the deploy with
+the services as they were. The rest of this note is the choice before that, and the conditions still hold.
 
 **Question.** `AddAzureServiceDatabase` gives services a connection string with `SSL Mode=Require`, which encrypts the
 connection but accepts any server certificate, so whoever can intercept the traffic between a container app and the
@@ -29,5 +34,4 @@ PostgreSQL flexible server, with the conditions below; none of them has been tri
 **Reason.** A change that can stop every service from connecting should be tried on a real deployment first, by
 someone who can roll it back, and the maintainer reviews and releases the packages.
 
-**Revisit** when the maintainer agrees: set `SSL Mode=VerifyFull` in the services' connection string and the migration
-job's, deploy one app to a test environment, and confirm both connect; then raise `AppHost.Azure`'s minor version.
+**Revisit** if a deploy fails to check a certificate, such as when Azure moves its servers to another root.
