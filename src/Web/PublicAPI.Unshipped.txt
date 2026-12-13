@@ -1,1 +1,75 @@
 #nullable enable
+*REMOVED*Meadowlark.Foundation.Web.SignInSettings
+*REMOVED*Meadowlark.Foundation.Web.SignInSettings.<Clone>$() -> Meadowlark.Foundation.Web.SignInSettings!
+*REMOVED*Meadowlark.Foundation.Web.SignInSettings.Equals(Meadowlark.Foundation.Web.SignInSettings? other) -> bool
+*REMOVED*Meadowlark.Foundation.Web.SignInSettings.IdleTimeout.get -> System.TimeSpan
+*REMOVED*Meadowlark.Foundation.Web.SignInSettings.IdleTimeout.init -> void
+*REMOVED*Meadowlark.Foundation.Web.SignInSettings.MaxAge.get -> System.TimeSpan
+*REMOVED*Meadowlark.Foundation.Web.SignInSettings.MaxAge.init -> void
+*REMOVED*Meadowlark.Foundation.Web.SignInSettings.SignInSettings() -> void
+*REMOVED*override Meadowlark.Foundation.Web.SignInSettings.Equals(object? obj) -> bool
+*REMOVED*override Meadowlark.Foundation.Web.SignInSettings.GetHashCode() -> int
+*REMOVED*override Meadowlark.Foundation.Web.SignInSettings.ToString() -> string!
+*REMOVED*static Meadowlark.Foundation.Web.DependencyInjection.SignInHostApplicationBuilderExtensions.AddCookieSignIn(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Func<Meadowlark.Foundation.Web.SignInSettings!, Meadowlark.Foundation.Web.SignInSettings!>! configure, System.Action<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions!>? configureCookie = null) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+*REMOVED*static Meadowlark.Foundation.Web.SignInSettings.operator !=(Meadowlark.Foundation.Web.SignInSettings? left, Meadowlark.Foundation.Web.SignInSettings? right) -> bool
+*REMOVED*static Meadowlark.Foundation.Web.SignInSettings.operator ==(Meadowlark.Foundation.Web.SignInSettings? left, Meadowlark.Foundation.Web.SignInSettings? right) -> bool
+*REMOVED*Meadowlark.Foundation.Web.IPersonRoles
+*REMOVED*Meadowlark.Foundation.Web.IPersonRoles.RolesOfAsync(string! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyCollection<string!>!>
+*REMOVED*Meadowlark.Foundation.Web.ISessionSignIn
+*REMOVED*Meadowlark.Foundation.Web.ISessionSignIn.MapEndpoints(Microsoft.AspNetCore.Routing.RouteGroupBuilder! session) -> void
+*REMOVED*Meadowlark.Foundation.Web.PersonRolesUnavailableException
+*REMOVED*const Meadowlark.Foundation.Web.PersonRolesUnavailableException.ProblemCode = "rolesUnavailable" -> string!
+*REMOVED*Meadowlark.Foundation.Web.PersonRolesUnavailableException.PersonRolesUnavailableException() -> void
+*REMOVED*Meadowlark.Foundation.Web.PersonRolesUnavailableException.PersonRolesUnavailableException(string! message) -> void
+*REMOVED*Meadowlark.Foundation.Web.PersonRolesUnavailableException.PersonRolesUnavailableException(string! message, System.Exception! innerException) -> void
+*REMOVED*Meadowlark.Foundation.Web.PersonRolesUnavailableException.RetryAfter.get -> System.TimeSpan?
+*REMOVED*Meadowlark.Foundation.Web.PersonRolesUnavailableException.RetryAfter.init -> void
+*REMOVED*Meadowlark.Foundation.Web.SessionSignInAttribute
+*REMOVED*Meadowlark.Foundation.Web.SessionSignInAttribute.Apply(Microsoft.AspNetCore.Mvc.ApplicationModels.ControllerModel! controller) -> void
+*REMOVED*Meadowlark.Foundation.Web.SessionSignInAttribute.Session.get -> string!
+*REMOVED*Meadowlark.Foundation.Web.SessionSignInAttribute.SessionSignInAttribute(string! session) -> void
+*REMOVED*Meadowlark.Foundation.Web.SessionSignInAttribute.Documented.get -> bool
+*REMOVED*Meadowlark.Foundation.Web.SessionSignInAttribute.Documented.set -> void
+*REMOVED*Meadowlark.Foundation.Web.IPersonSignOuts
+*REMOVED*Meadowlark.Foundation.Web.IPersonSignOuts.SignOutEverywhereAsync(string! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+*REMOVED*Meadowlark.Foundation.Web.IPersonCheck
+*REMOVED*Meadowlark.Foundation.Web.IPersonCheck.MayKeepSessionAsync(System.Security.Claims.ClaimsPrincipal! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
+*REMOVED*Meadowlark.Foundation.Web.ISessionDetails
+*REMOVED*Meadowlark.Foundation.Web.ISessionDetails.DetailsOfAsync(System.Security.Claims.ClaimsPrincipal! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<object?>
+Meadowlark.Foundation.Web.Sessions.SignInSettings
+Meadowlark.Foundation.Web.Sessions.SignInSettings.<Clone>$() -> Meadowlark.Foundation.Web.Sessions.SignInSettings!
+Meadowlark.Foundation.Web.Sessions.SignInSettings.Equals(Meadowlark.Foundation.Web.Sessions.SignInSettings? other) -> bool
+Meadowlark.Foundation.Web.Sessions.SignInSettings.IdleTimeout.get -> System.TimeSpan
+Meadowlark.Foundation.Web.Sessions.SignInSettings.IdleTimeout.init -> void
+Meadowlark.Foundation.Web.Sessions.SignInSettings.MaxAge.get -> System.TimeSpan
+Meadowlark.Foundation.Web.Sessions.SignInSettings.MaxAge.init -> void
+Meadowlark.Foundation.Web.Sessions.SignInSettings.SignInSettings() -> void
+override Meadowlark.Foundation.Web.Sessions.SignInSettings.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Web.Sessions.SignInSettings.GetHashCode() -> int
+override Meadowlark.Foundation.Web.Sessions.SignInSettings.ToString() -> string!
+static Meadowlark.Foundation.Web.DependencyInjection.SignInHostApplicationBuilderExtensions.AddCookieSignIn(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Func<Meadowlark.Foundation.Web.Sessions.SignInSettings!, Meadowlark.Foundation.Web.Sessions.SignInSettings!>! configure, System.Action<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions!>? configureCookie = null) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+static Meadowlark.Foundation.Web.Sessions.SignInSettings.operator !=(Meadowlark.Foundation.Web.Sessions.SignInSettings? left, Meadowlark.Foundation.Web.Sessions.SignInSettings? right) -> bool
+static Meadowlark.Foundation.Web.Sessions.SignInSettings.operator ==(Meadowlark.Foundation.Web.Sessions.SignInSettings? left, Meadowlark.Foundation.Web.Sessions.SignInSettings? right) -> bool
+Meadowlark.Foundation.Web.Sessions.IPersonRoles
+Meadowlark.Foundation.Web.Sessions.IPersonRoles.RolesOfAsync(string! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyCollection<string!>!>
+Meadowlark.Foundation.Web.Sessions.ISessionSignIn
+Meadowlark.Foundation.Web.Sessions.ISessionSignIn.MapEndpoints(Microsoft.AspNetCore.Routing.RouteGroupBuilder! session) -> void
+Meadowlark.Foundation.Web.Sessions.PersonRolesUnavailableException
+const Meadowlark.Foundation.Web.Sessions.PersonRolesUnavailableException.ProblemCode = "rolesUnavailable" -> string!
+Meadowlark.Foundation.Web.Sessions.PersonRolesUnavailableException.PersonRolesUnavailableException() -> void
+Meadowlark.Foundation.Web.Sessions.PersonRolesUnavailableException.PersonRolesUnavailableException(string! message) -> void
+Meadowlark.Foundation.Web.Sessions.PersonRolesUnavailableException.PersonRolesUnavailableException(string! message, System.Exception! innerException) -> void
+Meadowlark.Foundation.Web.Sessions.PersonRolesUnavailableException.RetryAfter.get -> System.TimeSpan?
+Meadowlark.Foundation.Web.Sessions.PersonRolesUnavailableException.RetryAfter.init -> void
+Meadowlark.Foundation.Web.Sessions.SessionSignInAttribute
+Meadowlark.Foundation.Web.Sessions.SessionSignInAttribute.Apply(Microsoft.AspNetCore.Mvc.ApplicationModels.ControllerModel! controller) -> void
+Meadowlark.Foundation.Web.Sessions.SessionSignInAttribute.Session.get -> string!
+Meadowlark.Foundation.Web.Sessions.SessionSignInAttribute.SessionSignInAttribute(string! session) -> void
+Meadowlark.Foundation.Web.Sessions.SessionSignInAttribute.Documented.get -> bool
+Meadowlark.Foundation.Web.Sessions.SessionSignInAttribute.Documented.set -> void
+Meadowlark.Foundation.Web.Sessions.IPersonSignOuts
+Meadowlark.Foundation.Web.Sessions.IPersonSignOuts.SignOutEverywhereAsync(string! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Meadowlark.Foundation.Web.Sessions.IPersonCheck
+Meadowlark.Foundation.Web.Sessions.IPersonCheck.MayKeepSessionAsync(System.Security.Claims.ClaimsPrincipal! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
+Meadowlark.Foundation.Web.Sessions.ISessionDetails
+Meadowlark.Foundation.Web.Sessions.ISessionDetails.DetailsOfAsync(System.Security.Claims.ClaimsPrincipal! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<object?>

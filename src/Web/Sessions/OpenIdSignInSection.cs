@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Configuration;
 
-namespace Meadowlark.Foundation.Web;
+namespace Meadowlark.Foundation.Web.Sessions;
 
 /// <summary>
 /// The <c>SignIn:OpenId</c> section, which Meadowlark.Foundation.Web.SignIn reads and checks, so the check of the

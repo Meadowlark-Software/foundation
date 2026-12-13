@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Routing;
 
-namespace Meadowlark.Foundation.Web;
+namespace Meadowlark.Foundation.Web.Sessions;
 
 /// <summary>
 /// A way of signing people in that maps its own endpoints under the session, such as the provider's sign-in that

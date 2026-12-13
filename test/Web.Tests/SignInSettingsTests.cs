@@ -1,4 +1,5 @@
 using Meadowlark.Foundation.Web.DependencyInjection;
+using Meadowlark.Foundation.Web.Sessions;
 using Microsoft.AspNetCore.Builder;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;

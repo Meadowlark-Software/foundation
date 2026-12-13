@@ -1,3 +1,5 @@
+using Meadowlark.Foundation.Web.Sessions;
+
 namespace Meadowlark.Foundation.Web.Testing;
 
 /// <summary>Records each person signed out everywhere, for <see cref="ApiSite.SignedOutEverywhere"/>.</summary>

@@ -1,4 +1,4 @@
-namespace Meadowlark.Foundation.Web;
+namespace Meadowlark.Foundation.Web.Sessions;
 
 /// <summary>
 /// Signs a person out everywhere, as signing out of a session does: every session of theirs signed in before now, in any

@@ -1,6 +1,7 @@
 # Meadowlark.Foundation.Web
 
-What every web API that serves its own client shares. The steps are in `Meadowlark.Foundation.Web`; registration is in
+What every web API that serves its own client shares. The steps are in `Meadowlark.Foundation.Web`, and the types
+of a person's session in `Meadowlark.Foundation.Web.Sessions`; registration is in
 `Meadowlark.Foundation.Web.DependencyInjection`.
 
 ```csharp
