@@ -2,6 +2,7 @@ using Meadowlark.Foundation.Hosting;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.Logging;
@@ -145,7 +146,7 @@ public sealed record OpenIdSignInSettings
         options.Events.OnTokenValidated = async context =>
         {
             KeepKeyAndName(context);
-            if (context.Result is null)
+            if (!IsAnswered(context.Result))
             {
                 await tokenValidated(context).ConfigureAwait(false);
             }
@@ -155,7 +156,7 @@ public sealed record OpenIdSignInSettings
         options.Events.OnRemoteFailure = async context =>
         {
             await remoteFailure(context).ConfigureAwait(false);
-            if (context.Result is not null)
+            if (IsAnswered(context.Result))
             {
                 return;
             }
@@ -165,6 +166,10 @@ public sealed record OpenIdSignInSettings
             context.HandleResponse();
         };
     }
+
+    // ASP.NET declares an event's Result as never null, but it is null until a handler answers the request or fails the
+    // sign-in. Taking it as nullable here keeps the compiler and the IDE from calling the check needless.
+    private static bool IsAnswered(HandleRequestResult? result) => result is not null;
 
     /// <summary>
     /// Replaces the provider's claims with the two every slice reads, and the roles <see cref="RoleClaim"/> names, so the

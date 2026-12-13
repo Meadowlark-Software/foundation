@@ -161,6 +161,26 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
         Assert.Equal("/", callback.Headers.Location?.OriginalString);
     }
 
+    // The package replaces the event, so it must call the handler it replaced, once the claims are the ones a session keeps.
+    [Fact]
+    public async Task AServicesOwnTokenValidatedHandlerRunsAndSeesThePersonsKey()
+    {
+        string? seen = null;
+        await using var site = OrdersSite(_provider.Issuer(), configureOpenId: options => options.Events.OnTokenValidated = context =>
+        {
+            seen = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+            return Task.CompletedTask;
+        });
+        await site.StartAsync(Token);
+
+        using var signIn = await SendAsync(HttpMethod.Get, site.Address, "/api/session/sign-in", "same-origin");
+        using var atProvider = await _browser.GetAsync(signIn.Headers.Location, Token);
+        using var callback = await SendAsync(HttpMethod.Get, site.Address, atProvider.Headers.Location?.PathAndQuery ?? "/", "cross-site", Pairs(SetCookies(signIn)));
+
+        Assert.Equal(HttpStatusCode.Redirect, callback.StatusCode);
+        Assert.Equal(Subject, seen);
+    }
+
     [Fact]
     public async Task ACallbackWithoutItsCorrelationCookieSendsThePersonBackSignedOut()
     {
