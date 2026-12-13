@@ -149,4 +149,51 @@ public sealed class RegistrationCheckTests
 
         Assert.True(result.Passed);
     }
+
+    [Theory]
+    [InlineData(typeof(Samples.OpenReader))]
+    [InlineData(typeof(Samples.OpenFileReader))]
+    public async Task ADelegateMayBeRegisteredWithALambdaAndWhatItReturnsCountsAsRegistered(Type opener)
+    {
+        var result = await new RegistrationCheck(
+            [typeof(Samples.IReader), typeof(Samples.FileReader), opener],
+            services => services.AddSingleton(opener, _ => Delegate.CreateDelegate(opener, new Samples.FileReaderFactory(), "ReaderFor")),
+            []).RunAsync(Token);
+
+        Assert.True(result.Passed, string.Join("; ", result.Violations));
+        Assert.Equal(typeof(Samples.FileReader).FullName, Assert.Single(result.Inspected));
+    }
+
+    [Theory]
+    [InlineData(typeof(Samples.ReaderSession))]
+    [InlineData(typeof(Samples.AsyncReaderSession))]
+    public async Task ATypeAComposerConstructsCountsAsRegistered(Type composer)
+    {
+        var result = await new RegistrationCheck([typeof(Samples.IReader), typeof(Samples.FileReader)], _ => { }, [composer], []).RunAsync(Token);
+
+        Assert.True(result.Passed, string.Join("; ", result.Violations));
+    }
+
+    [Fact]
+    public async Task ATypeConstructedByATypeThatIsNotNamedAsAComposerIsAViolation()
+    {
+        var result = await new RegistrationCheck(
+            [typeof(Samples.IReader), typeof(Samples.FileReader), typeof(Samples.ReaderSession)],
+            services => services.AddSingleton<Samples.ReaderSession>(),
+            []).RunAsync(Token);
+
+        Assert.Equal(typeof(Samples.FileReader).FullName, Assert.Single(result.Violations).Subject);
+    }
+
+    [Fact]
+    public async Task AComposerThatConstructsNoBehaviorTypeIsAViolation()
+    {
+        var result = await new RegistrationCheck(
+            [typeof(Samples.IBehavior), typeof(Samples.RegisteredBehavior)],
+            services => Samples.AddSampleServices(services),
+            [typeof(Samples.ReaderSession)],
+            []).RunAsync(Token);
+
+        Assert.Equal(typeof(Samples.ReaderSession).FullName, Assert.Single(result.Violations).Subject);
+    }
 }
