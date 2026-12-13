@@ -25,7 +25,9 @@ public static class SignInHostApplicationBuilderExtensions
     /// <see cref="IPersonSignOuts"/>, which it registers, ends every session of the person signed in before then, in
     /// every browser and on every instance that shares the app's <c>IDistributedCache</c>: one the app registers, such as
     /// Redis's, before or after this call, or else one in this process alone, which only one instance can share, and
-    /// which is logged as a warning at start outside Development.
+    /// which is logged as a warning at start outside Development. There the app also refuses to start, with an
+    /// <see cref="InvalidOperationException"/>, unless it says where the data protection keys that open the sessions are
+    /// kept, such as with <c>AddPostgresDataProtection</c>, before or after this call.
     /// </summary>
     /// <remarks>
     /// A service's own cookie events, set with the overload that takes <c>configure</c> or with
@@ -89,6 +91,7 @@ public static class SignInHostApplicationBuilderExtensions
 
         if (!ApiDocumentBuild.IsRunning)
         {
+            builder.Services.AddHostedService<SessionKeysCheck>();
             builder.Services.AddHostedService<InProcessSignOutsCheck>();
         }
         builder.Services.AddAuthorizationBuilder()

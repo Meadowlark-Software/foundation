@@ -30,6 +30,10 @@ Assert.Contains(site.Logs.GetSnapshot(), logged => logged.Level == LogLevel.Warn
 - It checks every registration when it is built, and refuses a scoped service resolved from the root, in every
   environment. ASP.NET does both only in `Development`, which an IDE sets and the command line does not, so a missing
   service fails on every machine alike. A `UseDefaultServiceProvider` call in `Register` replaces these options.
+- Its data protection keys are its own and go with it, rather than being kept in the home directory of whoever runs the
+  tests, unless `Register` keeps them elsewhere, such as with `AddPostgresDataProtection`. Two sites that must read each
+  other's sessions are given the same keys, such as one `EphemeralDataProtectionProvider` registered in both as
+  `IDataProtectionProvider`.
 - `Logs` is a `FakeLogCollector` from `Microsoft.Extensions.Diagnostics.Testing`, holding everything the site logs from
   `Information` up; nothing is written out.
 - `Client` sends relative requests to the site and keeps no cookies, so each test carries the ones it means to.

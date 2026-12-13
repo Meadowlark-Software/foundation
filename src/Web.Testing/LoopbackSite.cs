@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,7 +18,8 @@ namespace Meadowlark.Foundation.Web.Testing;
 /// is what production does. Each site takes a free port, so tests run in parallel. It checks every registration when it
 /// builds, and refuses a scoped service resolved from the root, in every environment: ASP.NET does both only in
 /// <c>Development</c>, which an IDE sets and the command line does not, so a missing service would otherwise fail a test
-/// on one machine and pass it on another.
+/// on one machine and pass it on another. Its data protection keys last as long as it does, unless <c>Register</c>
+/// keeps them somewhere else, so two sites read each other's sessions only when a test gives them the same keys.
 /// </remarks>
 public sealed class LoopbackSite : IAsyncDisposable
 {
@@ -46,6 +48,10 @@ public sealed class LoopbackSite : IAsyncDisposable
             provider.ValidateOnBuild = true;
             provider.ValidateScopes = true;
         });
+
+        // Before Register too, so a site that keeps its keys somewhere else does; AddCookieSignIn refuses to start outside
+        // Development with no place named.
+        builder.Services.Configure<KeyManagementOptions>(keys => keys.XmlRepository = new MemoryKeys());
         options.Register?.Invoke(builder);
 
         _app = builder.Build();
