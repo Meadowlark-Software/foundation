@@ -64,6 +64,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 ### Meadowlark.Foundation.Persistence.Postgres
 
 - **Changed** Depends on `Meadowlark.Foundation.Jobs`, whose `IJobLock` `AddPostgresJobLock` registers.
+- **Fixed** `ToPageAsync` no longer throws, which an API answers 500, for a cursor changed by hand: text with a null
+  character gives null, as any other bad cursor does, and a time with an offset is read as the same moment in UTC.
 
 ### Meadowlark.Foundation.Platform
 
