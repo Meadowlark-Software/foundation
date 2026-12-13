@@ -10,7 +10,7 @@ public sealed class InMemoryRepository
     public InMemoryRepository()
     {
         Root = Path.Combine(new InMemoryFileSystemOptions().CurrentDirectory, "repo");
-        _fileSystem.CreateDirectory(Root);
+        _fileSystem.Directories.Create(Root);
     }
 
     public string Root { get; }
@@ -20,8 +20,8 @@ public sealed class InMemoryRepository
     public async Task<InMemoryRepository> WithFileAsync(string relativePath, string text)
     {
         var path = Path.Combine(Root, relativePath);
-        _fileSystem.CreateDirectory(Path.GetDirectoryName(path) ?? Root);
-        await _fileSystem.WriteAllTextAsync(path, text, TestContext.Current.CancellationToken);
+        _fileSystem.Directories.Create(Path.GetDirectoryName(path) ?? Root);
+        await _fileSystem.Files.WriteTextAsync(path, text, TestContext.Current.CancellationToken);
         return this;
     }
 }

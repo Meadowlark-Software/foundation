@@ -20,6 +20,9 @@ internal sealed class InMemoryPaths
         return full.Length > root.Length ? Path.TrimEndingDirectorySeparator(full) : full;
     }
 
+    /// <summary>The directory holding a path, or null for a root; a trailing separator counts, as in <c>Directory.GetParent</c>.</summary>
+    public string? Parent(string path) => Path.GetDirectoryName(Path.GetFullPath(path, _options.CurrentDirectory));
+
     /// <summary>Whether a full path lies anywhere under a full directory path.</summary>
     public bool IsDescendant(string candidate, string directory)
     {

@@ -3,8 +3,8 @@
 Injectable seams for the file system, the process environment and the console, so code never calls `File`,
 `Directory`, `Environment` or `Console` directly and tests can swap in the in-memory doubles from `Meadowlark.Foundation.Platform.Testing`.
 
-- `IFileSystem`, implemented by `PhysicalFileSystem`. It throws the same exceptions as `System.IO` for the same
-  failures, reads and writes UTF-8 without a byte order mark, and returns listings sorted, as full paths.
+- `IFileSystem`, implemented by `PhysicalFileSystem`: `Files` reads, writes, moves and deletes files, and `Directories`
+  creates, deletes, lists and ascends directories.
 - `IEnvironment`, implemented by `ProcessEnvironment`: environment variables, the current and temporary directories,
   special folders, and the process's ID, processor count and bitness.
 - `IConsole`, implemented by `ProcessConsole`: standard output, error and input, and whether each is redirected to a
@@ -14,10 +14,30 @@ Injectable seams for the file system, the process environment and the console, s
 
 - `fileSystem.FindAncestorContaining(start, fileName)`: the nearest directory at or above `start` holding a file of that
   name, such as a test finding the repository root from `AppContext.BaseDirectory` and the solution file.
-- `fileSystem.ReadAllText(path)` and `ReadAllLines(path)`: synchronous reads, for code that is synchronous itself, such
-  as a parser run inside a script engine. Prefer `ReadAllTextAsync` wherever the caller can wait.
 
-Register all three with `services.AddPlatformServices()`.
+Register all three with `services.AddPlatformServices()`. Inject `IFileSystem` itself: its two halves are not registered
+on their own.
+
+```csharp
+foreach (var path in _fileSystem.Directories.EnumerateFiles(folder, "*.json"))
+{
+    var text = await _fileSystem.Files.ReadTextAsync(path, cancellationToken);
+}
+```
+
+The file system throws the exceptions `System.IO` does for the same failures, and reads and writes UTF-8 without a byte
+order mark. It differs from `File` and `Directory` where their defaults surprise:
+
+- Listings are sorted, return full paths and match patterns the same way on every platform. They include hidden entries,
+  so a recursive listing of a repository goes into `.git`. A missing directory throws, so ask `Directories.Exists` first
+  where one is expected.
+- `Files.Delete` does nothing when the file's directory is missing, as when the file is.
+- `Files.LastWriteUtc` of a missing file throws, instead of returning a date in 1601.
+- `Files.OpenRead` opens a file that another process is writing, and a file from `Files.OpenWrite` can be read while it is
+  written.
+
+The synchronous reads and writes, such as `Files.ReadText`, are for code that is synchronous itself, such as a parser run
+inside a script engine. Prefer the asynchronous ones wherever the caller can wait.
 
 `JsonDefaults.Options` reads and writes JSON as `Meadowlark.Foundation.Web` does request and response bodies: the web
 defaults, a positional record refused when its JSON leaves out a constructor parameter, numbers only from numbers, and
@@ -35,7 +55,7 @@ public static IConfigFormat<RateTable> Rates { get; } = new ConfigFormat<RatesFi
     build: (file, source) => new RateTable(file.Rates),
     rules: (file, problems) => problems.Distinct(file.Rates.Select(rate => rate.Currency), "rates", "currency"));
 
-var rates = Rates.Parse(await fileSystem.ReadAllTextAsync(path, cancellationToken), path);
+var rates = Rates.Parse(await fileSystem.Files.ReadTextAsync(path, cancellationToken), path);
 ```
 
 ```text

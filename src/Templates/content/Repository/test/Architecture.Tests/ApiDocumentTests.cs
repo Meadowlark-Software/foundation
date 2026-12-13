@@ -17,10 +17,10 @@ public sealed class ApiDocumentTests
     {
         var root = RepositoryRoot.Path;
         var built = Path.Combine(root, Built);
-        Assert.True(FileSystem.FileExists(built), $"{Built} is written by building Web.Api.Host; build the solution first.");
+        Assert.True(FileSystem.Files.Exists(built), $"{Built} is written by building Web.Api.Host; build the solution first.");
 
-        var expected = await FileSystem.ReadAllTextAsync(built, Token);
-        var actual = await FileSystem.ReadAllTextAsync(Path.Combine(root, Committed), Token);
+        var expected = await FileSystem.Files.ReadTextAsync(built, Token);
+        var actual = await FileSystem.Files.ReadTextAsync(Path.Combine(root, Committed), Token);
 
         // A mismatch means the API changed: scripts/update-api.sh commits the new document and the client's types with it.
         Assert.Equal(expected.ReplaceLineEndings(), actual.ReplaceLineEndings());

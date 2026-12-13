@@ -14,8 +14,8 @@ public sealed class FindAncestorContainingTests : IDisposable
     public async Task TheNearestDirectoryHoldingTheFileIsFound()
     {
         var output = Path.Combine(_subject.Root, "test", "bin", "Debug");
-        _subject.FileSystem.CreateDirectory(output);
-        await _subject.FileSystem.WriteAllTextAsync(Path.Combine(_subject.Root, Marker), "<Solution />", Token);
+        _subject.FileSystem.Directories.Create(output);
+        await _subject.FileSystem.Files.WriteTextAsync(Path.Combine(_subject.Root, Marker), "<Solution />", Token);
 
         Assert.Equal(_subject.Root, _subject.FileSystem.FindAncestorContaining(output, Marker));
     }
@@ -23,7 +23,7 @@ public sealed class FindAncestorContainingTests : IDisposable
     [Fact]
     public async Task TheStartCountsAsADirectoryAbove()
     {
-        await _subject.FileSystem.WriteAllTextAsync(Path.Combine(_subject.Root, Marker), "<Solution />", Token);
+        await _subject.FileSystem.Files.WriteTextAsync(Path.Combine(_subject.Root, Marker), "<Solution />", Token);
 
         Assert.Equal(_subject.Root, _subject.FileSystem.FindAncestorContaining(_subject.Root, Marker));
     }

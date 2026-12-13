@@ -17,13 +17,13 @@ public abstract class DirectoryContract<TSubject> : IDisposable
     {
         var file = InRoot("note.txt");
         var directory = InRoot("folder");
-        await FileSystem.WriteAllTextAsync(file, Original, Token);
-        FileSystem.CreateDirectory(directory);
+        await FileSystem.Files.WriteTextAsync(file, Original, Token);
+        FileSystem.Directories.Create(directory);
 
-        Assert.True(FileSystem.FileExists(file));
-        Assert.False(FileSystem.DirectoryExists(file));
-        Assert.True(FileSystem.DirectoryExists(directory));
-        Assert.False(FileSystem.FileExists(directory));
+        Assert.True(FileSystem.Files.Exists(file));
+        Assert.False(FileSystem.Directories.Exists(file));
+        Assert.True(FileSystem.Directories.Exists(directory));
+        Assert.False(FileSystem.Files.Exists(directory));
     }
 
     [Fact]
@@ -31,74 +31,86 @@ public abstract class DirectoryContract<TSubject> : IDisposable
     {
         var nested = InRoot("a", "b", "c");
 
-        FileSystem.CreateDirectory(nested);
+        FileSystem.Directories.Create(nested);
 
-        Assert.True(FileSystem.DirectoryExists(InRoot("a", "b")));
-        Assert.True(FileSystem.DirectoryExists(nested));
+        Assert.True(FileSystem.Directories.Exists(InRoot("a", "b")));
+        Assert.True(FileSystem.Directories.Exists(nested));
     }
 
     [Fact]
     public void CreatingAnExistingDirectoryDoesNothing()
     {
         var directory = InRoot("folder");
-        FileSystem.CreateDirectory(directory);
+        FileSystem.Directories.Create(directory);
 
-        FileSystem.CreateDirectory(directory);
+        FileSystem.Directories.Create(directory);
 
-        Assert.True(FileSystem.DirectoryExists(directory));
+        Assert.True(FileSystem.Directories.Exists(directory));
     }
 
     [Fact]
     public async Task CreatingADirectoryUnderAFileThrowsIoException()
     {
         var file = InRoot("note.txt");
-        await FileSystem.WriteAllTextAsync(file, Original, Token);
+        await FileSystem.Files.WriteTextAsync(file, Original, Token);
 
-        Assert.ThrowsAny<IOException>(() => FileSystem.CreateDirectory(Path.Combine(file, "child")));
+        Assert.ThrowsAny<IOException>(() => FileSystem.Directories.Create(Path.Combine(file, "child")));
     }
 
     [Fact]
     public void DeletingAMissingFileInAnExistingDirectoryDoesNothing()
     {
-        FileSystem.DeleteFile(InRoot("missing.txt"));
+        FileSystem.Files.Delete(InRoot("missing.txt"));
 
-        Assert.False(FileSystem.FileExists(InRoot("missing.txt")));
+        Assert.False(FileSystem.Files.Exists(InRoot("missing.txt")));
     }
 
     [Fact]
-    public void DeletingAFileInAMissingDirectoryThrowsDirectoryNotFound()
+    public void DeletingAFileInAMissingDirectoryDoesNothing()
     {
-        Assert.Throws<DirectoryNotFoundException>(() => FileSystem.DeleteFile(InRoot("missing", "note.txt")));
+        FileSystem.Files.Delete(InRoot("missing", "note.txt"));
+
+        Assert.False(FileSystem.Directories.Exists(InRoot("missing")));
+    }
+
+    [Fact]
+    public void DeletingADirectoryAsAFileThrowsUnauthorizedAccessAndKeepsIt()
+    {
+        var directory = InRoot("folder");
+        FileSystem.Directories.Create(directory);
+
+        Assert.Throws<UnauthorizedAccessException>(() => FileSystem.Files.Delete(directory));
+        Assert.True(FileSystem.Directories.Exists(directory));
     }
 
     [Fact]
     public async Task DeletingANonEmptyDirectoryWithoutRecursionThrowsIoException()
     {
         var directory = InRoot("folder");
-        FileSystem.CreateDirectory(directory);
-        await FileSystem.WriteAllTextAsync(Path.Combine(directory, "note.txt"), Original, Token);
+        FileSystem.Directories.Create(directory);
+        await FileSystem.Files.WriteTextAsync(Path.Combine(directory, "note.txt"), Original, Token);
 
-        Assert.ThrowsAny<IOException>(() => FileSystem.DeleteDirectory(directory, recursive: false));
-        Assert.True(FileSystem.DirectoryExists(directory));
+        Assert.ThrowsAny<IOException>(() => FileSystem.Directories.Delete(directory, recursive: false));
+        Assert.True(FileSystem.Directories.Exists(directory));
     }
 
     [Fact]
     public async Task DeletingADirectoryRecursivelyRemovesEverythingInIt()
     {
         var directory = InRoot("folder");
-        FileSystem.CreateDirectory(Path.Combine(directory, "nested"));
-        await FileSystem.WriteAllTextAsync(Path.Combine(directory, "nested", "note.txt"), Original, Token);
+        FileSystem.Directories.Create(Path.Combine(directory, "nested"));
+        await FileSystem.Files.WriteTextAsync(Path.Combine(directory, "nested", "note.txt"), Original, Token);
 
-        FileSystem.DeleteDirectory(directory, recursive: true);
+        FileSystem.Directories.Delete(directory, recursive: true);
 
-        Assert.False(FileSystem.DirectoryExists(directory));
-        Assert.False(FileSystem.FileExists(Path.Combine(directory, "nested", "note.txt")));
+        Assert.False(FileSystem.Directories.Exists(directory));
+        Assert.False(FileSystem.Files.Exists(Path.Combine(directory, "nested", "note.txt")));
     }
 
     [Fact]
     public void DeletingAMissingDirectoryThrowsDirectoryNotFound()
     {
-        Assert.Throws<DirectoryNotFoundException>(() => FileSystem.DeleteDirectory(InRoot("missing"), recursive: true));
+        Assert.Throws<DirectoryNotFoundException>(() => FileSystem.Directories.Delete(InRoot("missing"), recursive: true));
     }
 
     [Fact]
@@ -106,44 +118,68 @@ public abstract class DirectoryContract<TSubject> : IDisposable
     {
         foreach (var name in new[] { "b.txt", "a.txt", "c.md" })
         {
-            await FileSystem.WriteAllTextAsync(InRoot(name), Original, Token);
+            await FileSystem.Files.WriteTextAsync(InRoot(name), Original, Token);
         }
 
-        FileSystem.CreateDirectory(InRoot("d.txt.folder"));
+        FileSystem.Directories.Create(InRoot("d.txt.folder"));
 
-        Assert.Equal([InRoot("a.txt"), InRoot("b.txt")], FileSystem.GetFiles(_subject.Root, "*.txt", recursive: false));
+        Assert.Equal([InRoot("a.txt"), InRoot("b.txt")], FileSystem.Directories.EnumerateFiles(_subject.Root, "*.txt"));
     }
 
     [Fact]
     public async Task ARecursiveListingIncludesNestedFiles()
     {
-        FileSystem.CreateDirectory(InRoot("nested"));
-        await FileSystem.WriteAllTextAsync(InRoot("top.txt"), Original, Token);
-        await FileSystem.WriteAllTextAsync(InRoot("nested", "deep.txt"), Original, Token);
+        FileSystem.Directories.Create(InRoot("nested"));
+        await FileSystem.Files.WriteTextAsync(InRoot("top.txt"), Original, Token);
+        await FileSystem.Files.WriteTextAsync(InRoot("nested", "deep.txt"), Original, Token);
 
-        Assert.Equal([InRoot("top.txt")], FileSystem.GetFiles(_subject.Root, "*", recursive: false));
+        Assert.Equal([InRoot("top.txt")], FileSystem.Directories.EnumerateFiles(_subject.Root, "*"));
         Assert.Equal(
             [InRoot("nested", "deep.txt"), InRoot("top.txt")],
-            FileSystem.GetFiles(_subject.Root, "*", recursive: true));
+            FileSystem.Directories.EnumerateFilesRecursively(_subject.Root, "*"));
     }
 
     [Fact]
-    public async Task DirectoriesAreListedWithoutFiles()
+    public void DirectoriesAreListedSortedWithoutFilesOrNestedDirectories()
     {
-        FileSystem.CreateDirectory(InRoot("beta", "inner"));
-        FileSystem.CreateDirectory(InRoot("alpha"));
-        await FileSystem.WriteAllTextAsync(InRoot("note.txt"), Original, Token);
+        FileSystem.Directories.Create(InRoot("beta", "inner"));
+        FileSystem.Directories.Create(InRoot("alpha"));
+        FileSystem.Files.WriteText(InRoot("note.txt"), Original);
 
-        Assert.Equal([InRoot("alpha"), InRoot("beta")], FileSystem.GetDirectories(_subject.Root, "*", recursive: false));
+        Assert.Equal([InRoot("alpha"), InRoot("beta")], FileSystem.Directories.EnumerateDirectories(_subject.Root));
+    }
+
+    // Listings on disk once left these out, while those in memory did not, so a test passed on files the disk never listed.
+    [Fact]
+    public void HiddenEntriesAreListed()
+    {
+        FileSystem.Directories.Create(InRoot(".config"));
+        FileSystem.Files.WriteText(InRoot(".config", "tools.json"), Original);
+        FileSystem.Files.WriteText(InRoot(".gitignore"), Original);
+
+        Assert.Equal([InRoot(".gitignore")], FileSystem.Directories.EnumerateFiles(_subject.Root, "*"));
         Assert.Equal(
-            [InRoot("alpha"), InRoot("beta"), InRoot("beta", "inner")],
-            FileSystem.GetDirectories(_subject.Root, "*", recursive: true));
+            [InRoot(".config", "tools.json"), InRoot(".gitignore")],
+            FileSystem.Directories.EnumerateFilesRecursively(_subject.Root, "*"));
+        Assert.Equal([InRoot(".config")], FileSystem.Directories.EnumerateDirectories(_subject.Root));
     }
 
     [Fact]
     public void ListingAMissingDirectoryThrowsDirectoryNotFound()
     {
-        Assert.Throws<DirectoryNotFoundException>(() => FileSystem.GetFiles(InRoot("missing"), "*", recursive: false));
+        var missing = InRoot("missing");
+
+        Assert.Throws<DirectoryNotFoundException>(() => FileSystem.Directories.EnumerateFiles(missing, "*"));
+        Assert.Throws<DirectoryNotFoundException>(() => FileSystem.Directories.EnumerateFilesRecursively(missing, "*"));
+        Assert.Throws<DirectoryNotFoundException>(() => FileSystem.Directories.EnumerateDirectories(missing));
+    }
+
+    [Fact]
+    public void TheParentOfAPathIsTheDirectoryHoldingIt()
+    {
+        Assert.Equal(_subject.Root, FileSystem.Directories.GetParent(InRoot("folder")));
+        Assert.Equal(InRoot("folder"), FileSystem.Directories.GetParent(InRoot("folder") + Path.DirectorySeparatorChar));
+        Assert.Null(FileSystem.Directories.GetParent(Path.GetPathRoot(_subject.Root) ?? string.Empty));
     }
 
     public void Dispose()

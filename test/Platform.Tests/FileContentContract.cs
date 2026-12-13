@@ -8,6 +8,7 @@ public abstract class FileContentContract<TSubject> : IDisposable
 {
     private const string NonAsciiText = "Grüße, 世界 ✓";
     private static readonly byte[] SomeBytes = [0, 1, 2, 254, 255];
+    private static readonly string[] Lines = ["first", "second", "", "last"];
 
     private readonly TSubject _subject = new();
 
@@ -20,9 +21,9 @@ public abstract class FileContentContract<TSubject> : IDisposable
     {
         var path = InRoot("note.txt");
 
-        await FileSystem.WriteAllTextAsync(path, NonAsciiText, Token);
+        await FileSystem.Files.WriteTextAsync(path, NonAsciiText, Token);
 
-        Assert.Equal(NonAsciiText, await FileSystem.ReadAllTextAsync(path, Token));
+        Assert.Equal(NonAsciiText, await FileSystem.Files.ReadTextAsync(path, Token));
     }
 
     [Fact]
@@ -30,9 +31,9 @@ public abstract class FileContentContract<TSubject> : IDisposable
     {
         var path = InRoot("note.txt");
 
-        await FileSystem.WriteAllTextAsync(path, NonAsciiText, Token);
+        await FileSystem.Files.WriteTextAsync(path, NonAsciiText, Token);
 
-        Assert.Equal(new UTF8Encoding(false).GetBytes(NonAsciiText), await FileSystem.ReadAllBytesAsync(path, Token));
+        Assert.Equal(new UTF8Encoding(false).GetBytes(NonAsciiText), FileSystem.Files.ReadBytes(path));
     }
 
     [Fact]
@@ -40,60 +41,111 @@ public abstract class FileContentContract<TSubject> : IDisposable
     {
         var path = InRoot("data.bin");
 
-        await FileSystem.WriteAllBytesAsync(path, SomeBytes, Token);
+        await FileSystem.Files.WriteBytesAsync(path, SomeBytes, Token);
 
-        Assert.Equal(SomeBytes, await FileSystem.ReadAllBytesAsync(path, Token));
+        Assert.Equal(SomeBytes, FileSystem.Files.ReadBytes(path));
     }
 
     [Fact]
     public async Task ReadingAMissingFileThrowsFileNotFound()
     {
-        await Assert.ThrowsAsync<FileNotFoundException>(() => FileSystem.ReadAllTextAsync(InRoot("missing.txt"), Token));
-    }
-
-    [Fact]
-    public async Task ReadingInAMissingDirectoryThrowsDirectoryNotFound()
-    {
-        await Assert.ThrowsAsync<DirectoryNotFoundException>(
-            () => FileSystem.ReadAllBytesAsync(InRoot("missing", "data.bin"), Token));
+        await Assert.ThrowsAsync<FileNotFoundException>(() => FileSystem.Files.ReadTextAsync(InRoot("missing.txt"), Token));
     }
 
     [Fact]
     public async Task WritingInAMissingDirectoryThrowsDirectoryNotFound()
     {
         await Assert.ThrowsAsync<DirectoryNotFoundException>(
-            () => FileSystem.WriteAllTextAsync(InRoot("missing", "note.txt"), NonAsciiText, Token));
+            () => FileSystem.Files.WriteTextAsync(InRoot("missing", "note.txt"), NonAsciiText, Token));
     }
 
     [Fact]
     public async Task WritingToADirectoryPathThrowsUnauthorizedAccess()
     {
         var path = InRoot("folder");
-        FileSystem.CreateDirectory(path);
+        FileSystem.Directories.Create(path);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => FileSystem.WriteAllTextAsync(path, NonAsciiText, Token));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => FileSystem.Files.WriteTextAsync(path, NonAsciiText, Token));
     }
 
     [Fact]
-    public async Task AStreamFromCreateHoldsWhatWasWrittenOnceDisposed()
+    public void TextAndBytesWrittenSynchronouslyAreReadBackUnchanged()
+    {
+        FileSystem.Files.WriteText(InRoot("note.txt"), NonAsciiText);
+        FileSystem.Files.WriteBytes(InRoot("data.bin"), SomeBytes);
+
+        Assert.Equal(NonAsciiText, FileSystem.Files.ReadText(InRoot("note.txt")));
+        Assert.Equal(SomeBytes, FileSystem.Files.ReadBytes(InRoot("data.bin")));
+    }
+
+    [Fact]
+    public async Task TheLinesOfAFileAreReadWithoutTheirEndings()
+    {
+        var path = InRoot("lines.txt");
+        FileSystem.Files.WriteText(path, "first\nsecond\r\n\nlast\n");
+
+        Assert.Equal(Lines, FileSystem.Files.ReadLines(path));
+        Assert.Equal(Lines, await FileSystem.Files.ReadLinesAsync(path, Token));
+    }
+
+    [Fact]
+    public void ReadingTheLinesOfAMissingFileThrowsBeforeTheyAreEnumerated()
+    {
+        Assert.Throws<FileNotFoundException>(() => { _ = FileSystem.Files.ReadLines(InRoot("missing.txt")); });
+    }
+
+    [Fact]
+    public void AByteOrderMarkIsNotPartOfTheText()
+    {
+        var path = InRoot("marked.txt");
+        FileSystem.Files.WriteBytes(path, new byte[] { 0xEF, 0xBB, 0xBF, (byte)'a' });
+
+        Assert.Equal("a", FileSystem.Files.ReadText(path));
+        Assert.Equal(["a"], FileSystem.Files.ReadLines(path));
+    }
+
+    [Fact]
+    public void ReadingInAMissingDirectoryThrowsDirectoryNotFound()
+    {
+        Assert.Throws<DirectoryNotFoundException>(() => FileSystem.Files.ReadBytes(InRoot("missing", "data.bin")));
+    }
+
+    [Fact]
+    public async Task OpenWriteReplacesTheFileWithWhatWasWritten()
     {
         var path = InRoot("data.bin");
+        await FileSystem.Files.WriteTextAsync(path, NonAsciiText, Token);
 
-        await using (var stream = FileSystem.Create(path))
+        await using (var stream = FileSystem.Files.OpenWrite(path))
         {
             await stream.WriteAsync(SomeBytes, Token);
         }
 
-        Assert.Equal(SomeBytes, await FileSystem.ReadAllBytesAsync(path, Token));
+        Assert.Equal(SomeBytes, FileSystem.Files.ReadBytes(path));
+    }
+
+    [Fact]
+    public async Task WhatHasBeenFlushedCanBeReadWhileTheFileIsStillBeingWritten()
+    {
+        var path = InRoot("data.bin");
+        await using var writing = FileSystem.Files.OpenWrite(path);
+        await writing.WriteAsync(SomeBytes, Token);
+        await writing.FlushAsync(Token);
+
+        await using var reading = FileSystem.Files.OpenRead(path);
+        using var copy = new MemoryStream();
+        await reading.CopyToAsync(copy, Token);
+
+        Assert.Equal(SomeBytes, copy.ToArray());
     }
 
     [Fact]
     public async Task OpenReadReturnsTheFileContent()
     {
         var path = InRoot("data.bin");
-        await FileSystem.WriteAllBytesAsync(path, SomeBytes, Token);
+        await FileSystem.Files.WriteBytesAsync(path, SomeBytes, Token);
 
-        await using var stream = FileSystem.OpenRead(path);
+        await using var stream = FileSystem.Files.OpenRead(path);
         using var copy = new MemoryStream();
         await stream.CopyToAsync(copy, Token);
 
@@ -103,17 +155,7 @@ public abstract class FileContentContract<TSubject> : IDisposable
     [Fact]
     public void OpeningAMissingFileThrowsFileNotFound()
     {
-        Assert.Throws<FileNotFoundException>(() => FileSystem.OpenRead(InRoot("missing.bin")));
-    }
-
-    [Fact]
-    public async Task LengthIsTheNumberOfBytes()
-    {
-        var path = InRoot("data.bin");
-
-        await FileSystem.WriteAllBytesAsync(path, SomeBytes, Token);
-
-        Assert.Equal(SomeBytes.Length, FileSystem.GetLength(path));
+        Assert.Throws<FileNotFoundException>(() => FileSystem.Files.OpenRead(InRoot("missing.bin")));
     }
 
     [Fact]
@@ -122,9 +164,9 @@ public abstract class FileContentContract<TSubject> : IDisposable
         var path = InRoot("note.txt");
         var before = _subject.Clock.GetUtcNow();
 
-        await FileSystem.WriteAllTextAsync(path, NonAsciiText, Token);
+        await FileSystem.Files.WriteTextAsync(path, NonAsciiText, Token);
 
-        var written = FileSystem.GetLastWriteTime(path);
+        var written = FileSystem.Files.LastWriteUtc(path);
         var after = _subject.Clock.GetUtcNow();
         Assert.Equal(TimeSpan.Zero, written.Offset);
         Assert.InRange(written, before.AddSeconds(-2), after.AddSeconds(2));
@@ -133,13 +175,7 @@ public abstract class FileContentContract<TSubject> : IDisposable
     [Fact]
     public void LastWriteTimeOfAMissingFileThrowsFileNotFound()
     {
-        Assert.Throws<FileNotFoundException>(() => FileSystem.GetLastWriteTime(InRoot("missing.txt")));
-    }
-
-    [Fact]
-    public void LengthOfAMissingFileThrowsFileNotFound()
-    {
-        Assert.Throws<FileNotFoundException>(() => FileSystem.GetLength(InRoot("missing.txt")));
+        Assert.Throws<FileNotFoundException>(() => FileSystem.Files.LastWriteUtc(InRoot("missing.txt")));
     }
 
     public void Dispose()

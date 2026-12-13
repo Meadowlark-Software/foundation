@@ -29,7 +29,7 @@ public sealed class RepositoryArchitectureTests
 
     private static string[] SliceContracts() =>
     [
-        .. FileSystem.GetFiles(Path.Combine(RepositoryRoot.Path, "src"), "*.Services.csproj", recursive: true)
+        .. FileSystem.Directories.EnumerateFilesRecursively(Path.Combine(RepositoryRoot.Path, "src"), "*.Services.csproj")
             .Select(path => Path.GetFileNameWithoutExtension(path)[..^".Services".Length]),
     ];
 }

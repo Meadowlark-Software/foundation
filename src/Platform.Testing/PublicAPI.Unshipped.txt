@@ -1,1 +1,20 @@
 #nullable enable
+*REMOVED*Meadowlark.Foundation.Platform.Testing.InMemoryFileSystem.CopyFile(string! source, string! destination, bool overwrite) -> void
+*REMOVED*Meadowlark.Foundation.Platform.Testing.InMemoryFileSystem.Create(string! path) -> System.IO.Stream!
+*REMOVED*Meadowlark.Foundation.Platform.Testing.InMemoryFileSystem.CreateDirectory(string! path) -> void
+*REMOVED*Meadowlark.Foundation.Platform.Testing.InMemoryFileSystem.DeleteDirectory(string! path, bool recursive) -> void
+*REMOVED*Meadowlark.Foundation.Platform.Testing.InMemoryFileSystem.DeleteFile(string! path) -> void
+*REMOVED*Meadowlark.Foundation.Platform.Testing.InMemoryFileSystem.DirectoryExists(string! path) -> bool
+*REMOVED*Meadowlark.Foundation.Platform.Testing.InMemoryFileSystem.FileExists(string! path) -> bool
+*REMOVED*Meadowlark.Foundation.Platform.Testing.InMemoryFileSystem.GetDirectories(string! directory, string! pattern, bool recursive) -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*Meadowlark.Foundation.Platform.Testing.InMemoryFileSystem.GetFiles(string! directory, string! pattern, bool recursive) -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*Meadowlark.Foundation.Platform.Testing.InMemoryFileSystem.GetLastWriteTime(string! path) -> System.DateTimeOffset
+*REMOVED*Meadowlark.Foundation.Platform.Testing.InMemoryFileSystem.GetLength(string! path) -> long
+*REMOVED*Meadowlark.Foundation.Platform.Testing.InMemoryFileSystem.MoveFile(string! source, string! destination, bool overwrite) -> void
+*REMOVED*Meadowlark.Foundation.Platform.Testing.InMemoryFileSystem.OpenRead(string! path) -> System.IO.Stream!
+*REMOVED*Meadowlark.Foundation.Platform.Testing.InMemoryFileSystem.ReadAllBytesAsync(string! path, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<byte[]!>!
+*REMOVED*Meadowlark.Foundation.Platform.Testing.InMemoryFileSystem.ReadAllTextAsync(string! path, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
+*REMOVED*Meadowlark.Foundation.Platform.Testing.InMemoryFileSystem.WriteAllBytesAsync(string! path, System.ReadOnlyMemory<byte> bytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+*REMOVED*Meadowlark.Foundation.Platform.Testing.InMemoryFileSystem.WriteAllTextAsync(string! path, string! text, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Meadowlark.Foundation.Platform.Testing.InMemoryFileSystem.Directories.get -> Meadowlark.Foundation.Platform.IDirectoryManipulation!
+Meadowlark.Foundation.Platform.Testing.InMemoryFileSystem.Files.get -> Meadowlark.Foundation.Platform.IFileManipulation!

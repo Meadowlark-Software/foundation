@@ -19,7 +19,7 @@ public sealed class VersionTests
     [Fact]
     public async Task NoProjectSetsAVersionOfItsOwn()
     {
-        foreach (var project in FileSystem.GetFiles(Path.Combine(RepositoryRoot, "src"), "*.csproj", recursive: true))
+        foreach (var project in FileSystem.Directories.EnumerateFilesRecursively(Path.Combine(RepositoryRoot, "src"), "*.csproj"))
         {
             var own = (await ReadProjectAsync(project)).Descendants("Version").SingleOrDefault()?.Value;
             Assert.True(own is null, $"{project} sets its own version, {own}; every package takes the one in Directory.Build.props.");

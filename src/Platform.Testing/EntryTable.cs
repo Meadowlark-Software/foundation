@@ -3,7 +3,7 @@ using System.IO.Enumeration;
 namespace Meadowlark.Foundation.Platform.Testing;
 
 /// <summary>The entries of an <see cref="InMemoryFileSystem"/>, keyed by full path, with System.IO's failures.</summary>
-/// <remarks>Not thread-safe; the file system holds a lock around every call.</remarks>
+/// <remarks>Not thread-safe by itself: the two halves of the file system share it, and hold <see cref="Lock"/> around every call.</remarks>
 internal sealed class EntryTable
 {
     private readonly InMemoryPaths _paths;
@@ -14,6 +14,8 @@ internal sealed class EntryTable
         _paths = paths;
         _entries = new Dictionary<string, InMemoryEntry>(paths.Comparer) { [root] = InMemoryEntry.Directory() };
     }
+
+    public Lock Lock { get; } = new();
 
     public InMemoryEntry? Find(string full) => _entries.GetValueOrDefault(full);
 

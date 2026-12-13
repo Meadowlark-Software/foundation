@@ -7,7 +7,7 @@ public sealed class PhysicalSubject : IFileSystemSubject
     public PhysicalSubject()
     {
         Root = Path.Combine(new ProcessEnvironment().TempDirectory, "foundation-tests", Guid.NewGuid().ToString("N"));
-        _fileSystem.CreateDirectory(Root);
+        _fileSystem.Directories.Create(Root);
     }
 
     public IFileSystem FileSystem => _fileSystem;
@@ -16,5 +16,5 @@ public sealed class PhysicalSubject : IFileSystemSubject
 
     public TimeProvider Clock => TimeProvider.System;
 
-    public void Dispose() => _fileSystem.DeleteDirectory(Root, recursive: true);
+    public void Dispose() => _fileSystem.Directories.Delete(Root, recursive: true);
 }

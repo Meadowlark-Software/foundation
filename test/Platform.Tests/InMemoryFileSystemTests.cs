@@ -16,9 +16,9 @@ public sealed class InMemoryFileSystemTests
     {
         var fileSystem = new InMemoryFileSystem(new FixedTimeProvider(WrittenAt));
 
-        await fileSystem.WriteAllTextAsync(Path.Combine(Root, "Note.txt"), Content, Token);
+        await fileSystem.Files.WriteTextAsync(Path.Combine(Root, "Note.txt"), Content, Token);
 
-        Assert.False(fileSystem.FileExists(Path.Combine(Root, "note.txt")));
+        Assert.False(fileSystem.Files.Exists(Path.Combine(Root, "note.txt")));
     }
 
     [Fact]
@@ -28,9 +28,9 @@ public sealed class InMemoryFileSystemTests
             new FixedTimeProvider(WrittenAt),
             new InMemoryFileSystemOptions { IgnoreCase = true });
 
-        await fileSystem.WriteAllTextAsync(Path.Combine(Root, "Note.txt"), Content, Token);
+        await fileSystem.Files.WriteTextAsync(Path.Combine(Root, "Note.txt"), Content, Token);
 
-        Assert.Equal(Content, await fileSystem.ReadAllTextAsync(Path.Combine(Root, "NOTE.TXT"), Token));
+        Assert.Equal(Content, await fileSystem.Files.ReadTextAsync(Path.Combine(Root, "NOTE.TXT"), Token));
     }
 
     [Fact]
@@ -40,11 +40,11 @@ public sealed class InMemoryFileSystemTests
         var fileSystem = new InMemoryFileSystem(
             new FixedTimeProvider(WrittenAt),
             new InMemoryFileSystemOptions { CurrentDirectory = current });
-        fileSystem.CreateDirectory(current);
+        fileSystem.Directories.Create(current);
 
-        await fileSystem.WriteAllTextAsync("note.txt", Content, Token);
+        await fileSystem.Files.WriteTextAsync("note.txt", Content, Token);
 
-        Assert.True(fileSystem.FileExists(Path.Combine(current, "note.txt")));
+        Assert.True(fileSystem.Files.Exists(Path.Combine(current, "note.txt")));
     }
 
     [Fact]
@@ -53,9 +53,9 @@ public sealed class InMemoryFileSystemTests
         var fileSystem = new InMemoryFileSystem(new FixedTimeProvider(WrittenAt));
         var path = Path.Combine(Root, "note.txt");
 
-        await fileSystem.WriteAllTextAsync(path, Content, Token);
+        await fileSystem.Files.WriteTextAsync(path, Content, Token);
 
-        Assert.Equal(WrittenAt, fileSystem.GetLastWriteTime(path));
+        Assert.Equal(WrittenAt, fileSystem.Files.LastWriteUtc(path));
     }
 
     [Fact]
