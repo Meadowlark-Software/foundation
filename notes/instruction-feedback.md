@@ -11,8 +11,7 @@ rule, says what happened, and suggests a change. To be taken back to `documents`
 - **`csharp 11`, behavior never from `new`.** An object that needs no service, only values the caller has, such as a patch
   over one address of one process, gained nothing from a factory interface but a class that took services to pass them
   on. Suggest the rule allows `new` for an object whose constructor takes no registered service, and inside the one
-  named type whose job is to make it.
+  named type whose job is to make it, which `RegistrationCheck` takes as a composer since 0.15.0.
 - **`csharp 5`, "Register types, not lambdas".** A delegate, such as `CreateRemoteProcess` in
   `Meadowlark.Foundation.Processes.Windows`, has no implementation type, so a lambda is the only way to register one, and
-  `RegistrationCheck` needs an exception for it. Suggest the rule allows a lambda for a delegate type, and the check
-  with it.
+  `RegistrationCheck` accepts it since 0.15.0. Suggest the rule allows a lambda for a delegate type.

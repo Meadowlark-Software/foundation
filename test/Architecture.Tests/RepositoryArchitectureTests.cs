@@ -32,7 +32,11 @@ public sealed class RepositoryArchitectureTests
     // interface they declare.
     [Fact]
     public Task ThePlatformRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(
-        new RegistrationCheck(typeof(IFileSystem).Assembly.GetTypes(), services => services.AddPlatformServices(), []), Token);
+        new RegistrationCheck(
+            typeof(IFileSystem).Assembly.GetTypes(),
+            services => services.AddPlatformServices(),
+            // A value each kind of file describes itself with; it has no services.
+            ["Meadowlark.Foundation.Platform.Configuration.ConfigFormat`2"]), Token);
 
     [Fact]
     public Task TheHostingRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(

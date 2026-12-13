@@ -7,6 +7,25 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.15.0, for the stricter list of exceptions in `Meadowlark.Foundation.Architecture`.
+
+### Meadowlark.Foundation.Architecture
+
+- **Added** `RegistrationCheck` takes the composers of a library: types whose job is to construct others. Each behavior
+  type a composer constructs counts as registered.
+- **Changed** `RegistrationCheck` accepts a delegate registered with a lambda, since a delegate has no implementation
+  type to register. What the delegate returns counts as registered, and so does a behavior type that a registered type's
+  public method returns by its own class.
+- **Upgrading** Remove the exceptions `RegistrationCheck` now reports as no longer breaking the rule.
+
+### Meadowlark.Foundation.Platform
+
+- **Added** `ConfigFormat` reads a JSON file a person writes, such as a price list, and refuses it with every problem
+  it has: an unknown, missing, null, blank or mistyped member, a version this build does not read, and the rules the
+  format adds. `FormatPolicy` says which versions a format reads.
+
 ## 0.14.0 (2026-12-12)
 
 ### Every package

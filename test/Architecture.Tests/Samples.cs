@@ -94,6 +94,43 @@ public static class Samples
         public IReader ReaderFor(string path) => new FileReader(path);
     }
 
+    public delegate IReader OpenReader(string path);
+
+    public delegate FileReader OpenFileReader(string path);
+
+    public sealed class ReaderSession
+    {
+        private readonly Func<string, IReader> _open;
+
+        public ReaderSession(bool loud)
+        {
+            // The switch, the lambda and the two-byte comparison are for the instructions they compile to.
+            _open = path => path.Length switch
+            {
+                0 => new ReaderSettings("none"),
+                1 => new ReaderSettings("one"),
+                2 => new ReaderSettings("two"),
+                3 => new ReaderSettings("three"),
+                _ => loud == path.Length > 9 ? new FileReader(path) : new ReaderSettings(path),
+            };
+        }
+
+        public string Read(string path) => _open(path).Read();
+    }
+
+    public sealed class AsyncReaderSession
+    {
+        private readonly TimeProvider _time;
+
+        public AsyncReaderSession(TimeProvider time) => _time = time;
+
+        public async Task<string> ReadAsync(string path, CancellationToken cancellationToken)
+        {
+            await Task.Delay(TimeSpan.Zero, _time, cancellationToken);
+            return new FileReader(path).Read();
+        }
+    }
+
     public static IServiceCollection AddSampleServices(IServiceCollection services) =>
         services.AddSingleton<IBehavior, RegisteredBehavior>();
 }
