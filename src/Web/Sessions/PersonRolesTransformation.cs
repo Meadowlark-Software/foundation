@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 
-namespace Meadowlark.Foundation.Web;
+namespace Meadowlark.Foundation.Web.Sessions;
 
 /// <summary>Gives each request's signed-in person the roles <see cref="IPersonRoles"/> says they have, as <c>Role</c> claims.</summary>
 /// <remarks>

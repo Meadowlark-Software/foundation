@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Meadowlark.Foundation.Web;
+namespace Meadowlark.Foundation.Web.Sessions;
 
 /// <summary>Maps the endpoints through which the client learns whether its person is signed in, and signs them out.</summary>
 /// <remarks>Static because extension methods must be.</remarks>

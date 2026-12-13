@@ -1,4 +1,4 @@
-namespace Meadowlark.Foundation.Web;
+namespace Meadowlark.Foundation.Web.Sessions;
 
 /// <summary>
 /// The roles a signed-in person has, as the service decides them, such as from its own table of administrators.

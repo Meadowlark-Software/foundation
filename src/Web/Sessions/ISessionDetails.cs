@@ -1,6 +1,6 @@
 using System.Security.Claims;
 
-namespace Meadowlark.Foundation.Web;
+namespace Meadowlark.Foundation.Web.Sessions;
 
 /// <summary>
 /// What the session's answer tells the client about the signed-in person beyond their name and roles, as the service

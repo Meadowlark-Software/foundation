@@ -1,3 +1,5 @@
+using Meadowlark.Foundation.Web.Sessions;
+
 namespace Meadowlark.Foundation.Web;
 
 /// <summary>

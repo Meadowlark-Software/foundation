@@ -1,5 +1,6 @@
 using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.Platform.DependencyInjection;
+using Meadowlark.Foundation.Web.Sessions;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;

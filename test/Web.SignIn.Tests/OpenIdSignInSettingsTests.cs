@@ -1,6 +1,7 @@
 using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.Web.SignIn.DependencyInjection;
 using Meadowlark.Foundation.Web.DependencyInjection;
+using Meadowlark.Foundation.Web.Sessions;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
