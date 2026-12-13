@@ -1,5 +1,6 @@
 using System.Net;
 using Meadowlark.Foundation.Web.DependencyInjection;
+using Meadowlark.Foundation.Web.Sessions;
 using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;

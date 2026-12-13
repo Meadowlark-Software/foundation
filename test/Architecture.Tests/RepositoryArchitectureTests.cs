@@ -9,6 +9,7 @@ using Meadowlark.Foundation.Platform;
 using Meadowlark.Foundation.Platform.DependencyInjection;
 using Meadowlark.Foundation.Web;
 using Meadowlark.Foundation.Web.DependencyInjection;
+using Meadowlark.Foundation.Web.Sessions;
 using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;

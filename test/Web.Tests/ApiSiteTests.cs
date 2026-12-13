@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Claims;
 using Meadowlark.Foundation.Web.Testing;
+using Meadowlark.Foundation.Web.Sessions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;

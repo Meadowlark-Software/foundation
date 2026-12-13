@@ -1,6 +1,6 @@
 using System.Security.Claims;
 
-namespace Meadowlark.Foundation.Web;
+namespace Meadowlark.Foundation.Web.Sessions;
 
 /// <summary>
 /// Whether a signed-in person may keep their session, as the service decides it, such as whether their account still

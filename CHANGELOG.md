@@ -64,6 +64,12 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Changed** Depends on `Meadowlark.Foundation.Jobs`, whose `IJobLock` `AddPostgresJobLock` registers.
 
+### Meadowlark.Foundation.Platform
+
+- **Changed** `ConfigProblems.Require` is `AddUnless`, since it takes a whole problem, such as `is not a currency`, where
+  `SettingsCheck.Require` in `Meadowlark.Foundation.Hosting` takes what the value must be, such as `at least 5`.
+- **Upgrading** Call `problems.AddUnless(...)` in place of `problems.Require(...)`, with the same arguments.
+
 ### Meadowlark.Foundation.Processes.Windows
 
 - **Fixed** `AddWindowsInputServices` registers one `SendInputKeyboard`, which `IKeyboard` resolves to, where it made two.
@@ -78,6 +84,19 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Fixed** `IPersonSignOuts` is the instance sessions are checked against, where `AddCookieSignIn` made two.
 - **Changed** Depends on `Meadowlark.Foundation.Jobs`, whose board `MapJobBoard` maps.
+- **Changed** The types of a person's session are in the namespace `Meadowlark.Foundation.Web.Sessions`: `SignInSettings`,
+  `SessionSignInAttribute`, `ISessionSignIn`, `ISessionDetails`, `IPersonCheck`, `IPersonRoles`, `IPersonSignOuts` and
+  `PersonRolesUnavailableException`.
+- **Upgrading** Add `using Meadowlark.Foundation.Web.Sessions;` to a file that names one of them. The registration calls,
+  such as `AddCookieSignIn` and `AddPersonRoles`, stay in `Meadowlark.Foundation.Web.DependencyInjection`.
+
+### Meadowlark.Foundation.Web.SignIn
+
+- **Changed** Built against the types in `Meadowlark.Foundation.Web.Sessions`; nothing a service calls changed.
+
+### Meadowlark.Foundation.Web.Testing
+
+- **Changed** Built against the types in `Meadowlark.Foundation.Web.Sessions`; nothing a test calls changed.
 
 ## 0.15.0 (2026-12-13)
 

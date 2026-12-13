@@ -1,4 +1,5 @@
 using Meadowlark.Foundation.Web.DependencyInjection;
+using Meadowlark.Foundation.Web.Sessions;
 using Microsoft.AspNetCore.Builder;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
@@ -26,7 +27,7 @@ public sealed class SignInSettingsTests
         var exception = Assert.Throws<InvalidOperationException>(() => builder.AddCookieSignIn());
 
         Assert.Equal(
-            "The SignIn settings are wrong, so the host does not start: SignIn:IdleTimeot is not a setting SignInSettings or OpenIdSignIn reads.",
+            "The SignIn settings are wrong, so the host does not start: SignIn:IdleTimeot is not a setting SignInSettings or OpenIdSignInSection reads.",
             exception.Message);
     }
 

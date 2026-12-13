@@ -1,4 +1,4 @@
-namespace Meadowlark.Foundation.Web;
+namespace Meadowlark.Foundation.Web.Sessions;
 
 /// <summary>
 /// Thrown by an <see cref="IPersonRoles"/> that cannot find out a person's roles for now, such as when the worker that

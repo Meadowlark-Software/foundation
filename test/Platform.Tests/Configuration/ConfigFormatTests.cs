@@ -85,6 +85,25 @@ public sealed class ConfigFormatTests
                 """));
     }
 
+    [Fact]
+    public void ARuleThatHoldsAddsNothingAndOneThatDoesNotIsReportedWhereItIsAbout()
+    {
+        var format = new ConfigFormat<Menu, Menu>(
+            FormatPolicy.For("menu", "2.1"),
+            "menuFormatVersion",
+            (menu, _) => menu,
+            (menu, problems) =>
+            {
+                problems.AddUnless(menu.Title.Length > 0, "title", "is empty");
+                problems.AddUnless(menu.Dishes.Count > 1, "dishes", "offers no choice");
+            });
+
+        var refused = Assert.Throws<InvalidDataException>(() => format.Parse(
+            """{ "menuFormatVersion": "2.1", "title": "Lunch", "dishes": [{ "kind": "bread", "name": "Rye", "slices": 2 }] }""", "lunch.json"));
+
+        Assert.Equal($"'lunch.json' cannot be used as a menu:{Environment.NewLine}  - dishes offers no choice", refused.Message);
+    }
+
     [Theory]
     [InlineData("{ not json", "is not JSON")]
     [InlineData("[]", "holds no menu")]

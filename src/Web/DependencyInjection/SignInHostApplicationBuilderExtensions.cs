@@ -1,5 +1,6 @@
 using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.Platform.DependencyInjection;
+using Meadowlark.Foundation.Web.Sessions;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -60,7 +61,7 @@ public static class SignInHostApplicationBuilderExtensions
     {
         var settings = configure(builder.Configuration.GetSection(SignInSettings.SectionName).Get<SignInSettings>() ?? new SignInSettings());
         SettingsCheck.ThrowIfAny(new SettingsCheck(SignInSettings.SectionName)
-            .RejectUnknownKeys(builder.Configuration, typeof(SignInSettings), typeof(OpenIdSignIn))
+            .RejectUnknownKeys(builder.Configuration, typeof(SignInSettings), typeof(OpenIdSignInSection))
             .Validate(settings));
 
         builder.Services.AddSingleton(settings);

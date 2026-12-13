@@ -5,7 +5,7 @@ using Meadowlark.Foundation.Hosting;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
 
-namespace Meadowlark.Foundation.Web;
+namespace Meadowlark.Foundation.Web.Sessions;
 
 /// <summary>
 /// When each person last signed out, kept in the app's <see cref="IDistributedCache"/> for as long as a session can last,
