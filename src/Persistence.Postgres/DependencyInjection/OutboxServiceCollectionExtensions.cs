@@ -1,6 +1,7 @@
 using System.Diagnostics.Metrics;
 using Meadowlark.Foundation.Hosting;
-using Meadowlark.Foundation.Hosting.DependencyInjection;
+using Meadowlark.Foundation.Jobs;
+using Meadowlark.Foundation.Jobs.DependencyInjection;
 using Meadowlark.Foundation.Persistence.Postgres.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

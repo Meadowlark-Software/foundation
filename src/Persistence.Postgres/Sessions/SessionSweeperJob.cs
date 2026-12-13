@@ -1,4 +1,4 @@
-using Meadowlark.Foundation.Hosting;
+using Meadowlark.Foundation.Jobs;
 using Microsoft.EntityFrameworkCore;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Sessions;

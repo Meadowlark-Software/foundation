@@ -1,4 +1,4 @@
-using Meadowlark.Foundation.Hosting;
+using Meadowlark.Foundation.Jobs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 

@@ -1,5 +1,6 @@
 using Meadowlark.Foundation.Hosting;
-using Meadowlark.Foundation.Hosting.DependencyInjection;
+using Meadowlark.Foundation.Jobs;
+using Meadowlark.Foundation.Jobs.DependencyInjection;
 using Meadowlark.Foundation.Persistence.Postgres.Migrations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -231,8 +232,8 @@ public static class PostgresHostApplicationBuilderExtensions
     /// <summary>
     /// Runs each scheduled job in one process at a time, through a Postgres advisory lock taken on the database that
     /// the connection string <c>ConnectionStrings:{connectionStringName}</c> names, in place of the lock that grants every
-    /// job to every process. Calls <c>AddHostingServices</c>. In the build that writes an API's OpenAPI document, which
-    /// <see cref="ApiDocumentBuild"/> tells and in which no job runs, it only calls <c>AddHostingServices</c> and needs no
+    /// job to every process. Calls <c>AddJobsServices</c>. In the build that writes an API's OpenAPI document, which
+    /// <see cref="ApiDocumentBuild"/> tells and in which no job runs, it only calls <c>AddJobsServices</c> and needs no
     /// connection string.
     /// </summary>
     /// <remarks>Every process of the service must name the same database. Advisory locks need no privileges.</remarks>
@@ -244,7 +245,7 @@ public static class PostgresHostApplicationBuilderExtensions
     {
         if (writingApiDocument)
         {
-            builder.Services.AddHostingServices();
+            builder.Services.AddJobsServices();
             return builder;
         }
 
@@ -254,7 +255,7 @@ public static class PostgresHostApplicationBuilderExtensions
             throw NoConnectionString(connectionStringName, "the job lock");
         }
 
-        builder.Services.AddHostingServices();
+        builder.Services.AddJobsServices();
         builder.Services.AddSingleton(new JobLockConnection(connectionString));
         builder.Services.Replace(ServiceDescriptor.Singleton<IJobLock, PostgresJobLock>());
         return builder;

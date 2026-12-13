@@ -1,5 +1,5 @@
 using System.Data;
-using Meadowlark.Foundation.Hosting;
+using Meadowlark.Foundation.Jobs;
 using Npgsql;
 
 namespace Meadowlark.Foundation.Persistence.Postgres;

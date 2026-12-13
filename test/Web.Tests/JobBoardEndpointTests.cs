@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.Json;
-using Meadowlark.Foundation.Hosting;
+using Meadowlark.Foundation.Jobs;
 using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
@@ -64,7 +64,7 @@ public sealed class JobBoardEndpointTests : IAsyncLifetime
 
         var thrown = Assert.Throws<InvalidOperationException>(() => built.MapJobBoard("jobs", "admin"));
 
-        Assert.Contains("AddHostingServices", thrown.Message, StringComparison.Ordinal);
+        Assert.Contains("AddJobsServices", thrown.Message, StringComparison.Ordinal);
     }
 
     private sealed class FixedBoard : IJobBoard

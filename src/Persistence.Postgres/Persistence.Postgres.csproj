@@ -9,6 +9,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../DataProtection/DataProtection.csproj" />
     <ProjectReference Include="../Hosting/Hosting.csproj" />
+    <ProjectReference Include="../Jobs/Jobs.csproj" />
     <PackageReference Include="EFCore.NamingConventions" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
