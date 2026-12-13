@@ -104,8 +104,12 @@ take the version. Changes waiting for a release are under **Unreleased**.
   `PersonRolesUnavailableException`.
 - **Changed** `AddWebDefaults` and `AddCookieSignIn` say so when they are called twice, where the app failed to start with
   ASP.NET's own error, such as `Scheme already exists: Cookies`.
+- **Changed** An app that calls `AddWebDefaults` and takes none of its steps, as when `UseWebDefaults` was forgotten,
+  refuses to start, where it answered every request with no cross-site guard, security headers or rate limits.
 - **Upgrading** Add `using Meadowlark.Foundation.Web.Sessions;` to a file that names one of them. The registration calls,
   such as `AddCookieSignIn` and `AddPersonRoles`, stay in `Meadowlark.Foundation.Web.DependencyInjection`.
+- **Upgrading** If the app refuses to start because no step was taken, call `app.UseWebDefaults()` before mapping its
+  endpoints. A test site that calls `AddWebDefaults` needs it too.
 
 ### Meadowlark.Foundation.Web.SignIn
 

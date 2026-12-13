@@ -3,6 +3,7 @@ using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.Platform;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HostFiltering;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Configuration;
@@ -35,7 +36,9 @@ public static class WebHostApplicationBuilderExtensions
     /// header and reads no request body larger than <see cref="WebDefaults.MaxRequestBodyBytes"/>, from
     /// <c>Kestrel:Limits:MaxRequestBodySize</c>, a megabyte unless set. Outside Development the app refuses to start, with
     /// an <see cref="OptionsValidationException"/> naming <c>AllowedHosts</c>, when that setting is <c>*</c> or not set,
-    /// except in the build that writes the API's OpenAPI document, which answers no request.
+    /// except in the build that writes the API's OpenAPI document, which answers no request. In every environment but
+    /// that build's it refuses to start, with an <see cref="InvalidOperationException"/>, when the app took none of the
+    /// steps in <see cref="WebPipelineExtensions"/>, as <c>UseWebDefaults</c> takes them all.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// A listed proxy is not an address or a network, the forward limit, a rate limit or the cache's size is below 1, an
@@ -124,6 +127,8 @@ public static class WebHostApplicationBuilderExtensions
         {
             builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<HostFilteringOptions>, AllowedHostsValidation>());
             builder.Services.AddOptions<HostFilteringOptions>().ValidateOnStart();
+            builder.Services.AddSingleton<PipelineSteps>();
+            builder.Services.AddTransient<IStartupFilter, PipelineRequired>();
         }
 
         var rateLimits = web.RateLimits;
