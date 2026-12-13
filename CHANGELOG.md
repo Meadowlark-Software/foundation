@@ -31,12 +31,18 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.AppHost.Azure
 
+- **Changed** `PublishBehindContainerAppsIngress()`, which trusts the forwarded headers of whatever reaches the service,
+  is `PublishBehindContainerAppsIngressTrustingAnyProxy()`, so an app host says so where it does. It sets what it did.
+  `PublishBehindContainerAppsIngress(ingressNetwork)`, which trusts only that network, keeps its name.
 - **Changed** With `AddAzureServiceDatabase`, the services and the migration job check the database server's certificate,
   with `SSL Mode=VerifyFull`: it must name the server's host and chain to a root the container trusts. The connection
   was encrypted, but to whatever answered.
-- **Upgrading** Deploy to a test environment first. The images must trust the roots Azure's servers use: take a
-  current .NET image, and install `ca-certificates` in one of your own. Where the certificate cannot be checked, the migration
-  job fails and the deploy stops before it changes a service.
+- **Upgrading** Call `PublishBehindContainerAppsIngressTrustingAnyProxy()` where only the ingress can reach the service.
+  With a virtual network, or other apps that call it directly, pass `ContainerAppsBuilderExtensions.IngressNetwork` to
+  `PublishBehindContainerAppsIngress` instead.
+- **Upgrading** Deploy to a test environment first, for the certificate check. The images must trust the roots Azure's
+  servers use: take a current .NET image, and install `ca-certificates` in one of your own. Where the certificate cannot
+  be checked, the migration job fails and the deploy stops before it changes a service.
 
 ### Meadowlark.Foundation.Architecture
 
@@ -76,7 +82,10 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Changed** Depends on `Meadowlark.Foundation.Jobs`, whose `IJobLock` `AddPostgresJobLock` registers.
 - **Fixed** `ToPageAsync` no longer throws, which an API answers 500, for a cursor changed by hand: text with a null
-  character gives null, as any other bad cursor does, and a time with an offset is read as the same moment in UTC.
+  character gives null, as any other bad cursor does, and a time with an offset is read as the same moment in UTC. A
+  `DateTime` that does not fit its column, such as one with no zone, gives null too.
+- **Added** `OkOrBadCursor` answers a request with the page `ToPageAsync` read, each row turned into the API's own shape,
+  or 400 with the code `badCursor` when it gave null, which each endpoint had to answer itself.
 
 ### Meadowlark.Foundation.Persistence.Postgres.Testing
 

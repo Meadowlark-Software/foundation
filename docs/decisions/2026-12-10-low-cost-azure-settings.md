@@ -30,6 +30,9 @@ Aspire 17's flexible server already has every setting `WithLowestCost` makes, wi
 changes no app's Bicep today. It is kept as a statement that the server should stay cheapest, so an upgrade of Aspire
 that changes its defaults does not change the bill.
 
+**Since then.** In 0.16.0 the parameterless call is `PublishBehindContainerAppsIngressTrustingAnyProxy()`, so the app host
+says what it trusts; what each call sets is unchanged.
+
 **Revisit** if Azure documents the ingress's source range, or a deploy without a virtual network shows its ingress in
 `100.100.0.0/16` too: then the parameterless call could trust that network, as a breaking change to `AppHost`. Revisit
 the templates' choice if they gain an Azure Container Apps target.
