@@ -22,7 +22,8 @@ internal sealed class StubCommand(string name) : ICommandDefinition
 
     public bool Ran { get; private set; }
 
-    public CancellationToken RanWith { get; private set; }
+    /// <summary>Whether the command's own token was canceled by the time <see cref="OnExecute"/> returned.</summary>
+    public bool Canceled { get; private set; }
 
     /// <summary>Registers more services than the greeting.</summary>
     public Action<IServiceCollection> OnRegister { get; init; } = _ => { };
@@ -46,8 +47,8 @@ internal sealed class StubCommand(string name) : ICommandDefinition
     public Task<int> Execute(CommandContext context, CancellationToken cancellationToken)
     {
         Ran = true;
-        RanWith = cancellationToken;
         OnExecute(context);
+        Canceled = cancellationToken.IsCancellationRequested;
 
         return Task.FromResult(ExitCode);
     }

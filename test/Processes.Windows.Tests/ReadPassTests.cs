@@ -143,6 +143,7 @@ public sealed partial class ReadPassTests : IDisposable
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
+    // ReSharper disable once UnusedMethodReturnValue.Local
     private static partial bool VirtualFree(nint address, nuint size, uint freeType);
 
     [LibraryImport("kernel32.dll", SetLastError = true)]

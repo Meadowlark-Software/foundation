@@ -75,7 +75,7 @@ public sealed class PatchedPointerTests
         await pointer.Click();
 
         await buttons.Received(1).Click(PointerModifiers.Ctrl);
-        await buttons.Received(1).Click(PointerModifiers.None);
+        await buttons.Received(1).Click();
     }
 
     [Fact]

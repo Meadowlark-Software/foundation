@@ -9,10 +9,6 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
 internal sealed class ContextMigration<TContext> : IContextMigration
     where TContext : DbContext
 {
-    /// <summary>How long one command of a migration may take.</summary>
-    /// <remarks>A migration may build an index over a large table, which takes minutes on a small server, past a query's 30 seconds.</remarks>
-    internal static readonly TimeSpan CommandTimeout = TimeSpan.FromMinutes(10);
-
     private readonly TContext _context;
     private readonly PostgresMigration _migration;
 
@@ -58,7 +54,7 @@ internal sealed class ContextMigration<TContext> : IContextMigration
     public async Task<string?> MigrateAsync(CancellationToken cancellationToken)
     {
         await ThrowIfMigratedElsewhereAsync(cancellationToken);
-        _context.Database.SetCommandTimeout(CommandTimeout);
+        _context.Database.SetCommandTimeout(MigrationLimits.CommandTimeout);
         var strategy = _context.Database.CreateExecutionStrategy();
         await strategy.ExecuteAsync(() => _context.Database.MigrateAsync(cancellationToken));
         return _context.Model.GetDefaultSchema();
@@ -114,4 +110,13 @@ internal sealed class ContextMigration<TContext> : IContextMigration
         : _migration.ApplicationRoleRights;
 
     private static string QuotedName(string name) => $"\"{name.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
+}
+
+/// <summary>What bounds a migration, whichever context it is for.</summary>
+/// <remarks>Static because it holds only constants, and outside the generic type so there is one of each, not one per context.</remarks>
+file static class MigrationLimits
+{
+    /// <summary>How long one command of a migration may take.</summary>
+    /// <remarks>A migration may build an index over a large table, which takes minutes on a small server, past a query's 30 seconds.</remarks>
+    public static readonly TimeSpan CommandTimeout = TimeSpan.FromMinutes(10);
 }

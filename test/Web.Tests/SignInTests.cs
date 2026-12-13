@@ -35,8 +35,8 @@ public sealed class SignInTests : IAsyncLifetime
                 app.UseAuthorization();
                 app.MapPost("/api/test-sign-in", SignInAsync).AllowAnonymous();
                 app.MapGet(Orders, () => TypedResults.Ok(Array.Empty<string>()));
-                app.MapGet(Export, (HttpContext context) => context.Response.WriteAsync("id,total"));
-                app.MapGet("/api/admin", (HttpContext context) => context.Response.WriteAsync("secrets")).RequireAuthorization(policy => policy.RequireRole("admin"));
+                app.MapGet(Export, context => context.Response.WriteAsync("id,total"));
+                app.MapGet("/api/admin", context => context.Response.WriteAsync("secrets")).RequireAuthorization(policy => policy.RequireRole("admin"));
                 app.MapSession("api/session");
                 app.MapClientPages("api");
             },

@@ -15,7 +15,7 @@ internal static class TestHosts
         RecordingLogger? log = null)
     {
         var registration = new JobRegistration<TestJob>(schedule ?? TestJob.Schedule);
-        var runner = new JobRunner<TestJob>(registration, new TestScopes(job), board, new JobMetrics(null), time, NullLogger<JobRunner<TestJob>>.Instance);
+        var runner = new JobRunner<TestJob>(registration, new TestScopes(job), board, new JobMetrics(), time, NullLogger<JobRunner<TestJob>>.Instance);
         return new JobHost<TestJob>(
             registration,
             runner,

@@ -129,11 +129,11 @@ public sealed class RegionSearchTests
         {
             var bytes = contents[regions.IndexOf(call.Arg<MemoryRegion>())];
 
-            return new ChunkReader((offset, destination) =>
+            return (offset, destination) =>
             {
                 bytes.AsSpan((int)offset, destination.Length).CopyTo(destination);
                 return true;
-            });
+            };
         });
 
         return reader;

@@ -52,10 +52,7 @@ public sealed partial class PatchedInputSessionTests
     {
         using var readOnly = Inputs.Processes(TestProcesses.Manager).Open(TestProcesses.SelfId);
         var user32 = readOnly.Module("user32.dll");
-
-        var pristine = PatchedInputSession.PatchedExports
-            .Select(name => (Name: name, Bytes: readOnly.Read(readOnly.Resolve(user32, name).Address, 32)))
-            .ToList();
+        var pristine = ReadExports(readOnly, user32);
 
         using (var target = Inputs.Processes(TestProcesses.Manager).OpenForWrite(TestProcesses.SelfId))
         {
@@ -71,9 +68,10 @@ public sealed partial class PatchedInputSessionTests
             Assert.Equal(10, patched.X);
         }
 
+        var restored = ReadExports(readOnly, user32);
         foreach (var (name, bytes) in pristine)
         {
-            Assert.Equal(bytes, readOnly.Read(readOnly.Resolve(user32, name).Address, 32));
+            Assert.Equal(bytes, restored[name]);
         }
     }
 
@@ -88,10 +86,7 @@ public sealed partial class PatchedInputSessionTests
     {
         using var readOnly = Inputs.Processes(TestProcesses.Manager).Open(TestProcesses.SelfId);
         var user32 = readOnly.Module("user32.dll");
-
-        byte[] Read(string name) => readOnly.Read(readOnly.Resolve(user32, name).Address, 32);
-
-        var pristine = PatchedInputSession.PatchedExports.ToDictionary(name => name, Read, StringComparer.Ordinal);
+        var pristine = ReadExports(readOnly, user32);
 
         using (var target = Inputs.Processes(TestProcesses.Manager).OpenForWrite(TestProcesses.SelfId))
         {
@@ -101,17 +96,19 @@ public sealed partial class PatchedInputSessionTests
                 Substitute.For<IKeyboard>(),
                 new DiscretePoint(7, 9));
 
+            var patched = ReadExports(readOnly, user32);
             var changed = PatchedInputSession.PatchedExports
-                .Where(name => !Read(name).AsSpan().SequenceEqual(pristine[name]))
+                .Where(name => !patched[name].AsSpan().SequenceEqual(pristine[name]))
                 .ToList();
 
             Assert.Equal(session.Applied, changed);
             Assert.DoesNotContain("GetKeyState", changed);
         }
 
+        var restored = ReadExports(readOnly, user32);
         foreach (var (name, bytes) in pristine)
         {
-            Assert.Equal(bytes, Read(name));
+            Assert.Equal(bytes, restored[name]);
         }
     }
 
@@ -126,10 +123,7 @@ public sealed partial class PatchedInputSessionTests
     {
         using var readOnly = Inputs.Processes(TestProcesses.Manager).Open(TestProcesses.SelfId);
         var user32 = readOnly.Module("user32.dll");
-
-        byte[] Read(string name) => readOnly.Read(readOnly.Resolve(user32, name).Address, 32);
-
-        var pristine = PatchedInputSession.PatchedExports.ToDictionary(name => name, Read, StringComparer.Ordinal);
+        var pristine = ReadExports(readOnly, user32);
 
         using (var target = Inputs.Processes(TestProcesses.Manager).OpenForWrite(TestProcesses.SelfId))
         {
@@ -142,8 +136,9 @@ public sealed partial class PatchedInputSessionTests
 
             Assert.Equal(["GetCursorPos", "SetCursorPos"], session.Applied);
 
+            var patched = ReadExports(readOnly, user32);
             var changed = PatchedInputSession.PatchedExports
-                .Where(name => !Read(name).AsSpan().SequenceEqual(pristine[name]))
+                .Where(name => !patched[name].AsSpan().SequenceEqual(pristine[name]))
                 .ToList();
 
             Assert.Equal(session.Applied, changed);
@@ -155,9 +150,10 @@ public sealed partial class PatchedInputSessionTests
             Assert.Equal(2468, aimed.Y);
         }
 
+        var restored = ReadExports(readOnly, user32);
         foreach (var (name, bytes) in pristine)
         {
-            Assert.Equal(bytes, Read(name));
+            Assert.Equal(bytes, restored[name]);
         }
     }
 
@@ -224,6 +220,13 @@ public sealed partial class PatchedInputSessionTests
         Assert.Equal(11, aimed.X);
         Assert.Equal(22, aimed.Y);
     }
+
+    /// <summary>The first bytes of each export a session may patch, as the process holds them now.</summary>
+    private static Dictionary<string, byte[]> ReadExports(RemoteProcess process, RemoteModule user32) =>
+        PatchedInputSession.PatchedExports.ToDictionary(
+            name => name,
+            name => process.Read(process.Resolve(user32, name).Address, 32),
+            StringComparer.Ordinal);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct NativePoint

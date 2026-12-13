@@ -28,7 +28,7 @@ public sealed class NpgsqlTelemetryTests
         using var activityListener = new ActivityListener
         {
             ShouldListenTo = source => source.Name == NpgsqlTelemetry,
-            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+            Sample = (ref _) => ActivitySamplingResult.AllData,
             ActivityStopped = activity => activities.Add(activity.DisplayName),
         };
         ActivitySource.AddActivityListener(activityListener);

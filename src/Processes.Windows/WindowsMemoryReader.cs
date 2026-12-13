@@ -159,7 +159,7 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
     /// </remarks>
     public nint EnsurePointer(nint value, string what)
     {
-        var reason = AddressValidation.Describe((long)value);
+        var reason = AddressValidation.Describe(value);
 
         if (reason is not null)
         {
@@ -193,7 +193,7 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
             return;
         }
 
-        var start = (ulong)(long)address;
+        var start = (ulong)address;
         var trusted = _pass.Covers(start, start + (ulong)destination.Length);
 
         if (!trusted)
@@ -298,7 +298,7 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
 
         var address = (ulong)AddressValidation.MinimumPlausibleAddress;
 
-        for (var visited = 0; visited < maximum && address <= (ulong)AddressValidation.MaximumUserAddress; visited++)
+        for (var visited = 0; visited < maximum && address <= AddressValidation.MaximumUserAddress; visited++)
         {
             // The platform's own form: this walk filters on what it decodes to and never returns
             // the raw words.
@@ -400,7 +400,7 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
     /// <summary>Refuses an address that cannot be one before the kernel is asked anything.</summary>
     private void EnsurePlausible(nint address, int size)
     {
-        var reason = AddressValidation.Describe((long)address);
+        var reason = AddressValidation.Describe(address);
 
         if (reason is not null)
         {
@@ -423,7 +423,7 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
     private void EnsureReadable(nint address, nuint length)
     {
         var remaining = length;
-        var current = (ulong)(long)address;
+        var current = (ulong)address;
 
         for (var visited = 0; remaining > 0 && visited < MaximumRegionsPerCheck; visited++)
         {
@@ -446,15 +446,15 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
 
             _pass.Remember(region);
 
-            var offset = current - (ulong)(long)region.BaseAddress;
-            var available = (ulong)region.Size - offset;
+            var offset = current - (ulong)region.BaseAddress;
+            var available = region.Size - offset;
 
             if (available == 0)
             {
                 break;
             }
 
-            var taken = Math.Min(available, (ulong)remaining);
+            var taken = Math.Min(available, remaining);
             remaining -= (nuint)taken;
             current += taken;
         }

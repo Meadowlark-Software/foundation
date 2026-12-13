@@ -53,7 +53,6 @@ public sealed class ModuleScanner
             // The overlap makes a match straddling a chunk boundary findable; spans are merged before the plan is built.
             var plan = ChunkPlan.ForNeedle(span.Length, ChunkSize, pattern.Length);
             var lost = false;
-            var reached = 0L;
 
             foreach (var chunk in plan.Spans)
             {
@@ -78,7 +77,7 @@ public sealed class ModuleScanner
                     lost = true;
                 }
 
-                reached = chunk.Offset + window.Length;
+                var reached = chunk.Offset + window.Length;
 
                 if (pattern.FindFirst(window) is var index && index >= 0)
                 {

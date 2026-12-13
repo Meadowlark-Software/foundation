@@ -47,7 +47,9 @@ public sealed class AzureKeyVaultProtectionTests
         builder.AddSharedDataProtection(AzureKeyVaultProtection.FromConfiguration(builder), _ => new MemoryKeys());
         using var host = builder.Build();
 
-        var error = Record.Exception(() => host.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose).Protect(Token));
+        var protector = host.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose);
+
+        var error = Record.Exception(() => protector.Protect(Token));
         while (error is not null and not InvalidOperationException)
         {
             error = error.InnerException;

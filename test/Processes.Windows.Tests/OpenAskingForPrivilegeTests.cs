@@ -47,7 +47,7 @@ public sealed class OpenAskingForPrivilegeTests
 
     private Func<(nint Handle, int Error)> Opens(params (nint Handle, int Error)[] results) => () => results[_opens++];
 
-    private WindowsProcessManager.EnablePrivilege Grants(bool granted) => (out string note) =>
+    private WindowsProcessManager.EnablePrivilege Grants(bool granted) => (out note) =>
     {
         _asks++;
         note = "asked";

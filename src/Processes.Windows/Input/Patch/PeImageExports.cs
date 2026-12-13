@@ -68,7 +68,7 @@ internal sealed class PeImageExports : IPeImageExports
         {
             var nameRva = _pe.ReadUInt32(
                 image,
-                _pe.Slice(image, (ulong)namesRva + (index * 4UL), 4, "the export name table"),
+                _pe.Slice(image, namesRva + (index * 4UL), 4, "the export name table"),
                 "an exported name's RVA");
 
             if (!string.Equals(ReadAscii(image, nameRva, "an exported name"), exportName, StringComparison.Ordinal))
@@ -78,12 +78,12 @@ internal sealed class PeImageExports : IPeImageExports
 
             var ordinal = _pe.ReadUInt16(
                 image,
-                _pe.Slice(image, (ulong)ordinalsRva + (index * 2UL), 2, "the export ordinal table"),
+                _pe.Slice(image, ordinalsRva + (index * 2UL), 2, "the export ordinal table"),
                 "an export's ordinal");
 
             var functionRva = _pe.ReadUInt32(
                 image,
-                _pe.Slice(image, (ulong)functionsRva + (ordinal * 4UL), 4, "the export address table"),
+                _pe.Slice(image, functionsRva + (ordinal * 4UL), 4, "the export address table"),
                 "a forwarded-or-function RVA");
 
             var forwarded = functionRva >= exportRva && functionRva < directoryEnd;

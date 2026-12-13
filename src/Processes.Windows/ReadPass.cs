@@ -60,11 +60,11 @@ internal sealed class ReadPass : IDisposable
             return;
         }
 
-        var start = (ulong)(long)region.BaseAddress;
+        var start = (ulong)region.BaseAddress;
 
         lock (_lock)
         {
-            _ranges = _ranges?.With(start, start + (ulong)region.Size);
+            _ranges = _ranges?.With(start, start + region.Size);
         }
     }
 
@@ -72,7 +72,7 @@ internal sealed class ReadPass : IDisposable
     /// <returns>Whether <paramref name="destination"/> was filled; when not, the caller reads directly.</returns>
     public bool TryRead(nint address, Span<byte> destination)
     {
-        var start = (ulong)(long)address;
+        var start = (ulong)address;
         var page = start & ~(ulong)(PageSize - 1);
 
         if (start + (ulong)destination.Length > page + PageSize || !Covers(page, page + PageSize))

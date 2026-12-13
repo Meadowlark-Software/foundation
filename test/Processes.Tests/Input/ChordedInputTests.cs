@@ -28,7 +28,7 @@ public sealed class ChordedInputTests
 
         await new ChordedInput(pointer, keyboard).Click();
 
-        await pointer.Received(1).Click(PointerModifiers.None);
+        await pointer.Received(1).Click();
         await keyboard.DidNotReceive().KeyDown(Arg.Any<InputKey>());
     }
 
@@ -88,7 +88,7 @@ public sealed class ChordedInputTests
 
         await surface.Click();
 
-        await pointer.Received(1).Click(PointerModifiers.None);
+        await pointer.Received(1).Click();
         Assert.False(surface.HoldsKeys);
     }
 

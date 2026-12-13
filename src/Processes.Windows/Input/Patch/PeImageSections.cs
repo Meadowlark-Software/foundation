@@ -58,7 +58,7 @@ internal sealed class PeImageSections : IPeImageSections
             var rawSize = _pe.ReadUInt32(image, section + 16, "a section's raw size");
             var extent = Math.Max(virtualSize, rawSize);
 
-            if (rva >= virtualAddress && (ulong)rva < (ulong)virtualAddress + extent)
+            if (rva >= virtualAddress && rva < (ulong)virtualAddress + extent)
             {
                 return true;
             }
@@ -92,7 +92,7 @@ internal sealed class PeImageSections : IPeImageSections
             var characteristics = _pe.ReadUInt32(image, section + 36, "a section's characteristics");
             var extent = Math.Max(virtualSize, rawSize);
 
-            if (rva >= virtualAddress && (ulong)rva < (ulong)virtualAddress + extent)
+            if (rva >= virtualAddress && rva < (ulong)virtualAddress + extent)
             {
                 var name = image.Slice(section, 8);
                 var terminator = name.IndexOf((byte)0);

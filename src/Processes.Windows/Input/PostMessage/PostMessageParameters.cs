@@ -13,7 +13,7 @@ internal static class PostMessageParameters
     /// negative <c>lParam</c>.
     /// </remarks>
     public static nint Point(DiscretePoint client) =>
-        unchecked((nint)(((client.Y & 0xFFFF) << 16) | (client.X & 0xFFFF)));
+        unchecked(((client.Y & 0xFFFF) << 16) | (client.X & 0xFFFF));
 
     /// <summary>
     /// The <c>lParam</c> of a key message: repeat count 1, the scan code, and the transition and
@@ -30,5 +30,5 @@ internal static class PostMessageParameters
     /// </para>
     /// </remarks>
     public static nint Key(ushort scanCode, bool keyUp) =>
-        unchecked((nint)(1 | (scanCode << 16) | (keyUp ? 1 << 30 : 0) | (keyUp ? 1 << 31 : 0)));
+        unchecked(1 | (scanCode << 16) | (keyUp ? 1 << 30 : 0) | (keyUp ? 1 << 31 : 0));
 }

@@ -252,7 +252,7 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
                 var api = app.MapApi();
                 api.MapGet("orders", () => TypedResults.Ok(Array.Empty<string>()));
                 api.MapGet("who", (ClaimsPrincipal person) => TypedResults.Ok(person.FindFirstValue(ClaimTypes.NameIdentifier)));
-                app.MapGet(PlantSession, (HttpContext context) => context.SignInAsync(
+                app.MapGet(PlantSession, context => context.SignInAsync(
                     CookieAuthenticationDefaults.AuthenticationScheme,
                     new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "someone-else")], "Test")))).AllowAnonymous();
             },

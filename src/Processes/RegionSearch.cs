@@ -174,7 +174,7 @@ public static class RegionSearch
                 "span; scanning without the overlap would report absent children that are there.");
         }
 
-        if (parent == 0 || AddressValidation.Describe((long)parent) is not null)
+        if (parent == 0 || AddressValidation.Describe(parent) is not null)
         {
             throw new ArgumentException(
                 $"A search for children of 0x{(long)parent:X} cannot find any: that value is not a usable " +
@@ -195,7 +195,7 @@ public static class RegionSearch
             var found = ChunkedScan.FindChildren(
                 ChunkPlan.ForSpan((long)region.Size, reader.ChunkSize, span),
                 reader.ChunksOf(region),
-                (long)parent,
+                parent,
                 span,
                 offsets,
                 quota,
