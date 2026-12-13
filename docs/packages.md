@@ -14,7 +14,8 @@ takes all it uses at the same version, which a repository made from the template
 | `Meadowlark.Foundation.Commands` | Command-line tools built from command definitions, on `System.CommandLine`: each names its arguments, options and sub-commands, registers its own services and runs in a container of its own, with shared exit codes |
 | `Meadowlark.Foundation.DataProtection` | ASP.NET data protection keys that one process stores, a year ahead, and every other only reads: a shared application name, encryption, and a one-time copy from the store they were kept in before; the store comes from another package, such as Persistence.Postgres |
 | `Meadowlark.Foundation.DataProtection.Azure` | The `AzureKeyVault` way of encrypting DataProtection's keys, with a key in Azure Key Vault reached as the process's managed identity; kept apart so a service that encrypts them another way does not take the Azure SDK |
-| `Meadowlark.Foundation.Hosting` | Background work for a generic host: scheduled jobs, run in one process at a time, run-once jobs and step timings |
+| `Meadowlark.Foundation.Hosting` | What every host agrees on: settings read strictly and checked as the host starts, a developer's own settings file, the key a signed-in person is known by, and whether the process is the build writing an API's document |
+| `Meadowlark.Foundation.Jobs` | Background work for a generic host: scheduled jobs, run in one process at a time, run-once jobs and step timings |
 | `Meadowlark.Foundation.Persistence.Postgres` | EF Core on Postgres: context registration, a migration job that keeps a least-privilege role in step, Serializable retry, a job lock, a transactional outbox, keyset paging, a readiness check, shared data protection keys and sessions kept on the server |
 | `Meadowlark.Foundation.Persistence.Postgres.Testing` | A Postgres container for tests, with an empty database per test, and the xUnit v3 assembly fixture that starts it; used only by tests |
 | `Meadowlark.Foundation.Platform` | The seams `csharp 16` requires: `IFileSystem`, `IEnvironment` and `IConsole`; the JSON settings every application shares; and a strict reader of configuration files people write |
@@ -69,7 +70,7 @@ service says only where it differs. Where it differs comes from one of two place
 | --- | --- | --- |
 | ServiceDefaults | `Health:Port`; `OTEL_EXPORTER_OTLP_ENDPOINT` | — |
 | Web | `ForwardedHeaders`, `Hsts`, `RateLimits`, `SignIn`, `SignIn:OpenId`, `AllowedHosts` and `Kestrel:Limits:MaxRequestBodySize`, each changeable by `AddWebDefaults(configure)`, `AddCookieSignIn(configure)` or `AddOpenIdSignIn(configure)`; the provider's client secret only from configuration | `WebPipeline`, for `UseWebDefaults`; the prefix `MapApi` takes |
-| Hosting | `Jobs`: jobs left off | `JobSchedule` |
+| Jobs | `Jobs`: jobs left off | `JobSchedule` |
 | DataProtection | `DataProtection`, through `SharedDataProtection.FromConfiguration`, read when the keys are first used | `SharedDataProtection`, `KeyProtectionWay` |
 | DataProtection.Azure | `DataProtection:KeyVaultKeyId` and `DataProtection:ManagedIdentityClientId` | `AzureKeyVaultProtection.FromConfiguration`, or `AzureKeyVaultProtection.Way` given to `SharedDataProtection.FromConfiguration` |
 | Persistence.Postgres | `ConnectionStrings`; `Persistence:ApplicationRole` | `PostgresContext`, `OutboxSettings` |

@@ -228,7 +228,7 @@ Meadowlark.Foundation.Hosting, and one message names every mistake in all of the
   the host's assembly's; and no servers are listed, whose address differs on every machine. `KeptOpenApiDocument`, in
   `Meadowlark.Foundation.Web.Testing`, checks the served document against the kept one.
 - **Job board.** `api.MapJobBoard("jobs", "admin")` answers a GET of `api/jobs` with what each scheduled job of the
-  process did last, from Hosting's `IJobBoard`, to a person with one of the roles given; it needs at least one, as a
+  process did last, from Jobs' `IJobBoard`, to a person with one of the roles given; it needs at least one, as a
   failure's error names its exception. The last pass's time is in `lastTookMilliseconds`; the Angular package's
   `JobOnBoard` is the client's type. Each process answers for itself, so behind a load balancer the board is the one
   process's that answered.

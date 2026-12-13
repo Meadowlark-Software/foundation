@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Background work for a generic host: scheduled jobs with a status board, work that runs once and stops the host, and step timings logged as one line.</Description>
-    <PackageTags>hosting;background-service;jobs;timing</PackageTags>
+    <Description>What every Meadowlark host agrees on before it registers anything else: settings read strictly and checked as the host starts, a developer's own settings file, the key a signed-in person is known by, and whether the process is the build writing an API's document.</Description>
+    <PackageTags>hosting;configuration;settings;validation</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

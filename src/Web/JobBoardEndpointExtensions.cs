@@ -1,4 +1,4 @@
-using Meadowlark.Foundation.Hosting;
+using Meadowlark.Foundation.Jobs;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -20,13 +20,13 @@ public static class JobBoardEndpointExtensions
     /// process has a board of its own, emptied by a restart.
     /// </summary>
     /// <exception cref="ArgumentException">No role is given; a board open to everyone would show what failed and why.</exception>
-    /// <exception cref="InvalidOperationException">No job board is registered: <c>AddHostingServices</c> was not called.</exception>
+    /// <exception cref="InvalidOperationException">No job board is registered: <c>AddJobsServices</c> was not called.</exception>
     public static RouteHandlerBuilder MapJobBoard(this IEndpointRouteBuilder endpoints, string pattern, params string[] roles)
     {
         if (endpoints.ServiceProvider.GetService<IJobBoard>() is null)
         {
             throw new InvalidOperationException(
-                "MapJobBoard needs the job board builder.AddHostingServices() registers, as AddScheduledJob does; call it before builder.Build().");
+                "MapJobBoard needs the job board builder.AddJobsServices() registers, as AddScheduledJob does; call it before builder.Build().");
         }
 
         return endpoints.MapGet(pattern, (IJobBoard board) => TypedResults.Ok(board.Snapshot().Select(JobAnswer.Of).ToList()))

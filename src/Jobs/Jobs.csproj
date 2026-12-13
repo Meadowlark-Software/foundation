@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Background work for a generic host: scheduled jobs with a status board, run in one process at a time, work that runs once and stops the host, and step timings logged as one line.</Description>
+    <PackageTags>hosting;background-service;jobs;timing</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Hosting/Hosting.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(OrganizationName).$(ProductName).Jobs.Tests" />
+  </ItemGroup>
+</Project>

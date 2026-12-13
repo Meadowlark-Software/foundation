@@ -1,4 +1,4 @@
-using Meadowlark.Foundation.Hosting;
+using Meadowlark.Foundation.Jobs;
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;

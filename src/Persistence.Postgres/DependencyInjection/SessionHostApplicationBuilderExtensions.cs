@@ -1,5 +1,6 @@
 using Meadowlark.Foundation.Hosting;
-using Meadowlark.Foundation.Hosting.DependencyInjection;
+using Meadowlark.Foundation.Jobs;
+using Meadowlark.Foundation.Jobs.DependencyInjection;
 using Meadowlark.Foundation.Persistence.Postgres.Sessions;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;

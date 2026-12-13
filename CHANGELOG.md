@@ -9,8 +9,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Every package
 
-- **Changed** Every package is at 0.16.0, which the change to `Meadowlark.Foundation.Commands` and the stricter check in
-  `Meadowlark.Foundation.Architecture` need.
+- **Changed** Every package is at 0.16.0, which the changes to `Meadowlark.Foundation.Commands` and
+  `Meadowlark.Foundation.Hosting` and the stricter check in `Meadowlark.Foundation.Architecture` need.
 
 ### @meadowlark-software/angular
 
@@ -44,6 +44,26 @@ take the version. Changes waiting for a release are under **Unreleased**.
   `InMemoryConsole` from `Meadowlark.Foundation.Platform.Testing` in a test. A command writes to `context.Console` in
   place of `context.Output`, and a service takes `IConsole` in place of `OutputContext`.
 
+### Meadowlark.Foundation.Hosting
+
+- **Changed** The package now holds only what every host agrees on: its settings, `PersonKey()` and `ApiDocumentBuild`.
+- **Removed** Scheduled jobs, run-once jobs, their board and lock, and step timings, which are in the new
+  `Meadowlark.Foundation.Jobs`.
+- **Upgrading** A service with jobs or step timings adds `Meadowlark.Foundation.Jobs`, uses the namespaces
+  `Meadowlark.Foundation.Jobs` and `Meadowlark.Foundation.Jobs.DependencyInjection` for them, and calls
+  `AddJobsServices` in place of `AddHostingServices`. The `Jobs` configuration section is the same.
+
+### Meadowlark.Foundation.Jobs
+
+- **Added** A new package: the scheduled jobs, run-once jobs and step timings that were in `Meadowlark.Foundation.Hosting`.
+- **Upgrading** The meter that counts job passes is `Meadowlark.Foundation.Jobs`, where it was
+  `Meadowlark.Foundation.Hosting`, and the log categories of the jobs' hosts changed with the namespace: update a dashboard,
+  alert or log filter that names either. The metrics' own names are the same, and `AddServiceDefaults` exports them as before.
+
+### Meadowlark.Foundation.Persistence.Postgres
+
+- **Changed** Depends on `Meadowlark.Foundation.Jobs`, whose `IJobLock` `AddPostgresJobLock` registers.
+
 ### Meadowlark.Foundation.Processes.Windows
 
 - **Fixed** `AddWindowsInputServices` registers one `SendInputKeyboard`, which `IKeyboard` resolves to, where it made two.
@@ -57,6 +77,7 @@ take the version. Changes waiting for a release are under **Unreleased**.
 ### Meadowlark.Foundation.Web
 
 - **Fixed** `IPersonSignOuts` is the instance sessions are checked against, where `AddCookieSignIn` made two.
+- **Changed** Depends on `Meadowlark.Foundation.Jobs`, whose board `MapJobBoard` maps.
 
 ## 0.15.0 (2026-12-13)
 

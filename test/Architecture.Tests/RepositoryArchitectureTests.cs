@@ -1,8 +1,8 @@
 using Meadowlark.Foundation.Architecture.Xunit;
 using Meadowlark.Foundation.DataProtection;
 using Meadowlark.Foundation.DataProtection.DependencyInjection;
-using Meadowlark.Foundation.Hosting.DependencyInjection;
-using Meadowlark.Foundation.Hosting;
+using Meadowlark.Foundation.Jobs.DependencyInjection;
+using Meadowlark.Foundation.Jobs;
 using Meadowlark.Foundation.Persistence.Postgres;
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Meadowlark.Foundation.Platform;
@@ -44,8 +44,8 @@ public sealed class RepositoryArchitectureTests
             ["Meadowlark.Foundation.Platform.Configuration.ConfigFormat`2"]), Token);
 
     [Fact]
-    public Task TheHostingRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(
-        new RegistrationCheck(typeof(IScheduledJob).Assembly.GetTypes(), services => services.AddHostingServices(), []), Token);
+    public Task TheJobsRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(
+        new RegistrationCheck(typeof(IScheduledJob).Assembly.GetTypes(), services => services.AddJobsServices(), []), Token);
 
     [Fact]
     public Task TheDataProtectionRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(

@@ -15,6 +15,7 @@
     <Project Path="src/DataProtection/DataProtection.csproj" />
     <Project Path="src/DataProtection.Azure/DataProtection.Azure.csproj" />
     <Project Path="src/Hosting/Hosting.csproj" />
+    <Project Path="src/Jobs/Jobs.csproj" />
     <Project Path="src/Persistence.Postgres/Persistence.Postgres.csproj" />
     <Project Path="src/Persistence.Postgres.Testing/Persistence.Postgres.Testing.csproj" />
     <Project Path="src/Platform/Platform.csproj" />
@@ -39,6 +40,7 @@
     <Project Path="test/DataProtection.Azure.Tests/DataProtection.Azure.Tests.csproj" />
     <Project Path="test/DataProtection.Tests/DataProtection.Tests.csproj" />
     <Project Path="test/Hosting.Tests/Hosting.Tests.csproj" />
+    <Project Path="test/Jobs.Tests/Jobs.Tests.csproj" />
     <Project Path="test/Packages.Tests/Packages.Tests.csproj" />
     <Project Path="test/Persistence.Postgres.Tests/Persistence.Postgres.Tests.csproj" />
     <Project Path="test/Platform.Tests/Platform.Tests.csproj" />
