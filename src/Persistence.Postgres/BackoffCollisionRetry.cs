@@ -7,7 +7,7 @@ namespace Meadowlark.Foundation.Persistence.Postgres;
 /// <summary>Retries a collided attempt after a short wait that grows with each attempt.</summary>
 internal sealed class BackoffCollisionRetry : ICollisionRetry
 {
-    /// <summary>The most attempts made; the last failure is thrown.</summary>
+    /// <summary>The failures another attempt can get past, since each came of another transaction running at the same time.</summary>
     private static readonly string[] RetryableSqlStates = [PostgresErrorCodes.SerializationFailure, PostgresErrorCodes.DeadlockDetected];
 
     private readonly CollisionRetrySettings _settings;

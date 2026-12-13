@@ -25,6 +25,8 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
+      # First, as it takes a second; ubuntu-latest has it installed.
+      - run: shellcheck --external-sources --severity=warning scripts/*.sh src/Templates/content/Repository/scripts/*.sh
       - run: dotnet build --configuration Release
       - run: dotnet test --configuration Release --no-build
       - run: dotnet pack --configuration Release --no-build --output artifacts

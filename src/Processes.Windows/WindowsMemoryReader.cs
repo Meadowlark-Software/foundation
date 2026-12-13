@@ -50,13 +50,6 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
 
     private readonly SafeProcessHandle _process;
 
-    /// <summary>
-    /// Where the chunk buffers come from, sized for this reader's chunk and its worker count.
-    /// </summary>
-    /// <remarks>
-    /// <see cref="ArrayPool{T}.Shared"/> would allocate a fresh large object per chunk; this pool has one
-    /// <see cref="ChunkSize"/> slot per worker.
-    /// </remarks>
     private bool _disposed;
 
     private readonly ProcessMemoryCalls _calls;
@@ -109,6 +102,10 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
     public int Parallelism { get; }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// <see cref="ArrayPool{T}.Shared"/> would allocate a fresh large object per chunk; this pool has one
+    /// <see cref="ChunkSize"/> slot per worker.
+    /// </remarks>
     public ArrayPool<byte> BufferPool { get; }
 
     /// <inheritdoc />
