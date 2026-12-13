@@ -2,7 +2,7 @@ import type { Signal } from '@angular/core';
 import { signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { Observable } from 'rxjs';
-import { Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
+import { Subject, catchError, defer, map, of, startWith, switchMap } from 'rxjs';
 import type { Failure } from './failure';
 import { failureOf } from './failure';
 
@@ -28,7 +28,7 @@ export interface LoadableOptions<T> {
 /**
  * One thing a page loads from the server, as signals: where the load stands, and the last value that arrived. Nothing
  * is asked until the first `reload`, so a page can wait for what the request needs. Call it where `inject` may be
- * called; the load stops when the component goes.
+ * called; the load stops when the component goes. A request that throws before it returns is a failed load like any other.
  */
 export function loadable<T, A = void>(request: (argument: A) => Observable<T>, options: LoadableOptions<T> = {}): Loadable<T, A> {
     const requests = new Subject<A>();
@@ -38,7 +38,7 @@ export function loadable<T, A = void>(request: (argument: A) => Observable<T>, o
     requests
         .pipe(
             switchMap((argument) =>
-                request(argument).pipe(
+                defer(() => request(argument)).pipe(
                     map((loaded): LoadState<T> => ({ state: 'ready', value: loaded })),
                     catchError((error: unknown) => of<LoadState<T>>({ state: 'failed', failure: failureOf(error) })),
                     startWith<LoadState<T>>({ state: 'loading' }),

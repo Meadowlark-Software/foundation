@@ -26,7 +26,7 @@ export interface PagedLoadable<T, A> {
     readonly loadingMore: Signal<boolean>;
     /** Loads the first page with the argument given, such as the order from the address, dropping the rows and any load under way. */
     reload(argument: A): void;
-    /** Loads the page after the rows so far, or tries again after a failure; does nothing while one loads or when none is left. */
+    /** Loads the page after the rows so far, again if it failed; does nothing while one loads, when none is left, or when the first page failed, which `reload` asks for again. */
     loadMore(): void;
 }
 
