@@ -51,14 +51,20 @@ public static class SignInHostApplicationBuilderExtensions
     /// <paramref name="configure"/> sets wins over configuration; one it leaves keeps what configuration says.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    /// The idle timeout <paramref name="configure"/> returns is not above zero, or is longer than the age limit; the message
-    /// names each setting by its configuration key.
+    /// The idle timeout <paramref name="configure"/> returns is not above zero, or is longer than the age limit, and the
+    /// message names each setting by its configuration key; or cookie sign-in is already registered.
     /// </exception>
     public static IHostApplicationBuilder AddCookieSignIn(
         this IHostApplicationBuilder builder,
         Func<SignInSettings, SignInSettings> configure,
         Action<CookieAuthenticationOptions>? configureCookie = null)
     {
+        if (builder.Services.Any(descriptor => descriptor.ServiceType == typeof(SignInSettings)))
+        {
+            throw new InvalidOperationException(
+                "AddCookieSignIn was called twice; call it once, with every setting, and before AddOpenIdSignIn, which calls it when nothing has.");
+        }
+
         var settings = configure(builder.Configuration.GetSection(SignInSettings.SectionName).Get<SignInSettings>() ?? new SignInSettings());
         SettingsCheck.ThrowIfAny(new SettingsCheck(SignInSettings.SectionName)
             .RejectUnknownKeys(builder.Configuration, typeof(SignInSettings), typeof(OpenIdSignInSection))

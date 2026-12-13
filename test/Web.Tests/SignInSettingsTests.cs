@@ -31,6 +31,28 @@ public sealed class SignInSettingsTests
             exception.Message);
     }
 
+    [Fact]
+    public void RegisteringCookieSignInTwiceIsRefused()
+    {
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+        builder.AddCookieSignIn();
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.AddCookieSignIn());
+
+        Assert.Contains("AddCookieSignIn was called twice", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RegisteringTheWebDefaultsTwiceIsRefused()
+    {
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+        builder.AddWebDefaults();
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.AddWebDefaults());
+
+        Assert.Contains("AddWebDefaults was called twice", exception.Message, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("00:00:00", "12:00:00", "SignIn:IdleTimeout must be above zero")]
     [InlineData("13:00:00", "12:00:00", "SignIn:MaxAge must be no shorter than SignIn:IdleTimeout")]

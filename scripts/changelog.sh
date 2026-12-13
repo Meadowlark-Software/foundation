@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Reads the repository's CHANGELOG.md. Sourced by the release scripts.
 
 # Usage: unreleased_section <CHANGELOG.md>

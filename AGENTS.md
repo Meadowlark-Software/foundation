@@ -67,6 +67,7 @@ Then, from the root:
 ```bash
 scripts/check-templates.sh
 scripts/check-changelogs.sh origin/main
+shellcheck --external-sources --severity=warning scripts/*.sh src/Templates/content/Repository/scripts/*.sh
 ```
 
 `dotnet build` must report zero warnings. `dotnet pack` checks that each package still packs and that its breaking
@@ -76,6 +77,7 @@ into `artifacts/`, and fails when `@meadowlark-software/angular`'s public API di
 `npm run api:update` rewrites them, and the change shows in review.
 `scripts/check-templates.sh` makes a repository with the templates and its client with the schematics, checks both, then
 adds a second slice and checks them again, all against the packages in `artifacts/`; it needs Docker or Podman.
+`shellcheck` is the one command here nothing above installs; CI's `build` job runs it too.
 
 ## Project rules
 

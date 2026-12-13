@@ -87,6 +87,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Changed** The types of a person's session are in the namespace `Meadowlark.Foundation.Web.Sessions`: `SignInSettings`,
   `SessionSignInAttribute`, `ISessionSignIn`, `ISessionDetails`, `IPersonCheck`, `IPersonRoles`, `IPersonSignOuts` and
   `PersonRolesUnavailableException`.
+- **Changed** `AddWebDefaults` and `AddCookieSignIn` say so when they are called twice, where the app failed to start with
+  ASP.NET's own error, such as `Scheme already exists: Cookies`.
 - **Upgrading** Add `using Meadowlark.Foundation.Web.Sessions;` to a file that names one of them. The registration calls,
   such as `AddCookieSignIn` and `AddPersonRoles`, stay in `Meadowlark.Foundation.Web.DependencyInjection`.
 

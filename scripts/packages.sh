@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Reads a package's ID and version from the file that sets them. Sourced by the release scripts.
 # Each function fails when the file cannot be read, so call it in an assignment of its own, where set -e sees that.
 

@@ -57,9 +57,15 @@ public static class WebHostApplicationBuilderExtensions
     /// as for <see cref="AddWebDefaults(IHostApplicationBuilder)"/>, except that the <c>RateLimits</c> section may hold
     /// the settings of <see cref="WebDefaults.OwnRateLimitSettings"/> too when <see cref="WebDefaults.OwnRateLimits"/> is set,
     /// and any key when <see cref="WebDefaults.OwnRateLimitSettings"/> is null; the message names each setting by its configuration key.
+    /// Or the web defaults are already registered.
     /// </exception>
     public static IHostApplicationBuilder AddWebDefaults(this IHostApplicationBuilder builder, Func<WebDefaults, WebDefaults> configure)
     {
+        if (builder.Services.Any(descriptor => descriptor.ServiceType == typeof(RateLimitSettings)))
+        {
+            throw new InvalidOperationException("AddWebDefaults was called twice; call it once, with every setting.");
+        }
+
         var configured = new WebDefaults
         {
             ForwardedHeaders = builder.Configuration.GetSection(ForwardedHeadersSettings.SectionName).Get<ForwardedHeadersSettings>()
