@@ -46,7 +46,7 @@ public sealed class PatchedPointerTests
 
     private static readonly IWindow Window = new WindowAtScreenOrigin();
 
-    private static readonly DiscretePoint Aim = new(1000, 400);
+    private static readonly DiscretePoint Target = new(1000, 400);
 
     [Fact]
     public async Task AMoveAimsTheStubAndTheButtonTransportAtTheSamePoint()
@@ -55,12 +55,12 @@ public sealed class PatchedPointerTests
         var cursor = new RecordingCursor();
         var pointer = new PatchedPointer(buttons, cursor);
 
-        await pointer.MoveTo(Aim);
+        await pointer.MoveTo(Target);
 
-        Assert.Equal([Aim], cursor.Aims);
+        Assert.Equal([Target], cursor.Aims);
 
         // A posted button message has no position of its own, so it presses wherever its transport last moved.
-        await buttons.Received(1).MoveTo(Aim);
+        await buttons.Received(1).MoveTo(Target);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class PatchedPointerTests
         var api = Substitute.For<IPostMessageApi>();
         var pointer = new PatchedPointer(Substitute.For<IPointer>(), new RecordingCursor());
 
-        await pointer.MoveTo(Aim);
+        await pointer.MoveTo(Target);
 
         api.DidNotReceiveWithAnyArgs().Send(default, default, default, default, default!);
         api.DidNotReceiveWithAnyArgs().Post(default, default, default, default, default!);
@@ -105,7 +105,7 @@ public sealed class PatchedPointerTests
             new RecordingCursor(),
             new PostMessageHover(Window, api));
 
-        await pointer.MoveTo(Aim);
+        await pointer.MoveTo(Target);
 
         // The window is asked in the screen pixels WM_NCHITTEST documents and told to set its cursor for the answer, as
         // the field does before every move.
@@ -113,7 +113,7 @@ public sealed class PatchedPointerTests
             SomeWindow,
             PostMessageConstants.HitTest,
             0,
-            PostMessageParameters.Point(Aim),
+            PostMessageParameters.Point(Target),
             Arg.Any<string>());
 
         api.Received(1).Send(
@@ -123,7 +123,7 @@ public sealed class PatchedPointerTests
             Arg.Any<nint>(),
             Arg.Any<string>());
 
-        await buttons.Received(1).MoveTo(Aim);
+        await buttons.Received(1).MoveTo(Target);
     }
 
     [Fact]
@@ -134,9 +134,9 @@ public sealed class PatchedPointerTests
         var cursor = new RecordingCursor();
         var pointer = new PatchedPointer(Substitute.For<IPointer>(), cursor);
 
-        await pointer.MoveTo(Aim);
+        await pointer.MoveTo(Target);
 
-        Assert.Equal(Aim, await pointer.GetPosition());
+        Assert.Equal(Target, await pointer.GetPosition());
     }
 
     /// <summary>The patched read, as a recorder — the aim and every point it was re-aimed at.</summary>

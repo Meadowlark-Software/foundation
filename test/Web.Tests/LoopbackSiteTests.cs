@@ -150,6 +150,8 @@ public sealed partial class LoopbackSiteTests
 
     private sealed record Greeting(string Text);
 
+    // Only the container reads it, when it checks that Welcome can be built.
+    // ReSharper disable once NotAccessedPositionalProperty.Local
     private sealed record Welcome(Greeting Greeting);
 
     private static partial class OrderLog

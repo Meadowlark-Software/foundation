@@ -214,6 +214,8 @@ public sealed class WebDefaultsTests
 
     private sealed record OwnLimits
     {
+        // Only the settings check reads it, by reflection.
+        // ReSharper disable once UnusedMember.Local
         public Dictionary<string, int> Everything { get; init; } = [];
     }
 }

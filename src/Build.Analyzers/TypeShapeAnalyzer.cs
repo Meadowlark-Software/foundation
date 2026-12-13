@@ -50,21 +50,21 @@ public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
 
     public const string MethodLinesCeilingKey = "meadowlark_method_lines_ceiling";
 
-    private static readonly DiagnosticDescriptor TypeLinesRule = Rule(
+    private static readonly DiagnosticDescriptor TypeLinesRule = CreateRule(
         TypeLinesId, "Keep types short", "A type stays under 800 lines, or the lines meadowlark_max_type_lines sets.");
 
-    private static readonly DiagnosticDescriptor MethodsRule = Rule(
+    private static readonly DiagnosticDescriptor MethodsRule = CreateRule(
         MethodsId,
         "Keep types to a few methods",
         "A type has at most 20 methods other than tests, or the number meadowlark_max_methods sets.");
 
-    private static readonly DiagnosticDescriptor ConstructorParametersRule = Rule(
+    private static readonly DiagnosticDescriptor ConstructorParametersRule = CreateRule(
         ConstructorParametersId,
         "Keep constructors to a few dependencies",
         "A class or struct's constructor takes at most 6 parameters, or the number meadowlark_max_constructor_parameters "
             + "sets. Never build a dependency with new or make it optional to stay under.");
 
-    private static readonly DiagnosticDescriptor MethodLinesRule = Rule(
+    private static readonly DiagnosticDescriptor MethodLinesRule = CreateRule(
         MethodLinesId, "Keep methods short", "A method stays under 150 lines, or the lines meadowlark_max_method_lines sets.");
 
     private static readonly Shape TypeLines = new(
@@ -122,7 +122,7 @@ public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
         context.RegisterSemanticModelAction(Analyze);
     }
 
-    private static DiagnosticDescriptor Rule(string id, string title, string description) =>
+    private static DiagnosticDescriptor CreateRule(string id, string title, string description) =>
         new(
             id,
             title,

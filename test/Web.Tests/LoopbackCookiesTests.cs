@@ -4,6 +4,10 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Time.Testing;
 
+// Each test makes a few requests to this machine, and each client needs cookies of its own, which a factory's pooled
+// handlers would share.
+// ReSharper disable ShortLivedHttpClient
+
 namespace Meadowlark.Foundation.Web.Tests;
 
 public sealed class LoopbackCookiesTests : IAsyncLifetime
@@ -54,7 +58,8 @@ public sealed class LoopbackCookiesTests : IAsyncLifetime
     public async Task ACookieTheSiteClearsIsForgotten()
     {
         var cookies = new LoopbackCookies();
-        using var client = new HttpClient(cookies) { BaseAddress = _site.Address };
+        using var client = new HttpClient(cookies);
+        client.BaseAddress = _site.Address;
         using var signIn = await client.PostAsync("/sign-in", content: null, Token);
         var kept = cookies[Session];
 
@@ -89,7 +94,8 @@ public sealed class LoopbackCookiesTests : IAsyncLifetime
     {
         var clock = new FakeTimeProvider(SessionEnds.AddMinutes(-1));
         var cookies = new LoopbackCookies(clock);
-        using var client = new HttpClient(cookies) { BaseAddress = _site.Address };
+        using var client = new HttpClient(cookies);
+        client.BaseAddress = _site.Address;
         using (await client.PostAsync("/sign-in", content: null, Token))
         {
         }

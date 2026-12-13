@@ -11,6 +11,9 @@ using OpenTelemetry;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Metrics;
 
+// The one client here asks a health probe on this machine once, so it has no connections worth pooling.
+// ReSharper disable ShortLivedHttpClient
+
 namespace Meadowlark.Foundation.ServiceDefaults.Tests;
 
 public sealed class ServiceDefaultsTests
