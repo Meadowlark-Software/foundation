@@ -2,9 +2,13 @@ using Meadowlark.Foundation.Hosting;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
@@ -127,7 +131,8 @@ public sealed record OpenIdSignInSettings
     /// <summary>
     /// Sets the events the package needs, around any a service set itself: the person signed in is their <c>sub</c> as
     /// <see cref="ClaimTypes.NameIdentifier"/> and their name as <see cref="ClaimTypes.Name"/>, before a service's
-    /// <c>OnTokenValidated</c> runs; and a sign-in that failed at the provider, or on the way back, is logged and sent back
+    /// <c>OnTokenValidated</c> runs; a session the browser already held ends before the new one starts, after a service's
+    /// <c>OnTicketReceived</c>, unless that answered the request itself; and a sign-in that failed at the provider, or on the way back, is logged and sent back
     /// to the place it started from, signed out, unless a service's <c>OnRemoteFailure</c> answered it.
     /// </summary>
     /// <exception cref="InvalidOperationException">The service set <c>EventsType</c>, which would skip these.</exception>
@@ -147,6 +152,16 @@ public sealed record OpenIdSignInSettings
             if (context.Result is null)
             {
                 await tokenValidated(context).ConfigureAwait(false);
+            }
+        };
+
+        var ticketReceived = options.Events.OnTicketReceived;
+        options.Events.OnTicketReceived = async context =>
+        {
+            await ticketReceived(context).ConfigureAwait(false);
+            if (context.Result is null)
+            {
+                await EndSessionHeldAsync(context.HttpContext).ConfigureAwait(false);
             }
         };
 
@@ -203,6 +218,25 @@ public sealed record OpenIdSignInSettings
         }
 
         context.Principal = new ClaimsPrincipal(identity);
+    }
+
+    /// <summary>
+    /// Ends the session the request carries, if any, so the sign-in that follows gets a new key.
+    /// </summary>
+    /// <remarks>
+    /// With a session store, the cookie handler gives a session the request already carries to whoever signs in, under the
+    /// same key, so a copy of the cookie someone took beforehand would become the new person's session. The cookie is
+    /// Strict, but still comes with the provider's answer when the provider is on the same site. No one is signed in on
+    /// the callback's own request, so this records no sign-out, and the person's other sessions go on.
+    /// </remarks>
+    private static async Task EndSessionHeldAsync(HttpContext context)
+    {
+        var session = context.RequestServices.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
+            .Get(CookieAuthenticationDefaults.AuthenticationScheme);
+        if (session.Cookie.Name is { } cookie && context.Request.Cookies.ContainsKey(cookie))
+        {
+            await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme).ConfigureAwait(false);
+        }
     }
 
     // The secret stays out of anything that prints the settings, such as a log of the options.
