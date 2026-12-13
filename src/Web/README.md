@@ -51,8 +51,10 @@ The app refuses to start, with a message naming the step and where it goes, when
 - `UseRateLimits` is not after `UseRouting` and, with sign-in, `UseAuthentication`, or is not before `UseAuthorization`;
 - a step runs without `AddWebDefaults`;
 - `MapSession` runs without `AddOpenIdSignIn` or `AddCookieSignIn`;
-- outside development, `AddOpenIdSignIn`, from `Meadowlark.Foundation.Web.SignIn`, has no provider: `SignIn:OpenId:Authority` and `SignIn:OpenId:ClientId`.
-- outside development, `AllowedHosts` is `*` or not set, with `AddWebDefaults`.
+- outside development, `AddOpenIdSignIn`, from `Meadowlark.Foundation.Web.SignIn`, has no provider: `SignIn:OpenId:Authority` and `SignIn:OpenId:ClientId`;
+- outside development, `AllowedHosts` is `*` or not set, with `AddWebDefaults`;
+- outside development, nothing says where the data protection keys that open the sessions are kept, with
+  `AddOpenIdSignIn` or `AddCookieSignIn`.
 
 Every setting below is read from configuration, and the composition root may change any of them in code, on top of
 what configuration says; the result is checked as configuration alone is, so a value that would stop the start still
@@ -167,9 +169,10 @@ Meadowlark.Foundation.Hosting, and one message names every mistake in all of the
   cache's exception, or a `TimeoutException`, go on instead, as its caller must know the sessions still
   stand. `AddPostgresSessions` in
   `Meadowlark.Foundation.Persistence.Postgres` keeps it in the service's database instead, so ending it removes it
-  there too, and `IPersonSessions` ends every session of one person at once. A service run in more than one process must share its data
-  protection keys, or a session from one is refused by another: `AddPostgresDataProtection` there keeps them in its
-  database. To end the session of a person who may no longer have one, such as one whose account was deleted,
+  there too, and `IPersonSessions` ends every session of one person at once. Outside development, the service says where
+  its data protection keys are kept, or refuses to start: ASP.NET's own choice, in a container, goes with it, so a
+  restart would sign everyone out, and one process refuse a session from another. `AddPostgresDataProtection` there
+  keeps them in its database, and ASP.NET's `PersistKeysToFileSystem` in a directory, such as a mounted volume. To end the session of a person who may no longer have one, such as one whose account was deleted,
   `builder.AddPersonCheck<AccountCheck>()` asks an `IPersonCheck` of the service's own, from each request's scope, for
   a request to an endpoint that needs a person: a session it refuses ends and the request is answered 401, as if no one
   had signed in. When it cannot tell, such as with its database down, it throws a `ServiceUnavailableException`, with a

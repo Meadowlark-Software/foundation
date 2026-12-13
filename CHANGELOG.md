@@ -104,8 +104,14 @@ take the version. Changes waiting for a release are under **Unreleased**.
   `PersonRolesUnavailableException`.
 - **Changed** `AddWebDefaults` and `AddCookieSignIn` say so when they are called twice, where the app failed to start with
   ASP.NET's own error, such as `Scheme already exists: Cookies`.
+- **Changed** Outside development, an app with `AddCookieSignIn` or `AddOpenIdSignIn` refuses to start unless it says
+  where the data protection keys that open its sessions are kept. ASP.NET otherwise picks a place, which in a container
+  goes with it: a restart signed everyone out, and one instance refused another's sessions.
 - **Upgrading** Add `using Meadowlark.Foundation.Web.Sessions;` to a file that names one of them. The registration calls,
   such as `AddCookieSignIn` and `AddPersonRoles`, stay in `Meadowlark.Foundation.Web.DependencyInjection`.
+- **Upgrading** If the app refuses to start because no place is named for the keys, keep them in its database with
+  `AddPostgresDataProtection`, or call `builder.Services.AddDataProtection().PersistKeysToFileSystem(directory)` with a
+  directory that outlasts a deploy. Naming the directory ASP.NET used so far keeps everyone signed in.
 
 ### Meadowlark.Foundation.Web.SignIn
 
@@ -118,6 +124,10 @@ take the version. Changes waiting for a release are under **Unreleased**.
 ### Meadowlark.Foundation.Web.Testing
 
 - **Changed** Built against the types in `Meadowlark.Foundation.Web.Sessions`; nothing a test calls changed.
+- **Changed** A `LoopbackSite` or `ApiSite` keeps its data protection keys to itself, for as long as it runs, where it
+  used those in the home directory of whoever ran the tests.
+- **Upgrading** A test that takes a session from one site to another gives both the same keys, such as one
+  `EphemeralDataProtectionProvider` registered as `IDataProtectionProvider`.
 
 ## 0.15.0 (2026-12-13)
 
