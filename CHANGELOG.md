@@ -7,6 +7,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+## 0.15.0 (2026-12-13)
+
 ### Every package
 
 - **Changed** Every package is at 0.15.0, for the stricter list of exceptions in `Meadowlark.Foundation.Architecture`.
