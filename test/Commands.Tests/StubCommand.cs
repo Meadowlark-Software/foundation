@@ -24,6 +24,9 @@ internal sealed class StubCommand(string name) : ICommandDefinition
 
     public CancellationToken RanWith { get; private set; }
 
+    /// <summary>Registers more services than the greeting.</summary>
+    public Action<IServiceCollection> OnRegister { get; init; } = _ => { };
+
     /// <summary>Called while the command runs, when its services can still be resolved.</summary>
     public Action<CommandContext> OnExecute { get; init; } = _ => { };
 
@@ -37,6 +40,7 @@ internal sealed class StubCommand(string name) : ICommandDefinition
     {
         Registered = true;
         services.AddSingleton(new Greeting($"hello from {name}"));
+        OnRegister(services);
     }
 
     public Task<int> Execute(CommandContext context, CancellationToken cancellationToken)

@@ -12,7 +12,7 @@ Which project may reference which.
 | `Build` | `Build.Analyzers` and `Build.CodeFixes`, packed as analyzers; the `Microsoft.CodeAnalysis.BannedApiAnalyzers` package, passed on to consumers |
 | `Build.Analyzers` | No project; the `Microsoft.CodeAnalysis.CSharp` package |
 | `Build.CodeFixes` | `Build.Analyzers`, for its rules' IDs; the `Microsoft.CodeAnalysis.CSharp.Workspaces` package |
-| `Commands` | No project; the `Microsoft.Extensions.DependencyInjection` and `System.CommandLine` packages |
+| `Commands` | `Platform`, for `IConsole`; the `Microsoft.Extensions.DependencyInjection` and `System.CommandLine` packages |
 | `DataProtection` | No project; the ASP.NET Core framework |
 | `DataProtection.Azure` | `DataProtection`; the ASP.NET Core framework; the `Azure.Extensions.AspNetCore.DataProtection.Keys` and `Azure.Identity` packages |
 | `Hosting` | No project; the `Microsoft.Extensions.Configuration.Binder` package, for `AddSettings`, and `Microsoft.Extensions.Configuration.Json`, for `AddLocalSettings` |
@@ -29,11 +29,11 @@ Which project may reference which.
 | `Templates` | No project and no package; the projects under `content/` belong to the repositories it creates, not to this one |
 | `AppHost.Tests` | `AppHost`, `AppHost.Tests.Shared`, `Platform`, `ServiceDefaults`, which says where the probes must ask; the `Aspire.Hosting.Azure.AppContainers` package, for a real Container Apps environment, and `Aspire.Hosting.Docker`, for a real Compose environment |
 | `AppHost.Testing.Tests` | `AppHost.Testing`, `AppHost.Azure`, whose ingress helper the hosts it builds are published with, `AppHost.Tests.Shared`; `Hosting`, `ServiceDefaults` and `Web`, whose settings checks the hosts it builds run |
-| `AppHost.Azure.Tests` | `AppHost.Azure`, `AppHost.Tests.Shared`, for the same model and publish step as `AppHost.Tests`, `Platform`; the `Microsoft.Extensions.TimeProvider.Testing` package |
-| `Architecture.Tests` | `Architecture`, `Architecture.Xunit`, `Hosting`, `Persistence.Postgres`, `Platform.Testing`, `Tests.Shared`; the ASP.NET Core framework |
+| `AppHost.Azure.Tests` | `AppHost.Azure`, `AppHost.Tests.Shared`, for the same model and publish step as `AppHost.Tests`, `Architecture.Xunit`, for the registration check of a method it alone can call, `Platform`; the `Microsoft.Extensions.TimeProvider.Testing` package |
+| `Architecture.Tests` | `Architecture`, `Architecture.Xunit`, `DataProtection`, `Hosting`, `Persistence.Postgres`, `Platform.Testing`, `Tests.Shared`, `Web`; the ASP.NET Core framework |
 | `Build.Analyzers.Tests` | `Build.Analyzers`, `Build.CodeFixes`; the `Microsoft.CodeAnalysis.CSharp` and `Microsoft.CodeAnalysis.CSharp.Workspaces` packages |
 | `Build.Tests` | No project; it embeds `src/Build/build/*` instead |
-| `Commands.Tests` | `Commands` |
+| `Commands.Tests` | `Commands`, `Platform.Testing` |
 | `DataProtection.Azure.Tests` | `DataProtection.Azure` |
 | `DataProtection.Tests` | `DataProtection`; the `Microsoft.Extensions.TimeProvider.Testing` package |
 | `Hosting.Tests` | `Hosting`; the ASP.NET Core framework |

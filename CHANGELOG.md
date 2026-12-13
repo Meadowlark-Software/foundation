@@ -9,13 +9,54 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Every package
 
-- **Changed** Every package is at 0.15.1, for the refreshed rules in `Meadowlark.Foundation.Templates`.
+- **Changed** Every package is at 0.16.0, which the change to `Meadowlark.Foundation.Commands` and the stricter check in
+  `Meadowlark.Foundation.Architecture` need.
+
+### @meadowlark-software/angular
+
+- **Changed** At 0.16.0 with every other package; nothing else changed.
+
+### @meadowlark-software/angular-config
+
+- **Changed** At 0.16.0 with every other package; nothing else changed.
+
+### @meadowlark-software/schematics
+
+- **Changed** At 0.16.0 with every other package; nothing else changed.
+
+### @meadowlark-software/typescript-config
+
+- **Changed** At 0.16.0 with every other package; nothing else changed.
+
+### Meadowlark.Foundation.Architecture
+
+- **Changed** `RegistrationCheck` reports a singleton or scoped type registered by type for two services, such as its own
+  class and its interface: the container makes an instance for each, and state one keeps the other never sees.
+- **Upgrading** Register a type it reports once by its own type, and forward each interface to it with
+  `Forward<TService, TImplementation>()` from `Meadowlark.Foundation.Platform`.
+
+### Meadowlark.Foundation.Commands
+
+- **Changed** `CommandRunner.RunAsync` and `CommandContext` take the `IConsole` of `Meadowlark.Foundation.Platform`, which
+  the package now depends on, so a command can also read its input and tell whether its output is redirected.
+- **Removed** `OutputContext`.
+- **Upgrading** Pass `new ProcessConsole()` to `RunAsync` in place of `new OutputContext(Console.Out, Console.Error)`, and
+  `InMemoryConsole` from `Meadowlark.Foundation.Platform.Testing` in a test. A command writes to `context.Console` in
+  place of `context.Output`, and a service takes `IConsole` in place of `OutputContext`.
+
+### Meadowlark.Foundation.Processes.Windows
+
+- **Fixed** `AddWindowsInputServices` registers one `SendInputKeyboard`, which `IKeyboard` resolves to, where it made two.
 
 ### Meadowlark.Foundation.Templates
 
 - **Changed** The shared rules in `docs/agents/` are those of the documents repository's commit `2e90cac`: a creation
   delegate may be registered with a lambda, and an instance may come from one or from a composer, as `RegistrationCheck`
   accepts since 0.15.0.
+
+### Meadowlark.Foundation.Web
+
+- **Fixed** `IPersonSignOuts` is the instance sessions are checked against, where `AddCookieSignIn` made two.
 
 ## 0.15.0 (2026-12-13)
 

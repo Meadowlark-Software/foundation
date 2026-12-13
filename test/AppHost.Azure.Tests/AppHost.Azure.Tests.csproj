@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../../src/AppHost.Azure/AppHost.Azure.csproj" />
+    <ProjectReference Include="../../src/Architecture.Xunit/Architecture.Xunit.csproj" />
     <ProjectReference Include="../../src/Platform/Platform.csproj" />
     <!-- The same model and publish step AppHost.Tests builds, so both test what Aspire's publishers write the same way. -->
     <ProjectReference Include="../Shared/AppHost.Tests.Shared/AppHost.Tests.Shared.csproj" />

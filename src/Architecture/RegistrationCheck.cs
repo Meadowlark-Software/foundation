@@ -27,6 +27,11 @@ namespace Meadowlark.Foundation.Architecture;
 /// registration when the check is given that composer: every behavior type the composer constructs, in its own code or in
 /// its lambdas, counts as registered. A composer that constructs none is a violation, so the list only names those that do.
 /// </para>
+/// <para>
+/// A singleton or scoped type registered for two services by type is a violation, since the container makes an instance for
+/// each, and state one keeps the other never sees; registered once by its own type, with each interface a forward, it is one.
+/// A transient has an instance for every use either way.
+/// </para>
 /// </remarks>
 public sealed class RegistrationCheck : IArchitectureCheck
 {
@@ -100,11 +105,22 @@ public sealed class RegistrationCheck : IArchitectureCheck
             .Where(descriptor => !descriptor.IsForward() && !IsTypedClient(descriptor))
             .Select(descriptor => Violation.Of(Named(descriptor.ServiceType), "is registered with a factory lambda; register the implementation type, or forward to it with Forward<TService, TImplementation>"));
 
+        var twice = services
+            .Where(descriptor => !descriptor.IsKeyedService && descriptor.Lifetime != ServiceLifetime.Transient)
+            .Where(descriptor => descriptor.ImplementationType is { } implementation && own.Contains(Definition(implementation)))
+            .GroupBy(descriptor => descriptor.ImplementationType!, descriptor => descriptor.ServiceType) // Null ones are left out above.
+            .Select(group => (Type: group.Key, Services: group.Distinct().ToList()))
+            .Where(registration => registration.Services.Count > 1)
+            .Select(registration => Violation.Of(
+                Named(registration.Type),
+                $"is registered by type as {string.Join(" and ", registration.Services.Select(Named))}, which makes an instance for each; "
+                + "register it once by its own type, and forward each interface to it with Forward<TService, TImplementation>"));
+
         return Task.FromResult(new CheckResult
         {
             Check = Name,
             Inspected = [.. behaviors.Select(Named)],
-            Violations = KnownExceptions.Apply(unregistered.Concat(idle).Concat(factories), _exceptions),
+            Violations = KnownExceptions.Apply(unregistered.Concat(idle).Concat(factories).Concat(twice), _exceptions),
         });
     }
 

@@ -1,10 +1,16 @@
 using Meadowlark.Foundation.Architecture.Xunit;
+using Meadowlark.Foundation.DataProtection;
+using Meadowlark.Foundation.DataProtection.DependencyInjection;
 using Meadowlark.Foundation.Hosting.DependencyInjection;
 using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.Persistence.Postgres;
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Meadowlark.Foundation.Platform;
 using Meadowlark.Foundation.Platform.DependencyInjection;
+using Meadowlark.Foundation.Web;
+using Meadowlark.Foundation.Web.DependencyInjection;
+using Microsoft.AspNetCore.DataProtection.Repositories;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using static Meadowlark.Foundation.Tests.Shared.RepositoryFiles;
 
@@ -20,16 +26,15 @@ public sealed class RepositoryArchitectureTests
     public Task EveryProjectIsInTheSolution() => ArchitectureAssert.PassesAsync(
         new SolutionCheck(FileSystem, RepositoryRoot, SolutionFile, []), Token);
 
-    // The dependency table says Platform and Processes reference no package. Hosting references only
-    // Microsoft.Extensions.Configuration.Binder, for AddSettings.
+    // The dependency table says Platform and Processes reference no package.
     [Fact]
     public Task PlatformAndProcessesStandAlone() => ArchitectureAssert.PassesAsync(
         new PackageFreeCheck(FileSystem, RepositoryRoot, ["Platform", "Processes"]), Token);
 
-    // Only Platform, Hosting and Persistence.Postgres are checked here. Processes.Windows.Tests checks Processes.Windows,
-    // which this project cannot reference. Platform.Testing, Architecture, Architecture.Xunit and Persistence.Postgres.Testing
-    // are used only by tests, which create their types with new, and the rest have no registration method of their own for an
-    // interface they declare.
+    // Each library with a registration method for an interface it declares is checked here, but for two checked beside their
+    // own tests: Processes.Windows, which this project cannot reference, and AppHost.Azure, whose method is internal.
+    // Platform.Testing, Architecture, Architecture.Xunit and Persistence.Postgres.Testing are used only by tests, which
+    // create their types with new.
     [Fact]
     public Task ThePlatformRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(
         new RegistrationCheck(
@@ -42,6 +47,24 @@ public sealed class RepositoryArchitectureTests
     public Task TheHostingRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(
         new RegistrationCheck(typeof(IScheduledJob).Assembly.GetTypes(), services => services.AddHostingServices(), []), Token);
 
+    [Fact]
+    public Task TheDataProtectionRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(
+        new RegistrationCheck(
+            typeof(IDataProtectionKeyStock).Assembly.GetTypes(),
+            Registering(builder => builder.AddDataProtectionKeyStock(new SharedDataProtection(), NoStore, importFrom: NoStore)),
+            // Made from the store the caller gives.
+            ["Meadowlark.Foundation.DataProtection.KeyImport"]),
+        Token);
+
+    [Fact]
+    public Task TheWebRegistrationMethodsRegisterEachBehaviorType() => ArchitectureAssert.PassesAsync(
+        new RegistrationCheck(
+            typeof(IPersonSignOuts).Assembly.GetTypes(),
+            Registering(builder => builder.AddWebDefaults().AddCookieSignIn()),
+            // Told whether it refuses, which depends on the environment.
+            ["Meadowlark.Foundation.Web.UnlistedProxyGuard"]),
+        Token);
+
     // ContextMigration<TContext>, DevelopmentSeed<TContext, TData>, ChangeTrackerOutbox<TContext>,
     // ContextStuckOutboxMessages<TContext>, HandlerOutboxRoute<TContext, TEvent> and ContextPersonSessions<TContext> are
     // registered closed, for each context AddPostgresMigration, AddOutbox and AddPostgresSessions are given, each
@@ -50,16 +73,11 @@ public sealed class RepositoryArchitectureTests
     public Task ThePostgresRegistrationMethodsRegisterEachBehaviorType() => ArchitectureAssert.PassesAsync(
         new RegistrationCheck(
             typeof(ISerializableWork).Assembly.GetTypes(),
-            services =>
+            Registering(builder =>
             {
-                var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
                 builder.AddPostgresMigrationJob();
                 builder.Services.AddPostgresServices();
-                foreach (var descriptor in builder.Services)
-                {
-                    services.Add(descriptor);
-                }
-            },
+            }),
             [
                 "Meadowlark.Foundation.Persistence.Postgres.Migrations.ContextMigration`1",
                 "Meadowlark.Foundation.Persistence.Postgres.Migrations.DevelopmentSeed`2",
@@ -69,4 +87,17 @@ public sealed class RepositoryArchitectureTests
                 "Meadowlark.Foundation.Persistence.Postgres.Sessions.ContextPersonSessions`1",
             ]),
         Token);
+
+    private static IXmlRepository NoStore(IServiceProvider services) => throw new NotSupportedException("The check resolves nothing.");
+
+    // What a method on a host's builder registers, for a check that gives only the services.
+    private static Action<IServiceCollection> Registering(Action<IHostApplicationBuilder> register) => services =>
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        register(builder);
+        foreach (var descriptor in builder.Services)
+        {
+            services.Add(descriptor);
+        }
+    };
 }
