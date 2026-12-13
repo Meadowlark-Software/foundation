@@ -98,6 +98,9 @@ take the version. Changes waiting for a release are under **Unreleased**.
 ### Meadowlark.Foundation.Web.SignIn
 
 - **Changed** Built against the types in `Meadowlark.Foundation.Web.Sessions`; nothing a service calls changed.
+- **Fixed** Signing in through the provider ends a session the browser already held, so the new one has a new key. With
+  sessions kept in a store, such as by `AddPostgresSessions`, the person signed in on the old session's key, which a
+  cookie copied beforehand still opened, when the browser sent the old cookie with the provider's answer.
 
 ### Meadowlark.Foundation.Web.Testing
 

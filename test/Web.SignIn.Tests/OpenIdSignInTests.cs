@@ -5,8 +5,11 @@ using System.Security.Claims;
 using Meadowlark.Foundation.Web.DependencyInjection;
 using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.Web.SignIn.Tests;
@@ -17,6 +20,7 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
     private const string FakeClientSecret = "not-a-real-secret";
     private const string Subject = "248289761001";
     private const string PersonName = "Ada Lovelace";
+    private const string PlantSession = "/api/test-plant-session";
     private const string Place = "/orders/17?tab=lines";
 
     private readonly FakeOpenIdProvider _provider = new(ClientId, FakeClientSecret, Subject, PersonName, TimeProvider.System);
@@ -91,6 +95,31 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
 
         // The roles the provider's RoleClaim gives, each once, in order.
         Assert.Equal(["admin", "reader"], signedIn?.Roles);
+    }
+
+    // The cookie handler would otherwise give the session the request carries to the new person, under the key a copy of the
+    // old cookie holds. A provider on the same site gets the Strict cookie sent with its answer.
+    [Fact]
+    public async Task SigningInOverASessionTheBrowserHeldEndsItAndGivesANewKey()
+    {
+        var sessions = new MemoryTicketStore();
+        await using var site = OrdersSite(_provider.Issuer(), sessions: sessions);
+        await site.StartAsync(Token);
+        using var planting = await SendAsync(HttpMethod.Get, site.Address, PlantSession, "same-origin");
+        var planted = Pairs(SetCookies(planting));
+        Assert.Equal(HttpStatusCode.OK, await StatusOfWhoAsync(site, planted));
+
+        using var signIn = await SendAsync(HttpMethod.Get, site.Address, "/api/session/sign-in", "same-origin", planted);
+        using var atProvider = await _browser.GetAsync(signIn.Headers.Location, Token);
+        using var callback = await SendAsync(
+            HttpMethod.Get, site.Address, atProvider.Headers.Location?.PathAndQuery ?? "/", "same-site", $"{Pairs(SetCookies(signIn))}; {planted}");
+
+        // The last of the cookies by that name is the one a browser keeps.
+        var session = Pairs([SetCookies(callback).Last(cookie => cookie.StartsWith("__Host-session=", StringComparison.Ordinal))]);
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfWhoAsync(site, planted));
+        using var who = await SendAsync(HttpMethod.Get, site.Address, "/api/who", "same-origin", session);
+        Assert.Equal(Subject, await who.Content.ReadFromJsonAsync<string>(Token));
+        Assert.Equal(1, sessions.Count);
     }
 
     [Fact]
@@ -197,7 +226,7 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
 
     private static string Pairs(IEnumerable<string> setCookies) => string.Join("; ", setCookies.Select(cookie => cookie.Split(';')[0]));
 
-    private static LoopbackSite OrdersSite(string authority, string environment = "Development", Action<OpenIdConnectOptions>? configureOpenId = null) =>
+    private static LoopbackSite OrdersSite(string authority, string environment = "Development", Action<OpenIdConnectOptions>? configureOpenId = null, ITicketStore? sessions = null) =>
         WebSite.Create(
             app =>
             {
@@ -205,6 +234,9 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
                 var api = app.MapApi();
                 api.MapGet("orders", () => TypedResults.Ok(Array.Empty<string>()));
                 api.MapGet("who", (ClaimsPrincipal person) => TypedResults.Ok(person.FindFirstValue(ClaimTypes.NameIdentifier)));
+                app.MapGet(PlantSession, (HttpContext context) => context.SignInAsync(
+                    CookieAuthenticationDefaults.AuthenticationScheme,
+                    new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "someone-else")], "Test")))).AllowAnonymous();
             },
             environment,
             new Dictionary<string, string?>
@@ -214,7 +246,21 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
                 ["SignIn:OpenId:ClientSecret"] = FakeClientSecret,
                 ["SignIn:OpenId:RoleClaim"] = "roles",
             },
-            register: builder => builder.AddOpenIdSignIn(openId => openId, configureOpenId));
+            register: builder =>
+            {
+                builder.AddOpenIdSignIn(openId => openId, configureOpenId);
+                if (sessions is not null)
+                {
+                    builder.Services.Configure<CookieAuthenticationOptions>(
+                        CookieAuthenticationDefaults.AuthenticationScheme, options => options.SessionStore = sessions);
+                }
+            });
+
+    private async Task<HttpStatusCode> StatusOfWhoAsync(LoopbackSite site, string cookie)
+    {
+        using var response = await SendAsync(HttpMethod.Get, site.Address, "/api/who", "same-origin", cookie);
+        return response.StatusCode;
+    }
 
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, Uri site, string pathAndQuery, string fetchSite, string? cookie = null)
     {

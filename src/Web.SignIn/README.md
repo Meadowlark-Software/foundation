@@ -31,7 +31,8 @@ The session keeps no other claim and none of the provider's tokens. Only that en
 to the provider: any other request without a session is still answered 401. The provider answers in the query, a
 GET, which the cross-site guard lets through; its correlation cookies are `SameSite=None`, so they come back with
 it, and the session cookie it sets, `SameSite=Strict`, goes with every request the client's page makes once it has
-loaded. A sign-in that fails on the way back is logged as a warning and sent back to its place, signed out. Signing
+loaded. A session the browser already held ends first, so each sign-in gets a new one, which a cookie copied beforehand
+does not open. A sign-in that fails on the way back is logged as a warning and sent back to its place, signed out. Signing
 out ends the session here, not at the provider, which may let the person straight back in until its own session
 ends. The provider's options are the package's to set: `AddOpenIdSignIn(openId => openId with { ... }, options =>
 ...)` may add scopes and events, and your `OnTokenValidated` runs on the principal already cut to the key and name,
