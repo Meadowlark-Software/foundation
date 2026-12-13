@@ -98,6 +98,10 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Changed** Depends on `Microsoft.AspNetCore.OpenApi` 11.0.1.
 - **Fixed** `IPersonSignOuts` is the instance sessions are checked against, where `AddCookieSignIn` made two.
+- **Fixed** Signing in always starts a session with a new key when sessions are kept in a store, such as by
+  `AddPostgresSessions`, and ends the one the request carried. An app that called `HttpContext.SignInAsync` without
+  signing out first gave the new person the old session's key, which a cookie copied beforehand still opened. An app
+  that signs the same person in again, to change what their session holds, now changes its key too.
 - **Changed** Depends on `Meadowlark.Foundation.Jobs`, whose board `MapJobBoard` maps.
 - **Changed** The types of a person's session are in the namespace `Meadowlark.Foundation.Web.Sessions`: `SignInSettings`,
   `SessionSignInAttribute`, `ISessionSignIn`, `ISessionDetails`, `IPersonCheck`, `IPersonRoles`, `IPersonSignOuts` and
@@ -115,9 +119,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Changed** Depends on `Microsoft.AspNetCore.Authentication.OpenIdConnect` 11.0.1.
 - **Changed** Built against the types in `Meadowlark.Foundation.Web.Sessions`; nothing a service calls changed.
-- **Fixed** Signing in through the provider ends a session the browser already held, so the new one has a new key. With
-  sessions kept in a store, such as by `AddPostgresSessions`, the person signed in on the old session's key, which a
-  cookie copied beforehand still opened, when the browser sent the old cookie with the provider's answer.
+- **Fixed** Signing in through the provider ends a session the browser already held, as every sign-in now does with
+  `Meadowlark.Foundation.Web`, so a cookie copied beforehand does not open the new one.
 
 ### Meadowlark.Foundation.Web.Testing
 

@@ -139,34 +139,57 @@ public sealed class SessionTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(Orders, grace));
     }
 
-    // The cookie handler renews the session the request already carries instead of storing a new one, and the store kept
-    // the first person on it, so ending Grace's sessions missed it and ending Ada's ended Grace's.
-    [Fact]
-    public async Task SigningInAsSomeoneElseOnALiveSessionMovesTheSessionToThem()
+    // The cookie handler would give the session a request carries to whoever signs in, under the key the old cookie holds.
+    [Theory]
+    [InlineData(Grace)]
+    [InlineData(Ada)]
+    public async Task SigningInOnALiveSessionEndsItAndGivesANewKey(string next)
     {
-        var cookie = await SignInAsync(Ada);
-        cookie = await SignInAsync(Grace, cookie);
+        var planted = await SignInAsync(Ada);
 
-        using var endedAda = await Site.Client.PostAsync($"/api/test-end-all/{Ada}", null, Token);
-        Assert.Equal("0", await endedAda.Content.ReadAsStringAsync(Token));
+        var cookie = await SignInAsync(next, planted);
+
+        Assert.NotEqual(planted, cookie);
+        Assert.Equal(next, Assert.Single(await RowsAsync()).Person);
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(Orders, planted));
         Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(Orders, cookie));
+    }
 
-        using var endedGrace = await Site.Client.PostAsync($"/api/test-end-all/{Grace}", null, Token);
-        Assert.Equal("1", await endedGrace.Content.ReadAsStringAsync(Token));
-        Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(Orders, cookie));
+    [Theory]
+    [InlineData(Grace)]
+    [InlineData(Ada)]
+    public async Task SigningInOnALiveSessionLeavesItsPersonSignedInElsewhere(string next)
+    {
+        var phone = await SignInAsync(Ada);
+        var laptop = await SignInAsync(Ada);
+        _time.Advance(TimeSpan.FromMinutes(1));
+
+        await SignInAsync(next, phone);
+
+        Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(Orders, laptop));
     }
 
     [Fact]
-    public async Task SigningOutBeforeSigningInGivesTheNewPersonANewKey()
+    public async Task SigningOutBeforeSigningInStillWorks()
     {
         var planted = await SignInAsync(Ada);
 
         var cookie = await SignInAsync(Grace, planted, "/api/test-sign-out-and-in");
 
-        Assert.NotEqual(planted, cookie);
         Assert.Equal(Grace, Assert.Single(await RowsAsync()).Person);
-        Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(Orders, planted));
         Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(Orders, cookie));
+    }
+
+    // A cookie scheme of the app's own still renews a session for someone else, and ending theirs must then find it.
+    [Fact]
+    public async Task RenewingASessionForSomeoneElseMovesItToThem()
+    {
+        var store = Site.Services.GetRequiredService<ContextTicketStore<DoorContext>>();
+        var key = await store.StoreAsync(Ticket(Ada), Token);
+
+        await store.RenewAsync(key, Ticket(Grace), Token);
+
+        Assert.Equal(Grace, Assert.Single(await RowsAsync()).Person);
     }
 
     [Fact]

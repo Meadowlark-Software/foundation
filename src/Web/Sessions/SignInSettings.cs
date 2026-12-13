@@ -22,6 +22,9 @@ public sealed record SignInSettings : ICheckedSettings
     /// <summary>The item of a session that holds when its person signed in, which renewing it does not move.</summary>
     internal const string SignedInAtItem = "signed-in-at";
 
+    /// <summary>The item of a sign-out that ends a session because a sign-in on the same request replaces it.</summary>
+    private const string ReplacedItem = "replaced";
+
     /// <summary>How long a session lasts unused, an hour unless set; each use past halfway renews it.</summary>
     public TimeSpan IdleTimeout { get; init; } = TimeSpan.FromHours(1);
 
@@ -50,7 +53,7 @@ public sealed record SignInSettings : ICheckedSettings
     /// <c>OnValidatePrincipal</c> runs only for a session still within its age limit, and its <c>OnSigningIn</c> after the
     /// time of signing in is recorded, and runs only for a session whose person has not signed out since. Signing out
     /// records the time for the person, so every session of theirs signed in before it is refused, on every instance that
-    /// shares the cache. The redirects stay the package's, since an API has no page to send anyone to.
+    /// shares the cache. Signing in ends the session the request already carries. The redirects stay the package's, since an API has no page to send anyone to.
     /// </summary>
     /// <exception cref="InvalidOperationException">The service set <c>EventsType</c>, which would skip the age limit.</exception>
     internal void ApplyEventsTo(CookieAuthenticationOptions options, TimeProvider time)
@@ -67,10 +70,11 @@ public sealed record SignInSettings : ICheckedSettings
         options.Events.OnRedirectToAccessDenied = context => Answer(context.Response, StatusCodes.Status403Forbidden);
 
         var signingIn = options.Events.OnSigningIn;
-        options.Events.OnSigningIn = context =>
+        options.Events.OnSigningIn = async context =>
         {
             context.Properties.Items.TryAdd(SignedInAtItem, time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture));
-            return signingIn(context);
+            await EndReplacedAsync(context).ConfigureAwait(false);
+            await signingIn(context).ConfigureAwait(false);
         };
 
         var validatePrincipal = options.Events.OnValidatePrincipal;
@@ -87,14 +91,19 @@ public sealed record SignInSettings : ICheckedSettings
         };
 
         // The request's person, not the session being signed out: a session refused on its way in has no person yet, so
-        // refusing it records nothing, and a later sign-in of theirs still stands.
+        // refusing it records nothing, and a later sign-in of theirs still stands. Nor does a sign-in that replaces the
+        // session: whoever it belonged to did not ask to leave their other browsers.
         var signingOut = options.Events.OnSigningOut;
         options.Events.OnSigningOut = async context =>
         {
-            var http = context.HttpContext;
-            await http.RequestServices.GetRequiredService<DistributedCacheSignOuts>()
-                .RecordSigningOutAsync(http.User, http.RequestAborted)
-                .ConfigureAwait(false);
+            if (!context.Properties.Items.ContainsKey(ReplacedItem))
+            {
+                var http = context.HttpContext;
+                await http.RequestServices.GetRequiredService<DistributedCacheSignOuts>()
+                    .RecordSigningOutAsync(http.User, http.RequestAborted)
+                    .ConfigureAwait(false);
+            }
+
             await signingOut(context).ConfigureAwait(false);
         };
     }
@@ -109,6 +118,26 @@ public sealed record SignInSettings : ICheckedSettings
     {
         context.RejectPrincipal();
         await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Ends the session the request carries, if the app keeps sessions in a store, so the sign-in under way gets a new key.
+    /// </summary>
+    /// <remarks>
+    /// The cookie handler otherwise gives that session to whoever signs in, under the same key, so a copy of the cookie
+    /// someone took beforehand would open the new person's session. It stores the new session after this event, and by
+    /// then has forgotten the key this ended. A session kept whole in the cookie has no key to carry over.
+    /// </remarks>
+    private static async Task EndReplacedAsync(CookieSigningInContext context)
+    {
+        if (context.Options.SessionStore is not null
+            && context.Options.Cookie.Name is { } cookie
+            && context.Request.Cookies.ContainsKey(cookie))
+        {
+            var replaced = new AuthenticationProperties();
+            replaced.Items[ReplacedItem] = bool.TrueString;
+            await context.HttpContext.SignOutAsync(context.Scheme.Name, replaced).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Ends the session if its person signed out since it signed in, and says whether it did.</summary>
