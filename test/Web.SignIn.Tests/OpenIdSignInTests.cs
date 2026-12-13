@@ -1,8 +1,6 @@
 using Meadowlark.Foundation.Web.SignIn.DependencyInjection;
 using System.Net;
-using System.Net.Http.Json;
 using System.Security.Claims;
-using Meadowlark.Foundation.Web.DependencyInjection;
 using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Authentication;

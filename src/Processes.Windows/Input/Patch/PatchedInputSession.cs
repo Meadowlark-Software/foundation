@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using Meadowlark.Foundation.Processes.Windows.Input.PostMessage;
 using Meadowlark.Foundation.Processes.Input;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;

@@ -1,5 +1,4 @@
 using System.Globalization;
-using Meadowlark.Foundation.Processes;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.PostMessage;
 

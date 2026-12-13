@@ -1,4 +1,3 @@
-using System.Diagnostics.Metrics;
 using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.Platform;
 using Microsoft.AspNetCore.Builder;

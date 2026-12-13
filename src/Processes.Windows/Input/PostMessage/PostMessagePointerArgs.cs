@@ -1,5 +1,3 @@
-using Meadowlark.Foundation.Processes;
-
 namespace Meadowlark.Foundation.Processes.Windows.Input.PostMessage;
 
 /// <summary>A <see cref="PostMessagePointer"/>'s runtime input.</summary>

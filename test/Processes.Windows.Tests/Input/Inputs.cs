@@ -1,5 +1,4 @@
 using Meadowlark.Foundation.Platform;
-using Meadowlark.Foundation.Processes;
 using Meadowlark.Foundation.Processes.Windows.Input.Patch;
 using Meadowlark.Foundation.Processes.Windows.Input.PostMessage;
 using Meadowlark.Foundation.Processes.Windows.Input.SendInput;

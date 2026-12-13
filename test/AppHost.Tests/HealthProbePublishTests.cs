@@ -1,7 +1,5 @@
 using Aspire.Hosting;
-using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Docker.Resources.ServiceNodes;
-using Aspire.Hosting.Dotnet;
 using Meadowlark.Foundation.AppHost.Tests.Shared;
 using static Meadowlark.Foundation.AppHost.Tests.Shared.PublishedText;
 
