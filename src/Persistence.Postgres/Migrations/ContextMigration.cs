@@ -86,6 +86,9 @@ internal sealed class ContextMigration<TContext> : IContextMigration
             return;
         }
 
+        // The array is only read, and it must stay a string[]: EF Core maps the parameter by its type, and has no mapping for
+        // an object[].
+        // ReSharper disable once CoVariantArrayConversion
         var existing = await _context.Database
             .SqlQuery<string>($"SELECT t.name AS \"Value\" FROM unnest({tables}) AS t(name) WHERE to_regclass(t.name) IS NOT NULL")
             .ToListAsync(cancellationToken);

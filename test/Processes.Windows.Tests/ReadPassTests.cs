@@ -143,6 +143,7 @@ public sealed partial class ReadPassTests : IDisposable
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
+    // Only Dispose calls it, and can do nothing about a page that will not free.
     // ReSharper disable once UnusedMethodReturnValue.Local
     private static partial bool VirtualFree(nint address, nuint size, uint freeType);
 
