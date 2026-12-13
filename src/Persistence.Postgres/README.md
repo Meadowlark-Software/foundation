@@ -169,13 +169,15 @@ message naming every such value.
 
   var page = await context.Orders.Where(order => order.CustomerId == customerId)
       .ToPageAsync(Newest, new PageRequest(after, size), cancellationToken);
-  return page is null ? Problems.Failed(400, "badCursor") : TypedResults.Ok(page.Select(OrderSummary.Of));
+  return page.OkOrBadCursor(OrderSummary.Of);
   ```
 
   An order sorts by one key, such as when an order was placed, then by a unique one, such as its ID, both the same way;
   neither may be null, and an index on the two lets Postgres read each page straight from it. A page holds `size` rows,
   50 unless asked and never more than 200, and `Next`, the cursor to the next page, null after the last. The cursor
-  names its order, so one from another order, or text that is not a cursor, gives null for the endpoint to refuse.
+  names its order, so one from another order, or text that is not a cursor, gives null, which `OkOrBadCursor` answers 400,
+  as a problem whose `code` is `badCursor`, for the client to start again from the first page. With no argument it
+  answers the rows as they are.
 
 - **Edits that would overwrite someone else's.** Give an entity a `uint` version with `HasRowVersion` and it is the
   row's `xmin`, which Postgres changes on every update, so no migration adds a column. An endpoint sends the version
