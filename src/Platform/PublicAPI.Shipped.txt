@@ -88,7 +88,6 @@ Meadowlark.Foundation.Platform.Configuration.ConfigFormat<TFile, T>.Parse(string
 Meadowlark.Foundation.Platform.Configuration.ConfigProblems
 Meadowlark.Foundation.Platform.Configuration.ConfigProblems.Add(string! path, string! problem) -> void
 Meadowlark.Foundation.Platform.Configuration.ConfigProblems.Distinct(System.Collections.Generic.IEnumerable<string!>! values, string! path, string! member, System.StringComparer? comparer = null) -> void
-Meadowlark.Foundation.Platform.Configuration.ConfigProblems.Require(bool holds, string! path, string! problem) -> void
 Meadowlark.Foundation.Platform.Configuration.ConfigWord
 Meadowlark.Foundation.Platform.Configuration.FormatPolicy
 Meadowlark.Foundation.Platform.Configuration.FormatPolicy.CurrentVersion.get -> string!
@@ -101,3 +100,4 @@ Meadowlark.Foundation.Platform.Configuration.IConfigFormat<T>.Parse(string! text
 static Meadowlark.Foundation.Platform.Configuration.ConfigWord.Of<TEnum>(TEnum value) -> string!
 static Meadowlark.Foundation.Platform.Configuration.FormatPolicy.For(string! name, string! currentVersion, params System.Collections.Generic.IReadOnlyList<string!>! olderMajors) -> Meadowlark.Foundation.Platform.Configuration.FormatPolicy!
 static Meadowlark.Foundation.Platform.Configuration.FormatPolicy.MajorOf(string! version) -> string!
+Meadowlark.Foundation.Platform.Configuration.ConfigProblems.AddUnless(bool holds, string! path, string! problem) -> void
