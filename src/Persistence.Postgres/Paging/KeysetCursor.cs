@@ -17,11 +17,24 @@ internal sealed record KeysetCursor<TSort, TKey>(string Order, TSort Sort, TKey 
         try
         {
             var cursor = JsonSerializer.Deserialize<KeysetCursor<TSort, TKey>>(Base64Url.DecodeFromChars(text), JsonSerializerOptions.Web);
-            return cursor is not null && cursor.Order == order && cursor.Sort is not null && cursor.Key is not null ? cursor : null;
+            return cursor is not null && cursor.Order == order && CanBeHeld(cursor.Sort) && CanBeHeld(cursor.Key)
+                ? cursor with { Sort = InUtc(cursor.Sort), Key = InUtc(cursor.Key) }
+                : null;
         }
         catch (Exception exception) when (exception is FormatException or JsonException or NotSupportedException)
         {
             return null;
         }
     }
+
+    /// <summary>Whether Postgres can hold the value: not null, nor text with a null character, which it refuses.</summary>
+    private static bool CanBeHeld(object? value) => value switch
+    {
+        null => false,
+        string text => !text.Contains('\0', StringComparison.Ordinal),
+        _ => true,
+    };
+
+    /// <summary>The same moment in UTC, as Npgsql writes a time only with no offset; any other value as it is.</summary>
+    private static T InUtc<T>(T value) => value is DateTimeOffset time ? (T)(object)time.ToUniversalTime() : value;
 }

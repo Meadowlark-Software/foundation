@@ -72,6 +72,30 @@ public sealed class KeysetPagingTests : ContextHostTests<LedgerContext>
         Assert.Null(await PageAsync(Oldest, new PageRequest("e30", 2)));
     }
 
+    // Postgres refuses a null character in text, which would fail the request rather than refuse the cursor.
+    [Fact]
+    public async Task ACursorChangedToTextPostgresCannotHoldIsNotRead()
+    {
+        var changed = new KeysetCursor<string, long>(ByCustomer.Name, "customer\0", 1).Write();
+
+        Assert.Null(await PageAsync(ByCustomer, new PageRequest(changed, 2)));
+    }
+
+    [Fact]
+    public async Task ACursorChangedToAnotherOffsetStartsAtTheSameMoment()
+    {
+        var moment = Monday.AddHours(4);
+        var utc = new KeysetCursor<DateTimeOffset, long>(Oldest.Name, moment, 4).Write();
+        var changed = new KeysetCursor<DateTimeOffset, long>(Oldest.Name, moment.ToOffset(TimeSpan.FromHours(2)), 4).Write();
+
+        var expected = await PageAsync(Oldest, new PageRequest(utc, 3));
+        var page = await PageAsync(Oldest, new PageRequest(changed, 3));
+
+        Assert.NotEqual(utc, changed);
+        Assert.Equal(3, page?.Items.Count);
+        Assert.Equal(expected?.Items.Select(order => order.Id), page?.Items.Select(order => order.Id));
+    }
+
     [Theory]
     [InlineData(0, 1)]
     [InlineData(-5, 1)]
