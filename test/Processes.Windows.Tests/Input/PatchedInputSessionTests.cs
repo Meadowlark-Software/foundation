@@ -115,6 +115,23 @@ public sealed partial class PatchedInputSessionTests
         }
     }
 
+    /// <summary>What a session says it applied cannot be changed by whoever reads it.</summary>
+    /// <remarks>A past bug: it was the array every session shares, so a caller that cast it back could change them all.</remarks>
+    [Fact]
+    public void TheAppliedExportsCannotBeChangedThroughTheListASessionGives()
+    {
+        using var target = Inputs.Processes(TestProcesses.Manager).OpenForWrite(TestProcesses.SelfId);
+        using var session = Inputs.Patches().Apply(
+            target,
+            Substitute.For<IPointer>(),
+            Substitute.For<IKeyboard>(),
+            new DiscretePoint(5, 6));
+
+        var applied = Assert.IsType<IList<string>>(session.Applied, exactMatch: false);
+
+        Assert.Throws<NotSupportedException>(() => applied[0] = "GetKeyState");
+    }
+
     /// <summary>A session asked for the position half alone leaves <c>TrackMouseEvent</c> exactly as the image shipped it.</summary>
     /// <remarks>
     /// This is a measurement's control: a three-stub session changes the position read and the mouse-leave flag at once,

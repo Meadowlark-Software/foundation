@@ -20,22 +20,12 @@ public static class ScanMerge
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximum);
 
-        var total = 0;
-
-        foreach (var part in parts)
-        {
-            total += part.Count;
-        }
-
         // Copy every part before trimming: taking hits as they arrive would make the answer depend on worker order.
-        var merged = new List<TOffset>(total);
+        var merged = new List<TOffset>();
 
         foreach (var part in parts)
         {
-            for (var index = 0; index < part.Count; index++)
-            {
-                merged.Add(part[index]);
-            }
+            merged.AddRange(part);
         }
 
         // Sorting a list of hits is cheap beside the read that produced it — a scan yields tens of hits,
