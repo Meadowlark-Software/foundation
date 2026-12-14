@@ -20,6 +20,20 @@ public interface IWindow
     /// </exception>
     WindowLayout GetLayout();
 
+    /// <summary>Whether the window is minimized, when its layout is not where it would be shown.</summary>
+    bool IsMinimized();
+
+    /// <summary>Moves and sizes the window without activating it or changing its order among the others.</summary>
+    /// <param name="left">The window's left edge, in virtual-screen pixels.</param>
+    /// <param name="top">The window's top edge, in virtual-screen pixels.</param>
+    /// <param name="width">The window's outer width, its frame included.</param>
+    /// <param name="height">The window's outer height, its frame included.</param>
+    /// <param name="ignoreSizeLimits">
+    /// Whether to place it without first asking the window, which can limit its size, such as to the screen's.
+    /// </param>
+    /// <returns>Whether Windows accepted the request. Read the layout again to see what size the window took.</returns>
+    bool Place(int left, int top, int width, int height, bool ignoreSizeLimits = false);
+
     /// <summary>The window's title, or an empty string when it has none.</summary>
     string GetTitle();
 

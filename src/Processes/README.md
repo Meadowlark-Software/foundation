@@ -26,6 +26,8 @@ Reading:
   image could not be read, so "not found" is never confused with "not looked at".
 - A reader may also implement `IReadPasses`, which reuses what one pass of reads already read, and `IMemoryReadCounter`.
 - `RegionSearch` holds the searches themselves, over any reader's regions, for an `IMemoryReader` of your own.
+- `IWindow` gives a window's title and layout, says whether it is minimized, brings it to the foreground, and moves and
+  sizes it with `Place`. A minimized window's layout is not a place to send input to.
 
 Input:
 

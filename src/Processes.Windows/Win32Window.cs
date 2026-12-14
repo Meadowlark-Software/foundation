@@ -50,6 +50,23 @@ internal sealed class Win32Window : IWindow
     }
 
     /// <inheritdoc />
+    public bool IsMinimized() => NativeWindowMethods.IsIconic(_handle);
+
+    /// <inheritdoc />
+    public bool Place(int left, int top, int width, int height, bool ignoreSizeLimits = false)
+    {
+        var flags = NativeWindowMethods.SwpNoZOrder | NativeWindowMethods.SwpNoActivate;
+
+        if (ignoreSizeLimits)
+        {
+            // A window limits its size in answer to the message this flag withholds.
+            flags |= NativeWindowMethods.SwpNoSendChanging;
+        }
+
+        return NativeWindowMethods.SetWindowPos(_handle, 0, left, top, width, height, flags);
+    }
+
+    /// <inheritdoc />
     public string GetTitle()
     {
         return NativeWindowMethods.GetWindowTitle(_handle);
@@ -58,7 +75,7 @@ internal sealed class Win32Window : IWindow
     /// <inheritdoc />
     public void BringToForeground()
     {
-        if (NativeWindowMethods.IsIconic(_handle))
+        if (IsMinimized())
         {
             NativeWindowMethods.ShowWindow(_handle, NativeWindowMethods.SwRestore);
         }
@@ -84,7 +101,7 @@ internal sealed class Win32Window : IWindow
             return true;
         }
 
-        if (NativeWindowMethods.IsIconic(_handle))
+        if (IsMinimized())
         {
             NativeWindowMethods.ShowWindow(_handle, NativeWindowMethods.SwRestore);
         }

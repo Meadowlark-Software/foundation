@@ -10,6 +10,10 @@ internal static partial class NativeWindowMethods
     public const int SwRestore = 9;
     public const int SwShow = 5;
 
+    public const uint SwpNoZOrder = 0x0004;
+    public const uint SwpNoActivate = 0x0010;
+    public const uint SwpNoSendChanging = 0x0400;
+
     [StructLayout(LayoutKind.Sequential)]
     public struct NativeRect
     {
@@ -94,6 +98,10 @@ internal static partial class NativeWindowMethods
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool ShowWindow(nint handle, int command);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetWindowPos(nint handle, nint insertAfter, int x, int y, int width, int height, uint flags);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     internal static extern uint GetProcessId(SafeProcessHandle hProcess);

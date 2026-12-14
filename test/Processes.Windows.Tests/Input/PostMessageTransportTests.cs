@@ -31,6 +31,10 @@ public sealed class PostMessageTransportTests
             new(WindowLeft: 300, WindowTop: 100, WindowWidth: 1300, WindowHeight: 800,
                 ClientLeft: ClientOrigin.X, ClientTop: ClientOrigin.Y, ClientWidth: 1280, ClientHeight: 720);
 
+        public bool IsMinimized() => false;
+
+        public bool Place(int left, int top, int width, int height, bool ignoreSizeLimits = false) => true;
+
         public string GetTitle() => "Test window";
 
         public void BringToForeground() { }
@@ -57,6 +61,10 @@ public sealed class PostMessageTransportTests
                 ClientTop: 0,
                 ClientWidth: 0,
                 ClientHeight: 0);
+
+        public bool IsMinimized() => false;
+
+        public bool Place(int left, int top, int width, int height, bool ignoreSizeLimits = false) => false;
 
         public string GetTitle() => string.Empty;
 

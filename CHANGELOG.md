@@ -9,8 +9,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Every package
 
-- **Changed** Every package is at 0.18.0, which the new member of `IEnvironment` in `Meadowlark.Foundation.Platform`
-  needs.
+- **Changed** Every package is at 0.18.0, which the new members of `IEnvironment` in `Meadowlark.Foundation.Platform`
+  and `IWindow` in `Meadowlark.Foundation.Processes` need.
 
 ### @meadowlark-software/angular
 
@@ -40,6 +40,17 @@ take the version. Changes waiting for a release are under **Unreleased**.
   or `C:\App\` on Windows.
 - **Added** `InMemoryConsole.Transcript`, everything written to standard output and standard error in the order it was
   written, so a test can check that an error comes after the step it belongs to.
+
+### Meadowlark.Foundation.Processes
+
+- **Added** `IWindow.IsMinimized`, and `IWindow.Place`, which moves and sizes a window without activating it or changing
+  its order among the others. With `ignoreSizeLimits` the window is not asked first, so it can be put back to a size
+  larger than the screen it is on.
+- **Upgrading** Add `IsMinimized` and `Place` to your own implementations of `IWindow`, such as test doubles.
+
+### Meadowlark.Foundation.Processes.Windows
+
+- **Added** `IsMinimized` and `Place`, on the window that `ITargetProcess.FindWindow` returns.
 
 ## 0.17.0 (2026-12-14)
 
