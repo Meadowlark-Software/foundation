@@ -3,21 +3,21 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
 
-namespace Meadowlark.Foundation.Platform.Configuration;
+namespace Meadowlark.Foundation.FileFormats;
 
 /// <summary>Checks a document against the members of the type it will become, and reports every difference.</summary>
 /// <remarks>The serializer makes the same checks, but stops at the first one that fails.</remarks>
-internal static class ConfigShape
+internal static class FileShape
 {
     /// <summary>Checks a whole document.</summary>
     /// <param name="document">The document.</param>
     /// <param name="type">What it will become.</param>
     /// <param name="options">The serializer settings it will be read with.</param>
     /// <param name="problems">Where each difference is added.</param>
-    public static void Check(JsonObject document, Type type, JsonSerializerOptions options, ConfigProblems problems) =>
+    public static void Check(JsonObject document, Type type, JsonSerializerOptions options, FileProblems problems) =>
         Check(document, type, path: string.Empty, options, problems);
 
-    private static void Check(JsonNode node, Type type, string path, JsonSerializerOptions options, ConfigProblems problems)
+    private static void Check(JsonNode node, Type type, string path, JsonSerializerOptions options, FileProblems problems)
     {
         var shape = options.GetTypeInfo(Nullable.GetUnderlyingType(type) ?? type);
 
@@ -53,7 +53,7 @@ internal static class ConfigShape
         }
     }
 
-    private static void Value(JsonNode? node, Type type, string path, JsonSerializerOptions options, ConfigProblems problems)
+    private static void Value(JsonNode? node, Type type, string path, JsonSerializerOptions options, FileProblems problems)
     {
         if (node is null)
         {
@@ -66,7 +66,7 @@ internal static class ConfigShape
     }
 
     /// <summary>Checks an object's members, after choosing which of a family of shapes it states.</summary>
-    private static void Members(JsonObject stated, JsonTypeInfo shape, string path, JsonSerializerOptions options, ConfigProblems problems)
+    private static void Members(JsonObject stated, JsonTypeInfo shape, string path, JsonSerializerOptions options, FileProblems problems)
     {
         string? chooser = null;
 
@@ -163,7 +163,7 @@ internal static class ConfigShape
     {
         { Kind: JsonTypeInfoKind.Object or JsonTypeInfoKind.Dictionary } => "an object",
         { Kind: JsonTypeInfoKind.Enumerable } => "a list",
-        { Type.IsEnum: true } => $"one of {string.Join(", ", Enum.GetValues(shape.Type).Cast<object>().Select(ConfigJson.NameOf).Distinct(StringComparer.Ordinal))}",
+        { Type.IsEnum: true } => $"one of {string.Join(", ", Enum.GetValues(shape.Type).Cast<object>().Select(FileJson.NameOf).Distinct(StringComparer.Ordinal))}",
         { Type: var type } when type == typeof(string) => "text",
         { Type: var type } when type == typeof(bool) => "true or false",
         { Type: var type } when type == typeof(double) || type == typeof(float) || type == typeof(decimal) => "a number",

@@ -2,14 +2,14 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
-namespace Meadowlark.Foundation.Platform.Configuration;
+namespace Meadowlark.Foundation.FileFormats;
 
-/// <summary>The JSON settings configuration files are read with.</summary>
+/// <summary>The JSON settings files are read with.</summary>
 /// <remarks>
-/// Stricter than <see cref="JsonDefaults"/>, which an API reads requests with: a member nobody knows is an error, since a
-/// misspelled name is the likeliest mistake in a file written by hand.
+/// Stricter than the <c>JsonDefaults</c> of <c>Meadowlark.Foundation.Platform</c>, which an API reads requests with: a
+/// member nobody knows is an error, since a misspelled name is the likeliest mistake in a file written by hand.
 /// </remarks>
-internal static class ConfigJson
+internal static class FileJson
 {
     /// <summary>The settings, read-only.</summary>
     public static JsonSerializerOptions Options { get; } = Create();

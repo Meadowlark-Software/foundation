@@ -9,7 +9,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Every package
 
-- **Changed** Every package is at 0.17.0, which the new `IFileSystem` in `Meadowlark.Foundation.Platform` needs.
+- **Changed** Every package is at 0.17.0, which the new `IFileSystem` in `Meadowlark.Foundation.Platform`, and the move
+  of its file formats to `Meadowlark.Foundation.FileFormats`, need.
 
 ### @meadowlark-software/angular
 
@@ -26,6 +27,11 @@ take the version. Changes waiting for a release are under **Unreleased**.
 ### @meadowlark-software/typescript-config
 
 - **Changed** At 0.17.0 with every other package; nothing else changed.
+
+### Meadowlark.Foundation.FileFormats
+
+- **Added** The package, which holds what `Meadowlark.Foundation.Platform` had in its `Configuration` namespace: a
+  strict reader of the versioned JSON files a person writes. It reads them, and says what is wrong with them, as before.
 
 ### Meadowlark.Foundation.Platform
 
@@ -54,6 +60,18 @@ take the version. Changes waiting for a release are under **Unreleased**.
   | `GetFiles(path, pattern, recursive: true)` | `Directories.EnumerateFilesRecursively(path, pattern)` |
   | `GetDirectories(path, "*", recursive: false)` | `Directories.EnumerateDirectories(path)` |
 - **Upgrading** Where a listing should not see hidden entries, such as `.git` in a recursive one, filter them out.
+- **Removed** The `Meadowlark.Foundation.Platform.Configuration` namespace, which is now the package
+  `Meadowlark.Foundation.FileFormats`.
+- **Upgrading** Where code reads files with `ConfigFormat` or `FormatPolicy`, reference the package
+  `Meadowlark.Foundation.FileFormats`, replace `using Meadowlark.Foundation.Platform.Configuration` with
+  `using Meadowlark.Foundation.FileFormats`, and rename:
+
+  | Before | Now |
+  | --- | --- |
+  | `ConfigFormat`, `IConfigFormat` | `FileFormat`, `IFileFormat` |
+  | `ConfigProblems` | `FileProblems` |
+  | `ConfigWord` | `FileWord` |
+  | `FormatPolicy` | `FormatPolicy`, unchanged |
 
 ### Meadowlark.Foundation.Platform.Testing
 

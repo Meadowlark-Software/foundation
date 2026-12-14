@@ -1,4 +1,4 @@
-namespace Meadowlark.Foundation.Platform.Configuration;
+namespace Meadowlark.Foundation.FileFormats;
 
 /// <summary>What the reader of one file format accepts: its name, the version this build writes, and the major versions it reads.</summary>
 /// <remarks>

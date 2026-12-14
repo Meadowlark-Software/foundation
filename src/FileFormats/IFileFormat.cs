@@ -1,8 +1,8 @@
-namespace Meadowlark.Foundation.Platform.Configuration;
+namespace Meadowlark.Foundation.FileFormats;
 
-/// <summary>Reads one kind of configuration file that a person writes.</summary>
+/// <summary>Reads one kind of file that a person writes.</summary>
 /// <typeparam name="T">What the file becomes.</typeparam>
-public interface IConfigFormat<out T>
+public interface IFileFormat<out T>
 {
     /// <summary>Reads a whole file.</summary>
     /// <param name="text">The file's text.</param>

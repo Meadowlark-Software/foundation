@@ -35,6 +35,25 @@
 *REMOVED*Meadowlark.Foundation.Platform.PhysicalFileSystem.WriteAllTextAsync(string! path, string! text, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 *REMOVED*static Meadowlark.Foundation.Platform.FileSystemExtensions.ReadAllLines(this Meadowlark.Foundation.Platform.IFileSystem! fileSystem, string! path) -> System.Collections.Generic.IReadOnlyList<string!>!
 *REMOVED*static Meadowlark.Foundation.Platform.FileSystemExtensions.ReadAllText(this Meadowlark.Foundation.Platform.IFileSystem! fileSystem, string! path) -> string!
+*REMOVED*Meadowlark.Foundation.Platform.Configuration.ConfigFormat<TFile, T>
+*REMOVED*Meadowlark.Foundation.Platform.Configuration.ConfigFormat<TFile, T>.ConfigFormat(Meadowlark.Foundation.Platform.Configuration.FormatPolicy! policy, string! versionMember, System.Func<TFile!, string!, T>! build, System.Action<TFile!, Meadowlark.Foundation.Platform.Configuration.ConfigProblems!>? rules = null) -> void
+*REMOVED*Meadowlark.Foundation.Platform.Configuration.ConfigFormat<TFile, T>.Parse(string! text, string! source) -> T
+*REMOVED*Meadowlark.Foundation.Platform.Configuration.ConfigProblems
+*REMOVED*Meadowlark.Foundation.Platform.Configuration.ConfigProblems.Add(string! path, string! problem) -> void
+*REMOVED*Meadowlark.Foundation.Platform.Configuration.ConfigProblems.Distinct(System.Collections.Generic.IEnumerable<string!>! values, string! path, string! member, System.StringComparer? comparer = null) -> void
+*REMOVED*Meadowlark.Foundation.Platform.Configuration.ConfigWord
+*REMOVED*Meadowlark.Foundation.Platform.Configuration.FormatPolicy
+*REMOVED*Meadowlark.Foundation.Platform.Configuration.FormatPolicy.CurrentVersion.get -> string!
+*REMOVED*Meadowlark.Foundation.Platform.Configuration.FormatPolicy.EnsureSupported(string! source, string? version) -> void
+*REMOVED*Meadowlark.Foundation.Platform.Configuration.FormatPolicy.IsSupported(string? version) -> bool
+*REMOVED*Meadowlark.Foundation.Platform.Configuration.FormatPolicy.Name.get -> string!
+*REMOVED*Meadowlark.Foundation.Platform.Configuration.FormatPolicy.ReadableMajors.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*Meadowlark.Foundation.Platform.Configuration.IConfigFormat<T>
+*REMOVED*Meadowlark.Foundation.Platform.Configuration.IConfigFormat<T>.Parse(string! text, string! source) -> T
+*REMOVED*static Meadowlark.Foundation.Platform.Configuration.ConfigWord.Of<TEnum>(TEnum value) -> string!
+*REMOVED*static Meadowlark.Foundation.Platform.Configuration.FormatPolicy.For(string! name, string! currentVersion, params System.Collections.Generic.IReadOnlyList<string!>! olderMajors) -> Meadowlark.Foundation.Platform.Configuration.FormatPolicy!
+*REMOVED*static Meadowlark.Foundation.Platform.Configuration.FormatPolicy.MajorOf(string! version) -> string!
+*REMOVED*Meadowlark.Foundation.Platform.Configuration.ConfigProblems.AddUnless(bool holds, string! path, string! problem) -> void
 Meadowlark.Foundation.Platform.IDirectoryManipulation
 Meadowlark.Foundation.Platform.IDirectoryManipulation.Create(string! path) -> void
 Meadowlark.Foundation.Platform.IDirectoryManipulation.Delete(string! path, bool recursive) -> void
