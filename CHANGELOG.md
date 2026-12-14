@@ -7,6 +7,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+## 0.17.0 (2026-12-14)
+
 ### Every package
 
 - **Changed** Every package is at 0.17.0, which the new `IFileSystem` in `Meadowlark.Foundation.Platform`, and the move
