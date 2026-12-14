@@ -6,11 +6,17 @@ namespace Meadowlark.Foundation.Processes;
 /// </remarks>
 public interface IReadPasses
 {
-    /// <summary>Starts a pass, which lasts until the returned scope is disposed or the next pass begins.</summary>
+    /// <summary>Starts a pass, or joins the one under way, until the returned scope is disposed.</summary>
     /// <remarks>
+    /// <para>
     /// Within a pass a region found readable is trusted, and memory read once is answered again from what was read, so
     /// a pass sees memory as of its first read of each page. One snapshot is one pass: a read between snapshots, such
-    /// as a check before a click, must see fresh memory.
+    /// as a check before a click, must see fresh memory, so it is made when no pass is under way.
+    /// </para>
+    /// <para>
+    /// A pass begun inside another joins it, reusing what it has read, and the pass ends when every scope is disposed.
+    /// Disposing a scope twice counts once. A scope that is never disposed keeps its pass, and what it read, for good.
+    /// </para>
     /// </remarks>
     IDisposable BeginPass();
 }

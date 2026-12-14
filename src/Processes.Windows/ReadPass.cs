@@ -6,7 +6,7 @@ namespace Meadowlark.Foundation.Processes.Windows;
 /// copied from it. A page is the unit because a region is page-granular, so a page that holds one readable byte is
 /// readable throughout. Shared by the reader's workers, so every touch of the pages is under one lock.
 /// </remarks>
-internal sealed class ReadPass : IDisposable
+internal sealed class ReadPass
 {
     /// <summary>The page size on every Windows target this reads: the region granularity.</summary>
     internal const int PageSize = 4096;
@@ -17,6 +17,7 @@ internal sealed class ReadPass : IDisposable
 
     private ReadableRanges? _ranges;
     private int _generation;
+    private int _scopes;
 
     private readonly ProcessMemoryCalls _calls;
 
@@ -25,27 +26,32 @@ internal sealed class ReadPass : IDisposable
         _calls = calls;
     }
 
-    /// <summary>Starts a pass, forgetting the last one's regions and pages.</summary>
+    /// <summary>Starts a pass, or joins the one under way, which ends when every scope is disposed.</summary>
     public IDisposable Begin()
     {
         lock (_lock)
         {
-            Forget();
-            _ranges = ReadableRanges.None;
-            _generation++;
+            if (_scopes++ == 0)
+            {
+                _ranges = ReadableRanges.None;
+                _generation++;
+            }
         }
 
-        return this;
+        return new Scope(this);
     }
 
-    /// <summary>Ends the pass: nothing is reused until the next one begins.</summary>
-    public void Dispose()
+    /// <summary>Leaves the pass, and after the last scope ends it: nothing is reused until the next one begins.</summary>
+    private void End()
     {
         lock (_lock)
         {
-            Forget();
-            _ranges = null;
-            _generation++;
+            if (--_scopes == 0)
+            {
+                Forget();
+                _ranges = null;
+                _generation++;
+            }
         }
     }
 
@@ -141,5 +147,18 @@ internal sealed class ReadPass : IDisposable
         {
             _spare.Push(page);
         }
+    }
+
+    /// <summary>One caller's part in the pass, which it leaves once however often it is disposed.</summary>
+    private sealed class Scope : IDisposable
+    {
+        private ReadPass? _pass;
+
+        public Scope(ReadPass pass)
+        {
+            _pass = pass;
+        }
+
+        public void Dispose() => Interlocked.Exchange(ref _pass, null)?.End();
     }
 }
