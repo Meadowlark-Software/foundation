@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
-using Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
 namespace Meadowlark.Foundation.Processes.Windows.Tests.Input;
 

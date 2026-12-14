@@ -3,7 +3,6 @@ using Meadowlark.Foundation.Jobs;
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Meadowlark.Foundation.Persistence.Postgres.Outbox;
 using Meadowlark.Foundation.Persistence.Postgres.Sessions;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;

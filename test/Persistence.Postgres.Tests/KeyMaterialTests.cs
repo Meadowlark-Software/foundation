@@ -3,7 +3,6 @@ using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Meadowlark.Foundation.Web.DependencyInjection;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Tests;

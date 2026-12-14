@@ -3,7 +3,6 @@ using Meadowlark.Foundation.Jobs;
 using Meadowlark.Foundation.Jobs.DependencyInjection;
 using Meadowlark.Foundation.Persistence.Postgres.Sessions;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

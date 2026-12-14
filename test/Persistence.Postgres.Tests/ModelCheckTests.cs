@@ -1,7 +1,6 @@
 using Meadowlark.Foundation.DataProtection;
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Tests;

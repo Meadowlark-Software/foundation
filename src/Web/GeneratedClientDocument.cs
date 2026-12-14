@@ -18,7 +18,6 @@ internal sealed class GeneratedClientDocument : IOpenApiDocumentTransformer
 
     public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
     {
-        document.Info ??= new OpenApiInfo();
         document.Info.Title = _title;
         document.Servers = null;
         return Task.CompletedTask;

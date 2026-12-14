@@ -7,7 +7,6 @@ using Meadowlark.Foundation.Persistence.Postgres.Migrations;
 using Meadowlark.Foundation.Persistence.Postgres.Sessions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;

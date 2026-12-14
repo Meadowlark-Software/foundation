@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
-using Meadowlark.Foundation.Processes;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
@@ -17,7 +16,7 @@ internal sealed class RemoteProcessOpener : IRemoteProcessOpener
     /// <inheritdoc />
     public RemoteProcess Open(int processId)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(processId, nameof(processId));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(processId);
 
         // `WindowsProcessManager.OpenById` is the one answer to what "the target" is; this type reaches
         // it through `Target`.
@@ -42,7 +41,7 @@ internal sealed class RemoteProcessOpener : IRemoteProcessOpener
     /// <inheritdoc />
     public RemoteProcess OpenForWrite(int processId)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(processId, nameof(processId));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(processId);
 
         // Two handles on one process: the read handle, opened by `WindowsProcessManager`, and this one,
         // which is the only handle that may pass to `WriteProcessMemory`. A refused open is the

@@ -25,22 +25,18 @@ public sealed class NpgsqlTelemetryTests
     {
         var activities = new ConcurrentBag<string>();
         var instruments = new ConcurrentBag<string>();
-        using var activityListener = new ActivityListener
-        {
-            ShouldListenTo = source => source.Name == NpgsqlTelemetry,
-            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
-            ActivityStopped = activity => activities.Add(activity.DisplayName),
-        };
+        using var activityListener = new ActivityListener();
+        activityListener.ShouldListenTo = source => source.Name == NpgsqlTelemetry;
+        activityListener.Sample = (ref _) => ActivitySamplingResult.AllData;
+        activityListener.ActivityStopped = activity => activities.Add(activity.DisplayName);
         ActivitySource.AddActivityListener(activityListener);
-        using var meterListener = new MeterListener
+        using var meterListener = new MeterListener();
+        meterListener.InstrumentPublished = (instrument, _) =>
         {
-            InstrumentPublished = (instrument, _) =>
+            if (instrument.Meter.Name == NpgsqlTelemetry)
             {
-                if (instrument.Meter.Name == NpgsqlTelemetry)
-                {
-                    instruments.Add(instrument.Name);
-                }
-            },
+                instruments.Add(instrument.Name);
+            }
         };
         meterListener.Start();
 

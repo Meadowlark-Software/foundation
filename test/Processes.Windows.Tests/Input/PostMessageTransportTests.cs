@@ -1,6 +1,5 @@
 using Meadowlark.Foundation.Processes.Windows.Input.PostMessage;
 using Meadowlark.Foundation.Processes.Windows.Input.SendInput;
-using Meadowlark.Foundation.Platform;
 using NSubstitute;
 using Meadowlark.Foundation.Processes.Input;
 
@@ -95,14 +94,14 @@ public sealed class PostMessageTransportTests
         var (window, message, wParam, lParam, _) = api.Sent[0];
 
         Assert.Equal(PostMessageConstants.HitTest, message);
-        Assert.Equal((nint)SomeWindow, window);
+        Assert.Equal(SomeWindow, window);
         Assert.Equal(0, wParam);
         Assert.Equal(PostMessageParameters.Point(new DiscretePoint(1000, 400)), lParam);
 
         var setCursor = api.Sent[1];
 
         Assert.Equal(PostMessageConstants.SetCursor, setCursor.Message);
-        Assert.Equal((nint)SomeWindow, setCursor.WParam);
+        Assert.Equal(SomeWindow, setCursor.WParam);
         Assert.Equal(
             unchecked((nint)((PostMessageConstants.MouseMove << 16) | PostMessageConstants.HtClient)),
             setCursor.LParam);
@@ -146,16 +145,16 @@ public sealed class PostMessageTransportTests
 
         Assert.Equal(2, api.Posted.Count);
         Assert.Equal(PostMessageConstants.LeftButtonDown, api.Posted[0].Message);
-        Assert.Equal((nint)(PostMessageConstants.MkLeftButton | PostMessageConstants.MkControl), api.Posted[0].WParam);
+        Assert.Equal(PostMessageConstants.MkLeftButton | PostMessageConstants.MkControl, api.Posted[0].WParam);
         Assert.Equal(PostMessageConstants.LeftButtonUp, api.Posted[1].Message);
-        Assert.Equal((nint)PostMessageConstants.MkControl, api.Posted[1].WParam);
+        Assert.Equal(PostMessageConstants.MkControl, api.Posted[1].WParam);
 
         api.Posted.Clear();
 
         await pointer.Click();
 
-        Assert.Equal((nint)PostMessageConstants.MkLeftButton, api.Posted[0].WParam);
-        Assert.Equal((nint)0, api.Posted[1].WParam);
+        Assert.Equal(PostMessageConstants.MkLeftButton, api.Posted[0].WParam);
+        Assert.Equal(0, api.Posted[1].WParam);
     }
 
     [Fact]
@@ -181,7 +180,7 @@ public sealed class PostMessageTransportTests
 
         var message = Assert.Single(api.Posted);
         Assert.Equal(PostMessageConstants.MouseMove, message.Message);
-        Assert.Equal((nint)SomeWindow, message.Window);
+        Assert.Equal(SomeWindow, message.Window);
 
         // A posted mouse message is defined in client pixels: (1000,400) on screen is (680,244) in this window.
         Assert.Equal(new DiscretePoint(680, 244), UnpackPoint(message.LParam));
@@ -200,11 +199,11 @@ public sealed class PostMessageTransportTests
 
         Assert.Equal(2, api.Posted.Count);
         Assert.Equal(PostMessageConstants.LeftButtonDown, api.Posted[0].Message);
-        Assert.Equal((nint)PostMessageConstants.MkLeftButton, api.Posted[0].WParam);
+        Assert.Equal(PostMessageConstants.MkLeftButton, api.Posted[0].WParam);
         Assert.Equal(PostMessageConstants.LeftButtonUp, api.Posted[1].Message);
 
         // wParam is the current button state, so the release carries none; keeping the flag would read as a held button.
-        Assert.Equal((nint)0, api.Posted[1].WParam);
+        Assert.Equal(0, api.Posted[1].WParam);
 
         // A button message has no position of its own, so both carry the last one asked for.
         Assert.Equal(new DiscretePoint(680, 244), UnpackPoint(api.Posted[0].LParam));
@@ -242,7 +241,7 @@ public sealed class PostMessageTransportTests
         api.Received(1).Post(
             SomeWindow,
             PostMessageConstants.KeyDown,
-            (nint)0x09,
+            0x09,
             Arg.Is<nint>(lParam => UnpackScanCode(lParam) == 0x09 && !IsKeyUp(lParam)),
             Arg.Any<string>());
 
@@ -251,7 +250,7 @@ public sealed class PostMessageTransportTests
         api.Received(1).Post(
             SomeWindow,
             PostMessageConstants.KeyUp,
-            (nint)0x09,
+            0x09,
             Arg.Is<nint>(lParam => UnpackScanCode(lParam) == 0x09 && IsKeyUp(lParam) && WasKeyDown(lParam)),
             Arg.Any<string>());
 
@@ -332,8 +331,8 @@ public sealed class PostMessageTransportTests
         Assert.Equal(PostMessageConstants.LeftButtonUp, api.Posted[1].Message);
 
         // The down still carries the documented button state: the flag is the up message's only.
-        Assert.Equal((nint)PostMessageConstants.MkLeftButton, api.Posted[0].WParam);
-        Assert.Equal((nint)1, api.Posted[1].WParam);
+        Assert.Equal(PostMessageConstants.MkLeftButton, api.Posted[0].WParam);
+        Assert.Equal(1, api.Posted[1].WParam);
     }
 
     [Fact]

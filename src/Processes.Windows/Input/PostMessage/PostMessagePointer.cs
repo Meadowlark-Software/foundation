@@ -1,4 +1,3 @@
-using Meadowlark.Foundation.Processes;
 using Meadowlark.Foundation.Processes.Input;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.PostMessage;
@@ -70,7 +69,7 @@ internal sealed class PostMessagePointer : IPointer
 
         // A button-state word is a set of bits, so a negative one is not a state the message can carry and
         // would be truncated to the low 32 bits by the Win32 call rather than refused by it.
-        ArgumentOutOfRangeException.ThrowIfNegative(buttonUpWParam, nameof(buttonUpWParam));
+        ArgumentOutOfRangeException.ThrowIfNegative(buttonUpWParam);
 
         _window = window;
         _clientOrigin = new DiscretePoint(window.GetLayout().ClientLeft, window.GetLayout().ClientTop);

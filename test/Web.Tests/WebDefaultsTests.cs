@@ -3,7 +3,6 @@ using System.Threading.RateLimiting;
 using Meadowlark.Foundation.Web.DependencyInjection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -215,6 +214,8 @@ public sealed class WebDefaultsTests
 
     private sealed record OwnLimits
     {
+        // Only the settings check reads it, by reflection.
+        // ReSharper disable once UnusedMember.Local
         public Dictionary<string, int> Everything { get; init; } = [];
     }
 }

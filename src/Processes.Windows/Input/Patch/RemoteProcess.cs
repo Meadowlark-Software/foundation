@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
-using Meadowlark.Foundation.Processes;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
@@ -160,7 +159,7 @@ public sealed class RemoteProcess : IDisposable
     public byte[] Read(nint address, int count)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count, nameof(count));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
 
         // The reader refuses a short read itself, naming the address and both counts. Addresses are
         // absolute in this process's view of the target, which is what the patch path works in.

@@ -48,7 +48,7 @@ public static class AddressValidation
             return FormattableString.Invariant($"0x{address:X} is not canonical for x64: bits 63..48 must all repeat bit 47, and a value in between is a truncated or widened pointer rather than one the processor will dereference");
         }
 
-        if ((ulong)address > (ulong)MaximumUserAddress)
+        if ((ulong)address > MaximumUserAddress)
         {
             return FormattableString.Invariant($"0x{address:X} is above the user-mode limit (0x{MaximumUserAddress:X}), which a user-mode read cannot reach — a pointer that high is a sign-extended or misread value rather than an address");
         }

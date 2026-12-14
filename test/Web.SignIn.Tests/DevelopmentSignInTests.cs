@@ -1,6 +1,5 @@
 using Meadowlark.Foundation.Web.SignIn.DependencyInjection;
 using System.Net;
-using System.Net.Http.Json;
 using System.Security.Claims;
 using Meadowlark.Foundation.Web.DependencyInjection;
 using Meadowlark.Foundation.Web.Sessions;
@@ -112,7 +111,8 @@ public sealed class DevelopmentSignInTests
         using var asked = new HttpRequestMessage(HttpMethod.Get, DevelopmentSignIn);
         asked.Headers.Add("X-Forwarded-For", OtherMachine);
         using var askedAnswer = await site.Client.SendAsync(asked, Token);
-        using var signIn = new HttpRequestMessage(HttpMethod.Post, DevelopmentSignIn) { Content = JsonContent.Create(new { name = "Ada" }) };
+        using var signIn = new HttpRequestMessage(HttpMethod.Post, DevelopmentSignIn);
+        signIn.Content = JsonContent.Create(new { name = "Ada" });
         signIn.Headers.Add("Sec-Fetch-Site", "same-origin");
         signIn.Headers.Add("X-Forwarded-For", OtherMachine);
         using var signInAnswer = await site.Client.SendAsync(signIn, Token);
@@ -159,7 +159,8 @@ public sealed class DevelopmentSignInTests
 
     private static async Task<HttpResponseMessage> PostNameAsync(LoopbackSite site, string name)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, DevelopmentSignIn) { Content = JsonContent.Create(new { name }) };
+        using var request = new HttpRequestMessage(HttpMethod.Post, DevelopmentSignIn);
+        request.Content = JsonContent.Create(new { name });
         request.Headers.Add("Sec-Fetch-Site", "same-origin");
         return await site.Client.SendAsync(request, Token);
     }

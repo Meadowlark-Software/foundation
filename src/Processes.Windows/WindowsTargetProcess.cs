@@ -17,7 +17,7 @@ namespace Meadowlark.Foundation.Processes.Windows;
 /// Bitness is checked first, since a mismatch surfaces as an unexplained <c>ERROR_PARTIAL_COPY</c>.
 /// </para>
 /// </remarks>
-internal sealed class WindowsTargetProcess : IDisposable, ITargetProcess
+internal sealed class WindowsTargetProcess : ITargetProcess
 {
     private readonly SafeProcessHandle _handle;
     private readonly IReadOnlyList<LoadedModule> _modules;

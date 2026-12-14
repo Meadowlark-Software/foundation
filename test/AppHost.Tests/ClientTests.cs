@@ -1,6 +1,5 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
-using Aspire.Hosting.Dotnet;
 using Aspire.Hosting.JavaScript;
 using Meadowlark.Foundation.AppHost.Tests.Shared;
 using static Meadowlark.Foundation.Tests.Shared.RepositoryFiles;

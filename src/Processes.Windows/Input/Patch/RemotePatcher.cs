@@ -16,15 +16,8 @@ internal sealed class RemotePatcher : IRemotePatcher
         var original = target.Read(address, replacement.Length);
         var patch = new RemotePatch(target, address, original, what);
 
-        try
-        {
-            target.Write(address, replacement);
-        }
-        catch
-        {
-            // A partial write may leave a mixture the caller must not be told was restored, so rethrow the original failure.
-            throw;
-        }
+        // A write that fails may leave a mixture, which the caller must not be told was restored, so nothing is undone here.
+        target.Write(address, replacement);
 
         return patch;
     }

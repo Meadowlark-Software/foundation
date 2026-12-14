@@ -1,4 +1,3 @@
-using System.Diagnostics.Metrics;
 using Meadowlark.Foundation.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

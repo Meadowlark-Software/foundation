@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Meadowlark.Foundation.Persistence.Postgres.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -147,7 +146,9 @@ internal sealed class PostgresApplicationRole : IApplicationRole
     {
         var schemaList = string.Join(',', schemas);
         var historyList = string.Join(',', historyTables);
-        var narrowedList = JsonSerializer.Serialize(narrowedTables.Select(table => new NarrowedEntry(table.Schema, table.Table, (int)table.Rights)));
+        // The SQL that narrows the tables reads these names.
+        var narrowedList = JsonSerializer.Serialize(
+            narrowedTables.Select(table => new { schema = table.Schema, table = table.Table, rights = (int)table.Rights }));
 
         await using var transaction = await database.BeginTransactionAsync(cancellationToken);
         await database.ExecuteSqlAsync($"SELECT set_config('meadowlark.role_name', {_settings.Name}, true)", cancellationToken);
@@ -213,9 +214,4 @@ internal sealed class PostgresApplicationRole : IApplicationRole
         var serverKey = HMACSHA256.HashData(salted, "Server Key"u8);
         return $"SCRAM-SHA-256${Iterations}:{Convert.ToBase64String(salt)}${Convert.ToBase64String(storedKey)}:{Convert.ToBase64String(serverKey)}";
     }
-
-    private sealed record NarrowedEntry(
-        [property: JsonPropertyName("schema")] string Schema,
-        [property: JsonPropertyName("table")] string Table,
-        [property: JsonPropertyName("rights")] int Rights);
 }

@@ -139,7 +139,7 @@ public sealed class ModuleScannerTests
 
         reader.Query(Arg.Any<nint>()).Returns(call =>
         {
-            var piece = At(pieces, (long)call.Arg<nint>() - Base);
+            var piece = At(pieces, call.Arg<nint>() - Base);
 
             return piece is null
                 ? throw new MemoryReadException(
@@ -156,7 +156,7 @@ public sealed class ModuleScannerTests
 
         reader.ReadBytes(Arg.Any<nint>(), Arg.Any<int>()).Returns(call =>
         {
-            var offset = (long)call.Arg<nint>() - Base;
+            var offset = call.Arg<nint>() - Base;
             var count = call.Arg<int>();
 
             // Every byte of the range has to be readable, so the walk crosses a seam between adjacent readable

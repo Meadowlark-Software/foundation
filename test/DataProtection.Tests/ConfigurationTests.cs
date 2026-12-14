@@ -169,7 +169,7 @@ public sealed class ConfigurationTests : IDisposable
         var store = new MemoryKeys();
         StoreKeys(settings, store, []);
 
-        var apiBuilder = Builder(Production, settings, "Api");
+        var apiBuilder = Builder(Production, settings);
         apiBuilder.AddSharedDataProtection(SharedDataProtection.FromConfiguration(apiBuilder), _ => store);
         using var api = apiBuilder.Build();
         var protector = api.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose);
@@ -347,7 +347,7 @@ public sealed class ConfigurationTests : IDisposable
 
     private static IHost Process(Dictionary<string, string?> settings, MemoryKeys store, Dictionary<string, KeyProtectionWay> ways)
     {
-        var builder = Builder(Production, settings, "Api");
+        var builder = Builder(Production, settings);
         builder.AddSharedDataProtection(SharedDataProtection.FromConfiguration(builder, ways), _ => store);
         return builder.Build();
     }

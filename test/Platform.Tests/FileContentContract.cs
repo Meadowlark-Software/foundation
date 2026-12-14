@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text;
 
 namespace Meadowlark.Foundation.Platform.Tests;
@@ -7,8 +8,6 @@ public abstract class FileContentContract<TSubject> : IDisposable
     where TSubject : IFileSystemSubject, new()
 {
     private const string NonAsciiText = "Grüße, 世界 ✓";
-    private static readonly byte[] SomeBytes = [0, 1, 2, 254, 255];
-    private static readonly string[] Lines = ["first", "second", "", "last"];
 
     private readonly TSubject _subject = new();
 
@@ -41,9 +40,9 @@ public abstract class FileContentContract<TSubject> : IDisposable
     {
         var path = InRoot("data.bin");
 
-        await FileSystem.Files.WriteBytesAsync(path, SomeBytes, Token);
+        await FileSystem.Files.WriteBytesAsync(path, Samples.Bytes.AsMemory(), Token);
 
-        Assert.Equal(SomeBytes, FileSystem.Files.ReadBytes(path));
+        Assert.Equal(Samples.Bytes, FileSystem.Files.ReadBytes(path));
     }
 
     [Fact]
@@ -72,10 +71,10 @@ public abstract class FileContentContract<TSubject> : IDisposable
     public void TextAndBytesWrittenSynchronouslyAreReadBackUnchanged()
     {
         FileSystem.Files.WriteText(InRoot("note.txt"), NonAsciiText);
-        FileSystem.Files.WriteBytes(InRoot("data.bin"), SomeBytes);
+        FileSystem.Files.WriteBytes(InRoot("data.bin"), Samples.Bytes.AsMemory());
 
         Assert.Equal(NonAsciiText, FileSystem.Files.ReadText(InRoot("note.txt")));
-        Assert.Equal(SomeBytes, FileSystem.Files.ReadBytes(InRoot("data.bin")));
+        Assert.Equal(Samples.Bytes, FileSystem.Files.ReadBytes(InRoot("data.bin")));
     }
 
     [Fact]
@@ -84,8 +83,8 @@ public abstract class FileContentContract<TSubject> : IDisposable
         var path = InRoot("lines.txt");
         FileSystem.Files.WriteText(path, "first\nsecond\r\n\nlast\n");
 
-        Assert.Equal(Lines, FileSystem.Files.ReadLines(path));
-        Assert.Equal(Lines, await FileSystem.Files.ReadLinesAsync(path, Token));
+        Assert.Equal(Samples.Lines, FileSystem.Files.ReadLines(path));
+        Assert.Equal(Samples.Lines, await FileSystem.Files.ReadLinesAsync(path, Token));
     }
 
     [Fact]
@@ -118,10 +117,10 @@ public abstract class FileContentContract<TSubject> : IDisposable
 
         await using (var stream = FileSystem.Files.OpenWrite(path))
         {
-            await stream.WriteAsync(SomeBytes, Token);
+            await stream.WriteAsync(Samples.Bytes.AsMemory(), Token);
         }
 
-        Assert.Equal(SomeBytes, FileSystem.Files.ReadBytes(path));
+        Assert.Equal(Samples.Bytes, FileSystem.Files.ReadBytes(path));
     }
 
     [Fact]
@@ -129,27 +128,27 @@ public abstract class FileContentContract<TSubject> : IDisposable
     {
         var path = InRoot("data.bin");
         await using var writing = FileSystem.Files.OpenWrite(path);
-        await writing.WriteAsync(SomeBytes, Token);
+        await writing.WriteAsync(Samples.Bytes.AsMemory(), Token);
         await writing.FlushAsync(Token);
 
         await using var reading = FileSystem.Files.OpenRead(path);
         using var copy = new MemoryStream();
         await reading.CopyToAsync(copy, Token);
 
-        Assert.Equal(SomeBytes, copy.ToArray());
+        Assert.Equal(Samples.Bytes, copy.ToArray());
     }
 
     [Fact]
     public async Task OpenReadReturnsTheFileContent()
     {
         var path = InRoot("data.bin");
-        await FileSystem.Files.WriteBytesAsync(path, SomeBytes, Token);
+        await FileSystem.Files.WriteBytesAsync(path, Samples.Bytes.AsMemory(), Token);
 
         await using var stream = FileSystem.Files.OpenRead(path);
         using var copy = new MemoryStream();
         await stream.CopyToAsync(copy, Token);
 
-        Assert.Equal(SomeBytes, copy.ToArray());
+        Assert.Equal(Samples.Bytes, copy.ToArray());
     }
 
     [Fact]
@@ -190,3 +189,11 @@ public abstract class FileContentContract<TSubject> : IDisposable
 public sealed class PhysicalFileContentTests : FileContentContract<PhysicalSubject>;
 
 public sealed class InMemoryFileContentTests : FileContentContract<InMemorySubject>;
+
+// Static because it holds only constants, and outside the generic contract so every implementation is given the same ones.
+file static class Samples
+{
+    public static readonly ImmutableArray<byte> Bytes = [0, 1, 2, 254, 255];
+
+    public static readonly ImmutableArray<string> Lines = ["first", "second", "", "last"];
+}

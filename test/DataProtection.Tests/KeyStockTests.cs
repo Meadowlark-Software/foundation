@@ -110,7 +110,7 @@ public sealed class KeyStockTests
     public void KeysCopiedFromTheOldStoreStillReadWhatTheyProtected()
     {
         using var certificate = SelfSignedCertificate();
-        var protection = new SharedDataProtection { ApplicationName = SharedName, Protect = builder => builder.ProtectKeysWithCertificate(certificate) };
+        var protection = ProtectedWith(certificate);
         var old = new MemoryKeys();
         var protectedToken = ProtectedBefore(old, protection);
         var store = new MemoryKeys();
@@ -156,6 +156,10 @@ public sealed class KeyStockTests
             job.Services.GetServices<IHostedService>(),
             service => service.GetType().Assembly == typeof(IKeyManager).Assembly);
     }
+
+    // The hosts given this protection use the certificate, so it must outlive them.
+    private static SharedDataProtection ProtectedWith(X509Certificate2 certificate) =>
+        new() { ApplicationName = SharedName, Protect = builder => builder.ProtectKeysWithCertificate(certificate) };
 
     private static X509Certificate2 SelfSignedCertificate()
     {

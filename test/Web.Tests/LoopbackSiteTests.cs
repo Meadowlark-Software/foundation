@@ -3,7 +3,6 @@ using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
@@ -151,6 +150,8 @@ public sealed partial class LoopbackSiteTests
 
     private sealed record Greeting(string Text);
 
+    // Only the container reads it, when it checks that Welcome can be built.
+    // ReSharper disable once NotAccessedPositionalProperty.Local
     private sealed record Welcome(Greeting Greeting);
 
     private static partial class OrderLog

@@ -139,20 +139,11 @@ public sealed class CommandRunnerTests : IDisposable
     public async Task CancellingTheTokenCancelsTheCommand()
     {
         using var source = CancellationTokenSource.CreateLinkedTokenSource(Token);
-        var canceled = false;
-        StubCommand command = null!;
-        command = new StubCommand("wait")
-        {
-            OnExecute = _ =>
-            {
-                source.Cancel();
-                canceled = command.RanWith.IsCancellationRequested;
-            },
-        };
+        var command = CommandThatCancels(source);
 
         await CommandRunner.RunAsync(["wait"], [command], "A tool.", _console, source.Token);
 
-        Assert.True(canceled);
+        Assert.True(command.Canceled);
     }
 
     [Fact]
@@ -166,6 +157,9 @@ public sealed class CommandRunnerTests : IDisposable
 
         Assert.Contains("'empty'", exception.Message, StringComparison.Ordinal);
     }
+
+    private static StubCommand CommandThatCancels(CancellationTokenSource source) =>
+        new("wait") { OnExecute = _ => source.Cancel() };
 
     private sealed class EmptyCommand : ICommandDefinition
     {

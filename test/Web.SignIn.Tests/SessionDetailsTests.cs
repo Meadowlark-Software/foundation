@@ -1,12 +1,10 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Json;
 using Meadowlark.Foundation.Web.DependencyInjection;
 using Meadowlark.Foundation.Web.Sessions;
 using Meadowlark.Foundation.Web.SignIn.DependencyInjection;
 using Meadowlark.Foundation.Web.Testing;
-using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.Web.SignIn.Tests;
@@ -103,7 +101,8 @@ public sealed class SessionDetailsTests
 
     private static async Task<HttpResponseMessage> PostNameAsync(LoopbackSite site, string name)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, DevelopmentSignIn) { Content = JsonContent.Create(new { name }) };
+        using var request = new HttpRequestMessage(HttpMethod.Post, DevelopmentSignIn);
+        request.Content = JsonContent.Create(new { name });
         request.Headers.Add("Sec-Fetch-Site", "same-origin");
         return await site.Client.SendAsync(request, Token);
     }

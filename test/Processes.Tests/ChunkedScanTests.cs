@@ -109,8 +109,7 @@ public sealed class ChunkedScanTests
     public void FindSequenceHandsTheReaderADestinationThatIsExactlyTheChunk()
     {
         // The destination is the chunk's length: a short buffer would silently shrink the searched window.
-        var region = new byte[256];
-        var plan = ChunkPlan.For(region.Length, chunkSize: 64, overlap: 8);
+        var plan = ChunkPlan.For(256, chunkSize: 64, overlap: 8);
         var seen = new List<(long Offset, int Length)>();
 
         bool Read(long offset, Span<byte> destination)
