@@ -38,6 +38,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Added** `InMemoryEnvironment` reports the `BaseDirectory` given in `InMemoryEnvironmentOptions`: `/app/` unless set,
   or `C:\App\` on Windows.
+- **Added** `InMemoryConsole.Transcript`, everything written to standard output and standard error in the order it was
+  written, so a test can check that an error comes after the step it belongs to.
 
 ## 0.17.0 (2026-12-14)
 
