@@ -8,42 +8,8 @@ Meadowlark.Foundation.Platform.IEnvironment.GetVariable(string! name) -> string?
 Meadowlark.Foundation.Platform.IEnvironment.GetVariables() -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 Meadowlark.Foundation.Platform.IEnvironment.TempDirectory.get -> string!
 Meadowlark.Foundation.Platform.IFileSystem
-Meadowlark.Foundation.Platform.IFileSystem.CopyFile(string! source, string! destination, bool overwrite) -> void
-Meadowlark.Foundation.Platform.IFileSystem.Create(string! path) -> System.IO.Stream!
-Meadowlark.Foundation.Platform.IFileSystem.CreateDirectory(string! path) -> void
-Meadowlark.Foundation.Platform.IFileSystem.DeleteDirectory(string! path, bool recursive) -> void
-Meadowlark.Foundation.Platform.IFileSystem.DeleteFile(string! path) -> void
-Meadowlark.Foundation.Platform.IFileSystem.DirectoryExists(string! path) -> bool
-Meadowlark.Foundation.Platform.IFileSystem.FileExists(string! path) -> bool
-Meadowlark.Foundation.Platform.IFileSystem.GetDirectories(string! directory, string! pattern, bool recursive) -> System.Collections.Generic.IReadOnlyList<string!>!
-Meadowlark.Foundation.Platform.IFileSystem.GetFiles(string! directory, string! pattern, bool recursive) -> System.Collections.Generic.IReadOnlyList<string!>!
-Meadowlark.Foundation.Platform.IFileSystem.GetLastWriteTime(string! path) -> System.DateTimeOffset
-Meadowlark.Foundation.Platform.IFileSystem.GetLength(string! path) -> long
-Meadowlark.Foundation.Platform.IFileSystem.MoveFile(string! source, string! destination, bool overwrite) -> void
-Meadowlark.Foundation.Platform.IFileSystem.OpenRead(string! path) -> System.IO.Stream!
-Meadowlark.Foundation.Platform.IFileSystem.ReadAllBytesAsync(string! path, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<byte[]!>!
-Meadowlark.Foundation.Platform.IFileSystem.ReadAllTextAsync(string! path, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
-Meadowlark.Foundation.Platform.IFileSystem.WriteAllBytesAsync(string! path, System.ReadOnlyMemory<byte> bytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Meadowlark.Foundation.Platform.IFileSystem.WriteAllTextAsync(string! path, string! text, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Meadowlark.Foundation.Platform.PhysicalFileSystem
-Meadowlark.Foundation.Platform.PhysicalFileSystem.CopyFile(string! source, string! destination, bool overwrite) -> void
-Meadowlark.Foundation.Platform.PhysicalFileSystem.Create(string! path) -> System.IO.Stream!
-Meadowlark.Foundation.Platform.PhysicalFileSystem.CreateDirectory(string! path) -> void
-Meadowlark.Foundation.Platform.PhysicalFileSystem.DeleteDirectory(string! path, bool recursive) -> void
-Meadowlark.Foundation.Platform.PhysicalFileSystem.DeleteFile(string! path) -> void
-Meadowlark.Foundation.Platform.PhysicalFileSystem.DirectoryExists(string! path) -> bool
-Meadowlark.Foundation.Platform.PhysicalFileSystem.FileExists(string! path) -> bool
-Meadowlark.Foundation.Platform.PhysicalFileSystem.GetDirectories(string! directory, string! pattern, bool recursive) -> System.Collections.Generic.IReadOnlyList<string!>!
-Meadowlark.Foundation.Platform.PhysicalFileSystem.GetFiles(string! directory, string! pattern, bool recursive) -> System.Collections.Generic.IReadOnlyList<string!>!
-Meadowlark.Foundation.Platform.PhysicalFileSystem.GetLastWriteTime(string! path) -> System.DateTimeOffset
-Meadowlark.Foundation.Platform.PhysicalFileSystem.GetLength(string! path) -> long
-Meadowlark.Foundation.Platform.PhysicalFileSystem.MoveFile(string! source, string! destination, bool overwrite) -> void
-Meadowlark.Foundation.Platform.PhysicalFileSystem.OpenRead(string! path) -> System.IO.Stream!
 Meadowlark.Foundation.Platform.PhysicalFileSystem.PhysicalFileSystem() -> void
-Meadowlark.Foundation.Platform.PhysicalFileSystem.ReadAllBytesAsync(string! path, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<byte[]!>!
-Meadowlark.Foundation.Platform.PhysicalFileSystem.ReadAllTextAsync(string! path, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
-Meadowlark.Foundation.Platform.PhysicalFileSystem.WriteAllBytesAsync(string! path, System.ReadOnlyMemory<byte> bytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Meadowlark.Foundation.Platform.PhysicalFileSystem.WriteAllTextAsync(string! path, string! text, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Meadowlark.Foundation.Platform.ProcessEnvironment
 Meadowlark.Foundation.Platform.ProcessEnvironment.CurrentDirectory.get -> string!
 Meadowlark.Foundation.Platform.ProcessEnvironment.GetFolderPath(System.Environment.SpecialFolder folder) -> string!
@@ -56,8 +22,6 @@ static Meadowlark.Foundation.Platform.FileSystemExtensions.FindAncestorContainin
 Meadowlark.Foundation.Platform.DependencyInjection.ServiceForwardingExtensions
 static Meadowlark.Foundation.Platform.DependencyInjection.ServiceForwardingExtensions.Forward<TService, TImplementation>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Meadowlark.Foundation.Platform.DependencyInjection.ServiceForwardingExtensions.IsForward(this Microsoft.Extensions.DependencyInjection.ServiceDescriptor! descriptor) -> bool
-static Meadowlark.Foundation.Platform.FileSystemExtensions.ReadAllLines(this Meadowlark.Foundation.Platform.IFileSystem! fileSystem, string! path) -> System.Collections.Generic.IReadOnlyList<string!>!
-static Meadowlark.Foundation.Platform.FileSystemExtensions.ReadAllText(this Meadowlark.Foundation.Platform.IFileSystem! fileSystem, string! path) -> string!
 Meadowlark.Foundation.Platform.IConsole
 Meadowlark.Foundation.Platform.IConsole.Error.get -> System.IO.TextWriter!
 Meadowlark.Foundation.Platform.IConsole.In.get -> System.IO.TextReader!
@@ -82,22 +46,31 @@ Meadowlark.Foundation.Platform.IEnvironment.ProcessorCount.get -> int
 Meadowlark.Foundation.Platform.ProcessEnvironment.Is64BitProcess.get -> bool
 Meadowlark.Foundation.Platform.ProcessEnvironment.ProcessId.get -> int
 Meadowlark.Foundation.Platform.ProcessEnvironment.ProcessorCount.get -> int
-Meadowlark.Foundation.Platform.Configuration.ConfigFormat<TFile, T>
-Meadowlark.Foundation.Platform.Configuration.ConfigFormat<TFile, T>.ConfigFormat(Meadowlark.Foundation.Platform.Configuration.FormatPolicy! policy, string! versionMember, System.Func<TFile!, string!, T>! build, System.Action<TFile!, Meadowlark.Foundation.Platform.Configuration.ConfigProblems!>? rules = null) -> void
-Meadowlark.Foundation.Platform.Configuration.ConfigFormat<TFile, T>.Parse(string! text, string! source) -> T
-Meadowlark.Foundation.Platform.Configuration.ConfigProblems
-Meadowlark.Foundation.Platform.Configuration.ConfigProblems.Add(string! path, string! problem) -> void
-Meadowlark.Foundation.Platform.Configuration.ConfigProblems.Distinct(System.Collections.Generic.IEnumerable<string!>! values, string! path, string! member, System.StringComparer? comparer = null) -> void
-Meadowlark.Foundation.Platform.Configuration.ConfigWord
-Meadowlark.Foundation.Platform.Configuration.FormatPolicy
-Meadowlark.Foundation.Platform.Configuration.FormatPolicy.CurrentVersion.get -> string!
-Meadowlark.Foundation.Platform.Configuration.FormatPolicy.EnsureSupported(string! source, string? version) -> void
-Meadowlark.Foundation.Platform.Configuration.FormatPolicy.IsSupported(string? version) -> bool
-Meadowlark.Foundation.Platform.Configuration.FormatPolicy.Name.get -> string!
-Meadowlark.Foundation.Platform.Configuration.FormatPolicy.ReadableMajors.get -> System.Collections.Generic.IReadOnlyList<string!>!
-Meadowlark.Foundation.Platform.Configuration.IConfigFormat<T>
-Meadowlark.Foundation.Platform.Configuration.IConfigFormat<T>.Parse(string! text, string! source) -> T
-static Meadowlark.Foundation.Platform.Configuration.ConfigWord.Of<TEnum>(TEnum value) -> string!
-static Meadowlark.Foundation.Platform.Configuration.FormatPolicy.For(string! name, string! currentVersion, params System.Collections.Generic.IReadOnlyList<string!>! olderMajors) -> Meadowlark.Foundation.Platform.Configuration.FormatPolicy!
-static Meadowlark.Foundation.Platform.Configuration.FormatPolicy.MajorOf(string! version) -> string!
-Meadowlark.Foundation.Platform.Configuration.ConfigProblems.AddUnless(bool holds, string! path, string! problem) -> void
+Meadowlark.Foundation.Platform.IDirectoryManipulation
+Meadowlark.Foundation.Platform.IDirectoryManipulation.Create(string! path) -> void
+Meadowlark.Foundation.Platform.IDirectoryManipulation.Delete(string! path, bool recursive) -> void
+Meadowlark.Foundation.Platform.IDirectoryManipulation.EnumerateDirectories(string! path) -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.Platform.IDirectoryManipulation.EnumerateFiles(string! path, string! pattern) -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.Platform.IDirectoryManipulation.EnumerateFilesRecursively(string! path, string! pattern) -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.Platform.IDirectoryManipulation.Exists(string! path) -> bool
+Meadowlark.Foundation.Platform.IDirectoryManipulation.GetParent(string! path) -> string?
+Meadowlark.Foundation.Platform.IFileManipulation
+Meadowlark.Foundation.Platform.IFileManipulation.Delete(string! path) -> void
+Meadowlark.Foundation.Platform.IFileManipulation.Exists(string! path) -> bool
+Meadowlark.Foundation.Platform.IFileManipulation.LastWriteUtc(string! path) -> System.DateTimeOffset
+Meadowlark.Foundation.Platform.IFileManipulation.Move(string! source, string! destination, bool overwrite) -> void
+Meadowlark.Foundation.Platform.IFileManipulation.OpenRead(string! path) -> System.IO.Stream!
+Meadowlark.Foundation.Platform.IFileManipulation.OpenWrite(string! path) -> System.IO.Stream!
+Meadowlark.Foundation.Platform.IFileManipulation.ReadBytes(string! path) -> byte[]!
+Meadowlark.Foundation.Platform.IFileManipulation.ReadLines(string! path) -> System.Collections.Generic.IEnumerable<string!>!
+Meadowlark.Foundation.Platform.IFileManipulation.ReadLinesAsync(string! path, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+Meadowlark.Foundation.Platform.IFileManipulation.ReadText(string! path) -> string!
+Meadowlark.Foundation.Platform.IFileManipulation.ReadTextAsync(string! path, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
+Meadowlark.Foundation.Platform.IFileManipulation.WriteBytes(string! path, System.ReadOnlyMemory<byte> content) -> void
+Meadowlark.Foundation.Platform.IFileManipulation.WriteBytesAsync(string! path, System.ReadOnlyMemory<byte> content, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Meadowlark.Foundation.Platform.IFileManipulation.WriteText(string! path, string! content) -> void
+Meadowlark.Foundation.Platform.IFileManipulation.WriteTextAsync(string! path, string! content, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Meadowlark.Foundation.Platform.IFileSystem.Directories.get -> Meadowlark.Foundation.Platform.IDirectoryManipulation!
+Meadowlark.Foundation.Platform.IFileSystem.Files.get -> Meadowlark.Foundation.Platform.IFileManipulation!
+Meadowlark.Foundation.Platform.PhysicalFileSystem.Directories.get -> Meadowlark.Foundation.Platform.IDirectoryManipulation!
+Meadowlark.Foundation.Platform.PhysicalFileSystem.Files.get -> Meadowlark.Foundation.Platform.IFileManipulation!
