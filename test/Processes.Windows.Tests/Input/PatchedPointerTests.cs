@@ -35,6 +35,10 @@ public sealed class PatchedPointerTests
             ClientWidth: 0,
             ClientHeight: 0);
 
+        public bool IsMinimized() => false;
+
+        public bool Place(int left, int top, int width, int height, bool ignoreSizeLimits = false) => true;
+
         public string GetTitle() => "Test window";
 
         public void BringToForeground() { }
