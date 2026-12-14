@@ -13,6 +13,10 @@ public interface IEnvironment
     /// <summary>The directory that relative paths resolve against.</summary>
     string CurrentDirectory { get; }
 
+    /// <summary>The directory the application's own files are in, ending in a directory separator.</summary>
+    /// <remarks>Unlike <see cref="CurrentDirectory"/>, it does not depend on where the process was started from.</remarks>
+    string BaseDirectory { get; }
+
     /// <summary>The directory for temporary files, ending in a directory separator.</summary>
     string TempDirectory { get; }
 

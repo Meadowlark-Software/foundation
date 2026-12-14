@@ -9,6 +9,9 @@ public sealed record InMemoryEnvironmentOptions
     /// <summary>The current directory.</summary>
     public string CurrentDirectory { get; init; } = OperatingSystem.IsWindows() ? @"C:\" : "/";
 
+    /// <summary>The directory the application's own files are in, which the environment reports with a trailing directory separator.</summary>
+    public string BaseDirectory { get; init; } = OperatingSystem.IsWindows() ? @"C:\App\" : "/app/";
+
     /// <summary>The temporary directory, which the environment reports with a trailing directory separator.</summary>
     public string TempDirectory { get; init; } = OperatingSystem.IsWindows() ? @"C:\Temp\" : "/tmp/";
 

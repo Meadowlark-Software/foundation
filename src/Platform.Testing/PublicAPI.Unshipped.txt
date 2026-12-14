@@ -1,1 +1,4 @@
 #nullable enable
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironment.BaseDirectory.get -> string!
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.BaseDirectory.get -> string!
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.BaseDirectory.init -> void

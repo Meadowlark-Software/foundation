@@ -28,6 +28,9 @@ public sealed class ProcessEnvironment : IEnvironment
     public string CurrentDirectory => Environment.CurrentDirectory;
 
     /// <inheritdoc/>
+    public string BaseDirectory => AppContext.BaseDirectory;
+
+    /// <inheritdoc/>
     public string TempDirectory => Path.GetTempPath();
 
     /// <inheritdoc/>

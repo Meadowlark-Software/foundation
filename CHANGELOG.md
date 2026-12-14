@@ -7,6 +7,38 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.18.0, which the new member of `IEnvironment` in `Meadowlark.Foundation.Platform`
+  needs.
+
+### @meadowlark-software/angular
+
+- **Changed** At 0.18.0 with every other package; nothing else changed.
+
+### @meadowlark-software/angular-config
+
+- **Changed** At 0.18.0 with every other package; nothing else changed.
+
+### @meadowlark-software/schematics
+
+- **Changed** At 0.18.0 with every other package; nothing else changed.
+
+### @meadowlark-software/typescript-config
+
+- **Changed** At 0.18.0 with every other package; nothing else changed.
+
+### Meadowlark.Foundation.Platform
+
+- **Added** `IEnvironment.BaseDirectory`, the directory the application's own files are in, which `ProcessEnvironment`
+  takes from `AppContext.BaseDirectory`.
+- **Upgrading** Add `BaseDirectory` to your own implementations of `IEnvironment`, if you have any.
+
+### Meadowlark.Foundation.Platform.Testing
+
+- **Added** `InMemoryEnvironment` reports the `BaseDirectory` given in `InMemoryEnvironmentOptions`: `/app/` unless set,
+  or `C:\App\` on Windows.
+
 ## 0.17.0 (2026-12-14)
 
 ### Every package
