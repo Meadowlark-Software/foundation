@@ -78,16 +78,56 @@ public sealed partial class ReadPassTests : IDisposable
     }
 
     [Fact]
-    public void ANewPassForgetsTheLastOnesPages()
+    public void APassBegunInsideAnotherReusesItsPagesAndLeavesThemToIt()
     {
         Marshal.WriteInt32(_pages, 1);
-        _ = _reader.BeginPass();
+
+        using var outer = _reader.BeginPass();
         Assert.Equal(1, _reader.Read<int>(_pages));
+        Marshal.WriteInt32(_pages, 2);
+        var before = _reader.Counts;
+
+        using (_reader.BeginPass())
+        {
+            Assert.Equal(1, _reader.Read<int>(_pages));
+        }
+
+        Assert.Equal(1, _reader.Read<int>(_pages));
+        Assert.Equal(new MemoryReadCounts(Reads: 0, Queries: 0, Bytes: 0), _reader.Counts.Since(before));
+    }
+
+    [Fact]
+    public void APassBegunAfterTheOutermostOneEndsReadsMemoryAgain()
+    {
+        Marshal.WriteInt32(_pages, 1);
+
+        using (_reader.BeginPass())
+        using (_reader.BeginPass())
+        {
+            Assert.Equal(1, _reader.Read<int>(_pages));
+        }
+
         Marshal.WriteInt32(_pages, 2);
 
         using var next = _reader.BeginPass();
 
         Assert.Equal(2, _reader.Read<int>(_pages));
+    }
+
+    [Fact]
+    public void DisposingAScopeTwiceDoesNotEndThePassItJoined()
+    {
+        Marshal.WriteInt32(_pages, 1);
+
+        using var outer = _reader.BeginPass();
+        Assert.Equal(1, _reader.Read<int>(_pages));
+        Marshal.WriteInt32(_pages, 2);
+
+        var inner = _reader.BeginPass();
+        inner.Dispose();
+        inner.Dispose();
+
+        Assert.Equal(1, _reader.Read<int>(_pages));
     }
 
     [Fact]

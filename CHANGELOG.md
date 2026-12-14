@@ -47,10 +47,15 @@ take the version. Changes waiting for a release are under **Unreleased**.
   its order among the others. With `ignoreSizeLimits` the window is not asked first, so it can be put back to a size
   larger than the screen it is on.
 - **Upgrading** Add `IsMinimized` and `Place` to your own implementations of `IWindow`, such as test doubles.
+- **Changed** A pass begun with `IReadPasses.BeginPass` inside another joins it, and the pass ends when every scope is
+  disposed. Before, the inner one made the outer one forget what it had read, then ended it.
+- **Upgrading** Dispose every scope `BeginPass` returns: the next pass no longer ends one left open, which goes on
+  answering from what it read. Where a read must see fresh memory, make it when no pass is under way.
 
 ### Meadowlark.Foundation.Processes.Windows
 
 - **Added** `IsMinimized` and `Place`, on the window that `ITargetProcess.FindWindow` returns.
+- **Changed** The reader's passes nest the same way, and disposing a scope twice counts once.
 
 ## 0.17.0 (2026-12-14)
 
