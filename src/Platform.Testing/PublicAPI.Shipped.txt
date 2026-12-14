@@ -71,3 +71,7 @@ Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.ProcessorCount
 Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.ProcessorCount.init -> void
 Meadowlark.Foundation.Platform.Testing.InMemoryFileSystem.Directories.get -> Meadowlark.Foundation.Platform.IDirectoryManipulation!
 Meadowlark.Foundation.Platform.Testing.InMemoryFileSystem.Files.get -> Meadowlark.Foundation.Platform.IFileManipulation!
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironment.BaseDirectory.get -> string!
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.BaseDirectory.get -> string!
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.BaseDirectory.init -> void
+Meadowlark.Foundation.Platform.Testing.InMemoryConsole.Transcript.get -> string!

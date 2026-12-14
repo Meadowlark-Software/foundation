@@ -619,3 +619,5 @@ virtual Meadowlark.Foundation.Processes.ChunkReader.Invoke(long offset, System.S
 ~override Meadowlark.Foundation.Processes.ScanShare.ToString() -> string
 ~override Meadowlark.Foundation.Processes.ValueOffset.Equals(object obj) -> bool
 ~override Meadowlark.Foundation.Processes.ValueOffset.ToString() -> string
+Meadowlark.Foundation.Processes.IWindow.IsMinimized() -> bool
+Meadowlark.Foundation.Processes.IWindow.Place(int left, int top, int width, int height, bool ignoreSizeLimits = false) -> bool

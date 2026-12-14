@@ -74,3 +74,5 @@ Meadowlark.Foundation.Platform.IFileSystem.Directories.get -> Meadowlark.Foundat
 Meadowlark.Foundation.Platform.IFileSystem.Files.get -> Meadowlark.Foundation.Platform.IFileManipulation!
 Meadowlark.Foundation.Platform.PhysicalFileSystem.Directories.get -> Meadowlark.Foundation.Platform.IDirectoryManipulation!
 Meadowlark.Foundation.Platform.PhysicalFileSystem.Files.get -> Meadowlark.Foundation.Platform.IFileManipulation!
+Meadowlark.Foundation.Platform.IEnvironment.BaseDirectory.get -> string!
+Meadowlark.Foundation.Platform.ProcessEnvironment.BaseDirectory.get -> string!
