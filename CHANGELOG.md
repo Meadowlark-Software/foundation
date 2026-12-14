@@ -60,6 +60,15 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Changed** `InMemoryFileSystem` has the same two halves, and a stream from `Files.OpenWrite` stores what it holds when
   flushed, not only when disposed.
 
+### Meadowlark.Foundation.Processes
+
+- **Fixed** `ScanMerge.Ordered` reads `parts` once. It read them twice, so a sequence that can be read only once lost its
+  hits without an error.
+
+### Meadowlark.Foundation.Processes.Windows
+
+- **Fixed** `PatchedInputSession.Applied` can no longer be cast to the array every session shares, and changed through it.
+
 ### Meadowlark.Foundation.Templates
 
 - **Changed** A new repository's architecture tests call the new `IFileSystem`.

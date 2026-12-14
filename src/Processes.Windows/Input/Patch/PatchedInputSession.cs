@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using Meadowlark.Foundation.Processes.Windows.Input.PostMessage;
 using Meadowlark.Foundation.Processes.Input;
@@ -43,13 +44,13 @@ public sealed class PatchedInputSession : IPatchedCursor, IDisposable
     /// The three a session applies for its whole life.
     /// </summary>
     /// <remarks>Named, not sliced: the two lists differ in order.</remarks>
-    private static readonly string[] SessionExports = ["GetCursorPos", "SetCursorPos", "TrackMouseEvent"];
+    private static readonly ImmutableArray<string> SessionExports = ["GetCursorPos", "SetCursorPos", "TrackMouseEvent"];
 
     private readonly SessionPatches _patches;
     private readonly KeyStatePatch _keyState;
 
     /// <summary>The exports applied for the session's whole life; <c>GetKeyState</c> joins them only while held.</summary>
-    private readonly string[] _applied;
+    private readonly ImmutableArray<string> _applied;
 
     private bool _disposed;
 

@@ -55,8 +55,25 @@ public sealed class ScanMergeTests
     }
 
     [Fact]
+    public void OrderedReadsItsPartsOnlyOnce()
+    {
+        // It once read them twice, so a sequence that gives its parts only once lost every hit without an error.
+        var parts = new Queue<IReadOnlyList<long>>([[900], [50, 300]]);
+
+        Assert.Equal([50, 300, 900], ScanMerge.Ordered(Drain(parts), maximum: 10));
+    }
+
+    [Fact]
     public void OrderedRefusesANonPositiveCap()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => ScanMerge.Ordered<long>([], maximum: 0));
+    }
+
+    private static IEnumerable<IReadOnlyList<long>> Drain(Queue<IReadOnlyList<long>> parts)
+    {
+        while (parts.TryDequeue(out var part))
+        {
+            yield return part;
+        }
     }
 }
