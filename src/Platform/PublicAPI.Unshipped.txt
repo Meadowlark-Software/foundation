@@ -1,1 +1,3 @@
 #nullable enable
+Meadowlark.Foundation.Platform.IEnvironment.BaseDirectory.get -> string!
+Meadowlark.Foundation.Platform.ProcessEnvironment.BaseDirectory.get -> string!

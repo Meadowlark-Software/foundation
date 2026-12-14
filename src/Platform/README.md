@@ -5,15 +5,15 @@ Injectable seams for the file system, the process environment and the console, s
 
 - `IFileSystem`, implemented by `PhysicalFileSystem`: `Files` reads, writes, moves and deletes files, and `Directories`
   creates, deletes, lists and ascends directories.
-- `IEnvironment`, implemented by `ProcessEnvironment`: environment variables, the current and temporary directories,
-  special folders, and the process's ID, processor count and bitness.
+- `IEnvironment`, implemented by `ProcessEnvironment`: environment variables, the current, base and temporary
+  directories, special folders, and the process's ID, processor count and bitness.
 - `IConsole`, implemented by `ProcessConsole`: standard output, error and input, and whether each is redirected to a
   file or a pipe, for what a command-line tool says to whoever runs it, such as its usage. A redirected output or
   error is written as UTF-8 and flushed on every write, where .NET would use the console's code page. Diagnostics go
   to `ILogger`.
 
 - `fileSystem.FindAncestorContaining(start, fileName)`: the nearest directory at or above `start` holding a file of that
-  name, such as a test finding the repository root from `AppContext.BaseDirectory` and the solution file.
+  name, such as a tool finding its repository's root from `environment.BaseDirectory` and the solution file.
 
 Register all three with `services.AddPlatformServices()`. Inject `IFileSystem` itself: its two halves are not registered
 on their own.

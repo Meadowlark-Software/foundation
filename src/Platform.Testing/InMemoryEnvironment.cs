@@ -27,9 +27,10 @@ public sealed class InMemoryEnvironment : IEnvironment
     public string CurrentDirectory => _options.CurrentDirectory;
 
     /// <inheritdoc/>
-    public string TempDirectory => Path.EndsInDirectorySeparator(_options.TempDirectory)
-        ? _options.TempDirectory
-        : _options.TempDirectory + Path.DirectorySeparatorChar;
+    public string BaseDirectory => EndingInSeparator(_options.BaseDirectory);
+
+    /// <inheritdoc/>
+    public string TempDirectory => EndingInSeparator(_options.TempDirectory);
 
     /// <inheritdoc/>
     public string GetFolderPath(Environment.SpecialFolder folder) => _options.Folders.GetValueOrDefault(folder, string.Empty);
@@ -42,4 +43,7 @@ public sealed class InMemoryEnvironment : IEnvironment
 
     /// <inheritdoc/>
     public bool Is64BitProcess => _options.Is64BitProcess;
+
+    private static string EndingInSeparator(string directory) =>
+        Path.EndsInDirectorySeparator(directory) ? directory : directory + Path.DirectorySeparatorChar;
 }

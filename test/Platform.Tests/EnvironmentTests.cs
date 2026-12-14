@@ -20,13 +20,23 @@ public sealed class EnvironmentTests
     }
 
     [Fact]
-    public void TheProcessEnvironmentReportsRootedDirectoriesAndATempDirectoryEndingInASeparator()
+    public void TheProcessEnvironmentReportsRootedDirectoriesAndEndsTheBaseAndTempOnesInASeparator()
     {
         var environment = new ProcessEnvironment();
 
         Assert.True(Path.IsPathRooted(environment.CurrentDirectory));
+        Assert.True(Path.IsPathRooted(environment.BaseDirectory));
+        Assert.True(Path.EndsInDirectorySeparator(environment.BaseDirectory));
         Assert.True(Path.IsPathRooted(environment.TempDirectory));
         Assert.True(Path.EndsInDirectorySeparator(environment.TempDirectory));
+    }
+
+    [Fact]
+    public void TheProcessEnvironmentsBaseDirectoryHoldsTheApplicationsOwnFiles()
+    {
+        var assembly = $"{typeof(EnvironmentTests).Assembly.GetName().Name}.dll";
+
+        Assert.True(new PhysicalFileSystem().Files.Exists(Path.Combine(new ProcessEnvironment().BaseDirectory, assembly)));
     }
 
     [Fact]
@@ -90,10 +100,11 @@ public sealed class EnvironmentTests
     }
 
     [Fact]
-    public void AnInMemoryTempDirectoryGainsATrailingSeparator()
+    public void AnInMemoryBaseOrTempDirectoryGainsATrailingSeparator()
     {
-        var environment = new InMemoryEnvironment(new InMemoryEnvironmentOptions { TempDirectory = "/scratch" });
+        var environment = new InMemoryEnvironment(new InMemoryEnvironmentOptions { BaseDirectory = "/tool", TempDirectory = "/scratch" });
 
+        Assert.Equal("/tool" + Path.DirectorySeparatorChar, environment.BaseDirectory);
         Assert.Equal("/scratch" + Path.DirectorySeparatorChar, environment.TempDirectory);
     }
 }
