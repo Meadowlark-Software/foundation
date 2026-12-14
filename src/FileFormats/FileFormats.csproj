@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Versioned JSON files a person writes, read strictly: every unknown, missing or mistyped member is reported at once, and a version the build does not read is refused.</Description>
+    <PackageTags>json;files;validation;versioning</PackageTags>
+  </PropertyGroup>
+</Project>

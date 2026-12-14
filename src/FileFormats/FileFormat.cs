@@ -1,41 +1,41 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace Meadowlark.Foundation.Platform.Configuration;
+namespace Meadowlark.Foundation.FileFormats;
 
-/// <summary>One kind of JSON configuration file a person writes: its version, its shape, its own rules and what it becomes.</summary>
+/// <summary>One kind of JSON file a person writes: its version, its shape, its own rules and what it becomes.</summary>
 /// <typeparam name="TFile">The shape of the file, whose members say what is required and of what type.</typeparam>
 /// <typeparam name="T">What the rest of the program uses.</typeparam>
 /// <remarks>
 /// <para>
-/// .NET's configuration binder ignores a member it does not know, so a misspelled setting keeps its default without a
-/// word. Here the whole shape is checked before anything is built, and every problem is reported together: an unknown,
-/// missing, null, blank or mistyped member anywhere in the file, then the rules only this kind of file has. Comments and
-/// trailing commas are allowed, and an enum is written by its camelCase name.
+/// The serializer ignores a member it does not know, so a misspelled one keeps its default without a word. Here the whole
+/// shape is checked before anything is built, and every problem is reported together: an unknown, missing, null, blank or
+/// mistyped member anywhere in the file, then the rules only this kind of file has. Comments and trailing commas are
+/// allowed, and an enum is written by its camelCase name.
 /// </para>
 /// <para>
 /// The version member is not one of <typeparamref name="TFile"/>'s: it is read first, since another version's members may
 /// mean other things. A format has no services, so a static property may hold it.
 /// </para>
 /// </remarks>
-public sealed class ConfigFormat<TFile, T> : IConfigFormat<T>
+public sealed class FileFormat<TFile, T> : IFileFormat<T>
     where TFile : class
 {
     private readonly FormatPolicy _policy;
     private readonly string _versionMember;
     private readonly Func<TFile, string, T> _build;
-    private readonly Action<TFile, ConfigProblems>? _rules;
+    private readonly Action<TFile, FileProblems>? _rules;
 
     /// <summary>Describes one kind of file.</summary>
     /// <param name="policy">What the file is called, and the versions this build reads.</param>
     /// <param name="versionMember">The member that states its version, such as <c>formatVersion</c>.</param>
     /// <param name="build">Turns a file with nothing wrong into what the program uses, given where it came from.</param>
     /// <param name="rules">The rules the shape cannot say, or <c>null</c> for none.</param>
-    public ConfigFormat(
+    public FileFormat(
         FormatPolicy policy,
         string versionMember,
         Func<TFile, string, T> build,
-        Action<TFile, ConfigProblems>? rules = null)
+        Action<TFile, FileProblems>? rules = null)
     {
         _policy = policy;
         _versionMember = versionMember;
@@ -49,16 +49,16 @@ public sealed class ConfigFormat<TFile, T> : IConfigFormat<T>
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
 
         var document = Document(text, source);
-        var problems = new ConfigProblems();
+        var problems = new FileProblems();
 
-        ConfigShape.Check(document, typeof(TFile), ConfigJson.Options, problems);
+        FileShape.Check(document, typeof(TFile), FileJson.Options, problems);
         problems.ThrowIfAny(source, _policy.Name);
 
         TFile file;
 
         try
         {
-            file = document.Deserialize<TFile>(ConfigJson.Options)!; // A document with no shape problem is an object.
+            file = document.Deserialize<TFile>(FileJson.Options)!; // A document with no shape problem is an object.
         }
         catch (JsonException exception)
         {

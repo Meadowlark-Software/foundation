@@ -15,6 +15,7 @@ Which project may reference which.
 | `Commands` | `Platform`, for `IConsole`; the `Microsoft.Extensions.DependencyInjection` and `System.CommandLine` packages |
 | `DataProtection` | No project; the ASP.NET Core framework |
 | `DataProtection.Azure` | `DataProtection`; the ASP.NET Core framework; the `Azure.Extensions.AspNetCore.DataProtection.Keys` and `Azure.Identity` packages |
+| `FileFormats` | No project and no package |
 | `Hosting` | No project; the `Microsoft.Extensions.Configuration.Binder` package, for `AddSettings`, and `Microsoft.Extensions.Configuration.Json`, for `AddLocalSettings` |
 | `Jobs` | `Hosting`, whose `ApiDocumentBuild` says when no job runs |
 | `Persistence.Postgres` | `DataProtection`, `Hosting`, `Jobs`; the ASP.NET Core framework; the `Npgsql.EntityFrameworkCore.PostgreSQL` and `EFCore.NamingConventions` packages |
@@ -37,6 +38,7 @@ Which project may reference which.
 | `Commands.Tests` | `Commands`, `Platform.Testing` |
 | `DataProtection.Azure.Tests` | `DataProtection.Azure` |
 | `DataProtection.Tests` | `DataProtection`; the `Microsoft.Extensions.TimeProvider.Testing` package |
+| `FileFormats.Tests` | `FileFormats` |
 | `Hosting.Tests` | `Hosting`; the ASP.NET Core framework |
 | `Jobs.Tests` | `Jobs`; the ASP.NET Core framework |
 | `Persistence.Postgres.Tests` | `Persistence.Postgres`, `Persistence.Postgres.Testing`, `Web`, `Web.Testing`; the ASP.NET Core framework |

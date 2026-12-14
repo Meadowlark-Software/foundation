@@ -17,6 +17,7 @@ use anything here under the MIT licence, but expect no support, and expect break
 | [`Meadowlark.Foundation.Build`](src/Build/README.md) | Build settings, analyzer severities and banned APIs, applied to every project of a repository |
 | [`Meadowlark.Foundation.Platform`](src/Platform/README.md) | `IFileSystem` and `IEnvironment`, so code never touches the disk or the process directly |
 | [`Meadowlark.Foundation.Platform.Testing`](src/Platform.Testing/README.md) | In-memory versions of those, for tests |
+| [`Meadowlark.Foundation.FileFormats`](src/FileFormats/README.md) | Versioned JSON files a person writes, read strictly, with everything wrong reported at once |
 | [`Meadowlark.Foundation.Hosting`](src/Hosting/README.md) | Settings read strictly and checked as the host starts, and the key a signed-in person is known by |
 | [`Meadowlark.Foundation.Jobs`](src/Jobs/README.md) | Scheduled jobs and their status board, run in one process at a time, run-once jobs and step timings |
 | [`Meadowlark.Foundation.ServiceDefaults`](src/ServiceDefaults/README.md) | OpenTelemetry, service discovery and health probes on a port of their own |

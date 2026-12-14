@@ -44,31 +44,6 @@ defaults, a positional record refused when its JSON leaves out a constructor par
 enums by name. Read a data file the repository keeps with it, so the file follows the API's rules;
 `JsonDefaults.Apply(options)` sets the same on options of your own, and takes a `JsonNamingPolicy` for the enums' names.
 
-`ConfigFormat` reads a configuration file a person writes. .NET's configuration binder ignores a member it does not know,
-so a misspelled setting keeps its default without a word; `ConfigFormat` refuses the file, and lists everything wrong with
-it at once:
-
-```csharp
-public static IConfigFormat<RateTable> Rates { get; } = new ConfigFormat<RatesFile, RateTable>(
-    FormatPolicy.For("rate table", "1.0"),
-    versionMember: "ratesVersion",
-    build: (file, source) => new RateTable(file.Rates),
-    rules: (file, problems) => problems.Distinct(file.Rates.Select(rate => rate.Currency), "rates", "currency"));
-
-var rates = Rates.Parse(await fileSystem.Files.ReadTextAsync(path, cancellationToken), path);
-```
-
-```text
-'rates.json' cannot be used as a rate table:
-  - rates[0].curency is not a member here; the members are currency, perDollar
-  - rates[0].currency is missing
-  - rates[2].perDollar is "two", and it takes a number
-```
-
-The members of `RatesFile` say what the file holds: a `required` member, or a constructor parameter with no default, must
-be there, and only a nullable one may be null. Names are camelCase, enums are written by name, and comments and trailing
-commas are allowed. Use it for a file with a shape of its own, not for settings that environment variables override.
-
 To let one instance serve two interfaces, register it by its own type and forward each interface to it:
 
 ```csharp

@@ -1,12 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Meadowlark.Foundation.Platform.Configuration;
 
-namespace Meadowlark.Foundation.Platform.Tests.Configuration;
+namespace Meadowlark.Foundation.FileFormats.Tests;
 
-public sealed class ConfigFormatTests
+public sealed class FileFormatTests
 {
-    private static readonly ConfigFormat<Menu, Menu> Format = new(
+    private static readonly FileFormat<Menu, Menu> Format = new(
         FormatPolicy.For("menu", "2.1"),
         "menuFormatVersion",
         (menu, _) => menu,
@@ -88,7 +87,7 @@ public sealed class ConfigFormatTests
     [Fact]
     public void ARuleThatHoldsAddsNothingAndOneThatDoesNotIsReportedWhereItIsAbout()
     {
-        var format = new ConfigFormat<Menu, Menu>(
+        var format = new FileFormat<Menu, Menu>(
             FormatPolicy.For("menu", "2.1"),
             "menuFormatVersion",
             (menu, _) => menu,
@@ -121,7 +120,7 @@ public sealed class ConfigFormatTests
     [Fact]
     public void AValueWithItsOwnConverterIsReadByIt()
     {
-        var format = new ConfigFormat<Order, Order>(FormatPolicy.For("order", "1.0"), "version", (order, _) => order);
+        var format = new FileFormat<Order, Order>(FormatPolicy.For("order", "1.0"), "version", (order, _) => order);
 
         var order = format.Parse("""{ "version": "1.0", "amount": { "cents": 250 }, "size": { "kind": 2, "grams": 1.5 }, "note": { "any": [1] } }""", "order.json");
 
@@ -133,7 +132,7 @@ public sealed class ConfigFormatTests
     [Fact]
     public void AnAmountItsConverterRefusesAndAStructWithAMissingPartAreReported()
     {
-        var format = new ConfigFormat<Order, Order>(FormatPolicy.For("order", "1.0"), "version", (order, _) => order);
+        var format = new FileFormat<Order, Order>(FormatPolicy.For("order", "1.0"), "version", (order, _) => order);
 
         var refused = Assert.Throws<InvalidDataException>(() => format.Parse(
             """{ "version": "1.0", "amount": 2, "size": { "kind": 3 }, "at": { "x": 1 }, "note": 1 }""", "order.json"));
@@ -146,8 +145,8 @@ public sealed class ConfigFormatTests
     [Fact]
     public void AnEnumsValueIsNamedAsAFileWritesIt()
     {
-        Assert.Equal("hot", ConfigWord.Of(Heat.Hot));
-        Assert.Equal("luke-warm", ConfigWord.Of(Heat.Tepid));
+        Assert.Equal("hot", FileWord.Of(Heat.Hot));
+        Assert.Equal("luke-warm", FileWord.Of(Heat.Tepid));
     }
 
     private static IEnumerable<string> Refused(string text) =>

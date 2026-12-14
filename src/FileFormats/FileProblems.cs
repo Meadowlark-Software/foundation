@@ -1,11 +1,11 @@
-namespace Meadowlark.Foundation.Platform.Configuration;
+namespace Meadowlark.Foundation.FileFormats;
 
-/// <summary>Everything wrong with one configuration file, so a person fixes it in one pass.</summary>
-public sealed class ConfigProblems
+/// <summary>Everything wrong with one file, so a person fixes it in one pass.</summary>
+public sealed class FileProblems
 {
     private readonly List<string> _found = [];
 
-    internal ConfigProblems()
+    internal FileProblems()
     {
     }
 

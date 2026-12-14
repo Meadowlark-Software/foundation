@@ -1,6 +1,4 @@
-using Meadowlark.Foundation.Platform.Configuration;
-
-namespace Meadowlark.Foundation.Platform.Tests.Configuration;
+namespace Meadowlark.Foundation.FileFormats.Tests;
 
 public sealed class FormatPolicyTests
 {

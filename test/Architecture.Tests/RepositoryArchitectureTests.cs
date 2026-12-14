@@ -26,10 +26,10 @@ public sealed class RepositoryArchitectureTests
     public Task EveryProjectIsInTheSolution() => ArchitectureAssert.PassesAsync(
         new SolutionCheck(FileSystem, RepositoryRoot, SolutionFile, []), Token);
 
-    // The dependency table says Platform and Processes reference no package.
+    // The dependency table says these three reference no package.
     [Fact]
-    public Task PlatformAndProcessesStandAlone() => ArchitectureAssert.PassesAsync(
-        new PackageFreeCheck(FileSystem, RepositoryRoot, ["Platform", "Processes"]), Token);
+    public Task FileFormatsPlatformAndProcessesStandAlone() => ArchitectureAssert.PassesAsync(
+        new PackageFreeCheck(FileSystem, RepositoryRoot, ["FileFormats", "Platform", "Processes"]), Token);
 
     // Each library with a registration method for an interface it declares is checked here, but for two checked beside their
     // own tests: Processes.Windows, which this project cannot reference, and AppHost.Azure, whose method is internal.
@@ -37,11 +37,7 @@ public sealed class RepositoryArchitectureTests
     // create their types with new.
     [Fact]
     public Task ThePlatformRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(
-        new RegistrationCheck(
-            typeof(IFileSystem).Assembly.GetTypes(),
-            services => services.AddPlatformServices(),
-            // A value each kind of file describes itself with; it has no services.
-            ["Meadowlark.Foundation.Platform.Configuration.ConfigFormat`2"]), Token);
+        new RegistrationCheck(typeof(IFileSystem).Assembly.GetTypes(), services => services.AddPlatformServices(), []), Token);
 
     [Fact]
     public Task TheJobsRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(
