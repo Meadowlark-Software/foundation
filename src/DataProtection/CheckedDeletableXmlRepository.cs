@@ -3,10 +3,8 @@ using Microsoft.AspNetCore.DataProtection.Repositories;
 
 namespace Meadowlark.Foundation.DataProtection;
 
-/// <summary>
-/// A <see cref="CheckedXmlRepository"/> over a store that can delete keys, which ASP.NET only offers when the store it is
-/// given can, so the wrapper must say so too.
-/// </summary>
+/// <summary>Represents a <see cref="CheckedXmlRepository"/> over a store that can delete keys.</summary>
+/// <remarks>ASP.NET deletes keys only when the store implements <see cref="IDeletableXmlRepository"/>, so the wrapper must too.</remarks>
 internal sealed class CheckedDeletableXmlRepository : IDeletableXmlRepository
 {
     private readonly IDeletableXmlRepository _inner;

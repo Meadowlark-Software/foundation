@@ -5,7 +5,10 @@ using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.DataProtection;
 
-/// <summary>Encrypts new keys with the configured certificate, as <c>ProtectKeysWithCertificate</c> does.</summary>
+/// <summary>
+/// Represents the options configuration that encrypts new keys with the configured certificate, as
+/// <c>ProtectKeysWithCertificate</c> does.
+/// </summary>
 internal sealed class CertificateEncryption : IConfigureOptions<KeyManagementOptions>
 {
     private readonly ConfiguredCertificate _certificate;

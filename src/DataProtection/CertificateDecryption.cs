@@ -5,15 +5,17 @@ using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.DataProtection;
 
+// Static because it only builds a registration.
+
 /// <summary>
-/// Lets ASP.NET decrypt keys encrypted with the configured certificate or a previous one, which on Linux it cannot find
-/// in a certificate store, whichever way new keys are encrypted with.
+/// Provides the registration that lets ASP.NET decrypt keys encrypted with the configured or a previous certificate,
+/// whichever way encrypts new keys.
 /// </summary>
 /// <remarks>
-/// Static because it only builds a registration. ASP.NET keeps the certificates it decrypts with in options of an
-/// internal type, which only <c>UnprotectKeysWithAnyCertificate</c> configures, and only with certificates loaded
-/// already. So the registration is that call's, made on a collection of its own: once with none, for the service type,
-/// and again when first resolved, with the certificate loaded then.
+/// On Linux, ASP.NET cannot find the certificates in a certificate store. It keeps the certificates it decrypts with in
+/// options of an internal type that only <c>UnprotectKeysWithAnyCertificate</c> configures, and only with certificates
+/// already loaded. So that call is made on a separate collection: once with none, for the service type, and again when
+/// first resolved, with the loaded certificates.
 /// </remarks>
 internal static class CertificateDecryption
 {

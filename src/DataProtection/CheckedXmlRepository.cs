@@ -3,10 +3,11 @@ using Microsoft.AspNetCore.DataProtection.Repositories;
 
 namespace Meadowlark.Foundation.DataProtection;
 
-/// <summary>
-/// A key store that checks the <c>DataProtection</c> settings before each read or write, so a deployment with unusable
-/// settings fails when it first uses the keys, naming the setting, rather than reading or storing them unencrypted.
-/// </summary>
+/// <summary>Represents a key store that checks the <c>DataProtection</c> settings before each read or write.</summary>
+/// <remarks>
+/// A deployment with unusable settings fails when it first uses the keys, naming the setting, rather than reading or
+/// storing them unencrypted.
+/// </remarks>
 internal sealed class CheckedXmlRepository : IXmlRepository
 {
     private readonly IXmlRepository _inner;

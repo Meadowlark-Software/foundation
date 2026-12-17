@@ -7,10 +7,11 @@ using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.DataProtection;
 
-/// <summary>
-/// Encrypts new keys with the encryptor of the way <c>DataProtection:Protection</c> names, made the first time a key is
-/// encrypted, or when the start check asks for it, by running what that way registered to configure the key management options on options of its own.
-/// </summary>
+/// <summary>Represents an encryptor of new keys that uses the encryptor of the way <c>DataProtection:Protection</c> names.</summary>
+/// <remarks>
+/// The encryptor is created on first use, or by the start check, by running the way's key management configuration on
+/// separate options.
+/// </remarks>
 internal sealed class ChosenWayEncryptor : IXmlEncryptor
 {
     private readonly Lazy<IXmlEncryptor> _encryptor;
@@ -23,7 +24,7 @@ internal sealed class ChosenWayEncryptor : IXmlEncryptor
 
     public EncryptedXmlInfo Encrypt(XElement plaintextElement) => _encryptor.Value.Encrypt(plaintextElement);
 
-    /// <summary>Makes the chosen way's encryptor now, so unusable settings fail here, naming the setting.</summary>
+    /// <summary>Creates the chosen way's encryptor immediately, so unusable settings fail here, naming the setting.</summary>
     /// <exception cref="InvalidOperationException">The settings are not usable.</exception>
     public void Prepare() => _ = _encryptor.Value;
 
