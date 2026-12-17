@@ -20,6 +20,10 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Changed** Shorter README, package description and doc comments.
 
+### @meadowlark-software/schematics
+
+- **Changed** Shorter README, package description and doc comments.
+
 ### Meadowlark.Foundation.AppHost
 
 - **Changed** A shorter package description.
