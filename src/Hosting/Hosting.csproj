@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>What every Meadowlark host agrees on before it registers anything else: settings read strictly and checked as the host starts, a developer's own settings file, the key a signed-in person is known by, and whether the process is the build writing an API's document.</Description>
+    <Description>Host settings checked at startup, a local developer settings file, the signed-in person's key, and OpenAPI document build detection.</Description>
     <PackageTags>hosting;configuration;settings;validation</PackageTags>
   </PropertyGroup>
 
