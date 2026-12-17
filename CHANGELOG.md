@@ -30,7 +30,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.AppHost
 
-- **Changed** A shorter package description.
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
 
 ### Meadowlark.Foundation.Jobs
 

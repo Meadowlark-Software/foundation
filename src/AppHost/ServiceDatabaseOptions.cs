@@ -1,19 +1,23 @@
 namespace Meadowlark.Foundation.AppHost;
 
-/// <summary>Where a service's database departs from what <c>AddServiceDatabase</c> gives by default.</summary>
+/// <summary>Represents options that override the defaults of <c>AddServiceDatabase</c>.</summary>
 public sealed record ServiceDatabaseOptions
 {
     /// <summary>
-    /// The role the services connect as, which the migration job creates and keeps in step; null gives the service's
-    /// name, with each hyphen an underscore, followed by <c>_app</c>, such as <c>orders_app</c>. Lowercase letters,
-    /// digits and underscores, starting with a letter. Renaming it on a database already migrated leaves the old role
-    /// behind, with its grants.
+    /// Gets the role the services connect as, which the migration job creates and updates. The default is
+    /// <see langword="null"/>, which uses the service's name with each hyphen replaced by an underscore, followed by
+    /// <c>_app</c>, such as <c>orders_app</c>.
     /// </summary>
+    /// <remarks>
+    /// The role contains lowercase letters, digits and underscores, and starts with a letter. Renaming it on a database
+    /// already migrated leaves the old role behind, with its grants.
+    /// </remarks>
     public string? ApplicationRole { get; init; }
 
     /// <summary>
-    /// Whether the server keeps its data in a volume, on by default, so it survives a restart of the app host. Turned
-    /// off, each run starts from an empty database.
+    /// Gets a value indicating whether the server keeps its data in a volume, so it survives a restart of the app host. The
+    /// default is <see langword="true"/>.
     /// </summary>
+    /// <remarks>When <see langword="false"/>, each run starts from an empty database.</remarks>
     public bool DataVolume { get; init; } = true;
 }

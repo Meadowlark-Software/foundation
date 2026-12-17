@@ -6,8 +6,9 @@ using Aspire.Hosting.Dotnet;
 
 namespace Meadowlark.Foundation.AppHost;
 
-/// <summary>A service's Postgres database in an Aspire app host, and the services that connect to it.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that add a service's Postgres database to an Aspire app host and connect services to it.</summary>
 public static class ServiceDatabaseBuilderExtensions
 {
     private const string HealthyCondition = "service_healthy";
@@ -23,23 +24,30 @@ public static class ServiceDatabaseBuilderExtensions
     };
 
     /// <summary>
-    /// Adds a Postgres container, <c>&lt;name&gt;-postgres</c>, with its data in a volume; its database,
-    /// <c>&lt;name&gt;-db</c>, called <c>&lt;name&gt;</c> on the server; a generated secret, kept in the app host's user
-    /// secrets, for the password of the role the services connect as; and the migration job, <c>&lt;name&gt;-migrations</c>,
-    /// which waits for the database, migrates it as the administrator and keeps that role in step.
+    /// Adds a Postgres container, <c>&lt;name&gt;-postgres</c>, its database, <c>&lt;name&gt;-db</c>, a generated password
+    /// for the role the services connect as, and the migration job, <c>&lt;name&gt;-migrations</c>.
     /// </summary>
-    /// <remarks>
-    /// Published, the volume is named <c>&lt;name&gt;-postgres-data</c>, so publishing from another checkout finds the
-    /// same data; run here, Aspire names it for the app host's directory. Published to Docker Compose, the server gets a
-    /// healthcheck that asks it with <c>pg_isready</c>, unless the app host sets one, and the migration job waits for
-    /// it to pass, not merely for the container to start.
-    /// </remarks>
     /// <param name="builder">The app host's builder.</param>
     /// <param name="name">The service's name, such as <c>orders</c>: lowercase letters, digits and hyphens, starting with a letter.</param>
     /// <param name="migrations">The migration host's project file, relative to the app host's directory.</param>
-    /// <param name="options">Where the database departs from the defaults; null keeps them all.</param>
+    /// <param name="options">The options that override the defaults, or <see langword="null"/> to use the defaults.</param>
     /// <returns>The resources added, which <c>WithServiceDatabase</c> connects a service to.</returns>
-    /// <exception cref="ArgumentException"><paramref name="name"/> or the role in <paramref name="options"/> has a character it may not.</exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="name"/> or the role in <paramref name="options"/> contains a character that is not allowed.
+    /// </exception>
+    /// <remarks>
+    /// <para>
+    /// The database is called <c>&lt;name&gt;</c> on the server, and the server keeps its data in a volume. The password is
+    /// kept in the app host's user secrets. The migration job waits for the database, migrates it as the administrator, and
+    /// creates or updates the application role.
+    /// </para>
+    /// <para>
+    /// When the app host publishes, the volume is named <c>&lt;name&gt;-postgres-data</c>, so publishing from another
+    /// checkout finds the same data; when it runs, Aspire names the volume for the app host's directory. When published to
+    /// Docker Compose, the server gets a <c>pg_isready</c> healthcheck, unless the app host sets one, and the migration job
+    /// waits for it to pass.
+    /// </para>
+    /// </remarks>
     public static ServiceDatabase AddServiceDatabase(
         this IDistributedApplicationBuilder builder, string name, string migrations, ServiceDatabaseOptions? options = null)
     {
@@ -101,13 +109,13 @@ public static class ServiceDatabaseBuilderExtensions
     }
 
     /// <summary>
-    /// Gives a service the connection string <c>ConnectionStrings__&lt;name&gt;-db</c>, which signs in as the application
-    /// role, never as the administrator, and starts it only once the database is up and the migration job has finished.
+    /// Gives the service the connection string <c>ConnectionStrings__&lt;name&gt;-db</c>, which signs in as the
+    /// application role, and starts the service only after the database is up and the migration job has finished.
     /// </summary>
     /// <typeparam name="T">The service's resource type, such as a .NET project.</typeparam>
     /// <param name="service">The service.</param>
-    /// <param name="database">The database <c>AddServiceDatabase</c> added.</param>
-    /// <returns><paramref name="service"/>, for chaining.</returns>
+    /// <param name="database">The database that <c>AddServiceDatabase</c> added.</param>
+    /// <returns>The resource builder, for chaining.</returns>
     public static IResourceBuilder<T> WithServiceDatabase<T>(this IResourceBuilder<T> service, ServiceDatabase database)
         where T : IResourceWithEnvironment, IResourceWithWaitSupport =>
         service

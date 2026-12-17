@@ -5,17 +5,18 @@ using Aspire.Hosting.Docker.Resources.ServiceNodes;
 
 namespace Meadowlark.Foundation.AppHost;
 
-/// <summary>Data protection keys encrypted with a certificate file, for a service published to Docker Compose.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that encrypt a Docker Compose service's data protection keys with a certificate file.</summary>
 public static class CertificateDataProtectionBuilderExtensions
 {
-    /// <summary>The parameter naming the PFX file on the Docker host, shared by every service.</summary>
+    /// <summary>The name of the parameter that holds the path of the PFX file on the Docker host. Every service shares it.</summary>
     public const string CertificateFileParameter = "data-protection-certificate-file";
 
-    /// <summary>The secret parameter holding the PFX file's password, shared by every service.</summary>
+    /// <summary>The name of the secret parameter that holds the PFX file's password. Every service shares it.</summary>
     public const string CertificatePasswordParameter = "data-protection-certificate-password";
 
-    /// <summary>Where the certificate is mounted in the service's container.</summary>
+    /// <summary>The path at which the certificate is mounted in the service's container.</summary>
     public const string CertificatePath = "/run/secrets/data-protection.pfx";
 
     // The names Meadowlark.Foundation.DataProtection reads from its section.
@@ -27,24 +28,29 @@ public static class CertificateDataProtectionBuilderExtensions
     private const string VolumeName = "data-protection-certificate";
 
     /// <summary>
-    /// Published to Docker Compose, has the service encrypt its data protection keys with a certificate: mounts the PFX
-    /// file the parameter <see cref="CertificateFileParameter"/> names on the Docker host, read-only, at
-    /// <see cref="CertificatePath"/>, and sets <c>DataProtection__Protection</c> to <c>Certificate</c>,
-    /// <c>DataProtection__CertificatePath</c> to that path and <c>DataProtection__CertificatePassword</c> to the secret
-    /// parameter <see cref="CertificatePasswordParameter"/>. Every service this is called for shares the two parameters,
-    /// which are added only once a service is published to Compose. Run here, or published anywhere else, it changes
-    /// nothing.
+    /// Configures the service to encrypt its data protection keys with a certificate when it is published to Docker Compose.
+    /// Otherwise, does nothing.
     /// </summary>
-    /// <remarks>
-    /// These are the settings <c>Meadowlark.Foundation.DataProtection</c>'s <c>Certificate</c> way reads through
-    /// <c>SharedDataProtection.FromConfiguration</c>. Every process that shares the keys must be given the same certificate,
-    /// and losing it signs everyone out and leaves whatever the keys protected unreadable, so keep a copy apart from the
-    /// server. The service is published to Compose when it is bound to a Compose environment with
-    /// <c>WithComputeEnvironment</c>, or when that environment is the app host's only compute environment.
-    /// </remarks>
     /// <typeparam name="T">The service's resource type, such as a .NET project.</typeparam>
     /// <param name="service">The service, which reads its keys' protection with <c>SharedDataProtection.FromConfiguration</c>.</param>
-    /// <returns><paramref name="service"/>, for chaining.</returns>
+    /// <returns>The resource builder, for chaining.</returns>
+    /// <remarks>
+    /// <para>
+    /// Mounts the PFX file that the <see cref="CertificateFileParameter"/> parameter names on the Docker host, read-only, at
+    /// <see cref="CertificatePath"/>, and sets <c>DataProtection__Protection</c> to <c>Certificate</c>,
+    /// <c>DataProtection__CertificatePath</c> to that path, and <c>DataProtection__CertificatePassword</c> to the
+    /// <see cref="CertificatePasswordParameter"/> secret parameter. Every service shares the two parameters, which are added
+    /// only when a service is published to Compose.
+    /// </para>
+    /// <para>
+    /// Every process that shares the keys must have the same certificate. Losing it signs everyone out and leaves the
+    /// protected data unreadable, so keep a copy apart from the server.
+    /// </para>
+    /// <para>
+    /// A service is published to Compose when it is bound to a Compose environment with <c>WithComputeEnvironment</c>, or
+    /// when that environment is the app host's only compute environment.
+    /// </para>
+    /// </remarks>
     public static IResourceBuilder<T> WithCertificateDataProtection<T>(this IResourceBuilder<T> service)
         where T : IResourceWithEnvironment
     {

@@ -1,12 +1,15 @@
 namespace Meadowlark.Foundation.AppHost;
 
-/// <summary>Where a service's health probes depart from what <c>WithHealthProbes</c> gives by default.</summary>
+/// <summary>Represents options that override the defaults of <c>WithHealthProbes</c>.</summary>
 public sealed record HealthProbeOptions
 {
     /// <summary>
-    /// The port the health endpoint listens on inside the service's container once published, 8081 by default, from 1 to
-    /// 65535. Each container has its own network, so services may share it; it must differ from the service's other
-    /// ports. Run here, Aspire picks a free port instead, as the services share this machine's network.
+    /// Gets the port, from 1 to 65535, that the health endpoint listens on in the service's container when the app host
+    /// publishes. The default is 8081.
     /// </summary>
+    /// <remarks>
+    /// The port must differ from the service's other ports; services may share it, because each container has its own
+    /// network. When the app host runs, Aspire picks a free port instead.
+    /// </remarks>
     public int PublishedPort { get; init; } = 8081;
 }
