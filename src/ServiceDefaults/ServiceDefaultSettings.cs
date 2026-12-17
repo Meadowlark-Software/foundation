@@ -2,24 +2,19 @@ using Meadowlark.Foundation.ServiceDefaults.Health;
 
 namespace Meadowlark.Foundation.ServiceDefaults;
 
-/// <summary>
-/// What <c>AddServiceDefaults</c> adds beyond its baseline, read from configuration where a setting has a section, and
-/// changed in code with its configure.
-/// </summary>
+/// <summary>Represents the settings <c>AddServiceDefaults</c> adds to its baseline telemetry and health checks.</summary>
 public sealed record ServiceDefaultSettings
 {
-    /// <summary>The health server, read from the <c>Health</c> section.</summary>
+    /// <summary>Gets the health server settings, read from the <c>Health</c> section.</summary>
     public HealthEndpointSettings Health { get; init; } = new();
 
-    /// <summary>
-    /// More meters to export, by name or with a trailing <c>*</c>, such as a service's own; the Foundation packages',
-    /// ASP.NET Core's, HttpClient's, the runtime's and Npgsql's are always exported.
-    /// </summary>
+    /// <summary>Gets the names of additional meters to export, each of which can end with a <c>*</c> wildcard.</summary>
+    /// <remarks>The Foundation, ASP.NET Core, HttpClient, runtime, and Npgsql meters are always exported.</remarks>
     public IReadOnlyList<string> Meters { get; init; } = [];
 
-    /// <summary>
-    /// More activity sources to trace, by name or with a trailing <c>*</c>, such as one a job starts its spans on; the
-    /// one named after the application, Npgsql's, and ASP.NET Core's and HttpClient's requests are always traced.
-    /// </summary>
+    /// <summary>Gets the names of additional activity sources to trace, each of which can end with a <c>*</c> wildcard.</summary>
+    /// <remarks>
+    /// The source named after the application, Npgsql, and ASP.NET Core and HttpClient requests are always traced.
+    /// </remarks>
     public IReadOnlyList<string> ActivitySources { get; init; } = [];
 }

@@ -2,25 +2,23 @@ using System.Reflection;
 
 namespace Meadowlark.Foundation.Hosting;
 
-/// <summary>
-/// Whether this process is the build writing an API's OpenAPI document, which
-/// <c>Microsoft.Extensions.ApiDescription.Server</c> does by running the API's <c>Program.cs</c> inside its own tool and
-/// starting the host, with no server and nothing listening, to read the endpoints. That build has no database and none
-/// of the API's secrets, and must reach nothing, so the packages that would keep it away from what a deployed API uses:
-/// this package runs no scheduled job, and <c>Meadowlark.Foundation.Persistence.Postgres</c> connects to no database.
-/// </summary>
+// Static because registration methods ask it before any container exists.
+
+/// <summary>Provides a value indicating whether this process is the build that writes an API's OpenAPI document.</summary>
 /// <remarks>
-/// Static because registration methods ask it before any container exists. The tool is known by its entry assembly,
-/// which it fixes: it loads the API's assembly into its own process, so no setting of the API can say it.
+/// <c>Microsoft.Extensions.ApiDescription.Server</c> writes the document by running the API's <c>Program.cs</c> in its
+/// own tool, which starts the host with no server to read the endpoints. That process has no database or secrets, so code
+/// that would reach outside the process at startup checks <see cref="IsRunning"/> first. The tool is detected by its
+/// entry assembly, because it loads the API's assembly into its own process.
 /// </remarks>
 public static class ApiDocumentBuild
 {
     /// <summary>The name of the entry assembly of the tool that writes the document.</summary>
     internal const string ToolAssemblyName = "GetDocument.Insider";
 
-    /// <summary>Whether this process is the build writing the API's OpenAPI document.</summary>
+    /// <summary>Gets a value indicating whether this process is the build that writes the API's OpenAPI document.</summary>
     public static bool IsRunning { get; } = IsTool(Assembly.GetEntryAssembly()?.GetName().Name);
 
-    /// <summary>Whether <paramref name="entryAssemblyName"/> is the entry assembly of the tool that writes the document.</summary>
+    /// <summary>Determines whether <paramref name="entryAssemblyName"/> is the entry assembly of the tool that writes the document.</summary>
     internal static bool IsTool(string? entryAssemblyName) => string.Equals(entryAssemblyName, ToolAssemblyName, StringComparison.Ordinal);
 }

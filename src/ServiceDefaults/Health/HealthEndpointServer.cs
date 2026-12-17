@@ -9,15 +9,13 @@ using Microsoft.Extensions.Logging;
 namespace Meadowlark.Foundation.ServiceDefaults.Health;
 
 /// <summary>
-/// Answers the platform's health probes on a port of their own, apart from the service's own pipeline. It answers the
-/// paths in <see cref="HealthEndpoints"/> with a status and the word Healthy, Degraded or Unhealthy, never what failed,
-/// and anything else with 404.
+/// Represents a server that answers health probes on a separate port, outside the service's own pipeline. It answers the
+/// paths in <see cref="HealthEndpoints"/> with a status and Healthy, Degraded, or Unhealthy, and any other path with 404.
 /// </summary>
 /// <remarks>
-/// The platform sends its probes straight to the container, with the container's address as the Host, which the
-/// service's host filtering would refuse; and a readiness check opens connections that no one on the internet should be
-/// able to set off. The port is never given to the ingress. It also gives a worker that serves no HTTP something to
-/// probe.
+/// Probes arrive with the container's address as the Host, which the service's host filtering would refuse, and readiness
+/// checks open connections that the internet must not be able to trigger, so the port is never exposed to the ingress.
+/// A separate server also gives a worker that serves no HTTP something to probe.
 /// </remarks>
 internal sealed class HealthEndpointServer : IHostedService, IAsyncDisposable
 {
@@ -33,7 +31,7 @@ internal sealed class HealthEndpointServer : IHostedService, IAsyncDisposable
         _loggerFactory = loggerFactory;
     }
 
-    /// <summary>The port it listens on once started: the one set, unless that was 0.</summary>
+    /// <summary>Gets the port the server listens on once started, which is the assigned port if the setting was 0.</summary>
     public int? ListeningPort { get; private set; }
 
     public async Task StartAsync(CancellationToken cancellationToken)

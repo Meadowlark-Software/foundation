@@ -1,21 +1,21 @@
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>
-/// The four searches over a reader's regions: the region walk, the division between workers, and each worker's pass,
-/// with the reader supplying only its regions and the kernel read.
-/// </summary>
+/// <summary>Provides the searches of <see cref="IMemoryReader"/>, over any reader's regions.</summary>
 /// <remarks>
-/// Platform-specific parts are behind <see cref="IMemoryReader.Regions"/> and <see cref="IMemoryReader.ChunksOf"/>, so the
-/// same search runs over a live or scripted process.
+/// A reader supplies only <see cref="IMemoryReader.Regions"/> and <see cref="IMemoryReader.ChunksOf"/>, so the same search
+/// runs over a live or a scripted process. The regions are divided between <see cref="IMemoryReader.Parallelism"/> workers.
 /// </remarks>
 public static class RegionSearch
 {
-    /// <summary>The first addresses holding a byte sequence, in address order.</summary>
+    /// <summary>Finds the first addresses that hold a byte sequence.</summary>
     /// <param name="reader">The reader whose regions are searched.</param>
-    /// <param name="needle">The bytes to look for.</param>
-    /// <param name="scope">Which regions to search.</param>
-    /// <param name="maximum">How many hits to collect before stopping.</param>
-    /// <param name="maximumBytes">How many bytes to read before stopping.</param>
+    /// <param name="needle">The bytes to search for.</param>
+    /// <param name="scope">The kinds of region to search.</param>
+    /// <param name="maximum">The number of hits to collect before stopping.</param>
+    /// <param name="maximumBytes">The number of bytes to read before stopping.</param>
+    /// <returns>The addresses, in address order, and the counts of the search.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximum"/> or <paramref name="maximumBytes"/> is not positive.</exception>
+    /// <exception cref="ArgumentException"><paramref name="needle"/> is empty.</exception>
     public static MemorySearchResult FindBytes(
         IMemoryReader reader,
         ReadOnlySpan<byte> needle,
@@ -61,12 +61,15 @@ public static class RegionSearch
             StoppedAtBudget: run.StoppedAtBudget);
     }
 
-    /// <summary>The addresses holding a pointer to any of <paramref name="values"/>, in one pass.</summary>
+    /// <summary>Finds the 8-byte-aligned pointers to any of a set of addresses, in one pass.</summary>
     /// <param name="reader">The reader whose regions are searched.</param>
-    /// <param name="values">The addresses to look for.</param>
-    /// <param name="scope">Which regions to search.</param>
-    /// <param name="maximum">How many hits to collect before stopping.</param>
-    /// <param name="maximumBytes">How many bytes to read before stopping.</param>
+    /// <param name="values">The addresses to search for pointers to.</param>
+    /// <param name="scope">The kinds of region to search.</param>
+    /// <param name="maximum">The number of hits to collect before stopping.</param>
+    /// <param name="maximumBytes">The number of bytes to read before stopping.</param>
+    /// <returns>The pointers, in address order, and the counts of the search.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximum"/> or <paramref name="maximumBytes"/> is not positive.</exception>
+    /// <exception cref="ArgumentException"><paramref name="values"/> is empty.</exception>
     public static PointerSearchResult FindPointersTo(
         IMemoryReader reader,
         IReadOnlyCollection<nint> values,
@@ -101,13 +104,17 @@ public static class RegionSearch
             StoppedAtBudget: run.StoppedAtBudget);
     }
 
-    /// <summary>The addresses holding a pointer <i>into</i> a block, in one pass.</summary>
+    /// <summary>Finds the 8-byte-aligned pointers to any byte of a block, in one pass.</summary>
     /// <param name="reader">The reader whose regions are searched.</param>
-    /// <param name="start">The block's first byte.</param>
-    /// <param name="length">How many bytes the block spans.</param>
-    /// <param name="scope">Which regions to search.</param>
-    /// <param name="maximum">How many hits to collect before stopping.</param>
-    /// <param name="maximumBytes">How many bytes to read before stopping.</param>
+    /// <param name="start">The address of the block's first byte.</param>
+    /// <param name="length">The number of bytes in the block.</param>
+    /// <param name="scope">The kinds of region to search.</param>
+    /// <param name="maximum">The number of hits to collect before stopping.</param>
+    /// <param name="maximumBytes">The number of bytes to read before stopping.</param>
+    /// <returns>The pointers, in address order, and the counts of the search.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="length"/>, <paramref name="maximum"/> or <paramref name="maximumBytes"/> is not positive.
+    /// </exception>
     public static PointerSearchResult FindPointersInto(
         IMemoryReader reader,
         nint start,
@@ -138,17 +145,20 @@ public static class RegionSearch
             StoppedAtBudget: run.StoppedAtBudget);
     }
 
-    /// <summary>The structures that carry <paramref name="parent"/> in a field, and the offset they carry it at.</summary>
+    /// <summary>Finds the structures that hold a pointer to <paramref name="parent"/>, and the offset of that pointer.</summary>
     /// <param name="reader">The reader whose regions are searched.</param>
-    /// <param name="parent">The address the child structures refer back to.</param>
-    /// <param name="backOffset">The offset to look for the parent at, or <c>null</c> to try every offset.</param>
-    /// <param name="span">How many bytes of each candidate child to search.</param>
-    /// <param name="scope">Which regions to search.</param>
-    /// <param name="maximum">How many hits to collect before stopping.</param>
-    /// <param name="maximumBytes">How many bytes to read before stopping.</param>
+    /// <param name="parent">The address the child structures point to.</param>
+    /// <param name="backOffset">The offset of the pointer in each child, or <see langword="null"/> to try every 8-byte-aligned offset.</param>
+    /// <param name="span">The number of bytes of each candidate child to search.</param>
+    /// <param name="scope">The kinds of region to search.</param>
+    /// <param name="maximum">The number of hits to collect before stopping.</param>
+    /// <param name="maximumBytes">The number of bytes to read before stopping.</param>
+    /// <returns>The candidate children, in address order, and the counts of the search.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// The span is negative, or does not fit inside one of the reader's chunks.
+    /// <paramref name="span"/> is negative or not less than the reader's <see cref="IMemoryReader.ChunkSize"/>, or
+    /// <paramref name="maximum"/> or <paramref name="maximumBytes"/> is not positive.
     /// </exception>
+    /// <exception cref="ArgumentException"><paramref name="parent"/> cannot be an address.</exception>
     public static ChildSearchResult FindChild(
         IMemoryReader reader,
         nint parent,
@@ -216,19 +226,19 @@ public static class RegionSearch
             StoppedAtBudget: run.StoppedAtBudget);
     }
 
-    /// <summary>One region's pointer-value hits, rebased from region offsets to addresses.</summary>
+    /// <summary>Converts one region's pointer hits from region offsets to addresses.</summary>
     private static ScanRunPart<PointerHit> PointerHits(MemoryRegion region, ValueScanResult found) =>
         new(
             [.. found.Hits.Select(hit => new PointerHit(region.BaseAddress + (nint)hit.Offset, (nint)hit.Value))],
             found.BytesScanned,
             found.ChunksUnreadable);
 
-    /// <summary>Walks the regions, divides them between workers, runs each worker's pass and merges the hits.</summary>
+    /// <summary>Walks the regions, divides them between workers, runs each worker's pass, and merges the hits.</summary>
     /// <param name="reader">The reader whose regions are searched.</param>
-    /// <param name="scope">Which regions to search.</param>
-    /// <param name="maximum">How many hits to collect before stopping.</param>
-    /// <param name="maximumBytes">How many bytes to read before stopping.</param>
-    /// <param name="scanRegion">Scans one region for at most the given hits within the given bytes.</param>
+    /// <param name="scope">The kinds of region to search.</param>
+    /// <param name="maximum">The number of hits to collect before stopping.</param>
+    /// <param name="maximumBytes">The number of bytes to read before stopping.</param>
+    /// <param name="scanRegion">The method that scans one region for at most the given hits within the given bytes.</param>
     private static (List<THit> Hits, long BytesScanned, int Regions, int ChunksUnreadable, bool StoppedAtBudget) Run<THit>(
         IMemoryReader reader,
         MemoryScope scope,
@@ -249,7 +259,7 @@ public static class RegionSearch
         return (hits, scanned, regions.Count, unreadable, ScanRun.StoppedAtBudget(lengths, maximumBytes));
     }
 
-    /// <summary>One worker's pass over its share of the regions.</summary>
+    /// <summary>Runs one worker's pass over its share of the regions.</summary>
     private static ScanRunPart<THit> Worker<THit>(
         List<MemoryRegion> regions,
         IReadOnlyList<long> regionLengths,

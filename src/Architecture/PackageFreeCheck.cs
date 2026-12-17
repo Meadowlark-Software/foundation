@@ -2,11 +2,10 @@ using Meadowlark.Foundation.Platform;
 
 namespace Meadowlark.Foundation.Architecture;
 
-/// <summary>Checks that the given projects reference no package and no framework beyond .NET itself.</summary>
+/// <summary>Represents a check that the given projects reference no package and no framework other than .NET itself.</summary>
 /// <remarks>
-/// For a project every other may depend on, such as one of constants and value types, so that depending on it brings
-/// nothing else. Only the project file is read: packages a repository adds to every project, such as analyzers, are not
-/// the project's own.
+/// Use it for a project that every other project can depend on, such as one of constants and value types. Only the project
+/// file is read, so packages the repository adds to every project, such as analyzers, are allowed.
 /// </remarks>
 public sealed class PackageFreeCheck : IArchitectureCheck
 {
@@ -14,10 +13,10 @@ public sealed class PackageFreeCheck : IArchitectureCheck
     private readonly string _repositoryRoot;
     private readonly IReadOnlyCollection<string> _projects;
 
-    /// <summary>Creates the check.</summary>
-    /// <param name="fileSystem">The file system to read through.</param>
-    /// <param name="repositoryRoot">The repository root.</param>
-    /// <param name="projects">The projects held to it, by name, such as <c>Shared</c>.</param>
+    /// <summary>Initializes a new instance of the <see cref="PackageFreeCheck"/> class.</summary>
+    /// <param name="fileSystem">The file system to read from.</param>
+    /// <param name="repositoryRoot">The path of the repository root.</param>
+    /// <param name="projects">The names of the projects to check, such as <c>Shared</c>.</param>
     public PackageFreeCheck(IFileSystem fileSystem, string repositoryRoot, IReadOnlyCollection<string> projects)
     {
         _fileSystem = fileSystem;

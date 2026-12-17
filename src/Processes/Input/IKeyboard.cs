@@ -1,29 +1,26 @@
 namespace Meadowlark.Foundation.Processes.Input;
 
-/// <summary>
-/// Presses and releases keys, without naming the mechanism that does it.
-/// </summary>
-/// <remarks>
-/// Hold a modifier around a click with <see cref="KeyDown"/> and <see cref="KeyUp"/>; <see cref="Press"/> holds for
-/// <see cref="InputConstants.DefaultHold"/> by default.
-/// </remarks>
+/// <summary>Provides methods that press and release keys.</summary>
+/// <remarks>Hold a modifier key around a click with <see cref="KeyDown"/> and <see cref="KeyUp"/>.</remarks>
 public interface IKeyboard
 {
-    /// <summary>
-    /// Whether this keyboard can press at all.
-    /// </summary>
-    /// <remarks>A session without a keyboard holds a substitute rather than a null, so this must be answerable.</remarks>
+    /// <summary>Gets a value indicating whether the keyboard can press keys.</summary>
+    /// <remarks>A keyboard that cannot press keys stands in where no keyboard is available.</remarks>
     bool CanPress { get; }
 
-    /// <summary>Presses a key down and leaves it down.</summary>
+    /// <summary>Presses a key and leaves it down.</summary>
+    /// <param name="key">The key to press.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
     ValueTask KeyDown(InputKey key);
 
-    /// <summary>Releases a key, ending a hold begun with <see cref="KeyDown"/>.</summary>
+    /// <summary>Releases a key pressed with <see cref="KeyDown"/>.</summary>
+    /// <param name="key">The key to release.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
     ValueTask KeyUp(InputKey key);
 
-    /// <summary>
-    /// Presses and releases a key, holding it for <paramref name="hold"/> or for
-    /// <see cref="InputConstants.DefaultHold"/> when none is given.
-    /// </summary>
+    /// <summary>Presses and releases a key.</summary>
+    /// <param name="key">The key to press.</param>
+    /// <param name="hold">The time to hold the key, or <see langword="null"/> for <see cref="InputConstants.DefaultHold"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
     ValueTask Press(InputKey key, TimeSpan? hold = null);
 }

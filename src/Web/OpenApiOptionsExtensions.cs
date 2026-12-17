@@ -2,32 +2,37 @@ using Microsoft.AspNetCore.OpenApi;
 
 namespace Meadowlark.Foundation.Web;
 
-/// <summary>Says in the OpenAPI document what the package's answers carry.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that document the package's behavior in the OpenAPI document.</summary>
 public static class OpenApiOptionsExtensions
 {
     /// <summary>
-    /// Documents, on each operation that declares a 429, such as with
-    /// <c>.ProducesProblem(StatusCodes.Status429TooManyRequests)</c> on the API's group, the <c>Retry-After</c> header the
-    /// rate limits send, and the problem the answer is, if the operation did not say: <c>builder.Services.AddOpenApi(options
-    /// =&gt; options.AddTooManyRequestsDocumentation())</c>.
+    /// Documents the <c>Retry-After</c> header and the problem body on each operation that declares a 429 response.
     /// </summary>
+    /// <param name="options">The OpenAPI options.</param>
+    /// <returns>The <paramref name="options"/>, for chaining.</returns>
+    /// <remarks>
+    /// Declare the 429 with <c>.ProducesProblem(StatusCodes.Status429TooManyRequests)</c>, such as on the API's group. An
+    /// operation that declares none is unchanged.
+    /// </remarks>
     public static OpenApiOptions AddTooManyRequestsDocumentation(this OpenApiOptions options) =>
         options.AddOperationTransformer<TooManyRequestsDocumentation>();
 
     /// <summary>
-    /// Fits the document for a client whose types are generated from it, as it is kept in the repository:
-    /// <c>builder.Services.AddOpenApi(options =&gt; options.FitForGeneratedClients("Orders API"))</c>. Each property whose C# type
-    /// cannot be null is required, since the API always writes it; the document's title is <paramref name="title"/>; and it
-    /// lists no servers, whose address differs on every machine and deployment.
+    /// Adapts the document for clients generated from it: each property whose C# type cannot be null is required, the title
+    /// is <paramref name="title"/>, and no servers are listed.
     /// </summary>
-    /// <remarks>
-    /// Required follows the C# type's nullability, so it holds only while the API writes every property, nulls included,
-    /// as the web defaults do. A property the JSON options may leave out when writing, such as one with
-    /// <c>[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]</c> or under a <c>DefaultIgnoreCondition</c>, is
-    /// not made required.
-    /// </remarks>
+    /// <param name="options">The OpenAPI options.</param>
+    /// <param name="title">The document's title, such as <c>Orders API</c>.</param>
+    /// <returns>The <paramref name="options"/>, for chaining.</returns>
     /// <exception cref="ArgumentException"><paramref name="title"/> is empty or white space.</exception>
+    /// <remarks>
+    /// Servers are omitted because their addresses differ on every machine. Required properties follow C# nullability,
+    /// which holds only while the API writes every property, nulls included, as the web defaults do. A property that may
+    /// be omitted when writing, such as with <c>[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]</c> or a
+    /// <c>DefaultIgnoreCondition</c>, is not made required.
+    /// </remarks>
     public static OpenApiOptions FitForGeneratedClients(this OpenApiOptions options, string title)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);

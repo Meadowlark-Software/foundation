@@ -3,8 +3,8 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Meadowlark.Foundation.Processes.Windows;
 
-/// <summary>The two kernel calls a reader makes on a process, counted.</summary>
-/// <remarks>Does not own the handle; the reader that made it disposes it.</remarks>
+/// <summary>Makes and counts the two kernel calls a reader makes on a process.</summary>
+/// <remarks>It does not own the handle; the reader that created it disposes it.</remarks>
 internal sealed class ProcessMemoryCalls
 {
     private long _reads;
@@ -18,12 +18,12 @@ internal sealed class ProcessMemoryCalls
         _process = process;
     }
 
-    /// <summary>The totals so far; searches read from several workers, so the three need not agree.</summary>
+    /// <summary>Gets the totals so far; searches read from several threads, so the three may not agree.</summary>
     public MemoryReadCounts Counts =>
         new(Interlocked.Read(ref _reads), Interlocked.Read(ref _queries), Interlocked.Read(ref _bytes));
 
-    /// <summary>One <c>ReadProcessMemory</c> of the whole of <paramref name="destination"/>.</summary>
-    /// <returns>Whether the kernel reported success; <paramref name="read"/> still has to be compared with the length.</returns>
+    /// <summary>Calls <c>ReadProcessMemory</c> to fill <paramref name="destination"/>.</summary>
+    /// <returns>Whether the kernel reported success; compare <paramref name="read"/> with the length as well.</returns>
     public bool TryRead(nint address, Span<byte> destination, out nuint read, out int error)
     {
         Interlocked.Increment(ref _reads);
@@ -48,8 +48,8 @@ internal sealed class ProcessMemoryCalls
         return succeeded;
     }
 
-    /// <summary>One <c>VirtualQueryEx</c> at <paramref name="address"/>.</summary>
-    /// <returns>How many bytes of <paramref name="information"/> the kernel wrote.</returns>
+    /// <summary>Calls <c>VirtualQueryEx</c> at <paramref name="address"/>.</summary>
+    /// <returns>The number of bytes of <paramref name="information"/> the kernel wrote.</returns>
     public nuint Query(nint address, out NativeMethods.MemoryBasicInformation information, out int error)
     {
         Interlocked.Increment(ref _queries);

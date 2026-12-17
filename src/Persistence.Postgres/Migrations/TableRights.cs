@@ -1,24 +1,24 @@
 namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
 
-/// <summary>What the application role may do to the rows of a table.</summary>
+/// <summary>Specifies what the application role can do to the rows of a table.</summary>
 [Flags]
 public enum TableRights
 {
-    /// <summary>Nothing: only the role the migrations connect as uses the table.</summary>
+    /// <summary>No rights; only the role the migrations connect as uses the table.</summary>
     None = 0,
 
-    /// <summary>Read rows.</summary>
+    /// <summary>The role can read rows.</summary>
     Select = 1,
 
-    /// <summary>Add rows.</summary>
+    /// <summary>The role can insert rows.</summary>
     Insert = 2,
 
-    /// <summary>Change rows.</summary>
+    /// <summary>The role can update rows.</summary>
     Update = 4,
 
-    /// <summary>Delete rows.</summary>
+    /// <summary>The role can delete rows.</summary>
     Delete = 8,
 
-    /// <summary>Read, add, change and delete rows, as the role may by default.</summary>
+    /// <summary>The role can read, insert, update, and delete rows. This is the default.</summary>
     All = Select | Insert | Update | Delete,
 }

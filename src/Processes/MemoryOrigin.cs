@@ -1,27 +1,25 @@
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>What a region of the target's address space is part of, in words no platform owns.</summary>
+/// <summary>Specifies what a region of a process's address space is part of.</summary>
 /// <remarks>
-/// Carries the platform's meaning, never its encoding. The three named values are the
-/// same three <see cref="MemoryScope"/> filters by; <see cref="MemoryRegion.Matches"/> is where the two
-/// vocabularies meet.
+/// The three named kinds are those <see cref="MemoryScope"/> filters by; <see cref="MemoryRegion.Matches"/> relates the
+/// two.
 /// </remarks>
 public enum MemoryOrigin
 {
-    /// <summary>A region this platform described in none of the three ways below.</summary>
+    /// <summary>The platform described the region as none of the other kinds.</summary>
     /// <remarks>
-    /// The default, and it is reachable rather than defensive: a platform that grows a fourth kind reports it
-    /// here. Anything that acts on the distinction treats this as "not one of the three" rather than collapsing
-    /// it into <see cref="Private"/>.
+    /// A platform can report this value, such as for a new kind of region. Treat it as none of the other kinds, not as
+    /// <see cref="Private"/>.
     /// </remarks>
     Unknown = 0,
 
-    /// <summary>Heap and other private allocations — where a process's runtime state lives.</summary>
+    /// <summary>A heap or other private allocation, where a process's runtime state is.</summary>
     Private,
 
     /// <summary>A file mapping that is not an image.</summary>
     Mapped,
 
-    /// <summary>A module's own pages — where the compiler's statics live.</summary>
+    /// <summary>A module's own pages, where its static data is.</summary>
     Image,
 }

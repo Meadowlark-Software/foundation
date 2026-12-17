@@ -5,10 +5,7 @@ using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Sessions;
 
-/// <summary>
-/// Fails at startup when <typeparamref name="TContext"/>'s model has no sessions table, which otherwise fails only at the
-/// first sign-in, with an error naming a type the consumer cannot see.
-/// </summary>
+/// <summary>Provides a startup check that <typeparamref name="TContext"/>'s model has the sessions table.</summary>
 internal sealed class ContextSessionsValidation<TContext> : IValidateOptions<CookieAuthenticationOptions>
     where TContext : DbContext
 {

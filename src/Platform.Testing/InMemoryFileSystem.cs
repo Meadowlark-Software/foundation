@@ -1,16 +1,25 @@
 namespace Meadowlark.Foundation.Platform.Testing;
 
-/// <summary>A file system held in memory, behaving like <see cref="PhysicalFileSystem"/>, for tests.</summary>
-/// <remarks>Safe to use from several threads. Last-write times come from the injected <see cref="TimeProvider"/>.</remarks>
+/// <summary>Represents an in-memory file system that behaves like <see cref="PhysicalFileSystem"/>, for tests.</summary>
+/// <remarks>
+/// This class is thread-safe. Last-write times come from the given <see cref="TimeProvider"/>. Content written to a
+/// stream from <see cref="IFileManipulation.OpenWrite"/> is stored when the stream is flushed or disposed.
+/// </remarks>
 public sealed class InMemoryFileSystem : IFileSystem
 {
-    /// <summary>Creates an empty file system, holding only the root of <see cref="InMemoryFileSystemOptions.CurrentDirectory"/>.</summary>
+    /// <summary>Initializes a new instance of the <see cref="InMemoryFileSystem"/> class with default options.</summary>
+    /// <param name="timeProvider">The time provider that supplies last-write times.</param>
+    /// <remarks>The file system contains only the root of <see cref="InMemoryFileSystemOptions.CurrentDirectory"/>.</remarks>
     public InMemoryFileSystem(TimeProvider timeProvider)
         : this(timeProvider, new InMemoryFileSystemOptions())
     {
     }
 
-    /// <summary>Creates an empty file system with the given options, holding only the current directory's root.</summary>
+    /// <summary>Initializes a new instance of the <see cref="InMemoryFileSystem"/> class with the specified options.</summary>
+    /// <param name="timeProvider">The time provider that supplies last-write times.</param>
+    /// <param name="options">The options that control how paths are resolved and compared.</param>
+    /// <exception cref="ArgumentException"><see cref="InMemoryFileSystemOptions.CurrentDirectory"/> is not a rooted path.</exception>
+    /// <remarks>The file system contains only the root of <see cref="InMemoryFileSystemOptions.CurrentDirectory"/>.</remarks>
     public InMemoryFileSystem(TimeProvider timeProvider, InMemoryFileSystemOptions options)
     {
         var root = Path.GetPathRoot(options.CurrentDirectory);

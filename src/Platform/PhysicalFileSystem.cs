@@ -1,6 +1,6 @@
 namespace Meadowlark.Foundation.Platform;
 
-/// <summary>The machine's file system.</summary>
+/// <summary>Provides access to the machine's file system.</summary>
 public sealed class PhysicalFileSystem : IFileSystem
 {
     /// <inheritdoc/>

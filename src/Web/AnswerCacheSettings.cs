@@ -4,14 +4,17 @@ using Microsoft.AspNetCore.OutputCaching;
 namespace Meadowlark.Foundation.Web;
 
 /// <summary>
-/// How much the server keeps of the answers of the endpoints that <c>CacheAnswers</c>, bound from the
-/// <c>OutputCache</c> section; a size below 1 stops the start.
+/// Represents the output cache settings for endpoints that use <c>CacheAnswers</c>, bound from the <c>OutputCache</c>
+/// configuration section.
 /// </summary>
 public sealed record AnswerCacheSettings : ICheckedSettings
 {
     internal const string SectionName = "OutputCache";
 
-    /// <summary>The most the kept answers may take in memory, in megabytes, past which none is kept; 32 unless set.</summary>
+    /// <summary>
+    /// Gets the maximum memory cached responses may use, in megabytes; past it, no more are cached. The default is 32.
+    /// </summary>
+    /// <remarks>A value below 1 stops the app from starting.</remarks>
     public int SizeLimitMegabytes { get; init; } = 32;
 
     void ICheckedSettings.Check(SettingsCheck check) =>

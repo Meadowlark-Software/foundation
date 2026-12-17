@@ -2,7 +2,7 @@ using System.Text;
 
 namespace Meadowlark.Foundation.Platform.Testing;
 
-/// <summary>A console that reads given input and keeps what is written, for tests.</summary>
+/// <summary>Represents a console that reads given input and records what is written, for tests.</summary>
 public sealed class InMemoryConsole : IConsole, IDisposable
 {
     private readonly Lock _gate = new();
@@ -11,13 +11,14 @@ public sealed class InMemoryConsole : IConsole, IDisposable
     private readonly TranscribedWriter _error;
     private readonly StringReader _in;
 
-    /// <summary>Creates a console with no input.</summary>
+    /// <summary>Initializes a new instance of the <see cref="InMemoryConsole"/> class with no input.</summary>
     public InMemoryConsole()
         : this(string.Empty)
     {
     }
 
-    /// <summary>Creates a console whose standard input reads <paramref name="input"/>.</summary>
+    /// <summary>Initializes a new instance of the <see cref="InMemoryConsole"/> class with the specified input.</summary>
+    /// <param name="input">The text that standard input reads.</param>
     public InMemoryConsole(string input)
     {
         _out = new TranscribedWriter(_transcript, _gate);
@@ -34,25 +35,22 @@ public sealed class InMemoryConsole : IConsole, IDisposable
     /// <inheritdoc/>
     public TextReader In => _in;
 
-    /// <inheritdoc/>
-    /// <remarks>False unless set, as for a terminal.</remarks>
+    /// <summary>Gets a value indicating whether standard output is redirected. The default is <see langword="false"/>.</summary>
     public bool IsOutputRedirected { get; init; }
 
-    /// <inheritdoc/>
-    /// <remarks>False unless set, as for a terminal.</remarks>
+    /// <summary>Gets a value indicating whether standard error is redirected. The default is <see langword="false"/>.</summary>
     public bool IsErrorRedirected { get; init; }
 
-    /// <inheritdoc/>
-    /// <remarks>False unless set, as for a terminal.</remarks>
+    /// <summary>Gets a value indicating whether standard input is redirected. The default is <see langword="false"/>.</summary>
     public bool IsInputRedirected { get; init; }
 
-    /// <summary>Everything written to standard output so far.</summary>
+    /// <summary>Gets the text written to standard output so far.</summary>
     public string Written => _out.ToString();
 
-    /// <summary>Everything written to standard error so far.</summary>
+    /// <summary>Gets the text written to standard error so far.</summary>
     public string ErrorWritten => _error.ToString();
 
-    /// <summary>Everything written to standard output and standard error so far, in the order it was written.</summary>
+    /// <summary>Gets the text written to standard output and standard error so far, in the order it was written.</summary>
     public string Transcript
     {
         get
@@ -72,10 +70,10 @@ public sealed class InMemoryConsole : IConsole, IDisposable
         _in.Dispose();
     }
 
-    /// <summary>Keeps what is written to one stream, and adds it to the transcript both streams share.</summary>
+    /// <summary>Represents a writer for one stream that also appends to the transcript both streams share.</summary>
     /// <remarks>
-    /// Every other method of a writer derived from <see cref="StringWriter"/> comes down to one of these three. The
-    /// transcript is locked because output and errors may be written from different threads.
+    /// Every other write method of <see cref="StringWriter"/> calls one of these three. The transcript is locked because
+    /// output and errors can be written from different threads.
     /// </remarks>
     private sealed class TranscribedWriter : StringWriter
     {

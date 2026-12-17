@@ -1,16 +1,9 @@
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
-/// <summary>
-/// Decides whether an RVA falls inside a section the loader marks executable.
-/// </summary>
+/// <summary>Inspects the sections of a PE image.</summary>
 /// <remarks>
-/// <para>
-/// Every written address is computed, and a mistake yields a plausible in-range number; requiring an executable section
-/// turns that into a refusal. It does not replace <see cref="EntryStubs.ShiftMouseLeavePatch"/>'s shape check.
-/// </para>
-/// <para>
-/// A section's extent is the larger of its virtual and raw sizes, since some linkers leave one zero.
-/// </para>
+/// Requiring an executable section catches a miscomputed address before a patch writes to it. A section's extent is the
+/// larger of its virtual and raw sizes, because some linkers leave one zero.
 /// </remarks>
 internal sealed class PeImageSections : IPeImageSections
 {
@@ -27,13 +20,8 @@ internal sealed class PeImageSections : IPeImageSections
         _pe = pe;
     }
 
-    /// <summary>Whether <paramref name="rva"/> lands in a section the image marks executable.</summary>
-    /// <param name="image">The module's bytes, addressed by their own RVAs.</param>
-    /// <param name="rva">The module-relative address to check.</param>
-    /// <returns>Whether the address is code as the image itself describes it.</returns>
-    /// <remarks>
-    /// Either <c>CNT_CODE</c> or <c>MEM_EXECUTE</c> qualifies; linkers may set either or both.
-    /// </remarks>
+    /// <inheritdoc />
+    /// <remarks>A section with <c>CNT_CODE</c> or <c>MEM_EXECUTE</c> qualifies; linkers may set either or both.</remarks>
     public bool ContainsExecutableCode(ReadOnlySpan<byte> image, uint rva)
     {
         var headers = _pe.ReadHeaders(image);
@@ -67,13 +55,8 @@ internal sealed class PeImageSections : IPeImageSections
         return false;
     }
 
-    /// <summary>
-    /// Describes where an RVA falls, for a refusal that names what it found rather than only what it wanted.
-    /// </summary>
-    /// <param name="image">The module's bytes, addressed by their own RVAs.</param>
-    /// <param name="rva">The module-relative address to describe.</param>
-    /// <returns>The containing section's name and characteristics, or that no section contains it.</returns>
-    /// <remarks>Section names are the format's eight bytes, NUL-trimmed.</remarks>
+    /// <inheritdoc />
+    /// <returns>The section's name and characteristics, or that no section contains the address.</returns>
     public string Describe(ReadOnlySpan<byte> image, uint rva)
     {
         var headers = _pe.ReadHeaders(image);

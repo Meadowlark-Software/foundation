@@ -1,16 +1,17 @@
 namespace Meadowlark.Foundation.Web.Sessions;
 
-/// <summary>
-/// The roles a signed-in person has, as the service decides them, such as from its own table of administrators.
-/// <c>AddPersonRoles</c> registers it, and each request's person gets them as <c>Role</c> claims, so
-/// <c>RequireRole</c> and <c>User.IsInRole</c> read them and the session answers them to the client.
-/// </summary>
+/// <summary>Defines a service's source of the roles a signed-in person has, such as its own table of administrators.</summary>
 /// <remarks>
-/// It is asked on every request that carries a session, from that request's scope, so a change to a person's roles
-/// counts from their next request; cache in it if asking costs more than a read of one row.
+/// <c>AddPersonRoles</c> registers it. The roles become <c>Role</c> claims, so <c>RequireRole</c> and <c>User.IsInRole</c>
+/// read them and the session returns them to the client. It is called from the request's scope on every request that
+/// carries a session, so a change takes effect on the next request; cache in it if a call costs more than a one-row read.
 /// </remarks>
 public interface IPersonRoles
 {
-    /// <summary>The roles of the person known by <paramref name="person"/>, their <c>PersonKey()</c>; none for a person with none.</summary>
+    /// <summary>Gets the roles of a person.</summary>
+    /// <param name="person">The person's key, from <c>PersonKey()</c>.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task whose result is the person's roles, or an empty collection if they have none.</returns>
+    /// <exception cref="PersonRolesUnavailableException">The roles cannot be found now.</exception>
     ValueTask<IReadOnlyCollection<string>> RolesOfAsync(string person, CancellationToken cancellationToken);
 }

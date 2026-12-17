@@ -1,30 +1,30 @@
 namespace Meadowlark.Foundation.Platform.Testing;
 
-/// <summary>
-/// The repository a test runs from, for a test that reads files kept in it, such as a fixture, a project file or the
-/// API's document: the nearest folder above the test's own binaries that holds <c>Directory.Packages.props</c>, which
-/// only a repository's root does.
-/// </summary>
-/// <remarks>Static because it is found once, from where the test runs, and never changes.</remarks>
+// Static because it is found once, from where the test runs, and never changes.
+
+/// <summary>Provides the path of the repository a test runs from, for tests that read files kept in the repository.</summary>
+/// <remarks>The root is the nearest directory above the test's binaries that contains <see cref="Marker"/>.</remarks>
 public static class RepositoryRoot
 {
-    /// <summary>The file that marks a repository's root.</summary>
+    /// <summary>The name of the file that marks a repository's root.</summary>
     public const string Marker = "Directory.Packages.props";
 
     private static readonly Lazy<string> Root = new(() => Containing(Marker));
 
-    /// <summary>The repository root's full path.</summary>
-    /// <exception cref="InvalidOperationException">No folder above the test's binaries holds <see cref="Marker"/>.</exception>
+    /// <summary>Gets the full path of the repository root.</summary>
+    /// <exception cref="InvalidOperationException">No directory above the test's binaries contains <see cref="Marker"/>.</exception>
     public static string Path => Root.Value;
 
-    /// <summary>A path below the repository root, such as <c>Combine("data", "seed.json")</c>.</summary>
+    /// <summary>Combines the repository root with a relative path, such as <c>Combine("data", "seed.json")</c>.</summary>
+    /// <param name="parts">The parts of the path below the repository root.</param>
+    /// <returns>The combined path.</returns>
+    /// <exception cref="InvalidOperationException">No directory above the test's binaries contains <see cref="Marker"/>.</exception>
     public static string Combine(params string[] parts) => System.IO.Path.Combine([Path, .. parts]);
 
-    /// <summary>
-    /// The nearest folder above the test's binaries that holds <paramref name="fileName"/>, for a repository whose tests
-    /// look for another marker, such as a solution file in a subfolder.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">No folder above the test's binaries holds <paramref name="fileName"/>.</exception>
+    /// <summary>Finds the nearest directory above the test's binaries that contains a file, such as a solution file in a subfolder.</summary>
+    /// <param name="fileName">The name of the marker file.</param>
+    /// <returns>The full path of the directory.</returns>
+    /// <exception cref="InvalidOperationException">No directory above the test's binaries contains <paramref name="fileName"/>.</exception>
     public static string Containing(string fileName) =>
         new PhysicalFileSystem().FindAncestorContaining(AppContext.BaseDirectory, fileName)
         ?? throw new InvalidOperationException($"No folder above {AppContext.BaseDirectory} holds {fileName}.");

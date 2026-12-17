@@ -6,21 +6,27 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.Web;
 
-/// <summary>Maps the board of the process's scheduled jobs, for an operator's status page.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that map the process's job board, for an operator's status page.</summary>
 public static class JobBoardEndpointExtensions
 {
     /// <summary>
-    /// Maps a GET of <paramref name="pattern"/>, such as <c>jobs</c> on the API's group, that answers what each
-    /// scheduled job of this process did last, ordered by name, to a signed-in person with one of
-    /// <paramref name="roles"/>; anyone else is refused as <c>RequireRole</c> refuses them. Each job is answered as
-    /// <c>{ "name", "description", "enabled", "heldElsewhere", "lockUnreachable", "running", "lastStarted",
-    /// "lastTookMilliseconds", "lastSucceeded", "lastSummary", "lastFailed", "lastError", "passes", "failures" }</c>.
-    /// A failure's error is the exception's type and message, so the board is for the service's operators only. Each
-    /// process has a board of its own, emptied by a restart.
+    /// Maps a GET endpoint that returns the status of each scheduled job in this process, ordered by name, to a signed-in
+    /// person with one of <paramref name="roles"/>.
     /// </summary>
-    /// <exception cref="ArgumentException">No role is given; a board open to everyone would show what failed and why.</exception>
-    /// <exception cref="InvalidOperationException">No job board is registered: <c>AddJobsServices</c> was not called.</exception>
+    /// <param name="endpoints">The endpoint route builder, such as the API's group.</param>
+    /// <param name="pattern">The route pattern, such as <c>jobs</c>.</param>
+    /// <param name="roles">The roles, any of which grants access, as <c>RequireRole</c> checks them.</param>
+    /// <returns>A builder for the endpoint.</returns>
+    /// <exception cref="ArgumentException"><paramref name="roles"/> is empty.</exception>
+    /// <exception cref="InvalidOperationException"><c>AddJobsServices</c> was not called.</exception>
+    /// <remarks>
+    /// Each job is returned as <c>{ "name", "description", "enabled", "heldElsewhere", "lockUnreachable", "running",
+    /// "lastStarted", "lastTookMilliseconds", "lastSucceeded", "lastSummary", "lastFailed", "lastError", "passes",
+    /// "failures" }</c>. A failure's error includes the exception's type and message, so a role is required. Each process
+    /// has its own board, which a restart clears.
+    /// </remarks>
     public static RouteHandlerBuilder MapJobBoard(this IEndpointRouteBuilder endpoints, string pattern, params string[] roles)
     {
         if (endpoints.ServiceProvider.GetService<IJobBoard>() is null)
@@ -33,7 +39,7 @@ public static class JobBoardEndpointExtensions
             .RequireRole(roles);
     }
 
-    /// <summary>One job on the board, as the client reads it, with times in milliseconds rather than as text.</summary>
+    /// <summary>Represents one job on the board, with durations in milliseconds.</summary>
     internal sealed record JobAnswer
     {
         public required string Name { get; init; }

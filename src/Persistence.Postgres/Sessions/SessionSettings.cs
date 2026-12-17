@@ -3,25 +3,21 @@ using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Sessions;
 
-/// <summary>
-/// How the sessions kept in a context are swept, given to <c>AddPostgresSessions</c> in code or read from a
-/// configuration section with <c>SettingsReader</c>.
-/// </summary>
+/// <summary>Represents the settings that control how expired sessions are removed.</summary>
+/// <remarks>Pass them to <c>AddPostgresSessions</c>, or read them from a configuration section with <c>SettingsReader</c>.</remarks>
 public sealed record SessionSettings : ICheckedSettings
 {
     /// <summary>
-    /// The name of the job that removes lapsed sessions, on the board and in <c>Jobs:Off</c>,
-    /// <see cref="SessionHostApplicationBuilderExtensions.SweeperJobName"/> unless set.
+    /// Gets the name of the job that removes expired sessions, as used on the job board and in <c>Jobs:Off</c>. The default
+    /// is <see cref="SessionHostApplicationBuilderExtensions.SweeperJobName"/>.
     /// </summary>
     public string SweeperJobName { get; init; } = SessionHostApplicationBuilderExtensions.SweeperJobName;
 
-    /// <summary>
-    /// How long the job waits between sweeps, an hour unless set. A lapsed session is refused whether or not its row is
-    /// still there, so the sweep only keeps the table small.
-    /// </summary>
+    /// <summary>Gets the time between sweeps. The default is 1 hour.</summary>
+    /// <remarks>An expired session is rejected whether or not its row remains, so the sweep only keeps the table small.</remarks>
     public TimeSpan SweepInterval { get; init; } = TimeSpan.FromHours(1);
 
-    /// <summary>How long the job waits after a sweep that failed, five minutes unless set.</summary>
+    /// <summary>Gets the time the job waits after a failed sweep. The default is 5 minutes.</summary>
     public TimeSpan RetryAfterFailure { get; init; } = TimeSpan.FromMinutes(5);
 
     /// <inheritdoc/>

@@ -4,19 +4,22 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Meadowlark.Foundation.ServiceDefaults.DependencyInjection;
 
-/// <summary>Chooses which health checks the readiness probe runs.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that choose which health checks the readiness probe runs.</summary>
 public static class HealthChecksBuilderExtensions
 {
-    /// <summary>
-    /// Tags the checks with these names <see cref="HealthEndpoints.NotForReadinessTag"/>, so
-    /// <see cref="HealthEndpoints.ReadyPath"/> leaves them out, whichever package registered them and whenever. The
-    /// process fails to start, listing the names there are, when a name matches no check.
-    /// </summary>
+    /// <summary>Excludes the named health checks from <see cref="HealthEndpoints.ReadyPath"/>, whichever package registered them.</summary>
+    /// <param name="checks">The health checks builder.</param>
+    /// <param name="names">The names of the checks to exclude, such as <c>PostgreSql</c>.</param>
+    /// <returns>The same builder, for chaining.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// A name matches no registered check. The process then fails to start, and the message lists the registered checks.
+    /// </exception>
     /// <remarks>
-    /// It tags after every other registration has run, so it reaches a check that a client integration, such as
-    /// Aspire.Npgsql, adds after this is called. A name that matches nothing fails rather than being ignored, because a
-    /// check renamed by an upgrade would otherwise return to readiness unnoticed.
+    /// The checks are tagged with <see cref="HealthEndpoints.NotForReadinessTag"/> after every registration has run, so the
+    /// order of calls does not matter. An unmatched name fails so that a check renamed by an upgrade does not return to
+    /// readiness unnoticed.
     /// </remarks>
     public static IHealthChecksBuilder ExcludeFromReadiness(this IHealthChecksBuilder checks, params string[] names)
     {

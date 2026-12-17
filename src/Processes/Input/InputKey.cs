@@ -1,9 +1,6 @@
 namespace Meadowlark.Foundation.Processes.Input;
 
-/// <summary>
-/// A key that can be pressed, by its logical name rather than by its Windows virtual-key code.
-/// </summary>
-/// <remarks>Only the keys something has needed to press: add one here and to the platform's key map together.</remarks>
+/// <summary>Specifies a key to press, by name rather than by virtual-key code.</summary>
 public enum InputKey
 {
     /// <summary>The Escape key.</summary>

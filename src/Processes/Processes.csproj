@@ -5,7 +5,7 @@
     Processes.Windows implements it.
   -->
   <PropertyGroup>
-    <Description>Interfaces for reading another process's memory and sending it keyboard and mouse input, with byte patterns, chunked region scans and address checks that need no operating system.</Description>
+    <Description>Interfaces for reading another process's memory and sending it keyboard and mouse input, with memory searches and byte-pattern scans.</Description>
     <PackageTags>process;memory;scanning;input;abstractions</PackageTags>
   </PropertyGroup>
 </Project>

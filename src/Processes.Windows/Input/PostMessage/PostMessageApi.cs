@@ -3,10 +3,7 @@ using System.Runtime.InteropServices;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.PostMessage;
 
-/// <summary>
-/// The Windows implementation of <see cref="IPostMessageApi"/>: one <c>PostMessageW</c> per event,
-/// and a failure naming what was refused when the OS will not queue it.
-/// </summary>
+/// <summary>Implements <see cref="IPostMessageApi"/> with <c>PostMessageW</c> and <c>SendMessageTimeoutW</c>.</summary>
 internal sealed class PostMessageApi : IPostMessageApi
 {
     /// <inheritdoc />

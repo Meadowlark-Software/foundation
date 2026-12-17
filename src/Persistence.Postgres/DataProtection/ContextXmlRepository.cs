@@ -5,11 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.DataProtection;
 
-/// <summary>
-/// Keeps ASP.NET's data protection keys as rows of <typeparamref name="TContext"/>'s keys table, so every process of a
-/// service reads the keys any of them made. ASP.NET reads them when it starts and about once a day after, and writes one
-/// when it makes a key, so the calls block rather than wait.
-/// </summary>
+/// <summary>Provides an <see cref="IXmlRepository"/> that stores data protection keys in <typeparamref name="TContext"/>'s keys table.</summary>
+/// <remarks>The calls are synchronous because ASP.NET calls them rarely: at startup, about once a day, and when it makes a key.</remarks>
 internal sealed class ContextXmlRepository<TContext> : IXmlRepository
     where TContext : DbContext
 {

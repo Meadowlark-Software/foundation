@@ -1,12 +1,12 @@
 namespace Meadowlark.Foundation.DataProtection;
 
-/// <summary>
-/// Stores the keys the processes that share a key ring read: first any not yet copied from the store they were kept in
-/// before, then enough new ones to reach a year ahead. The process that stores the keys, such as a migration job, runs it
-/// once the store is ready.
-/// </summary>
+/// <summary>Defines the store of data protection keys that the processes sharing a key ring read.</summary>
+/// <remarks>The process that stores the keys, such as a migration job, calls <see cref="Fill"/> once the store is ready.</remarks>
 public interface IDataProtectionKeyStock
 {
-    /// <summary>Copies and stores the keys; running it again while a year is still ahead stores nothing.</summary>
+    /// <summary>
+    /// Copies any keys not yet copied from the previous store, then stores enough new keys to reach a year ahead.
+    /// </summary>
+    /// <remarks>Calling it again while a year of keys is still ahead stores nothing.</remarks>
     void Fill();
 }

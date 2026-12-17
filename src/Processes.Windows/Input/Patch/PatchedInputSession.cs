@@ -5,20 +5,17 @@ using Meadowlark.Foundation.Processes.Input;
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
 /// <summary>
-/// The patches that let a posted click be aimed and a posted key be read as held, applied for as long as a session
-/// needs them.
+/// Represents a set of patches in a target process that make it read the cursor position and held key that posted
+/// messages mean.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A posted button reaches an unfocused window, but the target reads the position from its own cursor, so this patches the
-/// target to aim it. <c>GetCursorPos</c> is re-aimed per move; <c>SetCursorPos</c> is neutralized so the target cannot move
-/// the user's mouse; <c>TrackMouseEvent</c>'s leave request is stripped; <c>GetKeyState</c> is patched per press by
-/// <see cref="KeyStatePatch"/>.
+/// <c>GetCursorPos</c> returns <see cref="Aim"/>; <c>SetCursorPos</c> does nothing, so the target cannot move the user's
+/// mouse; <c>TrackMouseEvent</c> no longer requests a mouse-leave message; and <c>GetKeyState</c> is patched during each
+/// key press.
 /// </para>
 /// <para>
-/// <see cref="Dispose"/> restores every patch in reverse order. Every address is checked against the section table
-/// first. A target left patched must be restored with <see cref="IStaleStubRepair"/> before a new session, or the stub
-/// would be saved as the original. Dispose this before closing the handle that wrote it.
+/// <see cref="Dispose"/> restores every patch in reverse order. Dispose the session before the process that wrote it.
 /// </para>
 /// </remarks>
 [SuppressMessage(
@@ -27,10 +24,7 @@ namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
     Justification = "Pointer is the mouse pointer, a domain word rather than a type name.")]
 public sealed class PatchedInputSession : IPatchedCursor, IDisposable
 {
-    /// <summary>
-    /// The exports a session may patch, which is also the set <see cref="IStaleStubRepair"/> restores.
-    /// </summary>
-    /// <remarks>Includes <c>GetKeyState</c>, so a repair also clears a faked key.</remarks>
+    /// <summary>Gets the names of the <c>user32</c> exports a session may patch, which <see cref="IStaleStubRepair"/> restores.</summary>
     public static IReadOnlyList<string> PatchedExports { get; } =
     [
         "GetCursorPos",
@@ -39,16 +33,14 @@ public sealed class PatchedInputSession : IPatchedCursor, IDisposable
         "TrackMouseEvent",
     ];
 
-    /// <summary>
-    /// The three a session applies for its whole life.
-    /// </summary>
-    /// <remarks>Named, not sliced: the two lists differ in order.</remarks>
+    /// <summary>The exports a session patches for its whole lifetime.</summary>
+    /// <remarks>Listed separately because the order differs from <see cref="PatchedExports"/>.</remarks>
     private static readonly ImmutableArray<string> SessionExports = ["GetCursorPos", "SetCursorPos", "TrackMouseEvent"];
 
     private readonly SessionPatches _patches;
     private readonly KeyStatePatch _keyState;
 
-    /// <summary>The exports applied for the session's whole life; <c>GetKeyState</c> joins them only while held.</summary>
+    /// <summary>The exports patched for the session's lifetime; <c>GetKeyState</c> is patched only while a key is held.</summary>
     private readonly ImmutableArray<string> _applied;
 
     private bool _disposed;
@@ -68,34 +60,27 @@ public sealed class PatchedInputSession : IPatchedCursor, IDisposable
         Keyboard = new PatchedKeyboard(keys, keyState);
     }
 
-    /// <summary>Where the target currently believes the cursor is, in virtual-screen pixels.</summary>
-    /// <remarks>
-    /// This is what <c>GetCursorPos</c> answers inside the target, which is not where the user's mouse is. A
-    /// caller reading it back is checking the aim rather than the mouse.
-    /// </remarks>
+    /// <summary>Gets the cursor position the target reads, in virtual-screen pixels.</summary>
+    /// <remarks>This is what <c>GetCursorPos</c> returns in the target, not the position of the user's mouse.</remarks>
     public DiscretePoint Aim { get; private set; }
 
-    /// <summary>The exports a killed session had left stubbed, which were restored before this one patched.</summary>
+    /// <summary>Gets the exports a terminated session left patched, which were restored before this session patched.</summary>
     public IReadOnlyList<string> Repaired { get; }
 
-    /// <summary>The pointer the target's own cursor read is patched for.</summary>
+    /// <summary>Gets the pointer that posts mouse input and aims the patched cursor.</summary>
     public IPointer Pointer { get; }
 
-    /// <summary>
-    /// The keyboard whose presses stay posted and whose held key this session supplies.
-    /// </summary>
+    /// <summary>Gets the keyboard that posts key input and patches the key state while a key is held.</summary>
     public IKeyboard Keyboard { get; }
 
-    /// <summary>
-    /// The exports this session has patched right now, in the order it patched them.
-    /// </summary>
-    /// <remarks>So a log can say what is currently untrue in the target.</remarks>
+    /// <summary>Gets the exports this session currently has patched, in the order it patched them.</summary>
     public IReadOnlyList<string> Applied =>
         _keyState.IsApplied ? [.. _applied, "GetKeyState"] : _applied;
 
-    /// <summary>Re-aims the patched cursor read, which is how a click is pointed somewhere.</summary>
-    /// <param name="screen">Where the target should now believe the cursor is, in virtual-screen pixels.</param>
-    /// <remarks>Rewrites twenty-one bytes in the target; no cursor moves and no message is posted.</remarks>
+    /// <summary>Sets the cursor position the target reads.</summary>
+    /// <param name="screen">The position, in virtual-screen pixels.</param>
+    /// <exception cref="ObjectDisposedException">The session is disposed.</exception>
+    /// <remarks>This method rewrites the patch in the target; it moves no cursor and posts no message.</remarks>
     public void AimCursorAt(DiscretePoint screen)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -105,8 +90,9 @@ public sealed class PatchedInputSession : IPatchedCursor, IDisposable
         Aim = screen;
     }
 
-    /// <summary>What the target holds at each patched entry and which of the machine's own inputs read as down.</summary>
-    /// <remarks>The user's own state is here because a physically held key is read as held by the target.</remarks>
+    /// <summary>Describes each patched function in the target and which mouse buttons and modifier keys are down on this machine.</summary>
+    /// <returns>The description, for a log.</returns>
+    /// <remarks>A key the user physically holds is also read as held by the target.</remarks>
     public string Describe()
     {
         (string Name, int Key)[] machine = [("left button", 0x01), ("right button", 0x02), ("Shift", 0x10), ("Ctrl", 0x11), ("Alt", 0x12)];
@@ -122,7 +108,7 @@ public sealed class PatchedInputSession : IPatchedCursor, IDisposable
         return $"{string.Join("; ", patches)}; down on this machine: {(down.Count == 0 ? "nothing" : string.Join(", ", down))}";
     }
 
-    /// <summary>Restores every patch this session applied, in the reverse of the order it applied them.</summary>
+    /// <summary>Restores every patch this session applied, in reverse order.</summary>
     public void Dispose()
     {
         if (_disposed)

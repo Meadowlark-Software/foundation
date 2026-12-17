@@ -8,16 +8,22 @@ using Microsoft.Extensions.Logging.Testing;
 namespace Meadowlark.Foundation.Web.Testing;
 
 /// <summary>
-/// A <see cref="LoopbackSite"/> that runs a service's endpoints behind <c>UseWebDefaults</c>, as the service does, with a
-/// test sign-in in place of the session cookie, so a test sends requests as a person without signing them in.
+/// Represents a <see cref="LoopbackSite"/> that runs a service's endpoints behind <c>UseWebDefaults</c>, with a test
+/// sign-in in place of the session cookie, so a test sends requests as a person without signing them in.
 /// </summary>
 /// <remarks>
-/// It registers <c>AddWebDefaults</c>, a sign-in that believes the person a <see cref="ClientSignedInAs"/> client names,
-/// and the fallback policy <c>AddCookieSignIn</c> sets, then <see cref="ApiSiteOptions.Register"/>; it takes
-/// <c>UseWebDefaults</c> without the client's files, with <see cref="ApiSiteOptions.Prefix"/> as the API's prefix, then maps the endpoints under <see cref="ApiSiteOptions.Prefix"/>,
-/// refusing a request that breaks its type's data annotations as <c>MapApi</c> does. The endpoints are thus tested behind the steps that run before them in the service: the cross-site guard, the
-/// security headers, the problem answers and the rate limits. Its clients send no <c>Sec-Fetch-Site</c>, which the guard
-/// lets through as it does any caller that is not a browser; a test of a cross-site refusal sets it on its request.
+/// <para>
+/// It registers <c>AddWebDefaults</c>, a sign-in that trusts the person a <see cref="ClientSignedInAs"/> client names,
+/// and the fallback policy <c>AddCookieSignIn</c> sets, then <see cref="ApiSiteOptions.Register"/>. It runs
+/// <c>UseWebDefaults</c> without the client's files, with <see cref="ApiSiteOptions.Prefix"/> as the API's prefix, and
+/// maps the endpoints under <see cref="ApiSiteOptions.Prefix"/>, rejecting a request that fails its type's data
+/// annotations as <c>MapApi</c> does. So the endpoints run behind the cross-site guard, the security headers, the
+/// problem responses and the rate limits, as in the service.
+/// </para>
+/// <para>
+/// Its clients send no <c>Sec-Fetch-Site</c> header, which the cross-site guard allows, as it does any caller that is not
+/// a browser. A test of a cross-site rejection sets the header on its request.
+/// </para>
 /// </remarks>
 public sealed class ApiSite : IAsyncDisposable
 {
@@ -25,8 +31,13 @@ public sealed class ApiSite : IAsyncDisposable
     private readonly List<HttpClient> _people = [];
     private readonly RecordedSignOuts _signOuts = new();
 
-    /// <summary>Builds the site, running the registrations, the pipeline and the mapping; nothing listens until <see cref="StartAsync"/>.</summary>
-    /// <exception cref="AggregateException">A registered service needs one that is not registered.</exception>
+    /// <summary>Initializes a new instance of the <see cref="ApiSite"/> class.</summary>
+    /// <param name="options">The registrations, endpoints and settings of the site.</param>
+    /// <exception cref="AggregateException">A registered service depends on one that is not registered.</exception>
+    /// <remarks>
+    /// The constructor runs the registrations, the pipeline and the mapping. Nothing listens until
+    /// <see cref="StartAsync"/>.
+    /// </remarks>
     public ApiSite(ApiSiteOptions options)
     {
         _site = new LoopbackSite(new LoopbackSiteOptions
@@ -51,53 +62,65 @@ public sealed class ApiSite : IAsyncDisposable
         });
     }
 
-    /// <summary>Every log the site writes, at every level from <c>Information</c> up unless the settings say otherwise.</summary>
+    /// <summary>Gets the logs the site writes, from <c>Information</c> up unless the settings say otherwise.</summary>
     public FakeLogCollector Logs => _site.Logs;
 
-    /// <summary>The site's services, as the endpoints see them.</summary>
+    /// <summary>Gets the site's services, as the endpoints see them.</summary>
     public IServiceProvider Services => _site.Services;
 
-    /// <summary>The site's address, such as <c>http://127.0.0.1:52114/</c>.</summary>
+    /// <summary>Gets the site's address, such as <c>http://127.0.0.1:52114/</c>.</summary>
     /// <exception cref="InvalidOperationException">The site has not started.</exception>
     public Uri Address => _site.Address;
 
-    /// <summary>A client whose relative requests go to the site from no one signed in, once it has started; it keeps no cookies.</summary>
+    /// <summary>Gets a client that sends relative requests to the site, once started, with no one signed in and no cookies.</summary>
     public HttpClient Client => _site.Client;
 
-    /// <summary>
-    /// The people the endpoints signed out everywhere through <see cref="IPersonSignOuts"/>, in order, which the site
-    /// registers in place of the sessions a service ends.
-    /// </summary>
+    /// <summary>Gets the people the endpoints signed out everywhere through <see cref="IPersonSignOuts"/>, in order.</summary>
+    /// <remarks>The site registers <see cref="IPersonSignOuts"/> in place of the sessions a service ends.</remarks>
     public IReadOnlyList<string> SignedOutEverywhere => _signOuts.People;
 
     /// <summary>Starts listening on a free loopback port.</summary>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
     public Task StartAsync(CancellationToken cancellationToken) => _site.StartAsync(cancellationToken);
 
     /// <summary>
-    /// A client whose relative requests go to the site, keeping the cookies it sets, Secure ones included, as a browser
-    /// does on <c>localhost</c>, and following no redirects, so a test signs in through a service's own sign-in. The site
-    /// disposes it.
+    /// Creates a client that sends relative requests to the site and keeps the cookies it sets, so a test can sign in
+    /// through a service's own sign-in.
     /// </summary>
+    /// <returns>A client that keeps cookies, including Secure ones, as a browser does on <c>localhost</c>, and follows no redirects.</returns>
     /// <exception cref="InvalidOperationException">The site has not started.</exception>
+    /// <remarks>The site disposes the client.</remarks>
     public HttpClient ClientKeepingCookies() => _site.ClientKeepingCookies();
 
-    /// <summary>
-    /// A client whose relative requests go to the site signed in as the person with <paramref name="key"/> as their
-    /// <c>NameIdentifier</c> claim and <paramref name="name"/> as their <c>Name</c>, each left out when not given, and
-    /// <paramref name="roles"/> as their <c>Role</c> claims, beside any <c>AddPersonRoles</c> gives them. The site
-    /// disposes it.
-    /// </summary>
-    /// <exception cref="ArgumentException">Neither a key nor a name is given; <see cref="Client"/> sends requests from no one.</exception>
+    /// <summary>Creates a client that sends relative requests to the site, signed in as the given person.</summary>
+    /// <param name="key">The person's <c>NameIdentifier</c> claim, or <see langword="null"/> to omit it.</param>
+    /// <param name="name">The person's <c>Name</c> claim, or <see langword="null"/> to omit it.</param>
+    /// <param name="roles">
+    /// The person's <c>Role</c> claims, in addition to any that <c>AddPersonRoles</c> gives them; or <see langword="null"/>.
+    /// </param>
+    /// <returns>A client signed in as the person.</returns>
+    /// <exception cref="ArgumentException">
+    /// Neither <paramref name="key"/> nor <paramref name="name"/> is given. Use <see cref="Client"/> for requests from no one.
+    /// </exception>
     /// <exception cref="InvalidOperationException">The site has not started.</exception>
+    /// <remarks>The site disposes the client.</remarks>
     public HttpClient ClientSignedInAs(string? key = null, string? name = null, IReadOnlyCollection<string>? roles = null) =>
         SignedIn(key, name, roles, []);
 
     /// <summary>
-    /// A client signed in as <see cref="ClientSignedInAs"/> says, who also carries <paramref name="claims"/>, such as an
-    /// id of the app's own that its endpoints read. The site disposes it.
+    /// Creates a client signed in as <see cref="ClientSignedInAs"/> does, with additional claims.
     /// </summary>
+    /// <param name="claims">The additional claims, such as an app-specific ID that its endpoints read.</param>
+    /// <param name="key">The person's <c>NameIdentifier</c> claim, or <see langword="null"/> to omit it.</param>
+    /// <param name="name">The person's <c>Name</c> claim, or <see langword="null"/> to omit it.</param>
+    /// <param name="roles">
+    /// The person's <c>Role</c> claims, in addition to any that <c>AddPersonRoles</c> gives them; or <see langword="null"/>.
+    /// </param>
+    /// <returns>A client signed in as the person, with the claims.</returns>
     /// <exception cref="ArgumentException">Neither <paramref name="key"/> nor <paramref name="name"/> is given.</exception>
     /// <exception cref="InvalidOperationException">The site has not started.</exception>
+    /// <remarks>The site disposes the client.</remarks>
     public HttpClient ClientSignedInWithClaims(
         IReadOnlyCollection<Claim> claims, string? key = null, string? name = null, IReadOnlyCollection<string>? roles = null) =>
         SignedIn(key, name, roles, claims);
@@ -140,7 +163,8 @@ public sealed class ApiSite : IAsyncDisposable
         return client;
     }
 
-    /// <summary>Stops the site, disposes the clients it gave, and lets its port go.</summary>
+    /// <summary>Stops the site, disposes the clients it created, and releases its port.</summary>
+    /// <returns>A task that represents the asynchronous dispose operation.</returns>
     public async ValueTask DisposeAsync()
     {
         lock (_people)

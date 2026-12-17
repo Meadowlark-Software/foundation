@@ -2,21 +2,8 @@ using System.Globalization;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.PostMessage;
 
-/// <summary>
-/// Tells a window it is under the mouse, which is a different claim from moving the cursor.
-/// </summary>
-/// <remarks>
-/// <para>
-/// Separate from <c>PostMessagePointer.MoveTo</c> so a reading can be attributed to hover rather than the move.
-/// </para>
-/// <para>
-/// The hit test uses screen pixels and the move client pixels,
-/// and <c>WM_SETCURSOR</c>'s <c>wParam</c> is the target's own window handle.
-/// </para>
-/// <para>
-/// An unanswered send is returned, not thrown: a hung target is a reading, not a transport failure.
-/// </para>
-/// </remarks>
+/// <summary>Provides a method that sends a window the messages that say the mouse is over it.</summary>
+/// <remarks>An unanswered message is returned, not thrown.</remarks>
 public sealed class PostMessageHover
 {
     private readonly IWindow _window;
@@ -24,9 +11,10 @@ public sealed class PostMessageHover
     private readonly DiscretePoint _clientOrigin;
     private readonly IPostMessageApi _api;
 
-    /// <summary>Creates the hover pair for one window.</summary>
-    /// <param name="window">The window to send to.</param>
-    /// <param name="api">Sends the messages.</param>
+    /// <summary>Initializes a new instance of the <see cref="PostMessageHover"/> class for a window.</summary>
+    /// <param name="window">The window to send the messages to.</param>
+    /// <param name="api">The API that sends the messages.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The handle of <paramref name="window"/> is zero.</exception>
     public PostMessageHover(IWindow window, IPostMessageApi api)
     {
         if (window.Handle == 0)
@@ -41,14 +29,12 @@ public sealed class PostMessageHover
         _api = api;
     }
 
-    /// <summary>
-    /// Asks the window about a point, tells it to set its cursor for the answer, and posts the move.
-    /// </summary>
-    /// <param name="screen">The point the mouse should appear to be at, in virtual-screen pixels.</param>
-    /// <returns>Whether both synchronous messages were answered inside the bound.</returns>
-    /// <remarks>
-    /// Continues on any hit-test answer, not only <c>HTCLIENT</c>.
-    /// </remarks>
+    /// <summary>Sends <c>WM_NCHITTEST</c> and <c>WM_SETCURSOR</c> for a point, then posts <c>WM_MOUSEMOVE</c> to it.</summary>
+    /// <param name="screen">The point the mouse appears to be at, in virtual-screen pixels.</param>
+    /// <returns>
+    /// Whether the window answered both sent messages before the timeout, and the hit-test result.
+    /// </returns>
+    /// <remarks>The move is posted whatever the hit-test result.</remarks>
     public (bool Answered, nint HitTest) Hover(DiscretePoint screen)
     {
         var point = PostMessageParameters.Point(screen);
@@ -86,8 +72,9 @@ public sealed class PostMessageHover
         return (hitAnswered && cursorAnswered, hitTest);
     }
 
-    /// <summary>How the hit-test answer reads in a log, so a negative names it rather than implying delivery.</summary>
-    /// <param name="hitTest">What the window answered.</param>
+    /// <summary>Describes a hit-test result, for a log.</summary>
+    /// <param name="hitTest">The result of <c>WM_NCHITTEST</c>.</param>
+    /// <returns>A description that says whether the result is <c>HTCLIENT</c>.</returns>
     public static string DescribeHitTest(nint hitTest) =>
         (int)hitTest == PostMessageConstants.HtClient
             ? $"HTCLIENT ({PostMessageConstants.HtClient}) — the window says the point is its client area"

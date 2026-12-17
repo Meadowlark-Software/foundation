@@ -22,9 +22,14 @@ class PageTitleStrategy extends TitleStrategy {
 }
 
 /**
- * Names each tab after its route's `title` and the application, such as "Orders · Shop", so tabs and history entries
- * can be told apart; a route with no title is the application's name alone. Pass the name as a message, in the app's
- * language.
+ * Provides a title strategy that titles each page with its route's `title` and the application's name, such as
+ * "Orders · Shop".
+ *
+ * @remarks
+ * A route with no title shows the application's name alone.
+ *
+ * @param applicationName - The application's name, in the app's language.
+ * @returns The providers to add to the app's configuration.
  */
 export function providePageTitles(applicationName: string): Provider[] {
     return [
@@ -34,8 +39,12 @@ export function providePageTitles(applicationName: string): Provider[] {
 }
 
 /**
- * Names the tab after what a page shows once it has loaded, such as an order's number, in place of the route's title,
- * which is all that is known while it loads. Call it from the page's constructor; undefined leaves the route's title.
+ * Replaces the page's title with one from the page's content once it has loaded, such as an order's number.
+ *
+ * @remarks
+ * Call it in an injection context, such as the page's constructor.
+ *
+ * @param page - A function that returns the page's title, or `undefined` to keep the route's title.
  */
 export function namePageAfter(page: () => string | undefined): void {
     const title = inject(Title);

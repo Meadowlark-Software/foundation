@@ -6,13 +6,12 @@ using Microsoft.Extensions.Options;
 namespace Meadowlark.Foundation.Web.Sessions;
 
 /// <summary>
-/// Refuses session cookie options that a service changed so the cookie lost what its <c>__Host-</c> name promises: kept
-/// to this host, for every path, over HTTPS, from the site's own pages, and away from scripts.
+/// Fails validation of session cookie options changed so the cookie is no longer host-only, for every path, Secure,
+/// SameSite=Strict, and HttpOnly.
 /// </summary>
 /// <remarks>
-/// Options validation runs after every <c>Configure</c> and <c>PostConfigure</c>, whatever order they were registered
-/// in, so it sees what the cookie will be. A browser drops a <c>__Host-</c> cookie with a domain, another path or no
-/// Secure, so without this a changed cookie would end every session at once rather than stop the start.
+/// Validation runs after every <c>Configure</c> and <c>PostConfigure</c>, so it sees the final cookie. A browser drops a
+/// <c>__Host-</c> cookie with a domain, another path, or no Secure, so a changed cookie would otherwise end every session.
 /// </remarks>
 internal sealed class SessionCookieValidation : IValidateOptions<CookieAuthenticationOptions>
 {

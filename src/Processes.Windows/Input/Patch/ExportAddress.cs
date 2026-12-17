@@ -1,21 +1,18 @@
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
-/// <summary>Where an export actually lives, once any forwarders have been followed.</summary>
-/// <remarks>
-/// <c>GetProcAddress</c> follows forwarders, so the patched function may live in another module;
-/// <see cref="ForwardedThrough"/> lets a log name it.
-/// </remarks>
+/// <summary>Represents the address of an export in a target process, after any forwarders are followed.</summary>
+/// <remarks>A forwarded export lives in another module; <see cref="ForwardedThrough"/> lists the forwarders followed.</remarks>
 public sealed record ExportAddress
 {
-    /// <summary>The export's name, as it was asked for.</summary>
+    /// <summary>Gets the export's name, as requested.</summary>
     public required string Name { get; init; }
 
-    /// <summary>The module the address actually belongs to, after every forwarder hop.</summary>
+    /// <summary>Gets the module that contains the address, after any forwarders are followed.</summary>
     public required RemoteModule Module { get; init; }
 
-    /// <summary>The address in the target process, ready to read or write.</summary>
+    /// <summary>Gets the export's address in the target process.</summary>
     public required nint Address { get; init; }
 
-    /// <summary>Each forwarder hop taken, in order, spelled <c>module!name -&gt; FORWARDER.name</c>.</summary>
+    /// <summary>Gets the forwarders followed, in order, each as <c>module!name -&gt; FORWARDER.name</c>.</summary>
     public required IReadOnlyList<string> ForwardedThrough { get; init; }
 }

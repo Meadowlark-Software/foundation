@@ -4,8 +4,7 @@ using Microsoft.OpenApi;
 namespace Meadowlark.Foundation.Web;
 
 /// <summary>
-/// Names the document for the API, not for whichever assembly hosts it, and leaves out its servers, whose address differs
-/// on every machine and deployment, so the document kept for the client is the same wherever it is made.
+/// Sets the document's title and removes its servers, so the document is the same on every machine.
 /// </summary>
 internal sealed class GeneratedClientDocument : IOpenApiDocumentTransformer
 {

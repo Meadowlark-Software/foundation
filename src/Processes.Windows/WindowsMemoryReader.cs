@@ -5,13 +5,11 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Meadowlark.Foundation.Processes.Windows;
 
-/// <summary>
-/// Read-only access to another process's memory, one checked region at a time.
-/// </summary>
+/// <summary>Reads another process's memory, checking each region before it is read.</summary>
 /// <remarks>
 /// <para>
-/// Every read validates first: implausible addresses are rejected, the region must be committed and readable, and the
-/// kernel's byte count must match. A stale pointer into freed-but-mapped memory still reads plausible garbage.
+/// Each read rejects an implausible address, requires a committed, readable region, and requires the kernel to copy every
+/// byte. A stale pointer into memory that is freed but still mapped still reads plausible but wrong values.
 /// </para>
 /// <para>
 /// Disposing this reader closes the handle it owns.
@@ -19,32 +17,23 @@ namespace Meadowlark.Foundation.Processes.Windows;
 /// </remarks>
 internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryReadCounter, IReadPasses
 {
-    /// <summary>
-    /// Reads at or below this size go through the stack rather than the heap.
-    /// </summary>
-    /// <remarks>Keeps per-frame struct reads off the heap; larger reads allocate.</remarks>
+    /// <summary>The largest read, in bytes, that uses a stack buffer instead of allocating.</summary>
     private const int StackBufferLimit = 512;
 
-    /// <summary>
-    /// How much of a region one search reads per pass, before any target is consulted.
-    /// </summary>
-    /// <remarks>
-    /// Four mebibytes measured best of the swept sizes; the balance depends on the machine and page residency.
-    /// </remarks>
+    /// <summary>The number of bytes of a region a search reads at a time.</summary>
+    /// <remarks>Four mebibytes measured fastest of the sizes tried; the best size depends on the machine.</remarks>
     public const int DefaultChunkSize = 4 << 20;
 
-    /// <summary>
-    /// How many workers a search divides the target's regions between, for a host with this many processors.
-    /// </summary>
-    /// <param name="processorCount">The host's logical processor count, which arrives from the composition root.</param>
+    /// <summary>Gets the number of threads a search uses: half the processors, from one to eight.</summary>
+    /// <param name="processorCount">The number of logical processors.</param>
     /// <remarks>
-    /// A search is latency-bound, so threads overlap the per-read wait; eight is the cap because sixteen measured no faster.
-    /// Half the processors, to leave the target its frame rate. One restores the sequential search exactly.
+    /// Half the processors leaves the target room to run; sixteen threads measured no faster than eight. One thread
+    /// searches sequentially.
     /// </remarks>
     public static int ParallelismFor(int processorCount) =>
         Math.Clamp(processorCount / 2, 1, 8);
 
-    /// <summary>How many regions one range check may walk before giving up.</summary>
+    /// <summary>The maximum number of regions one range check walks.</summary>
     private const int MaximumRegionsPerCheck = 256;
 
     private readonly SafeProcessHandle _process;
@@ -54,15 +43,13 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
     private readonly ProcessMemoryCalls _calls;
     private readonly ReadPass _pass;
 
-    /// <param name="process">The handle to read through. This reader takes ownership of it.</param>
-    /// <param name="module">The image addresses are reported against, for messages only.</param>
-    /// <param name="chunkSize">How much of a region one search reads per pass.</param>
-    /// <param name="parallelism">
-    /// How many workers a search divides the regions between; required because it is a property of the machine (see
-    /// <see cref="ParallelismFor"/>).
-    /// </param>
+    /// <summary>Initializes a new instance of the <see cref="WindowsMemoryReader"/> class.</summary>
+    /// <param name="process">The handle to read through, which this reader takes ownership of.</param>
+    /// <param name="module">The module that addresses in messages are relative to.</param>
+    /// <param name="chunkSize">The number of bytes of a region a search reads at a time.</param>
+    /// <param name="parallelism">The number of threads a search uses; see <see cref="ParallelismFor"/>.</param>
     /// <exception cref="ArgumentException">The handle is closed or invalid.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">The chunk size or the worker count cannot describe a search.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="chunkSize"/> or <paramref name="parallelism"/> is out of range.</exception>
     public WindowsMemoryReader(
         SafeProcessHandle process,
         ModuleImage module,
@@ -91,19 +78,19 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
         BufferPool = ArrayPool<byte>.Create(chunkSize, maxArraysPerBucket: Parallelism);
     }
 
-    /// <summary>The image addresses in failures are named against.</summary>
+    /// <summary>Gets the module that addresses in messages are relative to.</summary>
     public ModuleImage Module { get; }
 
-    /// <summary>How much of a region one search reads per pass.</summary>
+    /// <summary>Gets the number of bytes of a region a search reads at a time.</summary>
     public int ChunkSize { get; }
 
-    /// <summary>How many workers a search divides the regions between. Never less than one.</summary>
+    /// <summary>Gets the number of threads a search uses, which is at least one.</summary>
     public int Parallelism { get; }
 
     /// <inheritdoc />
     /// <remarks>
-    /// <see cref="ArrayPool{T}.Shared"/> would allocate a fresh large object per chunk; this pool has one
-    /// <see cref="ChunkSize"/> slot per worker.
+    /// The pool holds one <see cref="ChunkSize"/> buffer per thread; <see cref="ArrayPool{T}.Shared"/> would allocate a new
+    /// large buffer for each chunk.
     /// </remarks>
     public ArrayPool<byte> BufferPool { get; }
 
@@ -113,11 +100,7 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
     /// <inheritdoc />
     public IDisposable BeginPass() => _pass.Begin();
 
-    /// <summary>Reads one unmanaged struct from the target, in a single checked read.</summary>
-    /// <exception cref="MemoryReadException">
-    /// The address cannot be one, its region is not readable, or the kernel returned fewer bytes than
-    /// were asked for.
-    /// </exception>
+    /// <inheritdoc />
     public T Read<T>(nint address)
         where T : unmanaged
     {
@@ -140,8 +123,7 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
         return MemoryMarshal.Read<T>(heap);
     }
 
-    /// <summary>Reads exactly <paramref name="count"/> bytes, or throws.</summary>
-    /// <exception cref="MemoryReadException">Any part of the range could not be read.</exception>
+    /// <inheritdoc />
     public byte[] ReadBytes(nint address, int count)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
@@ -151,12 +133,7 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
         return buffer;
     }
 
-    /// <summary>Refuses a value that cannot be an address, naming it and what it was supposed to be.</summary>
-    /// <exception cref="MemoryReadException">The value cannot be an address.</exception>
-    /// <remarks>
-    /// Public so a caller that read a pointer out of a struct it assembled itself can apply the same
-    /// check without a second read.
-    /// </remarks>
+    /// <inheritdoc />
     public nint EnsurePointer(nint value, string what)
     {
         var reason = AddressValidation.Describe(value);
@@ -175,8 +152,7 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
         return value;
     }
 
-    /// <summary>Reads <paramref name="destination"/>.Length bytes into <paramref name="destination"/>.</summary>
-    /// <exception cref="MemoryReadException">The range is not readable, or was not fully transferred.</exception>
+    /// <inheritdoc />
     public void Read(nint address, Span<byte> destination)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -243,14 +219,8 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
     /// <inheritdoc />
     public string Describe(MemoryRegion region) => QueryPlatform(region.BaseAddress).Describe();
 
-    /// <summary>
-    /// Asks the kernel what it knows about the region containing an address, in this platform's own words.
-    /// </summary>
-    /// <remarks>
-    /// Keeps the platform encoding in this project: <c>EnsureReadable</c> quotes the raw words, and no outside caller gets
-    /// them.
-    /// </remarks>
-    /// <exception cref="MemoryReadException">The address cannot be one, or has no region.</exception>
+    /// <summary>Gets the Windows description of the region that contains an address.</summary>
+    /// <exception cref="MemoryReadException">The address is implausible, or is in no region.</exception>
     private WindowsPlatformRegion QueryPlatform(nint address)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -397,7 +367,7 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
             }
         };
 
-    /// <summary>Refuses an address that cannot be one before the kernel is asked anything.</summary>
+    /// <summary>Throws if a value cannot be an address, before the kernel is called.</summary>
     private void EnsurePlausible(nint address, int size)
     {
         var reason = AddressValidation.Describe(address);
@@ -412,13 +382,10 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
         }
     }
 
-    /// <summary>
-    /// Whether every byte of a range sits in a committed, readable region.
-    /// </summary>
+    /// <summary>Throws if any byte of a range is not in a committed, readable region.</summary>
     /// <remarks>
-    /// Diagnostics only: <c>ReadProcessMemory</c> fails by itself, guard pages included, which it leaves guarded; the walk
-    /// names the reason (reserved, guard page) instead of an opaque <c>ERROR_PARTIAL_COPY</c>. Bounded so a broken query
-    /// cannot loop forever. A readable region is remembered for the rest of the pass.
+    /// <c>ReadProcessMemory</c> would fail anyway; this check names the reason, such as a reserved or guard page, instead of
+    /// <c>ERROR_PARTIAL_COPY</c>. A readable region is remembered for the rest of the pass.
     /// </remarks>
     private void EnsureReadable(nint address, nuint length)
     {

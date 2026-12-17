@@ -3,41 +3,39 @@ using System.Buffers.Binary;
 
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>
-/// The portable half of the reader's searches: reading a region in planned chunks and finding what
-/// is in them.
-/// </summary>
+/// <summary>Provides methods that read a region in planned chunks and search what they read.</summary>
 /// <remarks>
 /// <para>
-/// Only the chunk that owns a match reports it, tested on the position the caller counts (the match, or the child's
-/// start), so overlapping chunks never report a hit twice.
+/// Only the chunk that owns a match's position (the match, or the child's start) reports it, so overlapping chunks never
+/// report a hit twice.
 /// </para>
 /// <para>
-/// One buffer is rented per call. The pool is a parameter because <see cref="ArrayPool{T}.Shared"/> is sized for small
-/// buffers, not mebibyte chunks.
+/// Each call rents one buffer. Pass a pool for chunks of a mebibyte or more, which <see cref="ArrayPool{T}.Shared"/> is
+/// not sized for.
 /// </para>
 /// </remarks>
 public static class ChunkedScan
 {
-    /// <summary>How one read chunk is visited: <c>true</c> to keep scanning, <c>false</c> to stop early.</summary>
-    /// <param name="offset">Where the chunk starts, region-relative.</param>
-    /// <param name="window">The bytes just read, exactly <c>count</c> long.</param>
+    /// <summary>Represents a method that visits one chunk that was read.</summary>
+    /// <param name="offset">The offset in the region where the chunk starts.</param>
+    /// <param name="window">The chunk's bytes.</param>
+    /// <returns><see langword="true"/> to continue the walk; <see langword="false"/> to stop it.</returns>
     public delegate bool ChunkVisitor(long offset, ReadOnlySpan<byte> window);
 
-    /// <summary>What one walk accounted for, which is the half every scan's result shares.</summary>
-    /// <param name="Scanned">How many bytes were read.</param>
-    /// <param name="ChunksRead">How many spans were read successfully.</param>
-    /// <param name="ChunksUnreadable">How many could not be read.</param>
+    /// <summary>Represents the counts of one walk over a region's chunks.</summary>
+    /// <param name="Scanned">The number of bytes read.</param>
+    /// <param name="ChunksRead">The number of chunks read successfully.</param>
+    /// <param name="ChunksUnreadable">The number of chunks that could not be read.</param>
     public readonly record struct ChunkWalk(long Scanned, int ChunksRead, int ChunksUnreadable);
 
-    /// <summary>The one chunk loop: rent, read each planned span, account the bytes, and visit what was read.</summary>
-    /// <param name="plan">How the region is chunked.</param>
-    /// <param name="read">Reads one chunk.</param>
-    /// <param name="maximumBytes">How many bytes to read before stopping, for a bounded scan.</param>
-    /// <param name="pool">Where the chunk buffer is rented, or <c>null</c> for the shared pool.</param>
-    /// <param name="visit">What to do with each window; <c>false</c> stops the walk.</param>
-    /// <returns>What the walk accounted for.</returns>
-    /// <remarks>A visitor answers <c>false</c> when its own bound is reached.</remarks>
+    /// <summary>Reads each chunk of a plan in order and passes each readable chunk to a visitor.</summary>
+    /// <param name="plan">The division of the region into chunks.</param>
+    /// <param name="read">The method that reads one chunk.</param>
+    /// <param name="maximumBytes">The number of bytes to read before stopping.</param>
+    /// <param name="pool">The pool to rent the chunk buffer from, or <see langword="null"/> for <see cref="ArrayPool{T}.Shared"/>.</param>
+    /// <param name="visit">The method that visits each chunk read; it returns <see langword="false"/> to stop the walk.</param>
+    /// <returns>The counts of the walk.</returns>
+    /// <remarks>An unreadable chunk is counted and skipped.</remarks>
     public static ChunkWalk Walk(
         ChunkPlan plan,
         ChunkReader read,
@@ -86,15 +84,17 @@ public static class ChunkedScan
         return new ChunkWalk(scanned, chunksRead, chunksUnreadable);
     }
 
-    /// <summary>Finds every occurrence of a byte sequence, each reported once.</summary>
-    /// <param name="plan">How the region is chunked. Its overlap must be at least <c>needle.Length - 1</c>.</param>
-    /// <param name="read">Reads one chunk.</param>
-    /// <param name="needle">The bytes to look for.</param>
-    /// <param name="maximum">How many hits to collect before stopping.</param>
-    /// <param name="maximumBytes">How many bytes to scan before stopping, for a bounded search.</param>
-    /// <param name="pool">Where the chunk buffer is rented, or <c>null</c> for the shared pool.</param>
+    /// <summary>Finds each occurrence of a byte sequence in a region, reporting each once.</summary>
+    /// <param name="plan">The division of the region into chunks; its overlap must be at least <c>needle.Length - 1</c>.</param>
+    /// <param name="read">The method that reads one chunk.</param>
+    /// <param name="needle">The bytes to search for.</param>
+    /// <param name="maximum">The number of hits to collect before stopping.</param>
+    /// <param name="maximumBytes">The number of bytes to read before stopping. The default is no limit.</param>
+    /// <param name="pool">The pool to rent the chunk buffer from, or <see langword="null"/> for <see cref="ArrayPool{T}.Shared"/>.</param>
+    /// <returns>The offsets of the matches and the counts of the scan.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximum"/> is not positive.</exception>
     /// <exception cref="ArgumentException">
-    /// The needle is empty, or the plan's overlap is too small to see it across a boundary.
+    /// <paramref name="needle"/> is empty, or the plan's overlap is too small to find it across a chunk boundary.
     /// </exception>
     public static ChunkScanResult FindSequence(
         ChunkPlan plan,
@@ -162,13 +162,16 @@ public static class ChunkedScan
             ChunksUnreadable: walk.ChunksUnreadable);
     }
 
-    /// <summary>Finds every aligned pointer whose value is exactly <paramref name="value"/>.</summary>
-    /// <param name="plan">How the region is chunked.</param>
-    /// <param name="read">Reads one chunk.</param>
-    /// <param name="value">The value to look for.</param>
-    /// <param name="maximum">How many hits to collect before stopping.</param>
-    /// <param name="maximumBytes">How many bytes to scan before stopping, for a bounded search.</param>
-    /// <param name="pool">Where the chunk buffer is rented, or <c>null</c> for the shared pool.</param>
+    /// <summary>Finds each 8-byte-aligned 64-bit value in a region that equals a value.</summary>
+    /// <param name="plan">The division of the region into chunks; its overlap must be at least 7 bytes.</param>
+    /// <param name="read">The method that reads one chunk.</param>
+    /// <param name="value">The value to search for.</param>
+    /// <param name="maximum">The number of hits to collect before stopping.</param>
+    /// <param name="maximumBytes">The number of bytes to read before stopping. The default is no limit.</param>
+    /// <param name="pool">The pool to rent the chunk buffer from, or <see langword="null"/> for <see cref="ArrayPool{T}.Shared"/>.</param>
+    /// <returns>The values found and the counts of the scan.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximum"/> is not positive.</exception>
+    /// <exception cref="ArgumentException">The plan's overlap is less than 7 bytes.</exception>
     public static ValueScanResult FindValue(
         ChunkPlan plan,
         ChunkReader read,
@@ -182,17 +185,16 @@ public static class ChunkedScan
         return FindValuesCore(plan, read, new SingleValue(value), maximum, maximumBytes, pool);
     }
 
-    /// <summary>Finds every aligned pointer whose value is in a set, each reported once.</summary>
-    /// <param name="plan">How the region is chunked.</param>
-    /// <param name="read">Reads one chunk.</param>
-    /// <param name="values">The values to look for.</param>
-    /// <param name="maximum">How many hits to collect before stopping.</param>
-    /// <param name="maximumBytes">How many bytes to scan before stopping, for a bounded search.</param>
-    /// <param name="pool">Where the chunk buffer is rented, or <c>null</c> for the shared pool.</param>
-    /// <remarks>
-    /// Steps eight bytes, since pointers in target-allocated structures are 8-byte aligned. One pass answers every value.
-    /// </remarks>
-    /// <exception cref="ArgumentException">The set is empty.</exception>
+    /// <summary>Finds each 8-byte-aligned 64-bit value in a region that is in a set, in one pass.</summary>
+    /// <param name="plan">The division of the region into chunks; its overlap must be at least 7 bytes.</param>
+    /// <param name="read">The method that reads one chunk.</param>
+    /// <param name="values">The values to search for.</param>
+    /// <param name="maximum">The number of hits to collect before stopping.</param>
+    /// <param name="maximumBytes">The number of bytes to read before stopping. The default is no limit.</param>
+    /// <param name="pool">The pool to rent the chunk buffer from, or <see langword="null"/> for <see cref="ArrayPool{T}.Shared"/>.</param>
+    /// <returns>The values found and the counts of the scan.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximum"/> is not positive.</exception>
+    /// <exception cref="ArgumentException"><paramref name="values"/> is empty, or the plan's overlap is less than 7 bytes.</exception>
     public static ValueScanResult FindValues(
         ChunkPlan plan,
         ChunkReader read,
@@ -222,17 +224,18 @@ public static class ChunkedScan
             pool);
     }
 
-    /// <summary>Finds every aligned pointer whose value falls inside a range — any pointer into a block.</summary>
-    /// <param name="plan">How the region is chunked.</param>
-    /// <param name="read">Reads one chunk.</param>
-    /// <param name="start">The block's first byte.</param>
-    /// <param name="length">How many bytes the block spans; must be positive.</param>
-    /// <param name="maximum">How many hits to collect before stopping.</param>
-    /// <param name="maximumBytes">How many bytes to scan before stopping, for a bounded search.</param>
-    /// <param name="pool">Where the chunk buffer is rented, or <c>null</c> for the shared pool.</param>
-    /// <remarks>
-    /// Finds any pointer <i>into</i> the block in one pass; each hit's value says which byte it aims at.
-    /// </remarks>
+    /// <summary>Finds each 8-byte-aligned 64-bit value in a region that points into a block, in one pass.</summary>
+    /// <param name="plan">The division of the region into chunks; its overlap must be at least 7 bytes.</param>
+    /// <param name="read">The method that reads one chunk.</param>
+    /// <param name="start">The address of the block's first byte.</param>
+    /// <param name="length">The number of bytes in the block.</param>
+    /// <param name="maximum">The number of hits to collect before stopping.</param>
+    /// <param name="maximumBytes">The number of bytes to read before stopping. The default is no limit.</param>
+    /// <param name="pool">The pool to rent the chunk buffer from, or <see langword="null"/> for <see cref="ArrayPool{T}.Shared"/>.</param>
+    /// <returns>The values found and the counts of the scan.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximum"/> or <paramref name="length"/> is not positive.</exception>
+    /// <exception cref="ArgumentException">The plan's overlap is less than 7 bytes.</exception>
+    /// <remarks>Each hit's value is the byte of the block it points to.</remarks>
     public static ValueScanResult FindValuesInRange(
         ChunkPlan plan,
         ChunkReader read,
@@ -248,7 +251,7 @@ public static class ChunkedScan
         return FindValuesCore(plan, read, new ValueRange(start, length), maximum, maximumBytes, pool);
     }
 
-    /// <summary>The chunk loop every value scan shares, specialised on the match test.</summary>
+    /// <summary>Runs the chunk loop every value scan shares, specialized on the match test.</summary>
     private static ValueScanResult FindValuesCore<TMatcher>(
         ChunkPlan plan,
         ChunkReader read,
@@ -296,30 +299,28 @@ public static class ChunkedScan
             ChunksUnreadable: walk.ChunksUnreadable);
     }
 
-    /// <summary>How one word of the scan is tested.</summary>
+    /// <summary>Defines how one word of a value scan is tested.</summary>
     private interface IValueMatcher
     {
-        /// <summary>Whether the word is one of the values being looked for.</summary>
+        /// <summary>Determines whether the word is one of the values searched for.</summary>
         bool Matches(long value);
     }
 
-    /// <summary>The one-value matcher: a direct comparison.</summary>
+    /// <summary>Represents a matcher for one value.</summary>
     private readonly struct SingleValue(long value) : IValueMatcher
     {
         public bool Matches(long other) => other == value;
     }
 
-    /// <summary>The many-value matcher: one hash lookup.</summary>
+    /// <summary>Represents a matcher for a set of values.</summary>
     private readonly struct ValueSet(HashSet<long> values) : IValueMatcher
     {
         public bool Matches(long other) => values.Contains(other);
     }
 
-    /// <summary>The range matcher: any value inside a block, the half-open interval <c>[start, start+length)</c>.</summary>
+    /// <summary>Represents a matcher for any value in the half-open interval <c>[start, start + length)</c>.</summary>
     /// <remarks>
-    /// Half-open rather than inclusive, because a caller passes a base and a size: an inclusive end written as
-    /// <c>start + length</c> would match one byte past the block, which for a heap block that abuts another is a
-    /// pointer to a different allocation reported as this one's owner.
+    /// Half-open, because an inclusive end would match a pointer to the next allocation when a heap block abuts another.
     /// </remarks>
     private readonly struct ValueRange(long start, long length) : IValueMatcher
     {
@@ -328,22 +329,21 @@ public static class ChunkedScan
         public bool Matches(long value) => value >= start && value < _end;
     }
 
-    /// <summary>
-    /// Finds the structures that carry a parent's address in a field, and the offset they carry it
-    /// at, each reported once.
-    /// </summary>
-    /// <param name="plan">How the region is chunked. Its overlap must be at least <paramref name="span"/>.</param>
-    /// <param name="read">Reads one chunk.</param>
-    /// <param name="parent">The address the candidate children refer back to.</param>
-    /// <param name="span">How many bytes of each candidate child are searched.</param>
-    /// <param name="backOffsets">The offsets to try, from <see cref="ChildSearch.Offsets"/> or offsets already known.</param>
-    /// <param name="maximum">How many hits to collect before stopping.</param>
-    /// <param name="maximumBytes">How many bytes to scan before stopping, for a bounded search.</param>
-    /// <param name="pool">Where the chunk buffer is rented, or <c>null</c> for the shared pool.</param>
+    /// <summary>Finds the structures in a region that hold a pointer to a parent, and the offset of that pointer, reporting each once.</summary>
+    /// <param name="plan">The division of the region into chunks; its overlap must be at least <paramref name="span"/>.</param>
+    /// <param name="read">The method that reads one chunk.</param>
+    /// <param name="parent">The address the candidate children point to.</param>
+    /// <param name="span">The number of bytes of each candidate child to search.</param>
+    /// <param name="backOffsets">The offsets to try, from <see cref="ChildSearch.Offsets"/> or already known.</param>
+    /// <param name="maximum">The number of hits to collect before stopping.</param>
+    /// <param name="maximumBytes">The number of bytes to read before stopping. The default is no limit.</param>
+    /// <param name="pool">The pool to rent the chunk buffer from, or <see langword="null"/> for <see cref="ArrayPool{T}.Shared"/>.</param>
+    /// <returns>The candidate children and the counts of the scan.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="span"/> is negative, or <paramref name="maximum"/> is not positive.</exception>
+    /// <exception cref="ArgumentException">The plan's overlap is less than <paramref name="span"/>.</exception>
     /// <remarks>
-    /// A start is reported only when its whole span lies inside this read, as <see cref="ChildSearch.StartsWithin"/>.
+    /// A start is reported only when its whole span lies inside one chunk, as <see cref="ChildSearch.StartsWithin"/> says.
     /// </remarks>
-    /// <exception cref="ArgumentException">The plan's overlap does not cover the span.</exception>
     public static ChildScanResult FindChildren(
         ChunkPlan plan,
         ChunkReader read,
@@ -402,13 +402,10 @@ public static class ChunkedScan
     }
 
 
-    /// <summary>
-    /// The first <paramref name="wordSize"/>-byte-aligned offset inside a chunk, so an unaligned chunk start
-    /// still scans the words that are there.
-    /// </summary>
+    /// <summary>Gets the first <paramref name="wordSize"/>-byte-aligned offset in a chunk.</summary>
     /// <remarks>
-    /// A stride that is not a multiple of the word size leaves chunk starts unaligned; stepping from zero would miss every
-    /// real word.
+    /// A stride that is not a multiple of the word size leaves chunk starts unaligned, and stepping from zero would miss
+    /// every aligned word.
     /// </remarks>
     private static int FirstAlignedOffset(long chunkOffset, int wordSize) =>
         (int)((wordSize - (chunkOffset % wordSize)) % wordSize);

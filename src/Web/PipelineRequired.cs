@@ -4,13 +4,12 @@ using Microsoft.AspNetCore.Hosting;
 namespace Meadowlark.Foundation.Web;
 
 /// <summary>
-/// Refuses to start an app that called <c>AddWebDefaults</c> and then took none of the steps in
-/// <see cref="WebPipelineExtensions"/>, which would serve every request with no protection and say nothing.
+/// Stops the app from starting when <c>AddWebDefaults</c> was called but none of the steps in
+/// <see cref="WebPipelineExtensions"/> were used.
 /// </summary>
 /// <remarks>
-/// One step is enough: a service that takes the steps itself chose which, and in what order. The check is a startup
-/// filter because that runs before the app listens, and after the steps were taken, whether on a <c>WebApplication</c>
-/// or in a <c>Startup</c> class's <c>Configure</c>.
+/// One step is enough, since a service that adds the steps itself chooses which. A startup filter runs after the
+/// pipeline is configured and before the app listens, with a <c>WebApplication</c> or a <c>Startup</c> class.
 /// </remarks>
 internal sealed class PipelineRequired : IStartupFilter
 {

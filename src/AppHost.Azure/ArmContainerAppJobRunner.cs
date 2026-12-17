@@ -8,22 +8,22 @@ using Microsoft.Extensions.Logging;
 namespace Meadowlark.Foundation.AppHost.Azure;
 
 /// <summary>
-/// Runs a Container Apps job through Azure Resource Manager's REST API, as the identity Aspire deploys with: starts an
-/// execution, then asks for its status until it ends.
+/// Provides an <see cref="IContainerAppJobRunner"/> that uses the Azure Resource Manager REST API, as the identity Aspire
+/// deploys with.
 /// </summary>
 internal sealed class ArmContainerAppJobRunner : IContainerAppJobRunner
 {
-    /// <summary>The Microsoft.App API version Aspire 17 deploys jobs with.</summary>
+    /// <summary>The Microsoft.App API version that Aspire 17 deploys jobs with.</summary>
     internal const string ApiVersion = "2025-07-01";
 
     internal static readonly Uri ResourceManager = new("https://management.azure.com");
 
-    /// <summary>How long between two questions about the execution's status.</summary>
+    /// <summary>The interval between requests for the execution's status.</summary>
     internal static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(10);
 
     /// <summary>
-    /// How long an execution may take before the deploy stops waiting: Aspire gives a job's replica 30 minutes, and the
-    /// platform a few more to start and stop it.
+    /// The time an execution can take before the deployment stops waiting: Aspire gives a job's replica 30 minutes, plus a
+    /// few for the platform to start and stop it.
     /// </summary>
     internal static readonly TimeSpan Deadline = TimeSpan.FromMinutes(35);
 

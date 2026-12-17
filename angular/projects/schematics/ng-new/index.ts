@@ -4,23 +4,26 @@ import { apply, applyTemplates, chain, mergeWith, move, schematic, url } from '@
 import { NodePackageInstallTask } from '@angular-devkit/schematics/tasks';
 import type { SliceOptions } from '../slice/index';
 
-/** What `ng new <name> --collection @meadowlark-software/schematics` takes. */
+/** Represents the options of `ng new <name> --collection @meadowlark-software/schematics`. */
 export interface NgNewOptions {
     /** The client's folder, `angular-app` in a repository made by `dotnet new meadowlark`. */
     readonly name: string;
-    /** The product, as named to `dotnet new meadowlark`. */
+    /** The product's name, as given to `dotnet new meadowlark`. */
     readonly product: string;
-    /** The first slice, as named to `dotnet new meadowlark`. */
+    /** The first slice's name, as given to `dotnet new meadowlark`. */
     readonly slice: string;
-    /** One of the first slice's items. */
+    /** The name of one of the first slice's items. */
     readonly item: string;
-    /** Leaves `npm install` for later. */
+    /** Whether to skip `npm install`. */
     readonly skipInstall: boolean;
 }
 
 /**
- * Makes a client in `name`, beside the repository's `openapi/` folder: the shell, a sign-in page, the first slice's page,
- * made by the `slice` schematic, and the settings and scripts that build and check it.
+ * Creates a client in the `name` folder, beside the repository's `openapi/` folder, with its shell, sign-in page, first
+ * slice's page, and build and check scripts.
+ *
+ * @param options - The schematic's options.
+ * @returns The rule that creates the client.
  */
 export function ngNew(options: NgNewOptions): Rule {
     return (_tree, context) => {

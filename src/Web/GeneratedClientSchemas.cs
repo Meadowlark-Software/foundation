@@ -5,15 +5,11 @@ using Microsoft.OpenApi;
 
 namespace Meadowlark.Foundation.Web;
 
-/// <summary>
-/// Makes each schema say what the API writes, rather than all it would read, for a client whose types are generated from
-/// the document: a property that cannot be null is required.
-/// </summary>
+/// <summary>Marks each schema property whose C# type cannot be null as required, for generated clients.</summary>
 /// <remarks>
-/// The API writes every property, nulls included, so one
-/// whose C# type cannot be null is always there; a property with a default, such as a record parameter's, would otherwise
-/// look optional. A property the JSON options may leave out when writing, such as with
-/// <c>[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]</c>, is left as ASP.NET documents it.
+/// The API writes every property, nulls included, so a non-nullable property is always present, even one with a default.
+/// A property that may be omitted when writing, such as with <c>[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]</c>,
+/// is left as ASP.NET documents it.
 /// </remarks>
 internal sealed class GeneratedClientSchemas : IOpenApiSchemaTransformer
 {
@@ -38,7 +34,7 @@ internal sealed class GeneratedClientSchemas : IOpenApiSchemaTransformer
         return Task.CompletedTask;
     }
 
-    /// <summary>Whether the property's C# type allows null; one whose nullability cannot be read is taken to.</summary>
+    /// <summary>Determines whether the property's C# type allows null; unknown nullability counts as nullable.</summary>
     private static bool MayBeNull(JsonPropertyInfo property, NullabilityInfoContext nullability)
     {
         if (property.PropertyType.IsValueType)

@@ -3,31 +3,33 @@ using Aspire.Hosting.ApplicationModel;
 
 namespace Meadowlark.Foundation.AppHost;
 
+// Static because it holds only pure functions and the registration of one parameter. Public so that a package placing
+// the database elsewhere, such as Meadowlark.Foundation.AppHost.Azure, follows AddServiceDatabase's conventions rather
+// than a copy of them.
+
 /// <summary>
-/// What every service database shares, wherever its server runs: the names it is checked against, the application role,
-/// its generated password, and the variables the migration job reads them from.
+/// Provides the conventions every service database follows, wherever its server runs: the application role, its
+/// generated password, and the variables the migration job reads them from.
 /// </summary>
-/// <remarks>
-/// Static because it holds only pure functions and the registration of one parameter. Public so that a package placing
-/// the database elsewhere, such as <c>Meadowlark.Foundation.AppHost.Azure</c>, follows <c>AddServiceDatabase</c>'s
-/// conventions rather than a copy of them.
-/// </remarks>
 public static class ServiceDatabaseConventions
 {
-    /// <summary>The variable <c>Meadowlark.Foundation.Persistence.Postgres</c>' migration job reads the application role's name from.</summary>
+    /// <summary>The environment variable from which the migration job reads the application role's name.</summary>
     public const string RoleNameVariable = "Persistence__ApplicationRole__Name";
 
-    /// <summary>The variable <c>Meadowlark.Foundation.Persistence.Postgres</c>' migration job reads the application role's password from.</summary>
+    /// <summary>The environment variable from which the migration job reads the application role's password.</summary>
     public const string RolePasswordVariable = "Persistence__ApplicationRole__Password";
 
     /// <summary>The length, in characters, of the application role's generated password.</summary>
     public const int PasswordLength = 32;
 
-    /// <summary>
-    /// The role the services connect as: <paramref name="options"/>' role, or the service's name with each hyphen an
+    /// <summary>Gets the role the services connect as.</summary>
+    /// <param name="name">The service's name, such as <c>orders</c>.</param>
+    /// <param name="options">The database's options.</param>
+    /// <returns>
+    /// <see cref="ServiceDatabaseOptions.ApplicationRole"/>, or the service's name with each hyphen replaced by an
     /// underscore, followed by <c>_app</c>.
-    /// </summary>
-    /// <exception cref="ArgumentException"><paramref name="name"/> or the role has a character it may not.</exception>
+    /// </returns>
+    /// <exception cref="ArgumentException"><paramref name="name"/> or the role contains a character that is not allowed.</exception>
     public static string RoleOf(string name, ServiceDatabaseOptions options)
     {
         ThrowIfInvalid(name, '-', "service's name", "orders", nameof(name));
@@ -36,11 +38,14 @@ public static class ServiceDatabaseConventions
         return role;
     }
 
-    /// <summary>
-    /// The application role's password, <c>&lt;name&gt;-db-app-password</c>: a secret of letters and digits only, as it
-    /// goes into a connection string and the migration job takes only printable ASCII, generated once and kept in the app
-    /// host's user secrets.
-    /// </summary>
+    /// <summary>Adds the application role's password parameter, <c>&lt;name&gt;-db-app-password</c>.</summary>
+    /// <param name="builder">The app host's builder.</param>
+    /// <param name="name">The service's name, such as <c>orders</c>.</param>
+    /// <returns>The parameter's resource builder.</returns>
+    /// <remarks>
+    /// The password is a secret of letters and digits only, because it goes into a connection string and the migration job
+    /// accepts only printable ASCII. It is generated once and kept in the app host's user secrets.
+    /// </remarks>
     public static IResourceBuilder<ParameterResource> AddRolePassword(IDistributedApplicationBuilder builder, string name) =>
         builder.AddParameter(
             $"{name}-db-app-password", new GenerateParameterDefault { MinLength = PasswordLength, Special = false }, secret: true, persist: true);

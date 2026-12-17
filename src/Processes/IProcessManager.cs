@@ -1,25 +1,20 @@
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>
-/// Opens a target process and answers with the handle, its modules and its reader seam.
-/// </summary>
-/// <remarks>
-/// By name or by id; deriving one from the other would be a second resolution path that could pick a different process.
-/// </remarks>
+/// <summary>Provides methods that open another process to read its memory and send it input.</summary>
 public interface IProcessManager
 {
-    /// <summary>Opens the process with this name, with or without its <c>.exe</c>.</summary>
+    /// <summary>Opens the process with a name.</summary>
     /// <param name="processName">The process name, with or without <c>.exe</c>.</param>
+    /// <returns>The open process.</returns>
     /// <exception cref="InvalidOperationException">
-    /// No such process, more than one equally plausible one, or one this reader cannot work with.
+    /// No process has the name, more than one equally plausible process has it, or the process cannot be read.
     /// </exception>
     ITargetProcess Open(string processName);
 
-    /// <summary>Opens the process with this id.</summary>
-    /// <param name="processId">The target's process id.</param>
-    /// <remarks>The same 64-bit, residency and ambiguity checks as <see cref="Open"/> apply.</remarks>
-    /// <exception cref="InvalidOperationException">
-    /// No process with that id, or one this reader cannot work with.
-    /// </exception>
+    /// <summary>Opens the process with an ID.</summary>
+    /// <param name="processId">The process ID.</param>
+    /// <returns>The open process.</returns>
+    /// <exception cref="InvalidOperationException">No process has the ID, or the process cannot be read.</exception>
+    /// <remarks>The process must pass the same checks as for <see cref="Open"/>, such as being 64-bit.</remarks>
     ITargetProcess OpenById(int processId);
 }

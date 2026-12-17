@@ -3,11 +3,10 @@ using Meadowlark.Foundation.Platform;
 
 namespace Meadowlark.Foundation.Architecture;
 
-/// <summary>Checks that every project is in the solution, and that every project the solution lists exists.</summary>
+/// <summary>Represents a check that every project is in the solution, and that every project the solution lists exists.</summary>
 /// <remarks>
-/// A project left out of the solution is not built or tested by <c>dotnet build</c> and <c>dotnet test</c> at the root,
-/// so it can break unnoticed. The solution is an <c>.slnx</c> file; a project is a <c>*.csproj</c> file outside
-/// <c>bin</c> and <c>obj</c>.
+/// A project missing from the solution is not built or tested by <c>dotnet build</c> and <c>dotnet test</c> at the root.
+/// The solution is an <c>.slnx</c> file; a project is a <c>*.csproj</c> file outside <c>bin</c> and <c>obj</c>.
 /// </remarks>
 public sealed class SolutionCheck : IArchitectureCheck
 {
@@ -16,11 +15,14 @@ public sealed class SolutionCheck : IArchitectureCheck
     private readonly string _solutionFile;
     private readonly IReadOnlyCollection<string> _exceptions;
 
-    /// <summary>Creates the check.</summary>
-    /// <param name="fileSystem">The file system to read through.</param>
-    /// <param name="repositoryRoot">The repository root.</param>
-    /// <param name="solutionFile">The <c>.slnx</c> file, relative to the root.</param>
-    /// <param name="exceptions">Projects, by path from the root, allowed outside the solution; each must still be outside it.</param>
+    /// <summary>Initializes a new instance of the <see cref="SolutionCheck"/> class.</summary>
+    /// <param name="fileSystem">The file system to read from.</param>
+    /// <param name="repositoryRoot">The path of the repository root.</param>
+    /// <param name="solutionFile">The path of the <c>.slnx</c> file, relative to the root.</param>
+    /// <param name="exceptions">
+    /// The paths, relative to the root, of projects allowed outside the solution. An exception that no longer applies is
+    /// reported.
+    /// </param>
     public SolutionCheck(IFileSystem fileSystem, string repositoryRoot, string solutionFile, IReadOnlyCollection<string> exceptions)
     {
         _fileSystem = fileSystem;
@@ -52,7 +54,7 @@ public sealed class SolutionCheck : IArchitectureCheck
         };
     }
 
-    /// <summary>The solution's projects, by path from the repository root.</summary>
+    /// <summary>Reads the paths of the solution's projects, relative to the repository root.</summary>
     private async Task<HashSet<string>> ReadSolutionAsync(CancellationToken cancellationToken)
     {
         var solution = Path.Combine(_repositoryRoot, _solutionFile);

@@ -5,12 +5,15 @@ using Aspire.Hosting.Dotnet;
 namespace Meadowlark.Foundation.AppHost.Azure;
 
 /// <summary>
-/// A service's database, made by <c>AddAzureServiceDatabase</c>: run here, or published anywhere but Azure Container
-/// Apps, the Postgres container <c>AddServiceDatabase</c> makes; published to Azure, an Azure Database for PostgreSQL flexible server with its administrator's
-/// secret in a Key Vault of its own. Either way, the migration job and the role the services connect as. Change a
-/// resource through its builder, such as <c>Server?.ConfigureInfrastructure(...)</c> or
-/// <c>Migrations.WithEnvironment(...)</c>.
+/// Represents the resources <c>AddAzureServiceDatabase</c> adds: the server, the database, the migration job and the role
+/// the services connect as.
 /// </summary>
+/// <remarks>
+/// When the database is published to Azure Container Apps, the server is an Azure Database for PostgreSQL flexible server
+/// with its administrator's secret in a Key Vault of its own. Otherwise, it is the Postgres container that
+/// <c>AddServiceDatabase</c> adds. Change a resource through its builder, such as
+/// <c>Server?.ConfigureInfrastructure(...)</c> or <c>Migrations.WithEnvironment(...)</c>.
+/// </remarks>
 public sealed record AzureServiceDatabase
 {
     internal AzureServiceDatabase(ServiceDatabase local)
@@ -43,53 +46,55 @@ public sealed record AzureServiceDatabase
         ApplicationConnectionString = applicationConnectionString;
     }
 
-    /// <summary>Published to Azure, the name of the deploy step that runs the migration job; otherwise, null.</summary>
+    /// <summary>Gets the name of the deploy step that runs the migration job when published to Azure; otherwise, <see langword="null"/>.</summary>
     internal string? MigrationStep { get; }
 
     /// <summary>
-    /// Run here, or published anywhere but Azure Container Apps, what <c>AddServiceDatabase</c> made, the same in every
-    /// way, such as for <c>Local.Server.WithPgWeb()</c>; published to Azure, null.
+    /// Gets the resources <c>AddServiceDatabase</c> added, such as for <c>Local.Server.WithPgWeb()</c>, when the app host runs
+    /// or publishes anywhere but Azure Container Apps; otherwise, <see langword="null"/>.
     /// </summary>
     public ServiceDatabase? Local { get; }
 
     /// <summary>
-    /// Published to Azure, the flexible server, named <c>&lt;name&gt;-postgres</c> unless <see cref="AzureServiceDatabaseNames.Server"/>
-    /// names it; otherwise, null.
+    /// Gets the flexible server when published to Azure; otherwise, <see langword="null"/>. It is named
+    /// <c>&lt;name&gt;-postgres</c> unless <see cref="AzureServiceDatabaseNames.Server"/> is set.
     /// </summary>
     public IResourceBuilder<AzurePostgresFlexibleServerResource>? Server { get; }
 
     /// <summary>
-    /// Published to Azure, the Key Vault that holds the administrator's connection string, named <c>&lt;name&gt;-postgres-kv</c>
-    /// unless <see cref="AzureServiceDatabaseNames.Vault"/> names it, which only the migration job may read; otherwise, null.
+    /// Gets the Key Vault that holds the administrator's connection string when published to Azure; otherwise,
+    /// <see langword="null"/>. It is named <c>&lt;name&gt;-postgres-kv</c> unless <see cref="AzureServiceDatabaseNames.Vault"/>
+    /// is set, and only the migration job can read it.
     /// </summary>
     public IResourceBuilder<AzureKeyVaultResource>? Vault { get; }
 
     /// <summary>
-    /// The database, named <c>&lt;name&gt;-db</c> in the app host and <c>&lt;name&gt;</c> on the server; its connection
-    /// string signs in as the server's administrator, so only the migration job is given it.
+    /// Gets the database, named <c>&lt;name&gt;-db</c> in the app host and <c>&lt;name&gt;</c> on the server.
     /// </summary>
+    /// <remarks>Its connection string signs in as the server's administrator, so only the migration job gets it.</remarks>
     public IResourceBuilder<IResourceWithConnectionString> Database { get; }
 
     /// <summary>
-    /// The migration job, named <c>&lt;name&gt;-migrations</c>, or published <see cref="AzureServiceDatabaseNames.Migrations"/>
-    /// when that names it: it waits for the database, migrates it as the
-    /// administrator, keeps the application role in step through <c>Persistence__ApplicationRole__Name</c> and
-    /// <c>Password</c>, and exits. Published, it is a manually triggered Container Apps job that <c>aspire deploy</c> runs before the services.
+    /// Gets the migration job, named <c>&lt;name&gt;-migrations</c>, or, when published, <see cref="AzureServiceDatabaseNames.Migrations"/>
+    /// if it is set.
     /// </summary>
+    /// <remarks>
+    /// The job waits for the database, migrates it as the administrator, creates or updates the application role from
+    /// <c>Persistence__ApplicationRole__Name</c> and <c>Persistence__ApplicationRole__Password</c>, and exits. When published
+    /// to Azure, it is a manually triggered Container Apps job that <c>aspire deploy</c> runs before the services.
+    /// </remarks>
     public IResourceBuilder<DotnetProjectResource> Migrations { get; }
 
     /// <summary>
-    /// The application role's password, named <c>&lt;name&gt;-db-app-password</c>: a secret of 32 letters and digits,
-    /// generated once and kept in the app host's user secrets.
+    /// Gets the application role's password parameter, named <c>&lt;name&gt;-db-app-password</c>: a secret of 32 letters
+    /// and digits, generated once and kept in the app host's user secrets.
     /// </summary>
     public IResourceBuilder<ParameterResource> ApplicationRolePassword { get; }
 
-    /// <summary>The role the services connect as, which may read and change rows but not tables.</summary>
+    /// <summary>Gets the role the services connect as, which can read and change rows but not tables.</summary>
     public string ApplicationRole { get; }
 
-    /// <summary>
-    /// The connection string that signs in to the database as <see cref="ApplicationRole"/>: published, to the flexible
-    /// server's host on port 5432, over TLS.
-    /// </summary>
+    /// <summary>Gets the connection string that signs in to the database as <see cref="ApplicationRole"/>.</summary>
+    /// <remarks>When published to Azure, it connects to the flexible server's host on port 5432, over TLS.</remarks>
     public ReferenceExpression ApplicationConnectionString { get; }
 }

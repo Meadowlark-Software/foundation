@@ -6,14 +6,12 @@ using Microsoft.AspNetCore.Http;
 
 namespace Meadowlark.Foundation.Web.Sessions;
 
-/// <summary>Gives each request's signed-in person the roles <see cref="IPersonRoles"/> says they have, as <c>Role</c> claims.</summary>
+/// <summary>Adds the roles from <see cref="IPersonRoles"/> to each request's signed-in person as <c>Role</c> claims.</summary>
 /// <remarks>
-/// The roles go on an identity of their own beside the session's, so the session cookie never holds them and a change
-/// counts from the next request. ASP.NET may authenticate a request more than once; the roles are asked for once.
-/// They are asked for only once routing has matched an endpoint that does not allow anonymous requests, so a page, a
-/// sign-in or a 404 never waits on them; authentication runs after <c>UseRouting</c> for that, as ASP.NET's order has it.
-/// When <see cref="IPersonRoles"/> throws <see cref="PersonRolesUnavailableException"/>, the exception ends the request,
-/// and <see cref="ServiceUnavailableHandler"/> answers it 503.
+/// The roles go on a separate identity, so the session cookie never holds them. They are fetched once per request, and
+/// only for an endpoint that does not allow anonymous requests, so authentication must follow <c>UseRouting</c>. A
+/// <see cref="PersonRolesUnavailableException"/> ends the request, and <see cref="ServiceUnavailableHandler"/> answers it
+/// 503.
 /// </remarks>
 internal sealed class PersonRolesTransformation : IClaimsTransformation
 {
@@ -55,7 +53,7 @@ internal sealed class PersonRolesTransformation : IClaimsTransformation
         return withRoles;
     }
 
-    /// <summary>The roles <paramref name="principal"/> holds, in order, for the session's answer.</summary>
+    /// <summary>Gets the distinct roles of <paramref name="principal"/>, sorted, for the session response.</summary>
     internal static IReadOnlyList<string> RolesOf(ClaimsPrincipal principal) =>
         [.. principal.FindAll(ClaimTypes.Role).Select(claim => claim.Value).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 }

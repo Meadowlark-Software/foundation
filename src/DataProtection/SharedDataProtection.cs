@@ -4,12 +4,12 @@ using Microsoft.Extensions.Hosting;
 namespace Meadowlark.Foundation.DataProtection;
 
 /// <summary>
-/// How the processes that share a key ring use it: under which application name, and how the keys are encrypted. The
-/// processes that read the keys and the one that stores them are given the same.
+/// Represents how the processes that share a key ring use it: the application name and how the keys are encrypted.
 /// </summary>
+/// <remarks>Give the processes that read the keys and the process that stores them the same value.</remarks>
 public sealed record SharedDataProtection
 {
-    /// <summary>The configuration section <see cref="FromConfiguration"/> reads.</summary>
+    /// <summary>Represents the configuration section <see cref="FromConfiguration"/> reads.</summary>
     internal const string SectionName = "DataProtection";
 
     internal const string ProtectionKey = "Protection";
@@ -22,51 +22,63 @@ public sealed record SharedDataProtection
     internal const string PreviousPasswordKey = "Password";
 
     /// <summary>
-    /// The name under which values are protected, which every process that reads another's values must share, such as an
-    /// API and the worker that reads the tokens it stored. Unset, it is the host's application name, which differs from
-    /// one host project to the next.
+    /// Gets the application name under which values are protected. The default is <see langword="null"/>, which uses the
+    /// host's application name.
     /// </summary>
+    /// <remarks>
+    /// Every process that reads another's values, such as an API and a worker that reads the tokens it stored, must use
+    /// the same name. The host's application name differs between host projects.
+    /// </remarks>
     public string? ApplicationName { get; init; }
 
     /// <summary>
-    /// Encrypts each key before it is stored, and decrypts it when read, such as with
-    /// <c>ProtectKeysWithAzureKeyVault</c> or <c>ProtectKeysWithCertificate</c>. Unset, the keys are stored as ASP.NET
-    /// writes them, unencrypted, so whoever can read the store can forge or read what they protect.
+    /// Gets the action that configures how each key is encrypted when stored and decrypted when read, such as with
+    /// <c>ProtectKeysWithAzureKeyVault</c> or <c>ProtectKeysWithCertificate</c>. The default is <see langword="null"/>,
+    /// which stores the keys unencrypted.
     /// </summary>
     /// <remarks>
-    /// It runs as data protection is registered, while the host is built. Set in code, it should load nothing then, so a
-    /// host built without the key material, such as in a test, still builds; <see cref="FromConfiguration"/> sets one that
-    /// reads its settings only when the keys are first used.
+    /// Unencrypted keys let anyone who can read the store forge or read the values they protect. The action runs while
+    /// the host is built, so it should load nothing then, and a host built without the key material, such as in a test,
+    /// still builds. <see cref="FromConfiguration"/> sets an action that reads its settings only when the keys are first
+    /// used.
     /// </remarks>
     public Action<IDataProtectionBuilder>? Protect { get; init; }
 
     /// <summary>
-    /// Reads how the keys are shared from the <c>DataProtection</c> section: <c>Protection</c> names the way the keys are
-    /// encrypted, and <c>ApplicationName</c>, if set, the <see cref="ApplicationName"/>. <c>Certificate</c> is built in,
-    /// reading a PFX file from <c>CertificatePath</c> with the password <c>CertificatePassword</c>, if it has one;
-    /// <paramref name="ways"/> adds others by name, such as <c>AzureKeyVault</c>. Names are matched ignoring case.
+    /// Creates a <see cref="SharedDataProtection"/> from the <c>DataProtection</c> configuration section.
     /// </summary>
+    /// <param name="builder">The host builder whose configuration and environment are read.</param>
+    /// <param name="ways">
+    /// The ways of encrypting the keys, besides the built-in <c>Certificate</c>, by the name <c>Protection</c> uses, such as
+    /// <c>AzureKeyVault</c>; or <see langword="null"/> for none.
+    /// </param>
+    /// <returns>The data protection settings the section describes.</returns>
+    /// <exception cref="ArgumentException"><paramref name="ways"/> names <c>Certificate</c>, or one name twice.</exception>
     /// <remarks>
-    /// Outside development the keys must be encrypted, so a deployment that leaves <c>Protection</c> unset cannot use them
-    /// rather than store or read them in the clear; in development, unset leaves them unencrypted. Every process that
-    /// shares the keys, such as the API and the migration job that stores them, calls this with the same settings. A
-    /// caller that names the application in code sets it on the result with <c>with</c>, and that wins.
     /// <para>
-    /// The <c>Protection</c> settings are read, checked and acted on only when the keys are first used, such as when
-    /// ASP.NET reads the key ring as the host starts, when a value is first protected, or when the migration job stores
-    /// keys; never while the host is built, nor by a check of options on start. So any host builds without them, such as
-    /// one a test builds to check its composition, or the build that writes an API's OpenAPI document, and settings added
-    /// to the builder's configuration after this call are the ones used. Using the keys then throws
-    /// <see cref="InvalidOperationException"/> when, outside development, <c>Protection</c> is unset; or it names no known
-    /// way; or a setting the way needs is unset; or the way cannot load what it names, such as a PFX file that is missing
-    /// or has no private key. The message names the setting, and the known ways.
+    /// <c>Protection</c> names the way the keys are encrypted, ignoring case, and <c>ApplicationName</c>, if set, is the
+    /// <see cref="ApplicationName"/>. <c>Certificate</c> reads a PFX file from <c>CertificatePath</c> with the optional
+    /// password <c>CertificatePassword</c>. To set the application name in code, use <c>with</c> on the result.
+    /// </para>
+    /// <para>
+    /// Outside development, <c>Protection</c> must be set; in development, leaving it unset stores the keys unencrypted.
+    /// Every process that shares the keys, such as an API and the migration job that stores them, must use the same
+    /// settings.
+    /// </para>
+    /// <para>
+    /// The <c>Protection</c> settings are read and validated only when the keys are first used, such as when the host
+    /// starts, a value is first protected, or the key stock is filled; never while the host is built or options are
+    /// validated on start. So a host builds without them, such as in a test or the build that writes an API's OpenAPI
+    /// document, and settings added to the configuration after this call are used. Using the keys throws
+    /// <see cref="InvalidOperationException"/>, naming the setting and the known ways, if <c>Protection</c> is unset
+    /// outside development, names no known way, or its way lacks a required setting or cannot load what it names, such
+    /// as a missing PFX file or one with no private key.
     /// </para>
     /// <para>
     /// Every known way is registered, so keys encrypted one way stay readable after <c>Protection</c> names another, as
-    /// long as the settings that way reads to decrypt them, such as <c>CertificatePath</c>, are still set.
+    /// long as the settings that way decrypts with, such as <c>CertificatePath</c>, are still set.
     /// </para>
     /// </remarks>
-    /// <exception cref="ArgumentException"><paramref name="ways"/> names <c>Certificate</c>, or one name twice.</exception>
     public static SharedDataProtection FromConfiguration(
         IHostApplicationBuilder builder,
         IReadOnlyDictionary<string, KeyProtectionWay>? ways = null)

@@ -10,16 +10,23 @@ using Microsoft.Extensions.Logging.Testing;
 namespace Meadowlark.Foundation.Web.Testing;
 
 /// <summary>
-/// A web site on a loopback port of its own, so a test sends real HTTP through the service's whole pipeline, with every
-/// log kept in <see cref="Logs"/> instead of written out.
+/// Represents a web site on its own loopback port, so a test sends real HTTP through the service's whole pipeline, with
+/// every log kept in <see cref="Logs"/>.
 /// </summary>
 /// <remarks>
-/// Unlike an in-memory test server, it runs Kestrel, so what the pipeline does with connections, addresses and headers
-/// is what production does. Each site takes a free port, so tests run in parallel. It checks every registration when it
-/// builds, and refuses a scoped service resolved from the root, in every environment: ASP.NET does both only in
-/// <c>Development</c>, which an IDE sets and the command line does not, so a missing service would otherwise fail a test
-/// on one machine and pass it on another. Its data protection keys last as long as it does, unless <c>Register</c>
-/// keeps them somewhere else, so two sites read each other's sessions only when a test gives them the same keys.
+/// <para>
+/// Unlike an in-memory test server, it runs Kestrel, so the pipeline handles connections, addresses and headers as in
+/// production. Each site takes a free port, so tests can run in parallel.
+/// </para>
+/// <para>
+/// It validates every registration on build, and rejects a scoped service resolved from the root, in every environment.
+/// ASP.NET does both only in <c>Development</c>, which an IDE sets and the command line does not, so a missing service
+/// would otherwise fail a test on one machine and pass on another.
+/// </para>
+/// <para>
+/// Its data protection keys last as long as the site, unless <c>Register</c> stores them elsewhere, so two sites read
+/// each other's sessions only if a test gives them the same keys.
+/// </para>
 /// </remarks>
 public sealed class LoopbackSite : IAsyncDisposable
 {
@@ -31,8 +38,12 @@ public sealed class LoopbackSite : IAsyncDisposable
     private readonly List<HttpClient> _clients = [];
     private Uri? _address;
 
-    /// <summary>Builds the site, running the registrations and the pipeline; nothing listens until <see cref="StartAsync"/>.</summary>
-    /// <exception cref="AggregateException">A registered service needs one that is not registered.</exception>
+    /// <summary>Initializes a new instance of the <see cref="LoopbackSite"/> class.</summary>
+    /// <param name="options">The registrations, pipeline and settings of the site.</param>
+    /// <exception cref="AggregateException">A registered service depends on one that is not registered.</exception>
+    /// <remarks>
+    /// The constructor runs the registrations and the pipeline. Nothing listens until <see cref="StartAsync"/>.
+    /// </remarks>
     public LoopbackSite(LoopbackSiteOptions options)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = options.Environment });
@@ -64,25 +75,26 @@ public sealed class LoopbackSite : IAsyncDisposable
         Logs = _app.Services.GetFakeLogCollector();
     }
 
-    /// <summary>Every log the site writes, at every level from <see cref="LogLevel.Information"/> up unless the settings say otherwise.</summary>
+    /// <summary>Gets the logs the site writes, from <see cref="LogLevel.Information"/> up unless the settings say otherwise.</summary>
     public FakeLogCollector Logs { get; }
 
-    /// <summary>The site's services, as the pipeline sees them.</summary>
+    /// <summary>Gets the site's services, as the pipeline sees them.</summary>
     public IServiceProvider Services => _app.Services;
 
-    /// <summary>The site's address, such as <c>http://127.0.0.1:52114/</c>.</summary>
+    /// <summary>Gets the site's address, such as <c>http://127.0.0.1:52114/</c>.</summary>
     /// <exception cref="InvalidOperationException">The site has not started.</exception>
     public Uri Address => _address ?? throw new InvalidOperationException("The site has no address until StartAsync has finished.");
 
-    /// <summary>A client whose relative requests go to the site, once it has started; it keeps no cookies of its own.</summary>
+    /// <summary>Gets a client that sends relative requests to the site, once started, and keeps no cookies.</summary>
     public HttpClient Client { get; } = new(new SocketsHttpHandler { UseCookies = false });
 
     /// <summary>
-    /// A client whose relative requests go to the site, keeping the cookies it sets, Secure ones included, as a browser
-    /// does on <c>localhost</c>, through <see cref="LoopbackCookies"/>, and following no redirects. Each call gives a client
-    /// of its own, for a person of its own; the site disposes them.
+    /// Creates a client that sends relative requests to the site and keeps the cookies it sets, through
+    /// <see cref="LoopbackCookies"/>.
     /// </summary>
+    /// <returns>A client that keeps cookies, including Secure ones, as a browser does on <c>localhost</c>, and follows no redirects.</returns>
     /// <exception cref="InvalidOperationException">The site has not started.</exception>
+    /// <remarks>Each call creates a new client, for a different person. The site disposes the clients.</remarks>
     public HttpClient ClientKeepingCookies()
     {
         var client = new HttpClient(new LoopbackCookies()) { BaseAddress = Address };
@@ -95,6 +107,8 @@ public sealed class LoopbackSite : IAsyncDisposable
     }
 
     /// <summary>Starts listening on a free loopback port.</summary>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         await _app.StartAsync(cancellationToken);
@@ -102,7 +116,8 @@ public sealed class LoopbackSite : IAsyncDisposable
         Client.BaseAddress = _address;
     }
 
-    /// <summary>Stops the site, disposes the clients it gave, and lets its port go.</summary>
+    /// <summary>Stops the site, disposes the clients it created, and releases its port.</summary>
+    /// <returns>A task that represents the asynchronous dispose operation.</returns>
     public async ValueTask DisposeAsync()
     {
         Client.Dispose();

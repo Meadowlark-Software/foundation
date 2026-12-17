@@ -2,7 +2,7 @@
   <PropertyGroup>
     <!-- Used only by tests, so the rules that skip tests skip it too. -->
     <IsTestSupportProject>true</IsTestSupportProject>
-    <Description>A real Postgres for tests, in a container started once per run, with an empty database for each test that asks.</Description>
+    <Description>A Postgres server in a container for tests, with an empty database for each test.</Description>
     <PackageTags>postgres;testing;testcontainers</PackageTags>
   </PropertyGroup>
 

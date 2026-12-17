@@ -1,8 +1,10 @@
 namespace Meadowlark.Foundation.Jobs;
 
-/// <summary>What every scheduled job did last, in the process's memory, for a status page; a restart starts it empty.</summary>
+/// <summary>Provides the status of every scheduled job in this process, such as for a status page.</summary>
+/// <remarks>Statuses are held in memory, so they start empty when the process restarts.</remarks>
 public interface IJobBoard
 {
-    /// <summary>Every job registered, ordered by name.</summary>
+    /// <summary>Gets the status of every registered job.</summary>
+    /// <returns>The statuses, ordered by job name.</returns>
     IReadOnlyList<JobStatus> Snapshot();
 }

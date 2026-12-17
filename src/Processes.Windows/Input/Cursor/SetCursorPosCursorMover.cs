@@ -4,17 +4,14 @@ using Meadowlark.Foundation.Processes.Input;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.Cursor;
 
-/// <summary>
-/// Moves the cursor by setting it outright, which needs no foreground window and emits no input event.
-/// </summary>
+/// <summary>Provides a cursor mover that sets the cursor position directly, without an input event.</summary>
 /// <remarks>
 /// <para>
-/// Works whatever holds focus, unlike an injected move. Not the default: a program that tracks the mouse from input
-/// events ignores a set position, so this is registered as itself, for a caller that asks for it.
+/// Unlike an injected move, it works whichever window has focus. A program that tracks the mouse from input events
+/// ignores a position set this way, so this class is registered as itself rather than as <see cref="ICursorMover"/>.
 /// </para>
 /// <para>
-/// Both calls throw <see cref="Win32Exception"/> rather than returning a default, since a move that silently read (0,0)
-/// would look like the target moving the cursor.
+/// <see cref="Position"/> and <see cref="MoveTo"/> throw <see cref="Win32Exception"/> when Windows fails the call.
 /// </para>
 /// </remarks>
 public sealed class SetCursorPosCursorMover : ICursorMover

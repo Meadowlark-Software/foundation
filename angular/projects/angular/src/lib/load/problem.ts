@@ -1,20 +1,25 @@
 import type { Failure } from './failure';
 
-/**
- * A failure the API answered with problem details: its status, the `code` naming an expected failure (such as
- * `orderShipped`), the codes for each field of a request it refused as invalid, keyed by the field's path in the
- * request's JSON (such as `items[0].name`), the `traceId` that finds it in the API's logs, and the seconds to wait
- * before asking again, as the failure has them.
- */
+/** Represents the problem details of a failed request. */
 export interface Problem {
+    /** The HTTP status code. */
     readonly status: number;
+    /** The code of an expected failure, such as `orderShipped`, or `null` if there is none. */
     readonly code: string | null;
+    /** The error codes of each invalid field, keyed by the field's path in the request's JSON, such as `items[0].name`. */
     readonly errors: Readonly<Record<string, readonly string[]>>;
+    /** The trace ID that identifies the request in the API's logs, or `null` if there is none. */
     readonly traceId: string | null;
+    /** The number of seconds to wait before retrying, or `null` if not given. */
     readonly retryAfterSeconds: number | null;
 }
 
-/** The problem details a failure's body holds, or null when it holds none. */
+/**
+ * Returns the problem details in a failure's body.
+ *
+ * @param failure - The failure to read.
+ * @returns The problem details, or `null` if the body holds none.
+ */
 export function problemOf(failure: Failure): Problem | null {
     const body = failure.body as Readonly<Record<string, unknown>> | null;
     if (body === null || !(typeof body['status'] === 'number' || typeof body['type'] === 'string')) {

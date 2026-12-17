@@ -1,6 +1,6 @@
 namespace Meadowlark.Foundation.Platform.Testing;
 
-/// <summary>A writable stream that hands its content so far to a callback when flushed, and all of it once disposed.</summary>
+/// <summary>Represents a writable stream that passes its content to a callback when it is flushed or disposed.</summary>
 internal sealed class CommittingStream : MemoryStream
 {
     private readonly Action<byte[]> _commit;

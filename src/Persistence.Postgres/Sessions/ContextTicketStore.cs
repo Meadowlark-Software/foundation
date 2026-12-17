@@ -11,14 +11,14 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Meadowlark.Foundation.Persistence.Postgres.Sessions;
 
 /// <summary>
-/// Keeps the cookie handler's sessions as rows of <typeparamref name="TContext"/>'s sessions table, so the cookie holds
-/// only a random key, and a session ended here is ended in every browser that holds a copy. Each call works in a scope
-/// of its own, so it never saves the changes a request's own context is tracking.
+/// Provides an <see cref="ITicketStore"/> that keeps sessions in <typeparamref name="TContext"/>'s sessions table, so the
+/// cookie holds only a random key.
 /// </summary>
+/// <remarks>Each call uses its own scope, so it never saves changes the request's context is tracking.</remarks>
 internal sealed class ContextTicketStore<TContext> : ITicketStore
     where TContext : DbContext
 {
-    /// <summary>The data protection purpose the tickets are protected under.</summary>
+    /// <summary>The data protection purpose that protects the tickets.</summary>
     public const string Purpose = "Meadowlark.Foundation.Persistence.Postgres.Sessions";
 
     private const int KeyBytes = 32;
@@ -34,7 +34,7 @@ internal sealed class ContextTicketStore<TContext> : ITicketStore
         _time = time;
     }
 
-    /// <summary>Who a ticket's session belongs to, as <see cref="PersonClaims.PersonKey"/> reads it.</summary>
+    /// <summary>Gets the person a ticket's session belongs to, as <see cref="PersonClaims.PersonKey"/> reads it.</summary>
     internal static string? PersonOf(ClaimsPrincipal principal) => principal.PersonKey();
 
     public Task<string> StoreAsync(AuthenticationTicket ticket) => StoreAsync(ticket, CancellationToken.None);

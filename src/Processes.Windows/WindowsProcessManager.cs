@@ -20,15 +20,13 @@ internal sealed class WindowsProcessManager : IProcessManager
         _environment = environment;
     }
 
-    /// <summary>
-    /// Finds the process, opens it for reading, and proves it is something this reader can read.
-    /// </summary>
+    /// <summary>Finds a process by name, opens it for reading, and checks that this reader can read it.</summary>
     /// <param name="processName">The process name, with or without <c>.exe</c>.</param>
     /// <exception cref="InvalidOperationException">
-    /// No such process, more than one equally plausible one, a bitness this reader cannot work with, or a
-    /// module whose version resource is missing.
+    /// No process has the name, several do and they cannot be told apart, the process is not 64-bit, or a module has no
+    /// version resource.
     /// </exception>
-    /// <exception cref="Win32Exception">The handle could not be opened, even after asking for the privilege.</exception>
+    /// <exception cref="Win32Exception">The process cannot be opened, even with the debug privilege.</exception>
     public ITargetProcess Open(string processName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(processName);
@@ -60,15 +58,10 @@ internal sealed class WindowsProcessManager : IProcessManager
         }
     }
 
-    /// <summary>
-    /// Opens the process with this id, with the same checks <see cref="Open"/> makes.
-    /// </summary>
-    /// <param name="processId">The target's process id.</param>
-    /// <remarks>Shares <see cref="Target"/>'s checks; an id names at most one process, so there is no ambiguity.</remarks>
-    /// <exception cref="InvalidOperationException">
-    /// No process with that id, or one this reader cannot work with.
-    /// </exception>
-    /// <exception cref="Win32Exception">The handle could not be opened, even after asking for the privilege.</exception>
+    /// <summary>Opens a process by ID, with the same checks as <see cref="Open"/>.</summary>
+    /// <param name="processId">The process ID.</param>
+    /// <exception cref="InvalidOperationException">No process has the ID, or this reader cannot read it.</exception>
+    /// <exception cref="Win32Exception">The process cannot be opened, even with the debug privilege.</exception>
     public ITargetProcess OpenById(int processId)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(processId);
@@ -94,12 +87,10 @@ internal sealed class WindowsProcessManager : IProcessManager
         }
     }
 
-    /// <summary>
-    /// The shared opening: prove the target is readable, read its modules, and build the target.
-    /// </summary>
+    /// <summary>Checks that a process is readable, reads its modules, and creates the target.</summary>
     /// <param name="process">The process, which the caller owns and disposes.</param>
-    /// <param name="name">The name to fall back on for a module with none, and for messages.</param>
-    /// <remarks>The bitness proof runs on every path: a WOW64 target's pointers read as plausible garbage.</remarks>
+    /// <param name="name">The name for a module that has none, and for messages.</param>
+    /// <remarks>Bitness is always checked, because a 32-bit target's pointers read as plausible but wrong values.</remarks>
     private WindowsTargetProcess Target(Process process, string name)
     {
         var access = NativeMethods.ProcessQueryInformation | NativeMethods.ProcessVmRead;
@@ -148,12 +139,7 @@ internal sealed class WindowsProcessManager : IProcessManager
         }
     }
 
-    /// <summary>
-    /// Refuses a 32-bit host, which cannot read a 64-bit target's pointers at all.
-    /// </summary>
-    /// <remarks>
-    /// A 32-bit reader gets back an error that names nothing, so the reason is stated here instead.
-    /// </remarks>
+    /// <summary>Throws if this process is 32-bit, because it cannot read a 64-bit target's pointers.</summary>
     private void Require64BitHost()
     {
         if (!_environment.Is64BitProcess)
@@ -164,13 +150,8 @@ internal sealed class WindowsProcessManager : IProcessManager
         }
     }
 
-    /// <summary>
-    /// Picks the process to read when several share the name.
-    /// </summary>
-    /// <remarks>
-    /// Ambiguity is an error: reading the wrong process gives plausible readings of something else. A main window
-    /// breaks ties; otherwise the caller must be specific.
-    /// </remarks>
+    /// <summary>Selects the process to read when several share the name.</summary>
+    /// <remarks>Only one of them may have a main window; otherwise the name is ambiguous and this method throws.</remarks>
     private static Process Select(Process[] running, string name)
     {
         if (running.Length == 1)
@@ -204,10 +185,7 @@ internal sealed class WindowsProcessManager : IProcessManager
         }
     }
 
-    /// <summary>
-    /// Opens the handle, asking for <c>SeDebugPrivilege</c> only if access is denied.
-    /// </summary>
-    /// <remarks>Requested only on access denied, and reported rather than silently applied.</remarks>
+    /// <summary>Opens a handle, asking for <c>SeDebugPrivilege</c> only if access is denied, and reports whether it did.</summary>
     private static (SafeProcessHandle Handle, string Privilege) OpenHandle(Process process, uint access)
     {
         var (raw, error, privilege) = OpenAskingForPrivilege(
@@ -233,12 +211,12 @@ internal sealed class WindowsProcessManager : IProcessManager
     }
 
     /// <summary>
-    /// Opens a process with <paramref name="open"/>, and once more if access was denied and <paramref name="enable"/>
-    /// got the privilege.
+    /// Opens a process with <paramref name="open"/>, and again if access was denied and <paramref name="enable"/> enabled
+    /// the privilege.
     /// </summary>
     /// <remarks>
-    /// The error is the one the last <paramref name="open"/> gave: asking for the privilege makes system calls of its
-    /// own, which replace the thread's last error.
+    /// The error returned is the last <paramref name="open"/>'s, because enabling the privilege replaces the thread's last
+    /// error.
     /// </remarks>
     internal static (nint Handle, int Error, string Privilege) OpenAskingForPrivilege(Func<(nint Handle, int Error)> open, EnablePrivilege enable)
     {
@@ -257,15 +235,12 @@ internal sealed class WindowsProcessManager : IProcessManager
         return (handle, error, note);
     }
 
-    /// <summary>Asks for a privilege, and says whether this process now holds it and what happened either way.</summary>
+    /// <summary>Represents a method that tries to enable a privilege and reports what happened.</summary>
     internal delegate bool EnablePrivilege(out string note);
 
-    /// <summary>
-    /// Copies the process's module list out, with each module's version resource read once.
-    /// </summary>
+    /// <summary>Copies the process's module list, reading each module's version resource once.</summary>
     /// <remarks>
-    /// Read here so no <c>Process</c> handle outlives this method. A module without a version resource gets a null build, not
-    /// an invented one.
+    /// No <c>Process</c> handle outlives this method. A module without a version resource has a <see langword="null"/> build.
     /// </remarks>
     private static List<LoadedModule> ReadModules(Process process, string name)
     {

@@ -4,8 +4,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Meadowlark.Foundation.Persistence.Postgres.Sessions;
 
 /// <summary>
-/// Removes the sessions of <typeparamref name="TContext"/> that have lapsed, as often as
-/// <see cref="SessionSettings.SweepInterval"/> says.
+/// Provides the scheduled job that removes <typeparamref name="TContext"/>'s expired sessions every
+/// <see cref="SessionSettings.SweepInterval"/>.
 /// </summary>
 internal sealed class SessionSweeperJob<TContext> : IScheduledJob
     where TContext : DbContext

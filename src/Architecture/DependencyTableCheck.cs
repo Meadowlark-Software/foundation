@@ -2,17 +2,20 @@ using Meadowlark.Foundation.Platform;
 
 namespace Meadowlark.Foundation.Architecture;
 
-/// <summary>Checks project references against the dependency table in a repository's agent instructions.</summary>
+/// <summary>Represents a check of project references against the dependency table in a repository's agent instructions.</summary>
 /// <remarks>
-/// The table sits under a heading named <c>Dependencies</c>. Each row names one or more projects in backticks in its first
-/// cell, and the projects they may reference in backticks in its second; other backticked words, such as package names,
-/// are ignored, and a second cell that names no project must say "none" or "no project".
-/// A project is a <c>*.csproj</c> file outside <c>bin</c> and <c>obj</c>, named by its file name.
-/// A name may hold <c>*</c>, any run of characters, and the part <c>X</c>, a slice: one part that a row such as
-/// <c>X.Services</c> matches. In a row's second cell, <c>X</c> is any slice until the words "its own", and the row's
-/// own slice after them. A project takes the row naming it exactly, or else the first row whose pattern matches it. A row
-/// naming one project whose second cell starts with "also" adds its references to those of the first pattern row that
-/// matches the project.
+/// <para>
+/// The table is under a heading named <c>Dependencies</c>. Each row names one or more projects in backticks in its first
+/// cell, and the projects they may reference in backticks in its second. Other backticked words, such as package names,
+/// are ignored; a second cell that names no project must say "none" or "no project". A project is a <c>*.csproj</c> file
+/// outside <c>bin</c> and <c>obj</c>, named by its file name.
+/// </para>
+/// <para>
+/// In a name, <c>*</c> matches any characters, and a part that is exactly <c>X</c> is a slice: the one part that a row
+/// such as <c>X.Services</c> matches. In a second cell, <c>X</c> is any slice until the words "its own", and the row's own
+/// slice after them. A project uses the row that names it exactly, or else the first row whose pattern matches it. An
+/// exact row whose second cell starts with "also" adds to the references of the first pattern row that matches it.
+/// </para>
 /// </remarks>
 public sealed class DependencyTableCheck : IArchitectureCheck
 {
@@ -21,11 +24,11 @@ public sealed class DependencyTableCheck : IArchitectureCheck
     private readonly string _instructionsFile;
     private readonly IReadOnlyCollection<string> _exceptions;
 
-    /// <summary>Creates the check.</summary>
-    /// <param name="fileSystem">The file system to read through.</param>
-    /// <param name="repositoryRoot">The repository root.</param>
-    /// <param name="instructionsFile">The file holding the table, relative to the root, usually <c>AGENTS.md</c>.</param>
-    /// <param name="exceptions">Projects allowed to break the table; each must still break it.</param>
+    /// <summary>Initializes a new instance of the <see cref="DependencyTableCheck"/> class.</summary>
+    /// <param name="fileSystem">The file system to read from.</param>
+    /// <param name="repositoryRoot">The path of the repository root.</param>
+    /// <param name="instructionsFile">The path of the file that contains the table, relative to the root, usually <c>AGENTS.md</c>.</param>
+    /// <param name="exceptions">The projects allowed to break the table. An exception that no longer applies is reported.</param>
     public DependencyTableCheck(
         IFileSystem fileSystem, string repositoryRoot, string instructionsFile, IReadOnlyCollection<string> exceptions)
     {

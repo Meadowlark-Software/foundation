@@ -6,13 +6,13 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Meadowlark.Foundation.Web;
 
 /// <summary>
-/// Refuses a pipeline whose steps are registered out of order, or without the services they need, when it is built,
-/// instead of letting it run with a limit or a file quietly skipped.
+/// Provides checks that fail a pipeline built with steps out of order or without the services they need, rather than
+/// silently skipping a limit or a file.
 /// </summary>
 /// <remarks>
-/// It reads the marks ASP.NET leaves in the builder's properties: an explicit <c>UseRouting</c> leaves
-/// <see cref="ExplicitRouting"/>, which the routing a <c>WebApplication</c> adds by itself, ahead of every step, does not;
-/// <c>UseAuthentication</c> and <c>UseAuthorization</c> leave theirs whether called or added by the application.
+/// The checks read the markers ASP.NET leaves in the builder's properties: an explicit <c>UseRouting</c> leaves
+/// <see cref="ExplicitRouting"/>, but the implicit routing a <c>WebApplication</c> adds does not; <c>UseAuthentication</c>
+/// and <c>UseAuthorization</c> leave theirs whether called explicitly or added implicitly.
 /// </remarks>
 internal static class PipelineOrder
 {
@@ -20,7 +20,7 @@ internal static class PipelineOrder
     public const string Authentication = "__AuthenticationMiddlewareSet";
     public const string Authorization = "__AuthorizationMiddlewareSet";
 
-    /// <summary>Throws unless <c>AddWebDefaults</c> registered what <paramref name="step"/> needs, and records that the app took it.</summary>
+    /// <summary>Throws unless <c>AddWebDefaults</c> was called, and records that the app used <paramref name="step"/>.</summary>
     public static void RequireWebDefaults(IApplicationBuilder app, string step)
     {
         if (app.ApplicationServices.GetService<RateLimitSettings>() is null)
@@ -32,13 +32,13 @@ internal static class PipelineOrder
         Take(app);
     }
 
-    /// <summary>Records that the app took a step, for <see cref="PipelineRequired"/>; nothing without <c>AddWebDefaults</c>.</summary>
+    /// <summary>Records that the app used a step, for <see cref="PipelineRequired"/>; does nothing without <c>AddWebDefaults</c>.</summary>
     public static void Take(IApplicationBuilder app) => app.ApplicationServices.GetService<PipelineSteps>()?.Take();
 
     /// <summary>
-    /// Throws unless the rate limits go after an explicit <c>UseRouting</c>, so an endpoint's own policy applies, after
-    /// <c>UseAuthentication</c> when there is sign-in, so a person is counted as themselves, and before
-    /// <c>UseAuthorization</c>, so a request it refuses is counted too.
+    /// Throws unless the rate limits follow an explicit <c>UseRouting</c>, so endpoint policies apply; follow
+    /// <c>UseAuthentication</c> when there is sign-in, so a person is counted as themselves; and precede
+    /// <c>UseAuthorization</c>, so refused requests are counted too.
     /// </summary>
     public static void CheckRateLimits(IApplicationBuilder app)
     {
@@ -65,8 +65,8 @@ internal static class PipelineOrder
     }
 
     /// <summary>
-    /// Throws unless the client's files are served before an explicit <c>UseRouting</c>: routing first sends a file's
-    /// request to the client's pages, which answer it with <c>index.html</c>.
+    /// Throws unless the client's files precede an explicit <c>UseRouting</c>; otherwise routing sends a file's request to
+    /// the client's pages, which answer with <c>index.html</c>.
     /// </summary>
     public static void CheckClientFiles(IApplicationBuilder app)
     {
@@ -87,9 +87,8 @@ internal static class PipelineOrder
     }
 
     /// <summary>
-    /// Throws unless the API's compression goes before an explicit <c>UseRouting</c>, and so before <c>UseOutputCache</c>,
-    /// which goes after routing: inside the cache, a kept answer would be kept compressed in the encoding of the request
-    /// that filled it, and given to one that accepts another.
+    /// Throws unless the API's compression precedes an explicit <c>UseRouting</c>, and so <c>UseOutputCache</c>; inside the
+    /// cache, a response would be cached in one encoding and served to a request that accepts another.
     /// </summary>
     public static void CheckApiCompression(IApplicationBuilder app)
     {
@@ -100,11 +99,11 @@ internal static class PipelineOrder
         }
     }
 
-    /// <summary>Whether a <c>WebApplication</c> will route ahead of every step, because it has endpoints and no explicit <c>UseRouting</c>.</summary>
+    /// <summary>Determines whether a <c>WebApplication</c> routes before every step, because it has endpoints and no explicit <c>UseRouting</c>.</summary>
     private static bool RoutesByItself(IApplicationBuilder app) =>
         !app.Properties.ContainsKey(ExplicitRouting) && app is IEndpointRouteBuilder { DataSources.Count: > 0 };
 
-    /// <summary>Runs <paramref name="check"/> as the pipeline is built, when every step and endpoint has been added.</summary>
+    /// <summary>Runs <paramref name="check"/> when the pipeline is built, after every step and endpoint is added.</summary>
     private static void WhenBuilt(IApplicationBuilder app, Action check) =>
         app.Use(next =>
         {

@@ -2,11 +2,16 @@ using Xunit;
 
 namespace Meadowlark.Foundation.Architecture.Xunit;
 
-/// <summary>Assertions for architecture checks.</summary>
-/// <remarks>Static, like xUnit's own <c>Assert</c>, so tests read the same way.</remarks>
+// Static, like xUnit's own Assert, so tests read the same way.
+
+/// <summary>Provides xUnit assertions for architecture checks.</summary>
 public static class ArchitectureAssert
 {
-    /// <summary>Runs a check and fails if it inspected nothing or found any violation, listing each one.</summary>
+    /// <summary>Runs a check and fails the test if it inspected nothing or found any violation.</summary>
+    /// <param name="check">The check to run.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>The failure message lists every violation.</remarks>
     public static async Task PassesAsync(IArchitectureCheck check, CancellationToken cancellationToken)
     {
         var result = await check.RunAsync(cancellationToken).ConfigureAwait(false);

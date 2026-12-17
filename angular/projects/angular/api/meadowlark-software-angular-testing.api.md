@@ -10,15 +10,12 @@ import { TestRequest } from '@angular/common/http/testing';
 
 // @public
 export interface AccessibilityOptions {
-    // (undocumented)
     readonly skip?: readonly string[];
 }
 
 // @public
 export interface AccessibilityViolation {
-    // (undocumented)
     readonly help: string;
-    // (undocumented)
     readonly impact: string | null;
     readonly rule: string;
     readonly targets: readonly string[];
@@ -50,19 +47,12 @@ export function flushProblem(request: TestRequest, status: number, options?: Pro
 
 // @public
 export interface ProblemDetails {
-    // (undocumented)
     readonly code?: string;
-    // (undocumented)
     readonly errors?: Readonly<Record<string, readonly string[]>>;
-    // (undocumented)
     readonly retryAfterSeconds?: number;
-    // (undocumented)
     readonly status: number;
-    // (undocumented)
     readonly title: string;
-    // (undocumented)
     readonly traceId: string;
-    // (undocumented)
     readonly type?: string;
 }
 
@@ -71,12 +61,9 @@ export function problemDetails(status: number, options?: ProblemOptions): Proble
 
 // @public
 export interface ProblemOptions {
-    // (undocumented)
     readonly code?: string;
-    // (undocumented)
     readonly errors?: Readonly<Record<string, readonly string[]>>;
     readonly retryAfterSeconds?: number;
-    // (undocumented)
     readonly traceId?: string;
 }
 

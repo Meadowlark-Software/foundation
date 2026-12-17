@@ -5,50 +5,58 @@ using Aspire.Hosting.Dotnet;
 
 namespace Meadowlark.Foundation.AppHost;
 
-/// <summary>What a service published to Docker Compose behind a reverse proxy needs from the app host.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods for a service published to Docker Compose behind a reverse proxy.</summary>
 public static class ComposeProxyBuilderExtensions
 {
     internal const string AspNetReadsHeadersVariable = "ASPNETCORE_FORWARDEDHEADERS_ENABLED";
     internal const string KnownNetworkVariable = "ForwardedHeaders__KnownNetworks__0";
 
     /// <summary>
-    /// <c>172.16.0.0/12</c>, the private range Docker gives its Compose networks addresses from; Podman's are in
-    /// <c>10.89.0.0/16</c>.
+    /// Represents <c>172.16.0.0/12</c>, the private range Docker assigns Compose network addresses from.
     /// </summary>
+    /// <remarks>Podman assigns addresses from <c>10.89.0.0/16</c>.</remarks>
     public const string DockerNetworks = "172.16.0.0/12";
 
     /// <summary>
-    /// When the service is published to Docker Compose, has it take the visitor's address and scheme from the headers a
-    /// proxy beside it forwards, such as Caddy's, only when they come from <paramref name="proxyNetwork"/>: sets
-    /// <c>ASPNETCORE_FORWARDEDHEADERS_ENABLED</c> and the first of the known networks,
-    /// <c>ForwardedHeaders__KnownNetworks__0</c>, so a network the service lists itself goes at another index. Run
-    /// here, or published anywhere else, it changes nothing.
+    /// Configures the service, when it is published to Docker Compose, to take the visitor's address and scheme from the
+    /// forwarded headers of a proxy in <paramref name="proxyNetwork"/>. Otherwise, does nothing.
     /// </summary>
-    /// <remarks>
-    /// Without the headers every visitor would seem to be the proxy, and the rate limits would count them all as one.
-    /// The service is published to Compose when it is bound to a Compose environment with <c>WithComputeEnvironment</c>,
-    /// or when that environment is the app host's only compute environment.
-    /// </remarks>
     /// <param name="service">The service, which calls <c>AddWebDefaults</c>.</param>
     /// <param name="proxyNetwork">
-    /// The network the proxy reaches the service from, usually <see cref="DockerNetworks"/>, or a parameter whose value
-    /// it is, such as <c>builder.AddParameter("proxy-network", ComposeProxyBuilderExtensions.DockerNetworks, publishValueAsDefault: true)</c>,
-    /// for a server that runs Podman to change.
+    /// A parameter whose value is the network the proxy reaches the service from, such as
+    /// <c>builder.AddParameter("proxy-network", ComposeProxyBuilderExtensions.DockerNetworks, publishValueAsDefault: true)</c>,
+    /// so a server that runs Podman can change it.
     /// </param>
-    /// <returns><paramref name="service"/>, for chaining.</returns>
+    /// <returns>The resource builder, for chaining.</returns>
+    /// <remarks>
+    /// <para>
+    /// Sets <c>ASPNETCORE_FORWARDEDHEADERS_ENABLED</c> and <c>ForwardedHeaders__KnownNetworks__0</c>, so a network the
+    /// service lists itself must use another index. Without the headers, every visitor appears to be the proxy, and rate
+    /// limits count them all as one.
+    /// </para>
+    /// <para>
+    /// A service is published to Compose when it is bound to a Compose environment with <c>WithComputeEnvironment</c>, or
+    /// when that environment is the app host's only compute environment.
+    /// </para>
+    /// </remarks>
     public static IResourceBuilder<DotnetProjectResource> PublishBehindComposeProxy(
         this IResourceBuilder<DotnetProjectResource> service, IResourceBuilder<ParameterResource> proxyNetwork) =>
         service.WithProxyEnvironment(ReferenceExpression.Create($"{proxyNetwork}"));
 
     /// <summary>
-    /// As <see cref="PublishBehindComposeProxy(IResourceBuilder{DotnetProjectResource}, IResourceBuilder{ParameterResource})"/>,
-    /// with the network fixed, such as <see cref="DockerNetworks"/>.
+    /// Configures the service, when it is published to Docker Compose, to take the visitor's address and scheme from the
+    /// forwarded headers of a proxy in a fixed network. Otherwise, does nothing.
     /// </summary>
     /// <param name="service">The service, which calls <c>AddWebDefaults</c>.</param>
     /// <param name="proxyNetwork">The network the proxy reaches the service from, usually <see cref="DockerNetworks"/>.</param>
-    /// <returns><paramref name="service"/>, for chaining.</returns>
+    /// <returns>The resource builder, for chaining.</returns>
     /// <exception cref="ArgumentException"><paramref name="proxyNetwork"/> is not a network such as <c>172.16.0.0/12</c>.</exception>
+    /// <remarks>
+    /// See <see cref="PublishBehindComposeProxy(IResourceBuilder{DotnetProjectResource}, IResourceBuilder{ParameterResource})"/>.
+    /// The network is checked whether the app host runs or publishes.
+    /// </remarks>
     public static IResourceBuilder<DotnetProjectResource> PublishBehindComposeProxy(
         this IResourceBuilder<DotnetProjectResource> service, string proxyNetwork)
     {

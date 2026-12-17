@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Meadowlark.Foundation.Web;
 
-/// <summary>The package's log messages.</summary>
+/// <summary>Provides the package's log messages.</summary>
 internal static partial class WebLog
 {
     [LoggerMessage(

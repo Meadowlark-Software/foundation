@@ -1,20 +1,15 @@
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>
-/// Puts the hits from several workers into one answer: address order, and capped.
-/// </summary>
-/// <remarks>
-/// Sorted into address order and capped after the merge, so the answer does not depend on which worker finished first.
-/// </remarks>
+/// <summary>Provides a method that merges the hits of several search workers.</summary>
 public static class ScanMerge
 {
-    /// <summary>
-    /// Merges the per-worker hit lists into one ascending list, keeping at most
-    /// <paramref name="maximum"/> of them.
-    /// </summary>
-    /// <param name="parts">Each worker's hits, already ascending within itself.</param>
-    /// <param name="maximum">How many hits the answer may hold.</param>
-    /// <exception cref="ArgumentOutOfRangeException">The cap is not positive.</exception>
+    /// <summary>Merges the workers' hits into one ascending list of at most <paramref name="maximum"/> hits.</summary>
+    /// <typeparam name="TOffset">The type of hit.</typeparam>
+    /// <param name="parts">Each worker's hits, in ascending order.</param>
+    /// <param name="maximum">The largest number of hits to return.</param>
+    /// <returns>The lowest <paramref name="maximum"/> hits, in ascending order.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximum"/> is not positive.</exception>
+    /// <remarks>The hits are sorted before they are limited, so the result does not depend on the order the workers finished in.</remarks>
     public static List<TOffset> Ordered<TOffset>(IEnumerable<IReadOnlyList<TOffset>> parts, int maximum)
         where TOffset : IComparable<TOffset>
     {

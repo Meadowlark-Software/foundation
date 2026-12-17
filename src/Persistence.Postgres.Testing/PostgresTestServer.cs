@@ -3,31 +3,31 @@ using Testcontainers.PostgreSql;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Testing;
 
-/// <summary>
-/// One Postgres server in a container, with a fresh database for each test that asks, so tests run against the
-/// production engine without sharing data. Start it once per test run, such as from an xUnit assembly fixture.
-/// </summary>
+/// <summary>Represents a Postgres server in a container that creates a fresh database for each test that asks.</summary>
+/// <remarks>Start it once per test run, such as from an xUnit assembly fixture.</remarks>
 public sealed class PostgresTestServer : IAsyncDisposable
 {
     private readonly PostgreSqlContainer _container;
     private int _databases;
 
-    /// <summary>Creates the server, which runs <paramref name="image"/>, such as <c>postgres:18.7</c>, once started.</summary>
+    /// <summary>Initializes a new instance of the <see cref="PostgresTestServer"/> class.</summary>
+    /// <param name="image">The container image the server runs, such as <c>postgres:18.7</c>.</param>
     public PostgresTestServer(string image)
     {
         _container = new PostgreSqlBuilder(image).Build();
     }
 
     /// <summary>Starts the container and waits until the server accepts connections.</summary>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
     public Task StartAsync(CancellationToken cancellationToken) => _container.StartAsync(cancellationToken);
 
-    /// <summary>
-    /// Creates an empty database and returns a connection string for it, as the server's administrator, with pooling off.
-    /// </summary>
+    /// <summary>Creates an empty database.</summary>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task whose result is a connection string for the database, as the server's administrator, with pooling off.</returns>
     /// <remarks>
-    /// Npgsql keeps a pool of idle connections for each connection string, so with pooling on, a run that creates a
-    /// database per test could hold more connections than the server's limit, 100 by default. With it off, each
-    /// connection closes when disposed.
+    /// Pooling is off because Npgsql keeps a pool for each connection string, so a run with a database per test could
+    /// exceed the server's connection limit, 100 by default.
     /// </remarks>
     public async Task<string> CreateDatabaseAsync(CancellationToken cancellationToken)
     {
@@ -46,6 +46,7 @@ public sealed class PostgresTestServer : IAsyncDisposable
         return new NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = name, Pooling = false }.ConnectionString;
     }
 
-    /// <summary>Stops and removes the container, and every database in it.</summary>
+    /// <summary>Stops and removes the container and every database in it.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
     public ValueTask DisposeAsync() => _container.DisposeAsync();
 }

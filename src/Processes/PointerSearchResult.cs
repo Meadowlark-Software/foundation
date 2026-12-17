@@ -1,11 +1,11 @@
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>What a pointer search found, and how much it looked at.</summary>
+/// <summary>Represents the result of a search of a process's memory for pointers.</summary>
 /// <param name="Hits">The pointers, in address order.</param>
-/// <param name="BytesScanned">How many bytes were read and searched.</param>
-/// <param name="RegionsScanned">How many regions were walked.</param>
-/// <param name="ChunksUnreadable">How many chunks could not be read and were skipped.</param>
-/// <param name="StoppedAtBudget">Whether the search ran out of budget before it ran out of memory.</param>
+/// <param name="BytesScanned">The number of bytes read and searched.</param>
+/// <param name="RegionsScanned">The number of regions walked.</param>
+/// <param name="ChunksUnreadable">The number of chunks that could not be read and were skipped.</param>
+/// <param name="StoppedAtBudget">A value indicating whether the search reached its byte budget before the end of memory.</param>
 public sealed record PointerSearchResult(
     IReadOnlyList<PointerHit> Hits,
     long BytesScanned,
@@ -13,7 +13,7 @@ public sealed record PointerSearchResult(
     int ChunksUnreadable,
     bool StoppedAtBudget)
 {
-    /// <summary>How many were found.</summary>
+    /// <summary>Gets the number of pointers found.</summary>
     public int Count => Hits.Count;
 
     /// <inheritdoc/>

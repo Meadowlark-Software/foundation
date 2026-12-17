@@ -1,14 +1,15 @@
 namespace Meadowlark.Foundation.Platform;
 
-/// <summary>Lookups built on <see cref="IFileSystem"/>.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods for <see cref="IFileSystem"/>.</summary>
 public static class FileSystemExtensions
 {
-    /// <summary>
-    /// The nearest directory, from <paramref name="start"/> up to the root, that holds a file named
-    /// <paramref name="fileName"/>, such as the repository root a test runs in; null when none does. <paramref name="start"/>
-    /// is a full path.
-    /// </summary>
+    /// <summary>Finds the nearest directory, from <paramref name="start"/> up to the root, that contains a file named <paramref name="fileName"/>.</summary>
+    /// <param name="fileSystem">The file system to search.</param>
+    /// <param name="start">The full path of the directory to search first.</param>
+    /// <param name="fileName">The name of the file to look for.</param>
+    /// <returns>The full path of the directory, or <see langword="null"/> if no directory contains the file.</returns>
     public static string? FindAncestorContaining(this IFileSystem fileSystem, string start, string fileName)
     {
         for (var directory = start; directory is not null; directory = Path.GetDirectoryName(directory))

@@ -9,8 +9,8 @@ using Npgsql;
 namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
 
 /// <summary>
-/// Runs the grants as one server-side block in one transaction, with the name, the password's SCRAM hash and the schemas
-/// passed as parameters.
+/// Provides an <see cref="IApplicationRole"/> that runs the grants as one server-side block in one transaction, with the
+/// name, the password's SCRAM hash, and the schemas passed as parameters.
 /// </summary>
 internal sealed class PostgresApplicationRole : IApplicationRole
 {
@@ -203,8 +203,8 @@ internal sealed class PostgresApplicationRole : IApplicationRole
     }
 
     /// <summary>
-    /// The SCRAM-SHA-256 hash Postgres would store for <paramref name="password"/> with <paramref name="salt"/>, which
-    /// Postgres takes as it is when given in place of a password (RFC 5802 and RFC 7677).
+    /// Computes the SCRAM-SHA-256 verifier Postgres stores for <paramref name="password"/> with <paramref name="salt"/>
+    /// (RFC 5802 and RFC 7677). Postgres accepts it in place of a password.
     /// </summary>
     internal static string ScramVerifier(string password, byte[] salt)
     {

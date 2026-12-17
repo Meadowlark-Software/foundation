@@ -4,10 +4,13 @@ using System.Diagnostics.Metrics;
 namespace Meadowlark.Foundation.Web;
 
 /// <summary>
-/// The requests the web defaults refused before any endpoint saw them, as metrics on the <see cref="MeterName"/> meter,
-/// which <c>AddServiceDefaults</c> exports, by reason: <c>crossSite</c> or <c>unlistedProxy</c>. The rate limiter's own
-/// refusals are on ASP.NET's <c>Microsoft.AspNetCore.RateLimiting</c> meter, which it exports too.
+/// Provides metrics on the <see cref="MeterName"/> meter for requests the web defaults refused before any endpoint, by
+/// reason: <c>crossSite</c> or <c>unlistedProxy</c>.
 /// </summary>
+/// <remarks>
+/// <c>AddServiceDefaults</c> exports the meter. The rate limiter's refusals are on ASP.NET's
+/// <c>Microsoft.AspNetCore.RateLimiting</c> meter.
+/// </remarks>
 internal sealed class WebMetrics
 {
     /// <summary>The meter's name.</summary>
@@ -15,7 +18,7 @@ internal sealed class WebMetrics
 
     private readonly Counter<long> _refusals;
 
-    /// <param name="meters">The host's meters, which every web host registers; without them, a meter of its own.</param>
+    /// <param name="meters">The host's meter factory, or <see langword="null"/> to create a standalone meter.</param>
     public WebMetrics(IMeterFactory? meters = null)
     {
         var meter = meters?.Create(MeterName) ?? new Meter(MeterName);

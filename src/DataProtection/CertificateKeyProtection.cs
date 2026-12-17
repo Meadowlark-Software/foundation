@@ -9,11 +9,12 @@ using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.DataProtection;
 
+// Static because it holds only the way, which registers services.
+
 /// <summary>
-/// The built-in <c>Certificate</c> way: <c>CertificatePath</c> names a PFX file, such as a mounted secret, and
-/// <c>CertificatePassword</c> is its password, if it has one.
+/// Provides the built-in <c>Certificate</c> way, which reads a PFX file from <c>CertificatePath</c> with the optional
+/// password <c>CertificatePassword</c>.
 /// </summary>
-/// <remarks>Static because it holds only the way, which registers services.</remarks>
 internal static class CertificateKeyProtection
 {
     public static KeyProtectionWay Way { get; } = new()

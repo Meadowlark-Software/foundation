@@ -7,23 +7,30 @@ using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.DataProtection.DependencyInjection;
 
+// Static because extension methods must be.
+
 /// <summary>
-/// Data protection whose keys one process stores and every other process only reads, from a store another package
-/// supplies, such as a Postgres table.
+/// Provides extension methods that register data protection whose keys one process stores and every other process
+/// only reads, from a store another package supplies, such as a Postgres table.
 /// </summary>
-/// <remarks>Static because extension methods must be.</remarks>
 public static class DataProtectionHostApplicationBuilderExtensions
 {
     // ASP.NET's own, internal, so named.
     private const string DataProtectionStartup = "Microsoft.AspNetCore.DataProtection.Internal.DataProtectionHostedService";
 
     /// <summary>
-    /// Reads the data protection keys from <paramref name="keys"/>, under <see cref="SharedDataProtection.ApplicationName"/>,
-    /// decrypting them as <see cref="SharedDataProtection.Protect"/> says, and makes none: the process given
-    /// <see cref="AddDataProtectionKeyStock(IHostApplicationBuilder, SharedDataProtection, Func{IServiceProvider, IXmlRepository})"/>
-    /// stores them. A process that cannot add a key cannot add one it knows and forge with it; the store must let it only
-    /// read. A process with no key that has not expired cannot protect anything until the stock is filled.
+    /// Registers data protection that reads its keys from a shared store and creates none.
     /// </summary>
+    /// <param name="builder">The host builder to register with.</param>
+    /// <param name="protection">The application name and key encryption shared with the other processes.</param>
+    /// <param name="keys">A factory for the store to read the keys from.</param>
+    /// <returns>The <paramref name="builder"/>, for chaining.</returns>
+    /// <remarks>
+    /// The process registered with
+    /// <see cref="AddDataProtectionKeyStock(IHostApplicationBuilder, SharedDataProtection, Func{IServiceProvider, IXmlRepository})"/>
+    /// stores the keys. Give this process read-only access to the store, so it cannot add a key it knows and forge values
+    /// with it. A process with no unexpired key cannot protect anything until the stock is filled.
+    /// </remarks>
     public static IHostApplicationBuilder AddSharedDataProtection(
         this IHostApplicationBuilder builder,
         SharedDataProtection protection,
@@ -34,12 +41,18 @@ public static class DataProtectionHostApplicationBuilderExtensions
     }
 
     /// <summary>
-    /// Makes this process the one that stores the keys the others read with
-    /// <see cref="AddSharedDataProtection"/>: <see cref="IDataProtectionKeyStock"/> stores, in <paramref name="keys"/>,
-    /// enough for a year ahead, each taking over two days before the one before it expires, encrypted as
-    /// <see cref="SharedDataProtection.Protect"/> says. Something must run it, such as the Postgres migration job, at least
-    /// once a year.
+    /// Registers <see cref="IDataProtectionKeyStock"/>, which stores the keys that processes registered with
+    /// <see cref="AddSharedDataProtection"/> read.
     /// </summary>
+    /// <param name="builder">The host builder to register with.</param>
+    /// <param name="protection">The application name and key encryption shared with the other processes.</param>
+    /// <param name="keys">A factory for the store to write the keys to.</param>
+    /// <returns>The <paramref name="builder"/>, for chaining.</returns>
+    /// <remarks>
+    /// The stock stores a year of keys ahead, each activated two days before the previous one expires. Something, such as
+    /// the Postgres migration job, must call <see cref="IDataProtectionKeyStock.Fill"/> at least once a year. This process
+    /// does not read the keys on start, because the store may not be ready yet.
+    /// </remarks>
     public static IHostApplicationBuilder AddDataProtectionKeyStock(
         this IHostApplicationBuilder builder,
         SharedDataProtection protection,
@@ -62,12 +75,20 @@ public static class DataProtectionHostApplicationBuilderExtensions
     }
 
     /// <summary>
-    /// Stores the keys as <see cref="AddDataProtectionKeyStock(IHostApplicationBuilder, SharedDataProtection, Func{IServiceProvider, IXmlRepository})"/>
-    /// does, after first copying into <paramref name="keys"/> every key and revocation of <paramref name="importFrom"/>,
-    /// the store they were kept in before, that it does not hold yet. They are copied as they are, encrypted or not, so
-    /// what the old keys protected, such as stored tokens, stays readable. Drop the copy once every process reads the new
-    /// store.
+    /// Registers <see cref="IDataProtectionKeyStock"/> as
+    /// <see cref="AddDataProtectionKeyStock(IHostApplicationBuilder, SharedDataProtection, Func{IServiceProvider, IXmlRepository})"/>
+    /// does, and first copies the keys and revocations from a previous store.
     /// </summary>
+    /// <param name="builder">The host builder to register with.</param>
+    /// <param name="protection">The application name and key encryption shared with the other processes.</param>
+    /// <param name="keys">A factory for the store to write the keys to.</param>
+    /// <param name="importFrom">A factory for the store the keys were kept in before.</param>
+    /// <returns>The <paramref name="builder"/>, for chaining.</returns>
+    /// <remarks>
+    /// Elements are copied unchanged, encrypted or not, and only if <paramref name="keys"/> does not hold them yet, so
+    /// values the old keys protected, such as stored tokens, stay readable. Remove the import once every process reads the
+    /// new store.
+    /// </remarks>
     public static IHostApplicationBuilder AddDataProtectionKeyStock(
         this IHostApplicationBuilder builder,
         SharedDataProtection protection,

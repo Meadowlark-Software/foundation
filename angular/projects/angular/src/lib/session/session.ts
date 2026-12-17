@@ -23,9 +23,11 @@ interface SessionAnswer {
 }
 
 /**
- * Tells the session, the guards and the interceptor where the session endpoint and the sign-in page are, `/api/session`
- * and `/sign-in` unless set, and, unless `loadOnStart` is false, asks the API who is signed in as the app starts in the
- * browser.
+ * Provides the session, its guards and its interceptor with their settings, and loads the session when the app starts
+ * in the browser unless {@link SessionSettings.loadOnStart} is `false`.
+ *
+ * @param settings - The session settings.
+ * @returns The providers to add to the app's configuration.
  */
 export function provideSession(settings: SessionSettings = {}): (Provider | EnvironmentProviders)[] {
     const resolved = resolveSessionSettings(settings);
@@ -42,7 +44,7 @@ export function provideSession(settings: SessionSettings = {}): (Provider | Envi
     ];
 }
 
-/** The person's session with the API, which a `__Host-session` cookie carries and scripts cannot read. */
+/** Provides the person's session with the API, which an HTTP-only `__Host-session` cookie carries. */
 @Injectable({ providedIn: 'root' })
 export class Session {
     private readonly http = inject(HttpClient);
@@ -55,19 +57,23 @@ export class Session {
 
     private asking: { readonly changes: number; readonly answer: Promise<SessionState> } | null = null;
     private leaving: Promise<void> | null = null;
-    /** The paths `finishSignIn` has run on, never to come back to, since their query holds a code already used. */
+    /** The paths `finishSignIn` ran on, never returned to, since their query holds a used code. */
     private readonly finishedOn = new Set<string>();
 
-    /** Whether the person is signed in, as last learned. */
+    /** The session's state, as last learned. */
     readonly state: Signal<SessionState> = this.store.state;
 
-    /** Whether `finishSignIn` is under way, for the page to show it is signing the person in. */
+    /** Whether {@link Session.finishSignIn} is in progress. */
     readonly signingIn: Signal<boolean> = computed(() => this.finishing().length > 0);
 
     /**
-     * Asks the API whether the person is signed in; a failure other than 401 leaves the state as it was, and rejects.
-     * Calls made together share one request, and an answer to a request made before a sign-in or sign-out here is
-     * dropped, so it cannot undo the change.
+     * Loads the session's state from the API.
+     *
+     * @remarks
+     * Concurrent calls share one request. An answer to a request made before a local sign-in or sign-out is dropped.
+     *
+     * @returns A promise of the session's state.
+     * @throws The HTTP error if the request fails with a status other than 401; the state is unchanged.
      */
     refresh(): Promise<SessionState> {
         const changes = this.store.changes;
@@ -85,8 +91,9 @@ export class Session {
     }
 
     /**
-     * The state once known: waits for a `finishSignIn` under way, and asks the API if no one has yet. The guards wait on
-     * it, so a page opened while a sign-in finishes is not refused.
+     * Returns the session's state once it is known, waiting for any sign-in in progress and loading it if needed.
+     *
+     * @returns A promise of the known session state.
      */
     async known(): Promise<SessionState> {
         for (;;) {
@@ -105,20 +112,25 @@ export class Session {
     }
 
     /**
-     * Leaves the app for the API's sign-in through its provider, which comes back signed in to `next`, if that is a place
-     * in this site, else home. The provider's page is another site, so this is a navigation, not a request.
+     * Navigates to the API's sign-in through its OpenID Connect provider, which returns signed in to `next`.
+     *
+     * @param next - The address to return to; a missing address or one on another site returns home.
      */
     signInThroughProvider(next: string | null): void {
         this.navigation.goTo(`${this.settings.url}/sign-in?returnUrl=${encodeURIComponent(placeAfterSignIn(next))}`);
     }
 
     /**
-     * Leaves the app for the app's own sign-in at another site, such as an OAuth provider its `ISessionSignIn` or
-     * `[SessionSignIn]` controller talks to: `start` asks the app's sign-in, through the app's client service, where to
-     * send the browser. Keeps `next` for this tab, for `takePlaceAfterSignIn` once the browser is back. A call while one
-     * is starting or has left shares it, and its `next` is ignored, since a second start would replace the state the
-     * first bound to the browser; the page coming back from the bfcache may start again. A failure of `start` rejects,
-     * leaving the browser where it is, and may be tried again. A place `finishSignIn` ran on is never kept.
+     * Navigates to the app's own sign-in on another site, such as an OAuth provider, at the address `start` returns.
+     *
+     * @remarks
+     * Stores `next` for this tab, for {@link Session.takePlaceAfterSignIn}. A call while another is in progress returns
+     * the same promise and ignores its `next`; a page restored from the back-forward cache may start again.
+     *
+     * @param start - A call to the app's sign-in that returns the address to navigate to.
+     * @param next - The address to return to after signing in.
+     * @returns A promise that resolves once navigation starts.
+     * @throws The error `start` fails with; the browser stays on the page, and the call may be retried.
      */
     leaveToSignIn(start: SignInCall<string>, next: string | null): Promise<void> {
         if (this.leaving !== null) {
@@ -146,19 +158,24 @@ export class Session {
     }
 
     /**
-     * The place `leaveToSignIn` was given, taken once, for the page the browser comes back to; home when there is none,
-     * it is not a place in this site, it is one `finishSignIn` ran on, or the tab's storage is blocked.
+     * Returns and removes the address {@link Session.leaveToSignIn} stored.
+     *
+     * @returns The stored address, or `/` if none is stored, it is off-site or a sign-in callback, or storage is blocked.
      */
     takePlaceAfterSignIn(): string {
         return this.placeToKeep(takePlaceAfterSignIn(this.document.defaultView));
     }
 
     /**
-     * Finishes the app's own sign-in: `finish` calls it, through the app's client service, such as with the code a
-     * provider sent back, and its answer is given back. Then asks the API who is signed in, for the name and roles, even
-     * when `finish` fails, since a person already signed in may still be. `signingIn` is true and the guards wait until it
-     * is done, and an answer the API gave before it is dropped. A failure of `finish` rejects with it. The place it runs
-     * on, such as the callback with the provider's code, is never one `leaveToSignIn` keeps to come back to.
+     * Finishes the app's own sign-in by calling `finish`, then reloads the session, even if `finish` fails.
+     *
+     * @remarks
+     * {@link Session.signingIn} is `true` and the guards wait until it completes. An earlier answer from the API is
+     * dropped. The current page is never stored as the address to return to.
+     *
+     * @param finish - A call to the app's sign-in, such as with the code the provider returned.
+     * @returns A promise of the result of `finish`.
+     * @throws The error `finish` fails with.
      */
     async finishSignIn<T>(finish: SignInCall<T>): Promise<T> {
         this.finishedOn.add(pathOf(this.navigation.currentPlace()));
@@ -182,8 +199,10 @@ export class Session {
     }
 
     /**
-     * Whether the API signs people in by name, as it does only in development with no provider set; anywhere else its
-     * endpoint is missing. A failure other than that rejects.
+     * Determines whether the API signs people in by name, as it does in development with no provider.
+     *
+     * @returns A promise of `true` if the API signs in by name; otherwise, `false`.
+     * @throws The HTTP error if the request fails with a status other than 404.
      */
     async signsInByName(): Promise<boolean> {
         try {
@@ -199,8 +218,11 @@ export class Session {
     }
 
     /**
-     * Signs in the person named, as the API lets anyone do in development with no provider, and records the session it
-     * answers with. A refusal, such as a 400 naming the `name` field, rejects with the API's answer.
+     * Signs in by name, as the API allows in development with no provider.
+     *
+     * @param name - The name to sign in as.
+     * @returns A promise of the new session state.
+     * @throws The HTTP error if the API refuses, such as a 400 for the `name` field, for {@link serverErrorsOf}.
      */
     async signInByName(name: string): Promise<SessionState> {
         const answer = await firstValueFrom(this.http.post<SessionAnswer>(this.developmentUrl(), { name }));
@@ -209,9 +231,14 @@ export class Session {
     }
 
     /**
-     * What the API's `ISessionDetails` says of the signed-in person, as the app's own type once `is` accepts it, such as
-     * `session.details(isPersonDetails)?.personId`; null when no one is signed in, it said nothing, or `is` refuses what
-     * it said. It reads the state, so a template or `computed` that calls it follows the session.
+     * Returns the signed-in person's details from the API's `ISessionDetails`, such as
+     * `session.details(isPersonDetails)?.personId`.
+     *
+     * @remarks
+     * It reads the state signal, so a template or `computed` that calls it updates with the session.
+     *
+     * @param is - A type guard for the app's details type.
+     * @returns The details, or `null` if no one is signed in, there are none, or `is` rejects them.
      */
     details<T>(is: (details: unknown) => details is T): T | null {
         const known = this.store.state();
@@ -219,16 +246,25 @@ export class Session {
     }
 
     /**
-     * Whether the signed-in person has `role`, as the API last said, for showing only what they may use; false when no
-     * one is. It reads the state, so a template or `computed` that calls it follows the session. The API still checks
+     * Determines whether the signed-in person has a role.
+     *
+     * @remarks
+     * It reads the state signal, so a template or `computed` that calls it updates with the session. The API still checks
      * every request.
+     *
+     * @param role - The role to check.
+     * @returns `true` if a person is signed in with `role`; otherwise, `false`.
      */
     hasRole(role: string): boolean {
         const known = this.store.state();
         return known.state === 'signedIn' && known.roles.includes(role);
     }
 
-    /** Ends the session with the API, then goes to the sign-in page. */
+    /**
+     * Ends the session with the API, then navigates to the sign-in page.
+     *
+     * @returns A promise that resolves after the navigation.
+     */
     async signOut(): Promise<void> {
         await firstValueFrom(this.http.delete(this.settings.url));
         this.store.change({ state: 'signedOut' });

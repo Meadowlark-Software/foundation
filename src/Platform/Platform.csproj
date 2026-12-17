@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Injectable file system and environment seams, so code never reads files or environment facts from statics.</Description>
+    <Description>Injectable abstractions over the file system, environment, and console, with JSON defaults and service forwarding.</Description>
     <PackageTags>filesystem;environment;testing;abstractions</PackageTags>
   </PropertyGroup>
 

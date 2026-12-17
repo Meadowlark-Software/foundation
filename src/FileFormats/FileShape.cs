@@ -5,15 +5,15 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace Meadowlark.Foundation.FileFormats;
 
-/// <summary>Checks a document against the members of the type it will become, and reports every difference.</summary>
-/// <remarks>The serializer makes the same checks, but stops at the first one that fails.</remarks>
+/// <summary>Provides a method that checks a document against the members of its target type and reports every difference.</summary>
+/// <remarks>The serializer makes the same checks, but stops at the first failure.</remarks>
 internal static class FileShape
 {
     /// <summary>Checks a whole document.</summary>
-    /// <param name="document">The document.</param>
-    /// <param name="type">What it will become.</param>
-    /// <param name="options">The serializer settings it will be read with.</param>
-    /// <param name="problems">Where each difference is added.</param>
+    /// <param name="document">The document to check.</param>
+    /// <param name="type">The type the document is deserialized to.</param>
+    /// <param name="options">The serializer options the document is read with.</param>
+    /// <param name="problems">The collection each difference is added to.</param>
     public static void Check(JsonObject document, Type type, JsonSerializerOptions options, FileProblems problems) =>
         Check(document, type, path: string.Empty, options, problems);
 
@@ -65,7 +65,7 @@ internal static class FileShape
         }
     }
 
-    /// <summary>Checks an object's members, after choosing which of a family of shapes it states.</summary>
+    /// <summary>Checks an object's members, after resolving its derived type if the type is polymorphic.</summary>
     private static void Members(JsonObject stated, JsonTypeInfo shape, string path, JsonSerializerOptions options, FileProblems problems)
     {
         string? chooser = null;
@@ -131,8 +131,8 @@ internal static class FileShape
     private static bool Required(JsonPropertyInfo member) =>
         member.IsRequired || member.AssociatedParameter is { HasDefaultValue: false, IsMemberInitializer: false } || StructStates(member);
 
-    /// <summary>Whether a struct's own constructor demands this member.</summary>
-    /// <remarks>The serializer builds a struct empty and sets its members, so an amount with no <c>currency</c> would read as null.</remarks>
+    /// <summary>Determines whether a struct's constructor requires this member.</summary>
+    /// <remarks>The serializer creates a struct empty and sets its members, so a missing member would read as its default.</remarks>
     private static bool StructStates(JsonPropertyInfo member) =>
         member is { DeclaringType.IsValueType: true, AttributeProvider: PropertyInfo property } &&
         member.DeclaringType.GetConstructors().SelectMany(constructor => constructor.GetParameters()).Any(parameter =>

@@ -1,15 +1,15 @@
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>What one scan of the module image found, how much of the image it saw, and what it cost.</summary>
-/// <param name="Pattern">The pattern that was scanned for.</param>
-/// <param name="Match">The absolute address of the first match, or <c>null</c>.</param>
-/// <param name="BytesSearched">How many of the image's readable bytes were read and searched.</param>
-/// <param name="BytesReadable">How many bytes the image's readable regions hold.</param>
-/// <param name="SpansRead">How many readable spans were read whole.</param>
-/// <param name="SpansUnreadable">How many readable spans lost a chunk and were not credited.</param>
+/// <summary>Represents the result of a scan of a module's image for a byte pattern.</summary>
+/// <param name="Pattern">The pattern scanned for.</param>
+/// <param name="Match">The address of the first match, or <see langword="null"/> if none was found.</param>
+/// <param name="BytesSearched">The number of the image's readable bytes that were read and searched.</param>
+/// <param name="BytesReadable">The number of bytes in the image's readable regions.</param>
+/// <param name="SpansRead">The number of readable spans read completely.</param>
+/// <param name="SpansUnreadable">The number of readable spans with a chunk that could not be read, which are not counted as searched.</param>
 /// <remarks>
-/// A scan that skipped most of the image and found nothing is not evidence that the build changed;
-/// <see cref="IsConclusive"/> states that distinction.
+/// A scan that skipped part of the image and found nothing is not evidence that the build changed; check
+/// <see cref="IsConclusive"/>.
 /// </remarks>
 public sealed record ModuleScanResult(
     BytePattern Pattern,
@@ -20,13 +20,12 @@ public sealed record ModuleScanResult(
     int SpansUnreadable)
 {
     /// <summary>
-    /// Whether the result decides the question: a match always does, and a miss does only when every
-    /// readable byte of the image was searched.
+    /// Gets a value indicating whether the result is conclusive: a match always is, and a miss is only if every readable
+    /// byte of the image was searched.
     /// </summary>
-    /// <remarks>An unread page is exactly where a pattern can hide.</remarks>
     public bool IsConclusive => Match is not null || BytesSearched >= BytesReadable;
 
-    /// <summary>How many of the image's readable bytes were never examined.</summary>
+    /// <summary>Gets the number of the image's readable bytes that were not searched.</summary>
     public long BytesUnsearched => BytesReadable - BytesSearched;
 
     /// <inheritdoc/>

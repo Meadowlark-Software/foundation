@@ -4,7 +4,7 @@ using Npgsql;
 
 namespace Meadowlark.Foundation.Persistence.Postgres;
 
-/// <summary>A job's advisory lock, held on the open connection that took it; disposing it unlocks and closes it.</summary>
+/// <summary>Represents a job's advisory lock, held on the connection that took it. Disposing it unlocks and closes the connection.</summary>
 internal sealed class PostgresJobLease : IJobLease
 {
     private const string Held = """

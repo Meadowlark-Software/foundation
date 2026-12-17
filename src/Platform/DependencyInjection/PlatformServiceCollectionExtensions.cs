@@ -3,15 +3,18 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Meadowlark.Foundation.Platform.DependencyInjection;
 
-/// <summary>Registers the platform seams.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that register the platform services.</summary>
 public static class PlatformServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="PhysicalFileSystem"/> as <see cref="IFileSystem"/>, <see cref="ProcessEnvironment"/> as
-    /// <see cref="IEnvironment"/> and <see cref="ProcessConsole"/> as <see cref="IConsole"/>, as singletons, unless the
-    /// container already has registrations for them.
+    /// Registers <see cref="PhysicalFileSystem"/>, <see cref="ProcessEnvironment"/>, and <see cref="ProcessConsole"/> as
+    /// singletons for <see cref="IFileSystem"/>, <see cref="IEnvironment"/>, and <see cref="IConsole"/>, unless they are
+    /// already registered.
     /// </summary>
+    /// <param name="services">The service collection to add to.</param>
+    /// <returns>The same service collection, for chaining.</returns>
     public static IServiceCollection AddPlatformServices(this IServiceCollection services)
     {
         services.TryAddSingleton<IFileSystem, PhysicalFileSystem>();

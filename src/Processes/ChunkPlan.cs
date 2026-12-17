@@ -1,15 +1,14 @@
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>
-/// How a region of memory is divided into overlapping reads, and which of them owns each byte.
-/// </summary>
+/// <summary>Represents the division of a memory region into overlapping chunks, and which chunk owns each byte.</summary>
 /// <remarks>
 /// <para>
-/// Each byte is owned by exactly one chunk, its leading <see cref="Stride"/> bytes, and only the owner reports a match.
+/// Each chunk owns its first <see cref="Stride"/> bytes, so each byte is owned by exactly one chunk, and only the owner
+/// reports a match there.
 /// </para>
 /// <para>
-/// <see cref="ForSpan"/> overlaps by the whole candidate span, so the chunk owning a child's start also holds its
-/// back-pointer.
+/// <see cref="ForSpan"/> overlaps by the whole candidate span, so the chunk that owns a child's start also holds its
+/// pointer to the parent.
 /// </para>
 /// </remarks>
 public sealed record ChunkPlan
@@ -31,26 +30,29 @@ public sealed record ChunkPlan
         Spans = spans;
     }
 
-    /// <summary>How many bytes the region holds.</summary>
+    /// <summary>Gets the number of bytes in the region.</summary>
     public long Length { get; }
 
-    /// <summary>The largest number of bytes one chunk may hold.</summary>
+    /// <summary>Gets the largest number of bytes in one chunk.</summary>
     public int ChunkSize { get; }
 
-    /// <summary>How many bytes consecutive chunks share.</summary>
+    /// <summary>Gets the number of bytes consecutive chunks share.</summary>
     public int Overlap { get; }
 
-    /// <summary>How far apart consecutive chunks start: <see cref="ChunkSize"/> less <see cref="Overlap"/>.</summary>
+    /// <summary>Gets the distance between the starts of consecutive chunks: <see cref="ChunkSize"/> minus <see cref="Overlap"/>.</summary>
     public int Stride { get; }
 
-    /// <summary>The chunks, in ascending offset order. Empty when the region is empty.</summary>
+    /// <summary>Gets the chunks, in ascending offset order, or an empty list if the region is empty.</summary>
     public IReadOnlyList<ChunkSpan> Spans { get; }
 
-    /// <summary>
-    /// Plans a region for a search for a needle of <paramref name="needleLength"/> bytes.
-    /// </summary>
+    /// <summary>Creates a plan for a search for a byte sequence, overlapping chunks by one byte less than the sequence.</summary>
+    /// <param name="length">The number of bytes in the region.</param>
+    /// <param name="chunkSize">The largest number of bytes in one chunk.</param>
+    /// <param name="needleLength">The length of the byte sequence to search for.</param>
+    /// <returns>The plan.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// The length, chunk size or needle length cannot describe a plan.
+    /// <paramref name="length"/> is negative, <paramref name="chunkSize"/> or <paramref name="needleLength"/> is not
+    /// positive, or <paramref name="needleLength"/> is greater than <paramref name="chunkSize"/>.
     /// </exception>
     public static ChunkPlan ForNeedle(long length, int chunkSize, int needleLength)
     {
@@ -59,11 +61,14 @@ public sealed record ChunkPlan
         return Create(length, chunkSize, needleLength - 1, "needle");
     }
 
-    /// <summary>
-    /// Plans a region for a search for candidate structures of <paramref name="span"/> bytes.
-    /// </summary>
+    /// <summary>Creates a plan for a search for candidate structures, overlapping chunks by the whole span.</summary>
+    /// <param name="length">The number of bytes in the region.</param>
+    /// <param name="chunkSize">The largest number of bytes in one chunk.</param>
+    /// <param name="span">The number of bytes of each candidate structure to search.</param>
+    /// <returns>The plan.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// The length, chunk size or span cannot describe a plan.
+    /// <paramref name="length"/> or <paramref name="span"/> is negative, <paramref name="chunkSize"/> is not positive, or
+    /// <paramref name="span"/> is not less than <paramref name="chunkSize"/>.
     /// </exception>
     public static ChunkPlan ForSpan(long length, int chunkSize, int span)
     {
@@ -72,24 +77,34 @@ public sealed record ChunkPlan
         return Create(length, chunkSize, span, "span");
     }
 
-    /// <summary>Plans a region with an overlap stated directly.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">The overlap does not advance the scan.</exception>
+    /// <summary>Creates a plan with a given overlap.</summary>
+    /// <param name="length">The number of bytes in the region.</param>
+    /// <param name="chunkSize">The largest number of bytes in one chunk.</param>
+    /// <param name="overlap">The number of bytes consecutive chunks share.</param>
+    /// <returns>The plan.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="length"/> or <paramref name="overlap"/> is negative, <paramref name="chunkSize"/> is not positive,
+    /// or <paramref name="overlap"/> is not less than <paramref name="chunkSize"/>.
+    /// </exception>
     public static ChunkPlan For(long length, int chunkSize, int overlap) =>
         Create(length, chunkSize, overlap, "overlap");
 
-    /// <summary>
-    /// Whether the chunk owns the byte at <paramref name="offsetInChunk"/>, and is therefore the
-    /// one that reports a match there.
-    /// </summary>
+    /// <summary>Determines whether a chunk owns the byte at an offset, and so reports a match there.</summary>
+    /// <param name="offsetInChunk">The offset of the byte from the chunk's start.</param>
+    /// <returns>
+    /// <see langword="true"/> if <paramref name="offsetInChunk"/> is at least 0 and less than <see cref="Stride"/>;
+    /// otherwise, <see langword="false"/>.
+    /// </returns>
     public bool Owns(long offsetInChunk) => offsetInChunk >= 0 && offsetInChunk < Stride;
 
-    /// <summary>
-    /// Throws when this plan's overlap cannot carry a thing <paramref name="required"/> bytes wide
-    /// across a chunk boundary.
-    /// </summary>
-    /// <param name="required">How many bytes of overlap the search needs: its width minus one.</param>
-    /// <param name="what">What is being searched for, named in the message the caller reads.</param>
-    /// <exception cref="ArgumentException">The overlap is smaller than <paramref name="required"/>.</exception>
+    /// <summary>Throws if the plan's overlap is smaller than a search needs to find a match across a chunk boundary.</summary>
+    /// <param name="required">The number of bytes of overlap the search needs, usually the match's width minus one.</param>
+    /// <param name="what">The name of what is searched for, used in the exception message.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="required"/> is negative.</exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="what"/> is <see langword="null"/>, empty, or whitespace, or <see cref="Overlap"/> is less than
+    /// <paramref name="required"/>.
+    /// </exception>
     public void RequireOverlap(int required, string what)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(required);

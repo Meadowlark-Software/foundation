@@ -1,16 +1,9 @@
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
-/// <summary>
-/// A range of the target's bytes that a patch replaced, with the bytes it replaced.
-/// </summary>
+/// <summary>Represents a range of bytes in a target process that a patch replaced, and the original bytes.</summary>
 /// <remarks>
-/// <para>
-/// The original is read before the first write and written back only by <see cref="Restore"/> or
-/// <see cref="Dispose"/>. Restore is idempotent; a failed restore throws, since the target is left patched.
-/// </para>
-/// <para>
-/// It does not verify the bytes are still its own: two patches at one address get whichever restore runs last.
-/// </para>
+/// <see cref="Restore"/> and <see cref="Dispose"/> write the original bytes back, and throw if they cannot. The patch does
+/// not check that the range still holds its own bytes, so of two patches at one address, the last to restore wins.
 /// </remarks>
 public sealed class RemotePatch : IDisposable
 {
@@ -20,10 +13,11 @@ public sealed class RemotePatch : IDisposable
 
     private bool _restored;
 
+    /// <summary>Initializes a new instance of the <see cref="RemotePatch"/> class.</summary>
     /// <param name="target">The process the patch was written into.</param>
-    /// <param name="address">Where it was written, in the target's address space.</param>
-    /// <param name="original">The bytes it replaced.</param>
-    /// <param name="what">What was patched, for a message that names it.</param>
+    /// <param name="address">The address of the patch in the target process.</param>
+    /// <param name="original">The bytes the patch replaced.</param>
+    /// <param name="what">The name of the patched range in messages.</param>
     public RemotePatch(RemoteProcess target, nint address, byte[] original, string what)
     {
         _target = target;
@@ -32,23 +26,24 @@ public sealed class RemotePatch : IDisposable
         _what = what;
     }
 
-    /// <summary>Where the patch was written, in the target's address space.</summary>
+    /// <summary>Gets the address of the patch in the target process.</summary>
     public nint Address { get; }
 
-    /// <summary>What the bytes at <see cref="Address"/> were before the patch.</summary>
+    /// <summary>Gets the bytes at <see cref="Address"/> before the patch.</summary>
     public ReadOnlyMemory<byte> Original => _original;
 
-    /// <summary>How many bytes the patch covers.</summary>
+    /// <summary>Gets the number of bytes the patch covers.</summary>
     public int Length => _original.Length;
 
-    /// <summary>Whether <see cref="Restore"/> has run, so a caller can report rather than assume.</summary>
+    /// <summary>Gets a value indicating whether the original bytes have been restored.</summary>
     public bool Restored => _restored;
 
-    /// <summary>Puts different bytes at the same address, keeping the original this patch saved.</summary>
-    /// <param name="replacement">The new bytes, which must be the same length as the patch already is.</param>
+    /// <summary>Writes different bytes over the patched range, keeping the saved original bytes.</summary>
+    /// <param name="replacement">The new bytes, which must be <see cref="Length"/> bytes long.</param>
+    /// <exception cref="ArgumentException">The length of <paramref name="replacement"/> is not <see cref="Length"/>.</exception>
+    /// <exception cref="InvalidOperationException">The patch has been restored.</exception>
     /// <remarks>
-    /// A re-aim must reuse this patch: a new patch would save the stub as its original and later "restore" it over the
-    /// image's code. The length must match the owned range.
+    /// Use this method rather than a new patch at the same address, which would save the current patch as its original.
     /// </remarks>
     public void Replace(ReadOnlySpan<byte> replacement)
     {
@@ -73,10 +68,8 @@ public sealed class RemotePatch : IDisposable
         _target.Write(Address, replacement);
     }
 
-    /// <summary>Puts the original bytes back, once.</summary>
-    /// <remarks>
-    /// Idempotent: a second call does nothing, so <c>using</c> plus an explicit <see cref="Restore"/> is safe.
-    /// </remarks>
+    /// <summary>Writes the original bytes back.</summary>
+    /// <remarks>Calls after the first do nothing.</remarks>
     public void Restore()
     {
         if (_restored)
@@ -92,11 +85,13 @@ public sealed class RemotePatch : IDisposable
     /// <inheritdoc />
     public void Dispose() => Restore();
 
-    /// <summary>What the target holds at this patch now, read rather than assumed.</summary>
+    /// <summary>Describes whether the target currently holds the original bytes or a stub.</summary>
+    /// <returns>The description, read from the target.</returns>
     public string Describe() =>
         $"{_what} holds {(_target.Read(Address, Length).AsSpan().SequenceEqual(_original) ? "the image's own bytes" : "a stub")}";
 
-    /// <summary>How the patch is named in a log or a failure.</summary>
+    /// <summary>Returns a string that describes the patch.</summary>
+    /// <returns>The patched range's name, address, length, and whether it is restored.</returns>
     public override string ToString() =>
         $"{_what} at 0x{Address:X}, {Length} byte(s), {(_restored ? "restored" : "applied")}";
 }

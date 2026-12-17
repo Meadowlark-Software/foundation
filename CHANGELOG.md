@@ -7,6 +7,140 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.18.1.
+
+### @meadowlark-software/angular
+
+- **Changed** Documentation comments follow TSDoc conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### @meadowlark-software/angular-config
+
+- **Changed** Shorter README, package description and doc comments.
+
+### @meadowlark-software/schematics
+
+- **Changed** Shorter README, package description and doc comments.
+
+### @meadowlark-software/typescript-config
+
+- **Changed** Shorter README, package description and doc comments.
+
+### Meadowlark.Foundation.AppHost
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### Meadowlark.Foundation.AppHost.Azure
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### Meadowlark.Foundation.AppHost.Testing
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### Meadowlark.Foundation.Architecture
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### Meadowlark.Foundation.Architecture.Xunit
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### Meadowlark.Foundation.Build
+
+- **Changed** Shorter README and package description.
+
+### Meadowlark.Foundation.Commands
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### Meadowlark.Foundation.DataProtection
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### Meadowlark.Foundation.DataProtection.Azure
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### Meadowlark.Foundation.FileFormats
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### Meadowlark.Foundation.Hosting
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### Meadowlark.Foundation.Jobs
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### Meadowlark.Foundation.Persistence.Postgres
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### Meadowlark.Foundation.Persistence.Postgres.Testing
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### Meadowlark.Foundation.Platform
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### Meadowlark.Foundation.Platform.Testing
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### Meadowlark.Foundation.Processes
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### Meadowlark.Foundation.Processes.Windows
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### Meadowlark.Foundation.ServiceDefaults
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### Meadowlark.Foundation.Templates
+
+- **Changed** Shorter README and package description.
+
+### Meadowlark.Foundation.Web
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### Meadowlark.Foundation.Web.SignIn
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### Meadowlark.Foundation.Web.Testing
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
 ## 0.18.0 (2026-12-14)
 
 ### Every package

@@ -4,19 +4,18 @@ using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.Persistence.Postgres;
 
-/// <summary>
-/// Checks at startup that a context a package keeps its rows in maps the package's table, which otherwise fails only at
-/// the first use, with an error naming a row type the consumer cannot see.
-/// </summary>
-/// <remarks>Static because it holds only the check.</remarks>
+// Static because it holds only the check.
+
+/// <summary>Provides a startup check that a context maps a package's table.</summary>
+/// <remarks>Without it, a missing table fails only at first use, with an error naming a row type the consumer cannot see.</remarks>
 internal static class ContextTables
 {
-    /// <param name="scopes">Makes the scope the context is taken from.</param>
+    /// <param name="scopes">The factory for the scope the context is resolved from.</param>
     /// <param name="row">The package's row type the context must map.</param>
-    /// <param name="registration">The call that keeps the rows in the context, such as <c>AddPostgresSessions</c>.</param>
-    /// <param name="what">What the rows are, such as <c>data protection keys</c>.</param>
-    /// <param name="table">What the table is called, such as <c>keys</c>.</param>
-    /// <param name="modelCall">The model builder call that maps the table, such as <c>HasSessions</c>.</param>
+    /// <param name="registration">The registration method, such as <c>AddPostgresSessions</c>.</param>
+    /// <param name="what">A description of the rows, such as <c>data protection keys</c>.</param>
+    /// <param name="table">The table's short name, such as <c>keys</c>.</param>
+    /// <param name="modelCall">The model builder method that maps the table, such as <c>HasSessions</c>.</param>
     public static ValidateOptionsResult Validate<TContext>(IServiceScopeFactory scopes, Type row, string registration, string what, string table, string modelCall)
         where TContext : DbContext
     {

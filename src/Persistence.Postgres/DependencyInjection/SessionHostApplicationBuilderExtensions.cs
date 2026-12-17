@@ -11,34 +11,46 @@ using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 
-/// <summary>Registers signed-in sessions kept in a Postgres context rather than in the cookie.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that store signed-in sessions in a Postgres context instead of the cookie.</summary>
 public static class SessionHostApplicationBuilderExtensions
 {
-    /// <summary>The name of the job that removes lapsed sessions, on the board and in <c>Jobs:Off</c>.</summary>
+    /// <summary>The default name of the job that removes expired sessions, as used on the job board and in <c>Jobs:Off</c>.</summary>
     public const string SweeperJobName = "session-sweeper";
 
     /// <summary>
-    /// Keeps the sessions of the cookie scheme, such as <c>AddCookieSignIn</c>'s in <c>Meadowlark.Foundation.Web</c>, in
-    /// the sessions table of <typeparamref name="TContext"/>, registered with <c>AddPostgresContext</c>, so the cookie holds
-    /// only a key, and ending a session ends it in every browser that holds a copy. The tickets are protected by data
-    /// protection, whose keys every process must share, as <c>AddPostgresDataProtection</c> does. Registers
-    /// <see cref="IPersonSessions"/>, scoped, to end every session of one person, and a scheduled job, named
-    /// <see cref="SweeperJobName"/>, that removes lapsed sessions hourly, as <see cref="SessionSettings"/>' defaults say, except in the build that writes an API's OpenAPI
-    /// document, where no scheduled job runs. The context's model must call
-    /// <see cref="SessionModelBuilderExtensions.HasSessions"/>; the host fails to start, with an
-    /// <see cref="OptionsValidationException"/> naming it, when it does not.
+    /// Stores the cookie scheme's sessions, such as <c>AddCookieSignIn</c>'s in <c>Meadowlark.Foundation.Web</c>, in the
+    /// sessions table of <typeparamref name="TContext"/>, so the cookie holds only a key.
     /// </summary>
+    /// <typeparam name="TContext">The context, registered with <c>AddPostgresContext</c>, that holds the sessions.</typeparam>
+    /// <param name="builder">The host application builder.</param>
+    /// <returns>The same builder, so calls can be chained.</returns>
     /// <exception cref="InvalidOperationException">Sessions are already kept in a context.</exception>
+    /// <remarks>
+    /// <para>
+    /// Ending a session ends it in every browser that holds a copy. The tickets are protected with data protection, whose
+    /// keys every process must share, as <c>AddPostgresDataProtection</c> arranges.
+    /// </para>
+    /// <para>
+    /// It registers a scoped <see cref="IPersonSessions"/>, and a scheduled job named <see cref="SweeperJobName"/> that
+    /// removes expired sessions with <see cref="SessionSettings"/>' defaults; the job does not run in the build that
+    /// writes the OpenAPI document. The context's model must call <see cref="SessionModelBuilderExtensions.HasSessions"/>,
+    /// or the host fails to start with an <see cref="OptionsValidationException"/>.
+    /// </para>
+    /// </remarks>
     public static IHostApplicationBuilder AddPostgresSessions<TContext>(this IHostApplicationBuilder builder)
         where TContext : DbContext =>
         builder.AddPostgresSessions<TContext>(new SessionSettings());
 
     /// <summary>
-    /// Keeps the sessions of the cookie scheme in <typeparamref name="TContext"/> as
-    /// <see cref="AddPostgresSessions{TContext}(IHostApplicationBuilder)"/> does, with the job that removes lapsed
-    /// sessions named and timed as <paramref name="settings"/> says.
+    /// Stores the cookie scheme's sessions in <typeparamref name="TContext"/> as
+    /// <see cref="AddPostgresSessions{TContext}(IHostApplicationBuilder)"/> does, with the given sweeper settings.
     /// </summary>
+    /// <typeparam name="TContext">The context, registered with <c>AddPostgresContext</c>, that holds the sessions.</typeparam>
+    /// <param name="builder">The host application builder.</param>
+    /// <param name="settings">The settings of the job that removes expired sessions.</param>
+    /// <returns>The same builder, so calls can be chained.</returns>
     /// <exception cref="InvalidOperationException">
     /// Sessions are already kept in a context, or a value of <paramref name="settings"/> is out of range.
     /// </exception>

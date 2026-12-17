@@ -1,21 +1,21 @@
 namespace Meadowlark.Foundation.Architecture;
 
-/// <summary>One breach of a rule.</summary>
+/// <summary>Represents one violation of an architecture rule.</summary>
 public sealed record Violation
 {
-    /// <summary>What breaks the rule, as named in a check's exception list: a type, project or file.</summary>
+    /// <summary>Gets the type, project, or file that breaks the rule, as a check's exception list names it.</summary>
     public required string Subject { get; init; }
 
-    /// <summary>Where it is, such as a file and line; the subject again when there is nothing more precise.</summary>
+    /// <summary>Gets the location of the violation, such as a file path, or the subject if there is nothing more precise.</summary>
     public required string Location { get; init; }
 
-    /// <summary>What is wrong, with the actual and expected values.</summary>
+    /// <summary>Gets a description of the violation, with the actual and expected values.</summary>
     public required string Message { get; init; }
 
     /// <inheritdoc/>
     public override string ToString() => $"{Location}: {Message}";
 
-    /// <summary>Builds every violation, so each reads "location: message" with the subject named once, by the location.</summary>
+    /// <summary>Creates a violation whose location defaults to its subject.</summary>
     internal static Violation Of(string subject, string message, string? location = null) =>
         new() { Subject = subject, Location = location ?? subject, Message = message };
 }

@@ -1,10 +1,7 @@
 # @meadowlark-software/angular-config
 
-The compiler, lint and format settings every Meadowlark Angular client builds with, so they are the same in every
-repository and change in one place: those of `@meadowlark-software/typescript-config`, which it depends on, with
-Angular's own.
-
-Install it, pinned, with the tools it configures:
+Shared compiler, lint and format settings for Meadowlark Angular clients: those of
+`@meadowlark-software/typescript-config`, which it depends on, with Angular's.
 
 ```bash
 npm install --save-dev --save-exact @meadowlark-software/angular-config
@@ -13,34 +10,42 @@ npm install --save-dev --save-exact @meadowlark-software/angular-config
 Its peer dependencies (`eslint`, `@eslint/js`, `typescript-eslint`, `angular-eslint`, `eslint-config-prettier`,
 `prettier` and `@inlang/paraglide-js`) are the client's own, at the versions it pins.
 
-- **`tsconfig.json`**: strict TypeScript and strict Angular templates.
+## TypeScript
 
-  ```json
-  { "extends": "@meadowlark-software/angular-config/tsconfig.json", "compilerOptions": { "outDir": "./dist/out-tsc" } }
-  ```
+Strict TypeScript and strict Angular templates:
 
-- **`eslint.config.js`**:
+```json
+{ "extends": "@meadowlark-software/angular-config/tsconfig.json", "compilerOptions": { "outDir": "./dist/out-tsc" } }
+```
 
-  ```js
-  module.exports = require('@meadowlark-software/angular-config')({ tsconfigRootDir: __dirname });
-  ```
+## ESLint
 
-  Options: `prefix`, the selector prefix (`app` unless set); `ignores`, more files to leave unlinted; and
-  `restrictedProperties` and `restrictedSyntax`, more properties and AST selectors to ban; `javascriptFiles`, the
-  client's own scripts, linted as `@meadowlark-software/typescript-config` lints them; and `extensions`, more settings
-  applied after Angular's, such as a rule turned off for one folder. Generated code in
-  `src/paraglide/` and `src/app/api/` is already left out. Add a ban through these two options, never through a block
-  of your own that sets `no-restricted-properties` or `no-restricted-syntax`: ESLint lets the later block replace the
-  rule's whole list, so the shared bans would be lost.
+```js
+module.exports = require('@meadowlark-software/angular-config')({ tsconfigRootDir: __dirname });
+```
 
-- **`.prettierrc.json`**:
+Options:
 
-  ```json
-  "@meadowlark-software/angular-config/prettier"
-  ```
+- `prefix`: the selector prefix. The default is `app`.
+- `ignores`: additional files to ignore. Generated code in `src/paraglide/` and `src/app/api/` is already ignored.
+- `restrictedProperties` and `restrictedSyntax`: additional properties and AST selectors to ban.
+- `javascriptFiles`: the client's own JavaScript files, linted as `@meadowlark-software/typescript-config` lints them.
+- `extensions`: additional configuration, applied after Angular's, such as a rule turned off for one folder.
 
-Beyond the recommended rules, the lint settings ban browser APIs newer than Angular's target browsers, reading the time
-anywhere but `Clock` from `@meadowlark-software/angular`, `Math.random`, a `default` arm on a switch over a union, a
-file other than a spec over 300 lines, a message looked up by a computed key, an inline type specifier
-(`import { a, type B }`: write `import type { B }` on its own), and a string or number as a condition:
-write `name !== ''` or `count !== 0`, since `''` and `0` are rarely meant as missing. Prettier wraps at 160 columns.
+Add a ban only through `restrictedProperties` or `restrictedSyntax`, never through a configuration block that sets
+`no-restricted-properties` or `no-restricted-syntax`: ESLint replaces the rule's whole list, so the shared bans would be
+lost.
+
+Beyond `@meadowlark-software/typescript-config`'s rules, the settings ban browser APIs newer than Angular's target
+browsers, reading the time anywhere but `Clock` from `@meadowlark-software/angular`, and a message looked up by a
+computed key.
+
+## Prettier
+
+In `.prettierrc.json`:
+
+```json
+"@meadowlark-software/angular-config/prettier"
+```
+
+Prettier wraps at 160 columns.

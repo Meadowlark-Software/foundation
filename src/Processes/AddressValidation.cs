@@ -1,36 +1,28 @@
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>
-/// Whether a 64-bit value could be a readable address in the target.
-/// </summary>
+/// <summary>Provides checks of whether a 64-bit value could be a readable address in an x64 process.</summary>
 /// <remarks>
-/// A misread pointer reads successfully, so values that cannot be addresses are rejected before a byte is trusted. A
-/// stale pointer into freed-but-mapped memory passes this check.
+/// A misread pointer still reads successfully, so reject values that cannot be addresses before trusting what they point
+/// to. A stale pointer into freed but still mapped memory passes these checks.
 /// </remarks>
 public static class AddressValidation
 {
-    /// <summary>
-    /// The lowest address a 64-bit Windows process can map. Below it, a non-zero value is a
-    /// misapplied offset rather than a pointer.
-    /// </summary>
-    /// <remarks>64 KiB, the size of the lowest reserved region.</remarks>
+    /// <summary>Represents the lowest address a 64-bit Windows process can map, 64 KiB.</summary>
+    /// <remarks>A nonzero value below it is a misapplied offset rather than a pointer.</remarks>
     public const long MinimumPlausibleAddress = 0x10000;
 
-    /// <summary>
-    /// The highest address this reader can reach: the top of user space on x64.
-    /// </summary>
-    /// <remarks>A value with bit 47 set is a sign-extended 32-bit number, not a user-mode pointer.</remarks>
+    /// <summary>Represents the highest user-mode address on x64.</summary>
+    /// <remarks>A value with bit 47 set is a sign-extended number, not a user-mode pointer.</remarks>
     public const long MaximumUserAddress = 0x0000_7FFF_FFFF_FFFF;
 
-    /// <summary>
-    /// Whether the address is canonical for x64, which is the only form the processor will
-    /// dereference.
-    /// </summary>
+    /// <summary>Determines whether an address is canonical for x64, the only form the processor dereferences.</summary>
+    /// <param name="address">The address to check.</param>
+    /// <returns><see langword="true"/> if bits 63 to 48 all equal bit 47; otherwise, <see langword="false"/>.</returns>
     public static bool IsCanonical(long address) => address >> 47 is 0 or -1;
 
-    /// <summary>
-    /// Why the value cannot be a readable address, or <c>null</c> when it could be one.
-    /// </summary>
+    /// <summary>Describes why a value cannot be a readable address.</summary>
+    /// <param name="address">The value to check.</param>
+    /// <returns>The reason the value cannot be a readable address, or <see langword="null"/> if it could be one.</returns>
     public static string? Describe(long address)
     {
         if (address == 0)

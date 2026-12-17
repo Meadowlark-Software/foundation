@@ -8,27 +8,29 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.Web.Sessions;
 
-/// <summary>
-/// How long a session lasts, bound from the <c>SignIn</c> section: renewed by use until it has been idle too long, and
-/// never past its age limit. An idle timeout not above zero, or longer than the age limit, stops the start.
-/// </summary>
+/// <summary>Represents the session lifetime settings, bound from the <c>SignIn</c> configuration section.</summary>
+/// <remarks>
+/// Use renews a session until it is idle too long, but never past its maximum age. An idle timeout that is not positive,
+/// or longer than the maximum age, stops the app from starting.
+/// </remarks>
 public sealed record SignInSettings : ICheckedSettings
 {
     internal const string SectionName = "SignIn";
 
-    /// <summary>The session cookie's name: <c>__Host-</c> makes the browser keep it to this host, over HTTPS, for every path.</summary>
+    /// <summary>The session cookie's name; the <c>__Host-</c> prefix restricts it to this host, HTTPS, and every path.</summary>
     internal const string CookieName = "__Host-session";
 
-    /// <summary>The item of a session that holds when its person signed in, which renewing it does not move.</summary>
+    /// <summary>The session property that holds the sign-in time, which renewal does not change.</summary>
     internal const string SignedInAtItem = "signed-in-at";
 
-    /// <summary>The item of a sign-out that ends a session because a sign-in on the same request replaces it.</summary>
+    /// <summary>The sign-out property that marks a session replaced by a sign-in on the same request.</summary>
     private const string ReplacedItem = "replaced";
 
-    /// <summary>How long a session lasts unused, an hour unless set; each use past halfway renews it.</summary>
+    /// <summary>Gets how long a session lasts unused. The default is one hour.</summary>
+    /// <remarks>Each use after half the timeout renews the session.</remarks>
     public TimeSpan IdleTimeout { get; init; } = TimeSpan.FromHours(1);
 
-    /// <summary>How long after signing in a session ends, however much it is used; twelve hours unless set.</summary>
+    /// <summary>Gets how long after sign-in a session ends, however much it is used. The default is 12 hours.</summary>
     public TimeSpan MaxAge { get; init; } = TimeSpan.FromHours(12);
 
     void ICheckedSettings.Check(SettingsCheck check) => check
@@ -49,13 +51,15 @@ public sealed record SignInSettings : ICheckedSettings
     }
 
     /// <summary>
-    /// Sets the events the package needs, around any a service set itself, whichever it configured first: a service's
-    /// <c>OnValidatePrincipal</c> runs only for a session still within its age limit, and its <c>OnSigningIn</c> after the
-    /// time of signing in is recorded, and runs only for a session whose person has not signed out since. Signing out
-    /// records the time for the person, so every session of theirs signed in before it is refused, on every instance that
-    /// shares the cache. Signing in ends the session the request already carries. The redirects stay the package's, since an API has no page to send anyone to.
+    /// Wraps the service's cookie events with the package's, in whichever order they were configured.
     /// </summary>
     /// <exception cref="InvalidOperationException">The service set <c>EventsType</c>, which would skip the age limit.</exception>
+    /// <remarks>
+    /// A service's <c>OnValidatePrincipal</c> runs only for a session within its age limit whose person has not signed out
+    /// since, and its <c>OnSigningIn</c> after the sign-in time is recorded. Signing out records the time, so every earlier
+    /// session of the person is refused on every instance sharing the cache. Signing in ends the request's existing
+    /// session. The redirects answer 401 and 403, since an API has no page to redirect to.
+    /// </remarks>
     internal void ApplyEventsTo(CookieAuthenticationOptions options, TimeProvider time)
     {
         if (options.EventsType is not null)
@@ -121,12 +125,11 @@ public sealed record SignInSettings : ICheckedSettings
     }
 
     /// <summary>
-    /// Ends the session the request carries, if the app keeps sessions in a store, so the sign-in under way gets a new key.
+    /// Ends the request's existing session when sessions are kept in a store, so the new sign-in gets a new key.
     /// </summary>
     /// <remarks>
-    /// The cookie handler otherwise gives that session to whoever signs in, under the same key, so a copy of the cookie
-    /// someone took beforehand would open the new person's session. It stores the new session after this event, and by
-    /// then has forgotten the key this ended. A session kept whole in the cookie has no key to carry over.
+    /// Otherwise the cookie handler reuses the key, so a copy of the old cookie would open the new session. A session kept
+    /// entirely in the cookie has no key to reuse.
     /// </remarks>
     private static async Task EndReplacedAsync(CookieSigningInContext context)
     {
@@ -140,7 +143,7 @@ public sealed record SignInSettings : ICheckedSettings
         }
     }
 
-    /// <summary>Ends the session if its person signed out since it signed in, and says whether it did.</summary>
+    /// <summary>Ends the session if its person signed out since it signed in, and returns whether it did.</summary>
     private static async Task<bool> EndIfSignedOutSinceAsync(CookieValidatePrincipalContext context)
     {
         if (context.Principal?.PersonKey() is not { } person || SignedInAt(context.Properties) is not { } signedInAt)
@@ -160,8 +163,9 @@ public sealed record SignInSettings : ICheckedSettings
 
     /// <summary>
     /// Ends the session if the app's <see cref="IPersonCheck"/> refuses its person, for an endpoint that needs one, and
-    /// says whether it did. An exception from the check goes on, for the request to be answered 503.
+    /// returns whether it did.
     /// </summary>
+    /// <remarks>An exception from the check propagates, so the request is answered 503.</remarks>
     private static async Task<bool> EndIfRefusedAsync(CookieValidatePrincipalContext context)
     {
         var http = context.HttpContext;
@@ -184,7 +188,7 @@ public sealed record SignInSettings : ICheckedSettings
         return Task.CompletedTask;
     }
 
-    /// <summary>Ends the session if it is past its age limit, and says whether it did.</summary>
+    /// <summary>Ends the session if it is past its age limit, and returns whether it did.</summary>
     private async Task<bool> EndIfTooOldAsync(CookieValidatePrincipalContext context, TimeProvider time)
     {
         var signedInAt = SignedInAt(context.Properties);

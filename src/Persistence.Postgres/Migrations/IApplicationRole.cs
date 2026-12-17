@@ -2,16 +2,17 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
 
-/// <summary>Keeps the application's role in step with the schemas it may use.</summary>
+/// <summary>Defines methods that keep the application role's rights in step with its schemas.</summary>
 internal interface IApplicationRole
 {
     /// <summary>
-    /// Makes the role, or sets its password again, and lets it read and change the rows of each schema, but only read
-    /// the tables named <paramref name="historyTables"/> in them, and do no more than <paramref name="narrowedTables"/>
-    /// say to theirs, on <paramref name="database"/>'s connection as the
-    /// administrator the migrations connect as. Throws <see cref="InvalidOperationException"/>, changing nothing, when the
-    /// role exists with more rights than these: the administrator's, a schema's ownership, or a role attribute.
+    /// Creates the role or resets its password, and lets it read and change the rows of each schema, but only read
+    /// <paramref name="historyTables"/> and do no more than <paramref name="narrowedTables"/> allow.
     /// </summary>
+    /// <remarks>
+    /// It runs on <paramref name="database"/>'s administrator connection. It throws <see cref="InvalidOperationException"/>,
+    /// changing nothing, if the role already has more rights: the administrator's, a schema's ownership, or a role attribute.
+    /// </remarks>
     Task EnsureAsync(
         DatabaseFacade database,
         IReadOnlyCollection<string> schemas,
@@ -19,11 +20,10 @@ internal interface IApplicationRole
         IReadOnlyCollection<NarrowedTable> narrowedTables,
         CancellationToken cancellationToken);
 
-    /// <summary>
-    /// Signs in as the role, to <paramref name="database"/>'s host and database with its other connection settings, such
-    /// as its SSL mode, as the services will. Throws <see cref="InvalidOperationException"/>, with Npgsql's error as the
-    /// inner exception, when the role cannot: its password, its <c>CONNECT</c> right on the database, the server's
-    /// authentication rules or TLS refuses it.
-    /// </summary>
+    /// <summary>Signs in as the role with <paramref name="database"/>'s other connection settings, such as its SSL mode.</summary>
+    /// <remarks>
+    /// It throws <see cref="InvalidOperationException"/>, with Npgsql's error as the inner exception, if the sign-in fails,
+    /// such as for the password, the <c>CONNECT</c> right, the server's authentication rules, or TLS.
+    /// </remarks>
     Task SignInAsync(DatabaseFacade database, CancellationToken cancellationToken);
 }

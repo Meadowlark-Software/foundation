@@ -2,33 +2,22 @@ using Meadowlark.Foundation.Processes.Input;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.PostMessage;
 
-/// <summary>
-/// Issues clicks by posting window messages to the target's window instead of injecting input.
-/// </summary>
+/// <summary>Clicks by posting mouse messages to a window instead of injecting input.</summary>
 /// <remarks>
 /// <para>
-/// Needs no focus. Never what <see cref="IPointer"/> resolves to from the container: made by
-/// <see cref="PostMessageInputComposer"/> for one window.
+/// It needs no focus, and <see cref="PostMessageInputComposer"/> creates it for one window. A posted message updates no
+/// key or cursor state, is not seen by hooks, and cannot replace <c>WM_INPUT</c>. A refused post throws, but a message
+/// Windows drops for a higher-integrity target does not.
 /// </para>
 /// <para>
-/// A posted message is not input: it updates no key or cursor state, no <c>WH_KEYBOARD</c> hook sees it, and it cannot
-/// stand in for <c>WM_INPUT</c>. A refused post throws, but one UIPI drops returns success.
-/// </para>
-/// <para>
-/// Points are converted from virtual-screen to client pixels through the window's origin, which is why this is not an
-/// <c>ISendInputApi</c>. Not thread-safe.
+/// This class is not thread-safe.
 /// </para>
 /// </remarks>
 internal sealed class PostMessagePointer : IPointer
 {
     private readonly IWindow _window;
 
-    /// <summary>The client area's own origin, read once at construction.</summary>
-    /// <remarks>
-    /// Read once rather than per click: a window's client origin does not move while the transport is
-    /// driven, and threading <c>IWindow</c> means the layout comes from the seam that already owns the
-    /// answer.
-    /// </remarks>
+    /// <summary>The origin of the window's client area, read once at construction.</summary>
     private readonly DiscretePoint _clientOrigin;
     private readonly IPostMessageApi _api;
     private readonly TimeProvider _timeProvider;
@@ -36,17 +25,14 @@ internal sealed class PostMessagePointer : IPointer
     private readonly bool _synchronousButtons;
     private readonly nint _buttonUpWParam;
 
-    /// <summary>The last point a caller asked for, in virtual-screen pixels.</summary>
-    /// <remarks>
-    /// A button message has to carry a position and this transport can observe none, so a click with
-    /// no preceding <see cref="MoveTo"/> presses wherever the last request put the pointer, starting
-    /// from the OS cursor's position.
-    /// </remarks>
+    /// <summary>The last point passed to <see cref="MoveTo"/>, in virtual-screen pixels.</summary>
+    /// <remarks>A button message carries this point; before the first move, it is the desktop cursor's position.</remarks>
     private DiscretePoint _requested;
 
-    /// <param name="args">The window and how its clicks are held and sent.</param>
-    /// <param name="api">Posts and sends the messages.</param>
-    /// <param name="timeProvider">Times how long a click is held.</param>
+    /// <summary>Initializes a new instance of the <see cref="PostMessagePointer"/> class.</summary>
+    /// <param name="args">The window, and how its clicks are held and sent.</param>
+    /// <param name="api">The API that posts and sends the messages.</param>
+    /// <param name="timeProvider">The time provider that times how long a click is held.</param>
     public PostMessagePointer(PostMessagePointerArgs args, IPostMessageApi api, TimeProvider timeProvider)
     {
         var (window, hold, synchronousButtons, buttonUpWParam) = args;
@@ -81,12 +67,8 @@ internal sealed class PostMessagePointer : IPointer
         _requested = api.CursorPosition;
     }
 
-    /// <summary>
-    /// Where the OS cursor is, which this transport never moves and a posted message never changes.
-    /// </summary>
-    /// <remarks>
-    /// Deliberately not the last posted point, which would agree by construction; the miss is the reading.
-    /// </remarks>
+    /// <summary>Gets the position of the desktop cursor, which posted messages do not move.</summary>
+    /// <remarks>This is not the last posted point.</remarks>
     public ValueTask<DiscretePoint> GetPosition() => ValueTask.FromResult(_api.CursorPosition);
 
     /// <inheritdoc />
@@ -103,9 +85,9 @@ internal sealed class PostMessagePointer : IPointer
             $"move to ({screen.X},{screen.Y})");
     }
 
-    /// <summary>Presses the left button, with the modifier bits in the message's own <c>wParam</c>.</summary>
-    /// <param name="modifiers">Which modifiers the target is to read from this message.</param>
-    /// <exception cref="ArgumentOutOfRangeException">A flag this transport cannot carry.</exception>
+    /// <summary>Presses the left button, with the modifier bits in the message's <c>wParam</c>.</summary>
+    /// <param name="modifiers">The modifiers the message carries.</param>
+    /// <exception cref="ArgumentOutOfRangeException">A modifier has no bit in a mouse message.</exception>
     private ValueTask LeftDown(PointerModifiers modifiers)
     {
         var client = _api.ToClient(_clientOrigin, _requested);
@@ -117,13 +99,10 @@ internal sealed class PostMessagePointer : IPointer
             $"left button down at ({_requested.X},{_requested.Y})" + ModifierNote(modifiers));
     }
 
-    /// <summary>Releases the left button, with the modifier bits in the message's own <c>wParam</c>.</summary>
-    /// <param name="modifiers">Which modifiers the target is to read from this message.</param>
-    /// <exception cref="ArgumentOutOfRangeException">A flag this transport cannot carry.</exception>
-    /// <remarks>
-    /// Carries the modifiers too, since <c>wParam</c> is the state at that moment; <see cref="_buttonUpWParam"/> is OR'd in.
-    /// That word is a parameter: the message documents zero, but a target may expect another value.
-    /// </remarks>
+    /// <summary>Releases the left button, with the modifier bits in the message's <c>wParam</c>.</summary>
+    /// <param name="modifiers">The modifiers the message carries.</param>
+    /// <exception cref="ArgumentOutOfRangeException">A modifier has no bit in a mouse message.</exception>
+    /// <remarks>The <c>wParam</c> also includes <see cref="_buttonUpWParam"/>.</remarks>
     private ValueTask LeftUp(PointerModifiers modifiers)
     {
         var client = _api.ToClient(_clientOrigin, _requested);
@@ -135,13 +114,10 @@ internal sealed class PostMessagePointer : IPointer
             $"left button up at ({_requested.X},{_requested.Y})" + ModifierNote(modifiers));
     }
 
-    /// <summary>The <c>MK_*</c> bits a set of modifiers is worth, or a refusal for one this word cannot carry.</summary>
-    /// <param name="modifiers">The modifiers a click was given.</param>
-    /// <returns>The bits to OR into the message's <c>wParam</c>.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">A flag with no bit in a mouse message.</exception>
-    /// <remarks>
-    /// Refused rather than dropped: an ignored modifier is a different gesture to the target.
-    /// </remarks>
+    /// <summary>Gets the <c>MK_*</c> bits for a set of modifiers.</summary>
+    /// <param name="modifiers">The modifiers of a click.</param>
+    /// <returns>The bits to include in the message's <c>wParam</c>.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">A modifier has no bit in a mouse message.</exception>
     private static nint Bits(PointerModifiers modifiers) => modifiers switch
     {
         PointerModifiers.None => 0,
@@ -155,15 +131,12 @@ internal sealed class PostMessagePointer : IPointer
             "unmodified click"),
     };
 
-    /// <summary>The modifiers a message carried, for the transcript line.</summary>
+    /// <summary>Describes the modifiers a message carries, for an exception message.</summary>
     private static string ModifierNote(PointerModifiers modifiers) =>
         modifiers == PointerModifiers.None ? string.Empty : FormattableString.Invariant($" with {modifiers}");
 
     /// <inheritdoc />
-    /// <remarks>
-    /// The hold is for the target's polling, not the transport's latency. Modifiers ride both button messages but not the
-    /// preceding move, since they are known only at the click.
-    /// </remarks>
+    /// <remarks>The modifiers are carried by both button messages, but not by a preceding move.</remarks>
     public async ValueTask Click(PointerModifiers modifiers = PointerModifiers.None)
     {
         await LeftDown(modifiers);
@@ -198,9 +171,7 @@ internal sealed class PostMessagePointer : IPointer
     }
 
     /// <inheritdoc />
-    /// <remarks>
-    /// The hold is the left click's, for <see cref="Click"/>'s reason.
-    /// </remarks>
+    /// <remarks>The button is held as long as in <see cref="Click"/>.</remarks>
     public async ValueTask RightClick()
     {
         await RightDown();
@@ -210,13 +181,8 @@ internal sealed class PostMessagePointer : IPointer
         await RightUp();
     }
 
-    /// <summary>
-    /// Delivers a button message, posted or sent according to how this pointer was built.
-    /// </summary>
-    /// <remarks>
-    /// A posted button is queued and forgotten; a sent one is answered before returning. An unanswered send throws: a button
-    /// nobody answered is a click that did not happen.
-    /// </remarks>
+    /// <summary>Posts or sends a button message, as this pointer was configured.</summary>
+    /// <exception cref="TimeoutException">A sent message is not answered before the timeout.</exception>
     private ValueTask Button(uint message, nint wParam, nint lParam, string what)
     {
         if (!_synchronousButtons)

@@ -5,17 +5,16 @@ using Microsoft.Extensions.Logging;
 namespace Meadowlark.Foundation.Web;
 
 /// <summary>
-/// Finds a request whose scheme a proxy forwarded but which was not read, because the proxy is not listed, and logs its
-/// address once. Unread, every visitor seems to come from the proxy over plain HTTP, so outside development the request is
-/// refused rather than answered as if it were; ASP.NET notes it only at debug level.
+/// Detects requests whose forwarded scheme was ignored because the proxy is not listed, logs each proxy address once, and
+/// refuses them outside development.
 /// </summary>
 /// <remarks>
-/// Only <c>X-Forwarded-Proto</c> counts: a reverse proxy in front of the API adds it, while <c>X-Forwarded-For</c> alone may
-/// come from a proxy in front of the browser, such as an office's.
+/// Unread, every visitor seems to come from the proxy over plain HTTP, and ASP.NET logs this only at debug level. Only
+/// <c>X-Forwarded-Proto</c> counts: <c>X-Forwarded-For</c> alone may come from a proxy in front of the browser.
 /// </remarks>
 internal sealed class UnlistedProxyGuard
 {
-    /// <summary>The most addresses remembered, so headers from everywhere cannot grow the set without end.</summary>
+    /// <summary>The maximum number of addresses remembered, so the set cannot grow without bound.</summary>
     public const int MostAddresses = 64;
 
     private readonly ConcurrentDictionary<string, bool> _logged = new(StringComparer.Ordinal);
@@ -28,10 +27,8 @@ internal sealed class UnlistedProxyGuard
         _refuses = refuses;
     }
 
-    /// <summary>
-    /// Whether the request may go on. Runs after the forwarded headers are read, which moves a scheme it reads to
-    /// <c>X-Original-Proto</c>.
-    /// </summary>
+    /// <summary>Determines whether the request may continue.</summary>
+    /// <remarks>Runs after the forwarded headers middleware, which moves a scheme it reads to <c>X-Original-Proto</c>.</remarks>
     public bool Allows(HttpContext context)
     {
         if (!context.Request.Headers.ContainsKey("X-Forwarded-Proto")

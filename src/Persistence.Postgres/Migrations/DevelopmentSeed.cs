@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
 
-/// <summary>Adds <typeparamref name="TData"/>'s rows to <typeparamref name="TContext"/>.</summary>
+/// <summary>Provides an <see cref="IDevelopmentSeed"/> that adds <typeparamref name="TData"/>'s rows to <typeparamref name="TContext"/>.</summary>
 internal sealed class DevelopmentSeed<TContext, TData> : IDevelopmentSeed
     where TContext : DbContext
     where TData : IDevelopmentData<TContext>

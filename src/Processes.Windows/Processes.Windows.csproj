@@ -9,7 +9,7 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <!-- LibraryImport emits pointer-based stubs, and the reader passes a span's address to ReadProcessMemory. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Description>Reads another Windows process's memory, finds its window, and sends it input: injected, posted to its window, or posted with the target's own cursor and key-state functions patched.</Description>
+    <Description>Reads another 64-bit Windows process's memory, finds its window, and sends it injected, posted, or patched keyboard and mouse input.</Description>
     <PackageTags>process;memory;windows;input;sendinput;postmessage</PackageTags>
   </PropertyGroup>
 

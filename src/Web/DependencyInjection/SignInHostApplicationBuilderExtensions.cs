@@ -11,50 +11,63 @@ using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.Web.DependencyInjection;
 
-/// <summary>Registers sign-in by a session cookie, for an API that serves its own client.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that register session cookie sign-in, for an API that serves its own client.</summary>
 public static class SignInHostApplicationBuilderExtensions
 {
     /// <summary>
-    /// Signs people in with a <c>__Host-session</c> cookie, sent only to this host, over HTTPS, from its own pages, and
-    /// never to scripts. A session ends after <c>SignIn:IdleTimeout</c> unused (an hour unless set) and
-    /// <c>SignIn:MaxAge</c> after signing in (twelve hours unless set). A request that needs a session and has none is
-    /// answered 401, and one its person may not make 403, never a redirect. Every endpoint needs a signed-in person unless
-    /// it allows anonymous requests, as the client's pages do. <c>UseWebDefaults</c> then calls <c>UseAuthentication</c>
-    /// and <c>UseAuthorization</c>; a pipeline of its own calls them after <c>UseRouting</c>. Signing out, or
-    /// <see cref="IPersonSignOuts"/>, which it registers, ends every session of the person signed in before then, in
-    /// every browser and on every instance that shares the app's <c>IDistributedCache</c>: one the app registers, such as
-    /// Redis's, before or after this call, or else one in this process alone, which only one instance can share, and
-    /// which is logged as a warning at start outside Development. There the app also refuses to start, with an
-    /// <see cref="InvalidOperationException"/>, unless it says where the data protection keys that open the sessions are
-    /// kept, such as with <c>AddPostgresDataProtection</c>, before or after this call.
+    /// Registers sign-in with a <c>__Host-session</c> cookie that is host-only, Secure, SameSite=Strict, and HttpOnly, and
+    /// requires a signed-in person for every endpoint that does not allow anonymous requests.
     /// </summary>
+    /// <param name="builder">The host application builder.</param>
+    /// <returns>The <paramref name="builder"/>, for chaining.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// The idle timeout is not positive or is longer than the maximum age, or cookie sign-in is already registered.
+    /// </exception>
     /// <remarks>
-    /// A service's own cookie events, set with the overload that takes <c>configure</c> or with
-    /// <c>Configure&lt;CookieAuthenticationOptions&gt;</c> on the cookie scheme, run with the package's:
-    /// <c>OnValidatePrincipal</c> only for a session within its age limit, and <c>OnSigningIn</c> after the package's.
-    /// The redirect events stay the package's. The app refuses to start, with an <see cref="OptionsValidationException"/>
-    /// naming each change, if anything changed the cookie's name, path, domain, <c>SecurePolicy</c>, <c>HttpOnly</c> or
-    /// <c>SameSite</c>, which keep it to this host, over HTTPS, from the site's own pages and away from scripts. With the
-    /// cache out of reach, a session stands by its age alone, rather than everyone being signed out, and signing out still
-    /// clears that browser's cookie; both are logged. A call to the cache is given up after a second, and after a read
-    /// fails the cache is not read for ten seconds, so an outage slows a request by a second at most and the rest not at all.
+    /// <para>
+    /// A session ends after <c>SignIn:IdleTimeout</c> unused (one hour by default) and <c>SignIn:MaxAge</c> after sign-in
+    /// (12 hours by default). A request with no session is answered 401, and a forbidden one 403, never a redirect.
+    /// <c>UseWebDefaults</c> then adds <c>UseAuthentication</c> and <c>UseAuthorization</c>; a custom pipeline adds them
+    /// after <c>UseRouting</c>.
+    /// </para>
+    /// <para>
+    /// Signing out, or <see cref="IPersonSignOuts"/>, which this method registers, ends every earlier session of the person
+    /// on every instance that shares the app's <c>IDistributedCache</c>, registered before or after this call. Without one,
+    /// an in-process cache is used, and outside Development a warning is logged at startup. When the cache is unreachable,
+    /// a session is checked by its age alone and signing out still clears the browser's cookie; both are logged. Each cache
+    /// call times out after one second, and after a failed read the cache is skipped for ten seconds.
+    /// </para>
+    /// <para>
+    /// Outside Development, the app fails to start with an <see cref="InvalidOperationException"/> unless a data protection
+    /// key repository is configured, such as with <c>AddPostgresDataProtection</c>. It fails with an
+    /// <see cref="OptionsValidationException"/> if anything changes the cookie's name, path, domain, <c>SecurePolicy</c>,
+    /// <c>HttpOnly</c>, or <c>SameSite</c>. A service's own cookie events, set through
+    /// <see cref="AddCookieSignIn(IHostApplicationBuilder, Action{CookieAuthenticationOptions})"/> or
+    /// <c>Configure&lt;CookieAuthenticationOptions&gt;</c>, run with the package's: <c>OnValidatePrincipal</c> only for a
+    /// session within its age limit, and <c>OnSigningIn</c> after the package's. The redirect events remain the package's.
+    /// </para>
     /// </remarks>
-    /// <exception cref="InvalidOperationException">The idle timeout is not above zero, or is longer than the age limit.</exception>
     public static IHostApplicationBuilder AddCookieSignIn(this IHostApplicationBuilder builder) =>
         builder.AddCookieSignIn(signIn => signIn);
 
     /// <summary>
-    /// Signs people in as <see cref="AddCookieSignIn(IHostApplicationBuilder)"/> does, with the settings
-    /// <paramref name="configure"/> returns from those bound from the <c>SignIn</c> section, such as
-    /// <c>signIn =&gt; signIn with { IdleTimeout = TimeSpan.FromMinutes(20) }</c>; then, if given,
-    /// <paramref name="configureCookie"/> sets the session cookie's events, as
-    /// <see cref="AddCookieSignIn(IHostApplicationBuilder, Action{CookieAuthenticationOptions})"/> says. A value
-    /// <paramref name="configure"/> sets wins over configuration; one it leaves keeps what configuration says.
+    /// Registers sign-in as <see cref="AddCookieSignIn(IHostApplicationBuilder)"/> does, with settings changed in code.
     /// </summary>
+    /// <param name="builder">The host application builder.</param>
+    /// <param name="configure">
+    /// A function that returns the settings to use from those bound from the <c>SignIn</c> section, such as
+    /// <c>signIn =&gt; signIn with { IdleTimeout = TimeSpan.FromMinutes(20) }</c>. A value it sets overrides configuration.
+    /// </param>
+    /// <param name="configureCookie">
+    /// An optional action that sets the session cookie's events, as
+    /// <see cref="AddCookieSignIn(IHostApplicationBuilder, Action{CookieAuthenticationOptions})"/> describes.
+    /// </param>
+    /// <returns>The <paramref name="builder"/>, for chaining.</returns>
     /// <exception cref="InvalidOperationException">
-    /// The idle timeout <paramref name="configure"/> returns is not above zero, or is longer than the age limit, and the
-    /// message names each setting by its configuration key; or cookie sign-in is already registered.
+    /// The idle timeout is not positive or is longer than the maximum age, with the message naming each setting by its
+    /// configuration key; or cookie sign-in is already registered.
     /// </exception>
     public static IHostApplicationBuilder AddCookieSignIn(
         this IHostApplicationBuilder builder,
@@ -105,15 +118,21 @@ public static class SignInHostApplicationBuilderExtensions
     }
 
     /// <summary>
-    /// Signs people in as <see cref="AddCookieSignIn(IHostApplicationBuilder)"/> does, then lets
-    /// <paramref name="configure"/> set the session cookie's events, such as an <c>OnValidatePrincipal</c> that checks the
-    /// person may still sign in, which run with the package's as that method says. It is the place for events only: the
-    /// cookie's name, path, domain, <c>SecurePolicy</c>, <c>HttpOnly</c> and <c>SameSite</c> stay the package's.
+    /// Registers sign-in as <see cref="AddCookieSignIn(IHostApplicationBuilder)"/> does, and sets the session cookie's
+    /// events.
     /// </summary>
-    /// <exception cref="InvalidOperationException">The idle timeout is not above zero, or is longer than the age limit.</exception>
+    /// <param name="builder">The host application builder.</param>
+    /// <param name="configure">
+    /// An action that sets the cookie's events, such as an <c>OnValidatePrincipal</c> that checks the person may still sign
+    /// in. The cookie's name, path, domain, <c>SecurePolicy</c>, <c>HttpOnly</c>, and <c>SameSite</c> must not change.
+    /// </param>
+    /// <returns>The <paramref name="builder"/>, for chaining.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// The idle timeout is not positive or is longer than the maximum age, or cookie sign-in is already registered.
+    /// </exception>
     /// <exception cref="OptionsValidationException">
-    /// As the app starts: <paramref name="configure"/> changed the cookie's name, path, domain, <c>SecurePolicy</c>,
-    /// <c>HttpOnly</c> or <c>SameSite</c>; the message names each change.
+    /// At startup, <paramref name="configure"/> changed the cookie's name, path, domain, <c>SecurePolicy</c>, <c>HttpOnly</c>,
+    /// or <c>SameSite</c>; the message names each change.
     /// </exception>
     public static IHostApplicationBuilder AddCookieSignIn(this IHostApplicationBuilder builder, Action<CookieAuthenticationOptions> configure) =>
         builder.AddCookieSignIn(signIn => signIn, configure);

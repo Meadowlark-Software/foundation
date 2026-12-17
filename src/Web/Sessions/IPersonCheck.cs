@@ -3,18 +3,30 @@ using System.Security.Claims;
 namespace Meadowlark.Foundation.Web.Sessions;
 
 /// <summary>
-/// Whether a signed-in person may keep their session, as the service decides it, such as whether their account still
-/// exists. <c>AddPersonCheck</c> registers it, and a session it refuses ends at once, as if the person had signed out.
+/// Defines a service's check of whether a signed-in person may keep their session, such as whether their account still
+/// exists.
 /// </summary>
 /// <remarks>
-/// It is asked on every request that carries a session and is routed to an endpoint that does not allow anonymous
-/// requests, from that request's scope, so a refusal counts from the person's next request; cache in it if asking costs
-/// more than a read of one row. When it cannot tell, such as with its database down, it throws a
-/// <see cref="ServiceUnavailableException"/> or an exception named in <c>WebDefaults.ServiceUnavailableExceptions</c>,
-/// and the request is answered 503 with the session kept, rather than everyone being signed out.
+/// <para>
+/// <c>AddPersonCheck</c> registers it. It is called from the request's scope on every request that carries a session and
+/// is routed to an endpoint that does not allow anonymous requests, so cache in it if a call costs more than a one-row
+/// read. A refused session ends immediately and the request is answered 401.
+/// </para>
+/// <para>
+/// When it cannot decide, such as with its database down, it throws a <see cref="ServiceUnavailableException"/> or an
+/// exception listed in <c>WebDefaults.ServiceUnavailableExceptions</c>, and the request is answered 503 with the session
+/// kept.
+/// </para>
 /// </remarks>
 public interface IPersonCheck
 {
-    /// <summary>Whether <paramref name="person"/>, as their session holds them, may keep it.</summary>
+    /// <summary>Determines whether a signed-in person may keep their session.</summary>
+    /// <param name="person">The person, as their session holds them.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>
+    /// A task whose result is <see langword="true"/> if <paramref name="person"/> may keep the session; otherwise,
+    /// <see langword="false"/>.
+    /// </returns>
+    /// <exception cref="ServiceUnavailableException">The check cannot be made now.</exception>
     ValueTask<bool> MayKeepSessionAsync(ClaimsPrincipal person, CancellationToken cancellationToken);
 }

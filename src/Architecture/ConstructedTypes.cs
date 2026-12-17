@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 
 namespace Meadowlark.Foundation.Architecture;
 
-/// <summary>Finds the types another type's code constructs, by reading its compiled instructions.</summary>
+/// <summary>Provides a method that finds the types a type's code constructs, by reading its IL.</summary>
 internal static class ConstructedTypes
 {
     private const BindingFlags Declared =
@@ -16,11 +16,8 @@ internal static class ConstructedTypes
         .OfType<OpCode>()
         .ToDictionary(instruction => instruction.Value);
 
-    /// <summary>
-    /// The types <paramref name="type"/> constructs with <c>new</c> in its members, their lambdas, local functions and
-    /// asynchronous bodies.
-    /// </summary>
-    /// <remarks>The compiler puts those bodies in nested types of its own. A nested type a person wrote is another type.</remarks>
+    /// <summary>Gets the types <paramref name="type"/> constructs with <c>new</c> in its members, lambdas, local functions, and async methods.</summary>
+    /// <remarks>Compiler-generated nested types are included; nested types declared in source are not.</remarks>
     public static IReadOnlySet<Type> By(Type type) =>
         WithCompiledParts(type)
             .SelectMany(part => part.GetMethods(Declared).Concat<MethodBase>(part.GetConstructors(Declared)))

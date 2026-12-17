@@ -7,25 +7,24 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.Web.Sessions;
 
-/// <summary>Maps the endpoints through which the client learns whether its person is signed in, and signs them out.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that map the session endpoints, which return the signed-in person and sign out.</summary>
 internal static class SessionEndpointExtensions
 {
-    /// <summary>Where <c>MapApi</c> maps the session, under the API's prefix.</summary>
+    /// <summary>The segment under the API's prefix at which <c>MapApi</c> maps the session.</summary>
     internal const string SessionSegment = "session";
 
     /// <summary>
-    /// Maps <paramref name="pattern"/>, such as <c>api/session</c>: GET answers who is signed in, as
-    /// <c>{ "name": ..., "roles": [...] }</c>, with the roles in order, or 401, or 503 when <c>AddPersonRoles</c>'s roles could
-    /// not be found out, as <see cref="PersonRolesUnavailableException"/> says, with <c>"details"</c> beside them when the app
-    /// registered an <see cref="ISessionDetails"/> with <c>AddSessionDetails</c>; DELETE ends the session and answers 204, whether or not there was one. Each
-    /// <see cref="ISessionSignIn"/> registered maps its own endpoints under it: with <c>AddOpenIdSignIn</c>, from
-    /// <c>Meadowlark.Foundation.Web.SignIn</c>, <c>sign-in?returnUrl=/a/place</c>, which sends the browser to the
-    /// provider and back to that place, or, in development with no provider, <c>development</c>, where a POST of
-    /// <c>{ "name": ... }</c> signs that name in and a GET answers 204 to say it can. Without one, signing in is the app's own, by <c>HttpContext.SignInAsync</c> with a
-    /// principal from its own check of who the person is.
+    /// Maps the session at <paramref name="pattern"/>, such as <c>api/session</c>, and the endpoints of each registered
+    /// <see cref="ISessionSignIn"/> under it.
     /// </summary>
     /// <exception cref="InvalidOperationException"><c>AddCookieSignIn</c> was not called.</exception>
+    /// <remarks>
+    /// GET returns <c>{ "name": ..., "roles": [...] }</c>, with sorted roles and <c>"details"</c> from an
+    /// <see cref="ISessionDetails"/> if registered; or 401; or 503 when a <see cref="PersonRolesUnavailableException"/> is
+    /// thrown. DELETE ends the session, if any, and returns 204.
+    /// </remarks>
     internal static IEndpointRouteBuilder MapSession(this IEndpointRouteBuilder endpoints, string pattern)
     {
         // Without sign-in, GET would answer that no one is signed in, to everyone, and DELETE would fail.
@@ -58,14 +57,14 @@ internal static class SessionEndpointExtensions
         context.Response.StatusCode = StatusCodes.Status204NoContent;
     }
 
-    /// <summary>What the app's <see cref="ISessionDetails"/> says of <paramref name="person"/>, or null when it registered none.</summary>
+    /// <summary>Gets the details of <paramref name="person"/> from the app's <see cref="ISessionDetails"/>, or null if none is registered.</summary>
     private static ValueTask<object?> DetailsOfAsync(HttpContext context, System.Security.Claims.ClaimsPrincipal person) =>
         context.RequestServices.GetService<ISessionDetails>() is { } details
             ? details.DetailsOfAsync(person, context.RequestAborted)
             : ValueTask.FromResult<object?>(null);
 
-    /// <summary>Who is signed in, the roles they have and the app's details of them, as the client reads them.</summary>
-    /// <remarks><see cref="Details"/> is a property, not a parameter, so the API's document does not call it required: it is left out when null.</remarks>
+    /// <summary>Represents the session response: the signed-in person's name, roles, and details.</summary>
+    /// <remarks><see cref="Details"/> is a property, not a parameter, so the document does not mark it required; it is omitted when null.</remarks>
     internal sealed record SessionAnswer(string? Name, IReadOnlyList<string> Roles)
     {
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]

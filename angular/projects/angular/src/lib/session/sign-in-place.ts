@@ -1,14 +1,19 @@
 import { isOwnPlace } from '../navigation/own-place';
 
-/** Where `Session.leaveToSignIn` keeps the place to come back to while the browser is at another site, for this tab only. */
+/** The session storage key of the address to return to after an external sign-in. */
 const NEXT_KEY = 'meadowlark.signInNext';
 
-/** Where the sign-in page goes once the person is signed in: its `next`, if that is a place in this site, else home. */
+/**
+ * Returns the address the sign-in page navigates to after signing in.
+ *
+ * @param next - The sign-in page's `next` query parameter.
+ * @returns `next` if it is a path on this site; otherwise, `/`.
+ */
 export function placeAfterSignIn(next: string | null): string {
     return next !== null && isOwnPlace(next) ? next : '/';
 }
 
-/** Keeps `place` in the tab's storage while the browser is at another site; with storage blocked, the sign-in comes back home. */
+/** Stores `place` in the tab's session storage; if storage is blocked, the sign-in returns home. */
 export function keepPlaceAfterSignIn(window: Window | null, place: string): void {
     try {
         window?.sessionStorage.setItem(NEXT_KEY, place);
@@ -17,7 +22,7 @@ export function keepPlaceAfterSignIn(window: Window | null, place: string): void
     }
 }
 
-/** Takes the place kept, once; home when there is none, it is not a place in this site, or storage is blocked. */
+/** Returns and removes the stored place, or `/` if there is none, it is on another site, or storage is blocked. */
 export function takePlaceAfterSignIn(window: Window | null): string {
     try {
         const storage = window?.sessionStorage;
@@ -29,15 +34,12 @@ export function takePlaceAfterSignIn(window: Window | null): string {
     }
 }
 
-/** The path of a place in this site, without its query or fragment, such as `/auth/callback`. */
+/** The path of a place, without its query or fragment. */
 export function pathOf(place: string): string {
     return place.split(/[?#]/u, 1)[0] ?? place;
 }
 
-/**
- * Whether `url` is `endpoint` or under it, once both are resolved against `base`, the page's base address, so
- * `api/session/callback`, `/api/session/callback` and `https://this.site/api/session/callback` are the same.
- */
+/** Whether `url` is `endpoint` or under it, both resolved against `base`. */
 export function isUnder(url: string, endpoint: string, base: string): boolean {
     const asked = URL.parse(url, base);
     const under = URL.parse(endpoint, base);

@@ -11,58 +11,82 @@ using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.Web.SignIn.DependencyInjection;
 
-/// <summary>Registers signing people in through an OpenID Connect provider, onto the session cookie.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that register sign-in through an OpenID Connect provider into the session cookie.</summary>
 public static class OpenIdSignInHostApplicationBuilderExtensions
 {
     /// <summary>
-    /// Signs people in through the OpenID Connect provider the <c>SignIn:OpenId</c> section names (<c>Authority</c>,
-    /// <c>ClientId</c> and, if the provider gave one, <c>ClientSecret</c>), into the session <c>AddCookieSignIn</c> keeps,
-    /// which it calls unless the service already has. The person is the provider's <c>sub</c>, as the
-    /// <c>NameIdentifier</c> claim, and is named by its <c>name</c> claim. <c>MapApi</c> or <c>MapSession</c> then maps
-    /// <c>&lt;session&gt;/sign-in?returnUrl=/a/place</c>, which sends the browser to the provider and, once it has
-    /// signed in, back to that place on this site; the provider sends it back to <c>/signin-oidc</c>, or the
-    /// <c>CallbackPath</c> the section sets, the redirect URI to register with it. Only that endpoint goes to the provider: any other request without a session is still
-    /// answered 401, never a redirect.
-    /// <para>
-    /// In development with no <c>Authority</c>, it signs people in by name instead, at <c>&lt;session&gt;/development</c>,
-    /// and logs a warning as the endpoint is mapped; that endpoint exists only then, and answers only this machine, at a
-    /// loopback address, so a host started as Development by mistake lets no one else sign in.
-    /// </para>
+    /// Registers sign-in through the OpenID Connect provider that the <c>SignIn:OpenId</c> section names, into the session
+    /// that <c>AddCookieSignIn</c> keeps.
     /// </summary>
-    /// <remarks>
-    /// Uses the authorization code flow with PKCE, with the provider's answer in the query, since a <c>form_post</c> answer
-    /// is a cross-site POST, which the cross-site guard refuses. Keeps none of the provider's tokens: signing out ends the
-    /// session here, not at the provider, which may let the person straight back in until its own session ends.
-    /// </remarks>
+    /// <param name="builder">The host builder to register with.</param>
+    /// <returns>The <paramref name="builder"/>, for chaining.</returns>
     /// <exception cref="InvalidOperationException">
-    /// Outside development, <c>SignIn:OpenId:Authority</c> is not set; or it is set and is not an absolute HTTPS address, or
-    /// <c>ClientId</c> is not set; the message names each setting. Not thrown in the build that writes the API's OpenAPI
-    /// document, which signs no one in.
+    /// Outside development, <c>SignIn:OpenId:Authority</c> is not set; or it is not an absolute HTTPS address; or
+    /// <c>ClientId</c> is not set. The message names each setting. It is not thrown in the build that writes the API's
+    /// OpenAPI document.
     /// </exception>
+    /// <remarks>
+    /// <para>
+    /// The section's settings are <c>Authority</c>, <c>ClientId</c> and, if the provider issued one, <c>ClientSecret</c>.
+    /// <c>AddCookieSignIn</c> is called unless the service already called it. The person's key is the provider's
+    /// <c>sub</c>, as the <c>NameIdentifier</c> claim, and their name is its <c>name</c> claim.
+    /// </para>
+    /// <para>
+    /// <c>MapApi</c> or <c>MapSession</c> then maps <c>&lt;session&gt;/sign-in?returnUrl=/a/place</c>, which redirects
+    /// the browser to the provider and, after sign-in, back to that place on this site. The provider redirects to
+    /// <c>/signin-oidc</c>, or the section's <c>CallbackPath</c>, which must be registered with it as a redirect URI. Any
+    /// other request without a session still gets 401, never a redirect.
+    /// </para>
+    /// <para>
+    /// In development with no <c>Authority</c>, people sign in by name instead, at <c>&lt;session&gt;/development</c>, and
+    /// a warning is logged. That endpoint exists only then, and responds only to loopback addresses, so a host started as
+    /// Development by mistake lets no one else sign in.
+    /// </para>
+    /// <para>
+    /// Sign-in uses the authorization code flow with PKCE and the response in the query, because a <c>form_post</c>
+    /// response is a cross-site POST, which the cross-site guard rejects. None of the provider's tokens are kept: signing
+    /// out ends the session here, not at the provider, which may sign the person straight back in until its own session
+    /// ends.
+    /// </para>
+    /// </remarks>
     public static IHostApplicationBuilder AddOpenIdSignIn(this IHostApplicationBuilder builder) =>
         builder.AddOpenIdSignIn(openId => openId);
 
     /// <summary>
-    /// Signs people in as <see cref="AddOpenIdSignIn(IHostApplicationBuilder)"/> does, with the settings
-    /// <paramref name="configure"/> returns from those bound from the <c>SignIn:OpenId</c> section, such as
-    /// <c>openId =&gt; openId with { NameClaim = "email" }</c>; then, if given, <paramref name="configureOpenId"/> sets the
-    /// provider's options, such as more scopes or events of the service's own. A value <paramref name="configure"/> sets
-    /// wins over configuration; one it leaves keeps what configuration says. The secret belongs in configuration, from a
-    /// secret store or the environment, not in code.
+    /// Registers sign-in as <see cref="AddOpenIdSignIn(IHostApplicationBuilder)"/> does, with settings and provider options
+    /// changed in code.
     /// </summary>
-    /// <remarks>
-    /// The service's events run with the package's: its <c>OnTokenValidated</c> after the principal has been cut to the
-    /// person's key and name, so it reads anything more from <c>context.SecurityToken</c>; its <c>OnRemoteFailure</c>
-    /// first, the package's sending the person back signed out unless it answered. The app refuses to start, with an
-    /// <see cref="OptionsValidationException"/> naming each change, if <paramref name="configureOpenId"/>, or anything else,
-    /// changed the response type or mode, PKCE, the nonce, the ID token's checks, the sign-in scheme, or, outside
-    /// development, HTTPS for the metadata. <paramref name="configureOpenId"/> runs only with a provider set.
-    /// </remarks>
+    /// <param name="builder">The host builder to register with.</param>
+    /// <param name="configure">
+    /// A function that returns the settings to use, given those bound from the <c>SignIn:OpenId</c> section, such as
+    /// <c>openId =&gt; openId with { NameClaim = "email" }</c>. A value it sets takes precedence over configuration.
+    /// </param>
+    /// <param name="configureOpenId">
+    /// An action that configures the provider's options, such as additional scopes or events; or <see langword="null"/>.
+    /// It runs only if a provider is set.
+    /// </param>
+    /// <returns>The <paramref name="builder"/>, for chaining.</returns>
     /// <exception cref="InvalidOperationException">
     /// The settings <paramref name="configure"/> returns are invalid, as for
     /// <see cref="AddOpenIdSignIn(IHostApplicationBuilder)"/>, or sign-in through a provider is already registered.
     /// </exception>
+    /// <remarks>
+    /// <para>
+    /// Keep the client secret in configuration, from a secret store or the environment, not in code.
+    /// </para>
+    /// <para>
+    /// The service's events run with the package's. Its <c>OnTokenValidated</c> runs after the principal is reduced to
+    /// the person's key and name, so it reads anything more from <c>context.SecurityToken</c>. Its <c>OnRemoteFailure</c>
+    /// runs first; unless it handles the response, the package redirects the person back signed out.
+    /// </para>
+    /// <para>
+    /// The app fails to start, with an <see cref="OptionsValidationException"/> naming each change, if
+    /// <paramref name="configureOpenId"/>, or anything else, changes the response type or mode, PKCE, the nonce, the ID
+    /// token's validation, the sign-in scheme, or, outside development, HTTPS for the metadata.
+    /// </para>
+    /// </remarks>
     public static IHostApplicationBuilder AddOpenIdSignIn(
         this IHostApplicationBuilder builder,
         Func<OpenIdSignInSettings, OpenIdSignInSettings> configure,

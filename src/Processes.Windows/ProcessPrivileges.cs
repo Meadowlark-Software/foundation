@@ -3,21 +3,18 @@ using System.Runtime.InteropServices;
 
 namespace Meadowlark.Foundation.Processes.Windows;
 
-/// <summary>
-/// Enables <c>SeDebugPrivilege</c> on <i>this</i> process, and only when a caller has already been
-/// refused.
-/// </summary>
-/// <remarks>Adjusts only this process's token, so <c>OpenProcess</c> can reach an elevated target.</remarks>
+/// <summary>Enables <c>SeDebugPrivilege</c> for this process, so that <c>OpenProcess</c> can open an elevated target.</summary>
+/// <remarks>It is called only after Windows denies access, and changes only this process's token.</remarks>
 internal static class ProcessPrivileges
 {
     private const uint TokenAdjustPrivileges = 0x0020;
     private const uint TokenQuery = 0x0008;
 
-    /// <summary>The privilege a debugger holds, which is what lifts the refusal.</summary>
+    /// <summary>The privilege that lets a debugger open any process.</summary>
     private const string DebugPrivilege = "SeDebugPrivilege";
 
-    /// <summary>Whether the token now holds the privilege, with a sentence saying what happened either way.</summary>
-    /// <param name="note">What to report, whether or not the privilege was granted.</param>
+    /// <summary>Tries to enable the debug privilege for this process's token.</summary>
+    /// <param name="note">A sentence that says what happened, whether or not the privilege was granted.</param>
     public static bool TryEnableDebugPrivilege(out string note)
     {
         var process = NativeMethods.GetCurrentProcess();

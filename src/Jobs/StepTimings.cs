@@ -4,12 +4,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Meadowlark.Foundation.Jobs;
 
-/// <summary>
-/// A run or a section of one, started by <see cref="IStepTimer.Start"/>. A step ends when it is marked, so it is the
-/// time since the mark before it in the same section. Disposing a run logs it, with the time after its last mark as
-/// <c>rest</c>.
-/// </summary>
-/// <remarks>Steps run at once are still listed, each timed from its own section's previous mark.</remarks>
+/// <summary>Represents a timed run, or a section of one, started by <see cref="IStepTimer.Start"/>.</summary>
+/// <remarks>
+/// Each step lasts from the previous mark in its section to its own. Disposing a run logs it, with the time after the
+/// last mark as <c>rest</c>.
+/// </remarks>
 public sealed partial class StepTimings : IDisposable
 {
     private readonly StepTimings? _outer;
@@ -31,13 +30,10 @@ public sealed partial class StepTimings : IDisposable
 
     internal bool Ended { get; private set; }
 
-    /// <summary>
-    /// The steps marked in the whole run so far, in the order they ended, each named with the sections it is in, such as
-    /// <c>prepare.skills</c>, and with <c>rest</c> last once the run has ended after its last mark.
-    /// </summary>
+    /// <summary>Gets a copy of the steps marked so far in the whole run, in the order they ended.</summary>
     /// <remarks>
-    /// The same list from a run and from any section of it. A copy, so a test can start a run, call the code that marks
-    /// its steps, and check which steps it marked and with what notes.
+    /// Step names include their sections, such as <c>prepare.skills</c>. Once the run ends, <c>rest</c> is last. A run and
+    /// its sections return the same list.
     /// </remarks>
     public IReadOnlyList<TimedStep> Steps
     {
@@ -50,9 +46,9 @@ public sealed partial class StepTimings : IDisposable
         }
     }
 
-    /// <summary>Ends a step: the time since the last mark of this section, or since it started.</summary>
+    /// <summary>Ends a step that started at this section's previous mark, or at its start.</summary>
     /// <param name="stepName">The step's name within its section.</param>
-    /// <param name="note">A word on how the step went, such as "cold" for a cache that had to be read.</param>
+    /// <param name="note">A short note on the step, such as <c>cold</c> for a cache miss, or <see langword="null"/>.</param>
     public void Mark(string stepName, string? note = null)
     {
         var now = Owner.Time.GetTimestamp();
@@ -61,7 +57,7 @@ public sealed partial class StepTimings : IDisposable
         Owner.Add(new TimedStep(Prefix + stepName, took, note));
     }
 
-    /// <summary>Ends the section, or ends and logs the run.</summary>
+    /// <summary>Ends the section, or ends the run and logs it.</summary>
     public void Dispose()
     {
         if (Ended)

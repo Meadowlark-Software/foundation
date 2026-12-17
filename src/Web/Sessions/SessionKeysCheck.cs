@@ -6,13 +6,11 @@ using Microsoft.Extensions.Options;
 namespace Meadowlark.Foundation.Web.Sessions;
 
 /// <summary>
-/// Refuses to start, outside Development, when the app never said where the data protection keys that open its sessions
-/// are kept. ASP.NET then picks a place by itself, in a container one that goes with it, so each restart would sign
-/// everyone out and each instance refuse the others' sessions.
+/// Fails startup outside Development when no data protection key repository is configured for the session cookie.
 /// </summary>
 /// <remarks>
-/// It cannot tell whether the place ASP.NET would pick lasts, so it asks for one to be named rather than guess. A
-/// provider of the app's own, not ASP.NET's, keeps its keys as the app chose, so it is let be.
+/// ASP.NET's default location may not persist, such as in a container, so a restart would sign everyone out and each
+/// instance refuse the others' sessions. A data protection provider that is not ASP.NET's is not checked.
 /// </remarks>
 internal sealed class SessionKeysCheck : IHostedService
 {

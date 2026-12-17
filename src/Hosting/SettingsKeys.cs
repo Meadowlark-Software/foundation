@@ -5,17 +5,13 @@ using Microsoft.Extensions.Configuration;
 
 namespace Meadowlark.Foundation.Hosting;
 
-/// <summary>
-/// Finds the keys of a configuration section that no property of the settings it binds to reads, at every depth, which
-/// binding would ignore without a word, such as a misspelled limit.
-/// </summary>
-/// <remarks>Static because it holds only the walk.</remarks>
+// Static because it holds only the walk.
+
+/// <summary>Provides a method that finds the keys of a configuration section that no settings property reads, at any depth.</summary>
 internal static class SettingsKeys
 {
-    /// <summary>
-    /// Each key under <paramref name="section"/> that none of <paramref name="types"/> has a property for, in order. With
-    /// more than one type, a key counts as known when any of them reads it, and is followed into the types that do.
-    /// </summary>
+    /// <summary>Gets each key under <paramref name="section"/> that none of <paramref name="types"/> has a property for, in order.</summary>
+    /// <remarks>A key is known if any of the types reads it, and is then followed into the types that do.</remarks>
     [RequiresUnreferencedCode("Reads the public properties of the settings' type and of the types they hold.")]
     public static IReadOnlyList<string> Unknown(IConfigurationSection section, params IReadOnlyList<Type> types)
     {
@@ -61,7 +57,7 @@ internal static class SettingsKeys
         }
     }
 
-    /// <summary>A value that binds from one string, or from any keys of its own, so it has no keys to check.</summary>
+    /// <summary>Determines whether a type binds from one string or from any keys, so it has no keys to check.</summary>
     private static bool IsLeaf(Type type)
     {
         var plain = Nullable.GetUnderlyingType(type) ?? type;
@@ -71,7 +67,7 @@ internal static class SettingsKeys
             || typeof(IConfiguration).IsAssignableFrom(plain);
     }
 
-    /// <summary>What a list, array or dictionary holds; null for anything else.</summary>
+    /// <summary>Gets the item type of a list, array, or dictionary, or <see langword="null"/> for any other type.</summary>
     [RequiresUnreferencedCode("Reads the interfaces of the settings' type.")]
     private static Type? ItemType(Type type)
     {

@@ -2,18 +2,18 @@ using System.Xml.Linq;
 
 namespace Meadowlark.Foundation.Architecture;
 
-/// <summary>A project file of the repository, read.</summary>
+/// <summary>Represents a project file read from the repository.</summary>
 internal sealed record ProjectFile
 {
-    /// <summary>The file's name without <c>.csproj</c>, which the shared rules use to name a project.</summary>
+    /// <summary>Gets the file name without <c>.csproj</c>.</summary>
     public required string Name { get; init; }
 
-    /// <summary>The path from the repository root, with forward slashes.</summary>
+    /// <summary>Gets the path relative to the repository root, with forward slashes.</summary>
     public required string RelativePath { get; init; }
 
     public required XDocument Xml { get; init; }
 
-    /// <summary>The names of the projects it references.</summary>
+    /// <summary>Gets the names of the projects this project references.</summary>
     public IReadOnlyList<string> ProjectReferences =>
     [
         .. Xml.Descendants("ProjectReference")

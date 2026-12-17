@@ -1,11 +1,13 @@
 namespace Meadowlark.Foundation.Hosting;
 
-/// <summary>
-/// Settings that say which of their values are wrong, such as a limit below what a source allows, so
-/// <c>AddSettings</c> stops the start naming each, rather than the service misbehaving later.
-/// </summary>
+/// <summary>Defines settings that check their own values when the host starts.</summary>
+/// <remarks>
+/// <c>AddSettings</c> and <see cref="SettingsReader"/> call <see cref="Check"/> after binding, and the host fails to start
+/// if it records a problem.
+/// </remarks>
 public interface ICheckedSettings
 {
-    /// <summary>Tells <paramref name="check"/> what each value must be, with <see cref="SettingsCheck.Require"/>.</summary>
+    /// <summary>Records each invalid value with <see cref="SettingsCheck.Require"/>.</summary>
+    /// <param name="check">The check that collects the problems.</param>
     void Check(SettingsCheck check);
 }

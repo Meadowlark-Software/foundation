@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Outbox;
 
-/// <summary>Reads an event of type <typeparamref name="TEvent"/> from its JSON and passes it to its handler.</summary>
+/// <summary>Provides an outbox route that deserializes a <typeparamref name="TEvent"/> and passes it to its handler.</summary>
 internal sealed class HandlerOutboxRoute<TContext, TEvent> : IOutboxRoute<TContext>
     where TEvent : class
 {

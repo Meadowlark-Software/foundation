@@ -1,14 +1,14 @@
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>What a search over the target's memory found, and how much it looked at.</summary>
-/// <param name="Hits">The addresses, in address order.</param>
-/// <param name="BytesScanned">How many bytes were read and searched.</param>
-/// <param name="RegionsScanned">How many regions were walked.</param>
-/// <param name="ChunksUnreadable">How many chunks could not be read and were skipped.</param>
-/// <param name="StoppedAtBudget">Whether the search ran out of budget before it ran out of memory.</param>
+/// <summary>Represents the result of a search of a process's memory for a byte sequence.</summary>
+/// <param name="Hits">The addresses of the matches, in address order.</param>
+/// <param name="BytesScanned">The number of bytes read and searched.</param>
+/// <param name="RegionsScanned">The number of regions walked.</param>
+/// <param name="ChunksUnreadable">The number of chunks that could not be read and were skipped.</param>
+/// <param name="StoppedAtBudget">A value indicating whether the search reached its byte budget before the end of memory.</param>
 /// <remarks>
-/// The counts distinguish "not there" from "never looked", and <see cref="StoppedAtBudget"/> distinguishes "ran out of
-/// budget" from "read everything".
+/// The counts tell "not there" from "never read", and <see cref="StoppedAtBudget"/> tells "ran out of budget" from "read
+/// everything".
 /// </remarks>
 public sealed record MemorySearchResult(
     IReadOnlyList<nint> Hits,
@@ -17,7 +17,7 @@ public sealed record MemorySearchResult(
     int ChunksUnreadable,
     bool StoppedAtBudget)
 {
-    /// <summary>How many were found.</summary>
+    /// <summary>Gets the number of matches found.</summary>
     public int Count => Hits.Count;
 
     /// <inheritdoc/>

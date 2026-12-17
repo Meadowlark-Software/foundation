@@ -2,31 +2,32 @@ using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.Jobs.DependencyInjection;
 
-/// <summary>
-/// Registers the jobs services, scheduled jobs and run-once jobs on a host's builder, as
-/// <see cref="JobsServiceCollectionExtensions"/> does on its services, so a composition root registers everything on
-/// the builder.
-/// </summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that register jobs on an <see cref="IHostApplicationBuilder"/>.</summary>
 public static class JobsHostApplicationBuilderExtensions
 {
-    /// <summary>
-    /// Registers the jobs services as
-    /// <see cref="JobsServiceCollectionExtensions.AddJobsServices(Microsoft.Extensions.DependencyInjection.IServiceCollection)"/>
-    /// does.
-    /// </summary>
+    /// <summary>Registers the jobs services.</summary>
+    /// <param name="builder">The host builder to add to.</param>
+    /// <returns>The same host builder, for chaining.</returns>
+    /// <remarks>
+    /// See <see cref="JobsServiceCollectionExtensions.AddJobsServices(Microsoft.Extensions.DependencyInjection.IServiceCollection)"/>.
+    /// </remarks>
     public static IHostApplicationBuilder AddJobsServices(this IHostApplicationBuilder builder)
     {
         builder.Services.AddJobsServices();
         return builder;
     }
 
-    /// <summary>
-    /// Adds a scheduled job as
-    /// <see cref="JobsServiceCollectionExtensions.AddScheduledJob{TJob}(Microsoft.Extensions.DependencyInjection.IServiceCollection, JobSchedule)"/>
-    /// does: <typeparamref name="TJob"/>, run on <paramref name="schedule"/>.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">The job type, or another job with the schedule's name, is already registered.</exception>
+    /// <summary>Registers a scheduled job.</summary>
+    /// <typeparam name="TJob">The job type.</typeparam>
+    /// <param name="builder">The host builder to add to.</param>
+    /// <param name="schedule">How the job runs.</param>
+    /// <returns>The same host builder, for chaining.</returns>
+    /// <exception cref="InvalidOperationException"><typeparamref name="TJob"/>, or another job with the same name, is already registered.</exception>
+    /// <remarks>
+    /// See <see cref="JobsServiceCollectionExtensions.AddScheduledJob{TJob}(Microsoft.Extensions.DependencyInjection.IServiceCollection, JobSchedule)"/>.
+    /// </remarks>
     public static IHostApplicationBuilder AddScheduledJob<TJob>(this IHostApplicationBuilder builder, JobSchedule schedule)
         where TJob : class, IScheduledJob
     {
@@ -34,12 +35,11 @@ public static class JobsHostApplicationBuilderExtensions
         return builder;
     }
 
-    /// <summary>
-    /// Adds work the host does once and then stops, as
-    /// <see cref="JobsServiceCollectionExtensions.AddRunOnceJob{TJob}(Microsoft.Extensions.DependencyInjection.IServiceCollection)"/>
-    /// does.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">A run-once job is already registered: the first to finish would stop the host.</exception>
+    /// <summary>Registers a job that the host runs once before it stops.</summary>
+    /// <typeparam name="TJob">The job type.</typeparam>
+    /// <param name="builder">The host builder to add to.</param>
+    /// <returns>The same host builder, for chaining.</returns>
+    /// <exception cref="InvalidOperationException">A run-once job is already registered.</exception>
     public static IHostApplicationBuilder AddRunOnceJob<TJob>(this IHostApplicationBuilder builder)
         where TJob : class, IRunOnceJob
     {

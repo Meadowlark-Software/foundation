@@ -1,39 +1,32 @@
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>
-/// Scans a module's image for a byte pattern, so an address can be measured rather than transcribed.
-/// </summary>
+/// <summary>Provides a scan of a module's image for a byte pattern.</summary>
 /// <remarks>
-/// <para>
-/// Walks readable regions rather than the image span, because <c>ReadProcessMemory</c> is all-or-nothing; neighboring
-/// readable regions are merged so a pattern can straddle their seam.
-/// </para>
-/// <para>
-/// An unreadable chunk is skipped and counted, and <see cref="ModuleScanResult.IsConclusive"/> is then false.
-/// </para>
+/// The scan reads the image's readable regions, merging adjacent ones so a match can span them. An unreadable chunk is
+/// skipped and counted, and <see cref="ModuleScanResult.IsConclusive"/> is then <see langword="false"/> unless a match
+/// was found.
 /// </remarks>
 public sealed class ModuleScanner
 {
-    /// <summary>How much of a readable span is read per pass.</summary>
-    /// <remarks>
-    /// One mebibyte: a 32 MB image is thirty-odd reads rather than thousands, and a failed read costs one
-    /// transient allocation rather than a copy of the image.
-    /// </remarks>
+    /// <summary>Represents the number of bytes read at a time, 1 MiB.</summary>
+    /// <remarks>Large enough that an image takes few reads, and small enough that a failed read loses little.</remarks>
     private const int ChunkSize = 1 << 20;
 
-    /// <summary>How far the region walk steps when the kernel will not describe an address at all.</summary>
+    /// <summary>Represents how far the region walk steps past an address the operating system cannot describe.</summary>
     private const int PageSize = 0x1000;
 
     private readonly IMemoryReader _reader;
 
-    /// <summary>Creates a scanner over the reader's module.</summary>
-    /// <param name="reader">Reads the module's image.</param>
+    /// <summary>Initializes a new instance of the <see cref="ModuleScanner"/> class for the reader's module.</summary>
+    /// <param name="reader">The reader whose <see cref="IMemoryReader.Module"/> is scanned.</param>
     public ModuleScanner(IMemoryReader reader)
     {
         _reader = reader;
     }
 
     /// <summary>Finds the first match of a pattern in the module's image.</summary>
+    /// <param name="pattern">The pattern to search for.</param>
+    /// <returns>The address of the first match, if any, and how much of the image was searched.</returns>
     public ModuleScanResult Find(BytePattern pattern)
     {
         var spans = ReadableSpans();
@@ -111,10 +104,10 @@ public sealed class ModuleScanner
             SpansUnreadable: spansUnreadable);
     }
 
-    /// <summary>The module's readable spans, with neighbouring readable regions merged.</summary>
+    /// <summary>Gets the module's readable spans, with adjacent readable regions merged.</summary>
     /// <remarks>
-    /// The kernel splits a readable run wherever protection changes, so unmerged regions would hide a needle across the
-    /// seam.
+    /// The operating system splits a readable run wherever protection changes, so unmerged regions would hide a match
+    /// across the boundary.
     /// </remarks>
     private List<(nint Address, long Length)> ReadableSpans()
     {

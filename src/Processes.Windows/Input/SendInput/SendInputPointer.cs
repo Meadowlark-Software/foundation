@@ -2,17 +2,10 @@ using Meadowlark.Foundation.Processes.Input;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.SendInput;
 
-/// <summary>
-/// Issues clicks through the ordinary Windows input stack.
-/// </summary>
+/// <summary>Clicks and moves the mouse by injecting input, as a real mouse does.</summary>
 /// <remarks>
-/// <para>
-/// A program that reads raw input ignores a posted <c>WM_LBUTTONDOWN</c>, so this enters where a real mouse does.
-/// </para>
-/// <para>
-/// Moves are injected, not <c>SetCursorPos</c>, which raw capture never sees. The absolute position rounds to the nearest
-/// pixel; the round trip is read back rather than assumed. Not thread-safe.
-/// </para>
+/// A program that reads raw input sees injected input, unlike a posted message or <c>SetCursorPos</c>. A move rounds to
+/// about a pixel. This class is not thread-safe.
 /// </remarks>
 internal sealed class SendInputPointer : IPointer
 {
@@ -43,8 +36,7 @@ internal sealed class SendInputPointer : IPointer
 
     /// <inheritdoc/>
     /// <remarks>
-    /// Flags are ignored: modifier state is the real one, set by the caller through <c>IKeyboard.KeyDown</c>. A flag without
-    /// a held key is a mistake this transport cannot detect.
+    /// <paramref name="modifiers"/> is ignored; hold a modifier with <c>IKeyboard.KeyDown</c> instead.
     /// </remarks>
     public async ValueTask Click(PointerModifiers modifiers = PointerModifiers.None)
     {
@@ -62,10 +54,7 @@ internal sealed class SendInputPointer : IPointer
     private ValueTask RightUp() => _sendInput.Inject(SendInputConstants.MouseEventRightUp, "right button up");
 
     /// <inheritdoc/>
-    /// <remarks>
-    /// The same hold as the left click and for the same reason: a down/up pair inside one poll of the
-    /// target may be missed.
-    /// </remarks>
+    /// <remarks>The button is held as long as in <see cref="Click"/>.</remarks>
     public async ValueTask RightClick()
     {
         await RightDown();

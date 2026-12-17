@@ -8,43 +8,42 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Meadowlark.Foundation.Web;
 
 /// <summary>
-/// How many requests a person, or an address not signed in, may make a minute: in all, to the endpoints that sign people
-/// in, where guessing passwords is what a limit stops, to the endpoints that cost much more than a read, and for the
-/// client's files; and how many of one person's requests may be under way at once. Bound from the <c>RateLimits</c>
-/// section; a limit below 1, or a negative <see cref="RequestsWaiting"/>, stops the start.
+/// Represents the rate limits for each signed-in person, or each address when no one is signed in, bound from the
+/// <c>RateLimits</c> configuration section.
 /// </summary>
+/// <remarks>A limit below 1, or a negative <see cref="RequestsWaiting"/>, stops the app from starting.</remarks>
 public sealed record RateLimitSettings : ICheckedSettings
 {
     internal const string SectionName = "RateLimits";
 
-    /// <summary>Requests a minute to any endpoint, for each signed-in person or address; 300 unless set.</summary>
+    /// <summary>Gets the number of requests per minute to any endpoint, for each person or address. The default is 300.</summary>
     public int PermitsPerMinute { get; init; } = 300;
 
-    /// <summary>Requests a minute to an endpoint that requires <see cref="RateLimits.SignIn"/>, for each address; 10 unless set.</summary>
+    /// <summary>
+    /// Gets the number of requests per minute to endpoints that require <see cref="RateLimits.SignIn"/>, for each address.
+    /// The default is 10.
+    /// </summary>
     public int SignInPermitsPerMinute { get; init; } = 10;
 
     /// <summary>
-    /// Requests a minute to an endpoint that requires <see cref="RateLimits.Costly"/>, for each signed-in person or address;
-    /// 30 unless set.
+    /// Gets the number of requests per minute to endpoints that require <see cref="RateLimits.Costly"/>, for each person or
+    /// address. The default is 30.
     /// </summary>
     public int CostlyPermitsPerMinute { get; init; } = 30;
 
     /// <summary>
-    /// Requests a minute for the client's files, for each address, as they are served before sign-in is read; 300 unless
-    /// set.
+    /// Gets the number of requests per minute for the client's files, for each address, since files are served before
+    /// sign-in is read. The default is 300.
     /// </summary>
     public int FilePermitsPerMinute { get; init; } = 300;
 
-    /// <summary>
-    /// How many of one person's, or address's, requests are under way at once. A page asks for several things at once; past
-    /// this, one client could hold every thread or worker that slow requests wait on, and leave everyone else waiting. 8
-    /// unless set.
-    /// </summary>
+    /// <summary>Gets the number of concurrent requests for each person or address. The default is 8.</summary>
+    /// <remarks>Without this limit, one client could hold every worker that slow requests wait on.</remarks>
     public int RequestsAtOnce { get; init; } = 8;
 
     /// <summary>
-    /// How many more of one person's requests wait for a place, oldest first, before the rest are answered 429; 32 unless
-    /// set, and 0 for none.
+    /// Gets the number of requests for each person or address that wait, oldest first, for a concurrency slot before the
+    /// rest are answered 429. The default is 32; 0 means none wait.
     /// </summary>
     public int RequestsWaiting { get; init; } = 32;
 
@@ -76,12 +75,12 @@ public sealed record RateLimitSettings : ICheckedSettings
             RateLimitPartition.GetFixedWindowLimiter(Requester(context), _ => PerMinute(CostlyPermitsPerMinute)));
     }
 
-    /// <summary>The limit on the client's files, counted by address alone, as they are served before sign-in is read.</summary>
+    /// <summary>Creates the limiter for the client's files, counted by address, since files are served before sign-in is read.</summary>
     internal PartitionedRateLimiter<HttpContext> FileLimiter() =>
         PartitionedRateLimiter.Create<HttpContext, string>(context =>
             RateLimitPartition.GetFixedWindowLimiter(Address(context), _ => PerMinute(FilePermitsPerMinute)));
 
-    /// <summary>Who is asking: the signed-in person, else the address the request came from, as the listed proxies give it.</summary>
+    /// <summary>Gets the partition key: the signed-in person, otherwise the client address the listed proxies give.</summary>
     private static string Requester(HttpContext context)
     {
         var person = context.User.PersonKey();
@@ -90,11 +89,11 @@ public sealed record RateLimitSettings : ICheckedSettings
 
     private static string Address(HttpContext context) => $"address:{AddressKey(context.Connection.RemoteIpAddress)}";
 
-    /// <summary>
-    /// What an address is counted by. An IPv6 address counts by its first 64 bits, since a home or a server is given that
-    /// many at once and could otherwise take a fresh address, and a fresh limit, for every request. An IPv4 address
-    /// written as IPv6 counts as itself.
-    /// </summary>
+    /// <summary>Gets the partition key for an address.</summary>
+    /// <remarks>
+    /// An IPv6 address counts by its first 64 bits, since a home or server is assigned that many and could otherwise use a
+    /// fresh address, and a fresh limit, for every request. An IPv4-mapped IPv6 address counts as the IPv4 address.
+    /// </remarks>
     internal static string AddressKey(IPAddress? address)
     {
         if (address is null)

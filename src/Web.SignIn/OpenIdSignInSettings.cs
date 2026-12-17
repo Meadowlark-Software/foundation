@@ -12,65 +12,77 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 namespace Meadowlark.Foundation.Web.SignIn;
 
 /// <summary>
-/// The OpenID Connect provider people sign in through, bound from the <c>SignIn:OpenId</c> section. With no
-/// <see cref="Authority"/>, development signs people in by name instead, and anywhere else the start stops.
+/// Represents the OpenID Connect provider people sign in through, bound from the <c>SignIn:OpenId</c> section.
 /// </summary>
+/// <remarks>
+/// With no <see cref="Authority"/>, development signs people in by name instead, and any other environment fails to
+/// start.
+/// </remarks>
 public sealed record OpenIdSignInSettings
 {
     internal const string SectionName = "SignIn:OpenId";
 
     /// <summary>
-    /// The provider's address, whose <c>/.well-known/openid-configuration</c> says where to send people and fetch keys,
-    /// such as <c>https://login.microsoftonline.com/&lt;tenant&gt;/v2.0</c>. HTTPS outside development; unset, only
-    /// development starts, with its own sign-in by name.
+    /// Gets the provider's address, which serves <c>/.well-known/openid-configuration</c>, such as
+    /// <c>https://login.microsoftonline.com/&lt;tenant&gt;/v2.0</c>.
     /// </summary>
+    /// <remarks>
+    /// It must be HTTPS outside development. If it is not set, only development starts, with sign-in by name.
+    /// </remarks>
     public Uri? Authority { get; init; }
 
-    /// <summary>The client ID the provider gave the service; needed when <see cref="Authority"/> is set.</summary>
+    /// <summary>Gets the client ID the provider issued to the service. It is required if <see cref="Authority"/> is set.</summary>
     public string? ClientId { get; init; }
 
-    /// <summary>
-    /// The secret the provider gave the service, for a provider that requires one. Keep it in a secret store or the
-    /// environment, never in a tracked file; it is left out of <see cref="ToString"/>.
-    /// </summary>
+    /// <summary>Gets the client secret the provider issued to the service, for a provider that requires one.</summary>
+    /// <remarks>
+    /// Keep it in a secret store or the environment, never in a tracked file. It is omitted from <see cref="ToString"/>.
+    /// </remarks>
     public string? ClientSecret { get; init; }
 
     /// <summary>
-    /// The claim of the provider's ID token that holds the name to show, <c>name</c> unless set. When the token lacks it,
-    /// the person has no name unless <see cref="FallbackNameClaim"/> names another claim.
+    /// Gets the ID token claim that holds the person's display name. The default is <c>name</c>.
     /// </summary>
+    /// <remarks>If the token lacks it, the person has no name unless <see cref="FallbackNameClaim"/> names another claim.</remarks>
     public string NameClaim { get; init; } = "name";
 
     /// <summary>
-    /// The claim to show as the name when the ID token lacks <see cref="NameClaim"/>, such as <c>preferred_username</c>.
-    /// Unset, the person has no name. The session cookie, <c>GET /api/session</c> and the client's page all show this
-    /// name, and providers such as Microsoft Entra External ID put the person's email in <c>preferred_username</c>, so
-    /// name it only where showing that is wanted.
+    /// Gets the claim to use as the name if the ID token lacks <see cref="NameClaim"/>, such as <c>preferred_username</c>.
+    /// The default is <see langword="null"/>, which leaves the person with no name.
     /// </summary>
+    /// <remarks>
+    /// The name is stored in the session cookie, returned by <c>GET /api/session</c> and shown on the client's page.
+    /// Providers such as Microsoft Entra External ID put the person's email in <c>preferred_username</c>, so set it only
+    /// where showing that is acceptable.
+    /// </remarks>
     public string? FallbackNameClaim { get; init; }
 
     /// <summary>
-    /// The claim of the provider's ID token that holds the person's roles, such as <c>roles</c> for Microsoft Entra ID's
-    /// app roles; each of its values is kept in the session as a <c>Role</c> claim. Unset, no role comes from the provider.
+    /// Gets the ID token claim that holds the person's roles, such as <c>roles</c> for Microsoft Entra ID app roles. The
+    /// default is <see langword="null"/>, which takes no roles from the provider.
     /// </summary>
+    /// <remarks>Each value is kept in the session as a <c>Role</c> claim.</remarks>
     public string? RoleClaim { get; init; }
 
     /// <summary>
-    /// The path on this site the provider sends the browser back to after sign-in, which the provider must have as a
-    /// redirect URI: <c>/signin-oidc</c>, ASP.NET's, unless set, such as <c>/api/auth/callback</c> for a provider whose
-    /// registration has that, or so a client's development server sends it on with the rest of <c>/api</c>.
+    /// Gets the path on this site that the provider redirects the browser to after sign-in. The default is
+    /// <c>/signin-oidc</c>.
     /// </summary>
+    /// <remarks>
+    /// The provider must list it as a redirect URI. A path under the API's prefix, such as <c>/api/auth/callback</c>,
+    /// lets a client's development server proxy it with the rest of <c>/api</c>.
+    /// </remarks>
     public string CallbackPath { get; init; } = "/signin-oidc";
 
-    /// <summary>Whether people sign in through the provider, rather than by name in development.</summary>
+    /// <summary>Gets a value indicating whether people sign in through the provider, rather than by name in development.</summary>
     internal bool HasProvider => Authority is not null;
 
     /// <summary>
-    /// Records what is wrong with the settings: no provider outside development; a provider with no client ID or name
-    /// claim; or its address not absolute, or not HTTPS outside development.
+    /// Records each problem with the settings: no provider outside development; a provider with no client ID or name
+    /// claim; or an address that is not absolute, or not HTTPS outside development.
     /// </summary>
     /// <param name="check">The check of the <c>SignIn:OpenId</c> section.</param>
-    /// <param name="development">Whether the host runs in development, where a provider over plain HTTP is allowed.</param>
+    /// <param name="development">Whether the host runs in development, where a provider over HTTP is allowed.</param>
     /// <param name="documentBuild">Whether this is the build that writes the API's OpenAPI document, which signs no one in.</param>
     internal void Check(SettingsCheck check, bool development, bool documentBuild)
     {
@@ -98,12 +110,12 @@ public sealed record OpenIdSignInSettings
     }
 
     /// <summary>
-    /// Sets the provider's options: the authorization code flow with PKCE, its answer in the query, the session cookie
-    /// signing the person in, and no tokens kept, as the session needs none of them.
+    /// Applies the provider's options: the authorization code flow with PKCE, the response in the query, the session
+    /// cookie as the sign-in scheme, and no saved tokens.
     /// </summary>
     /// <remarks>
-    /// The answer comes back in the query, not as <c>form_post</c>, because that would be a cross-site POST, which the
-    /// cross-site guard refuses before any sign-in sees it; a GET passes, as a link from another site does.
+    /// The response uses the query, not <c>form_post</c>, because a cross-site POST is rejected by the cross-site guard; a
+    /// GET passes, as a link from another site does.
     /// </remarks>
     internal void ApplyTo(OpenIdConnectOptions options, bool development)
     {
@@ -126,11 +138,10 @@ public sealed record OpenIdSignInSettings
     }
 
     /// <summary>
-    /// Sets the events the package needs, around any a service set itself: the person signed in is their <c>sub</c> as
-    /// <see cref="ClaimTypes.NameIdentifier"/> and their name as <see cref="ClaimTypes.Name"/>, before a service's
-    /// <c>OnTokenValidated</c> runs; a session the browser already held ends before the new one starts, after a service's
-    /// <c>OnTicketReceived</c>, unless that answered the request itself; and a sign-in that failed at the provider, or on the way back, is logged and sent back
-    /// to the place it started from, signed out, unless a service's <c>OnRemoteFailure</c> answered it.
+    /// Wraps the service's own events with the package's: before the service's <c>OnTokenValidated</c>, the principal is
+    /// reduced to <see cref="ClaimTypes.NameIdentifier"/> from <c>sub</c> and <see cref="ClaimTypes.Name"/>; and a failed
+    /// sign-in is logged and redirected back to where it started, signed out, unless the service's
+    /// <c>OnRemoteFailure</c> handled it.
     /// </summary>
     /// <exception cref="InvalidOperationException">The service set <c>EventsType</c>, which would skip these.</exception>
     internal void ApplyEventsTo(OpenIdConnectOptions options, ILogger logger)
@@ -172,9 +183,10 @@ public sealed record OpenIdSignInSettings
     private static bool IsAnswered(HandleRequestResult? result) => result is not null;
 
     /// <summary>
-    /// Replaces the provider's claims with the two every slice reads, and the roles <see cref="RoleClaim"/> names, so the
-    /// session holds no more of the person than it uses. A token with no <c>sub</c> fails, as the person would have no key.
+    /// Replaces the provider's claims with the person's key and name, and the roles <see cref="RoleClaim"/> names, so the
+    /// session holds no more than it uses.
     /// </summary>
+    /// <remarks>A token with no <c>sub</c> fails, because the person would have no key.</remarks>
     internal void KeepKeyAndName(TokenValidatedContext context)
     {
         var principal = context.Principal;

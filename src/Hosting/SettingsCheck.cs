@@ -4,16 +4,15 @@ using Microsoft.Extensions.Configuration;
 
 namespace Meadowlark.Foundation.Hosting;
 
-/// <summary>
-/// Collects what is wrong with a section's settings, each named by its configuration key, such as
-/// <c>Market:ScanIntervalMinutes</c>, so one start names every mistake at once.
-/// </summary>
+/// <summary>Represents a check that collects the problems in a section's settings, each named by its configuration key.</summary>
+/// <remarks>Problems are collected rather than thrown, so one failed start reports every mistake.</remarks>
 public sealed class SettingsCheck
 {
     private readonly string _prefix;
     private readonly List<string> _problems;
 
-    /// <summary>Starts a check of <paramref name="section"/>, such as <c>Market</c> or <c>SignIn:OpenId</c>.</summary>
+    /// <summary>Initializes a new instance of the <see cref="SettingsCheck"/> class.</summary>
+    /// <param name="section">The configuration section to check, such as <c>Market</c> or <c>SignIn:OpenId</c>.</param>
     public SettingsCheck(string section)
         : this(section, [])
     {
@@ -25,15 +24,17 @@ public sealed class SettingsCheck
         _problems = problems;
     }
 
-    /// <summary>What is wrong so far, each as <c>&lt;key&gt; must be &lt;expected&gt;</c>.</summary>
+    /// <summary>Gets the problems recorded so far, such as <c>Market:ScanIntervalMinutes must be at least 5</c>.</summary>
     public IReadOnlyList<string> Problems => _problems;
 
-    /// <summary>
-    /// Records each key of the section in <paramref name="configuration"/> that no property of
-    /// <paramref name="readers"/> reads, at any depth, as <c>&lt;key&gt; is not a setting &lt;reader&gt; reads</c>:
-    /// binding would ignore it without a word, such as a misspelled limit. A list's items and a dictionary's values are
-    /// checked by what they hold; a property of type <see cref="IConfiguration"/> takes any keys.
-    /// </summary>
+    /// <summary>Records each key in the section that no property of <paramref name="readers"/> reads, at any depth.</summary>
+    /// <param name="configuration">The configuration that contains the section.</param>
+    /// <param name="readers">The settings types that read the section.</param>
+    /// <returns>This check.</returns>
+    /// <remarks>
+    /// Binding ignores such keys silently, such as a misspelled limit. A list's items and a dictionary's values are checked
+    /// by their type; a property of type <see cref="IConfiguration"/> accepts any keys.
+    /// </remarks>
     [RequiresUnreferencedCode("Reads the public properties of the settings' types and of the types they hold.")]
     public SettingsCheck RejectUnknownKeys(IConfiguration configuration, params Type[] readers)
     {
@@ -43,9 +44,11 @@ public sealed class SettingsCheck
     }
 
     /// <summary>
-    /// Records each value of <paramref name="settings"/> that breaks a data annotation on its property, and, when they
-    /// are <see cref="ICheckedSettings"/>, each problem their own <see cref="ICheckedSettings.Check"/> records.
+    /// Records each value that fails a data annotation on its property and, if <paramref name="settings"/> implements
+    /// <see cref="ICheckedSettings"/>, each problem its <see cref="ICheckedSettings.Check"/> records.
     /// </summary>
+    /// <param name="settings">The settings to validate.</param>
+    /// <returns>This check.</returns>
     [RequiresUnreferencedCode("Reads the data annotations of the settings' properties.")]
     public SettingsCheck Validate(object settings)
     {
@@ -57,10 +60,8 @@ public sealed class SettingsCheck
         return this;
     }
 
-    /// <summary>
-    /// Throws when any of <paramref name="checks"/> recorded a problem, naming every one, so a host that reads several
-    /// sections names every mistake in all of them at once.
-    /// </summary>
+    /// <summary>Throws an exception that lists every problem if any of the checks recorded one.</summary>
+    /// <param name="checks">The checks to inspect, such as one for each section a host reads.</param>
     /// <exception cref="InvalidOperationException">A check recorded a problem.</exception>
     public static void ThrowIfAny(params SettingsCheck[] checks)
     {
@@ -76,11 +77,11 @@ public sealed class SettingsCheck
             $"The {named} settings are wrong, so the host does not start: {string.Join("; ", wrong.SelectMany(check => check._problems).Distinct(StringComparer.Ordinal))}.");
     }
 
-    /// <summary>
-    /// Records that <paramref name="setting"/>, a property's name such as <c>nameof(ScanIntervalMinutes)</c>, must be
-    /// <paramref name="expected"/>, such as <c>"at least 5, because the source keeps orders for five minutes"</c>, unless
-    /// <paramref name="holds"/>.
-    /// </summary>
+    /// <summary>Records a problem with a setting if a condition is not met.</summary>
+    /// <param name="holds"><see langword="true"/> if the value is valid; otherwise, <see langword="false"/>.</param>
+    /// <param name="setting">The property's name, such as <c>nameof(ScanIntervalMinutes)</c>.</param>
+    /// <param name="expected">What the value must be, such as <c>"at least 5"</c>.</param>
+    /// <returns>This check.</returns>
     public SettingsCheck Require(bool holds, string setting, string expected)
     {
         if (!holds)
@@ -91,20 +92,23 @@ public sealed class SettingsCheck
         return this;
     }
 
-    /// <summary>
-    /// Checks <paramref name="settings"/>, held in <paramref name="setting"/>, as their own <see cref="ICheckedSettings.Check"/>
-    /// says, with their keys under it, such as <c>Market:Sweep:IntervalMinutes</c>. Null is left alone.
-    /// </summary>
+    /// <summary>Checks nested settings with their own <see cref="ICheckedSettings.Check"/>, naming their keys under the property.</summary>
+    /// <param name="setting">The property's name, such as <c>nameof(Sweep)</c>.</param>
+    /// <param name="settings">The nested settings, or <see langword="null"/> to check nothing.</param>
+    /// <returns>This check.</returns>
+    /// <remarks>Problems are named such as <c>Market:Sweep:IntervalMinutes</c>.</remarks>
     public SettingsCheck Within(string setting, ICheckedSettings? settings)
     {
         settings?.Check(new SettingsCheck($"{_prefix}:{setting}", _problems));
         return this;
     }
 
-    /// <summary>
-    /// Checks each of <paramref name="items"/>, held in the list <paramref name="setting"/>, as its own
-    /// <see cref="ICheckedSettings.Check"/> says, with its keys under its index, such as <c>Market:Locations:0:Name</c>.
-    /// </summary>
+    /// <summary>Checks each item of a list with its own <see cref="ICheckedSettings.Check"/>, naming its keys under its index.</summary>
+    /// <typeparam name="TItem">The type of the items.</typeparam>
+    /// <param name="setting">The list property's name, such as <c>nameof(Locations)</c>.</param>
+    /// <param name="items">The items to check.</param>
+    /// <returns>This check.</returns>
+    /// <remarks>Problems are named such as <c>Market:Locations:0:Name</c>.</remarks>
     public SettingsCheck Each<TItem>(string setting, IEnumerable<TItem> items)
         where TItem : ICheckedSettings
     {

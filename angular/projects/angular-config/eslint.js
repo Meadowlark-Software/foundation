@@ -27,22 +27,22 @@ const notYetInTarget = [
 const USE_CLOCK = 'Read the time from Clock in @meadowlark-software/angular; tests use provideFakeClock';
 
 /**
- * The lint settings every Angular client builds with, from its `eslint.config.js`: those of
- * `@meadowlark-software/typescript-config`, with Angular's own rules and templates, and no browser API newer than the build
- * targets.
+ * Returns the ESLint configuration of an Angular client: `@meadowlark-software/typescript-config`'s, with Angular's
+ * rules and templates and a ban on browser APIs newer than the build targets.
  *
  *     module.exports = require('@meadowlark-software/angular-config')({ tsconfigRootDir: __dirname });
  *
  * @param {object} options
- * @param {string} options.tsconfigRootDir The client's folder, where its `tsconfig.json` is.
- * @param {string} [options.prefix] The prefix of the client's selectors; `app` unless it is a library.
- * @param {string[]} [options.ignores] More files to leave unlinted, such as other generated code.
- * @param {{ object?: string, property: string, message: string }[]} [options.restrictedProperties] More properties to ban.
- * @param {{ selector: string, message: string }[]} [options.restrictedSyntax] More syntax to ban, by AST selector.
- * @param {string[]} [options.javascriptFiles] The client's own JavaScript, such as scripts, to lint with ESLint's
- *     recommended rules, as `@meadowlark-software/typescript-config` does.
- * @param {import('eslint').Linter.Config[]} [options.extensions] More settings, applied after Angular's and before
- *     Prettier's, such as a rule turned off for one folder.
+ * @param {string} options.tsconfigRootDir The client's folder, which holds its `tsconfig.json`.
+ * @param {string} [options.prefix] The selector prefix. The default is `app`.
+ * @param {string[]} [options.ignores] Additional files to ignore, such as generated code.
+ * @param {{ object?: string, property: string, message: string }[]} [options.restrictedProperties] Additional properties to ban.
+ * @param {{ selector: string, message: string }[]} [options.restrictedSyntax] Additional AST selectors to ban.
+ * @param {string[]} [options.javascriptFiles] The client's own JavaScript files, such as scripts, linted as
+ *     `@meadowlark-software/typescript-config` lints them.
+ * @param {import('eslint').Linter.Config[]} [options.extensions] Additional configuration, applied after Angular's and
+ *     before Prettier's.
+ * @returns The configuration.
  */
 function angularConfig({ tsconfigRootDir, prefix = 'app', ignores = [], restrictedProperties = [], restrictedSyntax = [], javascriptFiles, extensions = [] }) {
     return typescriptConfig({
