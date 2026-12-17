@@ -2,13 +2,10 @@ using Meadowlark.Foundation.Processes.Input;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.PostMessage;
 
-/// <summary>
-/// Presses keys by posting <c>WM_KEYDOWN</c>/<c>WM_KEYUP</c> to the target's window, and <b>holds</b> them by injecting.
-/// </summary>
+/// <summary>Presses keys by posting <c>WM_KEYDOWN</c> and <c>WM_KEYUP</c> to a window, and holds them by injecting input.</summary>
 /// <remarks>
-/// A press is posted, as an event to the named window. A hold is state the target polls while handling a click, which a
-/// posted <c>WM_KEYDOWN</c> does not set, so <see cref="KeyDown"/> and <see cref="KeyUp"/> inject and therefore also
-/// reach the focused window.
+/// A posted <c>WM_KEYDOWN</c> does not set the key state a program polls, so <see cref="KeyDown"/> and <see cref="KeyUp"/>
+/// inject input, which goes to the focused window.
 /// </remarks>
 internal sealed class PostMessageKeyboard : IKeyboard
 {
@@ -16,13 +13,14 @@ internal sealed class PostMessageKeyboard : IKeyboard
     private readonly IPostMessageApi _api;
     private readonly TimeProvider _timeProvider;
 
-    /// <summary>The real-input keyboard a hold goes through, because a hold is state and not a message.</summary>
+    /// <summary>The injected keyboard that holds a key.</summary>
     private readonly IKeyboard _holds;
 
-    /// <param name="api">The posted-message surface.</param>
-    /// <param name="timeProvider">How long a press is held down.</param>
-    /// <exception cref="ArgumentOutOfRangeException">The window is zero.</exception>
-    /// <param name="args">The window posted key messages go to, and the keyboard a hold goes through.</param>
+    /// <summary>Initializes a new instance of the <see cref="PostMessageKeyboard"/> class.</summary>
+    /// <param name="args">The window to post key messages to, and the keyboard that holds a key.</param>
+    /// <param name="api">The API that posts the messages.</param>
+    /// <param name="timeProvider">The time provider that times how long a key press is held.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The window handle is zero.</exception>
     public PostMessageKeyboard(PostMessageKeyboardArgs args, IPostMessageApi api, TimeProvider timeProvider)
     {
         var (window, holds) = args;
@@ -44,17 +42,17 @@ internal sealed class PostMessageKeyboard : IKeyboard
     /// <inheritdoc />
     public bool CanPress => true;
 
+    /// <inheritdoc />
     public ValueTask KeyDown(InputKey key) => _holds.KeyDown(key);
 
     /// <inheritdoc />
-    /// <remarks>Injected for <see cref="KeyDown"/>'s reason: releasing a hold is the other half of the same state.</remarks>
+    /// <remarks>Injected, like <see cref="KeyDown"/>.</remarks>
     public ValueTask KeyUp(InputKey key) => _holds.KeyUp(key);
 
     /// <inheritdoc />
     /// <remarks>
-    /// Posted, and it posts its own pair rather than going through <see cref="KeyDown"/>/<see cref="KeyUp"/>:
-    /// routing a press through the injecting pair would send it to whatever window has focus instead of to
-    /// the window the caller named.
+    /// The key messages are posted to the window, not injected through <see cref="KeyDown"/> and <see cref="KeyUp"/>, which
+    /// would reach the focused window instead.
     /// </remarks>
     public async ValueTask Press(InputKey key, TimeSpan? hold = null)
     {

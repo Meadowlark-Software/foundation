@@ -4,20 +4,17 @@ using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.Web;
 
-/// <summary>
-/// Refuses to start outside Development when <c>AllowedHosts</c> lets a request name any host, so a deployed service
-/// answers only for the names it is reached by.
-/// </summary>
+/// <summary>Fails startup outside Development when <c>AllowedHosts</c> allows any host.</summary>
 /// <remarks>
-/// ASP.NET treats an unset <c>AllowedHosts</c> as <c>*</c>, and <c>0.0.0.0</c> and <c>[::]</c> as <c>*</c> too, so all are refused. A request that names another host, as
-/// DNS rebinding or a poisoned link in a password reset would, is then answered 400 before anything reads it. A
-/// wildcard of subdomains, such as <c>*.example.com</c>, names the hosts it allows, so it is not refused.
+/// ASP.NET treats an unset <c>AllowedHosts</c>, <c>0.0.0.0</c>, and <c>[::]</c> as <c>*</c>, so all are refused. A request
+/// for another host, as with DNS rebinding or a poisoned password reset link, is then answered 400. A subdomain wildcard,
+/// such as <c>*.example.com</c>, is allowed.
 /// </remarks>
 internal sealed class AllowedHostsValidation : IValidateOptions<HostFilteringOptions>
 {
     internal const string Key = "AllowedHosts";
 
-    /// <summary>The entries ASP.NET's host filtering reads as allowing any host.</summary>
+    /// <summary>The entries ASP.NET's host filtering treats as allowing any host.</summary>
     private static readonly HashSet<string> AnyHost = new(["*", "0.0.0.0", "[::]"], StringComparer.Ordinal);
 
     private readonly IHostEnvironment _environment;

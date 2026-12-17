@@ -1,11 +1,11 @@
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>What a scan found, and how much of the region it read to find it.</summary>
-/// <param name="Offsets">The region-relative offsets of the matches, in ascending order.</param>
-/// <param name="BytesScanned">How many bytes were read and searched, overlap included.</param>
-/// <param name="ChunksRead">How many chunks were read successfully.</param>
-/// <param name="ChunksUnreadable">How many chunks could not be read and were skipped.</param>
-/// <remarks>A search that skipped most of a region and found nothing is not evidence of absence.</remarks>
+/// <summary>Represents the result of a scan of one region for a byte sequence.</summary>
+/// <param name="Offsets">The offsets of the matches in the region, in ascending order.</param>
+/// <param name="BytesScanned">The number of bytes read and searched, including overlap.</param>
+/// <param name="ChunksRead">The number of chunks read successfully.</param>
+/// <param name="ChunksUnreadable">The number of chunks that could not be read and were skipped.</param>
+/// <remarks>A scan that skipped most of a region and found nothing is not evidence that the bytes are absent.</remarks>
 public sealed record ChunkScanResult(
     IReadOnlyList<long> Offsets,
     long BytesScanned,

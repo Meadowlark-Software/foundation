@@ -3,27 +3,22 @@ using Meadowlark.Foundation.Processes.Input;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
-/// <summary>Patches a target's input exports and returns the <see cref="PatchedInputSession"/> that restores them.</summary>
+/// <summary>Defines a method that patches a target's input functions.</summary>
 public interface IInputPatcher
 {
-    /// <summary>Patches a target so that a posted click can be aimed at it.</summary>
-    /// <param name="target">An open target obtained from <see cref="IRemoteProcessOpener.OpenForWrite"/>.</param>
-    /// <param name="buttons">The transport that delivers the button — the posted pointer, unchanged.</param>
-    /// <param name="keys">The transport that delivers the posted key events, which the returned keyboard wraps.</param>
-    /// <param name="aim">Where the target should believe the cursor is.</param>
+    /// <summary>Patches a target's input functions so that it reads the cursor position and keys that posted messages mean.</summary>
+    /// <param name="target">The target, opened with <see cref="IRemoteProcessOpener.OpenForWrite"/>.</param>
+    /// <param name="buttons">The posted pointer that sends button messages.</param>
+    /// <param name="keys">The posted keyboard that the session's keyboard wraps.</param>
+    /// <param name="aim">The cursor position the target reads initially.</param>
     /// <param name="patchMouseLeave">
-    /// Whether to strip <c>TME_LEAVE</c> from <c>TrackMouseEvent</c> as well; <c>false</c> separates "the target reads its own
-    /// cursor" from "only while it believes the mouse is inside".
+    /// <see langword="true"/> to also clear <c>TME_LEAVE</c> in calls to <c>TrackMouseEvent</c>; otherwise,
+    /// <see langword="false"/>.
     /// </param>
-    /// <param name="hover">
-    /// The hit-test/set-cursor pair sent before every move, or <c>null</c> for the stub-and-move pair
-    /// alone, so a diagnostic can attribute a reading to one mechanism.
-    /// </param>
+    /// <param name="hover">The hover messages to send before each move, or <see langword="null"/> to send none.</param>
     /// <returns>A session that restores every patch when it is disposed.</returns>
-    /// <remarks>
-    /// Each address must lie in a section the image marks executable, and the relocating patch must find a relocatable head;
-    /// both refusals name what they found.
-    /// </remarks>
+    /// <exception cref="InvalidOperationException">A function to patch is not in an executable section.</exception>
+    /// <exception cref="PeImageException">The head of <c>TrackMouseEvent</c> cannot be relocated.</exception>
     PatchedInputSession Apply(
         RemoteProcess target,
         IPointer buttons,

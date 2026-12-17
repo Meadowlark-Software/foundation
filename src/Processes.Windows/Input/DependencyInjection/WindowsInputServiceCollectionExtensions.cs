@@ -9,17 +9,21 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.DependencyInjection;
 
-/// <summary>Registers the input mechanisms: injected, posted and patched.</summary>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that register the Windows input services: injected, posted, and patched.</summary>
 public static class WindowsInputServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the three mechanisms, with the injected one as <see cref="IPointer"/> and <see cref="IKeyboard"/>.
+    /// Registers the injected, posted, and patched input services, with injected input as <see cref="IPointer"/> and
+    /// <see cref="IKeyboard"/>.
     /// </summary>
-    /// <param name="services">The services to add to.</param>
+    /// <param name="services">The service collection to add the services to.</param>
+    /// <returns>The same service collection, for chaining.</returns>
     /// <remarks>
-    /// Needs Platform's <c>IEnvironment</c> and <see cref="IProcessManager"/>; adds the system's
-    /// <see cref="TimeProvider"/> if none is registered. Registering changes nothing in any process: only opening a
-    /// patched session writes.
+    /// Requires Platform's <c>IEnvironment</c> and <see cref="IProcessManager"/>, and adds
+    /// <see cref="TimeProvider.System"/> if no <see cref="TimeProvider"/> is registered. Registering writes nothing into
+    /// any process; only opening a patched session does.
     /// </remarks>
     public static IServiceCollection AddWindowsInputServices(this IServiceCollection services)
     {

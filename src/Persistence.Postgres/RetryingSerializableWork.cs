@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Meadowlark.Foundation.Persistence.Postgres;
 
-/// <summary>Opens a Serializable transaction for each attempt of a collision retry.</summary>
+/// <summary>Provides an <see cref="ISerializableWork"/> that opens a Serializable transaction for each attempt of a collision retry.</summary>
 internal sealed class RetryingSerializableWork : ISerializableWork
 {
     private readonly ICollisionRetry _retry;

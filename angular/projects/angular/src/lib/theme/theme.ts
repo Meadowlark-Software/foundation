@@ -1,17 +1,18 @@
 import type { Provider } from '@angular/core';
 import { DOCUMENT, Injectable, InjectionToken, computed, effect, inject, signal } from '@angular/core';
 
-/** Light or dark as the system has it, or one of them whatever the system says. */
+/** Specifies the person's theme choice: the system's, light, or dark. */
 export type ThemeChoice = 'system' | 'light' | 'dark';
 
-/** The theme the page is drawn in. */
+/** Specifies the color scheme the page is shown in. */
 export type Scheme = 'light' | 'dark';
 
-/** How the theme is kept; each is optional, and unset it is the package's. */
+/** Represents the settings of {@link ThemeService}. */
 export interface ThemeSettings {
     /**
-     * The key the choice is kept under in this browser's local storage; `meadowlark.theme` unless set. An app that kept
-     * its own choice before keeps its key here, so the people who chose a theme keep it.
+     * The local storage key the choice is stored under.
+     *
+     * @defaultValue `'meadowlark.theme'`
      */
     readonly storageKey?: string;
 }
@@ -22,14 +23,19 @@ const systemDark = '(prefers-color-scheme: dark)';
 const THEME_SETTINGS = new InjectionToken<ThemeSettings>('How the theme is kept');
 
 /**
- * Has {@link ThemeService} keep the choice as `settings` says. Give `applyStoredTheme` the same settings, as it runs
- * before the app has any providers.
+ * Provides the settings of {@link ThemeService}.
+ *
+ * @remarks
+ * Pass the same settings to {@link applyStoredTheme}, which runs before the app has providers.
+ *
+ * @param settings - The theme settings.
+ * @returns The providers to add to the app's configuration.
  */
 export function provideTheme(settings: ThemeSettings): Provider[] {
     return [{ provide: THEME_SETTINGS, useValue: settings }];
 }
 
-/** The theme chosen in this browser; the system's until one is chosen, or when storage cannot be read. */
+/** The stored choice, or the system's if there is none or storage cannot be read. */
 function storedTheme(storageKey: string): ThemeChoice {
     try {
         const chosen = localStorage.getItem(storageKey);
@@ -51,31 +57,38 @@ function storeTheme(storageKey: string, choice: ThemeChoice): void {
     }
 }
 
-/** Puts `theme-light` or `theme-dark` on the page's root element, for the styles to set `color-scheme` from; none for the system's. */
+/** Sets `theme-light` or `theme-dark` on the root element, or neither for the system's. */
 function markTheme(document: Document, choice: ThemeChoice): void {
     const classes = document.documentElement.classList;
     classes.toggle('theme-light', choice === 'light');
     classes.toggle('theme-dark', choice === 'dark');
 }
 
-/** The system's query for a dark theme, where the browser has one; a server render and jsdom have none. */
+/** The system's dark-theme media query, or undefined where there is none, as in a server render or jsdom. */
 function systemQuery(document: Document): MediaQueryList | undefined {
     const view = document.defaultView;
     return view !== null && typeof view.matchMedia === 'function' ? view.matchMedia(systemDark) : undefined;
 }
 
 /**
- * Applies the theme chosen in this browser before the app starts, so the page is not drawn first in the system's and
- * then again. Call it first thing in `main.ts`.
+ * Applies the stored theme before the app starts, so the page is not first shown in the wrong theme.
+ *
+ * @remarks
+ * Call it first in `main.ts`.
+ *
+ * @param settings - The theme settings, the same as given to {@link provideTheme}.
  */
 export function applyStoredTheme(settings: ThemeSettings = {}): void {
     markTheme(document, storedTheme(settings.storageKey ?? defaultStorageKey));
 }
 
 /**
- * The page's theme: the system's light or dark until the person chooses one, kept in this browser. The styles follow
- * the `theme-light` and `theme-dark` classes on the root element; what cannot, such as a chart on a canvas, reads
- * {@link ThemeService.scheme}. A phone's browser bar is given the page's background colour through `theme-color`.
+ * Provides the page's theme, which follows the system's until the person chooses one, stored in this browser.
+ *
+ * @remarks
+ * Sets `theme-light` or `theme-dark` on the root element for the styles, and sets each `theme-color` meta element to the
+ * page's background color. Code that cannot use the classes, such as a chart on a canvas, reads
+ * {@link ThemeService.scheme}.
  */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
@@ -85,9 +98,10 @@ export class ThemeService {
     private readonly chosen = signal<ThemeChoice>(storedTheme(this.storageKey));
     private readonly systemIsDark = signal(this.query?.matches ?? false);
 
+    /** The person's theme choice. */
     readonly choice = this.chosen.asReadonly();
 
-    /** The theme the page is drawn in now. */
+    /** The color scheme the page is shown in. */
     readonly scheme = computed<Scheme>(() => {
         const choice = this.chosen();
         return choice !== 'system' ? choice : this.systemIsDark() ? 'dark' : 'light';
@@ -106,6 +120,11 @@ export class ThemeService {
         });
     }
 
+    /**
+     * Sets and stores the person's theme choice.
+     *
+     * @param choice - The theme choice.
+     */
     choose(choice: ThemeChoice): void {
         this.chosen.set(choice);
         storeTheme(this.storageKey, choice);

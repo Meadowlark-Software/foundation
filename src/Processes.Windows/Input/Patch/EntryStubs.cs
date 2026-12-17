@@ -2,44 +2,32 @@ using System.Buffers.Binary;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
-/// <summary>
-/// The machine code a patch writes into an entry point, and the shape checks that must hold before it does.
-/// </summary>
+/// <summary>Provides the x64 machine code that a patch writes over a function's entry point.</summary>
 /// <remarks>
-/// <para>
-/// x64 encodings whose mistakes are jumps into nonsense, so each is a named function a test pins; <see cref="IPeImageReader"/>
-/// refuses PE32 images.
-/// </para>
-/// <para>
-/// Three stubs replace their function; <c>TrackMouseEvent</c>'s must clear a flag and then run the displaced bytes,
-/// hence <see cref="ShiftMouseLeavePatch"/> and its shape requirement.
-/// </para>
+/// Three stubs replace their function. The <c>TrackMouseEvent</c> patch, <see cref="ShiftMouseLeavePatch"/>, clears a
+/// flag and then runs the bytes it displaced. <see cref="IPeImageReader"/> refuses 32-bit images.
 /// </remarks>
 public static class EntryStubs
 {
-    /// <summary>The caller's structure offset the mouse-leave patch clears a bit in.</summary>
-    /// <remarks><c>dwFlags</c> is the second field of <c>TRACKMOUSEEVENT</c>, so this is four bytes in.</remarks>
+    /// <summary>The offset of <c>dwFlags</c>, the second field of <c>TRACKMOUSEEVENT</c>.</summary>
     private const int MouseLeaveFlagsDisplacement = 4;
 
-    /// <summary>The length of a <c>FF 25</c> thunk, which is what the mouse-leave patch relocates.</summary>
+    /// <summary>The length of an <c>FF 25</c> thunk, which the mouse-leave patch relocates.</summary>
     private const int ThunkLength = 6;
 
-    /// <summary>How many bytes of the displaced head the mouse-leave patch needs to carry over.</summary>
+    /// <summary>The number of displaced bytes the mouse-leave patch carries over.</summary>
     private const int RelocatedLength = ThunkLength;
 
-    /// <summary><c>mov eax, 1; ret</c> — an entry point that does nothing and reports success.</summary>
+    /// <summary>Gets a stub that does nothing and returns success: <c>mov eax, 1; ret</c>.</summary>
     public static ReadOnlyMemory<byte> ReturnTrue { get; } = new byte[] { 0xB8, 0x01, 0x00, 0x00, 0x00, 0xC3 };
 
-    /// <summary>
-    /// An entry point that reports a fixed cursor position, which is the position half a posted click cannot
-    /// supply.
-    /// </summary>
-    /// <param name="x">The position's x, in the coordinate space the caller expects — screen pixels for
-    /// <c>GetCursorPos</c>.</param>
-    /// <param name="y">The position's y.</param>
+    /// <summary>Builds a stub that writes a fixed point to the caller's <c>POINT*</c> and returns success.</summary>
+    /// <param name="x">The x-coordinate to report, in the caller's coordinate space; screen pixels for <c>GetCursorPos</c>.</param>
+    /// <param name="y">The y-coordinate to report.</param>
+    /// <returns>The stub's machine code.</returns>
     /// <remarks>
-    /// The point is baked into the instructions, so the stub is rebuilt on every move. A null <c>POINT*</c> faults rather
-    /// than failing, which is accepted because a fault is loud.
+    /// The point is part of the instructions, so the stub must be rebuilt for each move. A <see langword="null"/>
+    /// <c>POINT*</c> faults rather than failing.
     /// </remarks>
     public static ReadOnlyMemory<byte> ReturnPoint(int x, int y)
     {
@@ -60,12 +48,10 @@ public static class EntryStubs
         return stub;
     }
 
-    /// <summary>
-    /// An entry point that reports one key held and every other key released, which is the half a posted key
-    /// message cannot supply.
-    /// </summary>
-    /// <param name="virtualKey">The virtual-key code to report as held.</param>
-    /// <remarks>Any other key answers zero (not held).</remarks>
+    /// <summary>Builds a key-state stub that reports one key as down and every other key as up.</summary>
+    /// <param name="virtualKey">The virtual-key code to report as down.</param>
+    /// <returns>The stub's machine code.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="virtualKey"/> is negative or greater than 0xFF.</exception>
     public static ReadOnlyMemory<byte> HoldKeyState(int virtualKey)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(virtualKey);
@@ -137,23 +123,15 @@ public static class EntryStubs
         return stub.ToArray();
     }
 
-    /// <summary>
-    /// Clears <c>TME_LEAVE</c> in the caller's structure and then runs the function it displaced.
-    /// </summary>
-    /// <param name="displaced">
-    /// The bytes at the function's head, at least the first six — which must be a <c>FF 25</c> thunk.
-    /// </param>
-    /// <returns>
-    /// The seven-byte <c>and</c>, followed by the displaced thunk with its displacement corrected.
-    /// </returns>
+    /// <summary>Builds a patch that clears <c>TME_LEAVE</c> in the caller's structure and then runs the displaced code.</summary>
+    /// <param name="displaced">The bytes at the function's head; the first six must be an <c>FF 25</c> thunk.</param>
+    /// <returns>A seven-byte <c>and</c> instruction followed by the displaced thunk, with its displacement corrected.</returns>
     /// <exception cref="PeImageException">
-    /// The displaced head is not a <c>FF 25</c> thunk, so the correction below would move the jump somewhere
-    /// else.
+    /// <paramref name="displaced"/> is shorter than six bytes or does not begin with an <c>FF 25</c> thunk.
     /// </exception>
     /// <remarks>
-    /// The patch runs seven bytes ahead of the displaced instructions, so their <c>rip</c>-relative displacement is reduced
-    /// by seven. That is valid only for <c>FF 25</c> (the loader's forwarded-export thunk); anything else is refused rather
-    /// than relocated by guess.
+    /// The displaced thunk moves seven bytes, so its <c>rip</c>-relative displacement is reduced by seven. Only the
+    /// <c>FF 25</c> form of a forwarded export can be relocated this way.
     /// </remarks>
     public static ReadOnlyMemory<byte> ShiftMouseLeavePatch(ReadOnlySpan<byte> displaced)
     {
@@ -192,20 +170,16 @@ public static class EntryStubs
         return patch;
     }
 
-    /// <summary>
-    /// How many bytes of an entry point's head <see cref="IsStubbed"/> needs to answer.
-    /// </summary>
-    /// <remarks>The longest stub, the position one, is twenty-one bytes.</remarks>
+    /// <summary>The number of bytes of a function's head that <see cref="IsStubbed"/> reads: the length of the longest stub.</summary>
     public const int SignatureLength = 21;
 
-    /// <summary>
-    /// Whether an entry point's head already holds one of these stubs.
-    /// </summary>
-    /// <param name="head">The bytes at the function's head; anything shorter than a signature answers <c>false</c>.</param>
-    /// <remarks>
-    /// A session that did not restore leaves its stubs, which would later read as the image's own code. Each
-    /// signature is derived from its builder, so the two cannot drift.
-    /// </remarks>
+    /// <summary>Determines whether a function's head already holds one of these stubs.</summary>
+    /// <param name="head">The bytes at the function's head.</param>
+    /// <returns>
+    /// <see langword="true"/> if <paramref name="head"/> begins with one of these stubs; otherwise, <see langword="false"/>,
+    /// including when it is shorter than the stub.
+    /// </returns>
+    /// <remarks>A session that did not restore its patches leaves its stubs behind.</remarks>
     public static bool IsStubbed(ReadOnlySpan<byte> head)
     {
         // `mov eax, 1; ret`, whole.

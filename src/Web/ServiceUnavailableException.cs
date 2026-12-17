@@ -3,49 +3,50 @@ using Meadowlark.Foundation.Web.Sessions;
 namespace Meadowlark.Foundation.Web;
 
 /// <summary>
-/// Thrown when what an answer needs cannot be had for now, such as when a worker or another service the API asks does
-/// not answer: the package answers the request 503, as a problem whose code is <see cref="Code"/>, with
-/// <c>Retry-After</c> and the problem's <c>retryAfterSeconds</c> when <see cref="RetryAfter"/> is set, rather than a 500.
-/// An exception thrown by something else, such as a message bus's timeout, is answered the same way when its type is in
-/// <see cref="WebDefaults.ServiceUnavailableExceptions"/>.
+/// The exception that is thrown when a dependency the response needs is temporarily unavailable, such as a worker or
+/// another service that does not respond.
 /// </summary>
 /// <remarks>
-/// An exception, not a value, because a backend that cannot be reached is broken infrastructure, which the package turns
-/// into the answer wherever it is thrown, a minimal endpoint or a controller; an <see cref="IPersonRoles"/> throws
-/// <see cref="PersonRolesUnavailableException"/>, which is answered the same way. The answer is written by the problem
-/// answers of <c>UseProblemAnswers</c>; an answer that has already started is left to fail.
+/// The request is answered 503 as a problem whose code is <see cref="Code"/>, with a <c>Retry-After</c> header and the
+/// problem's <c>retryAfterSeconds</c> when <see cref="RetryAfter"/> is set. This works in minimal endpoints and controllers
+/// alike; a response that has already started is left to fail. Exceptions of other types are handled the same way when
+/// listed in <see cref="WebDefaults.ServiceUnavailableExceptions"/>, and an <see cref="IPersonRoles"/> throws
+/// <see cref="PersonRolesUnavailableException"/> instead.
 /// </remarks>
 public sealed class ServiceUnavailableException : Exception
 {
-    /// <summary>The code of the 503 problem unless <see cref="Code"/> says another, for the client to say "try again".</summary>
+    /// <summary>The default problem code of the 503 response.</summary>
     public const string ProblemCode = "serviceUnavailable";
 
     private readonly string _code = ProblemCode;
     private readonly TimeSpan? _retryAfter;
 
-    /// <summary>Says what the answer needs cannot be had for now, with no more said.</summary>
+    /// <summary>Initializes a new instance of the <see cref="ServiceUnavailableException"/> class.</summary>
     public ServiceUnavailableException()
         : base("What the answer needs cannot be had for now.")
     {
     }
 
-    /// <summary>Says what the answer needs cannot be had for now, and why, such as which service did not answer.</summary>
+    /// <summary>Initializes a new instance of the <see cref="ServiceUnavailableException"/> class with a specified error message.</summary>
+    /// <param name="message">The message that describes the error, such as which service did not respond.</param>
     public ServiceUnavailableException(string message)
         : base(message)
     {
     }
 
-    /// <summary>Says what the answer needs cannot be had for now, and why, with the failure that stopped it.</summary>
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ServiceUnavailableException"/> class with a specified error message and
+    /// the exception that is the cause of this exception.
+    /// </summary>
+    /// <param name="message">The message that describes the error.</param>
+    /// <param name="innerException">The exception that is the cause of the current exception.</param>
     public ServiceUnavailableException(string message, Exception innerException)
         : base(message, innerException)
     {
     }
 
-    /// <summary>
-    /// The problem's code, such as <c>pricesUnavailable</c>, for the client to branch on; <see cref="ProblemCode"/> unless
-    /// set.
-    /// </summary>
-    /// <exception cref="ArgumentException">The code is empty or white space.</exception>
+    /// <summary>Gets the problem's code, such as <c>pricesUnavailable</c>. The default is <see cref="ProblemCode"/>.</summary>
+    /// <exception cref="ArgumentException">The value is empty or white space.</exception>
     public string Code
     {
         get => _code;
@@ -57,10 +58,13 @@ public sealed class ServiceUnavailableException : Exception
     }
 
     /// <summary>
-    /// How long the client should wait before asking again, sent as the answer's <c>Retry-After</c> header in whole
-    /// seconds, rounded up, and as the problem's <c>retryAfterSeconds</c>, at most a day; null, unless set, sends neither.
+    /// Gets how long the client should wait before retrying. The default is <see langword="null"/>, which sends no wait.
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The time is not above zero.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The value is zero or negative.</exception>
+    /// <remarks>
+    /// The wait is sent as the <c>Retry-After</c> header and the problem's <c>retryAfterSeconds</c>, in whole seconds rounded
+    /// up, capped at one day.
+    /// </remarks>
     public TimeSpan? RetryAfter
     {
         get => _retryAfter;

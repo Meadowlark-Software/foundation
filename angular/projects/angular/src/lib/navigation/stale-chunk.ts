@@ -9,16 +9,25 @@ const staleChunkMessage = /Failed to fetch dynamically imported module|error loa
 /** The address last reloaded for this, so a file missing even after a fresh load does not reload forever. */
 const reloadedKey = 'meadowlark.staleChunkReload';
 
-/** Whether a navigation failed because the page's file is gone, as happens to a tab left open across a deploy. */
+/**
+ * Determines whether a navigation failed because a lazy-loaded file no longer exists, as after a deploy.
+ *
+ * @param error - The navigation's error.
+ * @returns `true` if the error is a failed dynamic import; otherwise, `false`.
+ */
 export function isStaleChunkError(error: unknown): boolean {
     const message = error instanceof Error ? error.message : String(error);
     return staleChunkMessage.test(message);
 }
 
 /**
- * Loads the address afresh when its page's file is gone: each deploy renames the files, so a tab opened before it asks
- * for names the server no longer has. Any other navigation error is left to the router. Pass it to the router:
- * `provideRouter(routes, withNavigationErrorHandler(reloadOnStaleChunk))`.
+ * Reloads the page when a navigation fails because a lazy-loaded file no longer exists, as after a deploy.
+ *
+ * @remarks
+ * Pass it to the router: `provideRouter(routes, withNavigationErrorHandler(reloadOnStaleChunk))`. Each address is
+ * reloaded at most once, and never one on another site. Other navigation errors are left to the router.
+ *
+ * @param error - The navigation error.
  */
 export function reloadOnStaleChunk(error: NavigationError): void {
     // the router's address could name another host, which a full load would go to
@@ -40,7 +49,7 @@ function readReloaded(): string | null {
     }
 }
 
-/** False when storage cannot be written: then nothing guards against a loop, so the reload is skipped. */
+/** False if storage cannot be written, so the reload is skipped to avoid a loop. */
 function writeReloaded(url: string): boolean {
     try {
         sessionStorage.setItem(reloadedKey, url);

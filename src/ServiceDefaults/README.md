@@ -1,26 +1,40 @@
 # Meadowlark.Foundation.ServiceDefaults
 
-What every service shares, in place of an Aspire ServiceDefaults project. Call `builder.AddServiceDefaults()` in each
-host, API or worker:
+Telemetry, health probes, and service discovery for every service, in place of an Aspire ServiceDefaults project.
 
-- **OpenTelemetry.** Logs, metrics (ASP.NET Core, rate limiting included, HttpClient, runtime, and the Foundation
-  packages' `Meadowlark.Foundation.*` meters: job passes, outbox deliveries and refused requests) and traces (the application's own source,
-  ASP.NET Core and HttpClient), exported over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set, as Aspire sets it. Add
-  meters or sources of your own, by name or with a trailing `*`, in the settings below.
-- **Health probes on a port of their own.** Set `Health__Port`; with none set there is no health server. It answers
-  `/health/live`, which runs only checks tagged `live` (a `self` check is added), and `/health/ready`, which runs every
-  check, including those the database and broker clients add, except those tagged `not-for-readiness`
-  (`HealthEndpoints.NotForReadinessTag`). It answers with a status and one word, never what failed, and 404 to anything
-  else. Never give the port to the ingress. Probes are left out of traces. A key in the `Health` section that no
-  setting reads, or a port out of range, stops the host before it is built, naming every such mistake.
-- **Service discovery** for every `HttpClient`.
+Call `AddServiceDefaults` in each host, API, or worker:
+
+```csharp
+builder.AddServiceDefaults();
+```
 
 It adds no resilience handler to HTTP clients: each typed client adds the retries its source allows.
 
+## OpenTelemetry
+
+Logs, metrics, and traces are exported over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set, as Aspire sets it.
+
+- **Metrics:** ASP.NET Core (including rate limiting), HttpClient, the runtime, Npgsql, and the Foundation packages'
+  `Meadowlark.Foundation.*` meters.
+- **Traces:** the source named after the application, Npgsql, ASP.NET Core, and HttpClient. Health probes are not
+  traced.
+
+## Health probes
+
+Set `Health__Port` to start a health server on its own port; with no port set there is none. Never expose the port to
+the ingress.
+
+- `/health/live` runs only checks tagged `live`, including the `self` check this package adds.
+- `/health/ready` runs every check, including those the database and broker clients add, except those tagged
+  `HealthEndpoints.NotForReadinessTag`.
+
+Each answers with a status code and a single word, never what failed, and any other path returns 404. A key in the
+`Health` section that no setting reads, or a port out of range, stops the host before it is built.
+
 ## Changing the defaults
 
-`AddServiceDefaults(configure)` takes the settings read from configuration as a `ServiceDefaultSettings` and uses what
-`configure` returns, as `AddWebDefaults` does:
+`AddServiceDefaults(configure)` receives the settings read from configuration as a `ServiceDefaultSettings` and uses the
+settings it returns:
 
 ```csharp
 builder.AddServiceDefaults(settings => settings with
@@ -30,14 +44,14 @@ builder.AddServiceDefaults(settings => settings with
 });
 ```
 
-`Health` holds the `Health` section's `HealthEndpointSettings`, which code may replace, such as to fix the port for a
-host that has no configuration of its own. The baseline's meters and sources are always kept.
+Meter and source names can end with a `*` wildcard. `Health` holds the `HealthEndpointSettings`, which code can
+replace, such as to set the port for a host with no configuration of its own. The baseline meters and sources are always
+kept.
 
 ## Readiness without a connection
 
 A service that can still do useful work while a connection is down, such as one that serves a static site beside its
-API, can keep that connection's check out of `/health/ready`, so an outage does not take it out of rotation.
-`/health/live` is unchanged: it never runs a connection's check.
+API, can exclude that connection's check from `/health/ready`, so an outage does not take it out of rotation.
 
 Tag a check you register yourself:
 
@@ -46,15 +60,13 @@ builder.Services.AddHealthChecks()
     .AddCheck<ReportsCheck>("reports", tags: [HealthEndpoints.NotForReadinessTag]);
 ```
 
-Exclude a check another package registers, such as the one Aspire.Npgsql adds as `PostgreSql` (`PostgreSql_<name>` for
-a keyed data source), by its name:
+Exclude a check another package registers by its name, such as `PostgreSql` from Aspire.Npgsql (`PostgreSql_<name>`
+for a keyed data source):
 
 ```csharp
 builder.AddNpgsqlDataSource("catalog");
 builder.Services.AddHealthChecks().ExcludeFromReadiness("PostgreSql");
 ```
 
-It tags the check after every registration has run, so the order of the two calls does not matter. A name that matches
-no check stops the process from starting, with the names of the checks there are, so a check renamed by an upgrade does
-not slip back into readiness unnoticed. Every check without the tag counts, as before.
-
+The order of the two calls does not matter. A name that matches no check stops the process from starting and lists the
+registered checks, so a check renamed by an upgrade does not return to readiness unnoticed.

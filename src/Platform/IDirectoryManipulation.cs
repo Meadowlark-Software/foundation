@@ -1,38 +1,52 @@
 namespace Meadowlark.Foundation.Platform;
 
-/// <summary>The directory half of <see cref="IFileSystem"/>: what creates, deletes, lists or ascends a directory.</summary>
+/// <summary>Provides methods that create, delete, and list directories.</summary>
 /// <remarks>
-/// A listing returns full paths, sorted ordinally, and includes hidden entries, such as those whose names start with a
-/// dot. It throws when the directory does not exist, so a mistyped path does not look like an empty directory; ask
-/// <see cref="Exists"/> first where a missing one is expected. A pattern is made of <c>*</c> and <c>?</c>.
+/// Listings return full paths, sorted ordinally, and include hidden entries. A listing of a missing directory throws, so a
+/// mistyped path does not look like an empty directory. Patterns may contain the <c>*</c> and <c>?</c> wildcards.
 /// </remarks>
 public interface IDirectoryManipulation
 {
-    /// <summary>Whether a directory exists at <paramref name="path"/>; false for a file.</summary>
+    /// <summary>Determines whether a directory exists.</summary>
+    /// <param name="path">The path to check.</param>
+    /// <returns><see langword="true"/> if <paramref name="path"/> is an existing directory; otherwise, <see langword="false"/>.</returns>
     bool Exists(string path);
 
-    /// <summary>Creates a directory and any missing parents; does nothing if it exists.</summary>
-    /// <exception cref="IOException">A file exists at the path or at one of its parents.</exception>
+    /// <summary>Creates a directory and any missing parent directories, unless it already exists.</summary>
+    /// <param name="path">The directory to create.</param>
+    /// <exception cref="IOException">A file exists at <paramref name="path"/> or at one of its parents.</exception>
     void Create(string path);
 
-    /// <summary>Deletes a directory, and with <paramref name="recursive"/> everything in it.</summary>
+    /// <summary>Deletes a directory.</summary>
+    /// <param name="path">The directory to delete.</param>
+    /// <param name="recursive"><see langword="true"/> to delete the directory's contents too; otherwise, <see langword="false"/>.</param>
     /// <exception cref="DirectoryNotFoundException">The directory does not exist.</exception>
-    /// <exception cref="IOException">The directory is not empty and <paramref name="recursive"/> is false.</exception>
+    /// <exception cref="IOException">The directory is not empty and <paramref name="recursive"/> is <see langword="false"/>.</exception>
     void Delete(string path, bool recursive);
 
-    /// <summary>The files directly inside a directory whose names match <paramref name="pattern"/>.</summary>
+    /// <summary>Lists the files in a directory whose names match a pattern.</summary>
+    /// <param name="path">The directory to search.</param>
+    /// <param name="pattern">The pattern to match file names against.</param>
+    /// <returns>The full paths of the matching files.</returns>
     /// <exception cref="DirectoryNotFoundException">The directory does not exist.</exception>
     IReadOnlyList<string> EnumerateFiles(string path, string pattern);
 
-    /// <summary>The files anywhere under a directory whose names match <paramref name="pattern"/>.</summary>
+    /// <summary>Lists the files in a directory and all its subdirectories whose names match a pattern.</summary>
+    /// <param name="path">The directory to search.</param>
+    /// <param name="pattern">The pattern to match file names against.</param>
+    /// <returns>The full paths of the matching files.</returns>
     /// <exception cref="DirectoryNotFoundException">The directory does not exist.</exception>
     IReadOnlyList<string> EnumerateFilesRecursively(string path, string pattern);
 
-    /// <summary>The directories directly inside a directory.</summary>
+    /// <summary>Lists the subdirectories of a directory.</summary>
+    /// <param name="path">The directory to search.</param>
+    /// <returns>The full paths of the subdirectories.</returns>
     /// <exception cref="DirectoryNotFoundException">The directory does not exist.</exception>
     IReadOnlyList<string> EnumerateDirectories(string path);
 
-    /// <summary>The full path of the directory holding <paramref name="path"/>, or null for a root.</summary>
-    /// <remarks>As <c>Directory.GetParent</c>: the parent of a path ending in a separator is that path without it.</remarks>
+    /// <summary>Gets the parent directory of a path.</summary>
+    /// <param name="path">The path of a file or directory.</param>
+    /// <returns>The full path of the parent directory, or <see langword="null"/> if <paramref name="path"/> is a root.</returns>
+    /// <remarks>As with <c>Directory.GetParent</c>, the parent of a path that ends in a separator is that path without it.</remarks>
     string? GetParent(string path);
 }

@@ -2,17 +2,18 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Outbox;
 
-/// <summary>Adds an outbox table to a context's model.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that add an outbox table to a context's model.</summary>
 public static class OutboxModelBuilderExtensions
 {
-    /// <summary>Table name of the outbox, in the context's default schema.</summary>
+    /// <summary>The name of the outbox table, in the context's default schema.</summary>
     public const string TableName = "outbox_messages";
 
-    /// <summary>
-    /// Adds the <c>outbox_messages</c> table, in the context's default schema, to the model; call it from
-    /// <c>OnModelCreating</c> of a context given to <c>AddOutbox</c>, and add a migration.
-    /// </summary>
+    /// <summary>Adds the <c>outbox_messages</c> table to the model, in the context's default schema.</summary>
+    /// <param name="modelBuilder">The model builder of a context passed to <c>AddOutbox</c>.</param>
+    /// <returns>The same model builder, so calls can be chained.</returns>
+    /// <remarks>Call it from <c>OnModelCreating</c>, then add a migration.</remarks>
     public static ModelBuilder HasOutbox(this ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<OutboxMessage>(entity =>

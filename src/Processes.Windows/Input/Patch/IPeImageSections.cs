@@ -1,15 +1,19 @@
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
-/// <summary>Decides whether an RVA falls inside a section the loader marks executable.</summary>
+/// <summary>Defines methods that inspect the sections of a PE image.</summary>
 public interface IPeImageSections
 {
-    /// <summary>Whether <paramref name="rva"/> lands in a section the image marks executable.</summary>
-    /// <param name="image">The module's bytes, addressed by their own RVAs.</param>
-    /// <param name="rva">The module-relative address to check.</param>
+    /// <summary>Determines whether a relative virtual address is in an executable section.</summary>
+    /// <param name="image">The module's bytes, indexed by relative virtual address.</param>
+    /// <param name="rva">The relative virtual address to check.</param>
+    /// <returns>
+    /// <see langword="true"/> if <paramref name="rva"/> is in a section marked executable; otherwise, <see langword="false"/>.
+    /// </returns>
     bool ContainsExecutableCode(ReadOnlySpan<byte> image, uint rva);
 
-    /// <summary>Describes where an RVA falls, for a refusal that names what it found.</summary>
-    /// <param name="image">The module's bytes, addressed by their own RVAs.</param>
-    /// <param name="rva">The module-relative address to describe.</param>
+    /// <summary>Describes the section that contains a relative virtual address.</summary>
+    /// <param name="image">The module's bytes, indexed by relative virtual address.</param>
+    /// <param name="rva">The relative virtual address to describe.</param>
+    /// <returns>A description of the section, for an error message.</returns>
     string Describe(ReadOnlySpan<byte> image, uint rva);
 }

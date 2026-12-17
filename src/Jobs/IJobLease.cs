@@ -1,8 +1,11 @@
 namespace Meadowlark.Foundation.Jobs;
 
-/// <summary>This process's hold on a scheduled job, from <see cref="IJobLock.TryTakeAsync"/>; disposing it lets the job go.</summary>
+/// <summary>Represents this process's hold on a scheduled job, which it releases when disposed.</summary>
 public interface IJobLease : IAsyncDisposable
 {
-    /// <summary>Whether this process still holds the job, checked before each pass; false when the hold was lost.</summary>
+    /// <summary>Determines whether this process still holds the job.</summary>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task whose result is <see langword="true"/> if the job is still held; otherwise, <see langword="false"/>.</returns>
+    /// <remarks>The job host calls this method before each pass.</remarks>
     Task<bool> IsHeldAsync(CancellationToken cancellationToken);
 }

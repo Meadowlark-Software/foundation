@@ -5,19 +5,25 @@ using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 
+// Static because extension methods must be.
+
 /// <summary>
-/// Registers a context's outbox and the events it carries on a host's builder, as
-/// <see cref="OutboxServiceCollectionExtensions"/> does on its services, so a composition root registers everything on
-/// the builder.
+/// Provides extension methods that register a context's outbox and its events on a host builder, as
+/// <see cref="OutboxServiceCollectionExtensions"/> does on a service collection.
 /// </summary>
-/// <remarks>Static because extension methods must be.</remarks>
 public static class OutboxHostApplicationBuilderExtensions
 {
     /// <summary>
     /// Adds an outbox to <typeparamref name="TContext"/> as
     /// <see cref="OutboxServiceCollectionExtensions.AddOutbox{TContext}(IServiceCollection, OutboxSettings)"/> does.
     /// </summary>
-    /// <exception cref="InvalidOperationException">The context already has an outbox.</exception>
+    /// <typeparam name="TContext">The context to add the outbox to.</typeparam>
+    /// <param name="builder">The host application builder.</param>
+    /// <param name="settings">The outbox settings.</param>
+    /// <returns>The same builder, so calls can be chained.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// The context already has an outbox, or a value of <paramref name="settings"/> is out of range.
+    /// </exception>
     public static IHostApplicationBuilder AddOutbox<TContext>(this IHostApplicationBuilder builder, OutboxSettings settings)
         where TContext : DbContext
     {
@@ -26,11 +32,16 @@ public static class OutboxHostApplicationBuilderExtensions
     }
 
     /// <summary>
-    /// Has <typeparamref name="TContext"/>'s outbox carry <typeparamref name="TEvent"/>, stored under
-    /// <paramref name="name"/> and delivered to <typeparamref name="THandler"/>, as
+    /// Adds an event type to <typeparamref name="TContext"/>'s outbox as
     /// <see cref="OutboxServiceCollectionExtensions.AddOutboxEvent{TContext, TEvent, THandler}(IServiceCollection, string)"/>
     /// does.
     /// </summary>
+    /// <typeparam name="TContext">The context whose outbox carries the event.</typeparam>
+    /// <typeparam name="TEvent">The type of the event.</typeparam>
+    /// <typeparam name="THandler">The handler the event is delivered to.</typeparam>
+    /// <param name="builder">The host application builder.</param>
+    /// <param name="name">The name the event type is stored under.</param>
+    /// <returns>The same builder, so calls can be chained.</returns>
     /// <exception cref="InvalidOperationException">
     /// The context has no outbox, or already carries the event type or another type with the name.
     /// </exception>

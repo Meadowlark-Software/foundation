@@ -2,7 +2,7 @@ using Meadowlark.Foundation.Web.Sessions;
 
 namespace Meadowlark.Foundation.Web.Testing;
 
-/// <summary>Records each person signed out everywhere, for <see cref="ApiSite.SignedOutEverywhere"/>.</summary>
+/// <summary>Represents a record of each person signed out everywhere, for <see cref="ApiSite.SignedOutEverywhere"/>.</summary>
 internal sealed class RecordedSignOuts : IPersonSignOuts
 {
     private readonly List<string> _people = [];

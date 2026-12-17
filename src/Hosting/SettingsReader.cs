@@ -3,31 +3,36 @@ using Microsoft.Extensions.Configuration;
 
 namespace Meadowlark.Foundation.Hosting;
 
-/// <summary>
-/// Reads and checks a section of settings as <c>AddSettings</c> does, without registering them: for code that has the
-/// configuration but no builder, settings read more than once, and tests of the settings themselves.
-/// </summary>
+/// <summary>Provides methods that read and check settings as <c>AddSettings</c> does, without registering them.</summary>
+/// <remarks>Use it for code that has the configuration but no builder, settings read more than once, and tests of settings.</remarks>
 public static class SettingsReader
 {
-    /// <summary>
-    /// Binds <paramref name="section"/> of <paramref name="configuration"/>, such as <c>Market</c>, to
-    /// <typeparamref name="TSettings"/>, whose defaults stand for anything the section leaves out, and checks the result.
-    /// </summary>
+    /// <summary>Binds a configuration section to settings and checks them.</summary>
+    /// <typeparam name="TSettings">The settings type, whose property defaults apply to values the section omits.</typeparam>
+    /// <param name="configuration">The configuration to read.</param>
+    /// <param name="section">The section to bind, such as <c>Market</c>.</param>
+    /// <returns>The bound settings.</returns>
     /// <exception cref="InvalidOperationException">
-    /// The section holds a key no property reads, at any depth; a value breaks a data annotation on its property; or
-    /// <see cref="ICheckedSettings.Check"/> says a value is wrong. The message names each mistake by its configuration key.
+    /// The section contains a key no property reads, at any depth; a value fails a data annotation; or
+    /// <see cref="ICheckedSettings.Check"/> records a problem. The message names each problem by its configuration key.
     /// </exception>
     [RequiresUnreferencedCode("Binds the settings from configuration by reflection, as ConfigurationBinder does.")]
     public static TSettings Read<TSettings>(IConfiguration configuration, string section)
         where TSettings : class, new() =>
         Read<TSettings>(configuration, section, settings => settings);
 
-    /// <summary>
-    /// Reads the settings as <see cref="Read{TSettings}(IConfiguration, string)"/> does, with the settings
-    /// <paramref name="configure"/> returns from those bound, such as <c>market =&gt; market with { ScanIntervalMinutes = 10 }</c>;
-    /// the result is checked as configuration alone would be.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">The settings are wrong; the message names each key.</exception>
+    /// <summary>Binds a configuration section to settings, applies changes in code, and checks the result.</summary>
+    /// <typeparam name="TSettings">The settings type, whose property defaults apply to values the section omits.</typeparam>
+    /// <param name="configuration">The configuration to read.</param>
+    /// <param name="section">The section to bind, such as <c>Market</c>.</param>
+    /// <param name="configure">
+    /// A function that returns the settings to use from those bound, such as
+    /// <c>market =&gt; market with { ScanIntervalMinutes = 10 }</c>.
+    /// </param>
+    /// <returns>The settings <paramref name="configure"/> returned.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// The settings are invalid, as for <see cref="Read{TSettings}(IConfiguration, string)"/>.
+    /// </exception>
     [RequiresUnreferencedCode("Binds the settings from configuration by reflection, as ConfigurationBinder does.")]
     public static TSettings Read<TSettings>(IConfiguration configuration, string section, Func<TSettings, TSettings> configure)
         where TSettings : class, new()
@@ -37,12 +42,14 @@ public static class SettingsReader
         return settings;
     }
 
-    /// <summary>
-    /// What is wrong with <paramref name="settings"/>, read from <paramref name="section"/>: each value that breaks a data
-    /// annotation on its property, and each problem <see cref="ICheckedSettings.Check"/> records, named by its key, such as
-    /// <c>Market:ScanIntervalMinutes must be at least 5</c>. Empty when nothing is. For a test of settings made in code;
-    /// it cannot see keys no property reads, which only configuration has.
-    /// </summary>
+    /// <summary>Gets the problems with settings created in code, for tests.</summary>
+    /// <param name="settings">The settings to check.</param>
+    /// <param name="section">The section the settings are read from, used to name each key.</param>
+    /// <returns>
+    /// Each value that fails a data annotation and each problem <see cref="ICheckedSettings.Check"/> records, such as
+    /// <c>Market:ScanIntervalMinutes must be at least 5</c>; or an empty list if there are none.
+    /// </returns>
+    /// <remarks>Unknown keys are not reported, because only configuration has them.</remarks>
     [RequiresUnreferencedCode("Reads the data annotations of the settings' properties.")]
     public static IReadOnlyList<string> ProblemsOf(object settings, string section) => new SettingsCheck(section).Validate(settings).Problems;
 }

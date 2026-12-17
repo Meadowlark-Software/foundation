@@ -2,16 +2,14 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Meadowlark.Foundation.Processes.Input;
 
-/// <summary>
-/// The input surface over one transport's pointer and keyboard.
-/// </summary>
+/// <summary>Represents an input surface over one transport's pointer and keyboard.</summary>
 /// <remarks>
 /// <para>
-/// A modified click is a held key <i>and</i> a flagged click: the injected transport reads real key state and a posted
-/// click reads the flag, and neither can detect the other missing.
+/// A modified click both holds the modifier keys and sets the modifier flags on the click, because the injected
+/// transport reads real key state and a posted click reads only the flags.
 /// </para>
 /// <para>
-/// A failed click still releases its keys in reverse order: a stuck modifier changes every later click.
+/// Held keys are released in reverse order, even if the click or press fails.
 /// </para>
 /// </remarks>
 [SuppressMessage(
@@ -23,8 +21,9 @@ public sealed class ChordedInput : IInputSurface
     private readonly IPointer _pointer;
     private readonly IKeyboard _keyboard;
 
-    /// <param name="pointer">Where a click goes.</param>
-    /// <param name="keyboard">How a chord's keys are held.</param>
+    /// <summary>Initializes a new instance of the <see cref="ChordedInput"/> class.</summary>
+    /// <param name="pointer">The pointer that moves and clicks.</param>
+    /// <param name="keyboard">The keyboard that presses and holds keys.</param>
     public ChordedInput(IPointer pointer, IKeyboard keyboard)
     {
         _pointer = pointer;
@@ -116,10 +115,10 @@ public sealed class ChordedInput : IInputSurface
     /// <inheritdoc />
     public ValueTask RightClick() => _pointer.RightClick();
 
-    /// <summary>Which keys a modifier set names, or a refusal for a flag no key holds.</summary>
+    /// <summary>Gets the keys a set of modifiers names, and throws for a flag that has no key.</summary>
     /// <remarks>
-    /// A flag without a key is refused rather than dropped: the posted transport could honour a flag the injected one
-    /// cannot, so a gesture that means two things on two transports is not a gesture this surface will send.
+    /// A flag without a key is refused, not dropped, because the posted transport could honor a flag the injected one
+    /// cannot, and the gesture would mean different things on the two.
     /// </remarks>
     private static List<InputKey> KeysOf(PointerModifiers modifiers)
     {

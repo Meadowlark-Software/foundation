@@ -12,40 +12,52 @@ using Microsoft.Net.Http.Headers;
 
 namespace Meadowlark.Foundation.Web;
 
-/// <summary>
-/// The steps of a web API's request pipeline that every service shares. Each needs the services
-/// <c>AddWebDefaults</c> registers. <see cref="UseWebDefaults(IApplicationBuilder)"/> takes them all in order and is
-/// what a service calls; the steps are public for a service that needs a pipeline of its own order.
-/// </summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that add the shared steps of a web API's request pipeline.</summary>
+/// <remarks>
+/// <see cref="UseWebDefaults(IApplicationBuilder)"/> adds every step in order. The steps are public for a service that
+/// needs its own order. Each needs the services that <c>AddWebDefaults</c> registers.
+/// </remarks>
 public static class WebPipelineExtensions
 {
     private const string NoStore = "private, no-store";
 
-    /// <summary>
-    /// Takes every step in the order they need: <see cref="UseTransportSecurity"/>, <see cref="UseSecurityHeaders(IApplicationBuilder, string)"/> with
+    /// <summary>Adds every step of the pipeline in order, with the default <see cref="WebPipeline"/>.</summary>
+    /// <param name="app">The application builder.</param>
+    /// <returns>The <paramref name="app"/>, for chaining.</returns>
+    /// <exception cref="InvalidOperationException"><c>AddWebDefaults</c> was not called.</exception>
+    /// <remarks>
+    /// <para>
+    /// The steps are <see cref="UseTransportSecurity"/>, <see cref="UseSecurityHeaders(IApplicationBuilder, string)"/> with
     /// <see cref="SecurityHeaders.SameOriginPolicy"/>, <see cref="UseProblemAnswers"/>, <see cref="UseCrossSiteProtection"/>,
     /// <see cref="UseClientFiles"/>, <c>UseRouting</c>, <c>UseCors</c>, <c>UseAuthentication</c> when sign-in is
     /// registered, <see cref="UseRateLimits"/>, <c>UseAuthorization</c> when authorization is registered, and
-    /// <c>UseOutputCache</c>. CORS goes before the rate limits, so a listed site can read their 429, and the cache after
-    /// them and authorization, so a kept answer is still counted, and never given to anyone the endpoint refuses. Call it on the
-    /// <c>WebApplication</c>, before mapping its endpoints, which then run after every step.
-    /// </summary>
-    /// <remarks>
-    /// Its <c>UseRouting</c> is explicit, so a <c>WebApplication</c> does not route ahead of every step, which would answer
-    /// a request for the client's files with its pages and skip an endpoint's own rate limit.
+    /// <c>UseOutputCache</c>. CORS precedes the rate limits, so a listed site can read their 429. The cache follows the rate
+    /// limits and authorization, so a cached response is still counted and never served to anyone the endpoint refuses.
+    /// </para>
+    /// <para>
+    /// Call it on the <c>WebApplication</c> before mapping endpoints. Its <c>UseRouting</c> is explicit, so a
+    /// <c>WebApplication</c> does not route before every step, which would answer a request for a client file with a page
+    /// and skip an endpoint's rate limit.
+    /// </para>
     /// </remarks>
-    /// <exception cref="InvalidOperationException"><c>AddWebDefaults</c> was not called.</exception>
     public static IApplicationBuilder UseWebDefaults(this IApplicationBuilder app) => app.UseWebDefaults(new WebPipeline());
 
     /// <summary>
-    /// Takes every step as <see cref="UseWebDefaults(IApplicationBuilder)"/> does, with the content security policies
-    /// <paramref name="pipeline"/> gives, <c>Cache-Control: private, no-store</c> on an answer under
-    /// <see cref="WebPipeline.ApiPrefix"/> that says nothing of caching, the client's files only if it serves them, and, if it asks,
-    /// <see cref="UseApiCompression"/> after the security headers.
+    /// Adds every step of the pipeline in order, as <see cref="UseWebDefaults(IApplicationBuilder)"/> does, configured by
+    /// <paramref name="pipeline"/>.
     /// </summary>
+    /// <param name="app">The application builder.</param>
+    /// <param name="pipeline">The pipeline options.</param>
+    /// <returns>The <paramref name="app"/>, for chaining.</returns>
     /// <exception cref="InvalidOperationException"><c>AddWebDefaults</c> was not called.</exception>
     /// <exception cref="ArgumentException"><see cref="WebPipeline.CompressApi"/> is set without <see cref="WebPipeline.ApiPrefix"/>.</exception>
+    /// <remarks>
+    /// A response under <see cref="WebPipeline.ApiPrefix"/> with no <c>Cache-Control</c> gets <c>private, no-store</c>. The
+    /// client's files are served only if <see cref="WebPipeline.ServesClientFiles"/> is set, and
+    /// <see cref="UseApiCompression"/> follows the security headers if <see cref="WebPipeline.CompressApi"/> is set.
+    /// </remarks>
     public static IApplicationBuilder UseWebDefaults(this IApplicationBuilder app, WebPipeline pipeline)
     {
         PipelineOrder.RequireWebDefaults(app, nameof(UseWebDefaults));
@@ -101,12 +113,17 @@ public static class WebPipelineExtensions
     }
 
     /// <summary>
-    /// Takes the scheme and client address from listed proxies, and outside development tells browsers to use HTTPS only and
-    /// marks every cookie Secure. A request whose scheme an unlisted proxy forwarded is answered 400 outside development,
-    /// and its address logged once as an error; in development the address is logged once as a warning and the request goes
-    /// on. Goes first, so every later step sees the request as the browser sent it.
+    /// Reads the scheme and client address from listed proxies and, outside development, enables HSTS and marks every
+    /// cookie Secure.
     /// </summary>
+    /// <param name="app">The application builder.</param>
+    /// <returns>The <paramref name="app"/>, for chaining.</returns>
     /// <exception cref="InvalidOperationException"><c>AddWebDefaults</c> was not called.</exception>
+    /// <remarks>
+    /// Outside development, a request whose scheme an unlisted proxy forwarded is answered 400, and the proxy's address is
+    /// logged once as an error; in development, it is logged once as a warning and the request continues. Add this step
+    /// first, so every later step sees the request as the browser sent it.
+    /// </remarks>
     public static IApplicationBuilder UseTransportSecurity(this IApplicationBuilder app)
     {
         PipelineOrder.RequireWebDefaults(app, nameof(UseTransportSecurity));
@@ -151,10 +168,15 @@ public static class WebPipelineExtensions
     }
 
     /// <summary>
-    /// Answers 403 when a browser says a request that changes something (any method but GET, HEAD, OPTIONS and TRACE) came
-    /// from anywhere but the site's own pages, and logs a warning at most once a minute, counting those it did not log. Goes
-    /// before routing, so no endpoint, sign-in or rate limit sees it.
+    /// Answers 403 when the browser's <c>Sec-Fetch-Site</c> says an unsafe request (any method but GET, HEAD, OPTIONS, and
+    /// TRACE) came from anywhere but the site's own pages.
     /// </summary>
+    /// <param name="app">The application builder.</param>
+    /// <returns>The <paramref name="app"/>, for chaining.</returns>
+    /// <remarks>
+    /// A warning is logged at most once a minute, with a count of refusals not logged. Add this step before routing, so no
+    /// endpoint, sign-in, or rate limit sees the request.
+    /// </remarks>
     public static IApplicationBuilder UseCrossSiteProtection(this IApplicationBuilder app)
     {
         PipelineOrder.Take(app);
@@ -177,25 +199,38 @@ public static class WebPipelineExtensions
         });
     }
 
-    /// <summary>
-    /// Adds the browser protections to every answer: <paramref name="contentSecurityPolicy"/>, such as
-    /// <see cref="SecurityHeaders.SameOriginPolicy"/>, no MIME sniffing or framing, a strict referrer policy, no camera,
-    /// microphone, location, payment or USB, and an opener policy of the same origin. They are added as the answer starts,
-    /// so an answer the error handling replaces still has them.
-    /// </summary>
+    /// <summary>Adds browser security headers to every response.</summary>
+    /// <param name="app">The application builder.</param>
+    /// <param name="contentSecurityPolicy">The content security policy, such as <see cref="SecurityHeaders.SameOriginPolicy"/>.</param>
+    /// <returns>The <paramref name="app"/>, for chaining.</returns>
+    /// <remarks>
+    /// Besides the content security policy, the headers forbid MIME sniffing and framing, set a strict referrer policy, deny
+    /// camera, microphone, location, payment, and USB, and set a same-origin opener policy. They are added when the response
+    /// starts, so a response that error handling replaces still has them. An endpoint that sets one of these headers keeps
+    /// its own value.
+    /// </remarks>
     public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app, string contentSecurityPolicy) =>
         app.UseSecurityHeaders(_ => contentSecurityPolicy, api: null);
 
     /// <summary>
-    /// Adds the browser protections to every answer as <see cref="UseSecurityHeaders(IApplicationBuilder, string)"/> does,
-    /// with <paramref name="apiContentSecurityPolicy"/>, such as <see cref="SecurityHeaders.ApiPolicy"/>, on an answer under
-    /// <paramref name="apiPrefix"/>, and <paramref name="contentSecurityPolicy"/>, such as
-    /// <see cref="SecurityHeaders.StaticSitePolicy"/>, on every other: the site's pages and files, and a 404 for any path
-    /// outside the API. An answer under <paramref name="apiPrefix"/> that says nothing of caching gets
-    /// <c>Cache-Control: private, no-store</c>, so neither the browser nor anything between keeps a person's data; an
-    /// endpoint that may be kept says so with <c>CacheAnswers</c>, or sets <c>Cache-Control</c> itself.
+    /// Adds browser security headers to every response, as <see cref="UseSecurityHeaders(IApplicationBuilder, string)"/>
+    /// does, with a separate content security policy for API responses.
     /// </summary>
-    /// <exception cref="ArgumentException"><paramref name="apiPrefix"/> is empty, so every answer would be the API's.</exception>
+    /// <param name="app">The application builder.</param>
+    /// <param name="contentSecurityPolicy">
+    /// The content security policy outside the API, such as <see cref="SecurityHeaders.StaticSitePolicy"/>.
+    /// </param>
+    /// <param name="apiPrefix">The first segment of the API's routes, such as <c>api</c>.</param>
+    /// <param name="apiContentSecurityPolicy">
+    /// The content security policy under <paramref name="apiPrefix"/>, such as <see cref="SecurityHeaders.ApiPolicy"/>.
+    /// </param>
+    /// <returns>The <paramref name="app"/>, for chaining.</returns>
+    /// <exception cref="ArgumentException"><paramref name="apiPrefix"/> is empty or <c>/</c>.</exception>
+    /// <remarks>
+    /// A response under <paramref name="apiPrefix"/> with no <c>Cache-Control</c> gets <c>private, no-store</c>, so neither
+    /// the browser nor a proxy keeps a person's data. An endpoint that may be cached uses <c>CacheAnswers</c> or sets
+    /// <c>Cache-Control</c> itself.
+    /// </remarks>
     public static IApplicationBuilder UseSecurityHeaders(
         this IApplicationBuilder app, string contentSecurityPolicy, string apiPrefix, string apiContentSecurityPolicy)
     {
@@ -206,16 +241,27 @@ public static class WebPipelineExtensions
     }
 
     /// <summary>
-    /// Compresses the answers under <paramref name="apiPrefix"/>, such as <c>api</c>, that are JSON or problems, with
-    /// Brotli or gzip at the fastest level, for a browser that accepts either, over HTTPS too; the client's files keep
-    /// their own compression. Goes after <see cref="UseTransportSecurity"/>, so it sees the scheme the browser used, and
-    /// before <see cref="UseProblemAnswers"/>, so an error's problem is compressed too, and before <c>UseOutputCache</c>,
-    /// so a kept answer is kept whole and compressed for each request as it accepts. Use it only for an API none of whose
-    /// answers holds a secret, such as a token, beside what a request put in the same answer (BREACH). An endpoint whose
-    /// answer must not be compressed sets <c>IHttpsCompressionFeature.Mode</c> to <c>DoNotCompress</c> before it writes.
+    /// Compresses JSON and problem responses under <paramref name="apiPrefix"/> with Brotli or gzip at the fastest level,
+    /// over HTTPS too.
     /// </summary>
-    /// <exception cref="ArgumentException"><paramref name="apiPrefix"/> is empty, so every answer would be the API's.</exception>
-    /// <exception cref="InvalidOperationException">An explicit <c>UseRouting</c> came before it, so it could be inside the output cache.</exception>
+    /// <param name="app">The application builder.</param>
+    /// <param name="apiPrefix">The first segment of the API's routes, such as <c>api</c>.</param>
+    /// <returns>The <paramref name="app"/>, for chaining.</returns>
+    /// <exception cref="ArgumentException"><paramref name="apiPrefix"/> is empty or <c>/</c>.</exception>
+    /// <exception cref="InvalidOperationException">An explicit <c>UseRouting</c> precedes this step.</exception>
+    /// <remarks>
+    /// <para>
+    /// Use it only for an API in which no response holds a secret, such as a token, beside data from the request (BREACH).
+    /// An endpoint whose response must not be compressed sets <c>IHttpsCompressionFeature.Mode</c> to
+    /// <c>DoNotCompress</c> before it writes.
+    /// </para>
+    /// <para>
+    /// Add this step after <see cref="UseTransportSecurity"/>, so it sees the browser's scheme; before
+    /// <see cref="UseProblemAnswers"/>, so problems are compressed too; and before <c>UseRouting</c> and
+    /// <c>UseOutputCache</c>, so a response is cached uncompressed and compressed for each request. The client's files keep
+    /// their own compression.
+    /// </para>
+    /// </remarks>
     public static IApplicationBuilder UseApiCompression(this IApplicationBuilder app, string apiPrefix)
     {
         var api = ApiPath(apiPrefix);
@@ -271,13 +317,16 @@ public static class WebPipelineExtensions
     }
 
     /// <summary>
-    /// Answers every error as problem details (<c>application/problem+json</c>, with the request's <c>traceId</c>): an
-    /// exception no endpoint caught is logged and answered 500, or a bad request's own status, without its message; and
-    /// an answer with an error status and no body, such as a 404, the cross-site guard's 403 or a status a service's own
-    /// <c>IExceptionHandler</c> set, gets one. Goes after the security headers and before every other step, so it answers
-    /// their errors too.
+    /// Writes every error response as problem details (<c>application/problem+json</c>, with the request's <c>traceId</c>).
     /// </summary>
+    /// <param name="app">The application builder.</param>
+    /// <returns>The <paramref name="app"/>, for chaining.</returns>
     /// <exception cref="InvalidOperationException"><c>AddWebDefaults</c> was not called.</exception>
+    /// <remarks>
+    /// An uncaught exception is logged and answered 500, or with a bad request's own status, without its message. An error
+    /// status with no body, such as a 404, the cross-site guard's 403, or a status set by an <c>IExceptionHandler</c>, gets
+    /// one. Add this step after the security headers and before every other step, so it handles their errors too.
+    /// </remarks>
     public static IApplicationBuilder UseProblemAnswers(this IApplicationBuilder app)
     {
         PipelineOrder.RequireWebDefaults(app, nameof(UseProblemAnswers));
@@ -289,17 +338,19 @@ public static class WebPipelineExtensions
     }
 
     /// <summary>
-    /// Answers 429, with <c>Retry-After</c> and a problem saying the same, once a signed-in person, or an address not signed
-    /// in, has made <c>RateLimits:PermitsPerMinute</c> requests in a minute (300 unless set), or has
-    /// <c>RateLimits:RequestsAtOnce</c> under way (8 unless set) and <c>RateLimits:RequestsWaiting</c> more waiting for a
-    /// place (32 unless set); and applies the stricter <see cref="RateLimits.SignIn"/> and <see cref="RateLimits.Costly"/>
-    /// to the endpoints that require them. Goes after an explicit <c>UseRouting</c>, so an endpoint's own limit applies,
-    /// after <c>UseAuthentication</c>, so a person is counted as themselves wherever they are, and before
-    /// <c>UseAuthorization</c>, so a request it refuses is counted too.
+    /// Applies the rate limits in <see cref="RateLimitSettings"/> to each person or address, and the stricter
+    /// <see cref="RateLimits.SignIn"/> and <see cref="RateLimits.Costly"/> to the endpoints that require them.
     /// </summary>
+    /// <param name="app">The application builder.</param>
+    /// <returns>The <paramref name="app"/>, for chaining.</returns>
     /// <exception cref="InvalidOperationException">
-    /// <c>AddWebDefaults</c> was not called, or the step is out of that order; the order is checked as the app is built.
+    /// <c>AddWebDefaults</c> was not called, or the step is out of order; the order is checked when the app is built.
     /// </exception>
+    /// <remarks>
+    /// A request over a limit is answered 429 with <c>Retry-After</c> and a problem. Add this step after an explicit
+    /// <c>UseRouting</c>, so endpoint policies apply; after <c>UseAuthentication</c>, so a person is counted as themselves;
+    /// and before <c>UseAuthorization</c>, so refused requests are counted too.
+    /// </remarks>
     public static IApplicationBuilder UseRateLimits(this IApplicationBuilder app)
     {
         PipelineOrder.RequireWebDefaults(app, nameof(UseRateLimits));
@@ -308,17 +359,25 @@ public static class WebPipelineExtensions
     }
 
     /// <summary>
-    /// Serves the client's built files from <c>wwwroot</c>, compressed when the browser accepts it; nothing else is
-    /// compressed but the pages <c>MapClientPages</c> answers with, which are such files. A file whose name holds
-    /// a content hash may be kept for a year; any other is checked again on each use. Each address may fetch
-    /// <c>RateLimits:FilePermitsPerMinute</c> files a minute (300 unless set), as each is sent, and compressed, at the
-    /// service's cost. Goes before sign-in, which no script or stylesheet needs, and before an explicit <c>UseRouting</c>:
-    /// a <c>WebApplication</c> otherwise routes first, and a request routed to the client's pages is never served a file.
+    /// Serves the client's built files from <c>wwwroot</c>, compressed when the browser accepts it.
     /// </summary>
+    /// <param name="app">The application builder.</param>
+    /// <returns>The <paramref name="app"/>, for chaining.</returns>
     /// <exception cref="InvalidOperationException">
-    /// <c>AddWebDefaults</c> was not called, or no explicit <c>UseRouting</c> follows; the order is checked as the app is
-    /// built.
+    /// <c>AddWebDefaults</c> was not called, or no explicit <c>UseRouting</c> follows; the order is checked when the app
+    /// is built.
     /// </exception>
+    /// <remarks>
+    /// <para>
+    /// A file named by its content hash may be cached for a year; any other is revalidated on each use. Each address may
+    /// fetch <c>RateLimits:FilePermitsPerMinute</c> files per minute. Nothing else is compressed here, so API responses are
+    /// not.
+    /// </para>
+    /// <para>
+    /// Add this step before sign-in, which no file needs, and before an explicit <c>UseRouting</c>; otherwise a
+    /// <c>WebApplication</c> routes first and a request routed to the client's pages is never served a file.
+    /// </para>
+    /// </remarks>
     public static IApplicationBuilder UseClientFiles(this IApplicationBuilder app)
     {
         PipelineOrder.RequireWebDefaults(app, nameof(UseClientFiles));

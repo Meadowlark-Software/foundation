@@ -1,29 +1,27 @@
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>
-/// How a search's regions and its byte budget are divided between workers, deterministically.
-/// </summary>
+/// <summary>Provides a method that divides a search's regions and byte budget between workers.</summary>
 /// <remarks>
-/// The budget is applied in address order before dividing, so the parallel answer equals the sequential one. Shares are
-/// divided by bytes, not region count.
+/// The budget is applied in address order before the regions are divided, so a parallel search returns the same result
+/// as a sequential one.
 /// </remarks>
 public static class ScanSchedule
 {
     /// <summary>
-    /// Divides <paramref name="regionLengths"/> into at most <paramref name="workers"/> contiguous shares of
-    /// roughly equal bytes, covering the address-order prefix the budget reaches.
+    /// Divides the regions the budget reaches into at most <paramref name="workers"/> contiguous shares of roughly equal
+    /// bytes.
     /// </summary>
-    /// <param name="regionLengths">How long each region is, in the order they will be read.</param>
-    /// <param name="maximumBytes">How many bytes the whole search may read.</param>
-    /// <param name="workers">How many shares to divide the work into, or fewer when there is less to do.</param>
-    /// <returns>One share per worker, in region order, covering the in-scope regions exactly once.</returns>
+    /// <param name="regionLengths">The length of each region, in the order they are read.</param>
+    /// <param name="maximumBytes">The number of bytes the whole search may read.</param>
+    /// <param name="workers">The largest number of shares.</param>
+    /// <returns>
+    /// The shares, in region order, covering each region the budget reaches exactly once, or one empty share if there is
+    /// nothing to read.
+    /// </returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// A region is negative, the budget is not positive, or the worker count is not positive.
+    /// A region length is negative, or <paramref name="maximumBytes"/> or <paramref name="workers"/> is not positive.
     /// </exception>
-    /// <remarks>
-    /// The whole search reads at most <paramref name="maximumBytes"/>; a per-worker cap would multiply it by the worker
-    /// count.
-    /// </remarks>
+    /// <remarks>The shares' budgets add up to at most <paramref name="maximumBytes"/>.</remarks>
     public static ScanShare[] For(IReadOnlyList<long> regionLengths, long maximumBytes, int workers)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumBytes);

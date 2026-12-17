@@ -1,21 +1,21 @@
 namespace Meadowlark.Foundation.Architecture;
 
-/// <summary>What a check inspected and what it found.</summary>
+/// <summary>Represents what an architecture check inspected and the violations it found.</summary>
 /// <remarks>
-/// A check that inspected nothing proves nothing: a rename can make it pass vacuously, so callers assert that
-/// <see cref="Inspected"/> is not empty as well as that <see cref="Violations"/> is.
+/// A check that inspects nothing proves nothing, such as after a rename, so <see cref="Passed"/> requires
+/// <see cref="Inspected"/> to be non-empty as well as <see cref="Violations"/> to be empty.
 /// </remarks>
 public sealed record CheckResult
 {
-    /// <summary>The check's name.</summary>
+    /// <summary>Gets the check's name.</summary>
     public required string Check { get; init; }
 
-    /// <summary>What the check looked at: type names, project names or file paths.</summary>
+    /// <summary>Gets the names of the types, projects, or files the check inspected.</summary>
     public required IReadOnlyList<string> Inspected { get; init; }
 
-    /// <summary>Each breach of the rule, including exceptions that no longer apply.</summary>
+    /// <summary>Gets the violations of the rule, including known exceptions that no longer apply.</summary>
     public required IReadOnlyList<Violation> Violations { get; init; }
 
-    /// <summary>Whether the check inspected something and found nothing wrong.</summary>
+    /// <summary>Gets a value indicating whether the check inspected something and found no violations.</summary>
     public bool Passed => Inspected.Count > 0 && Violations.Count == 0;
 }

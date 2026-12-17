@@ -1,23 +1,18 @@
 namespace Meadowlark.Foundation.Processes.Input;
 
-/// <summary>
-/// Moves the one cursor the OS has, which is the only thing the input mechanisms disagree about.
-/// </summary>
+/// <summary>Provides methods that move and read the operating system's cursor.</summary>
 /// <remarks>
-/// <para>
-/// An injected absolute move enters the input stream; <c>SetCursorPos</c> generates no event, so a program that tracks
-/// input events keeps its own last-known position.
-/// </para>
-/// <para>
-/// Not a second <see cref="IPointer"/>, which would make the mechanism a silent last-registration-wins choice.
-/// <see cref="Position"/> is here because the read-back must come from the mechanism that moved the cursor.
-/// </para>
+/// An injected absolute move enters the input stream, while <c>SetCursorPos</c> generates no event, so a program that
+/// tracks input events keeps its own last-known position. Read <see cref="Position"/> from the same mover that moved the
+/// cursor.
 /// </remarks>
 public interface ICursorMover
 {
-    /// <summary>The cursor's position, as the OS reports it, in virtual-screen pixels.</summary>
+    /// <summary>Gets the cursor's position, as the operating system reports it, in virtual-screen pixels.</summary>
     DiscretePoint Position { get; }
 
-    /// <summary>Moves the cursor to <paramref name="screen"/>, in virtual-screen pixels.</summary>
+    /// <summary>Moves the cursor.</summary>
+    /// <param name="screen">The position to move the cursor to, in virtual-screen pixels.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
     ValueTask MoveTo(DiscretePoint screen);
 }

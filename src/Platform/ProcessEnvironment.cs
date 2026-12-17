@@ -5,7 +5,7 @@ using System.Collections;
 
 namespace Meadowlark.Foundation.Platform;
 
-/// <summary>The current process's environment.</summary>
+/// <summary>Provides access to the current process's environment.</summary>
 public sealed class ProcessEnvironment : IEnvironment
 {
     /// <inheritdoc/>

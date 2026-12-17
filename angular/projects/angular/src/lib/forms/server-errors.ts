@@ -3,11 +3,14 @@ import { failureOf } from '../load/failure';
 import { problemOf } from '../load/problem';
 
 /**
- * What a failed submission says about the form, as errors for signal forms' `submit` to show: each code the API gave a
- * field is an error of that kind on the field, such as `taken` on `email`. A field the form does not have, or a failure
- * that names no field, is an error on the form itself, of the problem's `code` or else the failure's reason, such as
- * `orderShipped` or `unreachable`. The kinds are codes, for the page to word in its own messages.
+ * Returns the validation errors of a failed submission, for a signal form's `submit` to show.
  *
+ * @remarks
+ * Each code the API gave a field becomes an error of that kind on the field, such as `taken` on `email`. A code for a
+ * field the form does not have, or a failure that names no field, becomes an error on the form, of the problem's `code`
+ * or else the failure's {@link FailureReason}.
+ *
+ * @example
  * ```ts
  * submit(this.form, async (form) => {
  *     try {
@@ -18,6 +21,10 @@ import { problemOf } from '../load/problem';
  *     }
  * });
  * ```
+ *
+ * @param form - The form that was submitted.
+ * @param error - The error the submission failed with.
+ * @returns The validation errors.
  */
 export function serverErrorsOf(form: ReadonlyFieldTree<unknown>, error: unknown): ValidationError.WithOptionalFieldTree[] {
     const failure = failureOf(error);
@@ -33,7 +40,7 @@ export function serverErrorsOf(form: ReadonlyFieldTree<unknown>, error: unknown)
     });
 }
 
-/** The field at a path such as `items[0].name`, or undefined when the form has none there. */
+/** The field at a path such as `items[0].name`, or undefined if there is none. */
 function fieldAt(form: ReadonlyFieldTree<unknown>, path: string): ReadonlyFieldTree<unknown> | undefined {
     let field: unknown = form;
     for (const segment of path.split(/[.[\]]+/).filter((part) => part !== '')) {

@@ -1,27 +1,24 @@
 namespace Meadowlark.Foundation.Processes.Input;
 
-/// <summary>Which mechanism carries a pointer and a keyboard to the target.</summary>
-/// <remarks>
-/// A name, not a capability: chosen once at a composition root, and nothing above it asks which one is running.
-/// </remarks>
+/// <summary>Specifies the mechanism that sends pointer and keyboard input to a process.</summary>
+/// <remarks>Choose one when composing the application; nothing that sends input needs to know which.</remarks>
 public enum InputTransport
 {
     /// <summary>
-    /// Window messages, with the target's own <c>GetCursorPos</c> and <c>GetKeyState</c> patched so it reads the
-    /// position and key these messages mean. Needs no focus and leaves the user's mouse alone, but writes into the
-    /// target.
+    /// Window messages, with the process's <c>GetCursorPos</c> and <c>GetKeyState</c> patched to return the position and
+    /// keys the messages mean. It needs no focus and does not move the user's cursor, but writes into the process.
     /// </summary>
     Patched,
 
     /// <summary>
-    /// <c>SendInput</c>: the system is asked to produce the move and the click. Reaches only the foreground window and
-    /// moves the user's cursor, and writes nothing into the target.
+    /// <c>SendInput</c>, which has the operating system produce the input. It reaches only the foreground window and
+    /// moves the user's cursor, but writes nothing into the process.
     /// </summary>
     Injected,
 
     /// <summary>
-    /// Window messages alone, which need no focus. A program that reads the cursor itself, rather than the position in
-    /// the message, acts wherever the user's cursor is.
+    /// Window messages alone, which need no focus. A program that reads the cursor position itself, instead of from the
+    /// message, acts wherever the user's cursor is.
     /// </summary>
     Posted,
 }

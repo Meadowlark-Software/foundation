@@ -1,30 +1,27 @@
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>
-/// The image an address is relative to: which module, where it is loaded, and how big it is.
-/// </summary>
-/// <remarks>
-/// Lets a failure name <c>target.exe+0x1A2B3C</c> rather than a per-launch absolute address.
-/// </remarks>
-/// <param name="Module">The module's file name, e.g. <c>target.exe</c>.</param>
-/// <param name="BaseAddress">Where the image is loaded in this process.</param>
+/// <summary>Represents a loaded module's image, which addresses can be named relative to, such as <c>target.exe+0x1A2B3C</c>.</summary>
+/// <param name="Module">The module's file name, such as <c>target.exe</c>.</param>
+/// <param name="BaseAddress">The address where the image is loaded.</param>
 /// <param name="Size">The image's mapped size, as the loader reports it.</param>
 public sealed record ModuleImage(string Module, nint BaseAddress, long Size)
 {
-    /// <summary>One past the last mapped byte.</summary>
+    /// <summary>Gets the address one past the image's last byte.</summary>
     public long End => BaseAddress + Size;
 
-    /// <summary>Whether an address is inside the image.</summary>
+    /// <summary>Determines whether an address is inside the image.</summary>
+    /// <param name="address">The address to check.</param>
+    /// <returns><see langword="true"/> if <paramref name="address"/> is inside the image; otherwise, <see langword="false"/>.</returns>
     public bool Contains(nint address) => address >= BaseAddress && address < End;
 
-    /// <summary>The offset of an address from the image base, or <c>null</c> when it is outside.</summary>
-    /// <remarks>
-    /// Nullable rather than a signed difference, because an address below the image base would
-    /// otherwise report a negative "offset" that reads like a plausible small number.
-    /// </remarks>
+    /// <summary>Gets the offset of an address from the image's base address.</summary>
+    /// <param name="address">The address.</param>
+    /// <returns>The offset, or <see langword="null"/> if <paramref name="address"/> is outside the image.</returns>
     public long? RvaOf(nint address) => Contains(address) ? (long)address - BaseAddress : null;
 
-    /// <summary>An address named the way a person can act on: module-relative when it is inside.</summary>
+    /// <summary>Describes an address, relative to the module if it is inside the image.</summary>
+    /// <param name="address">The address to describe.</param>
+    /// <returns>The address as <c>module+0xOFFSET</c>, or as an absolute address if it is outside the image.</returns>
     public string Describe(nint address) =>
         RvaOf(address) is { } rva
             ? FormattableString.Invariant($"{Module}+0x{rva:X}")

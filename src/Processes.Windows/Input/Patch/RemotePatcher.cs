@@ -1,6 +1,6 @@
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
-/// <summary>Writes a patch through the target's write handle, reading the original first.</summary>
+/// <summary>Writes a patch into a target, reading the original bytes first.</summary>
 internal sealed class RemotePatcher : IRemotePatcher
 {
     /// <inheritdoc />

@@ -6,15 +6,15 @@ using Microsoft.AspNetCore.Http;
 
 namespace Meadowlark.Foundation.Web;
 
+// Static because it holds only the filter and the walk.
+
 /// <summary>
-/// Refuses a request whose body breaks a data annotation on its type, or its own <see cref="IValidatableObject"/> check,
-/// before the endpoint runs, as <see cref="Problems.Invalid"/> would: each field named by its path in the JSON, with a
-/// code for each rule it breaks, such as <c>required</c> or <c>tooLong</c>, for the client to word.
+/// Provides the endpoint filter that answers a request breaking a data annotation or <see cref="IValidatableObject"/>
+/// check as <see cref="Problems.Invalid"/> does, with a code such as <c>required</c> for each broken rule.
 /// </summary>
-/// <remarks>Static because it holds only the filter and the walk.</remarks>
 internal static class RequestValidation
 {
-    /// <summary>The filter for an endpoint: none, at no cost, when no argument's type has a rule to check.</summary>
+    /// <summary>Creates the filter for an endpoint, or returns <paramref name="next"/> when no argument has rules.</summary>
     public static EndpointFilterDelegate Create(EndpointFilterFactoryContext context, EndpointFilterDelegate next)
     {
         var checkedArguments = context.MethodInfo.GetParameters()
@@ -45,9 +45,9 @@ internal static class RequestValidation
     }
 
     /// <summary>
-    /// The code for a broken rule: the code a service gave it as its message, else one of the common names, else its name.
-    /// A message with a space or a placeholder in it is a sentence, such as some rules' own default, not a code.
+    /// Gets the code for a broken rule: its message when that is a code, otherwise a common name, otherwise the rule's name.
     /// </summary>
+    /// <remarks>A message with a space or a placeholder is a sentence, such as some rules' default, not a code.</remarks>
     internal static string CodeOf(ValidationAttribute rule, object? value) => rule switch
     {
         { ErrorMessage: { Length: > 0 } code } when !code.Any(character => char.IsWhiteSpace(character) || character == '{') => code,
@@ -126,7 +126,7 @@ internal static class RequestValidation
         }
     }
 
-    /// <summary>Whether a value of <paramref name="type"/>, or anything it holds, has a rule to check.</summary>
+    /// <summary>Determines whether <paramref name="type"/>, or anything it holds, has a rule to check.</summary>
     private static bool HasRules(Type type, HashSet<Type> seen)
     {
         if (IsLeaf(type) || !seen.Add(type))
@@ -146,7 +146,7 @@ internal static class RequestValidation
     private static IEnumerable<PropertyInfo> Properties(Type type) =>
         type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(property => property.GetIndexParameters().Length == 0 && property.CanRead);
 
-    /// <summary>A value with no properties of its own to check, such as a number, text or a service.</summary>
+    /// <summary>Determines whether <paramref name="type"/> has no properties to check, such as a number, text, or a service.</summary>
     private static bool IsLeaf(Type type)
     {
         var plain = Nullable.GetUnderlyingType(type) ?? type;

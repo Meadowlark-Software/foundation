@@ -6,39 +6,51 @@ import type { Failure } from './failure';
 import { failureOf } from './failure';
 import { FAILURE_WORDS } from './failure-words';
 
+/** Represents the options of an {@link action}. */
 export interface ActionOptions<A, T> {
-    /** What follows once the server has done it, such as reloading the list or telling the parent. */
+    /** A callback invoked after a run succeeds, such as to reload a list. */
     readonly done?: (value: T, argument: A) => void;
     /**
-     * What to tell the person when it failed, in the app's words; null to say nothing, as when the failure is handled
-     * some other way, such as a delete of something already gone. Without it, the app's `provideFailureWords` words it,
-     * or nothing is said. The error itself comes last, for a request that fails with more than an HTTP error says.
+     * A function that words a failed run's problem for the person, or returns `null` to show none.
+     *
+     * @remarks
+     * When omitted, the words from {@link provideFailureWords} are used, if any. The last argument is the raw error.
      */
     readonly failed?: (failure: Failure, argument: A, error: unknown) => string | null;
 }
 
-/** One thing a page asks the server to do, as signals. */
+/** Represents a server action, such as a save or delete, as signals. */
 export interface Action<A> {
-    /** The argument of the run under way, or null when none is: a row can say it is being deleted while it is its own. */
+    /** The argument of the running run, or `null` if none is running. */
     readonly pending: Signal<A | null>;
-    /** Whether a run is under way; the buttons that would start another are disabled meanwhile. */
+    /** Whether a run is in progress. */
     readonly running: Signal<boolean>;
-    /** Why the last run failed, for a page that acts on it, such as reading a form's errors with `problemOf`; null when it did not. */
+    /** The failure of the last run, or `null` if it did not fail. */
     readonly failure: Signal<Failure | null>;
-    /** What went wrong with the last run, worded for the person; null when it went well or nothing was said. */
+    /** The last run's problem, worded for the person, or `null` if there is none. */
     readonly problem: Signal<string | null>;
-    /** Asks the server to do it, unless a run is already under way, as after a second click: that one is ignored. */
+    /**
+     * Starts a run, unless one is already in progress.
+     *
+     * @param argument - The argument to pass to the request.
+     */
     run(argument: A): void;
-    /** Forgets the last failure, as when the person starts again. */
+    /** Clears the last run's failure and problem. */
     clearProblem(): void;
 }
 
 /**
- * One thing a page asks the server to do when the person says so, such as save, delete or send, as signals: whether
- * it is under way, and what went wrong. Only one run at a time; a click while one is under way does nothing. The last
- * failure is forgotten when another run starts. A request that throws before it returns has failed like any other, and
- * one that ends without a value ends the run, with `done` not told. Call it where `inject` may be called; a run still
- * under way when the component goes is dropped, its answer unheard.
+ * Creates an {@link Action} that runs a request on demand, such as a save or delete.
+ *
+ * @remarks
+ * Call it in an injection context. Only one run is in progress at a time; {@link Action.run} does nothing meanwhile.
+ * Starting a run clears the last failure. A request that throws synchronously fails like any other, and one that
+ * completes without a value ends the run without calling `done`. A run still in progress when the component is
+ * destroyed is dropped.
+ *
+ * @param request - A function that returns the request for an argument.
+ * @param options - The action's options.
+ * @returns The action.
  */
 export function action<A = void, T = unknown>(request: (argument: A) => Observable<T>, options: ActionOptions<A, T> = {}): Action<A> {
     const words = inject(FAILURE_WORDS, { optional: true });

@@ -3,19 +3,18 @@ using System.Text.Json.Nodes;
 
 namespace Meadowlark.Foundation.FileFormats;
 
-/// <summary>One kind of JSON file a person writes: its version, its shape, its own rules and what it becomes.</summary>
-/// <typeparam name="TFile">The shape of the file, whose members say what is required and of what type.</typeparam>
-/// <typeparam name="T">What the rest of the program uses.</typeparam>
+/// <summary>Represents a versioned JSON file format that a person writes, read strictly.</summary>
+/// <typeparam name="TFile">The type the JSON is deserialized to, whose members define what is required and of what type.</typeparam>
+/// <typeparam name="T">The type the file is built into.</typeparam>
 /// <remarks>
 /// <para>
-/// The serializer ignores a member it does not know, so a misspelled one keeps its default without a word. Here the whole
-/// shape is checked before anything is built, and every problem is reported together: an unknown, missing, null, blank or
-/// mistyped member anywhere in the file, then the rules only this kind of file has. Comments and trailing commas are
-/// allowed, and an enum is written by its camelCase name.
+/// The whole file is checked before anything is built, and every problem is reported together: each unknown, missing,
+/// null, blank, or mistyped member, then the format's own rules. Comments and trailing commas are allowed, and enums are
+/// written by their camelCase names.
 /// </para>
 /// <para>
-/// The version member is not one of <typeparamref name="TFile"/>'s: it is read first, since another version's members may
-/// mean other things. A format has no services, so a static property may hold it.
+/// The version member is not a member of <typeparamref name="TFile"/>; it is checked first, because another version's
+/// members can mean other things. A format has no dependencies, so a static property can hold it.
 /// </para>
 /// </remarks>
 public sealed class FileFormat<TFile, T> : IFileFormat<T>
@@ -26,11 +25,14 @@ public sealed class FileFormat<TFile, T> : IFileFormat<T>
     private readonly Func<TFile, string, T> _build;
     private readonly Action<TFile, FileProblems>? _rules;
 
-    /// <summary>Describes one kind of file.</summary>
-    /// <param name="policy">What the file is called, and the versions this build reads.</param>
-    /// <param name="versionMember">The member that states its version, such as <c>formatVersion</c>.</param>
-    /// <param name="build">Turns a file with nothing wrong into what the program uses, given where it came from.</param>
-    /// <param name="rules">The rules the shape cannot say, or <c>null</c> for none.</param>
+    /// <summary>Initializes a new instance of the <see cref="FileFormat{TFile, T}"/> class.</summary>
+    /// <param name="policy">The format's name and the versions this build reads.</param>
+    /// <param name="versionMember">The name of the member that states the file's version, such as <c>formatVersion</c>.</param>
+    /// <param name="build">A function that builds the result from a valid file and its source.</param>
+    /// <param name="rules">
+    /// An action that adds problems the type cannot express, run once the file's shape is valid; or <see langword="null"/>
+    /// for none.
+    /// </param>
     public FileFormat(
         FormatPolicy policy,
         string versionMember,
@@ -71,7 +73,7 @@ public sealed class FileFormat<TFile, T> : IFileFormat<T>
         return _build(file, source);
     }
 
-    /// <summary>The document without its version, which is checked first: another version's members mean other things.</summary>
+    /// <summary>Parses the document, checks its version, and returns it without the version member.</summary>
     private JsonObject Document(string text, string source)
     {
         JsonNode? read;

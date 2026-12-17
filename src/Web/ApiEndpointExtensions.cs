@@ -5,32 +5,36 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.Web;
 
-/// <summary>Maps an API that serves its own client, under the prefix its pipeline names.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that map an API and its client under the pipeline's prefix.</summary>
 public static class ApiEndpointExtensions
 {
-    /// <summary>Where <c>UseWebDefaults</c> leaves its <see cref="WebPipeline"/> for <see cref="MapApi"/>.</summary>
+    /// <summary>The application property in which <c>UseWebDefaults</c> stores its <see cref="WebPipeline"/>.</summary>
     internal const string PipelineProperty = "Meadowlark.Foundation.Web.WebPipeline";
 
     /// <summary>
-    /// Maps the group under the <see cref="WebPipeline.ApiPrefix"/> that <c>UseWebDefaults</c> was given, <c>api</c> by
-    /// default, for the API's own endpoints, which the caller maps on the group it returns; the session under it, at
-    /// <c>&lt;prefix&gt;/session</c>, when <c>AddCookieSignIn</c> was called; and the client's pages for every other path,
-    /// laid out as <see cref="WebPipeline.ClientPages"/> says, as
-    /// <see cref="ClientEndpointExtensions.MapClientPages(IEndpointRouteBuilder, string, ClientPageLayout)"/> does. A path
-    /// under the prefix with no endpoint is a 404, never a page. Every endpoint on the group refuses a request that breaks
-    /// its type's data annotations, as <see cref="RequestValidationEndpointConventionBuilderExtensions.ValidateRequests"/> says.
+    /// Maps a route group for the API under <see cref="WebPipeline.ApiPrefix"/>, the session endpoints under it, and the
+    /// client's pages for every other path.
     /// </summary>
-    /// <remarks>
-    /// The prefix is read from the pipeline, so the security headers, the session and the pages cannot disagree on it: a
-    /// page would otherwise answer an API route the client mistyped, and the client would look for its session where
-    /// there is none. Conventions added to the group, such as an authorization policy, apply to the session's endpoints too.
-    /// </remarks>
     /// <param name="endpoints">The app.</param>
-    /// <returns>The group under the API's prefix, to map the API's endpoints on.</returns>
+    /// <returns>The route group under the API's prefix, on which to map the API's endpoints.</returns>
     /// <exception cref="InvalidOperationException">
-    /// <c>UseWebDefaults</c> was not called first, or its <see cref="WebPipeline.ApiPrefix"/> is null.
+    /// <c>UseWebDefaults</c> was not called first, or its <see cref="WebPipeline.ApiPrefix"/> is <see langword="null"/>.
     /// </exception>
+    /// <remarks>
+    /// <para>
+    /// The session is mapped at <c>&lt;prefix&gt;/session</c> when <c>AddCookieSignIn</c> was called. The pages are laid out
+    /// as <see cref="WebPipeline.ClientPages"/> says, as
+    /// <see cref="ClientEndpointExtensions.MapClientPages(IEndpointRouteBuilder, string, ClientPageLayout)"/> does; a path
+    /// under the prefix with no endpoint is a 404, never a page. Every endpoint on the group validates requests, as
+    /// <see cref="RequestValidationEndpointConventionBuilderExtensions.ValidateRequests"/> does.
+    /// </para>
+    /// <para>
+    /// The prefix is read from the pipeline so the security headers, the session, and the pages agree on it. Conventions
+    /// added to the group, such as an authorization policy, apply to the session's endpoints too.
+    /// </para>
+    /// </remarks>
     public static RouteGroupBuilder MapApi(this IEndpointRouteBuilder endpoints)
     {
         // CreateApplicationBuilder copies the app's properties, which UseWebDefaults wrote its pipeline into.

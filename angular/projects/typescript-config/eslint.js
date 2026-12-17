@@ -10,8 +10,7 @@ const prettier = require('eslint-config-prettier/flat');
 const TAKE_THE_TIME = 'Take the time from a clock the code is given, so a test can set it';
 
 /**
- * Reading the time or randomness from the environment, which a test cannot set; only a clock's own implementation does,
- * with a suppression saying so.
+ * The bans on reading the time or randomness from the environment, which a test cannot set.
  *
  * @param {string} timeMessage What to read the time from instead.
  */
@@ -45,9 +44,8 @@ const SEPARATE_TYPE_IMPORTS = [
 ];
 
 /**
- * The project's own JavaScript, such as its scripts and its `eslint.config.js`, with ESLint's recommended rules and
- * Node's globals. A `.cjs` file is CommonJS, and so is a `.js` one unless the project's `package.json` says
- * `"type": "module"`; the rest are ES modules.
+ * The configuration of the project's own JavaScript: ESLint's recommended rules and Node's globals. A `.cjs` file is
+ * CommonJS, and so is a `.js` file unless `package.json` says `"type": "module"`.
  *
  * @param {string[]} files
  * @param {string} tsconfigRootDir
@@ -75,24 +73,25 @@ function javascript(files, tsconfigRootDir) {
 }
 
 /**
- * The lint settings every TypeScript project builds with, whatever its framework, from its `eslint.config.js`:
+ * Returns the ESLint configuration of a TypeScript project.
  *
  *     module.exports = require('@meadowlark-software/typescript-config')({ tsconfigRootDir: __dirname });
  *
- * A framework's own settings package, such as `@meadowlark-software/angular-config`, builds on this one with
- * `extensions` and `restrictedProperties`. A project adds a ban with `restrictedProperties` or `restrictedSyntax`, never
- * with a block of its own that sets `no-restricted-properties` or `no-restricted-syntax`, which would replace these.
+ * Add a ban with `restrictedProperties` or `restrictedSyntax`, never with a configuration block that sets
+ * `no-restricted-properties` or `no-restricted-syntax`, which would replace the shared bans.
  *
  * @param {object} options
- * @param {string} options.tsconfigRootDir The project's folder, where its `tsconfig.json` is.
- * @param {string[]} [options.files] The files to lint as TypeScript; `**\/*.ts` unless set.
- * @param {string[]} [options.ignores] More files to leave unlinted, such as generated code.
- * @param {string} [options.timeMessage] What reading the time says to read it from instead.
- * @param {{ object?: string, property: string, message: string }[]} [options.restrictedProperties] More properties to ban.
- * @param {{ selector: string, message: string }[]} [options.restrictedSyntax] More syntax to ban, by AST selector.
- * @param {string[]} [options.javascriptFiles] The project's own JavaScript, such as scripts, to lint with ESLint's
- *     recommended rules and Node's globals, without the bans on reading the time; none unless set.
- * @param {import('eslint').Linter.Config[]} [options.extensions] More settings, applied after these and before Prettier's.
+ * @param {string} options.tsconfigRootDir The project's folder, which holds its `tsconfig.json`.
+ * @param {string[]} [options.files] The files to lint as TypeScript. The default is `**\/*.ts`.
+ * @param {string[]} [options.ignores] Additional files to ignore, such as generated code.
+ * @param {string} [options.timeMessage] The message of the ban on reading the time, saying what to use instead.
+ * @param {{ object?: string, property: string, message: string }[]} [options.restrictedProperties] Additional properties to ban.
+ * @param {{ selector: string, message: string }[]} [options.restrictedSyntax] Additional AST selectors to ban.
+ * @param {string[]} [options.javascriptFiles] The project's own JavaScript files, such as scripts, linted with ESLint's
+ *     recommended rules and Node's globals, without the bans on reading the time.
+ * @param {import('eslint').Linter.Config[]} [options.extensions] Additional configuration, applied after these and before
+ *     Prettier's.
+ * @returns The configuration.
  */
 function typescriptConfig({
     tsconfigRootDir,

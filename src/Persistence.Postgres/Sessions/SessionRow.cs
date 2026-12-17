@@ -1,17 +1,17 @@
 namespace Meadowlark.Foundation.Persistence.Postgres.Sessions;
 
-/// <summary>A row of the sessions table: one signed-in session, as the cookie handler hands it over.</summary>
+/// <summary>Represents a row of the sessions table: one signed-in session.</summary>
 internal sealed class SessionRow
 {
-    /// <summary>The random key the session cookie holds, and nothing else.</summary>
+    /// <summary>Gets or sets the random key, which is all the session cookie holds.</summary>
     public required string Key { get; set; }
 
-    /// <summary>Who the session belongs to, so all of one person's sessions can be ended; none when the ticket names nobody.</summary>
+    /// <summary>Gets or sets the person the session belongs to, or <see langword="null"/> if the ticket names nobody.</summary>
     public string? Person { get; set; }
 
-    /// <summary>The ticket, protected by data protection, since it holds the person's claims.</summary>
+    /// <summary>Gets or sets the ticket, protected with data protection because it holds the person's claims.</summary>
     public required string Ticket { get; set; }
 
-    /// <summary>When the session lapses unless renewed; the sweeper removes it after.</summary>
+    /// <summary>Gets or sets the time the session expires unless renewed; the sweeper removes it after.</summary>
     public DateTimeOffset ExpiresAt { get; set; }
 }

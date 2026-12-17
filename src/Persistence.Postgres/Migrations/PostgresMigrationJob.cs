@@ -5,11 +5,10 @@ using Microsoft.Extensions.Logging;
 namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
 
 /// <summary>
-/// Migrates every context added to it, in order, adds the development data in <c>Development</c>, stores the data
-/// protection keys ahead when it keeps them, then keeps the application role in step with their schemas and checks that
-/// it signs in. A failure stops the host with a non-zero exit code, so the services that wait on it do not start against
-/// a database in an unknown state.
+/// Provides the run-once job that migrates each context in order, adds development data, stores data protection keys,
+/// and updates the application role and checks that it can sign in.
 /// </summary>
+/// <remarks>A failure stops the host with a nonzero exit code, so services that wait on it do not start.</remarks>
 internal sealed partial class PostgresMigrationJob : IRunOnceJob
 {
     private readonly IReadOnlyList<IContextMigration> _migrations;

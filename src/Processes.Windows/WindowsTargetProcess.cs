@@ -3,19 +3,10 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Meadowlark.Foundation.Processes.Windows;
 
-/// <summary>
-/// The target process, opened for reading: its modules, its build, and a reader that can do nothing
-/// else.
-/// </summary>
+/// <summary>Represents a target process opened for reading: its modules, its build, and a memory reader.</summary>
 /// <remarks>
-/// <para>
-/// Opened with <c>PROCESS_QUERY_INFORMATION | PROCESS_VM_READ</c> (<c>0x0410</c>), never <c>PROCESS_ALL_ACCESS</c>,
-/// which grants write access.
-/// </para>
-/// <para>
-/// The module list is read once: <c>Process.MainModule</c> and <c>Process.Modules</c> reopen a handle on every access.
-/// Bitness is checked first, since a mismatch surfaces as an unexplained <c>ERROR_PARTIAL_COPY</c>.
-/// </para>
+/// The process is opened with <c>PROCESS_QUERY_INFORMATION | PROCESS_VM_READ</c> only, never with write access. The module
+/// list is read once, because <c>Process.Modules</c> opens a new handle on every access.
 /// </remarks>
 internal sealed class WindowsTargetProcess : ITargetProcess
 {
@@ -25,14 +16,13 @@ internal sealed class WindowsTargetProcess : ITargetProcess
     private WindowsMemoryReader? _reader;
     private bool _disposed;
 
+    /// <summary>Initializes a new instance of the <see cref="WindowsTargetProcess"/> class.</summary>
     /// <param name="handle">The handle to read through.</param>
-    /// <param name="id">The process id, for messages.</param>
-    /// <param name="privilege">Which privilege the handle was opened with, for messages.</param>
-    /// <param name="executable">The process's main image.</param>
-    /// <param name="modules">The modules resident in it.</param>
-    /// <param name="defaultParallelism">
-    /// How many workers a reader searches with when the caller names none, derived from the injected processor count.
-    /// </param>
+    /// <param name="id">The process ID.</param>
+    /// <param name="privilege">A description of the privilege the handle was opened with, for messages.</param>
+    /// <param name="executable">The process's main module.</param>
+    /// <param name="modules">The modules loaded in the process.</param>
+    /// <param name="defaultParallelism">The number of threads a reader searches with when the caller specifies none.</param>
     public WindowsTargetProcess(
         SafeProcessHandle handle,
         int id,
@@ -51,16 +41,16 @@ internal sealed class WindowsTargetProcess : ITargetProcess
         Executable = executable;
     }
 
-    /// <summary>The process this handle is on.</summary>
+    /// <summary>Gets the process ID.</summary>
     public int Id { get; }
 
-    /// <summary>What happened when the debug privilege was asked for, for a diagnostic to print.</summary>
+    /// <summary>Gets a description of what happened when the debug privilege was requested.</summary>
     public string Privilege { get; }
 
-    /// <summary>The main module, whose version resource is the target's build label.</summary>
+    /// <summary>Gets the main module, whose version resource is the target's build.</summary>
     public LoadedModule Executable { get; }
 
-    /// <summary>Every module loaded in the process, in the loader's order.</summary>
+    /// <summary>Gets the modules loaded in the process, in the loader's order.</summary>
     public IReadOnlyList<LoadedModule> Modules => _modules;
 
     /// <inheritdoc />
@@ -92,9 +82,7 @@ internal sealed class WindowsTargetProcess : ITargetProcess
     }
 
     /// <inheritdoc />
-    /// <remarks>
-    /// The handle is a <see cref="SafeProcessHandle"/>, so an exception unwinding past the reader still releases it.
-    /// </remarks>
+    /// <remarks>The handle is a <see cref="SafeProcessHandle"/>, so it is released even if an exception escapes the reader.</remarks>
     public IMemoryReader OpenReader(LoadedModule module, int? chunkSize = null, int? parallelism = null)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);

@@ -4,8 +4,8 @@ using Microsoft.Extensions.Hosting;
 namespace Meadowlark.Foundation.DataProtection;
 
 /// <summary>
-/// Checks the <c>DataProtection</c> section: outside development <c>Protection</c> must be set, and when set it must name
-/// a known way whose every required setting is set.
+/// Provides validation of the <c>DataProtection</c> section: outside development, <c>Protection</c> must be set, and it must name a
+/// known way whose required settings are all set.
 /// </summary>
 internal sealed class KeyProtectionCheck
 {
@@ -23,10 +23,10 @@ internal sealed class KeyProtectionCheck
         _known = known;
     }
 
-    /// <summary>Whether the keys are left unencrypted: in development, with <c>Protection</c> unset.</summary>
+    /// <summary>Gets a value indicating whether the keys are left unencrypted: in development, with <c>Protection</c> unset.</summary>
     public bool Unencrypted => _environment.IsDevelopment() && string.IsNullOrEmpty(_section[Protection]);
 
-    /// <summary>The way <c>Protection</c> names, or null when the keys are left unencrypted.</summary>
+    /// <summary>Returns the way <c>Protection</c> names, or <see langword="null"/> if the keys are left unencrypted.</summary>
     /// <exception cref="InvalidOperationException">The settings are not usable; the message names the setting.</exception>
     public string? Chosen()
     {

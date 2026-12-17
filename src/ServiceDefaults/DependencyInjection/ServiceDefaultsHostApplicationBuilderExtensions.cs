@@ -12,47 +12,59 @@ using OpenTelemetry.Trace;
 
 namespace Meadowlark.Foundation.ServiceDefaults.DependencyInjection;
 
-/// <summary>Adds what every service shares: telemetry, health checks and service discovery.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that add telemetry, health checks, and service discovery to a host.</summary>
 public static class ServiceDefaultsHostApplicationBuilderExtensions
 {
-    /// <summary>The variable that, when set, sends telemetry to an OTLP endpoint, such as the Aspire dashboard.</summary>
+    /// <summary>The name of the variable that, when set, sends telemetry to an OTLP endpoint, such as the Aspire dashboard.</summary>
     internal const string OtlpEndpointVariable = "OTEL_EXPORTER_OTLP_ENDPOINT";
 
-    /// <summary>The meters the Foundation packages record on: jobs, outbox deliveries and refused requests.</summary>
+    /// <summary>The meter name pattern of the Foundation packages.</summary>
     internal const string FoundationMeters = "Meadowlark.Foundation.*";
 
-    /// <summary>
-    /// The activity source and meter Npgsql records its commands and connection pools on, as <c>Npgsql.OpenTelemetry</c>
-    /// subscribes to them; a service that does not use Postgres records nothing on them.
-    /// </summary>
+    /// <summary>The name of the activity source and meter on which Npgsql records commands and connection pools.</summary>
     internal const string Npgsql = "Npgsql";
 
     /// <summary>
-    /// Adds OpenTelemetry logs, metrics and traces, Npgsql's commands and connection pools among them, exported over OTLP
-    /// when <c>OTEL_EXPORTER_OTLP_ENDPOINT</c> is set;
-    /// a <c>self</c> check tagged <see cref="HealthEndpoints.LiveTag"/>; the health server, on the port the
-    /// <c>Health</c> section sets; and service discovery for every <see cref="System.Net.Http.HttpClient"/>.
+    /// Adds OpenTelemetry logs, metrics, and traces, a <c>self</c> health check, the health server, and service discovery
+    /// for every <see cref="System.Net.Http.HttpClient"/>.
     /// </summary>
-    /// <remarks>
-    /// It adds no resilience handler to HTTP clients: retries that suit one source can break another, so each typed
-    /// client adds the handling its source allows.
-    /// </remarks>
+    /// <typeparam name="TBuilder">The type of the host application builder.</typeparam>
+    /// <param name="builder">The host application builder.</param>
+    /// <returns>The same builder, for chaining.</returns>
     /// <exception cref="InvalidOperationException">
-    /// The <c>Health</c> section holds a key no setting reads, or a port out of range; every such mistake is named.
+    /// The <c>Health</c> section contains a key no setting reads, or the port is out of range. The message names each
+    /// problem.
     /// </exception>
+    /// <remarks>
+    /// <para>
+    /// Telemetry is exported over OTLP when <c>OTEL_EXPORTER_OTLP_ENDPOINT</c> is set. The <c>self</c> check is tagged
+    /// <see cref="HealthEndpoints.LiveTag"/>. The health server starts only if the <c>Health</c> section sets a port.
+    /// </para>
+    /// <para>
+    /// No resilience handler is added to HTTP clients, because retries that suit one source can break another; each typed
+    /// client adds its own.
+    /// </para>
+    /// </remarks>
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder)
         where TBuilder : IHostApplicationBuilder =>
         builder.AddServiceDefaults(settings => settings);
 
     /// <summary>
-    /// Adds what every service shares as <see cref="AddServiceDefaults{TBuilder}(TBuilder)"/> does, with the settings
-    /// read from configuration changed by <paramref name="configure"/>, such as
-    /// <c>settings =&gt; settings with { Meters = ["Orders"] }</c>.
+    /// Adds telemetry, health checks, and service discovery as <see cref="AddServiceDefaults{TBuilder}(TBuilder)"/> does,
+    /// with settings changed in code.
     /// </summary>
+    /// <typeparam name="TBuilder">The type of the host application builder.</typeparam>
+    /// <param name="builder">The host application builder.</param>
+    /// <param name="configure">
+    /// A function that returns the settings to use from those read from configuration, such as
+    /// <c>settings =&gt; settings with { Meters = ["Orders"] }</c>.
+    /// </param>
+    /// <returns>The same builder, for chaining.</returns>
     /// <exception cref="InvalidOperationException">
-    /// The <c>Health</c> section holds a key no setting reads, or the health port is out of range once configured;
-    /// every such mistake is named.
+    /// The <c>Health</c> section contains a key no setting reads, or the configured port is out of range. The message
+    /// names each problem.
     /// </exception>
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder, Func<ServiceDefaultSettings, ServiceDefaultSettings> configure)
         where TBuilder : IHostApplicationBuilder

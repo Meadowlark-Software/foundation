@@ -3,27 +3,20 @@ using Meadowlark.Foundation.Processes.Input;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.PostMessage;
 
-/// <summary>Composes a <see cref="PostMessagePointer"/> and <see cref="PostMessageKeyboard"/> for one window.</summary>
-/// <remarks>
-/// The window is a per-call argument rather than configuration, and composing here avoids an
-/// <see cref="IPointer"/> registration that would collide with the injected one.
-/// </remarks>
+/// <summary>Provides methods that create posted input for a window.</summary>
 public sealed class PostMessageInputComposer
 {
     private readonly IPostMessageApi _api;
     private readonly TimeProvider _timeProvider;
 
-    /// <summary>The injected keyboard a <i>hold</i> goes through: a hold is state and has to be real.</summary>
-    /// <remarks>
-    /// The concrete send-input keyboard rather than the graph's <c>IKeyboard</c>, because in a patched session that
-    /// <i>is</i> this transport, so resolving it here would ask this type to build itself.
-    /// </remarks>
+    /// <summary>The injected keyboard that holds a key, because a held key is state a posted message cannot set.</summary>
+    /// <remarks>The concrete <see cref="SendInputKeyboard"/>, because <see cref="IKeyboard"/> may resolve to posted input.</remarks>
     private readonly IKeyboard _holds;
 
-    /// <summary>Creates the composer.</summary>
-    /// <param name="api">Posts and sends the messages.</param>
-    /// <param name="timeProvider">Times how long a click or a press is held.</param>
-    /// <param name="holds">The keyboard a held key goes through.</param>
+    /// <summary>Initializes a new instance of the <see cref="PostMessageInputComposer"/> class.</summary>
+    /// <param name="api">The API that posts and sends the messages.</param>
+    /// <param name="timeProvider">The time provider that times how long a click or a key press is held.</param>
+    /// <param name="holds">The injected keyboard that holds a key down.</param>
     public PostMessageInputComposer(
         IPostMessageApi api,
         TimeProvider timeProvider,
@@ -34,17 +27,26 @@ public sealed class PostMessageInputComposer
         _holds = holds;
     }
 
-    /// <summary>The pointer and keyboard that post to <paramref name="window"/>.</summary>
-    /// <param name="window">The target window, whose client origin the posted points are measured from.</param>
-    /// <param name="hold">How long a click and a press stay down; the default is <see cref="InputConstants.DefaultHold"/>.</param>
+    /// <summary>Creates a pointer and keyboard that post input to a window.</summary>
+    /// <param name="window">The target window.</param>
+    /// <param name="hold">
+    /// How long a click or a key press holds down, or <see langword="null"/> for <see cref="InputConstants.DefaultHold"/>.
+    /// </param>
     /// <param name="synchronousButtons">
-    /// Whether a button is sent and waited for instead of posted (see <see cref="PostMessagePointer"/>).
+    /// <see langword="true"/> to send button messages and wait for the window to process them; <see langword="false"/> to
+    /// post them.
     /// </param>
     /// <param name="buttonUpWParam">
-    /// What the button-<i>up</i> message carries in <c>wParam</c>: zero is documented, a non-zero value
-    /// suits a target that expects another (see
-    /// <see cref="PostMessagePointer.LeftUp(Processes.Input.PointerModifiers)"/>).
+    /// The <c>wParam</c> of a button-up message. Windows documents zero; use another value for a target that expects it.
     /// </param>
+    /// <returns>The pointer and keyboard.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// The handle of <paramref name="window"/> is zero, <paramref name="hold"/> is zero or negative, or
+    /// <paramref name="buttonUpWParam"/> is negative.
+    /// </exception>
+    /// <remarks>
+    /// A sent button message that the window does not answer before the timeout throws <see cref="TimeoutException"/>.
+    /// </remarks>
     public PostMessageInput For(
         IWindow window,
         TimeSpan? hold = null,
@@ -61,7 +63,8 @@ public sealed class PostMessageInputComposer
                 _timeProvider),
             new PostMessageKeyboard(new PostMessageKeyboardArgs(window.Handle, _holds), _api, _timeProvider));
 
-    /// <summary>The hover sequence for <paramref name="window"/>, which is a separate claim from a move.</summary>
-    /// <param name="window">The target window, whose client origin the posted points are measured from.</param>
+    /// <summary>Creates the hover messages for a window.</summary>
+    /// <param name="window">The target window.</param>
+    /// <returns>The hover messages for <paramref name="window"/>.</returns>
     public PostMessageHover HoverFor(IWindow window) => new PostMessageHover(window, _api);
 }

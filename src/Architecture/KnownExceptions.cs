@@ -1,12 +1,9 @@
 namespace Meadowlark.Foundation.Architecture;
 
-/// <summary>Applies a check's list of known exceptions, which may only shrink.</summary>
+/// <summary>Provides a method that applies a check's list of known exceptions.</summary>
 internal static class KnownExceptions
 {
-    /// <summary>
-    /// Drops violations whose subject is a known exception, and reports each exception that matched nothing, so a fixed
-    /// exception has to be removed from the list.
-    /// </summary>
+    /// <summary>Removes violations whose subject is a known exception, and reports each exception that matches no violation.</summary>
     public static IReadOnlyList<Violation> Apply(IEnumerable<Violation> violations, IReadOnlyCollection<string> exceptions)
     {
         var all = violations.ToList();

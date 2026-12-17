@@ -2,25 +2,14 @@ using System.Text;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
-/// <summary>
-/// Finds an export in a PE image's export directory, from the image's own bytes and nothing else.
-/// </summary>
+/// <summary>Finds an export in a PE image's export directory, using only the image's bytes.</summary>
 /// <remarks>
-/// <para>
-/// Not <c>GetProcAddress</c>: ASLR gives every process a different module base, so everything comes from the target's
-/// own bytes. Pure, so it is testable without a program.
-/// </para>
-/// <para>
-/// Forwarders are reported, not resolved; following one needs the other module's bytes.
-/// </para>
-/// <para>
-/// The name table is walked linearly, since a binary search over an assumed sort order would turn a malformed image into
-/// a wrong answer.
-/// </para>
+/// Forwarders are reported, not followed. The name table is searched linearly, because a malformed image may not be
+/// sorted.
 /// </remarks>
 internal sealed class PeImageExports : IPeImageExports
 {
-    /// <summary><c>IMAGE_EXPORT_DIRECTORY</c> is 40 bytes.</summary>
+    /// <summary>The size of <c>IMAGE_EXPORT_DIRECTORY</c>, in bytes.</summary>
     private const int ExportDirectorySize = 40;
 
     private readonly IPeImageReader _pe;
@@ -30,13 +19,7 @@ internal sealed class PeImageExports : IPeImageExports
         _pe = pe;
     }
 
-    /// <summary>
-    /// Finds <paramref name="exportName"/> in <paramref name="image"/>'s export directory.
-    /// </summary>
-    /// <param name="image">The module's bytes, addressed by their own RVAs.</param>
-    /// <param name="exportName">The export's name, compared case-sensitively as the format stores it.</param>
-    /// <param name="target">What the export names: code in this module, or another module's export.</param>
-    /// <returns>Whether the module exports that name at all.</returns>
+    /// <inheritdoc />
     public bool TryFind(ReadOnlySpan<byte> image, string exportName, out ExportTarget target)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(exportName);
@@ -98,7 +81,7 @@ internal sealed class PeImageExports : IPeImageExports
         return false;
     }
 
-    /// <summary>Reads a NUL-terminated ASCII string, which is how both tables and forwarders store names.</summary>
+    /// <summary>Reads a NUL-terminated ASCII string, the form of export and forwarder names.</summary>
     private string ReadAscii(ReadOnlySpan<byte> image, uint rva, string what)
     {
         var start = _pe.Slice(image, rva, 1, what);

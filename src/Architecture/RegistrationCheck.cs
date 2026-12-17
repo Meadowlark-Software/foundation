@@ -6,31 +6,39 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Meadowlark.Foundation.Architecture;
 
 /// <summary>
-/// Checks that a library's registration method registers each of its behavior types, by type rather than with a
-/// factory lambda.
+/// Represents a check that a library's registration method registers each of its behavior types by type, rather than with
+/// a factory lambda.
 /// </summary>
 /// <remarks>
-/// A behavior type is a class, not a record, that is not abstract and implements an interface declared among the given types. Only
-/// factories for the library's own service types count: the framework registers some of its own with factories. A
-/// forward, <c>services.Forward&lt;IService, Implementation&gt;()</c> from <c>Meadowlark.Foundation.Platform</c>, is not
-/// a factory lambda: it hands out the instance registered by type, so one instance can serve two interfaces. Nor is a
-/// typed client, <c>services.AddHttpClient&lt;IPriceSource, HttpPriceSource&gt;()</c>: the framework always registers one
-/// through a factory of its own, which gives the client its <c>HttpClient</c>, so it counts as registered by type, and
-/// so do the implementations of the interface it is registered as. Nor need a type a factory makes be registered: an
-/// implementation of one of the library's interfaces counts as registered when a public method of a registered type
-/// returns that interface, or a task of it, as a factory does that makes a reader for a path given at run time, and so does a
-/// behavior type that such a method returns by its own class. The factory is what is injected, and it is checked like any
-/// other type.
 /// <para>
-/// A delegate has no implementation type to register, so a lambda may register one, and what the delegate returns counts
-/// as made by a factory. A type that only a composer makes, such as the parts of one session that share its state, needs no
-/// registration when the check is given that composer: every behavior type the composer constructs, in its own code or in
-/// its lambdas, counts as registered. A composer that constructs none is a violation, so the list only names those that do.
+/// A behavior type is a non-abstract class, not a record, that implements an interface declared among the given types.
+/// Only factories for the library's own service types are reported. These count as registered by type:
 /// </para>
+/// <list type="bullet">
+/// <item><description>
+/// A forward, <c>services.Forward&lt;IService, Implementation&gt;()</c> from <c>Meadowlark.Foundation.Platform</c>, and
+/// the implementation it forwards to.
+/// </description></item>
+/// <item><description>
+/// A typed client, <c>services.AddHttpClient&lt;IPriceSource, HttpPriceSource&gt;()</c>, and the implementations of its
+/// service type.
+/// </description></item>
+/// <item><description>
+/// An implementation of one of the library's interfaces that a public method of a registered type returns, directly or
+/// as a task, and a behavior type such a method returns by its own class. The factory itself is checked like any other
+/// type.
+/// </description></item>
+/// <item><description>
+/// A delegate, which may be registered with a lambda; what it returns counts as made by a factory.
+/// </description></item>
+/// <item><description>
+/// A behavior type that one of the given composers constructs, in its own code or its lambdas. A composer that constructs
+/// no behavior type is reported.
+/// </description></item>
+/// </list>
 /// <para>
-/// A singleton or scoped type registered for two services by type is a violation, since the container makes an instance for
-/// each, and state one keeps the other never sees; registered once by its own type, with each interface a forward, it is one.
-/// A transient has an instance for every use either way.
+/// A singleton or scoped type registered by type for two services is reported, because the container creates an instance
+/// for each. Register it once by its own type and forward each interface to it.
 /// </para>
 /// </remarks>
 public sealed class RegistrationCheck : IArchitectureCheck
@@ -40,20 +48,20 @@ public sealed class RegistrationCheck : IArchitectureCheck
     private readonly IReadOnlyCollection<Type> _composers;
     private readonly IReadOnlyCollection<string> _exceptions;
 
-    /// <summary>Creates the check.</summary>
+    /// <summary>Initializes a new instance of the <see cref="RegistrationCheck"/> class.</summary>
     /// <param name="types">The library's types, such as <c>typeof(X).Assembly.GetTypes()</c>.</param>
-    /// <param name="register">Calls the library's registration method, such as <c>services => services.AddPlatformServices()</c>.</param>
-    /// <param name="exceptions">Full names of behavior types that need not be registered, and service types allowed a factory.</param>
+    /// <param name="register">An action that calls the library's registration method, such as <c>services => services.AddPlatformServices()</c>.</param>
+    /// <param name="exceptions">The full names of behavior types that need not be registered, and of service types allowed a factory.</param>
     public RegistrationCheck(IReadOnlyList<Type> types, Action<IServiceCollection> register, IReadOnlyCollection<string> exceptions)
         : this(types, register, [], exceptions)
     {
     }
 
-    /// <summary>Creates the check for a library some of whose behavior types are made by composers.</summary>
+    /// <summary>Initializes a new instance of the <see cref="RegistrationCheck"/> class for a library whose composers construct some behavior types.</summary>
     /// <param name="types">The library's types, such as <c>typeof(X).Assembly.GetTypes()</c>.</param>
-    /// <param name="register">Calls the library's registration method, such as <c>services => services.AddPlatformServices()</c>.</param>
-    /// <param name="composers">The types whose job is to construct others, from this library or one that uses it.</param>
-    /// <param name="exceptions">Full names of behavior types that need not be registered, and service types allowed a factory.</param>
+    /// <param name="register">An action that calls the library's registration method, such as <c>services => services.AddPlatformServices()</c>.</param>
+    /// <param name="composers">The types that construct other behavior types, from this library or one that uses it.</param>
+    /// <param name="exceptions">The full names of behavior types that need not be registered, and of service types allowed a factory.</param>
     public RegistrationCheck(
         IReadOnlyList<Type> types,
         Action<IServiceCollection> register,

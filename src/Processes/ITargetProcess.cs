@@ -1,44 +1,43 @@
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>An open process: its modules, its window and the reader over its memory.</summary>
+/// <summary>Provides access to an open process: its modules, its windows, and a reader for its memory.</summary>
 public interface ITargetProcess : IDisposable
 {
-    /// <summary>The process this handle is on.</summary>
+    /// <summary>Gets the process ID.</summary>
     int Id { get; }
 
-    /// <summary>What happened when the debug privilege was asked for, for a diagnostic to print.</summary>
+    /// <summary>Gets a description of the result of requesting the debug privilege, for a diagnostic.</summary>
     string Privilege { get; }
 
-    /// <summary>The main module, whose version resource names the target's build.</summary>
+    /// <summary>Gets the main module, whose version resource names the process's build.</summary>
     LoadedModule Executable { get; }
 
-    /// <summary>Every module loaded in the process, in the loader's order.</summary>
+    /// <summary>Gets every module loaded in the process, in the loader's order.</summary>
     IReadOnlyList<LoadedModule> Modules { get; }
 
-    /// <summary>
-    /// The loaded module an address falls inside, or <c>null</c> when no module owns it.
-    /// </summary>
-    /// <remarks>Module name plus rva is what survives a restart, so it is what to record.</remarks>
+    /// <summary>Finds the loaded module that contains an address.</summary>
+    /// <param name="address">The address to locate.</param>
+    /// <returns>The module that contains <paramref name="address"/>, or <see langword="null"/> if no module does.</returns>
+    /// <remarks>Record an address as a module name and offset, which survives a restart.</remarks>
     LoadedModule? ModuleContaining(nint address);
 
-    /// <summary>
-    /// Finds a loaded module by name, or refuses and names the ones that are loaded.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">No module of that name is loaded.</exception>
-    /// <remarks>Failing with the loaded module list makes "the offsets are for another build" readable.</remarks>
+    /// <summary>Finds a loaded module by name.</summary>
+    /// <param name="moduleName">The module's file name.</param>
+    /// <returns>The module.</returns>
+    /// <exception cref="InvalidOperationException">No module of that name is loaded; the message lists the modules that are.</exception>
     LoadedModule RequireModule(string moduleName);
 
-    /// <summary>
-    /// Creates the reader for one module, transferring the process handle to it.
-    /// </summary>
-    /// <param name="module">The module every address will be named against.</param>
-    /// <param name="chunkSize">How much of a region one search reads per pass, or <c>null</c> for the reader's default.</param>
-    /// <param name="parallelism">How many workers a search divides the regions between, or <c>null</c> for the reader's default.</param>
-    /// <exception cref="InvalidOperationException">A reader already exists; there is one handle.</exception>
-    /// <remarks>One reader per process: the reader owns the one handle.</remarks>
+    /// <summary>Creates the process's memory reader and transfers the process handle to it.</summary>
+    /// <param name="module">The module that addresses in exception messages are named relative to.</param>
+    /// <param name="chunkSize">The number of bytes a search reads at a time, or <see langword="null"/> for the reader's default.</param>
+    /// <param name="parallelism">The number of workers a search divides the regions between, or <see langword="null"/> for the reader's default.</param>
+    /// <returns>The reader.</returns>
+    /// <exception cref="InvalidOperationException">A reader was already created for this process.</exception>
+    /// <remarks>A process has one reader, which owns its handle.</remarks>
     IMemoryReader OpenReader(LoadedModule module, int? chunkSize = null, int? parallelism = null);
 
-    /// <summary>Finds the process's main window, or the one whose title the target names.</summary>
-    /// <param name="targetWindow">Which of the process's windows to find.</param>
+    /// <summary>Finds the process's main window, or the window whose title contains a fragment.</summary>
+    /// <param name="targetWindow">The window to find.</param>
+    /// <returns>The window.</returns>
     IWindow FindWindow(WindowTarget targetWindow);
 }

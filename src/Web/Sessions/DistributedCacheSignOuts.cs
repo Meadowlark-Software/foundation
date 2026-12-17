@@ -8,24 +8,26 @@ using Microsoft.Extensions.Logging;
 namespace Meadowlark.Foundation.Web.Sessions;
 
 /// <summary>
-/// When each person last signed out, kept in the app's <see cref="IDistributedCache"/> for as long as a session can last,
-/// so every instance sharing the cache refuses a session signed in before it.
+/// Stores when each person last signed out in the app's <see cref="IDistributedCache"/>, so every instance sharing the
+/// cache refuses sessions signed in before then.
 /// </summary>
 /// <remarks>
-/// A cache out of reach is no reason to sign everyone out, nor to keep someone signed in in the browser they are leaving:
-/// a session then stands by its age alone, and signing out still clears the browser's cookie; both are logged. Every
-/// request with a session reads the cache, so a cache that hangs must not hang them: each call is given up after
-/// <see cref="CallTimeout"/>, and once a read fails, reads are skipped for <see cref="SkipAfterFailure"/>, so an outage
-/// costs a request at most one timeout and the rest nothing. A cache's client may not stop when its token is cancelled, as
-/// StackExchange.Redis does not, so the wait is given up rather than the call cancelled. A session lasts no longer than
-/// <see cref="SignInSettings.MaxAge"/>, so a sign-out older than that has nothing left to refuse.
+/// <para>
+/// When the cache is unreachable, a session is checked by its age alone, and signing out still clears the browser's
+/// cookie; both are logged. Each call times out after <see cref="CallTimeout"/>, and after a failed read, reads are
+/// skipped for <see cref="SkipAfterFailure"/>, so an outage delays at most one request. The wait is abandoned rather than
+/// the call cancelled, since some clients, such as StackExchange.Redis, ignore cancellation.
+/// </para>
+/// <para>
+/// Records expire after <see cref="SignInSettings.MaxAge"/>, since no session lasts longer.
+/// </para>
 /// </remarks>
 internal sealed class DistributedCacheSignOuts : IPersonSignOuts
 {
-    /// <summary>How long a call to the cache may take before it counts as out of reach; a reachable cache answers in milliseconds.</summary>
+    /// <summary>The time after which a call to the cache counts as failed.</summary>
     internal static readonly TimeSpan CallTimeout = TimeSpan.FromSeconds(1);
 
-    /// <summary>How long reads are skipped after one fails, before the next request tries the cache again.</summary>
+    /// <summary>The time for which reads are skipped after one fails.</summary>
     internal static readonly TimeSpan SkipAfterFailure = TimeSpan.FromSeconds(10);
 
     private const string KeyPrefix = "Meadowlark.Foundation.Web:signed-out:";
@@ -36,7 +38,7 @@ internal sealed class DistributedCacheSignOuts : IPersonSignOuts
     private readonly TimeProvider _time;
     private readonly ILogger<DistributedCacheSignOuts> _logger;
 
-    /// <summary>Until when, in UTC ticks, reads skip the cache; 0 while it answers.</summary>
+    /// <summary>The time, in UTC ticks, until which reads skip the cache; 0 while it is reachable.</summary>
     private long _skipReadsUntil;
 
     public DistributedCacheSignOuts(IDistributedCache cache, SignInSettings sessions, TimeProvider time, ILogger<DistributedCacheSignOuts> logger)
@@ -54,8 +56,8 @@ internal sealed class DistributedCacheSignOuts : IPersonSignOuts
     }
 
     /// <summary>
-    /// Records that <paramref name="signingOut"/>, the request's signed-in person, ended every session of theirs; nothing
-    /// for a request with no one signed in, such as a session refused on its way in.
+    /// Records that <paramref name="signingOut"/> signed out of every session; does nothing when no one is signed in, such
+    /// as for a session refused during validation.
     /// </summary>
     internal async Task RecordSigningOutAsync(ClaimsPrincipal signingOut, CancellationToken cancellationToken)
     {
@@ -75,9 +77,8 @@ internal sealed class DistributedCacheSignOuts : IPersonSignOuts
     }
 
     /// <summary>
-    /// Whether <paramref name="person"/> signed out after a session of theirs signed in at <paramref name="signedInAt"/>,
-    /// not at the same moment; false when the cache cannot be read, and true for a record that is not a time, which only
-    /// this class writes.
+    /// Determines whether <paramref name="person"/> signed out strictly after <paramref name="signedInAt"/>; returns
+    /// <see langword="false"/> when the cache cannot be read, and <see langword="true"/> for an unreadable record.
     /// </summary>
     internal async Task<bool> SignedOutSinceAsync(string person, DateTimeOffset signedInAt, CancellationToken cancellationToken)
     {

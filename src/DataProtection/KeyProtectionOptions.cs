@@ -5,8 +5,8 @@ using Microsoft.Extensions.Options;
 namespace Meadowlark.Foundation.DataProtection;
 
 /// <summary>
-/// Has the key store check the settings before the key ring is read or written, and new keys encrypted the way the
-/// settings choose, without reading either as the options are made.
+/// Represents the options configuration that makes the key store check the settings before the key ring is read or
+/// written, and encrypts new keys the way the settings choose, without reading the settings when the options are created.
 /// </summary>
 internal sealed class KeyProtectionOptions : IPostConfigureOptions<KeyManagementOptions>
 {

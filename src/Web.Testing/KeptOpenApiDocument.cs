@@ -5,34 +5,49 @@ using Microsoft.OpenApi;
 
 namespace Meadowlark.Foundation.Web.Testing;
 
+// Static because it holds only checks, like an assertion library's.
+
 /// <summary>
-/// Checks that the OpenAPI document an API serves is the one kept in its repository, from which its client's types are
-/// generated: when they differ, the served one is written over the kept one and the check fails, so a change to what the
-/// API takes or answers fails its test once and shows in review, committed with what made it.
+/// Provides assertions that the OpenAPI document an API serves matches the one kept in its repository, from which its
+/// client's types are generated.
 /// </summary>
 /// <remarks>
-/// Static because it holds only checks, like an assertion library's. The document is compared with its line endings made
-/// <c>\n</c> and ending in one, so a checkout that writes <c>\r\n</c> still matches.
+/// <para>
+/// If they differ, the served document overwrites the kept one and the assertion fails, so a change to the API's requests
+/// or responses fails its test once and shows in review.
+/// </para>
+/// <para>
+/// Line endings are compared as <c>\n</c>, with one at the end, so a checkout that writes <c>\r\n</c> still matches.
+/// </para>
 /// </remarks>
 public static class KeptOpenApiDocument
 {
-    /// <summary>Where ASP.NET's <c>MapOpenApi</c> serves the <c>v1</c> document.</summary>
+    /// <summary>Represents the address where ASP.NET's <c>MapOpenApi</c> serves the <c>v1</c> document.</summary>
     public static readonly Uri DefaultAddress = new("/openapi/v1.json", UriKind.Relative);
 
     /// <summary>
-    /// Asks <paramref name="client"/> for the document at <c>/openapi/v1.json</c>, as <c>MapOpenApi</c> serves it, and
-    /// checks it is the one kept at <paramref name="keptPath"/>, writing it there when it is not.
+    /// Asserts that the document served at <see cref="DefaultAddress"/> matches the one at <paramref name="keptPath"/>,
+    /// and writes it there if it does not.
     /// </summary>
+    /// <param name="client">The client to request the document with.</param>
+    /// <param name="keptPath">The path of the kept document.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
     /// <exception cref="OpenApiDocumentChangedException">The served document differs from the kept one, or none was kept.</exception>
     public static Task AssertServedAsync(HttpClient client, string keptPath, CancellationToken cancellationToken) =>
         AssertServedAsync(client, DefaultAddress, keptPath, cancellationToken);
 
     /// <summary>
-    /// Asks <paramref name="client"/> for the document at <paramref name="address"/>, and checks it is the one kept at
-    /// <paramref name="keptPath"/>, writing it there when it is not.
+    /// Asserts that the document served at <paramref name="address"/> matches the one at <paramref name="keptPath"/>,
+    /// and writes it there if it does not.
     /// </summary>
+    /// <param name="client">The client to request the document with.</param>
+    /// <param name="address">The address of the served document.</param>
+    /// <param name="keptPath">The path of the kept document.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
     /// <exception cref="OpenApiDocumentChangedException">The served document differs from the kept one, or none was kept.</exception>
-    /// <exception cref="HttpRequestException">The API did not answer the document with a success.</exception>
+    /// <exception cref="HttpRequestException">The response does not have a success status code.</exception>
     public static async Task AssertServedAsync(HttpClient client, Uri address, string keptPath, CancellationToken cancellationToken)
     {
         using var response = await client.GetAsync(address, cancellationToken);
@@ -41,14 +56,21 @@ public static class KeptOpenApiDocument
     }
 
     /// <summary>
-    /// Makes the document named <paramref name="documentName"/> from <paramref name="services"/>, an app built but not
-    /// started, in the OpenAPI version its options give, as <c>MapOpenApi</c> would serve it, and checks it is the one
-    /// kept at <paramref name="keptPath"/>, writing it there when it is not. For an app whose host cannot start in a test,
-    /// such as one that needs its message bus; the app must have routed its endpoints, as <c>app.UseEndpoints(_ =&gt; { })</c>
-    /// does for minimal endpoints.
+    /// Asserts that the document generated from an app that is built but not started matches the one at
+    /// <paramref name="keptPath"/>, and writes it there if it does not.
     /// </summary>
-    /// <exception cref="OpenApiDocumentChangedException">The made document differs from the kept one, or none was kept.</exception>
-    /// <exception cref="InvalidOperationException">The app has no document by that name, as <c>AddOpenApi</c> registers.</exception>
+    /// <param name="services">The services of the built app.</param>
+    /// <param name="keptPath">The path of the kept document.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <param name="documentName">The name of the document, as registered with <c>AddOpenApi</c>. The default is <c>v1</c>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="OpenApiDocumentChangedException">The generated document differs from the kept one, or none was kept.</exception>
+    /// <exception cref="InvalidOperationException">The app has no document named <paramref name="documentName"/>.</exception>
+    /// <remarks>
+    /// Use it for an app whose host cannot start in a test, such as one that needs its message bus. The document is
+    /// generated in the OpenAPI version its options specify, as <c>MapOpenApi</c> would serve it. The app must have routed
+    /// its endpoints, as <c>app.UseEndpoints(_ =&gt; { })</c> does for minimal endpoints.
+    /// </remarks>
     public static async Task AssertMadeAsync(IServiceProvider services, string keptPath, CancellationToken cancellationToken, string documentName = "v1")
     {
         var provider = services.GetRequiredKeyedService<IOpenApiDocumentProvider>(documentName);

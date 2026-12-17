@@ -7,10 +7,12 @@ import { tap } from 'rxjs';
 import { SessionPages } from './session-pages';
 
 /**
- * Sends the person to sign in when the API answers 401 because their session has ended, to come back to where they
- * were. Only a request to this site counts, since only it carries the session; another site's 401 says nothing about
- * it, and nor does the session endpoint's own, or a sign-in's under it, which are left to whoever asked. Add it with
- * `provideHttpClient(withInterceptors([sessionInterceptor]))`.
+ * Sends the person to the sign-in page, to return afterward, when a request to this site fails with 401.
+ *
+ * @remarks
+ * Add it with `provideHttpClient(withInterceptors([sessionInterceptor]))`, after any interceptor that rewrites the
+ * address. A 401 from another site, or from the session endpoint or any address under it, is left to the caller.
+ * Relative addresses are resolved against the page's base address.
  */
 export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
     const pages = inject(SessionPages);
@@ -27,7 +29,7 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
     );
 };
 
-/** Whether a request goes to the site the page is on: a relative address, or an absolute one on the same origin. */
+/** Whether a request goes to the page's origin. */
 function isThisSite(url: string, page: string): boolean {
     return URL.parse(url, page)?.origin === new URL(page).origin;
 }

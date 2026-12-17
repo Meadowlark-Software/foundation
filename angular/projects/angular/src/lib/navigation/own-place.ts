@@ -1,7 +1,12 @@
 /**
- * Whether an address is a place in this site, to go to without leaving it: a path from its root, not one the browser
- * would read as another host (`//evil.example` or `/\evil.example`). A browser drops tabs and line breaks from an
- * address, which could turn `/\t/` into `//`, so an address with a control character or a space is refused too.
+ * Determines whether an address is a root-relative path on this site.
+ *
+ * @remarks
+ * An address the browser would read as another host, such as `//evil.example` or `/\evil.example`, or one with a
+ * control character or space, is not.
+ *
+ * @param place - The address to check.
+ * @returns `true` if `place` is a path on this site; otherwise, `false`.
  */
 export function isOwnPlace(place: string): boolean {
     return place.startsWith('/') && !place.startsWith('//') && !place.startsWith('/\\') && !hasControlOrSpace(place);

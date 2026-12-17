@@ -6,29 +6,41 @@ import { Subject, catchError, defer, map, of, startWith, switchMap } from 'rxjs'
 import type { Failure } from './failure';
 import { failureOf } from './failure';
 
-/** Where a load stands: under way, done, or failed. */
+/** Represents the state of a load: loading, ready with a value, or failed. */
 export type LoadState<T> =
     { readonly state: 'loading' } | { readonly state: 'ready'; readonly value: T } | { readonly state: 'failed'; readonly failure: Failure };
 
-/** One thing a page loads, as signals. */
+/** Represents a value loaded from the server, as signals. */
 export interface Loadable<T, A> {
-    /** Where the latest load stands. */
+    /** The state of the latest load. */
     readonly state: Signal<LoadState<T>>;
-    /** The last value loaded, kept while it loads again and after a load fails, so a page does not empty; null until one arrives. */
+    /** The last value loaded, or `null` until one arrives. It is kept while reloading and after a failed load. */
     readonly value: Signal<T | null>;
-    /** Loads again with the argument given, dropping any load still under way. */
+    /**
+     * Loads the value, canceling any load in progress.
+     *
+     * @param argument - The argument to pass to the request.
+     */
     reload(argument: A): void;
 }
 
+/** Represents the options of a {@link loadable}. */
 export interface LoadableOptions<T> {
-    /** Called with each value as it arrives, such as to set the page's "now" from the clock. */
+    /** A callback invoked with each loaded value, such as to set the page's now from the clock. */
     readonly onReady?: (value: T) => void;
 }
 
 /**
- * One thing a page loads from the server, as signals: where the load stands, and the last value that arrived. Nothing
- * is asked until the first `reload`, so a page can wait for what the request needs. Call it where `inject` may be
- * called; the load stops when the component goes. A request that throws before it returns is a failed load like any other.
+ * Creates a {@link Loadable} that loads a value from the server.
+ *
+ * @remarks
+ * Call it in an injection context; loading stops when the component is destroyed. Nothing loads until the first
+ * {@link Loadable.reload}, and the state is `loading` until then, so call `reload` once, such as in the constructor. A
+ * request that throws synchronously fails like any other.
+ *
+ * @param request - A function that returns the request for an argument.
+ * @param options - The loadable's options.
+ * @returns The loadable.
  */
 export function loadable<T, A = void>(request: (argument: A) => Observable<T>, options: LoadableOptions<T> = {}): Loadable<T, A> {
     const requests = new Subject<A>();

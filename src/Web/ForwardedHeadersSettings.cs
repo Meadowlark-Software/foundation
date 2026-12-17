@@ -6,39 +6,48 @@ using Microsoft.AspNetCore.HttpOverrides;
 namespace Meadowlark.Foundation.Web;
 
 /// <summary>
-/// The proxies whose word is taken for how a request reached them, bound from the <c>ForwardedHeaders</c> section. Only a
-/// proxy listed here, or the machine itself, may say the request came over HTTPS or from another address; anyone else
-/// could otherwise claim it.
+/// Represents the proxies trusted to forward a request's scheme and client address, bound from the
+/// <c>ForwardedHeaders</c> configuration section.
 /// </summary>
+/// <remarks>
+/// Only a listed proxy, or the local machine, may say that a request came over HTTPS or from another address.
+/// </remarks>
 public sealed record ForwardedHeadersSettings : ICheckedSettings
 {
     internal const string SectionName = "ForwardedHeaders";
 
     /// <summary>
-    /// The setting by which ASP.NET reads the forwarded headers itself, <c>ASPNETCORE_FORWARDEDHEADERS_ENABLED</c>, as
-    /// Aspire has it do on Azure Container Apps. ASP.NET then forgets that it trusts the machine itself, and trusts every
-    /// sender when no proxy is listed.
+    /// The setting, <c>ASPNETCORE_FORWARDEDHEADERS_ENABLED</c>, that makes ASP.NET read the forwarded headers itself.
+    /// ASP.NET then no longer trusts the local machine, and trusts every sender when no proxy is listed.
     /// </summary>
     internal const string AspNetReadsHeaders = "FORWARDEDHEADERS_ENABLED";
 
-    /// <summary>Single proxies by address, such as <c>10.0.0.5</c>. An entry that is not an address stops the start.</summary>
+    /// <summary>Gets the addresses of trusted proxies, such as <c>10.0.0.5</c>.</summary>
+    /// <remarks>An entry that is not an IP address stops the app from starting.</remarks>
     public IReadOnlyList<string> KnownProxies { get; init; } = [];
 
-    /// <summary>Networks of proxies, such as <c>10.0.0.0/8</c>. An entry that is not a network stops the start.</summary>
+    /// <summary>Gets the networks of trusted proxies, such as <c>10.0.0.0/8</c>.</summary>
+    /// <remarks>An entry that is not a network stops the app from starting.</remarks>
     public IReadOnlyList<string> KnownNetworks { get; init; } = [];
 
     /// <summary>
-    /// How many proxies stand between the browser and the API: 1 for an ingress alone, 2 for a CDN in front of it. Too
-    /// few, and every visitor seems to come from the nearest proxy; too many, and a browser could name its own address.
-    /// 1 unless set; below 1 stops the start.
+    /// Gets the number of proxies between the browser and the API, such as 1 for an ingress or 2 for a CDN in front of
+    /// one. The default is 1.
     /// </summary>
+    /// <remarks>
+    /// Too low, and every visitor seems to come from the nearest proxy; too high, and a browser can spoof its address. A value
+    /// below 1 stops the app from starting.
+    /// </remarks>
     public int ForwardLimit { get; init; } = 1;
 
     /// <summary>
-    /// Whether, when ASP.NET reads the headers itself and no proxy is listed, every sender's word is taken. Set it only
-    /// where nothing but the platform's ingress can reach the API, as on Azure Container Apps, whose ingress has no fixed
-    /// address; anywhere else, a client could name any address and claim HTTPS.
+    /// Gets a value indicating whether every sender is trusted when ASP.NET reads the forwarded headers itself and no proxy
+    /// is listed.
     /// </summary>
+    /// <remarks>
+    /// Set it only where nothing but the platform's ingress can reach the API, as on Azure Container Apps, whose ingress has
+    /// no fixed address; anywhere else, a client could spoof any address and claim HTTPS.
+    /// </remarks>
     public bool TrustAnyProxy { get; init; }
 
     void ICheckedSettings.Check(SettingsCheck check)
@@ -60,8 +69,8 @@ public sealed record ForwardedHeadersSettings : ICheckedSettings
     }
 
     /// <summary>
-    /// Records that a proxy must be listed, or <see cref="TrustAnyProxy"/> set, when <paramref name="aspNetReadsHeaders"/>:
-    /// ASP.NET would otherwise take any sender's word for its address and scheme.
+    /// Requires a listed proxy, or <see cref="TrustAnyProxy"/>, when <paramref name="aspNetReadsHeaders"/> is
+    /// <see langword="true"/>, since ASP.NET would otherwise trust any sender.
     /// </summary>
     internal void CheckReading(SettingsCheck check, bool aspNetReadsHeaders) => check.Require(
         !aspNetReadsHeaders || TrustAnyProxy || KnownProxies.Count > 0 || KnownNetworks.Count > 0,

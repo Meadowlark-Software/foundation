@@ -5,43 +5,44 @@ using Azure.Provisioning.OperationalInsights;
 
 namespace Meadowlark.Foundation.AppHost.Azure;
 
-/// <summary>How much the Log Analytics workspace of an Azure Container Apps environment keeps and takes in.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that set the retention and daily cap of a Container Apps environment's Log Analytics workspace.</summary>
 public static class LogAnalyticsBuilderExtensions
 {
-    /// <summary>The fewest days a workspace on Log Analytics' pay-as-you-go tier keeps its logs.</summary>
+    /// <summary>The minimum number of days a workspace on the pay-as-you-go tier keeps its logs.</summary>
     internal const int MinRetentionInDays = 30;
 
-    /// <summary>The most days a workspace keeps its logs where they can be queried.</summary>
+    /// <summary>The maximum number of days a workspace keeps its logs available for queries.</summary>
     internal const int MaxRetentionInDays = 730;
 
-    /// <summary>The daily quota with which a workspace takes in logs without a cap.</summary>
+    /// <summary>The daily quota that sets no cap.</summary>
     private const double NoDailyCap = -1;
 
     /// <summary>
-    /// Published, has the environment's Log Analytics workspace keep its logs for <paramref name="retentionInDays"/>
-    /// days, and stop taking in logs for the rest of the day, in UTC, once it has taken
-    /// <paramref name="dailyCapInGb"/> GB that day. Run here, it changes nothing.
+    /// Sets the retention and daily cap of the environment's Log Analytics workspace when the app host publishes. When the
+    /// app host runs, does nothing.
     /// </summary>
+    /// <param name="environment">The Container Apps environment.</param>
+    /// <param name="retentionInDays">The number of days, from 30 to 730, that the workspace keeps logs.</param>
+    /// <param name="dailyCapInGb">
+    /// The maximum GB of logs ingested per UTC day, greater than 0, after which the rest of the day's logs are dropped.
+    /// </param>
+    /// <returns>The resource builder, for chaining.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="retentionInDays"/> is not from 30 to 730, or <paramref name="dailyCapInGb"/> is not greater than 0.
+    /// </exception>
     /// <remarks>
     /// <para>
-    /// Both figures are the app's, not the package's: the retention is what a privacy policy states, and the cap is a
-    /// bound on the bill, past which a chatty fault loses the day's later logs rather than running it up. Log Analytics'
-    /// first 5 GB a month are free, so a cap of about 0.15 GB a day keeps an idle app inside them.
+    /// Choose the retention your privacy policy states, and a cap that bounds the bill. Log Analytics' first 5 GB a month
+    /// are free, so a cap of about 0.15 GB a day keeps an idle app within them.
     /// </para>
     /// <para>
-    /// It changes the workspace Aspire makes for the environment. An environment given a workspace of its own with
-    /// <c>WithAzureLogAnalyticsWorkspace</c> has none, so publishing it fails, and the limits are set on that workspace
-    /// instead. Called again, the last call's figures apply.
+    /// This method changes the workspace Aspire creates for the environment. Publishing fails for an environment given its
+    /// own workspace with <c>WithAzureLogAnalyticsWorkspace</c>; set the limits on that workspace instead. If called more
+    /// than once, the last call's values apply.
     /// </para>
     /// </remarks>
-    /// <param name="environment">The Container Apps environment.</param>
-    /// <param name="retentionInDays">Days the workspace keeps logs, from 30 to 730.</param>
-    /// <param name="dailyCapInGb">The most GB of logs taken in a day; more than 0.</param>
-    /// <returns><paramref name="environment"/>, for chaining.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">
-    /// <paramref name="retentionInDays"/> is not from 30 to 730, or <paramref name="dailyCapInGb"/> is not more than 0.
-    /// </exception>
     public static IResourceBuilder<AzureContainerAppEnvironmentResource> WithLogAnalyticsLimits(
         this IResourceBuilder<AzureContainerAppEnvironmentResource> environment, int retentionInDays, double dailyCapInGb)
     {
@@ -54,21 +55,23 @@ public static class LogAnalyticsBuilderExtensions
     }
 
     /// <summary>
-    /// Published, has the environment's Log Analytics workspace keep its logs and cap what it takes in a day as
-    /// <paramref name="limits"/> says, such as <c>new LogAnalyticsLimits { RetentionInDays = 90 }</c> to keep them longer
-    /// with no cap. Run here, it changes nothing.
+    /// Sets the retention and daily cap of the environment's Log Analytics workspace when the app host publishes. When the
+    /// app host runs, does nothing.
     /// </summary>
-    /// <remarks>
-    /// The figures are the app's, as for <see cref="WithLogAnalyticsLimits(IResourceBuilder{AzureContainerAppEnvironmentResource}, int, double)"/>,
-    /// and the workspace is the one Aspire makes for the environment. Called again, the last call's figures apply.
-    /// </remarks>
     /// <param name="environment">The Container Apps environment.</param>
-    /// <param name="limits">How long the workspace keeps logs, and the most it takes in a day, if any.</param>
-    /// <returns><paramref name="environment"/>, for chaining.</returns>
+    /// <param name="limits">
+    /// The retention and optional daily cap, such as <c>new LogAnalyticsLimits { RetentionInDays = 90 }</c> to keep logs
+    /// longer with no cap.
+    /// </param>
+    /// <returns>The resource builder, for chaining.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
     /// <see cref="LogAnalyticsLimits.RetentionInDays"/> is not from 30 to 730, or <see cref="LogAnalyticsLimits.DailyCapInGb"/>
-    /// is set and not more than 0.
+    /// is set and not greater than 0.
     /// </exception>
+    /// <remarks>
+    /// See <see cref="WithLogAnalyticsLimits(IResourceBuilder{AzureContainerAppEnvironmentResource}, int, double)"/>. The
+    /// limits are checked whether the app host runs or publishes.
+    /// </remarks>
     public static IResourceBuilder<AzureContainerAppEnvironmentResource> WithLogAnalyticsLimits(
         this IResourceBuilder<AzureContainerAppEnvironmentResource> environment, LogAnalyticsLimits limits)
     {

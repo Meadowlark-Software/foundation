@@ -7,17 +7,17 @@ using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.DataProtection;
 
+// Static because it only registers services, before any container exists.
+
 /// <summary>
-/// Registers every known way of encrypting the keys, and what checks the settings and picks one, so that nothing is
-/// read, checked or loaded until the key ring is first read or written.
+/// Provides the registration of every known way of encrypting the keys, and of the check that chooses one, so nothing
+/// is read, checked or loaded until the key ring is first read or written.
 /// </summary>
 /// <remarks>
-/// Static because it only registers services, before any container exists. Resolving <c>IDataProtectionProvider</c>, as
-/// the cookie handler's options do when they are checked on start, already makes the <see cref="KeyManagementOptions"/>,
-/// so neither the check nor any way's encryptor may run as those options are made: the store is wrapped to check first,
-/// and the encryptor is one that makes the chosen way's when it is first asked to encrypt. ASP.NET's own read of the key
-/// ring as the host starts only logs a failure, so a hosted service checks too, when the host is started rather than
-/// only built.
+/// Resolving <c>IDataProtectionProvider</c>, as the cookie handler's options do when validated on start, creates the
+/// <see cref="KeyManagementOptions"/>, so neither the check nor any encryptor may run then: the store is wrapped to check
+/// first, and the encryptor creates the chosen way's on first use. ASP.NET only logs a failure to read the key ring on
+/// start, so a hosted service also checks when the host starts.
 /// </remarks>
 internal static class ConfiguredKeyProtection
 {

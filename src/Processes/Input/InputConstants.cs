@@ -1,15 +1,12 @@
 namespace Meadowlark.Foundation.Processes.Input;
 
-/// <summary>
-/// The numbers the input mechanism is tuned by.
-/// </summary>
+/// <summary>Provides the default timings of input.</summary>
 public static class InputConstants
 {
-    /// <summary>
-    /// How long inputs stay down by default.
-    /// </summary>
+    /// <summary>Represents the default time a key or button is held down, 40 milliseconds.</summary>
     /// <remarks>
-    /// Long enough for a program that polls its input 25 times a second, short enough not to read as a drag.
+    /// It is long enough for a program that polls its input 25 times a second to see, and short enough not to read as a
+    /// drag.
     /// </remarks>
     public static readonly TimeSpan DefaultHold = TimeSpan.FromMilliseconds(40);
 }

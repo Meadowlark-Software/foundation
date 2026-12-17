@@ -9,8 +9,9 @@ using Azure.Provisioning.Primitives;
 
 namespace Meadowlark.Foundation.AppHost.Azure;
 
-/// <summary>Data protection keys encrypted with a Key Vault key, for a service published to Azure.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that encrypt a service's data protection keys with an Azure Key Vault key.</summary>
 public static class KeyVaultDataProtectionBuilderExtensions
 {
     // The names Meadowlark.Foundation.DataProtection reads from its section, and its Azure package's way.
@@ -19,7 +20,7 @@ public static class KeyVaultDataProtectionBuilderExtensions
     internal const string KeyIdVariable = "DataProtection__KeyVaultKeyId";
     internal const string ClientIdVariable = "DataProtection__ManagedIdentityClientId";
 
-    /// <summary>The key's name in the vault.</summary>
+    /// <summary>The name of the key in the vault.</summary>
     internal const string KeyName = "data-protection";
 
     internal const string KeyUriOutput = "keyUri";
@@ -27,9 +28,8 @@ public static class KeyVaultDataProtectionBuilderExtensions
     internal const string AutoConfigureProperty = "AutoConfigureDataProtection";
 
     /// <summary>
-    /// Azure.Provisioning has no type for a key, so it is a template of its own in the caller's vault. Deploying it again
-    /// leaves the key as it is; the services name it without a version, and each entry of the key ring records the
-    /// version that wrapped it.
+    /// The Bicep template that provisions the key in the caller's vault, because Azure.Provisioning has no type for a key.
+    /// Redeploying it leaves the key unchanged; the services name it without a version.
     /// </summary>
     private const string KeyBicep = $$"""
         // Aspire gives every template its location; the key lives in the vault's, so it is not used.
@@ -56,55 +56,43 @@ public static class KeyVaultDataProtectionBuilderExtensions
         """;
 
     /// <summary>
-    /// Published to Azure Container Apps, has the service encrypt its data protection keys with an RSA key,
-    /// <c>data-protection</c>, in <paramref name="vault"/>: provisions the key, which may only wrap and unwrap, once per
-    /// vault, so every service given the same vault shares it; gives the service's managed identity the Key Vault Crypto
-    /// User role on the vault, beside any role it already has there; sets <c>DataProtection__Protection</c> to <c>AzureKeyVault</c>,
-    /// <c>DataProtection__KeyVaultKeyId</c> to the key's URI, without a version, and
-    /// <c>DataProtection__ManagedIdentityClientId</c> to the client ID of the user-assigned identity Aspire gives the
-    /// service; and turns off the platform's own data protection for .NET, <c>autoConfigureDataProtection</c>, which Aspire
-    /// turns on. Run here, as development needs no encryption, or published anywhere else, it changes nothing but adding
-    /// the key to the published model.
+    /// Configures the service, when it is published to Azure Container Apps, to encrypt its data protection keys with the
+    /// RSA key <c>data-protection</c> in <paramref name="vault"/>. Otherwise, only adds the key to the published model.
     /// </summary>
-    /// <remarks>
-    /// <para>
-    /// These are the settings <c>Meadowlark.Foundation.DataProtection.Azure</c>'s <c>AzureKeyVault</c> way reads through
-    /// <c>SharedDataProtection.FromConfiguration</c>. The key is provisioned as a template resource named
-    /// <c>&lt;vault&gt;-dp-key</c>. The service is published to Container Apps when it is bound to a Container Apps
-    /// environment with <c>WithComputeEnvironment</c>, or when that environment is the app host's only compute environment.
-    /// Published as a Container Apps job with <c>PublishAsAzureContainerAppJob</c>, such as the migration job
-    /// <c>AddAzureServiceDatabase</c> adds, which stores the keys ahead of the services, it is given the same role and
-    /// settings, and nothing is turned off, as a job has no <c>autoConfigureDataProtection</c>.
-    /// </para>
-    /// <para>
-    /// Aspire gives a service that references a vault, such as through one of its secrets, the vault's default roles only
-    /// while the service has no role assignment of its own on it, so the Crypto User assignment would take them away; the
-    /// service keeps them. The migration job, given the vault <c>AddAzureServiceDatabase</c> makes, can still read the
-    /// administrator's connection string; a service given the database with <c>WithServiceDatabase</c>, which has an empty
-    /// assignment on that vault, gets Crypto User alone.
-    /// </para>
-    /// <para>
-    /// Container Apps documents <c>autoConfigureDataProtection</c> only as configuring ASP.NET Core data protection for the
-    /// app, not where it keeps the keys or whether it gives way to the app's own; the service configures its own, so the
-    /// platform is told not to.
-    /// </para>
-    /// <para>
-    /// Losing the key signs everyone out and leaves whatever the keys protected unreadable, so, published, the vault is
-    /// given purge protection unless <paramref name="options"/> turns it off: a deleted vault and its keys can then be
-    /// recovered for the vault's retention period, 90 days unless set otherwise, and no one can wipe them before. Azure
-    /// never turns purge protection off once it is on, and a deleted vault keeps its name for the retention period, so a
-    /// deployment torn down cannot reuse the name until then. A vault that already exists in Azure, rather than made by
-    /// the deploy, is left as it is.
-    /// </para>
-    /// </remarks>
     /// <typeparam name="T">The service's resource type, such as a .NET project.</typeparam>
     /// <param name="service">The service, which reads its keys' protection with <c>SharedDataProtection.FromConfiguration</c>.</param>
     /// <param name="vault">The vault that holds the key.</param>
-    /// <param name="options">Where the vault departs from the defaults; null keeps them all.</param>
-    /// <returns><paramref name="service"/>, for chaining.</returns>
+    /// <param name="options">The options that override the defaults, or <see langword="null"/> to use the defaults.</param>
+    /// <returns>The resource builder, for chaining.</returns>
     /// <exception cref="InvalidOperationException">
-    /// Published, <paramref name="vault"/> was given to this method before with purge protection the other way.
+    /// The app host is publishing and <paramref name="vault"/> was passed to this method before with the opposite
+    /// <see cref="KeyVaultDataProtectionOptions.PurgeProtection"/>.
     /// </exception>
+    /// <remarks>
+    /// <para>
+    /// Provisions the key, which can only wrap and unwrap, once per vault, so every service given the same vault shares it.
+    /// Gives the service's managed identity the Key Vault Crypto User role on the vault, in addition to any role it already
+    /// has there. Sets <c>DataProtection__Protection</c> to <c>AzureKeyVault</c>, <c>DataProtection__KeyVaultKeyId</c> to
+    /// the key's URI without a version, and <c>DataProtection__ManagedIdentityClientId</c> to the client ID of the
+    /// service's user-assigned identity. Turns off the platform's <c>autoConfigureDataProtection</c>, which Aspire turns on,
+    /// because the service configures its own data protection.
+    /// </para>
+    /// <para>
+    /// A Container Apps job published with <c>PublishAsAzureContainerAppJob</c>, such as the migration job that
+    /// <c>AddAzureServiceDatabase</c> adds, gets the same role and settings. A service given the database with
+    /// <c>WithServiceDatabase</c> gets only Crypto User on that database's vault; the migration job can still read the
+    /// administrator's connection string.
+    /// </para>
+    /// <para>
+    /// Losing the key signs everyone out and leaves the protected data unreadable, so the vault gets purge protection
+    /// unless <paramref name="options"/> turns it off. Azure never turns purge protection off, and a deleted vault keeps its
+    /// name for its retention period, 90 days by default. A vault that already exists in Azure is left unchanged.
+    /// </para>
+    /// <para>
+    /// A service is published to Container Apps when it is bound to a Container Apps environment with
+    /// <c>WithComputeEnvironment</c>, or when that environment is the app host's only compute environment.
+    /// </para>
+    /// </remarks>
     public static IResourceBuilder<T> WithKeyVaultDataProtection<T>(
         this IResourceBuilder<T> service, IResourceBuilder<AzureKeyVaultResource> vault, KeyVaultDataProtectionOptions? options = null)
         where T : IResourceWithEnvironment

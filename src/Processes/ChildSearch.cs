@@ -1,21 +1,16 @@
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>
-/// The arithmetic of a search for structures that hold a parent's address in a field.
-/// </summary>
+/// <summary>Provides the offset arithmetic of a search for structures that hold a pointer to a parent.</summary>
 /// <remarks>
-/// A candidate is reported only when its whole span lies inside the bytes in hand, so a chunk edge cannot invent a
-/// structure or report one twice.
+/// A candidate is reported only when its whole span lies inside the bytes read, so a chunk edge cannot invent a structure
+/// or report one twice.
 /// </remarks>
 public static class ChildSearch
 {
-    /// <summary>Every aligned offset a back-pointer could sit at, given how far into each child to look.</summary>
-    /// <param name="span">How many bytes of a candidate child are searched.</param>
-    /// <remarks>
-    /// Eight-byte aligned, matching the structures followed. The span's end is included, so a back-pointer in the last
-    /// qword is found.
-    /// </remarks>
-    /// <exception cref="ArgumentOutOfRangeException">The span is negative.</exception>
+    /// <summary>Gets every 8-byte-aligned offset, from 0 to <paramref name="span"/>, at which a pointer to the parent could be.</summary>
+    /// <param name="span">The number of bytes of each candidate child to search.</param>
+    /// <returns>The offsets in ascending order, or an empty list if <paramref name="span"/> is 0.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="span"/> is negative.</exception>
     public static IReadOnlyList<int> Offsets(int span)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(span);
@@ -35,16 +30,15 @@ public static class ChildSearch
         return offsets;
     }
 
-    /// <summary>
-    /// The candidate starts a buffer of <paramref name="chunkLength"/> bytes can vouch for.
-    /// </summary>
-    /// <remarks>Starts whose span is not wholly in the buffer are skipped. Order follows <paramref name="offsets"/>.</remarks>
-    /// <param name="chunkLength">How many bytes the buffer holds.</param>
-    /// <param name="matchOffset">Where inside it the parent's address was found.</param>
-    /// <param name="span">How many bytes of a candidate child are searched.</param>
-    /// <param name="offsets">The offsets to try, from <see cref="Offsets"/> or offsets already known.</param>
+    /// <summary>Gets the candidate child starts whose whole span lies inside a buffer.</summary>
+    /// <param name="chunkLength">The number of bytes in the buffer.</param>
+    /// <param name="matchOffset">The offset in the buffer where the parent's address was found.</param>
+    /// <param name="span">The number of bytes of each candidate child to search.</param>
+    /// <param name="offsets">The offsets to try, from <see cref="Offsets"/> or already known.</param>
+    /// <returns>The offsets in the buffer of the candidate starts, in the order of <paramref name="offsets"/>.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// The chunk length or span is negative, or the match is not inside the chunk.
+    /// <paramref name="chunkLength"/>, <paramref name="span"/> or <paramref name="matchOffset"/> is negative, or
+    /// <paramref name="matchOffset"/> is not inside the buffer.
     /// </exception>
     public static IEnumerable<int> StartsWithin(
         int chunkLength,

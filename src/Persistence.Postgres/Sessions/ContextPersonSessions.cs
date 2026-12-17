@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Sessions;
 
-/// <summary>Ends a person's sessions by deleting their rows from <typeparamref name="TContext"/>'s sessions table.</summary>
+/// <summary>Provides an <see cref="IPersonSessions"/> that deletes a person's rows from <typeparamref name="TContext"/>'s sessions table.</summary>
 internal sealed class ContextPersonSessions<TContext> : IPersonSessions
     where TContext : DbContext
 {

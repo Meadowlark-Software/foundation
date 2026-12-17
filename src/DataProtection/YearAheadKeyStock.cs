@@ -7,21 +7,21 @@ using Microsoft.Extensions.Options;
 namespace Meadowlark.Foundation.DataProtection;
 
 /// <summary>
-/// Keeps a year of keys stored ahead, each taking over two days before the one before it expires, so the processes,
-/// which make no keys of their own, go on rotating them between runs.
+/// Represents a key stock that stores a year of keys ahead, each activated two days before the previous one expires, so processes that create no
+/// keys keep rotating them between runs.
 /// </summary>
 /// <remarks>
-/// A process whose only keys have expired cannot protect anything new, though it still reads what they protected, so the
-/// stock must outlast the longest time between two runs. Copied elements keep their encryption: they are stored as they
-/// were, and read with the same <see cref="SharedDataProtection.Protect"/>.
+/// A process whose keys have all expired cannot protect new values, though it can still read old ones, so the stock must
+/// outlast the longest time between runs. Copied elements are stored unchanged and read with the same
+/// <see cref="SharedDataProtection.Protect"/>.
 /// </remarks>
 internal sealed partial class YearAheadKeyStock : IDataProtectionKeyStock
 {
-    /// <summary>How far ahead the stored keys reach once the stock is filled.</summary>
+    /// <summary>Represents how far ahead the stored keys reach once the stock is filled.</summary>
     public static readonly TimeSpan Ahead = TimeSpan.FromDays(365);
 
     /// <summary>
-    /// How long before a key expires the next one takes over, so a process that read the keys a day ago already holds it.
+    /// Represents how long before a key expires the next one is activated, so a process that read the keys a day ago already has it.
     /// </summary>
     public static readonly TimeSpan Overlap = TimeSpan.FromDays(2);
 

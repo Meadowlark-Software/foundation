@@ -4,10 +4,10 @@ using Npgsql;
 
 namespace Meadowlark.Foundation.Persistence.Postgres;
 
-/// <summary>Retries a collided attempt after a short wait that grows with each attempt.</summary>
+/// <summary>Provides an <see cref="ICollisionRetry"/> that waits longer before each retry.</summary>
 internal sealed class BackoffCollisionRetry : ICollisionRetry
 {
-    /// <summary>The failures another attempt can get past, since each came of another transaction running at the same time.</summary>
+    /// <summary>The SQLSTATE codes of failures caused by a concurrent transaction.</summary>
     private static readonly string[] RetryableSqlStates = [PostgresErrorCodes.SerializationFailure, PostgresErrorCodes.DeadlockDetected];
 
     private readonly CollisionRetrySettings _settings;

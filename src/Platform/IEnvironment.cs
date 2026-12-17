@@ -1,34 +1,39 @@
 namespace Meadowlark.Foundation.Platform;
 
-/// <summary>Reads the process's environment variables, its well-known directories and the facts of the process itself.</summary>
+/// <summary>Provides access to the process's environment variables, well-known directories, and properties.</summary>
 public interface IEnvironment
 {
-    /// <summary>The value of an environment variable, or null if it is not set.</summary>
-    /// <remarks>Names are case-insensitive on Windows and case-sensitive elsewhere, as the operating system treats them.</remarks>
+    /// <summary>Gets the value of an environment variable.</summary>
+    /// <param name="name">The name of the variable.</param>
+    /// <returns>The variable's value, or <see langword="null"/> if it is not set.</returns>
+    /// <remarks>Names are case-insensitive on Windows and case-sensitive elsewhere.</remarks>
     string? GetVariable(string name);
 
-    /// <summary>All environment variables.</summary>
+    /// <summary>Gets all environment variables.</summary>
+    /// <returns>The variables, keyed by name.</returns>
     IReadOnlyDictionary<string, string> GetVariables();
 
-    /// <summary>The directory that relative paths resolve against.</summary>
+    /// <summary>Gets the directory that relative paths resolve against.</summary>
     string CurrentDirectory { get; }
 
-    /// <summary>The directory the application's own files are in, ending in a directory separator.</summary>
-    /// <remarks>Unlike <see cref="CurrentDirectory"/>, it does not depend on where the process was started from.</remarks>
+    /// <summary>Gets the directory that contains the application's files, ending in a directory separator.</summary>
+    /// <remarks>Unlike <see cref="CurrentDirectory"/>, it does not depend on where the process was started.</remarks>
     string BaseDirectory { get; }
 
-    /// <summary>The directory for temporary files, ending in a directory separator.</summary>
+    /// <summary>Gets the directory for temporary files, ending in a directory separator.</summary>
     string TempDirectory { get; }
 
-    /// <summary>The path of a special folder, or an empty string if the platform has none.</summary>
+    /// <summary>Gets the path of a special folder.</summary>
+    /// <param name="folder">The folder to get.</param>
+    /// <returns>The folder's path, or an empty string if the platform does not have it.</returns>
     string GetFolderPath(Environment.SpecialFolder folder);
 
-    /// <summary>The current process's ID, as the operating system reports it.</summary>
+    /// <summary>Gets the ID of the current process.</summary>
     int ProcessId { get; }
 
-    /// <summary>How many logical processors the process may use, such as to choose a degree of parallelism.</summary>
+    /// <summary>Gets the number of logical processors available to the process.</summary>
     int ProcessorCount { get; }
 
-    /// <summary>Whether the current process is a 64-bit one.</summary>
+    /// <summary>Gets a value indicating whether the current process is a 64-bit process.</summary>
     bool Is64BitProcess { get; }
 }

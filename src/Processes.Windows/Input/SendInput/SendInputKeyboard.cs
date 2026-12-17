@@ -1,16 +1,14 @@
 using Meadowlark.Foundation.Processes.Input;
 namespace Meadowlark.Foundation.Processes.Windows.Input.SendInput;
 
-/// <summary>
-/// Presses keys by injecting keyboard events through <see cref="ISendInputApi"/>.
-/// </summary>
-/// <remarks>Keys decode through <see cref="WindowsInputKeyMap"/> only.</remarks>
+/// <summary>Provides a keyboard that presses keys by injecting keyboard events through <see cref="ISendInputApi"/>.</summary>
+/// <remarks>Injected input goes to the focused window.</remarks>
 public sealed class SendInputKeyboard : IKeyboard
 {
     private readonly ISendInputApi _sendInput;
 
-    /// <summary>Creates the keyboard.</summary>
-    /// <param name="sendInput">Injects the key events.</param>
+    /// <summary>Initializes a new instance of the <see cref="SendInputKeyboard"/> class.</summary>
+    /// <param name="sendInput">The API that injects the key events.</param>
     public SendInputKeyboard(ISendInputApi sendInput) => _sendInput = sendInput;
 
     /// <inheritdoc />

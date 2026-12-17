@@ -6,31 +6,31 @@ using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.Hosting.DependencyInjection;
 
-/// <summary>
-/// Registers a service's own settings, read from a section of its configuration and checked as the host starts, and
-/// adds a developer's own settings file to that configuration.
-/// </summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that register checked settings and add a developer's local settings file.</summary>
 public static class SettingsHostApplicationBuilderExtensions
 {
-    /// <summary>
-    /// The file <see cref="AddLocalSettings"/> reads, beside the host's other settings files in its content root.
-    /// </summary>
+    /// <summary>The name of the file <see cref="AddLocalSettings"/> reads from the content root.</summary>
     public const string LocalSettingsFileName = "appsettings.Local.json";
 
     /// <summary>
-    /// In Development only, reads <see cref="LocalSettingsFileName"/> from the content root: a developer's own values for
-    /// their machine, such as a job switched off, kept out of source control so they are not everyone's Development.
-    /// It overrides the tracked settings files, <c>appsettings.json</c>, <c>appsettings.Development.json</c> and
-    /// <c>{ApplicationName}.settings.json</c> and its Development file, and user secrets, environment variables and the
-    /// command line override it. A missing file is fine, and in any other environment nothing changes. Calling it twice
-    /// adds the file once.
+    /// Adds <see cref="LocalSettingsFileName"/> from the content root to the configuration in the Development environment,
+    /// for a developer's own settings.
     /// </summary>
+    /// <param name="builder">The host application builder.</param>
+    /// <returns>The same builder, for chaining.</returns>
     /// <remarks>
-    /// The file is reloaded when it changes, as the host's own settings files are, unless
-    /// <c>hostBuilder:reloadConfigOnChange</c> is false. A builder that reads none of the tracked files, such as one made
-    /// with its defaults turned off, reads the file last. It belongs in the repository's <c>.gitignore</c>, and out of
-    /// what <c>dotnet publish</c> copies.
+    /// <para>
+    /// The file overrides <c>appsettings.json</c>, <c>appsettings.Development.json</c>,
+    /// <c>{ApplicationName}.settings.json</c>, and its Development file; user secrets, environment variables, and the
+    /// command line override it. If the builder reads none of those files, the local file is added last. The file is
+    /// optional, and calling this method more than once adds it once. In other environments this method does nothing.
+    /// </para>
+    /// <para>
+    /// The file is reloaded on change unless <c>hostBuilder:reloadConfigOnChange</c> is <see langword="false"/>. Exclude it
+    /// from source control and from <c>dotnet publish</c>, and call this method before <c>AddSettings</c>.
+    /// </para>
     /// </remarks>
     public static IHostApplicationBuilder AddLocalSettings(this IHostApplicationBuilder builder)
     {
@@ -83,30 +83,34 @@ public static class SettingsHostApplicationBuilderExtensions
         return builder;
     }
 
-    /// <summary>
-    /// Binds <paramref name="section"/>, such as <c>Market</c>, to <typeparamref name="TSettings"/>, a record whose
-    /// properties have the defaults the service runs with, so a section left out keeps them all; checks the result; and
-    /// registers it as a singleton, which it also returns, for the composition root to read as it registers the rest.
-    /// </summary>
-    /// <remarks>
-    /// The host stops, with one message naming each mistake by its configuration key, when the section holds a key no
-    /// property reads, at any depth, such as a misspelled one, which binding would ignore without a word; when a value
-    /// breaks a data annotation on its property, such as <c>[Range(1, 60)]</c> or <c>[Required]</c>; or when
-    /// <see cref="ICheckedSettings.Check"/>, for settings that implement it, says a value is wrong.
-    /// </remarks>
-    /// <exception cref="InvalidOperationException">The settings are wrong, as the remarks say; the message names each key.</exception>
+    /// <summary>Binds a configuration section to settings, checks them, and registers them as a singleton.</summary>
+    /// <typeparam name="TSettings">The settings type, whose property defaults apply to values the section omits.</typeparam>
+    /// <param name="builder">The host application builder.</param>
+    /// <param name="section">The section to bind, such as <c>Market</c>.</param>
+    /// <returns>The registered settings, for the composition root to read.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// <typeparamref name="TSettings"/> is already registered; or the section contains a key no property reads, at any
+    /// depth, a value fails a data annotation such as <c>[Range(1, 60)]</c>, or <see cref="ICheckedSettings.Check"/>
+    /// records a problem. The message names each problem by its configuration key.
+    /// </exception>
     [RequiresUnreferencedCode("Binds the settings from configuration by reflection, as ConfigurationBinder does.")]
     public static TSettings AddSettings<TSettings>(this IHostApplicationBuilder builder, string section)
         where TSettings : class, new() =>
         builder.AddSettings<TSettings>(section, settings => settings);
 
-    /// <summary>
-    /// Binds, checks and registers the settings as <see cref="AddSettings{TSettings}(IHostApplicationBuilder, string)"/>
-    /// does, with the settings <paramref name="configure"/> returns from those bound from <paramref name="section"/>,
-    /// such as <c>market =&gt; market with { ScanIntervalMinutes = 10 }</c>. A value it sets wins over configuration; one it
-    /// leaves keeps what configuration says; the result is checked as configuration alone would be.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">The settings are wrong; the message names each key.</exception>
+    /// <summary>Binds a configuration section to settings, applies changes in code, checks the result, and registers it as a singleton.</summary>
+    /// <typeparam name="TSettings">The settings type, whose property defaults apply to values the section omits.</typeparam>
+    /// <param name="builder">The host application builder.</param>
+    /// <param name="section">The section to bind, such as <c>Market</c>.</param>
+    /// <param name="configure">
+    /// A function that returns the settings to use from those bound, such as
+    /// <c>market =&gt; market with { ScanIntervalMinutes = 10 }</c>. Values it sets override configuration.
+    /// </param>
+    /// <returns>The registered settings, for the composition root to read.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// <typeparamref name="TSettings"/> is already registered, or the settings are invalid, as for
+    /// <see cref="AddSettings{TSettings}(IHostApplicationBuilder, string)"/>.
+    /// </exception>
     [RequiresUnreferencedCode("Binds the settings from configuration by reflection, as ConfigurationBinder does.")]
     public static TSettings AddSettings<TSettings>(this IHostApplicationBuilder builder, string section, Func<TSettings, TSettings> configure)
         where TSettings : class, new()

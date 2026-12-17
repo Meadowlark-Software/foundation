@@ -2,19 +2,15 @@ using Meadowlark.Foundation.Hosting;
 
 namespace Meadowlark.Foundation.Persistence.Postgres;
 
-/// <summary>
-/// How <see cref="ICollisionRetry"/> tries again work that collided with another transaction, given to
-/// <c>AddPostgresServices</c> in code or read from a configuration section with <c>SettingsReader</c>.
-/// </summary>
+/// <summary>Represents the settings that control how <see cref="ICollisionRetry"/> retries work.</summary>
+/// <remarks>Pass them to <c>AddPostgresServices</c>, or read them from a configuration section with <c>SettingsReader</c>.</remarks>
 public sealed record CollisionRetrySettings : ICheckedSettings
 {
-    /// <summary>How many times the work is tried in all before the collision is thrown, five unless set.</summary>
+    /// <summary>Gets the number of attempts, including the first, before the collision is thrown. The default is 5.</summary>
     public int MaxAttempts { get; init; } = 5;
 
-    /// <summary>
-    /// How much longer each wait is than the one before, 20 milliseconds unless set: the first wait is one step, the
-    /// second two, and so on.
-    /// </summary>
+    /// <summary>Gets the amount each wait between attempts grows by. The default is 20 milliseconds.</summary>
+    /// <remarks>The first wait is one step, the second two steps, and so on.</remarks>
     public TimeSpan WaitStep { get; init; } = TimeSpan.FromMilliseconds(20);
 
     /// <inheritdoc/>

@@ -1,6 +1,6 @@
 namespace Meadowlark.Foundation.Platform.Testing;
 
-/// <summary>The directories of an <see cref="InMemoryFileSystem"/>.</summary>
+/// <summary>Provides the directory operations of an <see cref="InMemoryFileSystem"/>.</summary>
 internal sealed class InMemoryDirectoryManipulation : IDirectoryManipulation
 {
     private const string Everything = "*";

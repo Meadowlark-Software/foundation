@@ -1,4 +1,4 @@
 namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
 
-/// <summary>The <see cref="PostgresMigration"/> given when <typeparamref name="TContext"/> was added to the migration job.</summary>
+/// <summary>Represents the <see cref="PostgresMigration"/> settings for <typeparamref name="TContext"/>.</summary>
 internal sealed record ContextMigrationSettings<TContext>(PostgresMigration Migration);

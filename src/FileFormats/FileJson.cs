@@ -4,17 +4,17 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace Meadowlark.Foundation.FileFormats;
 
-/// <summary>The JSON settings files are read with.</summary>
+/// <summary>Provides the JSON serializer options that files are read with.</summary>
 /// <remarks>
-/// Stricter than the <c>JsonDefaults</c> of <c>Meadowlark.Foundation.Platform</c>, which an API reads requests with: a
-/// member nobody knows is an error, since a misspelled name is the likeliest mistake in a file written by hand.
+/// Unlike the <c>JsonDefaults</c> of <c>Meadowlark.Foundation.Platform</c>, an unknown member is an error, because a
+/// misspelled name is the most likely mistake in a handwritten file.
 /// </remarks>
 internal static class FileJson
 {
-    /// <summary>The settings, read-only.</summary>
+    /// <summary>Gets the read-only serializer options.</summary>
     public static JsonSerializerOptions Options { get; } = Create();
 
-    /// <summary>An enum's value as a file writes it.</summary>
+    /// <summary>Gets an enum value as a file writes it.</summary>
     public static string NameOf(object value) =>
         JsonSerializer.SerializeToNode(value, value.GetType(), Options)!.GetValue<string>(); // A value is not null, and an enum is written as text.
 

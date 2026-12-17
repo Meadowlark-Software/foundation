@@ -11,18 +11,17 @@ using Microsoft.Extensions.Options;
 namespace Meadowlark.Foundation.Web;
 
 /// <summary>
-/// Answers a <see cref="ServiceUnavailableException"/>, a <see cref="PersonRolesUnavailableException"/>, or an exception whose type
-/// <see cref="WebDefaults.ServiceUnavailableExceptions"/> lists, 503, as a problem with the exception's code, and
-/// <c>Retry-After</c> when it gave one, and logs a warning, since ASP.NET logs nothing for an exception a handler answers.
+/// Handles a <see cref="ServiceUnavailableException"/>, a <see cref="PersonRolesUnavailableException"/>, or an exception
+/// whose type <see cref="WebDefaults.ServiceUnavailableExceptions"/> lists, with a 503 problem and a logged warning.
 /// </summary>
 /// <remarks>
-/// A <see cref="PersonRolesUnavailableException"/> comes from authentication, before authorization decides, so no
-/// request that needs someone signed in goes on without the roles: a check that refuses a person for a role they have,
-/// such as <c>suspended</c>, would otherwise let them in while the roles are unknown.
+/// ASP.NET logs nothing for an exception a handler handles. A <see cref="PersonRolesUnavailableException"/> comes from
+/// authentication, before authorization, so no request that needs a signed-in person continues without the roles: a
+/// check that refuses a role, such as <c>suspended</c>, would otherwise let the person in.
 /// </remarks>
 internal sealed class ServiceUnavailableHandler : IExceptionHandler
 {
-    /// <summary>The longest wait said, a day, so a mistaken one does not overflow the header.</summary>
+    /// <summary>The maximum <c>Retry-After</c> sent, so a mistaken wait does not overflow the header.</summary>
     internal static readonly TimeSpan LongestRetryAfter = TimeSpan.FromDays(1);
 
     private readonly IProblemDetailsService _problems;
@@ -37,8 +36,8 @@ internal sealed class ServiceUnavailableHandler : IExceptionHandler
     }
 
     /// <summary>
-    /// Registers the handler once, however many of <c>AddWebDefaults</c> and <c>AddPersonRoles</c> ask for it, since
-    /// <c>AddExceptionHandler</c> adds one each time it is called.
+    /// Registers the handler once, however often <c>AddWebDefaults</c> and <c>AddPersonRoles</c> call it, since
+    /// <c>AddExceptionHandler</c> adds one per call.
     /// </summary>
     internal static void AddTo(IServiceCollection services) =>
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IExceptionHandler, ServiceUnavailableHandler>());

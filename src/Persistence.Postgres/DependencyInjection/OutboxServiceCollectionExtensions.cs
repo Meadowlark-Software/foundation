@@ -8,18 +8,25 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 
-/// <summary>Registers a context's outbox, its delivery job, and the events it carries.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that register a context's outbox, its delivery job, and its events.</summary>
 public static class OutboxServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds an outbox to <typeparamref name="TContext"/>: <see cref="IOutbox{TContext}"/> and
-    /// <see cref="IStuckOutboxMessages{TContext}"/>, scoped, and a scheduled job,
-    /// named <see cref="OutboxSettings.JobName"/>, that delivers its events. The context's model must call
-    /// <see cref="OutboxModelBuilderExtensions.HasOutbox"/>. Add each event type with
-    /// <see cref="AddOutboxEvent{TContext, TEvent, THandler}"/>.
+    /// Adds an outbox to <typeparamref name="TContext"/>: scoped <see cref="IOutbox{TContext}"/> and
+    /// <see cref="IStuckOutboxMessages{TContext}"/>, and a scheduled job named <see cref="OutboxSettings.JobName"/> that
+    /// delivers the events.
     /// </summary>
+    /// <typeparam name="TContext">The context to add the outbox to.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <param name="settings">The outbox settings.</param>
+    /// <returns>The same service collection, so calls can be chained.</returns>
     /// <exception cref="InvalidOperationException">The context already has an outbox, or a value of <paramref name="settings"/> is out of range.</exception>
+    /// <remarks>
+    /// The context's model must call <see cref="OutboxModelBuilderExtensions.HasOutbox"/>. Add each event type with
+    /// <see cref="AddOutboxEvent{TContext, TEvent, THandler}"/>.
+    /// </remarks>
     public static IServiceCollection AddOutbox<TContext>(this IServiceCollection services, OutboxSettings settings)
         where TContext : DbContext
     {
@@ -46,13 +53,19 @@ public static class OutboxServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Has <typeparamref name="TContext"/>'s outbox carry <typeparamref name="TEvent"/>, stored under
-    /// <paramref name="name"/> and delivered to <typeparamref name="THandler"/>, scoped. The name is kept in each row,
-    /// so it stays the same when the type is renamed.
+    /// Adds <typeparamref name="TEvent"/> to <typeparamref name="TContext"/>'s outbox, stored under
+    /// <paramref name="name"/> and delivered to <typeparamref name="THandler"/>.
     /// </summary>
+    /// <typeparam name="TContext">The context whose outbox carries the event.</typeparam>
+    /// <typeparam name="TEvent">The type of the event.</typeparam>
+    /// <typeparam name="THandler">The handler the event is delivered to, registered as scoped.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <param name="name">The name the event type is stored under.</param>
+    /// <returns>The same service collection, so calls can be chained.</returns>
     /// <exception cref="InvalidOperationException">
     /// The context has no outbox, or already carries the event type or another type with the name.
     /// </exception>
+    /// <remarks>The name is stored in each row, so keep it the same when the type is renamed.</remarks>
     public static IServiceCollection AddOutboxEvent<TContext, TEvent, THandler>(this IServiceCollection services, string name)
         where TContext : DbContext
         where TEvent : class

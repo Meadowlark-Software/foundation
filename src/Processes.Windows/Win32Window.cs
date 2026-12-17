@@ -85,14 +85,9 @@ internal sealed class Win32Window : IWindow
 
     /// <inheritdoc />
     /// <remarks>
-    /// <para>
-    /// Plain <see cref="NativeWindowMethods.SetForegroundWindow"/> is refused silently unless this process owns the foreground, so synthetic
-    /// input would go nowhere.
-    /// </para>
-    /// <para>
-    /// The documented workarounds below run in order of invasiveness: attaching to the target's input queue, then
-    /// <c>SW_SHOW</c> plus an Alt press.
-    /// </para>
+    /// Windows silently ignores <see cref="NativeWindowMethods.SetForegroundWindow"/> unless this process owns the
+    /// foreground, so this method tries the documented workarounds, least invasive first: attaching to the target's input
+    /// queue, then <c>SW_SHOW</c> with an Alt press.
     /// </remarks>
     public bool ForceForeground()
     {
@@ -150,10 +145,8 @@ internal sealed class Win32Window : IWindow
         return IsForeground();
     }
 
-    /// <summary>
-    /// Presses and releases Alt, which makes Windows treat this process as having had user input.
-    /// </summary>
-    /// <remarks>Alt alone rarely does anything, unlike a synthesized click into the window.</remarks>
+    /// <summary>Presses and releases Alt, so that Windows treats this process as having received user input.</summary>
+    /// <remarks>Alt alone rarely has an effect, unlike a click in the window.</remarks>
     private static void SendAltTap()
     {
         const byte VirtualKeyMenu = 0x12;

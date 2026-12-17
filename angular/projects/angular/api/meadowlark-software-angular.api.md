@@ -32,7 +32,7 @@ export interface Action<A> {
 // @public
 export function action<A = void, T = unknown>(request: (argument: A) => Observable<T>, options?: ActionOptions<A, T>): Action<A>;
 
-// @public (undocumented)
+// @public
 export interface ActionOptions<A, T> {
     readonly done?: (value: T, argument: A) => void;
     readonly failed?: (failure: Failure, argument: A, error: unknown) => string | null;
@@ -40,7 +40,6 @@ export interface ActionOptions<A, T> {
 
 // @public
 export class AgoPipe implements PipeTransform {
-    // (undocumented)
     transform(time: string | number | null | undefined, nowMs: number): string;
     // (undocumented)
     static ɵfac: i0.ɵɵFactoryDeclaration<AgoPipe, never>;
@@ -72,13 +71,9 @@ export abstract class Clock {
 
 // @public
 export interface Failure {
-    // (undocumented)
     readonly body: object | null;
-    // (undocumented)
     readonly reason: FailureReason;
-    // (undocumented)
     readonly retryAfterSeconds: number | null;
-    // (undocumented)
     readonly status: number;
 }
 
@@ -105,30 +100,19 @@ export function isStaleChunkError(error: unknown): boolean;
 
 // @public
 export interface JobOnBoard {
-    // (undocumented)
     readonly description: string;
-    // (undocumented)
     readonly enabled: boolean;
-    // (undocumented)
     readonly failures: number;
     readonly heldElsewhere: boolean;
     readonly lastError: string | null;
-    // (undocumented)
     readonly lastFailed: string | null;
-    // (undocumented)
     readonly lastStarted: string | null;
-    // (undocumented)
     readonly lastSucceeded: boolean | null;
-    // (undocumented)
     readonly lastSummary: string | null;
-    // (undocumented)
     readonly lastTookMilliseconds: number | null;
     readonly lockUnreachable: boolean;
-    // (undocumented)
     readonly name: string;
-    // (undocumented)
     readonly passes: number;
-    // (undocumented)
     readonly running: boolean;
 }
 
@@ -142,7 +126,7 @@ export interface Loadable<T, A> {
 // @public
 export function loadable<T, A = void>(request: (argument: A) => Observable<T>, options?: LoadableOptions<T>): Loadable<T, A>;
 
-// @public (undocumented)
+// @public
 export interface LoadableOptions<T> {
     readonly onReady?: (value: T) => void;
 }
@@ -169,9 +153,7 @@ export const NOW_PERIOD_MS = 30000;
 
 // @public
 export interface Page<T> {
-    // (undocumented)
     readonly items: readonly T[];
-    // (undocumented)
     readonly next: string | null;
 }
 
@@ -203,15 +185,10 @@ export function placeAfterSignIn(next: string | null): string;
 
 // @public
 export interface Problem {
-    // (undocumented)
     readonly code: string | null;
-    // (undocumented)
     readonly errors: Readonly<Record<string, readonly string[]>>;
-    // (undocumented)
     readonly retryAfterSeconds: number | null;
-    // (undocumented)
     readonly status: number;
-    // (undocumented)
     readonly traceId: string | null;
 }
 
@@ -307,9 +284,7 @@ export function signInPage(place: string): UrlTree;
 
 // @public
 export interface SortOrder<K extends string = string> {
-    // (undocumented)
     readonly by: K;
-    // (undocumented)
     readonly descending: boolean;
 }
 
@@ -328,9 +303,7 @@ export type ThemeChoice = 'system' | 'light' | 'dark';
 // @public
 export class ThemeService {
     constructor();
-    // (undocumented)
     readonly choice: Signal<ThemeChoice>;
-    // (undocumented)
     choose(choice: ThemeChoice): void;
     readonly scheme: Signal<Scheme>;
     // (undocumented)

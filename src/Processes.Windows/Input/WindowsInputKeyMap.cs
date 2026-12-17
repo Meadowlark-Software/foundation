@@ -3,12 +3,7 @@ using Meadowlark.Foundation.Processes.Input;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input;
 
-/// <summary>
-/// The one table from an <see cref="InputKey"/> to the Windows virtual-key code that presses it.
-/// </summary>
-/// <remarks>
-/// Both transports decode through here. Codes are numeric because the project takes no Win32 header dependency.
-/// </remarks>
+/// <summary>Provides the mapping from an <see cref="InputKey"/> to its Windows virtual-key code.</summary>
 public static class WindowsInputKeyMap
 {
     private static readonly ImmutableDictionary<InputKey, int> Codes = new Dictionary<InputKey, int>
@@ -52,11 +47,10 @@ public static class WindowsInputKeyMap
         [InputKey.R] = 0x52,
     }.ToImmutableDictionary();
 
-    /// <summary>The Windows virtual-key code for <paramref name="key"/>.</summary>
-    /// <exception cref="ArgumentException">
-    /// <paramref name="key"/> is not a key this table knows. A member added to <see cref="InputKey"/>
-    /// and not here is a runtime failure on the first press.
-    /// </exception>
+    /// <summary>Gets the Windows virtual-key code for a key.</summary>
+    /// <param name="key">The key to decode.</param>
+    /// <returns>The virtual-key code that presses <paramref name="key"/>.</returns>
+    /// <exception cref="ArgumentException"><paramref name="key"/> has no virtual-key code in the map.</exception>
     public static int Decode(InputKey key)
     {
         if (Codes.TryGetValue(key, out var code))

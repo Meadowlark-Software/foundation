@@ -1,11 +1,13 @@
 namespace Meadowlark.Foundation.Architecture;
 
-/// <summary>A check of a codebase against one rule.</summary>
+/// <summary>Defines a check of a codebase against one architecture rule.</summary>
 public interface IArchitectureCheck
 {
-    /// <summary>A short name for the rule the check enforces, used in failure messages.</summary>
+    /// <summary>Gets a short name for the rule, used in failure messages.</summary>
     string Name { get; }
 
     /// <summary>Runs the check.</summary>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task whose result is what the check inspected and found.</returns>
     Task<CheckResult> RunAsync(CancellationToken cancellationToken);
 }

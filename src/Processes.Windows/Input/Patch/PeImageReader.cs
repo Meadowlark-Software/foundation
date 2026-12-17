@@ -2,19 +2,17 @@ using System.Buffers.Binary;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
-/// <summary>
-/// The header walk both PE readers need, and the bounds-checked field reads they make.
-/// </summary>
+/// <summary>Reads a PE image's headers and fields, with bounds checks.</summary>
 /// <remarks>
-/// A truncated image, missing signature or 32-bit magic throws <see cref="PeImageException"/> naming the field and both
-/// values. The caller must supply a whole module image.
+/// A truncated image, a missing signature, or a 32-bit image throws <see cref="PeImageException"/>. The caller must supply
+/// the whole module image.
 /// </remarks>
 internal sealed class PeImageReader : IPeImageReader
 {
-    /// <summary>Where the DOS header keeps the offset of the NT headers.</summary>
+    /// <summary>The offset in the DOS header of <c>e_lfanew</c>, the offset of the NT headers.</summary>
     private const int DosLfanewOffset = 0x3C;
 
-    /// <summary>The NT signature, <c>"PE\0\0"</c> read as a little-endian word.</summary>
+    /// <summary>The NT signature, <c>"PE\0\0"</c>, as a little-endian value.</summary>
     private const uint NtSignature = 0x0000_4550;
 
     /// <summary><c>IMAGE_NT_OPTIONAL_HDR64_MAGIC</c>.</summary>
@@ -23,13 +21,13 @@ internal sealed class PeImageReader : IPeImageReader
     /// <summary><c>IMAGE_NT_OPTIONAL_HDR32_MAGIC</c>.</summary>
     private const ushort Pe32Magic = 0x10B;
 
-    /// <summary><c>IMAGE_FILE_HEADER</c> is 20 bytes and sits between the signature and the optional header.</summary>
+    /// <summary>The size of <c>IMAGE_FILE_HEADER</c>, which follows the signature, in bytes.</summary>
     private const int FileHeaderSize = 20;
 
-    /// <summary>Where <c>DataDirectory</c> starts in a 64-bit optional header.</summary>
+    /// <summary>The offset of <c>DataDirectory</c> in a 64-bit optional header.</summary>
     private const int DataDirectoriesOffset64 = 112;
 
-    /// <summary>One <c>IMAGE_SECTION_HEADER</c> is 40 bytes.</summary>
+    /// <summary>The size of <c>IMAGE_SECTION_HEADER</c>, in bytes.</summary>
     public const int SectionHeaderSize = 40;
 
     /// <inheritdoc />

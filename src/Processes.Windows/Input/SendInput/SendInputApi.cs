@@ -4,10 +4,7 @@ using System.Runtime.InteropServices;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.SendInput;
 
-/// <summary>
-/// The Windows implementation of <see cref="ISendInputApi"/>: one <c>SendInput</c> call per
-/// event, and a failure naming what was refused when the OS takes fewer than all of them.
-/// </summary>
+/// <summary>Implements <see cref="ISendInputApi"/> with one <c>SendInput</c> call per event.</summary>
 internal sealed class SendInputApi : ISendInputApi
 {
     private readonly TimeProvider _timeProvider;
@@ -82,9 +79,7 @@ internal sealed class SendInputApi : ISendInputApi
         return Send(inputs, keyUp ? $"key {virtualKey} up" : $"key {virtualKey} down");
     }
 
-    /// <summary>
-    /// Presses and releases a key by its virtual-key code.
-    /// </summary>
+    /// <inheritdoc />
     public async ValueTask TapKey(int virtualKey, TimeSpan hold)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(virtualKey);

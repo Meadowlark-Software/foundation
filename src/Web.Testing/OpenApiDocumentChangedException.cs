@@ -1,9 +1,10 @@
 namespace Meadowlark.Foundation.Web.Testing;
 
 /// <summary>
-/// Thrown by <see cref="KeptOpenApiDocument"/> when the API's document is not the one kept, after it has written the new
-/// one over it: commit the file with the change that made it, and generate the client's types from it again.
+/// Represents the exception that <see cref="KeptOpenApiDocument"/> throws when the API's document differs from the kept
+/// one, after writing the new document over it.
 /// </summary>
+/// <remarks>Commit the file with the change that caused it, and regenerate the client's types from it.</remarks>
 public sealed class OpenApiDocumentChangedException : Exception
 {
     internal OpenApiDocumentChangedException(string path, bool wasKept)
@@ -14,6 +15,6 @@ public sealed class OpenApiDocumentChangedException : Exception
         Path = path;
     }
 
-    /// <summary>Where the document was written.</summary>
+    /// <summary>Gets the path the document was written to.</summary>
     public string Path { get; }
 }

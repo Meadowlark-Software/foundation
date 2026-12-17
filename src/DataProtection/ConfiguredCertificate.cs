@@ -6,14 +6,11 @@ using Microsoft.Extensions.Configuration;
 namespace Meadowlark.Foundation.DataProtection;
 
 /// <summary>
-/// The certificates the <c>DataProtection</c> section names, each with its private key, which decrypting the keys needs:
-/// <c>CertificatePath</c>, which encrypts new keys, and <c>PreviousCertificates</c>, each a <c>Path</c> and a
-/// <c>Password</c>, kept after a rotation only to decrypt the keys they encrypted. Loaded the first time they are asked
-/// for.
+/// Represents the certificates the <c>DataProtection</c> section names: <c>CertificatePath</c>, which encrypts new keys,
+/// and <c>PreviousCertificates</c>, each a <c>Path</c> and <c>Password</c>, which only decrypt. They are loaded on first use.
 /// </summary>
 /// <remarks>
-/// A failed load is not kept: the next use loads again, so a secret mounted a moment late does not fail the process for
-/// good.
+/// A failed load is not cached, so a secret mounted a moment late does not fail the process permanently.
 /// </remarks>
 internal sealed class ConfiguredCertificate : IDisposable
 {
@@ -28,11 +25,11 @@ internal sealed class ConfiguredCertificate : IDisposable
         _previous = new Lazy<IReadOnlyList<X509Certificate2>>(() => LoadPrevious(section), LazyThreadSafetyMode.PublicationOnly);
     }
 
-    /// <summary>The certificate that encrypts new keys, or null when no path is set.</summary>
+    /// <summary>Gets the certificate that encrypts new keys, or <see langword="null"/> if no path is set.</summary>
     /// <exception cref="InvalidOperationException">The file cannot be read as a PFX file, or has no private key.</exception>
     public X509Certificate2? Current => _current.Value;
 
-    /// <summary>Every certificate that may have encrypted a stored key: the current one, if set, and the previous ones.</summary>
+    /// <summary>Gets every certificate that may have encrypted a stored key: the current one, if set, and the previous ones.</summary>
     /// <exception cref="InvalidOperationException">A file cannot be read as a PFX file, or has no private key.</exception>
     public IReadOnlyList<X509Certificate2> All => Current is { } current ? [current, .. _previous.Value] : _previous.Value;
 

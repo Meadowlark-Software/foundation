@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Outbox;
 
-/// <summary>Reads and retries the stuck events of <typeparamref name="TContext"/>'s outbox through the context.</summary>
+/// <summary>Provides an <see cref="IStuckOutboxMessages{TContext}"/> that reads and retries stuck events through the context.</summary>
 internal sealed class ContextStuckOutboxMessages<TContext> : IStuckOutboxMessages<TContext>
     where TContext : DbContext
 {

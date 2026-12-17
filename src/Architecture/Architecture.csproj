@@ -2,7 +2,7 @@
   <PropertyGroup>
     <!-- Used only by tests, so the rules that skip tests skip it too. -->
     <IsTestSupportProject>true</IsTestSupportProject>
-    <Description>Architecture checks for tests: dependency table, solution, package-free projects and registration. Each reports what it inspected and what it found.</Description>
+    <Description>Architecture checks for tests, covering project dependencies, solution membership, package-free projects, migrations, and service registration.</Description>
     <PackageTags>architecture;testing;conventions</PackageTags>
   </PropertyGroup>
 

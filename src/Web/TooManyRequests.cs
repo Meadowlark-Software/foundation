@@ -6,8 +6,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.Web;
 
-/// <summary>The answer to a request past a limit: 429, saying when to try again in the header and in the problem's body.</summary>
-/// <remarks>Static because it holds only the answer, which both the rate limits and the client's files give.</remarks>
+// Static because it holds only the response, which both the rate limits and the client's files give.
+
+/// <summary>Provides the 429 response, with the wait in the <c>Retry-After</c> header and the problem body.</summary>
 internal static class TooManyRequests
 {
     public static async ValueTask AnswerAsync(HttpContext context, RateLimitLease lease)

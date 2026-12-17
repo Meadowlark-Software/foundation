@@ -1,30 +1,40 @@
 import type { TestRequest } from '@angular/common/http/testing';
 
-/**
- * Problem details as `Meadowlark.Foundation.Web` answers them: `code` names an expected failure, as `Problems.Failed`
- * writes it, and `errors` holds the codes for each field, keyed by its path in the request's JSON, as
- * `Problems.Invalid` writes them.
- */
+/** Represents problem details as `Meadowlark.Foundation.Web` returns them. */
 export interface ProblemDetails {
+    /** The URI of the problem type. */
     readonly type?: string;
+    /** The status's title, such as `Conflict`. */
     readonly title: string;
+    /** The HTTP status code. */
     readonly status: number;
+    /** The trace ID of the request. */
     readonly traceId: string;
+    /** The code of an expected failure, as `Problems.Failed` writes it. */
     readonly code?: string;
+    /** The error codes of each invalid field, keyed by its path in the request's JSON, as `Problems.Invalid` writes them. */
     readonly errors?: Readonly<Record<string, readonly string[]>>;
+    /** The number of seconds to wait before retrying. */
     readonly retryAfterSeconds?: number;
 }
 
-/** What a fake problem says beyond its status. */
+/** Represents the options of a fake problem response. */
 export interface ProblemOptions {
+    /** The code of an expected failure. */
     readonly code?: string;
+    /** The error codes of each invalid field. */
     readonly errors?: Readonly<Record<string, readonly string[]>>;
+    /**
+     * The trace ID.
+     *
+     * @defaultValue {@link FAKE_TRACE_ID}
+     */
     readonly traceId?: string;
-    /** The seconds to wait before asking again, sent as `Retry-After` and as the problem's `retryAfterSeconds`, as the API sends a 429 or a 503. */
+    /** The number of seconds to wait before retrying, sent as `Retry-After` and as the problem's `retryAfterSeconds`. */
     readonly retryAfterSeconds?: number;
 }
 
-/** The trace a fake problem carries unless told otherwise, in the W3C form ASP.NET writes. */
+/** The default trace ID of a fake problem, in W3C format. */
 export const FAKE_TRACE_ID = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01';
 
 const RFC9110 = 'https://tools.ietf.org/html/rfc9110#section-';
@@ -45,7 +55,13 @@ const KNOWN: Readonly<Record<number, readonly [type: string | null, title: strin
     504: [`${RFC9110}15.6.5`, 'Gateway Timeout'],
 };
 
-/** The problem details the API would answer `status` with. */
+/**
+ * Creates the problem details the API returns for a status.
+ *
+ * @param status - The HTTP status code.
+ * @param options - The problem's options.
+ * @returns The problem details.
+ */
 export function problemDetails(status: number, options: ProblemOptions = {}): ProblemDetails {
     const [type, title] = KNOWN[status] ?? [null, 'Error'];
     const errors = options.errors !== undefined && Object.keys(options.errors).length > 0 ? options.errors : undefined;
@@ -60,7 +76,13 @@ export function problemDetails(status: number, options: ProblemOptions = {}): Pr
     };
 }
 
-/** Answers a request caught by `HttpTestingController` with problem details, as the API would. */
+/**
+ * Responds to a request with problem details, as the API does, with the `application/problem+json` content type.
+ *
+ * @param request - The request, from `HttpTestingController`.
+ * @param status - The HTTP status code.
+ * @param options - The problem's options.
+ */
 export function flushProblem(request: TestRequest, status: number, options: ProblemOptions = {}): void {
     const problem = problemDetails(status, options);
 
@@ -75,7 +97,12 @@ export function flushProblem(request: TestRequest, status: number, options: Prob
     });
 }
 
-/** Refuses a request as invalid, with the codes for each field, as `Problems.Invalid` does. */
+/**
+ * Responds to a request with a 400 validation problem, as `Problems.Invalid` does.
+ *
+ * @param request - The request, from `HttpTestingController`.
+ * @param errors - The error codes of each invalid field.
+ */
 export function flushInvalid(request: TestRequest, errors: Readonly<Record<string, readonly string[]>>): void {
     flushProblem(request, 400, { errors });
 }

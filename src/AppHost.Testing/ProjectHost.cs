@@ -10,62 +10,62 @@ using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.AppHost.Testing;
 
+// Static because it holds only one call: each build keeps its state in a run of its own.
+
 /// <summary>
-/// Builds a service's host, in a test, with the environment its app host's model gives it, so a key the app host sets
-/// and the host does not read stops the test, not the deploy.
+/// Provides a method that builds a service's host in a test with the environment its app host's model gives it, so a
+/// setting the app host gives and the host does not read fails the test, not the deployment.
 /// </summary>
-/// <remarks>Static because it holds only one call: each build keeps its state in a run of its own.</remarks>
 public static partial class ProjectHost
 {
     // WebApplication's assembly: a host whose own code uses it is a web host.
     private const string WebHostAssembly = "Microsoft.AspNetCore";
 
     /// <summary>
-    /// Reads the environment the app host's model gives <paramref name="resource"/>, through Aspire's own
-    /// <c>ExecutionConfigurationBuilder</c>, and runs the entry point of <paramref name="entryPoint"/> with it until it has
-    /// built its host: everything the host's composition reads and checks, such as <c>AddSettings</c> and
-    /// <c>AddWebDefaults</c>, runs, and so do the options checked as the host starts (<c>ValidateOnStart</c>). The host is
-    /// not run, so no hosted service starts and nothing is migrated or connected to, even when the entry point builds its
-    /// host only after this has given up on it.
+    /// Builds the host of <paramref name="entryPoint"/> with the environment the app host's model gives
+    /// <paramref name="resource"/>, without running it.
     /// </summary>
-    /// <remarks>
-    /// <para>
-    /// The variables are given as the configuration the host would read from them: <c>__</c> as <c>:</c>, a variable with
-    /// the <c>DOTNET_</c> prefix also without it, and one with the <c>ASPNETCORE_</c> prefix also without it when the host
-    /// is a web host, one whose assembly uses <c>Microsoft.AspNetCore</c>, as <c>WebApplication</c> reads them. They are
-    /// passed as command-line arguments, so the host reads them from its first line, and the variables of the test
-    /// process, which the host still reads, stay as they are for every other test. The host's environment is
-    /// <c>Production</c>, as deployed, unless the app host names another, and its content root is the project's directory,
-    /// where its <c>appsettings.json</c> is.
-    /// </para>
-    /// <para>
-    /// It is the environment the model gives, not all a deployment gives: what a publisher adds as it deploys, such as
-    /// Azure's <c>AZURE_CLIENT_ID</c>, what a <c>PublishAsAzureContainerApp</c> callback changes, what a
-    /// <c>BeforeStartEvent</c> subscriber adds, and the arguments <c>WithArgs</c> gives are not included.
-    /// </para>
-    /// <para>
-    /// Published, a value a deployment resolves is the expression it resolves, such as <c>{orders-db.connectionString}</c>.
-    /// One that is a port of the resource's own endpoint, such as <c>Health__Port</c>, which <c>WithHealthProbes</c>
-    /// gives, is given as the endpoint's target port, or 0, any free port, where the app host leaves it to the deployment.
-    /// Give any other the host reads as it is built in <see cref="ProjectHostOptions.Values"/>; a failure names the
-    /// variables still holding an expression.
-    /// </para>
-    /// </remarks>
     /// <param name="resource">The project in the app host's model, such as <c>appHost.Resources.Single(r =&gt; r.Name == "orders-api")</c>.</param>
     /// <param name="entryPoint">The host's assembly, whose entry point builds the host, such as <c>typeof(SomeTypeOfTheHost).Assembly</c>.</param>
-    /// <param name="options">The operation to read the environment for and values to give in place of the app host's; null keeps the defaults.</param>
-    /// <param name="cancellationToken">Stops waiting for the environment and the entry point.</param>
-    /// <returns>The host, built and not run, for the test to dispose.</returns>
+    /// <param name="options">The options that override the defaults, or <see langword="null"/> to use the defaults.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task whose result is the built host, which the caller disposes.</returns>
     /// <exception cref="ArgumentException">
-    /// <paramref name="entryPoint"/> has no entry point, or one that takes no arguments, or
+    /// <paramref name="entryPoint"/> has no entry point, or one that takes no arguments; or
     /// <see cref="ProjectHostOptions.Values"/> names a variable the app host does not give.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// The environment could not be read within <see cref="ProjectHostOptions.Timeout"/>, as when it is read as run before
-    /// the app host has started; or the host did not build with it: its entry point threw, such as a settings check's
-    /// refusal, which is the inner exception; returned without building a host; took longer than
-    /// <see cref="ProjectHostOptions.Timeout"/>; or an option checked as the host starts was refused.
+    /// The environment could not be read within <see cref="ProjectHostOptions.Timeout"/>, such as when it is read for
+    /// <see cref="DistributedApplicationOperation.Run"/> before the app host has started; or the entry point threw, in which
+    /// case the inner exception is what it threw; or the entry point returned without building a host or took longer than
+    /// <see cref="ProjectHostOptions.Timeout"/>; or an option validated at startup failed.
     /// </exception>
+    /// <remarks>
+    /// <para>
+    /// The environment is read with Aspire's <c>ExecutionConfigurationBuilder</c>. Everything the host's composition reads
+    /// and checks runs, such as <c>AddSettings</c> and <c>AddWebDefaults</c>, and so do options validated at startup
+    /// (<c>ValidateOnStart</c>). The host is not run, so no hosted service starts and nothing is migrated or connected to,
+    /// even when the entry point builds its host after this method has given up on it.
+    /// </para>
+    /// <para>
+    /// Variables are passed as command-line arguments in the form of configuration keys: <c>__</c> as <c>:</c>, a
+    /// <c>DOTNET_</c> variable also without the prefix, and an <c>ASPNETCORE_</c> variable also without it when the host's
+    /// assembly uses <c>Microsoft.AspNetCore</c>. The test process's own environment variables are unchanged, and the host
+    /// still reads them. The host's environment is <c>Production</c> unless the app host names another, and its content root
+    /// is the project's directory.
+    /// </para>
+    /// <para>
+    /// The environment excludes what a publisher adds as it deploys, such as Azure's <c>AZURE_CLIENT_ID</c>, what a
+    /// <c>PublishAsAzureContainerApp</c> callback changes, what a <c>BeforeStartEvent</c> subscriber adds, and the arguments
+    /// <c>WithArgs</c> gives.
+    /// </para>
+    /// <para>
+    /// When published, a value a deployment resolves is an expression, such as <c>{orders-db.connectionString}</c>. A port
+    /// of the resource's own endpoint, such as <c>Health__Port</c>, is the endpoint's target port, or 0 for any free port
+    /// when the app host leaves it to the deployment. Give any other value the host reads while it is built in
+    /// <see cref="ProjectHostOptions.Values"/>; a failure names the variables that still hold an expression.
+    /// </para>
+    /// </remarks>
     public static Task<IHost> BuildAsync(
         IResourceWithEnvironment resource, Assembly entryPoint, ProjectHostOptions? options = null, CancellationToken cancellationToken = default)
     {

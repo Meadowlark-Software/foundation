@@ -3,17 +3,14 @@ using Npgsql;
 
 namespace Meadowlark.Foundation.Persistence.Postgres;
 
-/// <summary>
-/// Whether the database answers, connecting as the service does, so a process that cannot reach it is taken out of
-/// rotation rather than sent requests it would fail. It is not a liveness check: an outage of the database should not
-/// restart every process that uses it.
-/// </summary>
+/// <summary>Provides a readiness check that the database answers, connecting as the service does.</summary>
+/// <remarks>It is not a liveness check: a database outage should not restart every process that uses it.</remarks>
 internal sealed class PostgresReadinessCheck : IHealthCheck
 {
-    /// <summary>The start of the check's name, followed by the connection string's.</summary>
+    /// <summary>The prefix of the check's name, which ends with the connection string's name.</summary>
     public const string NamePrefix = "postgres-";
 
-    /// <summary>How long the database has to answer before the process is reported not ready.</summary>
+    /// <summary>The time the database has to answer before the process is reported not ready.</summary>
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
     private readonly string _connectionString;

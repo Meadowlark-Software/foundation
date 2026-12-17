@@ -6,25 +6,33 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.Web;
 
-/// <summary>Keeps an endpoint's answers, on the server and in the browser, for a while.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that cache endpoint responses on the server and in the browser.</summary>
 public static class AnswerCacheEndpointConventionBuilderExtensions
 {
     /// <summary>
-    /// Keeps each successful answer of the endpoints for <paramref name="duration"/>: the server answers the same GET or
-    /// HEAD from what it kept, within the <c>OutputCache:SizeLimitMegabytes</c> it may keep, and tells the browser it may
-    /// keep the answer as long, with <c>Cache-Control: public, max-age</c>; a request from a signed-in person, or an
-    /// answer that sets a cookie or is not a 200, is never kept, and an endpoint that sets <c>Cache-Control</c> itself
-    /// keeps what it set. Each origin that <c>AllowCrossOrigin</c> lets read the answer has its own copy, so one site's
-    /// CORS headers are never replayed to another.
+    /// Caches each 200 response to GET and HEAD for <paramref name="duration"/> on the server, and tells the browser it may
+    /// cache it as long with <c>Cache-Control: public, max-age</c>.
     /// </summary>
+    /// <typeparam name="TBuilder">The type of the endpoint convention builder.</typeparam>
+    /// <param name="builder">The endpoints to cache.</param>
+    /// <param name="duration">How long to cache each response.</param>
+    /// <returns>The <paramref name="builder"/>, for chaining.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="duration"/> is less than one second.</exception>
     /// <remarks>
-    /// <c>Cache-Control</c> is set as the endpoint returns, not as the answer starts, because the server copies the
-    /// answer's headers to keep before then, and a copy without it would be replayed without it. A result that says no
-    /// status, such as a file, is taken to be a 200; should the answer start with another status, such as a redirect's,
-    /// the header is taken back then.
+    /// <para>
+    /// A request from a signed-in person, or a response that sets a cookie or is not a 200, is never cached. An endpoint
+    /// that sets <c>Cache-Control</c> itself keeps its value. The cache is limited by <c>OutputCache:SizeLimitMegabytes</c>.
+    /// Each origin that <c>AllowCrossOrigin</c> allows has its own copy, so one site's CORS headers are never replayed to
+    /// another.
+    /// </para>
+    /// <para>
+    /// <c>Cache-Control</c> is set when the endpoint returns, because the server copies the headers before the response
+    /// starts. A result with no status, such as a file, counts as a 200; if the response then starts with another status,
+    /// such as a redirect, the header is removed.
+    /// </para>
     /// </remarks>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="duration"/> is under a second.</exception>
     public static TBuilder CacheAnswers<TBuilder>(this TBuilder builder, TimeSpan duration)
         where TBuilder : IEndpointConventionBuilder
     {
@@ -58,9 +66,8 @@ public static class AnswerCacheEndpointConventionBuilderExtensions
     }
 
     /// <summary>
-    /// Whether the endpoint's result may be answered 200: a value it returns, or a result whose status is 200 or not
-    /// said, such as a file's, within any result that wraps one, such as <c>Results&lt;Ok&lt;T&gt;, NotFound&gt;</c>, or a
-    /// controller's <c>ActionResult&lt;T&gt;</c>.
+    /// Determines whether the result may be a 200: a returned value, or a result whose status is 200 or unset, unwrapping
+    /// results such as <c>Results&lt;Ok&lt;T&gt;, NotFound&gt;</c> and <c>ActionResult&lt;T&gt;</c>.
     /// </summary>
     private static bool Succeeded(object? result)
     {

@@ -1,13 +1,12 @@
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>One region of the target's address space, described in platform-neutral terms.</summary>
-/// <param name="BaseAddress">Where the region starts.</param>
-/// <param name="Size">How long it is.</param>
-/// <param name="IsReadable">Whether the platform says the region can be read at all.</param>
+/// <summary>Represents a region of a process's address space.</summary>
+/// <param name="BaseAddress">The address where the region starts.</param>
+/// <param name="Size">The number of bytes in the region.</param>
+/// <param name="IsReadable">A value indicating whether the platform reports the region as readable.</param>
 /// <param name="Origin">What the region is part of.</param>
 /// <remarks>
-/// <see cref="IsReadable"/> is the platform's verdict, stored because a portable type cannot compute it. <c>Query</c>
-/// answers for unreadable regions too, so "not readable" differs from "no such region".
+/// <see cref="IMemoryReader.Query"/> returns unreadable regions too, so "not readable" differs from "no such region".
 /// </remarks>
 public readonly record struct MemoryRegion(
     nint BaseAddress,
@@ -15,12 +14,12 @@ public readonly record struct MemoryRegion(
     bool IsReadable,
     MemoryOrigin Origin)
 {
-    /// <summary>Whether the region is one of the kinds <paramref name="scope"/> asks for.</summary>
-    /// <param name="scope">Which kinds of region a search walks.</param>
-    /// <remarks>
-    /// The one switch between <see cref="MemoryOrigin"/> and <see cref="MemoryScope"/>, kept with the record
-    /// so it is testable without a process.
-    /// </remarks>
+    /// <summary>Determines whether the region is one of the kinds a scope includes.</summary>
+    /// <param name="scope">The kinds of region to include.</param>
+    /// <returns>
+    /// <see langword="true"/> if <paramref name="scope"/> includes the region's <see cref="Origin"/>; otherwise,
+    /// <see langword="false"/>. A region of <see cref="MemoryOrigin.Unknown"/> origin matches no scope.
+    /// </returns>
     public bool Matches(MemoryScope scope) => Origin switch
     {
         MemoryOrigin.Private => scope.HasFlag(MemoryScope.Private),
@@ -29,10 +28,7 @@ public readonly record struct MemoryRegion(
         _ => false,
     };
 
-    /// <summary>
-    /// What the address is part of, in words a hypothesis can be judged against.
-    /// </summary>
-    /// <remarks>Built from <see cref="MemoryOrigin"/>, so it reads the same whatever produced the reading.</remarks>
+    /// <summary>Gets a description of what the region is part of, such as "a private allocation", from its <see cref="Origin"/>.</summary>
     public string Kind => Origin switch
     {
         MemoryOrigin.Image => "a module's own pages",

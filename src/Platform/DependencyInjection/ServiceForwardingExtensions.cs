@@ -2,19 +2,23 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.Platform.DependencyInjection;
 
-/// <summary>Registers a service that hands out an instance already registered under its own type.</summary>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that let one registered instance serve several service types.</summary>
 /// <remarks>
-/// Static because extension methods must be. Registering the implementation type again for a second interface would
-/// make a second instance; forwarding resolves the first, so one instance serves both. The registration check in
-/// <c>Meadowlark.Foundation.Architecture</c> accepts a forward as a registration by type, since its factory only
-/// resolves another registration.
+/// Registering the implementation again for a second service type would create a second instance. The registration check
+/// in <c>Meadowlark.Foundation.Architecture</c> accepts a forward as a registration by type.
 /// </remarks>
 public static class ServiceForwardingExtensions
 {
     /// <summary>
-    /// Registers <typeparamref name="TService"/> as the instance registered for <typeparamref name="TImplementation"/>,
-    /// with the same lifetime.
+    /// Registers <typeparamref name="TService"/> to resolve the instance registered for
+    /// <typeparamref name="TImplementation"/>, with the same lifetime.
     /// </summary>
+    /// <typeparam name="TService">The service type to register.</typeparam>
+    /// <typeparam name="TImplementation">The implementation type, already registered by its own type.</typeparam>
+    /// <param name="services">The service collection to add to.</param>
+    /// <returns>The same service collection, for chaining.</returns>
     /// <exception cref="InvalidOperationException">
     /// <typeparamref name="TImplementation"/> is not registered by its own type, or is registered more than once.
     /// </exception>
@@ -35,7 +39,9 @@ public static class ServiceForwardingExtensions
         return services;
     }
 
-    /// <summary>Whether <paramref name="descriptor"/> was registered by <see cref="Forward{TService, TImplementation}"/>.</summary>
+    /// <summary>Determines whether a service descriptor was added by <see cref="Forward{TService, TImplementation}"/>.</summary>
+    /// <param name="descriptor">The descriptor to check.</param>
+    /// <returns><see langword="true"/> if <paramref name="descriptor"/> is a forward; otherwise, <see langword="false"/>.</returns>
     public static bool IsForward(this ServiceDescriptor descriptor) =>
         !descriptor.IsKeyedService && descriptor.ImplementationFactory?.Method.DeclaringType == typeof(ServiceForwardingExtensions);
 

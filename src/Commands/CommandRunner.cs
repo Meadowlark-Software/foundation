@@ -4,20 +4,23 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.Commands;
 
-/// <summary>Runs a tool whose command line is built from <see cref="ICommandDefinition"/> instances.</summary>
+/// <summary>Provides methods that run a command-line tool built from <see cref="ICommandDefinition"/> instances.</summary>
 /// <remarks>
-/// Only the command that runs registers its services, in a container of its own, so none works by accident on a service
-/// another one declared.
+/// Only the command that runs registers its services, in its own container, so no command can depend by accident on a
+/// service another command registers.
 /// </remarks>
 public static class CommandRunner
 {
-    /// <summary>Runs a tool whose commands hang below a root that does nothing itself.</summary>
-    /// <param name="args">The command line, without the executable's name.</param>
-    /// <param name="definitions">The commands the tool offers.</param>
-    /// <param name="rootDescription">What the tool does, shown in <c>--help</c>.</param>
-    /// <param name="console">Where commands, help and parse errors are written, and commands read their input.</param>
-    /// <param name="cancellationToken">Cancels the command.</param>
-    /// <returns>The command's exit code, or <see cref="StandardExitCodes.Usage"/> for a command line that does not parse.</returns>
+    /// <summary>Runs a tool whose commands are below a root that does nothing itself.</summary>
+    /// <param name="args">The command-line arguments, without the executable's name.</param>
+    /// <param name="definitions">The tool's commands.</param>
+    /// <param name="rootDescription">The tool's description, shown in <c>--help</c>.</param>
+    /// <param name="console">The console that commands, help, and parse errors write to, and that commands read input from.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>
+    /// A task whose result is the command's exit code, or <see cref="StandardExitCodes.Usage"/> if the command line does not
+    /// parse.
+    /// </returns>
     public static Task<int> RunAsync(
         string[] args,
         IReadOnlyList<ICommandDefinition> definitions,
@@ -32,13 +35,16 @@ public static class CommandRunner
         return InvokeAsync(root, args, console, cancellationToken);
     }
 
-    /// <summary>Runs a tool whose root is itself a command and may also carry sub-commands.</summary>
-    /// <param name="args">The command line, without the executable's name.</param>
-    /// <param name="rootDefinition">The root command; its name is not used.</param>
-    /// <param name="console">Where commands, help and parse errors are written, and commands read their input.</param>
-    /// <param name="cancellationToken">Cancels the command.</param>
-    /// <returns>The command's exit code, or <see cref="StandardExitCodes.Usage"/> for a command line that does not parse.</returns>
-    /// <remarks>The root runs when no sub-command is named; a named sub-command runs instead of it.</remarks>
+    /// <summary>Runs a tool whose root is itself a command, which can also have sub-commands.</summary>
+    /// <param name="args">The command-line arguments, without the executable's name.</param>
+    /// <param name="rootDefinition">The root command. Its <see cref="ICommandDefinition.Name"/> is not used.</param>
+    /// <param name="console">The console that commands, help, and parse errors write to, and that commands read input from.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>
+    /// A task whose result is the command's exit code, or <see cref="StandardExitCodes.Usage"/> if the command line does not
+    /// parse.
+    /// </returns>
+    /// <remarks>The root runs when no sub-command is named; otherwise the named sub-command runs instead.</remarks>
     public static Task<int> RunAsync(
         string[] args,
         ICommandDefinition rootDefinition,

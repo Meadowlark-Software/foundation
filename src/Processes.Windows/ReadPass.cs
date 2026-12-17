@@ -1,14 +1,14 @@
 namespace Meadowlark.Foundation.Processes.Windows;
 
-/// <summary>What a reader reuses between <see cref="IReadPasses.BeginPass"/> and the pass's end: regions and pages.</summary>
+/// <summary>Represents the readable regions and pages a reader reuses from <see cref="IReadPasses.BeginPass"/> until the pass ends.</summary>
 /// <remarks>
-/// A small read inside a region already found readable fetches its whole page once, and later reads in that page are
-/// copied from it. A page is the unit because a region is page-granular, so a page that holds one readable byte is
-/// readable throughout. Shared by the reader's workers, so every touch of the pages is under one lock.
+/// A small read in a region already found readable fetches its whole page once, and later reads in that page are copied
+/// from it; a region is whole pages, so the whole page is readable. The reader's threads share it, so the pages are
+/// accessed under one lock.
 /// </remarks>
 internal sealed class ReadPass
 {
-    /// <summary>The page size on every Windows target this reads: the region granularity.</summary>
+    /// <summary>The page size, and so the region granularity, on every Windows target this reads.</summary>
     internal const int PageSize = 4096;
 
     private readonly Lock _lock = new();
@@ -26,7 +26,7 @@ internal sealed class ReadPass
         _calls = calls;
     }
 
-    /// <summary>Starts a pass, or joins the one under way, which ends when every scope is disposed.</summary>
+    /// <summary>Starts a pass, or joins the current one; the pass ends when every scope is disposed.</summary>
     public IDisposable Begin()
     {
         lock (_lock)
@@ -41,7 +41,7 @@ internal sealed class ReadPass
         return new Scope(this);
     }
 
-    /// <summary>Leaves the pass, and after the last scope ends it: nothing is reused until the next one begins.</summary>
+    /// <summary>Leaves the pass, ending it after the last scope; nothing is reused until the next pass begins.</summary>
     private void End()
     {
         lock (_lock)
@@ -55,10 +55,10 @@ internal sealed class ReadPass
         }
     }
 
-    /// <summary>Whether <c>[start, end)</c> lies in one region found readable in this pass.</summary>
+    /// <summary>Determines whether <c>[start, end)</c> is in one region found readable in this pass.</summary>
     public bool Covers(ulong start, ulong end) => Volatile.Read(ref _ranges)?.Covers(start, end) == true;
 
-    /// <summary>Remembers a readable region for the rest of the pass; outside a pass, nothing.</summary>
+    /// <summary>Remembers a readable region for the rest of the pass; outside a pass, does nothing.</summary>
     public void Remember(MemoryRegion region)
     {
         if (region.Size == 0)
@@ -74,8 +74,8 @@ internal sealed class ReadPass
         }
     }
 
-    /// <summary>Copies a read that lies in one page of a readable region from that page, fetching it once a pass.</summary>
-    /// <returns>Whether <paramref name="destination"/> was filled; when not, the caller reads directly.</returns>
+    /// <summary>Copies a read in one page of a readable region from that page, fetching the page once per pass.</summary>
+    /// <returns>Whether <paramref name="destination"/> was filled; if not, the caller reads directly.</returns>
     public bool TryRead(nint address, Span<byte> destination)
     {
         var start = (ulong)address;
@@ -149,7 +149,7 @@ internal sealed class ReadPass
         }
     }
 
-    /// <summary>One caller's part in the pass, which it leaves once however often it is disposed.</summary>
+    /// <summary>Represents one caller's part in a pass, which it leaves once, however often it is disposed.</summary>
     private sealed class Scope : IDisposable
     {
         private ReadPass? _pass;

@@ -2,13 +2,13 @@ import { strings } from '@angular-devkit/core';
 import type { Rule, Tree } from '@angular-devkit/schematics';
 import { SchematicsException, apply, applyTemplates, chain, mergeWith, move, url } from '@angular-devkit/schematics';
 
-/** What `ng generate @meadowlark-software/schematics:slice` takes. */
+/** Represents the options of `ng generate @meadowlark-software/schematics:slice`. */
 export interface SliceOptions {
-    /** The client's folder, relative to the workspace: empty for the client itself, as `ng generate` runs in it. */
+    /** The client's folder, relative to the workspace, or empty when run in the client. */
     readonly path: string;
-    /** The slice, as named to `dotnet new meadowlark-slice`, such as `Invoices`. */
+    /** The slice's name, as given to `dotnet new meadowlark-slice`, such as `Invoices`. */
     readonly slice: string;
-    /** One of the slice's items, such as `Invoice`. */
+    /** The name of one of the slice's items, such as `Invoice`. */
     readonly item: string;
 }
 
@@ -16,8 +16,12 @@ export interface SliceOptions {
 const PAGES_DECLARATION = 'export const slicePages: readonly SlicePage[] = [';
 
 /**
- * Adds a slice's page to a client made by `ng-new`: its page, client service and tests in `src/app/<slice>/`, its words
- * in `messages/en.json`, and its entry in `src/app/slices.ts`, from which the shell's routes and links are made.
+ * Adds a slice's page to a client made by `ng-new`: its page, client service and tests in `src/app/<slice>/`, its
+ * messages in `messages/en.json`, and its entry in `src/app/slices.ts`.
+ *
+ * @param options - The schematic's options.
+ * @returns The rule that adds the page.
+ * @throws `SchematicsException` if the client already has the slice's page or messages, or was not made by `ng-new`.
  */
 export function slice(options: SliceOptions): Rule {
     return (tree) => {
@@ -50,7 +54,7 @@ export function slice(options: SliceOptions): Rule {
     };
 }
 
-/** The product's name in lower case, as `ng-new` named the client's package after it: `<product>-app`. */
+/** The product's name in lower case, from the client's package name, `<product>-app`. */
 function productLowerOf(tree: Tree, root: string): string {
     const path = `${root}package.json`;
     const manifest = tree.readJson(path) as { readonly name?: unknown };

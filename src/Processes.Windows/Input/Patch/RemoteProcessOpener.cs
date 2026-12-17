@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
-/// <summary>Opens a target through the process manager, and for writing through its own handle.</summary>
+/// <summary>Opens a target through the process manager, and for writing, through a handle of its own.</summary>
 internal sealed class RemoteProcessOpener : IRemoteProcessOpener
 {
     private readonly CreateRemoteProcess _create;

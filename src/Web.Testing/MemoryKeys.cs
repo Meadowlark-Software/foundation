@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.DataProtection.Repositories;
 
 namespace Meadowlark.Foundation.Web.Testing;
 
-/// <summary>Keeps a site's data protection keys for as long as the site, rather than in the home directory of whoever runs the tests.</summary>
+/// <summary>Represents an in-memory store of a site's data protection keys, instead of the user's home directory.</summary>
 internal sealed class MemoryKeys : IXmlRepository
 {
     private readonly Lock _lock = new();

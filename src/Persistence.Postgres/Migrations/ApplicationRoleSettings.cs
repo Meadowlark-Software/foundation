@@ -3,9 +3,10 @@ using Meadowlark.Foundation.Hosting;
 namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
 
 /// <summary>
-/// The role the services connect as, which may read and change rows but not tables or the server, read from the
-/// <c>Persistence:ApplicationRole</c> section. With neither the name nor the password set, as in tests, no role is made.
+/// Represents the settings, from the <c>Persistence:ApplicationRole</c> section, of the role the services connect as,
+/// which can change rows but not tables or the server.
 /// </summary>
+/// <remarks>When neither the name nor the password is set, as in tests, no role is created.</remarks>
 internal sealed record ApplicationRoleSettings : ICheckedSettings
 {
     public const string SectionName = "Persistence:ApplicationRole";

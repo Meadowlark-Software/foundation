@@ -3,17 +3,28 @@ using Microsoft.EntityFrameworkCore;
 namespace Meadowlark.Foundation.Persistence.Postgres;
 
 /// <summary>
-/// Work decided and recorded as one step: each attempt runs in a Serializable transaction of its own, and an attempt
-/// Postgres fails as a serialization failure or deadlock is run again, so it sees what the winner did. The body commits
-/// with <c>context.Database.CommitTransactionAsync</c> when its work should stand; a body that returns or throws without
-/// committing leaves nothing behind.
+/// Provides methods that run work in a Serializable transaction, retrying it after a serialization failure or deadlock.
 /// </summary>
+/// <remarks>
+/// Each attempt runs in its own transaction. The body commits with <c>context.Database.CommitTransactionAsync</c>; a body
+/// that returns or throws without committing leaves nothing behind.
+/// </remarks>
 public interface ISerializableWork
 {
-    /// <summary>Runs <paramref name="body"/> until it gets through, up to a few attempts, and returns what it returns.</summary>
-    /// <remarks>Changes the context tracked in a failed attempt are cleared before the next.</remarks>
+    /// <summary>Runs <paramref name="body"/> in a Serializable transaction, retrying it after a collision.</summary>
+    /// <typeparam name="T">The type of the body's result.</typeparam>
+    /// <param name="context">The context the transaction is opened on.</param>
+    /// <param name="body">The work to run.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task whose result is the result of the attempt that succeeded.</returns>
+    /// <remarks>The context's tracked changes are cleared before each retry.</remarks>
     Task<T> RunAsync<T>(DbContext context, Func<CancellationToken, Task<T>> body, CancellationToken cancellationToken);
 
-    /// <summary>Runs <paramref name="body"/> until it gets through, up to a few attempts.</summary>
+    /// <summary>Runs <paramref name="body"/> in a Serializable transaction, retrying it after a collision.</summary>
+    /// <param name="context">The context the transaction is opened on.</param>
+    /// <param name="body">The work to run.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>The context's tracked changes are cleared before each retry.</remarks>
     Task RunAsync(DbContext context, Func<CancellationToken, Task> body, CancellationToken cancellationToken);
 }

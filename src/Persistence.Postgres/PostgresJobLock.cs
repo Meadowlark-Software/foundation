@@ -4,12 +4,11 @@ using Npgsql;
 namespace Meadowlark.Foundation.Persistence.Postgres;
 
 /// <summary>
-/// Grants each scheduled job to one process at a time through a Postgres session-level advisory lock, held on a
-/// connection of its own for as long as the process runs the job.
+/// Provides an <see cref="IJobLock"/> that grants each job to one process through a Postgres session-level advisory lock.
 /// </summary>
 /// <remarks>
-/// The connection is not pooled, so closing it ends the session and frees the lock even when unlocking fails, and it
-/// sends keepalives, so a process that dies or is cut off loses the lock once Postgres notices.
+/// Each lock is held on its own unpooled connection, so closing it frees the lock even when unlocking fails. The
+/// connection sends keepalives, so a process that dies or is cut off loses the lock once Postgres notices.
 /// </remarks>
 internal sealed class PostgresJobLock : IJobLock
 {
@@ -27,7 +26,7 @@ internal sealed class PostgresJobLock : IJobLock
         }.ConnectionString;
     }
 
-    /// <summary>The advisory lock key for a job, kept apart from other uses of advisory locks by its prefix.</summary>
+    /// <summary>Gets the advisory lock key for a job, prefixed to keep it apart from other advisory locks.</summary>
     internal static string KeyOf(string jobName) => "meadowlark-job:" + jobName;
 
     public async Task<IJobLease?> TryTakeAsync(string jobName, CancellationToken cancellationToken)

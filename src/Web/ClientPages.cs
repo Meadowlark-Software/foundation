@@ -7,21 +7,19 @@ using Microsoft.Extensions.FileProviders;
 
 namespace Meadowlark.Foundation.Web;
 
-/// <summary>Which of the client's built files answers a request, and how long a browser may keep it.</summary>
+/// <summary>Provides the selection of the client's page for a request, and the browser caching of its files.</summary>
 internal static partial class ClientPages
 {
-    /// <summary>The page a build with prerendering leaves for every route it did not prerender.</summary>
+    /// <summary>The page a prerendering build writes for every route it did not prerender.</summary>
     public const string RenderedInBrowserPage = "index.csr.html";
 
-    /// <summary>The page a build without prerendering leaves for every route, and a static site's page for <c>/</c>.</summary>
+    /// <summary>The page a build without prerendering writes for every route, and a static site's page for <c>/</c>.</summary>
     public const string IndexPage = "index.html";
 
-    /// <summary>The page a static site's build writes for a path that is none of its pages.</summary>
+    /// <summary>The page a static site's build writes for a path that matches no page.</summary>
     public const string NotFoundPage = "404.html";
 
-    /// <summary>
-    /// The types of the client's files that are compressed: text that shrinks several times over.
-    /// </summary>
+    /// <summary>The content types of the client's files that are compressed.</summary>
     public static readonly IReadOnlyList<string> CompressedTypes =
         ["text/html", "text/css", "text/javascript", "application/javascript", "image/svg+xml"];
 
@@ -55,11 +53,13 @@ internal static partial class ClientPages
     }
 
     /// <summary>
-    /// The page <paramref name="layout"/> gives the path. For a single-page app, the prerendered page, such as
-    /// <c>privacy/index.html</c> for <c>/privacy</c>, else the build's page for every route; for a static site, the path's
-    /// own page. Null when the build left none. Only a plain path of words is looked up, so no request can name a file
-    /// outside the pages.
+    /// Gets the page for <paramref name="path"/> in <paramref name="layout"/>, or <see langword="null"/> if there is none.
     /// </summary>
+    /// <remarks>
+    /// For a single-page app, this is the prerendered page, such as <c>privacy/index.html</c> for <c>/privacy</c>, otherwise
+    /// the build's page for every route. Only a plain path of words is looked up, so no request can name a file outside
+    /// the pages.
+    /// </remarks>
     public static IFileInfo? PageFor(IFileProvider files, PathString path, ClientPageLayout layout = ClientPageLayout.SinglePageApp)
     {
         var route = path.Value?.Trim('/') ?? "";
@@ -83,15 +83,15 @@ internal static partial class ClientPages
         return Existing(files, layout is ClientPageLayout.FilePerPage ? $"{route}.html" : $"{route}/{IndexPage}");
     }
 
-    /// <summary>A file whose name holds a content hash never changes, so it is kept for a year; any other is asked for again.</summary>
+    /// <summary>Sets a file's <c>Cache-Control</c>: a year for a file named by its content hash; otherwise <c>no-cache</c>.</summary>
     public static void CacheByName(StaticFileResponseContext context) =>
         context.Context.Response.Headers.CacheControl = IsHashed(context.Context.Request.Path) ? Immutable : NoCache;
 
     /// <summary>
-    /// Whether the file at <paramref name="path"/> is named by its content: a dash and the hash anywhere, as Angular and
-    /// Vite name a file, or, only in Astro's own <c>_astro</c> folder, a dot and the hash, as Astro does. A dot is
-    /// trusted only there, since elsewhere a dotted name such as <c>vendor.licenses.js</c> can be an ordinary one.
+    /// Determines whether the file at <paramref name="path"/> is named by its content hash: after a dash anywhere, as
+    /// Angular and Vite name files, or after a dot in Astro's <c>_astro</c> folder only.
     /// </summary>
+    /// <remarks>A dot is trusted only there, since elsewhere a name such as <c>vendor.licenses.js</c> can be ordinary.</remarks>
     public static bool IsHashed(PathString path)
     {
         var value = path.Value ?? "";
@@ -101,24 +101,24 @@ internal static partial class ClientPages
     private static IFileInfo? Existing(IFileProvider files, string name) =>
         files.GetFileInfo(name) is { Exists: true, IsDirectory: false } file ? file : null;
 
-    /// <summary>Words of letters, digits and dashes, separated by single slashes.</summary>
+    /// <summary>Matches words of lowercase letters, digits, and dashes, separated by single slashes.</summary>
     [GeneratedRegex("^[a-z0-9-]+(/[a-z0-9-]+)*$")]
     private static partial Regex PageRoute();
 
     /// <summary>
-    /// Words of letters of either case, digits, dashes and underscores, separated by single slashes: the names a static
-    /// site's build gives its pages, such as <c>guides/Getting_Started</c>, and never a dot, so never <c>..</c>.
+    /// Matches words of letters, digits, dashes, and underscores, separated by single slashes, such as
+    /// <c>guides/Getting_Started</c>; never a dot, so never <c>..</c>.
     /// </summary>
     [GeneratedRegex("^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$")]
     private static partial Regex StaticPageRoute();
 
-    /// <summary>A name with a content hash, such as <c>main-RWNBKTSF.js</c> or <c>chunk-B-dQ1iEb.js</c>.</summary>
+    /// <summary>Matches a name with a content hash, such as <c>main-RWNBKTSF.js</c> or <c>chunk-B-dQ1iEb.js</c>.</summary>
     [GeneratedRegex(@"-[A-Za-z0-9_-]{8}\.(js|css|woff2?)$")]
     private static partial Regex DashHashedName();
 
     /// <summary>
-    /// A file directly in Astro's <c>_astro</c> folder at the root, named with a dot and a content hash, such as
-    /// <c>/_astro/index.DiD7r5gU.js</c> or <c>/_astro/Layout.B3kH2-xN.css</c>.
+    /// Matches a file directly in the root <c>_astro</c> folder, named with a dot and a content hash, such as
+    /// <c>/_astro/index.DiD7r5gU.js</c>.
     /// </summary>
     [GeneratedRegex(@"^/_astro/[^/]+\.[A-Za-z0-9_-]{8}\.(js|css|woff2?)$")]
     private static partial Regex AstroHashedName();

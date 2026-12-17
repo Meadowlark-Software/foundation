@@ -92,6 +92,7 @@ internal sealed class KeyStatePatch : IPatchedKeyState, IDisposable
     }
 
     /// <summary>Says whether the target's <c>GetKeyState</c> holds a stub and which keys it reports.</summary>
+    /// <returns>One line naming what <c>GetKeyState</c> holds and the keys held.</returns>
     public string Describe() =>
         "user32!GetKeyState holds " +
         $"{(EntryStubs.IsStubbed(_target.Read(_keyState.Address, EntryStubs.SignatureLength)) ? "a stub" : "the image's own bytes")}, " +

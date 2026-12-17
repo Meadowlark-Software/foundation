@@ -5,25 +5,27 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Meadowlark.Foundation.Web.Sessions;
 
 /// <summary>
-/// Puts an MVC controller that signs people in under the session, as an <see cref="ISessionSignIn"/> puts minimal
-/// endpoints there: <c>[SessionSignIn("api/session")]</c> on a controller with <c>[HttpPost("sign-in")]</c> answers
-/// <c>api/session/sign-in</c>. Each action allows anonymous requests, since it is how a person without a session gets
-/// one, and is limited by <see cref="RateLimits.SignIn"/>, unless it carries an authorization attribute, its own or its
-/// controller's, or an absolute route. The actions are left out of the OpenAPI document unless <see cref="Documented"/> is
-/// set. The app maps it with
-/// <c>MapControllers</c>, as its other controllers; it needs no <see cref="ISessionSignIn"/>.
+/// Places an MVC controller that signs people in under the session's path, allowing anonymous requests limited by
+/// <see cref="RateLimits.SignIn"/>.
 /// </summary>
 /// <remarks>
-/// A controller's route comes from its attributes, not from the session's group, so the attribute names the session's
-/// path, which <c>MapApi()</c> maps at <c>api/session</c>. A <c>[Route]</c> of the controller's own goes under it.
-/// Conventions added to the API's group, such as <c>ValidateRequests</c>, are a minimal API's and do not reach a
-/// controller; MVC's own, such as <c>[ApiController]</c>'s model validation, take their place.
+/// <para>
+/// For example, <c>[SessionSignIn("api/session")]</c> on a controller with <c>[HttpPost("sign-in")]</c> maps
+/// <c>api/session/sign-in</c>. A controller's own <c>[Route]</c> goes under the session's path. The app maps it with
+/// <c>MapControllers</c>; it needs no <see cref="ISessionSignIn"/>.
+/// </para>
+/// <para>
+/// An action with an authorization attribute, its own or its controller's, or an absolute route is left unchanged. The
+/// actions are omitted from the OpenAPI document unless <see cref="Documented"/> is set. Conventions on the API's route
+/// group, such as <c>ValidateRequests</c>, do not apply to controllers; use <c>[ApiController]</c>'s model validation.
+/// </para>
 /// </remarks>
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
 public sealed class SessionSignInAttribute : Attribute, IControllerModelConvention
 {
-    /// <summary>Puts the controller under <paramref name="session"/>, the session's path, such as <c>api/session</c>.</summary>
-    /// <exception cref="ArgumentException"><paramref name="session"/> is empty, so the sign-in would not be under the session.</exception>
+    /// <summary>Initializes a new instance of the <see cref="SessionSignInAttribute"/> class.</summary>
+    /// <param name="session">The session's path, such as <c>api/session</c>.</param>
+    /// <exception cref="ArgumentException"><paramref name="session"/> is empty or <c>/</c>.</exception>
     public SessionSignInAttribute(string session)
     {
         var trimmed = session.Trim('/');
@@ -35,26 +37,28 @@ public sealed class SessionSignInAttribute : Attribute, IControllerModelConventi
         Session = trimmed;
     }
 
-    /// <summary>The session's path, such as <c>api/session</c>, without a leading or trailing <c>/</c>.</summary>
+    /// <summary>Gets the session's path, such as <c>api/session</c>, without a leading or trailing <c>/</c>.</summary>
     public string Session { get; }
 
     /// <summary>
-    /// Whether the actions stay in the API explorer, and so in the OpenAPI document, as the app's other controllers' do:
-    /// <c>[SessionSignIn("api/session", Documented = true)]</c>, for a client whose types are generated from the document
-    /// and that calls the sign-in through them, such as one that posts back a provider's code. False unless set, which
-    /// leaves them out, for a sign-in the client only navigates to.
+    /// Gets or sets a value indicating whether the actions appear in the OpenAPI document. The default is
+    /// <see langword="false"/>.
     /// </summary>
+    /// <remarks>
+    /// Set it for a generated client that calls the sign-in, such as one that posts back a provider's code; leave it unset
+    /// for a sign-in the client only navigates to.
+    /// </remarks>
     public bool Documented { get; set; }
 
     /// <summary>
-    /// Puts each of the controller's routes under <see cref="Session"/>, leaves it out of the OpenAPI document unless
-    /// <see cref="Documented"/> is set, and lets
-    /// anyone reach each action that does not ask otherwise, within <see cref="RateLimits.SignIn"/>.
+    /// Places the controller's routes under <see cref="Session"/>, omits them from the OpenAPI document unless
+    /// <see cref="Documented"/> is set, and allows anonymous requests to each action, limited by
+    /// <see cref="RateLimits.SignIn"/>.
     /// </summary>
+    /// <param name="controller">The controller model.</param>
     /// <remarks>
-    /// An action that carries an authorization attribute, its own or its controller's, such as <c>[Authorize]</c>, or
-    /// whose route is absolute, such as <c>/elsewhere</c>, so it is not under the session, is left as it says: it is not
-    /// opened to anyone, nor given the sign-in's limit.
+    /// An action with an authorization attribute, its own or its controller's, such as <c>[Authorize]</c>, or an absolute
+    /// route, such as <c>/elsewhere</c>, is neither opened to anonymous requests nor given the sign-in's limit.
     /// </remarks>
     public void Apply(ControllerModel controller)
     {

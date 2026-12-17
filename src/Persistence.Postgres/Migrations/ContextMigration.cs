@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
 
-/// <summary>Applies a context's migrations through its execution strategy, with a command timeout long enough to build an index.</summary>
+/// <summary>Provides an <see cref="IContextMigration"/> that applies migrations through the context's execution strategy.</summary>
 internal sealed class ContextMigration<TContext> : IContextMigration
     where TContext : DbContext
 {
@@ -61,10 +61,12 @@ internal sealed class ContextMigration<TContext> : IContextMigration
     }
 
     /// <summary>
-    /// Throws when the history table records none of the context's migrations but tables its model maps already exist:
-    /// the database was migrated with the history kept elsewhere, and applying every migration from the first would fail
-    /// on a table that exists, or apply the ones that make no table again.
+    /// Throws if the history table records none of the context's migrations but tables its model maps already exist.
     /// </summary>
+    /// <remarks>
+    /// The database was then migrated with the history elsewhere, and applying every migration again would fail or repeat
+    /// work.
+    /// </remarks>
     private async Task ThrowIfMigratedElsewhereAsync(CancellationToken cancellationToken)
     {
         if (!_context.Database.GetMigrations().Any() || (await _context.Database.GetAppliedMigrationsAsync(cancellationToken)).Any())
@@ -115,11 +117,12 @@ internal sealed class ContextMigration<TContext> : IContextMigration
     private static string QuotedName(string name) => $"\"{name.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
 }
 
-/// <summary>What bounds a migration, whichever context it is for.</summary>
-/// <remarks>Static because it holds only constants, and outside the generic type so there is one of each, not one per context.</remarks>
+// Static because it holds only constants, and outside the generic type so there is one of each, not one per context.
+
+/// <summary>Provides the limits of a migration of any context.</summary>
 file static class MigrationLimits
 {
-    /// <summary>How long one command of a migration may take.</summary>
-    /// <remarks>A migration may build an index over a large table, which takes minutes on a small server, past a query's 30 seconds.</remarks>
+    /// <summary>The time one command of a migration may take.</summary>
+    /// <remarks>Building an index over a large table can take minutes, past the default 30 seconds.</remarks>
     public static readonly TimeSpan CommandTimeout = TimeSpan.FromMinutes(10);
 }

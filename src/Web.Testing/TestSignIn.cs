@@ -9,12 +9,12 @@ using Microsoft.Extensions.Options;
 namespace Meadowlark.Foundation.Web.Testing;
 
 /// <summary>
-/// Signs in whoever a request's test headers name, as a session cookie would, so an endpoint sees the same claims without
-/// a sign-in flow in every test.
+/// Represents an authentication handler that signs in whoever a request's test headers name, with the claims a session
+/// cookie would give, so tests need no sign-in flow.
 /// </summary>
 /// <remarks>
-/// The values are percent-encoded, as a header carries only ASCII and a person's name need not be. It believes any
-/// request, which is why it lives only in a package that tests use.
+/// The values are percent-encoded, because a header carries only ASCII. It trusts any request, so it exists only in a
+/// package that tests use.
 /// </remarks>
 internal sealed class TestSignIn(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
@@ -24,12 +24,12 @@ internal sealed class TestSignIn(IOptionsMonitor<AuthenticationSchemeOptions> op
     public const string NameHeader = "X-Test-Person-Name";
     public const string RolesHeader = "X-Test-Person-Roles";
 
-    /// <summary>Other claims, each <c>type=value</c>, both percent-encoded, joined by commas.</summary>
+    /// <summary>Represents the header of other claims, each <c>type=value</c> with both percent-encoded, separated by commas.</summary>
     public const string ClaimsHeader = "X-Test-Person-Claims";
 
     /// <summary>
-    /// Signs people in by the test headers and, with the fallback policy <c>AddCookieSignIn</c> sets, lets no one else
-    /// reach an endpoint unless it allows anonymous requests.
+    /// Registers the test sign-in and the fallback policy <c>AddCookieSignIn</c> sets, so only signed-in people reach an
+    /// endpoint unless it allows anonymous requests.
     /// </summary>
     public static void AddTo(IServiceCollection services)
     {
