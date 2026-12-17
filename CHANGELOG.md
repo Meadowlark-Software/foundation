@@ -126,6 +126,11 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Changed** Shorter README and package description.
 
+### Meadowlark.Foundation.Web
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
 ## 0.18.0 (2026-12-14)
 
 ### Every package

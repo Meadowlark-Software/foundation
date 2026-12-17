@@ -4,17 +4,20 @@ using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.Web.DependencyInjection;
 
-/// <summary>Registers what the session's answer tells the client beyond the person's name and roles.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that register the session's details beyond the person's name and roles.</summary>
 public static class SessionDetailsHostApplicationBuilderExtensions
 {
     /// <summary>
-    /// Has the session's GET, and a sign-in by name in development, answer <c>details</c> beside the name and roles: what
-    /// <typeparamref name="TDetails"/>, asked from the request's scope, says of the person, such as the service's own id
-    /// for them, so the client learns it with the session rather than by asking again. A
-    /// <see cref="ServiceUnavailableException"/> from it is answered 503.
+    /// Registers <typeparamref name="TDetails"/> to supply the <c>details</c> that the session's GET, and the development
+    /// sign-in by name, return beside the name and roles.
     /// </summary>
-    /// <exception cref="InvalidOperationException">It was called before, with these details or others.</exception>
+    /// <typeparam name="TDetails">The type of the details source, resolved from the request's scope.</typeparam>
+    /// <param name="builder">The host application builder.</param>
+    /// <returns>The <paramref name="builder"/>, for chaining.</returns>
+    /// <exception cref="InvalidOperationException">An <see cref="ISessionDetails"/> is already registered.</exception>
+    /// <remarks>A <see cref="ServiceUnavailableException"/> from <typeparamref name="TDetails"/> is answered 503.</remarks>
     public static IHostApplicationBuilder AddSessionDetails<TDetails>(this IHostApplicationBuilder builder)
         where TDetails : class, ISessionDetails
     {

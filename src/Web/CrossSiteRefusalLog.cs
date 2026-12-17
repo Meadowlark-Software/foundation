@@ -3,15 +3,15 @@ using Microsoft.Extensions.Logging;
 namespace Meadowlark.Foundation.Web;
 
 /// <summary>
-/// Logs the cross-site guard's refusals, at most one a minute, each saying how many went unlogged before it, so a page
-/// that sends many cannot fill the log. The path and what the browser said are cut short for the same reason.
+/// Logs the cross-site guard's refusals at most once a minute, with a count of those not logged, and truncates the path
+/// and <c>Sec-Fetch-Site</c> so a page cannot fill the log.
 /// </summary>
 internal sealed class CrossSiteRefusalLog
 {
-    /// <summary>The longest path logged; a longer one is cut and ends in an ellipsis.</summary>
+    /// <summary>The maximum path length logged; a longer path is truncated with an ellipsis.</summary>
     public const int LongestPath = 200;
 
-    /// <summary>The longest <c>Sec-Fetch-Site</c> logged, longer than any a browser sends.</summary>
+    /// <summary>The maximum <c>Sec-Fetch-Site</c> length logged, longer than any a browser sends.</summary>
     public const int LongestSite = 32;
 
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);

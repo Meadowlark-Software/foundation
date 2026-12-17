@@ -8,12 +8,11 @@ using Microsoft.OpenApi;
 namespace Meadowlark.Foundation.Web;
 
 /// <summary>
-/// Says in the OpenAPI document what a 429 the rate limits answer carries: <c>Retry-After</c>, and a problem, on each
-/// operation that declares a 429, such as with <c>.ProducesProblem(StatusCodes.Status429TooManyRequests)</c>.
+/// Documents the <c>Retry-After</c> header and the problem body on each operation that declares a 429 response.
 /// </summary>
 /// <remarks>
-/// It documents only the 429s an operation declares, since every request may be refused and the document would
-/// otherwise say so on every operation; a group's <c>ProducesProblem</c> declares it for all of the group's.
+/// Only declared 429s are documented, since any request may be refused and the document would otherwise say so on every
+/// operation. A group's <c>ProducesProblem</c> declares it for all the group's operations.
 /// </remarks>
 internal sealed class TooManyRequestsDocumentation : IOpenApiOperationTransformer
 {
@@ -43,9 +42,9 @@ internal sealed class TooManyRequestsDocumentation : IOpenApiOperationTransforme
     }
 
     /// <summary>
-    /// A reference to the problem's schema among the document's components, under the id the document's
-    /// <see cref="OpenApiOptions.CreateSchemaReferenceId"/> gives it, as ASP.NET does for its own problems, and added there
-    /// if no operation has; the schema itself where that id is null, which inlines it.
+    /// Gets a reference to the problem schema in the document's components, under the id that
+    /// <see cref="OpenApiOptions.CreateSchemaReferenceId"/> gives it, adding it if needed; or the schema itself when that id
+    /// is <see langword="null"/>.
     /// </summary>
     private static async Task<IOpenApiSchema> ProblemSchemaAsync(OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {

@@ -1,6 +1,6 @@
 namespace Meadowlark.Foundation.Web;
 
-/// <summary>Whether the app took any step of <see cref="WebPipelineExtensions"/>, on its own pipeline or a branch of it.</summary>
+/// <summary>Represents whether the app used any step of <see cref="WebPipelineExtensions"/>, on its pipeline or a branch.</summary>
 internal sealed class PipelineSteps
 {
     public bool Taken { get; private set; }

@@ -15,8 +15,9 @@ using ControllerJsonOptions = Microsoft.AspNetCore.Mvc.JsonOptions;
 
 namespace Meadowlark.Foundation.Web.DependencyInjection;
 
-/// <summary>Registers what the steps in <see cref="WebPipelineExtensions"/> need.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that register the services the steps in <see cref="WebPipelineExtensions"/> need.</summary>
 public static class WebHostApplicationBuilderExtensions
 {
     private const string KestrelLimitsSection = "Kestrel:Limits";
@@ -24,43 +25,53 @@ public static class WebHostApplicationBuilderExtensions
     private const string MaxRequestBodySizeSetting = "MaxRequestBodySize";
 
     /// <summary>
-    /// Binds the trusted proxies from the <c>ForwardedHeaders</c> section (<c>KnownProxies</c>, <c>KnownNetworks</c>,
-    /// <c>ForwardLimit</c> and <c>TrustAnyProxy</c>) and whether HSTS covers subdomains from <c>Hsts:IncludeSubDomains</c>, and registers
-    /// compression for the client's files, the problem details <c>UseProblemAnswers</c> writes, the rate limits
-    /// <c>UseRateLimits</c> applies, from the <c>RateLimits</c> section, the other sites <c>AllowCrossOrigin</c> lets read
-    /// an answer, from <c>Cors:AllowedOrigins</c>, and the cache <c>CacheAnswers</c> keeps answers in, from
-    /// <c>OutputCache:SizeLimitMegabytes</c>. A request body that leaves out a parameter of
-    /// the constructor it is read through is refused rather than filled with defaults. A
-    /// <see cref="ServiceUnavailableException"/> no endpoint catches is answered 503. Kestrel sends no <c>Server</c>
-    /// header and reads no request body larger than <see cref="WebDefaults.MaxRequestBodyBytes"/>, from
-    /// <c>Kestrel:Limits:MaxRequestBodySize</c>, a megabyte unless set. Outside Development the app refuses to start, with
-    /// an <see cref="OptionsValidationException"/> naming <c>AllowedHosts</c>, when that setting is <c>*</c> or not set,
-    /// except in the build that writes the API's OpenAPI document, which answers no request. In every environment but
-    /// that build's it refuses to start, with an <see cref="InvalidOperationException"/>, when the app took none of the
-    /// steps in <see cref="WebPipelineExtensions"/>, as <c>UseWebDefaults</c> takes them all.
+    /// Registers the services that the steps in <see cref="WebPipelineExtensions"/> need, with <see cref="WebDefaults"/>
+    /// bound from configuration.
     /// </summary>
+    /// <param name="builder">The host application builder.</param>
+    /// <returns>The <paramref name="builder"/>, for chaining.</returns>
     /// <exception cref="InvalidOperationException">
-    /// A listed proxy is not an address or a network, the forward limit, a rate limit or the cache's size is below 1, an
-    /// allowed origin is not one a browser sends, ASP.NET reads the
-    /// forwarded headers itself with no proxy listed and <c>TrustAnyProxy</c> not set, the request body limit is below 1,
-    /// or one of those sections holds a key the package does not read, which would change nothing.
+    /// A listed proxy is not an address or network; the forward limit, a rate limit, the cache size, or the request body
+    /// limit is below 1; an allowed origin is not one a browser sends; ASP.NET reads the forwarded headers itself with no
+    /// proxy listed and <c>TrustAnyProxy</c> not set; or a section holds a key the package does not read.
     /// </exception>
+    /// <remarks>
+    /// <para>
+    /// It reads the <c>ForwardedHeaders</c>, <c>Hsts</c>, <c>RateLimits</c>, <c>Cors</c>, and <c>OutputCache</c> sections
+    /// and <c>Kestrel:Limits:MaxRequestBodySize</c>, and registers compression for the client's files, problem details, rate
+    /// limits, CORS, and the output cache. A request body that omits a constructor parameter is refused rather than filled
+    /// with defaults. An uncaught <see cref="ServiceUnavailableException"/> is answered 503. Kestrel sends no
+    /// <c>Server</c> header.
+    /// </para>
+    /// <para>
+    /// Outside Development, the app fails to start with an <see cref="OptionsValidationException"/> naming
+    /// <c>AllowedHosts</c> when that setting is <c>*</c> or not set. The app also fails to start with an
+    /// <see cref="InvalidOperationException"/> when it used none of the steps in <see cref="WebPipelineExtensions"/>.
+    /// Neither check runs in the build that writes the OpenAPI document.
+    /// </para>
+    /// </remarks>
     public static IHostApplicationBuilder AddWebDefaults(this IHostApplicationBuilder builder) => builder.AddWebDefaults(web => web);
 
     /// <summary>
-    /// Registers what <see cref="AddWebDefaults(IHostApplicationBuilder)"/> does, with the settings
-    /// <paramref name="configure"/> returns from those bound from configuration, such as
-    /// <c>web =&gt; web with { RateLimits = web.RateLimits with { PermitsPerMinute = 600 } }</c>. A value it sets wins over
-    /// configuration; one it leaves keeps what configuration says.
+    /// Registers the services as <see cref="AddWebDefaults(IHostApplicationBuilder)"/> does, with settings changed in code.
     /// </summary>
+    /// <param name="builder">The host application builder.</param>
+    /// <param name="configure">
+    /// A function that returns the settings to use from those bound from configuration, such as
+    /// <c>web =&gt; web with { RateLimits = web.RateLimits with { PermitsPerMinute = 600 } }</c>. A value it sets overrides
+    /// configuration.
+    /// </param>
+    /// <returns>The <paramref name="builder"/>, for chaining.</returns>
     /// <exception cref="InvalidOperationException">
-    /// The settings <paramref name="configure"/> returns are invalid, such as a type in
-    /// <see cref="WebDefaults.ServiceUnavailableExceptions"/> that is not an exception, or a section holds a key the package does not read,
-    /// as for <see cref="AddWebDefaults(IHostApplicationBuilder)"/>, except that the <c>RateLimits</c> section may hold
-    /// the settings of <see cref="WebDefaults.OwnRateLimitSettings"/> too when <see cref="WebDefaults.OwnRateLimits"/> is set,
-    /// and any key when <see cref="WebDefaults.OwnRateLimitSettings"/> is null; the message names each setting by its configuration key.
-    /// Or the web defaults are already registered.
+    /// The web defaults are already registered, or the settings are invalid as for
+    /// <see cref="AddWebDefaults(IHostApplicationBuilder)"/>, or a type in
+    /// <see cref="WebDefaults.ServiceUnavailableExceptions"/> is not an exception. The message names each setting by its
+    /// configuration key.
     /// </exception>
+    /// <remarks>
+    /// When <see cref="WebDefaults.OwnRateLimits"/> is set, the <c>RateLimits</c> section may also hold the settings of
+    /// <see cref="WebDefaults.OwnRateLimitSettings"/>, or any key if that is <see langword="null"/>.
+    /// </remarks>
     public static IHostApplicationBuilder AddWebDefaults(this IHostApplicationBuilder builder, Func<WebDefaults, WebDefaults> configure)
     {
         if (builder.Services.Any(descriptor => descriptor.ServiceType == typeof(RateLimitSettings)))
