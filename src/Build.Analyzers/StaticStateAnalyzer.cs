@@ -17,7 +17,8 @@ public sealed class StaticStateAnalyzer : DiagnosticAnalyzer
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "A static member is a pure function, a registration extension method or a readonly lookup table, "
-            + "so no test or request sees another's changes.",
+            + "so no test or request sees another's changes. A static field that is neither const nor readonly, and a "
+            + "static property with a setter, are reported, outside test code.",
         helpLinkUri: HelpLink.To("static-state"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];

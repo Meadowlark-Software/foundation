@@ -9,8 +9,12 @@ namespace Meadowlark.Foundation.FileFormats;
 /// <remarks>
 /// <para>
 /// The whole file is checked before anything is built, and every problem is reported together: each unknown, missing,
-/// null, blank, or mistyped member, then the format's own rules. Comments and trailing commas are allowed, and enums are
-/// written by their camelCase names.
+/// null, blank, or mistyped member, then the format's own rules. Comments and trailing commas are allowed, and members
+/// and enum values are written by their camelCase names.
+/// </para>
+/// <para>
+/// A <see langword="required"/> member of <typeparamref name="TFile"/>, or a constructor parameter with no default, must
+/// be present, and only a nullable member can be <see langword="null"/>.
 /// </para>
 /// <para>
 /// The version member is not a member of <typeparamref name="TFile"/>; it is checked first, because another version's

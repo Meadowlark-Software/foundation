@@ -29,7 +29,13 @@ public sealed class PositionalRecordAnalyzer : DiagnosticAnalyzer
         category: "Design",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Past three, positional arguments are read by position rather than name, and are easily swapped.",
+        description: "Past three, positional arguments are read by position rather than name, and are easily swapped. "
+            + "Name every argument, or give the record required or init properties; the declaration is not reported. "
+            + "The code fix names each argument. The arguments of an expanded params parameter become one collection "
+            + "expression, or an array creation where a collection expression would bind another constructor or "
+            + "before C# 12. A call whose binding naming would change, or that would stop compiling, is left as it "
+            + "is and still reported. A call that was on one line and would exceed max_line_length (120 if unset) "
+            + "is wrapped one argument per line. dotnet format analyzers --diagnostics MF0006 fixes every call.",
         helpLinkUri: HelpLink.To("positional-records"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];

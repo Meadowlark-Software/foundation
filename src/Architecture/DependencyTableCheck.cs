@@ -11,10 +11,17 @@ namespace Meadowlark.Foundation.Architecture;
 /// outside <c>bin</c> and <c>obj</c>, named by its file name.
 /// </para>
 /// <para>
-/// In a name, <c>*</c> matches any characters, and a part that is exactly <c>X</c> is a slice: the one part that a row
-/// such as <c>X.Services</c> matches. In a second cell, <c>X</c> is any slice until the words "its own", and the row's own
-/// slice after them. A project uses the row that names it exactly, or else the first row whose pattern matches it. An
-/// exact row whose second cell starts with "also" adds to the references of the first pattern row that matches it.
+/// In a name, <c>*</c> matches any characters, dots included, and a part that is exactly <c>X</c> is a slice: the one
+/// part that a row such as <c>X.Services</c> matches. <c>X</c> alone matches only a name that such a row makes a slice.
+/// In a second cell, <c>X</c> is any slice until the words "its own", and the row's own slice after them. A project uses
+/// the row that names it exactly, or else the first row, in table order, whose pattern matches it. An exact row whose
+/// second cell starts with "also" adds to the references of the first pattern row that matches it.
+/// </para>
+/// <para>
+/// Every project must match a row, test projects and tools included. The check also reports a pattern that matches no
+/// project, an exact row for a project that does not exist, and a slice row, such as <c>X.Services</c>, that names a
+/// project it covers, since every slice could then reference it; give that exception its own row. A wildcard row, such
+/// as <c>*</c>, may name a project it covers.
 /// </para>
 /// </remarks>
 public sealed class DependencyTableCheck : IArchitectureCheck

@@ -51,18 +51,23 @@ public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
     public const string MethodLinesCeilingKey = "meadowlark_method_lines_ceiling";
 
     private static readonly DiagnosticDescriptor TypeLinesRule = CreateRule(
-        TypeLinesId, "Keep types short", "A type stays under 800 lines, or the lines meadowlark_max_type_lines sets.");
+        TypeLinesId,
+        "Keep types short",
+        "A type stays under 800 lines, or the lines meadowlark_max_type_lines sets. Each part of a partial type is "
+            + "measured on its own.");
 
     private static readonly DiagnosticDescriptor MethodsRule = CreateRule(
         MethodsId,
         "Keep types to a few methods",
-        "A type has at most 20 methods other than tests, or the number meadowlark_max_methods sets.");
+        "A type has at most 20 methods, or the number meadowlark_max_methods sets. Methods with xUnit's [Fact], or an "
+            + "attribute derived from it such as [Theory], do not count.");
 
     private static readonly DiagnosticDescriptor ConstructorParametersRule = CreateRule(
         ConstructorParametersId,
         "Keep constructors to a few dependencies",
-        "A class or struct's constructor takes at most 6 parameters, or the number meadowlark_max_constructor_parameters "
-            + "sets. Never build a dependency with new or make it optional to stay under.");
+        "A class or struct's constructor takes at most 6 parameters, or the number "
+            + "meadowlark_max_constructor_parameters sets; records are exempt. Never build a dependency with new or "
+            + "make it optional to stay under.");
 
     private static readonly DiagnosticDescriptor MethodLinesRule = CreateRule(
         MethodLinesId, "Keep methods short", "A method stays under 150 lines, or the lines meadowlark_max_method_lines sets.");
@@ -108,8 +113,12 @@ public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
         category: "Design",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A ceiling records a file's debt against a size limit, so it comes down as the code shrinks, and goes "
-            + "once the code is within the limit.",
+        description: "A ceiling records a file's debt against a size limit, so it comes down as the code shrinks, and "
+            + "goes once the code is within the limit. Set meadowlark_type_lines_ceiling, meadowlark_methods_ceiling, "
+            + "meadowlark_constructor_parameters_ceiling or meadowlark_method_lines_ceiling in an .editorconfig "
+            + "section for the file alone; the code can grow to it and no further. Prefer a ceiling to suppressing a "
+            + "size rule, which lets the code keep growing. A limit or ceiling that is not a positive whole number is "
+            + "ignored.",
         helpLinkUri: HelpLink.To("size-limits"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>

@@ -51,7 +51,10 @@ public sealed class RegistrationCheck : IArchitectureCheck
     /// <summary>Initializes a new instance of the <see cref="RegistrationCheck"/> class.</summary>
     /// <param name="types">The library's types, such as <c>typeof(X).Assembly.GetTypes()</c>.</param>
     /// <param name="register">An action that calls the library's registration method, such as <c>services => services.AddPlatformServices()</c>.</param>
-    /// <param name="exceptions">The full names of behavior types that need not be registered, and of service types allowed a factory.</param>
+    /// <param name="exceptions">
+    /// The full names of behavior types that need not be registered, and of service types allowed a factory. An exception
+    /// that no longer applies is reported.
+    /// </param>
     public RegistrationCheck(IReadOnlyList<Type> types, Action<IServiceCollection> register, IReadOnlyCollection<string> exceptions)
         : this(types, register, [], exceptions)
     {
@@ -61,7 +64,10 @@ public sealed class RegistrationCheck : IArchitectureCheck
     /// <param name="types">The library's types, such as <c>typeof(X).Assembly.GetTypes()</c>.</param>
     /// <param name="register">An action that calls the library's registration method, such as <c>services => services.AddPlatformServices()</c>.</param>
     /// <param name="composers">The types that construct other behavior types, from this library or one that uses it.</param>
-    /// <param name="exceptions">The full names of behavior types that need not be registered, and of service types allowed a factory.</param>
+    /// <param name="exceptions">
+    /// The full names of behavior types that need not be registered, and of service types allowed a factory. An exception
+    /// that no longer applies is reported.
+    /// </param>
     public RegistrationCheck(
         IReadOnlyList<Type> types,
         Action<IServiceCollection> register,

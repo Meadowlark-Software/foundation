@@ -3,7 +3,8 @@ namespace Meadowlark.Foundation.Platform;
 /// <summary>Provides methods that create, delete, and list directories.</summary>
 /// <remarks>
 /// Listings return full paths, sorted ordinally, and include hidden entries. A listing of a missing directory throws, so a
-/// mistyped path does not look like an empty directory. Patterns may contain the <c>*</c> and <c>?</c> wildcards.
+/// mistyped path does not look like an empty directory. Patterns may contain the <c>*</c> and <c>?</c> wildcards, which
+/// match the same way on every platform.
 /// </remarks>
 public interface IDirectoryManipulation
 {

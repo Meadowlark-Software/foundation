@@ -20,7 +20,9 @@ public sealed class ImplementationNameAnalyzer : DiagnosticAnalyzer
         category: "Naming",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "An implementation's name says what sets it apart from the others its interface could have.",
+        description: "An implementation's name says what sets it apart from the others its interface could have, as "
+            + "HttpPriceSource or CachedPriceSource does. A class ending in Impl or Implementation, or a DefaultX that "
+            + "implements IX, is reported; records, test code, and a Default class with no such interface are not.",
         helpLinkUri: HelpLink.To("implementation-names"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];

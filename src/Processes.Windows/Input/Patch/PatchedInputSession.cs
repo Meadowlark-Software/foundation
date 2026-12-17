@@ -16,6 +16,8 @@ namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 /// </para>
 /// <para>
 /// <see cref="Dispose"/> restores every patch in reverse order. Dispose the session before the process that wrote it.
+/// A session that is terminated leaves its target patched until the target exits; the next session restores the target
+/// first, from this process's own copy of <c>user32.dll</c>, and lists what it restored in <see cref="Repaired"/>.
 /// </para>
 /// </remarks>
 [SuppressMessage(

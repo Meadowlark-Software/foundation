@@ -4,7 +4,10 @@ using Meadowlark.Foundation.Processes.Input;
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
 /// <summary>Provides methods that open a <see cref="PatchedInputSession"/> on a target window.</summary>
-/// <remarks>Disposing the returned <see cref="PatchedInputSession"/> restores every patch.</remarks>
+/// <remarks>
+/// Disposing the returned <see cref="PatchedInputSession"/> restores every patch. Patching changes a running program's
+/// code, so use it only on a program you may change; security software may block or report it.
+/// </remarks>
 public sealed class PatchedInputComposer
 {
     private readonly PostMessageInputComposer _posted;

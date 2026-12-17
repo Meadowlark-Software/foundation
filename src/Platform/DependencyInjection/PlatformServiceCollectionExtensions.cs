@@ -15,6 +15,10 @@ public static class PlatformServiceCollectionExtensions
     /// </summary>
     /// <param name="services">The service collection to add to.</param>
     /// <returns>The same service collection, for chaining.</returns>
+    /// <remarks>
+    /// <see cref="IFileSystem.Files"/> and <see cref="IFileSystem.Directories"/> are not registered; inject
+    /// <see cref="IFileSystem"/>.
+    /// </remarks>
     public static IServiceCollection AddPlatformServices(this IServiceCollection services)
     {
         services.TryAddSingleton<IFileSystem, PhysicalFileSystem>();
