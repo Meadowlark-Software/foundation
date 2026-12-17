@@ -14,8 +14,15 @@ const units: readonly (readonly [Intl.RelativeTimeFormatUnit, number])[] = [
 ];
 
 /**
- * How far a time is from now, in the locale's own words: "now" within a minute, then "12 minutes ago", "3 hours ago",
- * "yesterday", or "in 2 days" for a time to come. Counted down to whole units, in the largest unit that fits.
+ * Formats a time relative to now, such as "now", "12 minutes ago", "yesterday" or "in 2 days".
+ *
+ * @remarks
+ * Uses the largest unit that fits, truncated to whole units; a time within a minute is "now".
+ *
+ * @param timeMs - The time to format, in milliseconds since the epoch.
+ * @param nowMs - The current time, in milliseconds since the epoch.
+ * @param locale - The locale to format in.
+ * @returns The relative time, in the locale's words.
  */
 export function relativeTime(timeMs: number, nowMs: number, locale: string): string {
     const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });

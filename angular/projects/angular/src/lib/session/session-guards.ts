@@ -9,16 +9,25 @@ import type { SessionState } from './session-store';
 type SignedIn = Extract<SessionState, { readonly state: 'signedIn' }>;
 
 /**
- * Lets a route open only when the person is signed in, else sends them to sign in and come back. Asks the API the
- * first time, and waits for a sign-in that is finishing; on the server it lets every route open, since a page holds no
- * data and the browser checks again.
+ * Allows a route only for a signed-in person, and sends anyone else to the sign-in page, to return afterward.
+ *
+ * @remarks
+ * Asks the API on first use and waits for a sign-in in progress. On the server it allows every route; the browser
+ * checks again. When the API cannot say who is signed in, it does as {@link SessionSettings.whenUnavailable} says.
  */
 export const signedInGuard: CanActivateFn = sessionGuard(() => true);
 
 /**
- * Lets a route open only for a signed-in person with at least one of `roles`, such as
- * `canActivate: [roleGuard('admin')]`. Anyone not signed in is sent to sign in and come back, as `signedInGuard` does,
- * and anyone else to `noAccessPath`, or home. On the server it lets every route open, as `signedInGuard` does.
+ * Creates a guard that allows a route only for a signed-in person with at least one of the given roles, such as
+ * `canActivate: [roleGuard('admin')]`.
+ *
+ * @remarks
+ * Behaves as {@link signedInGuard} does, and sends a signed-in person without a role to
+ * {@link SessionSettings.noAccessPath}. The API still checks every request.
+ *
+ * @param roles - The roles that may open the route.
+ * @returns The guard.
+ * @throws `Error` if `roles` is empty.
  */
 export function roleGuard(...roles: readonly string[]): CanActivateFn {
     if (roles.length === 0) {
@@ -28,10 +37,7 @@ export function roleGuard(...roles: readonly string[]): CanActivateFn {
     return sessionGuard((known, pages) => (roles.some((role) => known.roles.includes(role)) ? true : pages.noAccess()));
 }
 
-/**
- * Opens every route on the server, sends anyone not signed in to sign in and come back, and asks `allow` about the rest;
- * when the API cannot say who is signed in, does as the settings' `whenUnavailable` says.
- */
+/** A guard that opens every route on the server, sends anyone not signed in to sign in, and asks `allow` about the rest. */
 function sessionGuard(allow: (known: SignedIn, pages: SessionPages) => true | UrlTree): CanActivateFn {
     return async (_route, state) => {
         if (isPlatformServer(inject(PLATFORM_ID))) {

@@ -1,45 +1,54 @@
 import { InjectionToken } from '@angular/core';
 
-/**
- * Where the client learns about the session, and where it sends a person to sign in. Each is optional: unset, it is
- * what the repository template and the schematics use.
- */
+/** Represents the settings of {@link provideSession}. The defaults match the repository template. */
 export interface SessionSettings {
     /**
-     * The API's session endpoint, as `MapApi` or `MapSession` maps it; `/api/session` unless set. With `AddOpenIdSignIn`, its
-     * `sign-in` sends the browser to the provider, and in development with no provider its `development` signs in by name.
-     * An app's own sign-in, an `ISessionSignIn` or a `[SessionSignIn]` controller, answers under it too.
+     * The address of the API's session endpoint, which `MapApi` or `MapSession` maps.
+     *
+     * @defaultValue `'/api/session'`
      */
     readonly url?: string;
-    /** The app's sign-in page, given the place to come back to as `next`; `/sign-in` unless set. */
+    /**
+     * The path of the app's sign-in page, which receives the address to return to as `next`.
+     *
+     * @defaultValue `'/sign-in'`
+     */
     readonly signInPath?: string;
     /**
-     * Where `roleGuard` sends a signed-in person who lacks the route's role, such as `/no-access`; home unless set. The
-     * API refuses their requests either way: the guard only spares them a page they cannot use.
+     * The path {@link roleGuard} sends a signed-in person without the route's role to, such as `/no-access`.
+     *
+     * @defaultValue `'/'`
      */
     readonly noAccessPath?: string;
     /**
-     * Whether the browser asks the API who is signed in as the app starts, so a header can show their name before any
-     * guard asks; true unless set. A failure leaves the state unknown, for the next guard to ask again.
+     * Whether the browser loads the session when the app starts.
+     *
+     * @remarks
+     * A failure leaves the state unknown, and the next guard asks again.
+     *
+     * @defaultValue `true`
      */
     readonly loadOnStart?: boolean;
     /**
-     * What the guards do when the API cannot say who is signed in, such as a 503 while its database is down, or no answer
-     * at all: `fail`, unless set, fails the navigation, as the router does with any guard that throws; `signIn` sends the
-     * person to sign in and come back, as when no one is signed in; `open` lets the route open, for its page to show its
-     * own requests failing. The API still refuses whatever the person may not do.
+     * What the guards do when the API cannot say who is signed in, such as on a 503 or no response.
+     *
+     * @remarks
+     * `fail` fails the navigation; `signIn` sends the person to sign in, as when no one is signed in; `open` allows the
+     * route, for its page to show its own failures.
+     *
+     * @defaultValue `'fail'`
      */
     readonly whenUnavailable?: SessionUnavailable;
 }
 
-/** What the guards do when the API cannot say who is signed in; see {@link SessionSettings.whenUnavailable}. */
+/** Specifies what the guards do when the API cannot say who is signed in; see {@link SessionSettings.whenUnavailable}. */
 export type SessionUnavailable = 'fail' | 'signIn' | 'open';
 
-/** The settings with every default filled in, as the session, the guards and the interceptor read them. */
+/** The settings with every default filled in. */
 export type ResolvedSessionSettings = Required<Pick<SessionSettings, 'url' | 'signInPath' | 'loadOnStart' | 'whenUnavailable'>> &
     Pick<SessionSettings, 'noAccessPath'>;
 
-/** Fills in the defaults of the settings `provideSession` is given. */
+/** Fills in the settings' defaults. */
 export function resolveSessionSettings(settings: SessionSettings): ResolvedSessionSettings {
     return { url: '/api/session', signInPath: '/sign-in', loadOnStart: true, whenUnavailable: 'fail', ...settings };
 }

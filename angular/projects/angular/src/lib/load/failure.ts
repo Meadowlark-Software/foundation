@@ -1,32 +1,38 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
 /**
- * Why a request failed, named for what it means to a page rather than by its number, so every page reads a status the
- * same way and words it in its own messages:
+ * Specifies why a request failed.
  *
- * - `unreachable`: no answer at all (status 0), such as the server being down or the network gone
- * - `signIn`: not signed in (401)
- * - `noAccess`: signed in but not allowed (403)
- * - `gone`: what was asked about is not there (404)
- * - `conflict`: refused because of how things stand (409)
- * - `rateLimited`: asked too often (429)
- * - `unavailable`: the API is up but what it relies on did not answer in time (502, 503, 504)
- * - `failed`: anything else
+ * @remarks
+ * - `unreachable`: no response (status 0), such as when the server is down or the network is lost.
+ * - `signIn`: not signed in (401).
+ * - `noAccess`: signed in but not allowed (403).
+ * - `gone`: the resource does not exist (404).
+ * - `conflict`: refused because of the resource's state (409).
+ * - `rateLimited`: too many requests (429).
+ * - `unavailable`: a service the API depends on did not respond (502, 503, 504).
+ * - `failed`: any other failure.
  */
 export type FailureReason = 'unreachable' | 'signIn' | 'noAccess' | 'gone' | 'conflict' | 'rateLimited' | 'unavailable' | 'failed';
 
-/**
- * A failed request: why, the status it came with (0 when there was no answer), the body, if it was an object, and how
- * many seconds the API asked to be left before asking again, as a 429 or a 503 says, or null when it asked nothing.
- */
+/** Represents a failed request. */
 export interface Failure {
+    /** The reason the request failed. */
     readonly reason: FailureReason;
+    /** The HTTP status code, or 0 if there was no response. */
     readonly status: number;
+    /** The response body, if it is an object; otherwise, `null`. */
     readonly body: object | null;
+    /** The number of seconds to wait before retrying, from `Retry-After` or the problem details, or `null` if not given. */
     readonly retryAfterSeconds: number | null;
 }
 
-/** What a status means; see {@link FailureReason}. */
+/**
+ * Returns the reason for an HTTP status code.
+ *
+ * @param status - The HTTP status code.
+ * @returns The {@link FailureReason} for `status`.
+ */
 export function reasonOf(status: number): FailureReason {
     switch (status) {
         case 0:
@@ -50,7 +56,12 @@ export function reasonOf(status: number): FailureReason {
     }
 }
 
-/** What an error from `HttpClient` means; anything else thrown is a failure with no answer. */
+/**
+ * Returns the failure an error represents.
+ *
+ * @param error - The error, usually an `HttpErrorResponse`.
+ * @returns The failure. An error that is not an `HttpErrorResponse` is `unreachable`.
+ */
 export function failureOf(error: unknown): Failure {
     if (!(error instanceof HttpErrorResponse)) {
         return { reason: 'unreachable', status: 0, body: null, retryAfterSeconds: null };
@@ -66,10 +77,7 @@ export function failureOf(error: unknown): Failure {
     };
 }
 
-/**
- * The whole seconds `value` gives, as `Retry-After` and the problem's `retryAfterSeconds` write them, or null for
- * anything else, such as the date form of `Retry-After`, which the API never sends.
- */
+/** The whole seconds in a `Retry-After` value or a problem's `retryAfterSeconds`, or null for anything else, such as a date. */
 function secondsIn(value: unknown): number | null {
     const seconds = typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value.trim()) : value;
     return typeof seconds === 'number' && Number.isInteger(seconds) && seconds >= 0 ? seconds : null;

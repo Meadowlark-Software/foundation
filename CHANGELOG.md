@@ -11,6 +11,11 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Changed** Every package is at 0.18.1.
 
+### @meadowlark-software/angular
+
+- **Changed** Documentation comments follow TSDoc conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
 ### Meadowlark.Foundation.AppHost
 
 - **Changed** A shorter package description.

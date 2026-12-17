@@ -1,17 +1,25 @@
 import axe from 'axe-core';
 
-/** A rule an element breaks, with what to do about it and the elements that break it. */
+/** Represents an axe rule that one or more elements break. */
 export interface AccessibilityViolation {
-    /** The axe rule, such as `button-name`. */
+    /** The axe rule's ID, such as `button-name`. */
     readonly rule: string;
+    /** The violation's impact, such as `critical`, or `null` if axe gives none. */
     readonly impact: string | null;
+    /** A description of how to fix the violation. */
     readonly help: string;
-    /** CSS selectors for each element that breaks it. */
+    /** The CSS selectors of the elements that break the rule. */
     readonly targets: readonly string[];
 }
 
-/** Which axe rules to leave out, on top of `color-contrast` under jsdom, which cannot paint a page to measure it. */
+/** Represents the options of an accessibility check. */
 export interface AccessibilityOptions {
+    /**
+     * The IDs of axe rules to skip.
+     *
+     * @remarks
+     * Under jsdom, `color-contrast` is always skipped, since jsdom does not render.
+     */
     readonly skip?: readonly string[];
 }
 
@@ -23,8 +31,15 @@ const NEEDS_A_BROWSER: readonly string[] = ['color-contrast'];
 let queue: Promise<unknown> = Promise.resolve();
 
 /**
- * The axe rules `element` and what it holds break, in the order axe reports them. Rules about a whole page, such as
- * `region`, apply only when `element` is the whole document.
+ * Returns the axe rules an element and its descendants break.
+ *
+ * @remarks
+ * Page-level rules, such as `region`, apply only when `element` is the whole document. Checks run one at a time.
+ * Requires the optional peer dependency `axe-core`.
+ *
+ * @param element - The element to check.
+ * @param options - The check's options.
+ * @returns A promise of the violations, in the order axe reports them.
  */
 export function accessibilityViolations(element: Element, options: AccessibilityOptions = {}): Promise<readonly AccessibilityViolation[]> {
     const skipped = [...(inJsdom() ? NEEDS_A_BROWSER : []), ...(options.skip ?? [])];
@@ -45,8 +60,12 @@ export function accessibilityViolations(element: Element, options: Accessibility
 }
 
 /**
- * Fails, listing each rule broken and where, when `element` or what it holds breaks an axe rule, such as a button with
- * no name or an input with no label.
+ * Asserts that an element and its descendants break no axe rule, such as a button with no name.
+ *
+ * @param element - The element to check.
+ * @param options - The check's options.
+ * @returns A promise that resolves if no rule is broken.
+ * @throws `Error` listing each broken rule and its elements.
  */
 export async function assertAccessible(element: Element, options: AccessibilityOptions = {}): Promise<void> {
     const violations = await accessibilityViolations(element, options);

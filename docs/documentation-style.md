@@ -42,6 +42,16 @@ BCL's. `csharp 21` still binds: `<summary>` says what, and `<remarks>` says why 
   `<see cref="…"/>`, or `<c>…</c>` when it cannot be referenced.
 - An implementation of a documented interface member uses `<inheritdoc/>` unless it adds something.
 
+## TSDoc
+
+The npm packages follow TypeScript's conventions instead of .NET's, with the same tone.
+
+- The summary is the first sentence. A function or method starts with a third-person verb, a class or interface with
+  `Represents` or `Provides`, a property with a noun phrase, and a `boolean` property with `Whether`.
+- Every parameter has `@param name - …`, every non-`void` return has `@returns`, a thrown error has `@throws`, and a
+  default has `@defaultValue`. Why-notes go in `@remarks`.
+- Refer to symbols with `{@link …}` and to other code with backticks.
+
 ## README
 
 - Start with one sentence saying what the package is for, then how to register it, then one section per feature.

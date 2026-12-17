@@ -1,21 +1,35 @@
-/** How a table is ordered: by which column, and which way. */
+/** Represents a table's sort order. */
 export interface SortOrder<K extends string = string> {
+    /** The column to sort by. */
     readonly by: K;
+    /** Whether the order is descending. */
     readonly descending: boolean;
 }
 
 /**
- * The order after a column's heading is clicked: the other way on the column already sorted by, else that column,
- * starting the way `firstDescending` says for it, such as figures largest first and names from A.
+ * Returns the sort order after a column's heading is clicked.
+ *
+ * @param current - The current sort order.
+ * @param by - The column that was clicked.
+ * @param firstDescending - A function that says whether a newly sorted column starts descending. The default starts every column descending.
+ * @returns The current column reversed, or the clicked column in its first direction.
  */
 export function nextOrder<K extends string>(current: SortOrder<K>, by: K, firstDescending: (column: K) => boolean = () => true): SortOrder<K> {
     return by === current.by ? { by, descending: !current.descending } : { by, descending: firstDescending(by) };
 }
 
 /**
- * Rows in the order given, by the value `valueOf` reads from each for the column: text as the locale orders it, with
- * numbers in it by size, numbers by size, and a row with no value last whichever way the table runs. Rows that tie keep
- * the order they came in.
+ * Sorts rows by a column.
+ *
+ * @remarks
+ * Text is compared in the locale's order, with embedded numbers by size, and numbers by size. Rows with a `null` value
+ * come last in either direction. The sort is stable.
+ *
+ * @param rows - The rows to sort.
+ * @param order - The sort order.
+ * @param valueOf - A function that returns a row's value in a column.
+ * @param locale - The locale to compare text in.
+ * @returns A new array of the sorted rows.
  */
 export function sortRows<T, K extends string>(
     rows: readonly T[],
@@ -40,8 +54,12 @@ export function sortRows<T, K extends string>(
 }
 
 /**
- * An order as an address keeps it: the column, with a `-` before it for descending, or null for the order the table
- * starts in, so the address stays short.
+ * Returns the query parameter value for a sort order.
+ *
+ * @param order - The sort order.
+ * @param start - The column the table starts sorted by.
+ * @param startDescending - Whether the table starts in descending order.
+ * @returns The column, prefixed with `-` if descending, or `null` for the starting order.
  */
 export function sortParamOf<K extends string>(order: SortOrder<K>, start: K, startDescending = false): string | null {
     if (order.by === start && order.descending === startDescending) {
@@ -50,7 +68,15 @@ export function sortParamOf<K extends string>(order: SortOrder<K>, start: K, sta
     return order.descending ? `-${order.by}` : order.by;
 }
 
-/** The order an address keeps, as {@link sortParamOf} wrote it; the order the table starts in when none can be read. */
+/**
+ * Returns the sort order in a query parameter value written by {@link sortParamOf}.
+ *
+ * @param param - The query parameter value.
+ * @param columns - The table's sortable columns.
+ * @param start - The column the table starts sorted by.
+ * @param startDescending - Whether the table starts in descending order.
+ * @returns The sort order, or the starting order if `param` is missing or names no column.
+ */
 export function sortOrderFrom<K extends string>(param: string | null, columns: readonly K[], start: K, startDescending = false): SortOrder<K> {
     const descending = param?.startsWith('-') ?? false;
     const name = descending ? param?.slice(1) : param;
