@@ -4,10 +4,12 @@ using Microsoft.Extensions.Hosting;
 namespace Meadowlark.Foundation.AppHost.Testing;
 
 /// <summary>
-/// Runs a host's entry point until it has built its host, and stops it there, before the host runs: the generic host
-/// announces the host it built to <see cref="DiagnosticListener"/>, as <c>WebApplicationFactory</c> and the EF Core tools
-/// rely on, and throwing <see cref="HostAbortedException"/> from that announcement unwinds the entry point.
+/// Runs a host's entry point until it has built its host, and stops it before the host runs.
 /// </summary>
+/// <remarks>
+/// The generic host announces the host it built to <see cref="DiagnosticListener"/>, as <c>WebApplicationFactory</c> and
+/// the EF Core tools rely on; throwing <see cref="HostAbortedException"/> from that announcement unwinds the entry point.
+/// </remarks>
 internal sealed class EntryPointRun : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>
 {
     private const string ListenerName = "Microsoft.Extensions.Hosting";
@@ -23,10 +25,9 @@ internal sealed class EntryPointRun : IObserver<DiagnosticListener>, IObserver<K
     private bool _givenUp;
 
     /// <summary>
-    /// Runs <paramref name="entryPoint"/> with <paramref name="arguments"/> on a thread of its own and returns the host it
-    /// builds; what the entry point throws before then is thrown here. Once this has returned or thrown, a host the entry
-    /// point builds is disposed and stopped before it runs, however late it comes, so a test that gave up on it never
-    /// leaves a host running, such as a migration job against a local database.
+    /// Runs <paramref name="entryPoint"/> with <paramref name="arguments"/> on its own thread and returns the host it builds,
+    /// or throws what the entry point throws before then. After this method returns or throws, a host the entry point builds
+    /// later is disposed before it runs.
     /// </summary>
     /// <exception cref="InvalidOperationException">The entry point returned without building a host.</exception>
     /// <exception cref="TimeoutException">The entry point built no host within <paramref name="timeout"/>.</exception>

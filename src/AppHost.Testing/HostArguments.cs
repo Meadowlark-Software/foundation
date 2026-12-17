@@ -1,23 +1,23 @@
 namespace Meadowlark.Foundation.AppHost.Testing;
 
+// Static because it holds only pure functions.
+
 /// <summary>
-/// Writes an environment as the command-line arguments that give a host the same configuration, so the host reads them
-/// from its first line, as it reads its environment, without the variables of this process changing for every other test.
+/// Provides a method that writes an environment as the command-line arguments that give a host the same configuration,
+/// without changing this process's environment variables for other tests.
 /// </summary>
-/// <remarks>Static because it holds only pure functions.</remarks>
 internal static class HostArguments
 {
-    /// <summary>The prefix whose variables every host also reads without it, into its host configuration.</summary>
+    /// <summary>The prefixes that every host also reads its host configuration without.</summary>
     private static readonly string[] HostPrefixes = ["DOTNET_"];
 
-    /// <summary>The prefixes whose variables a web host also reads without them: the generic host's, and ASP.NET's.</summary>
+    /// <summary>The prefixes that a web host also reads without: the generic host's and ASP.NET Core's.</summary>
     private static readonly string[] WebHostPrefixes = ["DOTNET_", "ASPNETCORE_"];
 
     /// <summary>
-    /// Each variable as <c>--key=value</c>, its <c>__</c> written as <c>:</c>, as the environment's configuration does; a
-    /// variable with a prefix the host reads, <c>DOTNET_</c>, and <c>ASPNETCORE_</c> when <paramref name="webHost"/>, a
-    /// second time without it; the host's environment as <c>Production</c>, as deployed, unless a variable names one; and
-    /// the content root when <paramref name="contentRoot"/> is given.
+    /// Gets each variable as <c>--key=value</c>, with <c>__</c> written as <c>:</c>; again without its prefix when the host
+    /// reads that prefix; <c>--environment=Production</c> unless a variable names an environment; and the content root when
+    /// <paramref name="contentRoot"/> is given.
     /// </summary>
     public static string[] From(IReadOnlyDictionary<string, string> environment, string? contentRoot, bool webHost)
     {

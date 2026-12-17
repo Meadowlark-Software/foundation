@@ -2,7 +2,7 @@
   <PropertyGroup>
     <!-- Used only by tests, so the rules that skip tests skip it too. -->
     <IsTestSupportProject>true</IsTestSupportProject>
-    <Description>For a Meadowlark service's tests: builds the service's host with the environment its Aspire app host's model gives it, run or published, so a setting the app host gives and the host does not read stops the test, not the deploy.</Description>
+    <Description>Builds a service's host in a test with the environment its Aspire app host gives it, so a setting the host does not read fails the test, not the deployment.</Description>
     <PackageTags>aspire;apphost;testing</PackageTags>
   </PropertyGroup>
 
