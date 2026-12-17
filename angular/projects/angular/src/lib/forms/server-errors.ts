@@ -8,7 +8,9 @@ import { problemOf } from '../load/problem';
  * @remarks
  * Each code the API gave a field becomes an error of that kind on the field, such as `taken` on `email`. A code for a
  * field the form does not have, or a failure that names no field, becomes an error on the form, of the problem's `code`
- * or else the failure's {@link FailureReason}.
+ * or else the failure's {@link FailureReason}. Signal forms show a field's error until the field changes.
+ *
+ * Requires the optional peer dependency `@angular/forms`.
  *
  * @example
  * ```ts

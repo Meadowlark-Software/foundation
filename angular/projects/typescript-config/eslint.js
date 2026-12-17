@@ -83,12 +83,14 @@ function javascript(files, tsconfigRootDir) {
  * @param {object} options
  * @param {string} options.tsconfigRootDir The project's folder, which holds its `tsconfig.json`.
  * @param {string[]} [options.files] The files to lint as TypeScript. The default is `**\/*.ts`.
- * @param {string[]} [options.ignores] Additional files to ignore, such as generated code.
+ * @param {string[]} [options.ignores] Additional files to ignore, such as generated code. `dist/`, `coverage/` and
+ *     `node_modules/` are always ignored.
  * @param {string} [options.timeMessage] The message of the ban on reading the time, saying what to use instead.
  * @param {{ object?: string, property: string, message: string }[]} [options.restrictedProperties] Additional properties to ban.
  * @param {{ selector: string, message: string }[]} [options.restrictedSyntax] Additional AST selectors to ban.
  * @param {string[]} [options.javascriptFiles] The project's own JavaScript files, such as scripts, linted with ESLint's
- *     recommended rules and Node's globals, without the bans on reading the time.
+ *     recommended rules and Node's globals, without the bans on reading the time. A `.cjs` file is CommonJS, and so is a
+ *     `.js` file unless `package.json` says `"type": "module"`. The default is none.
  * @param {import('eslint').Linter.Config[]} [options.extensions] Additional configuration, applied after these and before
  *     Prettier's.
  * @returns The configuration.

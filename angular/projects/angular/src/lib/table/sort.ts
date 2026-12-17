@@ -25,6 +25,9 @@ export function nextOrder<K extends string>(current: SortOrder<K>, by: K, firstD
  * Text is compared in the locale's order, with embedded numbers by size, and numbers by size. Rows with a `null` value
  * come last in either direction. The sort is stable.
  *
+ * Use it only for a table that holds every row; rows loaded a page at a time come in the API's order, as
+ * {@link pagedLoadable} says.
+ *
  * @param rows - The rows to sort.
  * @param order - The sort order.
  * @param valueOf - A function that returns a row's value in a column.
