@@ -4,42 +4,41 @@ using Aspire.Hosting.Azure.AppContainers;
 
 namespace Meadowlark.Foundation.AppHost.Azure;
 
-/// <summary>The host names a service published to Azure Container Apps answers for.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that set the host names a service published to Azure Container Apps answers for.</summary>
 public static class AzureAllowedHostsBuilderExtensions
 {
     internal const string AllowedHostsVariable = "AllowedHosts";
 
-    /// <summary>The endpoint whose host Azure gives the app, the one Aspire publishes as the container app's ingress.</summary>
+    /// <summary>The endpoint that Aspire publishes as the container app's ingress, whose host Azure assigns.</summary>
     internal const string EndpointName = "http";
 
     /// <summary>
-    /// Published to Azure Container Apps, sets <c>AllowedHosts</c> to the host name Azure gives the service's container
-    /// app, such as <c>orders-api.&lt;environment's domain&gt;</c>, followed by <paramref name="otherHosts"/>, separated
-    /// by <c>;</c>. Run here, or published anywhere else, it changes nothing.
+    /// Sets <c>AllowedHosts</c> to the host name Azure gives the service's container app, followed by
+    /// <paramref name="otherHosts"/>, separated by <c>;</c>, when the service is published to Azure Container Apps.
+    /// Otherwise, does nothing.
     /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <c>Meadowlark.Foundation.Web</c> refuses to start outside Development when <c>AllowedHosts</c> is <c>*</c> or
-    /// unset, so every service published to Azure needs the name it is reached by. The name is the host of the
-    /// service's <c>http</c> endpoint, as Aspire writes it in the container app's Bicep, the same host it gives every
-    /// resource that references the endpoint: <c>&lt;app&gt;.&lt;domain&gt;</c> when the endpoint is external, and
-    /// <c>&lt;app&gt;.internal.&lt;domain&gt;</c>, the name other apps in the environment use, when it is not.
-    /// </para>
-    /// <para>
-    /// The service is published to Container Apps when it is bound to a Container Apps environment with
-    /// <c>WithComputeEnvironment</c>, or when that environment is the app host's only compute environment. A setting of
-    /// <c>AllowedHosts</c> made after this one replaces it.
-    /// </para>
-    /// </remarks>
     /// <typeparam name="T">The service's resource type, such as a .NET project.</typeparam>
     /// <param name="service">The service, which calls <c>AddWebDefaults</c>.</param>
     /// <param name="otherHosts">
-    /// Other names the service is reached by, such as a custom domain, each a single host name:
-    /// <c>ReferenceExpression.Create($"{siteHost}")</c> for a parameter, or <c>ReferenceExpression.Create($"orders.example.com")</c>.
+    /// Other host names the service is reached by, such as a custom domain, each a single name, such as
+    /// <c>ReferenceExpression.Create($"{siteHost}")</c> for a parameter or <c>ReferenceExpression.Create($"orders.example.com")</c>.
     /// </param>
-    /// <returns><paramref name="service"/>, for chaining.</returns>
-    /// <exception cref="InvalidOperationException">Published to Container Apps, the service has no <c>http</c> endpoint.</exception>
+    /// <returns>The resource builder, for chaining.</returns>
+    /// <exception cref="InvalidOperationException">The service is published to Container Apps and has no <c>http</c> endpoint.</exception>
+    /// <remarks>
+    /// <para>
+    /// <c>Meadowlark.Foundation.Web</c> refuses to start outside Development when <c>AllowedHosts</c> is <c>*</c> or unset.
+    /// The host name is the host of the service's <c>http</c> endpoint: <c>&lt;app&gt;.&lt;domain&gt;</c> when the
+    /// endpoint is external, and <c>&lt;app&gt;.internal.&lt;domain&gt;</c> when it is not.
+    /// </para>
+    /// <para>
+    /// A service is published to Container Apps when it is bound to a Container Apps environment with
+    /// <c>WithComputeEnvironment</c>, or when that environment is the app host's only compute environment. A later setting
+    /// of <c>AllowedHosts</c> replaces this one.
+    /// </para>
+    /// </remarks>
     public static IResourceBuilder<T> WithAzureAllowedHosts<T>(this IResourceBuilder<T> service, params ReferenceExpression[] otherHosts)
         where T : IResourceWithEndpoints, IResourceWithEnvironment
     {

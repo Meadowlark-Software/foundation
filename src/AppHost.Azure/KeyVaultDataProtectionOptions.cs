@@ -1,18 +1,23 @@
 namespace Meadowlark.Foundation.AppHost.Azure;
 
-/// <summary>Where the vault <c>WithKeyVaultDataProtection</c> is given departs from what it gets by default.</summary>
+/// <summary>Represents options for the vault that <c>WithKeyVaultDataProtection</c> uses.</summary>
 public sealed record KeyVaultDataProtectionOptions
 {
     /// <summary>
-    /// Whether the vault is published with purge protection, on by default: a deleted vault, and its keys, can then be
-    /// recovered for its retention period, 90 days unless set otherwise, and no one can wipe them before. Losing the
-    /// data protection key signs everyone out and leaves whatever the keys protected unreadable.
+    /// Gets a value indicating whether the vault is published with purge protection. The default is <see langword="true"/>.
     /// </summary>
     /// <remarks>
-    /// Once a vault has purge protection, Azure never turns it off, so turning this off later changes nothing on a vault
-    /// already deployed. A deleted vault keeps its name for the retention period, so a deployment torn down and made
-    /// again within it cannot reuse the vault's name. Turn it off only for a vault made and torn down often, such as one
-    /// for tests, whose keys protect nothing that must last.
+    /// <para>
+    /// With purge protection, a deleted vault and its keys can be recovered for the retention period, 90 days by default,
+    /// and no one can purge them before then. Losing the data protection key signs everyone out and leaves the protected
+    /// data unreadable.
+    /// </para>
+    /// <para>
+    /// Azure never turns purge protection off, so setting this to <see langword="false"/> later has no effect on a vault
+    /// already deployed. A deleted vault keeps its name for the retention period, so a deployment torn down and recreated
+    /// within it cannot reuse the name. Turn it off only for a vault that is created and torn down often, such as one for
+    /// tests, whose keys protect nothing that must last.
+    /// </para>
     /// </remarks>
     public bool PurgeProtection { get; init; } = true;
 }
