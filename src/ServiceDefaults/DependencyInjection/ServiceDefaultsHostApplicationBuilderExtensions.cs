@@ -41,6 +41,7 @@ public static class ServiceDefaultsHostApplicationBuilderExtensions
     /// <para>
     /// Telemetry is exported over OTLP when <c>OTEL_EXPORTER_OTLP_ENDPOINT</c> is set. The <c>self</c> check is tagged
     /// <see cref="HealthEndpoints.LiveTag"/>. The health server starts only if the <c>Health</c> section sets a port.
+    /// Requests to the probes are not traced.
     /// </para>
     /// <para>
     /// No resilience handler is added to HTTP clients, because retries that suit one source can break another; each typed

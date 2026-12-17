@@ -40,7 +40,7 @@ public static class LogAnalyticsBuilderExtensions
     /// <para>
     /// This method changes the workspace Aspire creates for the environment. Publishing fails for an environment given its
     /// own workspace with <c>WithAzureLogAnalyticsWorkspace</c>; set the limits on that workspace instead. If called more
-    /// than once, the last call's values apply.
+    /// than once, the last call's values apply, so a call with no cap removes an earlier call's.
     /// </para>
     /// </remarks>
     public static IResourceBuilder<AzureContainerAppEnvironmentResource> WithLogAnalyticsLimits(

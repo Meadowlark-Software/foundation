@@ -47,19 +47,27 @@ public static class AzureServiceDatabaseBuilderExtensions
     /// </exception>
     /// <remarks>
     /// <para>
-    /// When published to Azure, adds a flexible server, <c>&lt;name&gt;-postgres</c>, which uses password authentication; a
-    /// Key Vault of its own, <c>&lt;name&gt;-postgres-kv</c>, that holds the administrator's connection string; the
-    /// database, <c>&lt;name&gt;-db</c>, called <c>&lt;name&gt;</c> on the server; the application role and its password;
-    /// and the migration job, <c>&lt;name&gt;-migrations</c>, as a manually triggered Container Apps job. The services and
-    /// the migration job connect only to a server whose certificate names its host and chains to a root their container
-    /// trusts. <see cref="ServiceDatabaseOptions.DataVolume"/> has no effect on the flexible server.
+    /// When published to Azure, adds a flexible server, <c>&lt;name&gt;-postgres</c>, which uses password
+    /// authentication; a Key Vault of its own, <c>&lt;name&gt;-postgres-kv</c>, that holds the administrator's
+    /// connection string; the database, <c>&lt;name&gt;-db</c>, called <c>&lt;name&gt;</c> on the server; the
+    /// application role and its password; and the migration job, <c>&lt;name&gt;-migrations</c>, as a manually
+    /// triggered Container Apps job. The services and the migration job connect only to a server whose certificate
+    /// names its host and chains to a root their container trusts: the .NET images include the system's certificates,
+    /// so rebuild them periodically, and an image of your own needs <c>ca-certificates</c>.
+    /// <see cref="ServiceDatabaseOptions.DataVolume"/> has no effect on the flexible server.
+    /// </para>
+    /// <para>
+    /// Aspire's flexible server accepts connections from any address in Azure. For a server reached only from a virtual
+    /// network, add a private endpoint for <see cref="AzureServiceDatabase.Server"/> with
+    /// <c>Aspire.Hosting.Azure.Network</c>.
     /// </para>
     /// <para>
     /// <c>aspire deploy</c> runs the job in its own step, <c>migrate-&lt;name&gt;</c>, after the job's container app is
     /// provisioned, and waits up to 35 minutes for it to succeed before it deploys any service that
-    /// <c>WithServiceDatabase</c> connects. If the job fails, the deployment stops before the services are changed. A
-    /// deployment by other means, such as the Bicep alone, does not run the job: start it with
-    /// <c>az containerapp job start</c>.
+    /// <c>WithServiceDatabase</c> connects. If the job fails, the deployment stops before the services are changed. The
+    /// step starts the job through Azure Resource Manager as the identity <c>aspire deploy</c> signs in with, which
+    /// needs permission to start jobs in the resource group, as Contributor gives. A deployment by other means, such as
+    /// the Bicep alone, does not run the job: start it with <c>az containerapp job start</c>.
     /// </para>
     /// <para>
     /// Whether the database goes to Azure is decided from the compute environments added before this method is called:
@@ -169,7 +177,8 @@ public static class AzureServiceDatabaseBuilderExtensions
 
     /// <summary>
     /// Gives the service the connection string <c>ConnectionStrings__&lt;name&gt;-db</c>, which signs in as the
-    /// application role, and starts the service only after the database is up and the migration job has finished.
+    /// application role, and starts the service only after the database is up and the migration job has exited
+    /// successfully.
     /// </summary>
     /// <typeparam name="T">The service's resource type, such as a .NET project.</typeparam>
     /// <param name="service">The service.</param>

@@ -37,9 +37,9 @@ public static class ServiceDatabaseBuilderExtensions
     /// </exception>
     /// <remarks>
     /// <para>
-    /// The database is called <c>&lt;name&gt;</c> on the server, and the server keeps its data in a volume. The password is
-    /// kept in the app host's user secrets. The migration job waits for the database, migrates it as the administrator, and
-    /// creates or updates the application role.
+    /// The database is called <c>&lt;name&gt;</c> on the server, and the server keeps its data in a volume. The
+    /// password is kept in the app host's user secrets, so the app host needs a <c>UserSecretsId</c>. The migration job
+    /// waits for the database, migrates it as the administrator, and creates or updates the application role.
     /// </para>
     /// <para>
     /// When the app host publishes, the volume is named <c>&lt;name&gt;-postgres-data</c>, so publishing from another
@@ -110,7 +110,8 @@ public static class ServiceDatabaseBuilderExtensions
 
     /// <summary>
     /// Gives the service the connection string <c>ConnectionStrings__&lt;name&gt;-db</c>, which signs in as the
-    /// application role, and starts the service only after the database is up and the migration job has finished.
+    /// application role, and starts the service only after the database is up and the migration job has exited
+    /// successfully.
     /// </summary>
     /// <typeparam name="T">The service's resource type, such as a .NET project.</typeparam>
     /// <param name="service">The service.</param>

@@ -3,6 +3,10 @@ namespace Meadowlark.Foundation.ServiceDefaults.Health;
 // Static because it holds only constants.
 
 /// <summary>Provides the paths and tags of the liveness and readiness probes.</summary>
+/// <remarks>
+/// Each probe answers with a status code and a single word, never what failed. Any other path on the health server is
+/// answered 404.
+/// </remarks>
 public static class HealthEndpoints
 {
     /// <summary>The path of the liveness probe. A failure makes the platform restart the process.</summary>

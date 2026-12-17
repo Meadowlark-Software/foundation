@@ -29,7 +29,8 @@ public static class AzureAllowedHostsBuilderExtensions
     /// <exception cref="InvalidOperationException">The service is published to Container Apps and has no <c>http</c> endpoint.</exception>
     /// <remarks>
     /// <para>
-    /// <c>Meadowlark.Foundation.Web</c> refuses to start outside Development when <c>AllowedHosts</c> is <c>*</c> or unset.
+    /// <c>Meadowlark.Foundation.Web</c> refuses to start outside Development when <c>AllowedHosts</c> is <c>*</c>,
+    /// <c>0.0.0.0</c> or <c>[::]</c>, or is unset.
     /// The host name is the host of the service's <c>http</c> endpoint: <c>&lt;app&gt;.&lt;domain&gt;</c> when the
     /// endpoint is external, and <c>&lt;app&gt;.internal.&lt;domain&gt;</c> when it is not.
     /// </para>

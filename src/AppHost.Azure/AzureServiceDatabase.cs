@@ -95,6 +95,8 @@ public sealed record AzureServiceDatabase
     public string ApplicationRole { get; }
 
     /// <summary>Gets the connection string that signs in to the database as <see cref="ApplicationRole"/>.</summary>
-    /// <remarks>When published to Azure, it connects to the flexible server's host on port 5432, over TLS.</remarks>
+    /// <remarks>
+    /// When published to Azure, it connects to the flexible server's host on port 5432 with <c>SSL Mode=VerifyFull</c>.
+    /// </remarks>
     public ReferenceExpression ApplicationConnectionString { get; }
 }

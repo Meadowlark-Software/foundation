@@ -11,7 +11,10 @@ public static class HealthChecksBuilderExtensions
 {
     /// <summary>Excludes the named health checks from <see cref="HealthEndpoints.ReadyPath"/>, whichever package registered them.</summary>
     /// <param name="checks">The health checks builder.</param>
-    /// <param name="names">The names of the checks to exclude, such as <c>PostgreSql</c>.</param>
+    /// <param name="names">
+    /// The names of the checks to exclude, such as <c>PostgreSql</c> from Aspire.Npgsql, or
+    /// <c>PostgreSql_&lt;name&gt;</c> for a keyed data source.
+    /// </param>
     /// <returns>The same builder, for chaining.</returns>
     /// <exception cref="InvalidOperationException">
     /// A name matches no registered check. The process then fails to start, and the message lists the registered checks.

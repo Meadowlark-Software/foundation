@@ -14,6 +14,7 @@ public sealed record HealthEndpointSettings : ICheckedSettings
     /// Gets the port the health server listens on, such as <c>Health__Port=8081</c>, or 0 for any free port. The default is
     /// <see langword="null"/>, which starts no health server.
     /// </summary>
+    /// <remarks>Never expose the port to the ingress.</remarks>
     public int? Port { get; init; }
 
     /// <inheritdoc/>

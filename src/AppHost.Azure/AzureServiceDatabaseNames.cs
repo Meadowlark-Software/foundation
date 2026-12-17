@@ -14,6 +14,16 @@ namespace Meadowlark.Foundation.AppHost.Azure;
 /// The names apply only when the app host publishes. The database on the server is always named for the service, and its
 /// connection string is always <c>ConnectionStrings__&lt;name&gt;-db</c>.
 /// </para>
+/// <para>
+/// Before the first deployment that takes a database over: keep the server's settings, such as its size, storage and
+/// version, with <c>ConfigureInfrastructure</c> on <see cref="AzureServiceDatabase.Server"/>, or the deployment changes
+/// them to Aspire's defaults. Have the services read <c>ConnectionStrings__&lt;name&gt;-db</c>; Aspire adds its secret
+/// to the vault and leaves the old one there. Add every context the services use to the migration job, which creates
+/// the application role on its first run and grants it rows, but not tables, in the schemas of the contexts it
+/// migrates; the job refuses a role that owns tables, so move any table a service changes at run time, such as a new
+/// partition, into a migration first. Keep each context's migration history where it is, with <c>PostgresContext</c>'s
+/// <c>HistoryTable</c>, <c>HistorySchema</c> and <c>SnakeCaseNames</c>.
+/// </para>
 /// </remarks>
 public sealed record AzureServiceDatabaseNames
 {

@@ -52,7 +52,7 @@ public static partial class ProjectHost
     /// <c>DOTNET_</c> variable also without the prefix, and an <c>ASPNETCORE_</c> variable also without it when the host's
     /// assembly uses <c>Microsoft.AspNetCore</c>. The test process's own environment variables are unchanged, and the host
     /// still reads them. The host's environment is <c>Production</c> unless the app host names another, and its content root
-    /// is the project's directory.
+    /// is the project's directory, so it reads its own <c>appsettings.json</c>.
     /// </para>
     /// <para>
     /// The environment excludes what a publisher adds as it deploys, such as Azure's <c>AZURE_CLIENT_ID</c>, what a
