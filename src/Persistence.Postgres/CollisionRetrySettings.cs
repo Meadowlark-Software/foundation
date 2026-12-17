@@ -10,7 +10,9 @@ public sealed record CollisionRetrySettings : ICheckedSettings
     public int MaxAttempts { get; init; } = 5;
 
     /// <summary>Gets the amount each wait between attempts grows by. The default is 20 milliseconds.</summary>
-    /// <remarks>The first wait is one step, the second two steps, and so on.</remarks>
+    /// <remarks>
+    /// The first wait is one step, the second two steps, and so on, timed by the registered <see cref="TimeProvider"/>.
+    /// </remarks>
     public TimeSpan WaitStep { get; init; } = TimeSpan.FromMilliseconds(20);
 
     /// <inheritdoc/>

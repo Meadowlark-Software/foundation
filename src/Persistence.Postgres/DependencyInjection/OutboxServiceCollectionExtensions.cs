@@ -24,8 +24,21 @@ public static class OutboxServiceCollectionExtensions
     /// <returns>The same service collection, so calls can be chained.</returns>
     /// <exception cref="InvalidOperationException">The context already has an outbox, or a value of <paramref name="settings"/> is out of range.</exception>
     /// <remarks>
+    /// <para>
     /// The context's model must call <see cref="OutboxModelBuilderExtensions.HasOutbox"/>. Add each event type with
     /// <see cref="AddOutboxEvent{TContext, TEvent, THandler}"/>.
+    /// </para>
+    /// <para>
+    /// Each pass of the job reads up to <see cref="OutboxSettings.BatchSize"/> due events, oldest first, passes each to
+    /// its <see cref="IOutboxHandler{TEvent}"/>, and deletes it. When the service runs in more than one process, add
+    /// <c>AddPostgresJobLock</c> so one process delivers.
+    /// </para>
+    /// <para>
+    /// The <c>Meadowlark.Foundation.Persistence.Postgres</c> meter counts deliveries in
+    /// <c>meadowlark.outbox.deliveries</c>, tagged by <c>outbox</c>, <c>event</c> and <c>outcome</c> (<c>delivered</c>,
+    /// <c>failed</c> or <c>stuck</c>), and records in <c>meadowlark.outbox.delivery.wait</c> how long each delivered
+    /// event waited, in seconds.
+    /// </para>
     /// </remarks>
     public static IServiceCollection AddOutbox<TContext>(this IServiceCollection services, OutboxSettings settings)
         where TContext : DbContext
@@ -65,7 +78,10 @@ public static class OutboxServiceCollectionExtensions
     /// <exception cref="InvalidOperationException">
     /// The context has no outbox, or already carries the event type or another type with the name.
     /// </exception>
-    /// <remarks>The name is stored in each row, so keep it the same when the type is renamed.</remarks>
+    /// <remarks>
+    /// Each event is stored as JSON under the name, so keep the name the same when the type is renamed, or stored
+    /// events are stranded.
+    /// </remarks>
     public static IServiceCollection AddOutboxEvent<TContext, TEvent, THandler>(this IServiceCollection services, string name)
         where TContext : DbContext
         where TEvent : class

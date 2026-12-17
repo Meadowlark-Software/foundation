@@ -10,7 +10,10 @@ public sealed record PostgresMigration
     /// Gets the rights the application role has on each table the context maps, unless
     /// <see cref="ApplicationRoleRightsByEntity"/> overrides them. The default is <see cref="TableRights.All"/>.
     /// </summary>
-    /// <remarks>The package's own tables, such as the outbox and sessions, keep every right their stores need.</remarks>
+    /// <remarks>
+    /// The package's own tables, such as the outbox and sessions, keep every right their stores need. The rights are
+    /// granted again on each run of the migration job, so widening them takes effect on the next run.
+    /// </remarks>
     public TableRights ApplicationRoleRights { get; init; } = TableRights.All;
 
     /// <summary>

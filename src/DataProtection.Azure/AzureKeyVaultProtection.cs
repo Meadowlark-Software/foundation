@@ -30,17 +30,23 @@ public static class AzureKeyVaultProtection
     /// <remarks>
     /// <para>
     /// <c>KeyVaultKeyId</c> is required: the https URI of the Key Vault key, such as
-    /// <c>https://&lt;vault&gt;.vault.azure.net/keys/data-protection</c>. A value that is not an absolute https URI fails
-    /// the first use of the keys, naming the setting.
+    /// <c>https://&lt;vault&gt;.vault.azure.net/keys/data-protection</c>, created once with an RSA key type, such as
+    /// <c>az keyvault key create --vault-name &lt;vault&gt; --name data-protection --kty RSA --size 3072</c>. A value
+    /// that is unset or not an absolute https URI fails the first use of the keys, naming the setting.
     /// </para>
     /// <para>
-    /// <c>ManagedIdentityClientId</c> is the optional client ID of a user-assigned managed identity. If it is not set, the
-    /// process signs in as <c>DefaultAzureCredential</c> does by default, which uses <c>AZURE_CLIENT_ID</c> if set, as
-    /// Aspire does for each container in Azure Container Apps.
+    /// <c>ManagedIdentityClientId</c> is the optional client ID of a user-assigned managed identity. If it is not set,
+    /// the process signs in as <c>DefaultAzureCredential</c> does by default: with <c>AZURE_CLIENT_ID</c> if set, as
+    /// Aspire sets it for each container in Azure Container Apps, and otherwise with Azure's other sources in turn,
+    /// such as the Azure CLI sign-in on a developer's machine.
     /// </para>
     /// <para>
     /// The process that stores the keys must be allowed to wrap with the key, and every process that reads them to unwrap
     /// with it, such as through the Key Vault Crypto Service Encryption User role.
+    /// </para>
+    /// <para>
+    /// A process that knows other ways too passes this way to <see cref="SharedDataProtection.FromConfiguration"/>
+    /// under <see cref="Name"/>, with the others.
     /// </para>
     /// </remarks>
     public static KeyProtectionWay Way { get; } = new()
