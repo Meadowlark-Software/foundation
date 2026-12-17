@@ -3,17 +3,18 @@ using Meadowlark.Foundation.Platform;
 
 namespace Meadowlark.Foundation.Architecture;
 
-/// <summary>
-/// Checks that the migration job migrates the context of every persistence project, and no other: a slice's own tests
-/// migrate its context themselves, so they pass when the job leaves the slice out, and its schema is then never made
-/// where the service runs.
-/// </summary>
+/// <summary>Represents a check that the migration job migrates the context of every persistence project, and no other.</summary>
 /// <remarks>
-/// A persistence project is one whose name ends <c>.Persistence</c>, unless the check is told another ending, such as <c>Orders.Persistence</c>, and its
-/// contexts are the classes in its assembly, <c>&lt;assemblyPrefix&gt;&lt;project&gt;</c>, that are not abstract and derive
-/// from Entity Framework Core's <c>DbContext</c>, known by name, so the check needs no Entity Framework of its own. The
-/// test project must reference every persistence project, as a host that registers them all does, for its assembly to
-/// load.
+/// <para>
+/// A slice's own tests migrate its context themselves, so they still pass when the migration job leaves the slice out;
+/// this check catches that.
+/// </para>
+/// <para>
+/// A persistence project is one whose name ends with the project suffix, <c>.Persistence</c> by default. Its contexts are
+/// the non-abstract classes in the assembly <c>&lt;assemblyPrefix&gt;&lt;project&gt;</c> that derive from Entity
+/// Framework Core's <c>DbContext</c>. The test project must reference every persistence project so that its assembly
+/// loads.
+/// </para>
 /// </remarks>
 public sealed class MigrationCheck : IArchitectureCheck
 {
@@ -25,17 +26,18 @@ public sealed class MigrationCheck : IArchitectureCheck
     private readonly IReadOnlyCollection<Type> _migrated;
     private readonly string _projectSuffix;
 
-    /// <summary>Creates the check.</summary>
-    /// <param name="fileSystem">The file system to read through.</param>
-    /// <param name="repositoryRoot">The repository root.</param>
+    /// <summary>Initializes a new instance of the <see cref="MigrationCheck"/> class.</summary>
+    /// <param name="fileSystem">The file system to read from.</param>
+    /// <param name="repositoryRoot">The path of the repository root.</param>
     /// <param name="assemblyPrefix">
-    /// What goes before a project's name in its assembly's, such as <c>Meadowlark.Orders.</c>; empty when they are the same.
+    /// The prefix of a project's assembly name before the project name, such as <c>Meadowlark.Orders.</c>, or an empty string
+    /// if they are the same.
     /// </param>
     /// <param name="migrated">
     /// The contexts the migration job migrates, such as <c>builder.Services.MigratedContexts()</c> from
     /// <c>Meadowlark.Foundation.Persistence.Postgres</c> after the migration host's registration.
     /// </param>
-    /// <param name="projectSuffix">How a persistence project's name ends, <c>.Persistence</c> unless given.</param>
+    /// <param name="projectSuffix">The suffix of a persistence project's name. The default is <c>.Persistence</c>.</param>
     public MigrationCheck(
         IFileSystem fileSystem, string repositoryRoot, string assemblyPrefix, IReadOnlyCollection<Type> migrated, string projectSuffix = ".Persistence")
     {

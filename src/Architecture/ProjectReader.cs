@@ -4,9 +4,8 @@ using Meadowlark.Foundation.Platform;
 namespace Meadowlark.Foundation.Architecture;
 
 /// <summary>
-/// Reads every <c>*.csproj</c> file of a repository outside <c>bin</c> and <c>obj</c>, and outside the content of a
-/// <c>dotnet new</c> template, a folder holding <c>.template.config/template.json</c>, whose projects belong to the
-/// repositories it creates.
+/// Provides a reader for a repository's <c>*.csproj</c> files, excluding <c>bin</c>, <c>obj</c>, and <c>dotnet new</c>
+/// template content (a folder that contains <c>.template.config/template.json</c>).
 /// </summary>
 internal sealed class ProjectReader
 {

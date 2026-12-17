@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Meadowlark.Foundation.Architecture;
 
-/// <summary>Reads the dependency table out of a Markdown document.</summary>
+/// <summary>Provides a parser for the dependency table in a Markdown document.</summary>
 internal sealed partial class DependencyTableParser
 {
     private const string OwnMarker = "its own";
@@ -10,14 +10,15 @@ internal sealed partial class DependencyTableParser
     private readonly IReadOnlySet<string> _projectNames;
     private readonly string _instructionsFile;
 
-    /// <summary>Creates a parser that counts only these names, and names with a wildcard or placeholder, as projects in the allowed-references cells.</summary>
+    /// <summary>Initializes a new instance of the <see cref="DependencyTableParser"/> class.</summary>
+    /// <remarks>In a references cell, only these names and names with a wildcard or placeholder count as projects.</remarks>
     public DependencyTableParser(IReadOnlySet<string> projectNames, string instructionsFile)
     {
         _projectNames = projectNames;
         _instructionsFile = instructionsFile;
     }
 
-    /// <summary>The table, or null when the document has no table under a Dependencies heading.</summary>
+    /// <summary>Parses the table, or returns <see langword="null"/> if the document has no table under a Dependencies heading.</summary>
     public DependencyTable? Parse(string markdown)
     {
         var lines = markdown.Split('\n').Select(line => line.TrimEnd('\r')).ToList();
