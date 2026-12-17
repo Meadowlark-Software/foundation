@@ -2,17 +2,18 @@ using Meadowlark.Foundation.Platform;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
-/// <summary>Repairs stubbed exports from this process's own mapping of the same <c>user32.dll</c>.</summary>
+/// <summary>Restores patched exports from this process's own copy of <c>user32.dll</c>.</summary>
 /// <remarks>
-/// A system DLL maps at one base per boot, so this process's bytes are the target's original bytes once the two images
-/// match in size and headers. A target that is this process has no second copy, so its stubs are refused.
+/// A system DLL loads at the same base in every process until reboot, so when the two images match in size and headers,
+/// this process's bytes are the target's original bytes. A target that is this process has no second copy, so its stubs
+/// are refused.
 /// </remarks>
 internal sealed class OwnImageStubRepair : IStaleStubRepair
 {
-    /// <summary>How many bytes are copied per export: more than the longest stub, and all from the pristine image.</summary>
+    /// <summary>The number of bytes restored per export, which is more than the longest stub.</summary>
     public const int RestoreWindow = 32;
 
-    /// <summary>How many header bytes must agree for the two mappings to be one file.</summary>
+    /// <summary>The number of header bytes that must match for the two images to be the same file.</summary>
     public const int HeaderIdentityBytes = 1024;
 
     private readonly IRemoteProcessOpener _processes;

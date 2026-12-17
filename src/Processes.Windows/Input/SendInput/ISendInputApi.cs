@@ -1,37 +1,45 @@
 namespace Meadowlark.Foundation.Processes.Windows.Input.SendInput;
 
 /// <summary>
-/// The Windows input calls that <see cref="Processes.Input.IPointer"/> and <see cref="Processes.Input.IKeyboard"/> are built
-/// from, behind an interface so that both can be constructed and substituted without a desktop.
+/// Defines the Windows calls that inject input, from which the injected <see cref="Processes.Input.IPointer"/> and
+/// <see cref="Processes.Input.IKeyboard"/> are built.
 /// </summary>
 /// <remarks>
-/// Carries Windows details that <see cref="Processes.Input.IPointer"/> and <see cref="Processes.Input.IKeyboard"/> keep off a consumer's surface; a second
-/// transport implements those, not this.
+/// Each call throws <see cref="System.ComponentModel.Win32Exception"/> if Windows does not accept the input, usually
+/// because the target runs at a higher integrity level than this process.
 /// </remarks>
 public interface ISendInputApi
 {
-    /// <summary>The cursor's position, as the OS reports it.</summary>
-    /// <remarks>
-    /// Synchronous and cannot be made asynchronous — a getter cannot await — so a transport that
-    /// had to ask a process or a socket for the position cannot be written against this shape.
-    /// </remarks>
+    /// <summary>Gets the position of the desktop cursor, in virtual-screen pixels.</summary>
+    /// <exception cref="System.ComponentModel.Win32Exception">Windows cannot report the cursor position.</exception>
     DiscretePoint CursorPosition { get; }
 
     /// <summary>Moves the cursor by injecting an absolute move.</summary>
+    /// <param name="screen">The position to move to, in virtual-screen pixels.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="InvalidOperationException">The virtual desktop reports no size.</exception>
     /// <remarks>
-    /// An injected move rather than <c>SetCursorPos</c>, because the latter generates no input
-    /// event and a DirectInput-style program therefore never learns the cursor moved.
+    /// Unlike <c>SetCursorPos</c>, an injected move is seen by a program that reads raw input. The position is rounded
+    /// to about a pixel, so read it back rather than assume it.
     /// </remarks>
     ValueTask MoveTo(DiscretePoint screen);
 
-    /// <summary>Injects one mouse event carrying <paramref name="flag"/>.</summary>
-    /// <param name="flag">A <c>MOUSEEVENTF_*</c> value naming the event.</param>
-    /// <param name="what">How the event is described if the OS refuses it.</param>
+    /// <summary>Injects a mouse event.</summary>
+    /// <param name="flag">The <c>MOUSEEVENTF_*</c> value of the event.</param>
+    /// <param name="what">A description of the event, for the exception message if Windows refuses it.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
     ValueTask Inject(uint flag, string what);
 
-    /// <summary>Injects one keyboard event for a virtual-key code.</summary>
+    /// <summary>Injects a keyboard event.</summary>
+    /// <param name="virtualKey">The virtual-key code.</param>
+    /// <param name="keyUp"><see langword="true"/> to release the key; <see langword="false"/> to press it.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
     ValueTask InjectKey(int virtualKey, bool keyUp);
 
-    /// <summary>Presses and releases a virtual key, holding it for <paramref name="hold"/>.</summary>
+    /// <summary>Presses a key, holds it, and releases it.</summary>
+    /// <param name="virtualKey">The virtual-key code.</param>
+    /// <param name="hold">How long to hold the key down.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="virtualKey"/> is zero or negative.</exception>
     ValueTask TapKey(int virtualKey, TimeSpan hold);
 }

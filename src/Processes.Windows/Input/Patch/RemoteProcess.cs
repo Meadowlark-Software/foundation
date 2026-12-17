@@ -3,36 +3,24 @@ using System.Runtime.InteropServices;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
-/// <summary>
-/// A handle on a target process that can read its bytes, walk its modules and resolve its exports.
-/// </summary>
+/// <summary>Represents an open target process whose memory can be read and written and whose exports can be resolved.</summary>
 /// <remarks>
 /// <para>
-/// An <c>HMODULE</c> is meaningful only in its own process, so this replaces <c>GetProcAddress</c> by enumerating the
-/// target's modules and parsing its export directory with <see cref="PeImageExports"/>.
+/// Exports are resolved by parsing the target's own export directories, following forwarders as <c>GetProcAddress</c>
+/// does, up to <see cref="MaxForwarderHops"/>.
 /// </para>
 /// <para>
-/// Images are read whole so bounds checks use the real length. Forwarders are followed, as <c>GetProcAddress</c> does,
-/// bounded by <see cref="MaxForwarderHops"/>; patching a forwarder entry would overwrite the export table.
-/// </para>
-/// <para>
-/// Not thread-safe.
+/// This class is not thread-safe.
 /// </para>
 /// </remarks>
 public sealed class RemoteProcess : IDisposable
 {
-    /// <summary>How many forwarder hops are followed before the chain is declared a loop or a mistake.</summary>
-    /// <remarks>
-    /// Finite because a malformed or hostile image can name a cycle, which without a bound would spin forever
-    /// inside a diagnostic that is supposed to fail loudly.
-    /// </remarks>
+    /// <summary>The maximum number of forwarders <see cref="Resolve"/> follows.</summary>
+    /// <remarks>A malformed image can contain a cycle of forwarders.</remarks>
     public const int MaxForwarderHops = 4;
 
-    /// <summary>The write path's own handle, or zero for a read-only open.</summary>
-    /// <remarks>
-    /// Reads go through <see cref="IProcessManager"/>; this is the one handle that may pass to <c>WriteProcessMemory</c>, and a
-    /// read-only open has none.
-    /// </remarks>
+    /// <summary>The handle passed to <c>WriteProcessMemory</c>, or zero for a process opened for reading.</summary>
+    /// <remarks>Reads go through <see cref="IProcessManager"/>.</remarks>
     private readonly nint _writeHandle;
 
     private readonly IProcessManager _processes;
@@ -53,16 +41,11 @@ public sealed class RemoteProcess : IDisposable
         _exports = exports;
     }
 
-    /// <summary>The target's process id.</summary>
+    /// <summary>Gets the process ID.</summary>
     public int ProcessId { get; }
 
-    /// <summary>
-    /// The reader's handle on the target, opened on first use.
-    /// </summary>
-    /// <remarks>
-    /// Lazy only after <see cref="IRemoteProcessOpener.OpenForWrite"/>; <see cref="IRemoteProcessOpener.Open"/> resolves it
-    /// during construction.
-    /// </remarks>
+    /// <summary>Gets the target process, opened on first use.</summary>
+    /// <remarks><see cref="IRemoteProcessOpener.Open"/> opens it immediately.</remarks>
     internal ITargetProcess Target
     {
         get
@@ -73,7 +56,7 @@ public sealed class RemoteProcess : IDisposable
         }
     }
 
-    /// <summary>The reader over the target, opened once and owned by <see cref="Target"/>.</summary>
+    /// <summary>Gets the reader over the target, opened on first use and owned by <see cref="Target"/>.</summary>
     private IMemoryReader Reader
     {
         get
@@ -84,9 +67,11 @@ public sealed class RemoteProcess : IDisposable
         }
     }
 
-    /// <summary>Resolves the process that owns a window, which is how every other verb names its target.</summary>
-    /// <param name="window">The target's window handle.</param>
-    /// <returns>The owning process id.</returns>
+    /// <summary>Gets the ID of the process that owns a window.</summary>
+    /// <param name="window">The window handle.</param>
+    /// <returns>The ID of the process that owns <paramref name="window"/>.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="window"/> is zero.</exception>
+    /// <exception cref="Win32Exception">Windows reports no process for <paramref name="window"/>.</exception>
     public static int ProcessIdOf(nint window)
     {
         if (window == 0)
@@ -108,12 +93,9 @@ public sealed class RemoteProcess : IDisposable
         return (int)processId;
     }
 
-    /// <summary>Every module the target has loaded, in the order the snapshot reports them.</summary>
-    /// <returns>The modules, each with the base address it has <i>in the target</i>.</returns>
-    /// <remarks>
-    /// The snapshot and its retry against a changing module list belong to <see cref="ITargetProcess"/>; this maps what it
-    /// returns into the shape the patch path reads.
-    /// </remarks>
+    /// <summary>Gets the modules the target has loaded.</summary>
+    /// <returns>The modules, in the order Windows reports them, each with its base address in the target.</returns>
+    /// <exception cref="ObjectDisposedException">The process is disposed.</exception>
     public IReadOnlyList<RemoteModule> Modules()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -126,10 +108,11 @@ public sealed class RemoteProcess : IDisposable
         })];
     }
 
-    /// <summary>Finds a loaded module by file name, with or without its extension.</summary>
-    /// <param name="fileName">Such as <c>user32.dll</c>, or <c>user32</c>.</param>
+    /// <summary>Finds a loaded module by file name.</summary>
+    /// <param name="fileName">The module's file name, with or without <c>.dll</c>, such as <c>user32.dll</c> or <c>user32</c>.</param>
     /// <returns>The module.</returns>
-    /// <remarks>A forwarder spells its module without an extension (<c>WIN32U.NtUserGetCursorPos</c>).</remarks>
+    /// <exception cref="ArgumentException"><paramref name="fileName"/> is <see langword="null"/>, empty, or white space.</exception>
+    /// <exception cref="InvalidOperationException">The target has no loaded module named <paramref name="fileName"/>.</exception>
     public RemoteModule Module(string fileName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
@@ -152,10 +135,12 @@ public sealed class RemoteProcess : IDisposable
             "table instead of a function.");
     }
 
-    /// <summary>Reads bytes out of the target.</summary>
-    /// <param name="address">An address in the target.</param>
-    /// <param name="count">How many bytes to read.</param>
+    /// <summary>Reads bytes from the target.</summary>
+    /// <param name="address">The address in the target to read from.</param>
+    /// <param name="count">The number of bytes to read.</param>
     /// <returns>Exactly <paramref name="count"/> bytes.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="count"/> is zero or negative.</exception>
+    /// <exception cref="ObjectDisposedException">The process is disposed.</exception>
     public byte[] Read(nint address, int count)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -166,13 +151,13 @@ public sealed class RemoteProcess : IDisposable
         return Reader.ReadBytes(address, count);
     }
 
-    /// <summary>Writes bytes into the target, then discards its cached instructions for the range.</summary>
-    /// <param name="address">An address in the target.</param>
+    /// <summary>Writes bytes into the target and flushes its instruction cache for the range.</summary>
+    /// <param name="address">The address in the target to write to.</param>
     /// <param name="bytes">The bytes to write.</param>
-    /// <remarks>
-    /// The instruction-cache flush is part of the write, since every write here is code. Protection is left to
-    /// <c>WriteProcessMemory</c>. A short write is refused.
-    /// </remarks>
+    /// <exception cref="InvalidOperationException">The process was opened for reading only.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="bytes"/> is empty.</exception>
+    /// <exception cref="Win32Exception">The write was refused or incomplete, or the cache could not be flushed.</exception>
+    /// <exception cref="ObjectDisposedException">The process is disposed.</exception>
     public void Write(nint address, ReadOnlySpan<byte> bytes)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -213,14 +198,16 @@ public sealed class RemoteProcess : IDisposable
         }
     }
 
-    /// <summary>Resolves an export to the address a patch would be written to, following forwarders.</summary>
-    /// <param name="module">The module to look the export up in.</param>
+    /// <summary>Resolves an export to its address in the target, following forwarders.</summary>
+    /// <param name="module">The module that exports the name.</param>
     /// <param name="exportName">The export's name.</param>
-    /// <returns>The address, and which module it turned out to be in.</returns>
+    /// <returns>The export's address and the module that contains it.</returns>
+    /// <exception cref="ArgumentException"><paramref name="exportName"/> is <see langword="null"/>, empty, or white space.</exception>
     /// <exception cref="InvalidOperationException">
-    /// The module does not export that name, or the forwarder chain names a module that is not loaded, or it is
-    /// longer than <see cref="MaxForwarderHops"/>.
+    /// The module does not export <paramref name="exportName"/>, a forwarder is malformed or names a module that is not
+    /// loaded, or the chain is longer than <see cref="MaxForwarderHops"/>.
     /// </exception>
+    /// <exception cref="ObjectDisposedException">The process is disposed.</exception>
     public ExportAddress Resolve(RemoteModule module, string exportName)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -274,7 +261,8 @@ public sealed class RemoteProcess : IDisposable
             $"reach a function: {string.Join(", ", chain)}. A chain that long is a cycle or a malformed image.");
     }
 
-    /// <summary>Closes the handle. Safe to call more than once.</summary>
+    /// <summary>Closes the process's handles.</summary>
+    /// <remarks>Calls after the first do nothing.</remarks>
     public void Dispose()
     {
         if (_disposed)

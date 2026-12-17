@@ -1,14 +1,11 @@
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
-/// <summary>A module's bytes are not a PE image whose export directory can be read.</summary>
-/// <remarks>
-/// Refused with the actual and expected value rather than parsed optimistically: a wrong <c>e_lfanew</c>
-/// or a 32-bit magic produces a "resolved" address that points into the middle of something else, which a patch
-/// would then write into.
-/// </remarks>
+/// <summary>Represents the error that occurs when a module's bytes are not a PE image this library can read or patch.</summary>
+/// <remarks>The message names the value found and the value expected.</remarks>
 public sealed class PeImageException : Exception
 {
-    /// <summary>An image that could not be read as one, and why.</summary>
+    /// <summary>Initializes a new instance of the <see cref="PeImageException"/> class with a specified error message.</summary>
+    /// <param name="message">The message that describes the error.</param>
     public PeImageException(string message)
         : base(message)
     {

@@ -1,8 +1,6 @@
 namespace Meadowlark.Foundation.Processes.Windows.Input.SendInput;
 
-/// <summary>
-/// The Win32 values the input calls take, named rather than spelled at each call site.
-/// </summary>
+/// <summary>Provides the Win32 values that the input calls take.</summary>
 internal static class SendInputConstants
 {
     public const uint InputMouse = 0;
@@ -11,22 +9,19 @@ internal static class SendInputConstants
     public const uint MouseEventLeftDown = 0x0002;
     public const uint MouseEventLeftUp = 0x0004;
 
-    /// <summary>The right button, pressed.</summary>
+    /// <summary><c>MOUSEEVENTF_RIGHTDOWN</c>: the right button was pressed.</summary>
     public const uint MouseEventRightDown = 0x0008;
 
-    /// <summary>The right button's release.</summary>
+    /// <summary><c>MOUSEEVENTF_RIGHTUP</c>: the right button was released.</summary>
     public const uint MouseEventRightUp = 0x0010;
 
     public const uint MouseEventAbsolute = 0x8000;
 
-    /// <summary>Maps absolute coordinates against the whole virtual desktop, not the primary monitor.</summary>
+    /// <summary><c>MOUSEEVENTF_VIRTUALDESK</c>: maps absolute coordinates to the whole virtual desktop, not the primary monitor.</summary>
     public const uint MouseEventVirtualDesk = 0x4000;
 
-    /// <summary>Keeps small movements from being merged with the previous event.</summary>
-    /// <remarks>
-    /// Without it Windows may coalesce a short move into the one before it, which for a click
-    /// sequence as fast as this one means a program can see the previous position instead of this one.
-    /// </remarks>
+    /// <summary><c>MOUSEEVENTF_MOVE_NOCOALESCE</c>: stops Windows from merging a move with the previous one.</summary>
+    /// <remarks>Without it, a program may see the previous position when a click follows a move quickly.</remarks>
     public const uint MouseEventMoveNoCoalesce = 0x2000;
 
     public const int SmXVirtualScreen = 76;

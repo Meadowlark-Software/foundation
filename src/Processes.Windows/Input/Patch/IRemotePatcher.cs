@@ -1,15 +1,15 @@
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
-/// <summary>Writes a <see cref="RemotePatch"/> into a target, keeping the bytes it replaced.</summary>
+/// <summary>Defines a method that writes a <see cref="RemotePatch"/> into a target process.</summary>
 public interface IRemotePatcher
 {
-    /// <summary>Replaces <paramref name="replacement"/> bytes at <paramref name="address"/> and keeps the old ones.</summary>
-    /// <param name="target">An open target, which must have been opened for writing.</param>
-    /// <param name="address">Where to write, in the target.</param>
-    /// <param name="replacement">The bytes to put there; its length is the range the patch owns.</param>
-    /// <param name="what">How the range is described in a failure, such as <c>user32!GetCursorPos</c>.</param>
-    /// <returns>The patch, which restores the original when it is disposed.</returns>
-    /// <remarks>Reads first: an address that cannot be read cannot be restored.</remarks>
+    /// <summary>Writes bytes at an address in a target process and keeps the bytes they replace.</summary>
+    /// <param name="target">The target, opened for writing.</param>
+    /// <param name="address">The address in the target to write to.</param>
+    /// <param name="replacement">The bytes to write; their length is the length of the patch.</param>
+    /// <param name="what">The name of the patched range in error messages, such as <c>user32!GetCursorPos</c>.</param>
+    /// <returns>The patch, which restores the original bytes when it is disposed.</returns>
+    /// <remarks>The original bytes are read first, so an address that cannot be read is not written.</remarks>
     RemotePatch Apply(
         RemoteProcess target,
         nint address,

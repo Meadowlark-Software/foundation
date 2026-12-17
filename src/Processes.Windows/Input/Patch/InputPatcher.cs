@@ -3,7 +3,7 @@ using Meadowlark.Foundation.Processes.Input;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
-/// <summary>Patches <c>user32</c>'s cursor, key-state and mouse-leave exports in a target.</summary>
+/// <summary>Patches the cursor, key-state, and mouse-leave functions of <c>user32</c> in a target.</summary>
 internal sealed class InputPatcher : IInputPatcher
 {
     private readonly IRemotePatcher _patches;

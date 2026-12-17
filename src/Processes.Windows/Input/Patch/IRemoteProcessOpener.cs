@@ -2,25 +2,20 @@ using System.ComponentModel;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
-/// <summary>Opens a <see cref="RemoteProcess"/>, for reading or for patching.</summary>
+/// <summary>Defines methods that open a <see cref="RemoteProcess"/> for reading or for writing.</summary>
 public interface IRemoteProcessOpener
 {
     /// <summary>Opens a process for reading.</summary>
-    /// <param name="processId">The target's process id.</param>
-    /// <returns>A handle that must be disposed.</returns>
-    /// <remarks>
-    /// Resolved now, not lazily, so a bad id is "no such process" rather than a later read refusal. Access is
-    /// <see cref="PatchNativeApi.ReadOnlyAccess"/> only. A missing process throws <see cref="InvalidOperationException"/>; a
-    /// <see cref="Win32Exception"/> means the process exists but may not be opened.
-    /// </remarks>
+    /// <param name="processId">The process ID.</param>
+    /// <returns>The opened process, which the caller must dispose.</returns>
+    /// <exception cref="InvalidOperationException">No process has the ID <paramref name="processId"/>.</exception>
+    /// <exception cref="Win32Exception">The process exists but cannot be opened.</exception>
+    /// <remarks>The process is opened with <see cref="PatchNativeApi.ReadOnlyAccess"/> only.</remarks>
     RemoteProcess Open(int processId);
 
-    /// <summary>Opens a process for patching, which is wider than <see cref="Open"/> and separate from it.</summary>
-    /// <param name="processId">The target's process id.</param>
-    /// <returns>A handle that must be disposed.</returns>
-    /// <remarks>
-    /// Separate from <see cref="Open"/> so a read-only open cannot become writable by a changed default, and the write is
-    /// visible at the call site.
-    /// </remarks>
+    /// <summary>Opens a process for reading and writing.</summary>
+    /// <param name="processId">The process ID.</param>
+    /// <returns>The opened process, which the caller must dispose.</returns>
+    /// <remarks>This method is separate from <see cref="Open"/> so that a write is visible at the call site.</remarks>
     RemoteProcess OpenForWrite(int processId);
 }

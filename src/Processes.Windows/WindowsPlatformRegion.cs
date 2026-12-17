@@ -1,30 +1,17 @@
 namespace Meadowlark.Foundation.Processes.Windows;
 
-/// <summary>
-/// A region as this platform reports it, with the platform's own words kept where only this platform reads
-/// them.
-/// </summary>
-/// <remarks>
-/// A refusal must quote the actual <c>MEM_*</c> state and <c>PAGE_*</c> protection, which
-/// <see cref="MemoryRegion"/> does not carry.
-/// </remarks>
+/// <summary>Represents a memory region as Windows reports it, with its <c>MEM_*</c> state and <c>PAGE_*</c> protection.</summary>
+/// <remarks>An exception message quotes the state and protection, which <see cref="MemoryRegion"/> does not carry.</remarks>
 internal readonly record struct WindowsPlatformRegion(nint BaseAddress, nuint Size, uint State, uint Protect, uint Type)
 {
-    /// <summary>Whether the platform says the region can be read at all.</summary>
-    /// <remarks>
-    /// Committed, and not protected against access. A guard page is committed and readable exactly once,
-    /// which is not something a scan may rely on, so it is refused here with <c>PAGE_NOACCESS</c>.
-    /// </remarks>
+    /// <summary>Gets a value indicating whether the region is committed and readable.</summary>
+    /// <remarks>A guard page is readable only once, so it is treated as unreadable, like <c>PAGE_NOACCESS</c>.</remarks>
     public bool IsReadable =>
         State == NativeMethods.MemCommit &&
         (Protect & (NativeMethods.PageNoAccess | NativeMethods.PageGuard)) == 0;
 
-    /// <summary>What the region is part of, in the portable vocabulary.</summary>
-    /// <remarks>
-    /// The one mapping from this platform's type word to <see cref="MemoryOrigin"/>. A word that is none of
-    /// the three is <see cref="MemoryOrigin.Unknown"/> rather than a guess: <c>MEM_FREE</c> is zero, and a
-    /// free region classified as a heap would send a search walking addresses that are not there.
-    /// </remarks>
+    /// <summary>Gets the region's origin.</summary>
+    /// <remarks>A type that is not private, mapped, or image, such as <c>MEM_FREE</c>, is <see cref="MemoryOrigin.Unknown"/>.</remarks>
     public MemoryOrigin Origin => Type switch
     {
         NativeMethods.MemPrivate => MemoryOrigin.Private,
@@ -33,14 +20,14 @@ internal readonly record struct WindowsPlatformRegion(nint BaseAddress, nuint Si
         _ => MemoryOrigin.Unknown,
     };
 
-    /// <summary>The portable description the reader hands out.</summary>
+    /// <summary>Converts the region to the platform-independent <see cref="MemoryRegion"/>.</summary>
     public MemoryRegion ToPortable() => new(
         BaseAddress: BaseAddress,
         Size: Size,
         IsReadable: IsReadable,
         Origin: Origin);
 
-    /// <summary>This platform's own words about the region, for a message a person reads.</summary>
+    /// <summary>Describes the region's state, protection, and type, for a message.</summary>
     public string Describe() =>
         FormattableString.Invariant($"state 0x{State:X} protect 0x{Protect:X}");
 }

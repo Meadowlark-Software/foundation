@@ -3,7 +3,7 @@ using Meadowlark.Foundation.Processes.Windows.Input.PostMessage;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
-/// <summary>A <see cref="PatchedInputSession"/>'s runtime input: the applied patches and the transports they aim.</summary>
+/// <summary>Represents the arguments of a <see cref="PatchedInputSession"/>: the applied patches and the input they aim.</summary>
 internal sealed record PatchedInputSessionArgs(
     SessionPatches Patches,
     KeyStatePatch KeyState,
@@ -12,6 +12,6 @@ internal sealed record PatchedInputSessionArgs(
     DiscretePoint Aim,
     PostMessageHover? Hover)
 {
-    /// <summary>The exports a killed session had left stubbed, restored before this session patched them.</summary>
+    /// <summary>Gets the exports a terminated session left patched, which were restored before this session patched.</summary>
     public IReadOnlyList<string> Repaired { get; init; } = [];
 }

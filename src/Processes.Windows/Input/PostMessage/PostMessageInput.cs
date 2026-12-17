@@ -2,10 +2,9 @@ using System.Diagnostics.CodeAnalysis;
 using Meadowlark.Foundation.Processes.Input;
 namespace Meadowlark.Foundation.Processes.Windows.Input.PostMessage;
 
-/// <summary>
-/// A pointer and a keyboard over the same window, built together so a caller cannot post keys to one
-/// window and clicks to another.
-/// </summary>
+/// <summary>Represents a pointer and a keyboard that post input to the same window.</summary>
+/// <param name="Pointer">The pointer that posts mouse messages to the window.</param>
+/// <param name="Keyboard">The keyboard that posts key messages to the window.</param>
 [SuppressMessage(
     "Naming",
     "CA1720:Identifier contains type name",

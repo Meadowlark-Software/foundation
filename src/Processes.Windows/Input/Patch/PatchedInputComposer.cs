@@ -3,36 +3,38 @@ using Meadowlark.Foundation.Processes.Input;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
-/// <summary>
-/// Builds the patched transport for one target: a session plus the pointer and keyboard that act through it.
-/// </summary>
-/// <remarks>
-/// Chosen by asking for this composer, not by a second <see cref="IPointer"/> registration, which would be a silent
-/// last-one-wins choice. Disposing the returned <see cref="PatchedInputSession"/> restores every patch.
-/// </remarks>
+/// <summary>Provides methods that open a <see cref="PatchedInputSession"/> on a target window.</summary>
+/// <remarks>Disposing the returned <see cref="PatchedInputSession"/> restores every patch.</remarks>
 public sealed class PatchedInputComposer
 {
     private readonly PostMessageInputComposer _posted;
     private readonly IInputPatcher _sessions;
 
-    /// <summary>Creates the composer.</summary>
-    /// <param name="posted">Builds the posted transport the patches aim.</param>
-    /// <param name="sessions">Applies the patches.</param>
+    /// <summary>Initializes a new instance of the <see cref="PatchedInputComposer"/> class.</summary>
+    /// <param name="posted">The composer that builds the posted input the patches aim.</param>
+    /// <param name="sessions">The patcher that applies the patches.</param>
     public PatchedInputComposer(PostMessageInputComposer posted, IInputPatcher sessions)
     {
         _posted = posted;
         _sessions = sessions;
     }
 
-    /// <summary>Opens the window's process for write and applies the session's patches to it.</summary>
-    /// <param name="processes">How the target is opened for write.</param>
-    /// <param name="window">The target's window.</param>
-    /// <param name="aim">Where the target should believe the cursor is.</param>
-    /// <param name="hold">How long a click stays down; the default is <see cref="InputConstants.DefaultHold"/>.</param>
-    /// <param name="patchMouseLeave">Whether the session also strips <c>TME_LEAVE</c>.</param>
-    /// <param name="sendHoverPair">Whether every move also sends the hit-test/set-cursor pair.</param>
-    /// <returns>The open process and the session, both the caller's to dispose.</returns>
-    /// <remarks>The process is closed here if the session cannot be applied, because it has no finalizer.</remarks>
+    /// <summary>Opens a window's process for writing and patches it.</summary>
+    /// <param name="processes">The opener that opens the process for writing.</param>
+    /// <param name="window">The target window.</param>
+    /// <param name="aim">The cursor position the target reads initially.</param>
+    /// <param name="hold">
+    /// How long a click holds its button down, or <see langword="null"/> for <see cref="InputConstants.DefaultHold"/>.
+    /// </param>
+    /// <param name="patchMouseLeave">
+    /// <see langword="true"/> to also clear <c>TME_LEAVE</c> in calls to <c>TrackMouseEvent</c>; otherwise,
+    /// <see langword="false"/>.
+    /// </param>
+    /// <param name="sendHoverPair">
+    /// <see langword="true"/> to send hit-test and set-cursor messages before each move; otherwise, <see langword="false"/>.
+    /// </param>
+    /// <returns>The process opened for writing and the session. The caller must dispose both, the session first.</returns>
+    /// <remarks>If the patches cannot be applied, the process is closed before the exception propagates.</remarks>
     public (RemoteProcess Writable, PatchedInputSession Session) Open(
         IRemoteProcessOpener processes,
         IWindow window,
@@ -55,26 +57,21 @@ public sealed class PatchedInputComposer
         }
     }
 
-    /// <summary>
-    /// Applies the session's patches to <paramref name="target"/> and returns the aimable transport.
-    /// </summary>
-    /// <param name="target">An open target obtained from <see cref="IRemoteProcessOpener.OpenForWrite"/>.</param>
-    /// <param name="window">The target's window, which the button transport posts to.</param>
-    /// <param name="aim">Where the target should believe the cursor is.</param>
-    /// <param name="hold">How long a click stays down; the default is <see cref="InputConstants.DefaultHold"/>.</param>
+    /// <summary>Patches a process that is already open for writing.</summary>
+    /// <param name="target">The target, opened with <see cref="IRemoteProcessOpener.OpenForWrite"/>.</param>
+    /// <param name="window">The target window, which button messages are posted to.</param>
+    /// <param name="aim">The cursor position the target reads initially.</param>
+    /// <param name="hold">
+    /// How long a click holds its button down, or <see langword="null"/> for <see cref="InputConstants.DefaultHold"/>.
+    /// </param>
     /// <param name="patchMouseLeave">
-    /// Whether the session also strips <c>TME_LEAVE</c> from <c>TrackMouseEvent</c>; <c>false</c> asks for the position half
-    /// alone.
+    /// <see langword="true"/> to also clear <c>TME_LEAVE</c> in calls to <c>TrackMouseEvent</c>; otherwise,
+    /// <see langword="false"/>.
     /// </param>
     /// <param name="sendHoverPair">
-    /// Whether every move also sends the hit-test/set-cursor pair. Off by default, so the stub can be measured
-    /// without it.
+    /// <see langword="true"/> to send hit-test and set-cursor messages before each move; otherwise, <see langword="false"/>.
     /// </param>
     /// <returns>A session that restores every patch when it is disposed.</returns>
-    /// <remarks>
-    /// Opening for write is the caller's decision, not a side effect. The session re-checks each export against the image's
-    /// executable sections before writing.
-    /// </remarks>
     public PatchedInputSession For(
         RemoteProcess target,
         IWindow window,

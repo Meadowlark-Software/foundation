@@ -1,33 +1,23 @@
 namespace Meadowlark.Foundation.Processes.Windows.Input.PostMessage;
 
-/// <summary>
-/// The two <c>lParam</c> packings a posted input message is built from: a packed client point, and a
-/// key's repeat and transition data.
-/// </summary>
-/// <remarks>Pure, so the bit layout is asserted by a test that needs no window.</remarks>
+/// <summary>Provides methods that build the <c>lParam</c> of posted mouse and key messages.</summary>
 internal static class PostMessageParameters
 {
-    /// <summary>The <c>lParam</c> of a mouse message: <c>MAKELPARAM(x, y)</c>, in client pixels.</summary>
+    /// <summary>Builds the <c>lParam</c> of a mouse message, <c>MAKELPARAM(x, y)</c>, in client pixels.</summary>
     /// <remarks>
-    /// Masked rather than validated, as Windows truncates; <c>unchecked</c> because a <c>y</c> above 32767 makes a legitimate
-    /// negative <c>lParam</c>.
+    /// Each coordinate is masked to 16 bits, as Windows does; a <c>y</c> above 32767 makes a valid negative <c>lParam</c>.
     /// </remarks>
     public static nint Point(DiscretePoint client) =>
         unchecked(((client.Y & 0xFFFF) << 16) | (client.X & 0xFFFF));
 
     /// <summary>
-    /// The <c>lParam</c> of a key message: repeat count 1, the scan code, and the transition and
-    /// previous-state bits.
+    /// Builds the <c>lParam</c> of a key message: a repeat count of 1, the scan code, and the previous-state and transition
+    /// bits.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Bits 0-15 repeat count, 16-23 scan code, 24 extended-key flag, 29 context code, 30 previous state, 31 transition. A
-    /// posted message bypasses the input queue, so nothing fills these in.
-    /// </para>
-    /// <para>
-    /// The extended-key flag is clear because no <see cref="Processes.Input.InputKey"/> is extended; one that is would take it from
-    /// <c>MAPVK_VK_TO_VSC_EX</c> as a new parameter.
-    /// </para>
+    /// Bits 0-15 are the repeat count, 16-23 the scan code, 24 the extended-key flag, 29 the context code, 30 the previous
+    /// state, and 31 the transition. The extended-key flag is clear because no <see cref="Processes.Input.InputKey"/> is an
+    /// extended key.
     /// </remarks>
     public static nint Key(ushort scanCode, bool keyUp) =>
         unchecked(1 | (scanCode << 16) | (keyUp ? 1 << 30 : 0) | (keyUp ? 1 << 31 : 0));
