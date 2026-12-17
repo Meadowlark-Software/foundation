@@ -2,20 +2,17 @@ using Meadowlark.Foundation.Hosting;
 
 namespace Meadowlark.Foundation.ServiceDefaults.Health;
 
-/// <summary>
-/// The port the health server listens on, read from the <c>Health</c> section and changed, if at all, by
-/// <c>AddServiceDefaults</c>' configure.
-/// </summary>
+/// <summary>Represents the health server settings, read from the <c>Health</c> section.</summary>
 public sealed record HealthEndpointSettings : ICheckedSettings
 {
-    /// <summary>The configuration section this is bound from.</summary>
+    /// <summary>The name of the configuration section the settings are bound from.</summary>
     public const string SectionName = "Health";
 
     private const int MaxPort = 65535;
 
     /// <summary>
-    /// The port, such as <c>Health__Port=8081</c>; 0 for any free port. With none set there is no health server, as in
-    /// tests and a process started on its own.
+    /// Gets the port the health server listens on, such as <c>Health__Port=8081</c>, or 0 for any free port. The default is
+    /// <see langword="null"/>, which starts no health server.
     /// </summary>
     public int? Port { get; init; }
 

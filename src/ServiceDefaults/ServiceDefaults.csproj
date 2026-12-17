@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>What every service shares: OpenTelemetry logs, metrics and traces, service discovery, and health probes answered on a port of their own.</Description>
+    <Description>Service defaults for .NET hosts: OpenTelemetry logs, metrics, and traces, service discovery, and health probes on a separate port.</Description>
     <PackageTags>aspire;opentelemetry;health-checks;service-discovery</PackageTags>
   </PropertyGroup>
 
