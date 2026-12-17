@@ -203,6 +203,90 @@ public sealed partial class EntryStubsTests
         Assert.Equal(patch.Original.ToArray(), readOnly.Read(export.Address, patch.Length));
     }
 
+    /// <summary>A held set's stub compares each key, jumping to the one-key stub's tail on a match.</summary>
+    /// <remarks>
+    /// The jumps are computed by hand from the encoding: five bytes a slot, so the first <c>je</c> skips two slots and
+    /// the last comparison, thirteen bytes, and the third skips only the last comparison.
+    /// </remarks>
+    [Fact]
+    public void AHeldSetsStubComparesEveryKeyAndSharesTheOneKeyTail()
+    {
+        var stub = EntryStubs.HoldKeyState([0x10, 0x34]).ToArray();
+        byte[] tail = [0x0F, 0x94, 0xC0, 0x66, 0xC1, 0xE0, 0x0F, 0xC3];
+
+        Assert.Equal(26, stub.Length);
+        Assert.Equal(new byte[] { 0x80, 0xF9, 0x10, 0x74, 13 }, stub[..5]);
+        Assert.Equal(new byte[] { 0x80, 0xF9, 0x34, 0x74, 8 }, stub[5..10]);
+        Assert.Equal(new byte[] { 0x80, 0xF9, 0x34, 0x74, 3 }, stub[10..15]);
+        Assert.Equal(new byte[] { 0x80, 0xF9, 0x34 }, stub[15..18]);
+        Assert.Equal(tail, stub[18..]);
+        Assert.Equal(stub.Length, EntryStubs.HoldKeyState([0x10]).Length);
+    }
+
+    /// <summary>A held set is one key to the stub's room, never none and never more.</summary>
+    [Fact]
+    public void AHeldSetTheStubHasNoRoomForIsRefused()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => EntryStubs.HoldKeyState([]));
+        Assert.Throws<ArgumentOutOfRangeException>(() => EntryStubs.HoldKeyState([1, 2, 3, 4, 5]));
+    }
+
+    /// <summary>Both key-state stubs are recognized in a head read at the signature's length, as a repair reads it.</summary>
+    [Fact]
+    public void AKeyStateStubIsRecognizedInAHeadReadAtTheSignaturesLength()
+    {
+        static byte[] Head(ReadOnlyMemory<byte> stub)
+        {
+            var head = new byte[EntryStubs.SignatureLength];
+
+            stub.Span[..Math.Min(stub.Length, head.Length)].CopyTo(head);
+
+            return head;
+        }
+
+        Assert.True(EntryStubs.IsStubbed(Head(EntryStubs.HoldKeyState(0x10))));
+        Assert.True(EntryStubs.IsStubbed(Head(EntryStubs.HoldKeyState([0x10, 0x34]))));
+    }
+
+    /// <summary>
+    /// A modifier held around a pressed key stays down through it, and releasing the key leaves the modifier held.
+    /// </summary>
+    /// <remarks>
+    /// The case that failed in a game: Shift held for a chord, then the digit pressed, read as the bare digit because the
+    /// stub reported one key at a time.
+    /// </remarks>
+    [Fact]
+    public void APatchedGetKeyStateReportsEveryHeldKeyUntilTheLastIsReleased()
+    {
+        const int Shift = 0x10;
+        const int Digit4 = 0x34;
+        const int Control = 0x11;
+
+        using var readOnly = Inputs.Processes(TestProcesses.Manager).Open(TestProcesses.SelfId);
+        var export = readOnly.Resolve(readOnly.Module("user32.dll"), "GetKeyState");
+        var original = readOnly.Read(export.Address, 32);
+
+        using var target = Inputs.Processes(TestProcesses.Manager).OpenForWrite(TestProcesses.SelfId);
+        using var patch = new KeyStatePatch(target, export, Inputs.Patcher());
+
+        patch.Hold(Shift);
+        patch.Hold(Digit4);
+
+        Assert.Equal(0x8000, GetKeyState(Shift) & 0x8000);
+        Assert.Equal(0x8000, GetKeyState(Digit4) & 0x8000);
+        Assert.Equal(0, GetKeyState(Control) & 0x8000);
+
+        patch.Release(Digit4);
+
+        Assert.Equal(0x8000, GetKeyState(Shift) & 0x8000);
+        Assert.Equal(0, GetKeyState(Digit4) & 0x8000);
+
+        patch.Release(Shift);
+
+        Assert.False(patch.IsApplied);
+        Assert.Equal(original, readOnly.Read(export.Address, 32));
+    }
+
     /// <summary>A patched <c>SetCursorPos</c> is the no-op stub, reports success, and restores.</summary>
     /// <remarks>
     /// "Moves nothing" is asserted on the code, not the machine: comparing cursor positions before and after fails

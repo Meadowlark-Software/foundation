@@ -9,7 +9,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Every package
 
-- **Changed** Every package is at 0.18.1.
+- **Changed** Every package is at 0.19.0, because a held key in `Meadowlark.Foundation.Processes.Windows` now stays
+  down through a key pressed with it.
 
 ### @meadowlark-software/angular
 
@@ -116,6 +117,13 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
   README and package description are shorter.
+- **Fixed** The patched keyboard reports every held key at once, so a modifier held around a pressed key, such as
+  Shift through `IInputSurface.Press(key, PointerModifiers.Shift)`, stays down through it. Before, pressing the key
+  replaced the modifier and the target read the bare key.
+- **Added** `EntryStubs.HoldKeyState(IReadOnlyList<int>)` builds a `GetKeyState` stub that reports up to
+  `EntryStubs.MaxHeldKeys` keys held.
+- **Fixed** `EntryStubs.IsStubbed` recognizes a `GetKeyState` stub in a head read at `SignatureLength`, so one left by a
+  killed session is repaired like the others.
 
 ### Meadowlark.Foundation.ServiceDefaults
 
