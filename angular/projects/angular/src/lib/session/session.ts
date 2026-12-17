@@ -112,7 +112,7 @@ export class Session {
     }
 
     /**
-     * Navigates to the API's sign-in through its OpenID Connect provider, which returns signed in to `next`.
+     * Navigates to the sign-in of the API's OpenID Connect provider, from `AddOpenIdSignIn`, which returns to `next`.
      *
      * @param next - The address to return to; a missing address or one on another site returns home.
      */

@@ -21,7 +21,7 @@ export interface ActionOptions<A, T> {
 
 /** Represents a server action, such as a save or delete, as signals. */
 export interface Action<A> {
-    /** The argument of the running run, or `null` if none is running. */
+    /** The argument of the running run, or `null` if none is running, such as to tell which row's button started it. */
     readonly pending: Signal<A | null>;
     /** Whether a run is in progress. */
     readonly running: Signal<boolean>;

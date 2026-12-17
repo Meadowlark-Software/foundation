@@ -62,6 +62,9 @@ export function accessibilityViolations(element: Element, options: Accessibility
 /**
  * Asserts that an element and its descendants break no axe rule, such as a button with no name.
  *
+ * @remarks
+ * Requires the optional peer dependency `axe-core`.
+ *
  * @param element - The element to check.
  * @param options - The check's options.
  * @returns A promise that resolves if no rule is broken.

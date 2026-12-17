@@ -32,10 +32,14 @@ const USE_CLOCK = 'Read the time from Clock in @meadowlark-software/angular; tes
  *
  *     module.exports = require('@meadowlark-software/angular-config')({ tsconfigRootDir: __dirname });
  *
+ * Add a ban with `restrictedProperties` or `restrictedSyntax`, never with a configuration block that sets
+ * `no-restricted-properties` or `no-restricted-syntax`, which would replace the shared bans.
+ *
  * @param {object} options
  * @param {string} options.tsconfigRootDir The client's folder, which holds its `tsconfig.json`.
  * @param {string} [options.prefix] The selector prefix. The default is `app`.
- * @param {string[]} [options.ignores] Additional files to ignore, such as generated code.
+ * @param {string[]} [options.ignores] Additional files to ignore. Generated code in `src/paraglide/` and `src/app/api/`
+ *     is always ignored, as are the files `@meadowlark-software/typescript-config` ignores.
  * @param {{ object?: string, property: string, message: string }[]} [options.restrictedProperties] Additional properties to ban.
  * @param {{ selector: string, message: string }[]} [options.restrictedSyntax] Additional AST selectors to ban.
  * @param {string[]} [options.javascriptFiles] The client's own JavaScript files, such as scripts, linted as
