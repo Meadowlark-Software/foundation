@@ -39,12 +39,13 @@ public static class ClientBuilderExtensions
     /// service's address from service discovery, such as <c>services__orders-api__http__0</c>.
     /// </para>
     /// <para>
-    /// When the app host publishes, the client is built in a Node.js image with <c>npm ci</c> and <c>npm run build</c>, and
-    /// <paramref name="buildDirectory"/> is copied into the service's image as <c>wwwroot</c>, which
-    /// <c>Meadowlark.Foundation.Web</c> serves. The client itself is not deployed, so settings added to the returned builder
-    /// have no effect. The Node.js version is the one the client's <c>.nvmrc</c>, <c>.node-version</c> or
-    /// <c>package.json</c> names. An app host that runs without the development server must still call this method when it
-    /// publishes, because the call puts the client in the service's image.
+    /// When the app host publishes, the client is built in a Node.js image with <c>npm ci</c> and <c>npm run build</c>,
+    /// and <paramref name="buildDirectory"/> is copied into the service's image as <c>wwwroot</c>, which
+    /// <c>Meadowlark.Foundation.Web</c> serves. The client itself is not deployed, so settings added to the returned
+    /// builder have no effect. The Node.js version is the one the client's <c>.nvmrc</c>, <c>.node-version</c> or
+    /// <c>package.json</c> names. An app host that runs without the development server must still call this method when
+    /// it publishes, because the call puts the client in the service's image. Keep <c>node_modules/</c> and build
+    /// folders out of the image with a <c>.dockerignore</c> in the client's directory.
     /// </para>
     /// </remarks>
     public static IResourceBuilder<JavaScriptAppResource> WithClient(

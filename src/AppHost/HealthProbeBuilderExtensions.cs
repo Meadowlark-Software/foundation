@@ -23,7 +23,7 @@ public static class HealthProbeBuilderExtensions
 
     /// <summary>
     /// Adds the internal HTTP endpoint <see cref="EndpointName"/>, on the port named by <c>Health__Port</c>, and probes
-    /// liveness at <c>/health/live</c> and readiness at <c>/health/ready</c>, with a five-second timeout.
+    /// liveness at <c>/health/live</c> and readiness at <c>/health/ready</c>, the latter with a five-second timeout.
     /// </summary>
     /// <param name="service">The service, which calls <c>AddServiceDefaults</c>.</param>
     /// <returns>The resource builder, for chaining.</returns>
@@ -36,7 +36,7 @@ public static class HealthProbeBuilderExtensions
 
     /// <summary>
     /// Adds the internal HTTP endpoint <see cref="EndpointName"/>, on the port named by <c>Health__Port</c>, and probes
-    /// liveness at <c>/health/live</c> and readiness at <c>/health/ready</c>, with a five-second timeout.
+    /// liveness at <c>/health/live</c> and readiness at <c>/health/ready</c>, the latter with a five-second timeout.
     /// </summary>
     /// <param name="service">The service, which calls <c>AddServiceDefaults</c>.</param>
     /// <param name="options">The options that override the defaults.</param>
@@ -52,8 +52,15 @@ public static class HealthProbeBuilderExtensions
     /// <para>
     /// When the service is published to Docker Compose, it gets a healthcheck that calls <c>/health/live</c> every 30
     /// seconds with bash's <c>/dev/tcp</c>, because the .NET images have no curl. Another service can wait for it with
-    /// <c>service_healthy</c>. The check fails in an image without bash, such as a chiseled one. A healthcheck the app host
-    /// sets with <c>PublishAsDockerComposeService</c> is kept instead.
+    /// <c>service_healthy</c>. A healthcheck the app host sets with <c>PublishAsDockerComposeService</c> is kept
+    /// instead.
+    /// </para>
+    /// <para>
+    /// The check fails in an image without bash, such as the chiseled image the .NET SDK picks for a project with
+    /// <c>PublishAot</c> or a chiseled <c>ContainerFamily</c>, so the service never becomes healthy. For such a
+    /// service, set a base image with bash in <c>ContainerBaseImage</c>, set a healthcheck its image can run with
+    /// <c>PublishAsDockerComposeService</c>, or, when nothing waits on the service, set one whose <c>Test</c> is
+    /// <c>["NONE"]</c>.
     /// </para>
     /// <para>
     /// The port is read when the app starts, so a port the app host changes with <c>WithEndpoint</c> is the one every probe

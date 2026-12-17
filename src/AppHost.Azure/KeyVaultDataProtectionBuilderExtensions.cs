@@ -81,7 +81,8 @@ public static class KeyVaultDataProtectionBuilderExtensions
     /// A Container Apps job published with <c>PublishAsAzureContainerAppJob</c>, such as the migration job that
     /// <c>AddAzureServiceDatabase</c> adds, gets the same role and settings. A service given the database with
     /// <c>WithServiceDatabase</c> gets only Crypto User on that database's vault; the migration job can still read the
-    /// administrator's connection string.
+    /// administrator's connection string. The vault can be one the service already uses, such as the database's; a
+    /// separate vault keeps the services' rights on the two apart, and its purge protection apart from the database's.
     /// </para>
     /// <para>
     /// Losing the key signs everyone out and leaves the protected data unreadable, so the vault gets purge protection

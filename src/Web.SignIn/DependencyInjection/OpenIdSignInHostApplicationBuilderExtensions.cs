@@ -23,26 +23,33 @@ public static class OpenIdSignInHostApplicationBuilderExtensions
     /// <param name="builder">The host builder to register with.</param>
     /// <returns>The <paramref name="builder"/>, for chaining.</returns>
     /// <exception cref="InvalidOperationException">
-    /// Outside development, <c>SignIn:OpenId:Authority</c> is not set; or it is not an absolute HTTPS address; or
+    /// The <c>SignIn:OpenId</c> section contains a key <see cref="OpenIdSignInSettings"/> does not read; or, outside
+    /// development, <c>SignIn:OpenId:Authority</c> is not set; or it is not an absolute HTTPS address; or
     /// <c>ClientId</c> is not set. The message names each setting. It is not thrown in the build that writes the API's
     /// OpenAPI document.
     /// </exception>
     /// <remarks>
     /// <para>
-    /// The section's settings are <c>Authority</c>, <c>ClientId</c> and, if the provider issued one, <c>ClientSecret</c>.
-    /// <c>AddCookieSignIn</c> is called unless the service already called it. The person's key is the provider's
-    /// <c>sub</c>, as the <c>NameIdentifier</c> claim, and their name is its <c>name</c> claim.
+    /// The section's settings are <c>Authority</c>, <c>ClientId</c> and, if the provider issued one,
+    /// <c>ClientSecret</c>. <c>AddCookieSignIn</c> is called unless the service already called it, so call it first to
+    /// change the session's timeouts. The person's key is the provider's <c>sub</c>, as the <c>NameIdentifier</c>
+    /// claim, and their name is its <c>name</c> claim. The session keeps no other claim but the roles
+    /// <see cref="OpenIdSignInSettings.RoleClaim"/> names.
     /// </para>
     /// <para>
     /// <c>MapApi</c> or <c>MapSession</c> then maps <c>&lt;session&gt;/sign-in?returnUrl=/a/place</c>, which redirects
     /// the browser to the provider and, after sign-in, back to that place on this site. The provider redirects to
-    /// <c>/signin-oidc</c>, or the section's <c>CallbackPath</c>, which must be registered with it as a redirect URI. Any
-    /// other request without a session still gets 401, never a redirect.
+    /// <c>/signin-oidc</c>, or the section's <c>CallbackPath</c>, which must be registered with it as a redirect URI.
+    /// Any other request without a session still gets 401, never a redirect. A <c>returnUrl</c> on another site is
+    /// answered 400, naming <c>returnUrl</c> as <c>notOwnPlace</c>. A sign-in that fails on the way back is logged as a
+    /// warning and redirected to its place, signed out.
     /// </para>
     /// <para>
-    /// In development with no <c>Authority</c>, people sign in by name instead, at <c>&lt;session&gt;/development</c>, and
-    /// a warning is logged. That endpoint exists only then, and responds only to loopback addresses, so a host started as
-    /// Development by mistake lets no one else sign in.
+    /// In development with no <c>Authority</c>, people sign in by name instead, at <c>&lt;session&gt;/development</c>,
+    /// and a warning is logged. A POST of <c>{ "name": "Ada" }</c> there signs in <c>Ada</c>, whose key is
+    /// <c>development:Ada</c>, and a GET returns 204, so the client knows to show its form. That endpoint exists only
+    /// then, and responds only to loopback addresses, answering anyone else 404, so a host started as Development by
+    /// mistake lets no one else sign in.
     /// </para>
     /// <para>
     /// Sign-in uses the authorization code flow with PKCE and the response in the query, because a <c>form_post</c>

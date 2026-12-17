@@ -21,8 +21,9 @@ namespace Meadowlark.Foundation.Web.Testing;
 /// problem responses and the rate limits, as in the service.
 /// </para>
 /// <para>
-/// Its clients send no <c>Sec-Fetch-Site</c> header, which the cross-site guard allows, as it does any caller that is not
-/// a browser. A test of a cross-site rejection sets the header on its request.
+/// Its clients send no <c>Sec-Fetch-Site</c> header, which the cross-site guard allows, as it does any caller that is
+/// not a browser. A test of a cross-site rejection sets the header on its request, such as
+/// <c>Sec-Fetch-Site: cross-site</c>.
 /// </para>
 /// </remarks>
 public sealed class ApiSite : IAsyncDisposable
@@ -95,7 +96,9 @@ public sealed class ApiSite : IAsyncDisposable
 
     /// <summary>Creates a client that sends relative requests to the site, signed in as the given person.</summary>
     /// <param name="key">The person's <c>NameIdentifier</c> claim, or <see langword="null"/> to omit it.</param>
-    /// <param name="name">The person's <c>Name</c> claim, or <see langword="null"/> to omit it.</param>
+    /// <param name="name">
+    /// The person's <c>Name</c> claim, which need not be ASCII, or <see langword="null"/> to omit it.
+    /// </param>
     /// <param name="roles">
     /// The person's <c>Role</c> claims, in addition to any that <c>AddPersonRoles</c> gives them; or <see langword="null"/>.
     /// </param>

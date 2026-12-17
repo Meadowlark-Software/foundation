@@ -21,11 +21,14 @@ namespace Meadowlark.Foundation.Web.Testing;
 /// <para>
 /// It validates every registration on build, and rejects a scoped service resolved from the root, in every environment.
 /// ASP.NET does both only in <c>Development</c>, which an IDE sets and the command line does not, so a missing service
-/// would otherwise fail a test on one machine and pass on another.
+/// would otherwise fail a test on one machine and pass on another. A <c>UseDefaultServiceProvider</c> call in
+/// <c>Register</c> replaces these options.
 /// </para>
 /// <para>
-/// Its data protection keys last as long as the site, unless <c>Register</c> stores them elsewhere, so two sites read
-/// each other's sessions only if a test gives them the same keys.
+/// Its data protection keys are kept in memory for the site's lifetime, not in the home directory of whoever runs the
+/// tests, unless <c>Register</c> stores them elsewhere, such as with <c>AddPostgresDataProtection</c>. Two sites read
+/// each other's sessions only if a test gives them the same keys, such as one <c>EphemeralDataProtectionProvider</c>
+/// registered in both as <c>IDataProtectionProvider</c>.
 /// </para>
 /// </remarks>
 public sealed class LoopbackSite : IAsyncDisposable
@@ -76,6 +79,7 @@ public sealed class LoopbackSite : IAsyncDisposable
     }
 
     /// <summary>Gets the logs the site writes, from <see cref="LogLevel.Information"/> up unless the settings say otherwise.</summary>
+    /// <remarks>Nothing the site logs is written out.</remarks>
     public FakeLogCollector Logs { get; }
 
     /// <summary>Gets the site's services, as the pipeline sees them.</summary>

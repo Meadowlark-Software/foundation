@@ -6,6 +6,7 @@ namespace Meadowlark.Foundation.ServiceDefaults;
 public sealed record ServiceDefaultSettings
 {
     /// <summary>Gets the health server settings, read from the <c>Health</c> section.</summary>
+    /// <remarks>Replace them in code, such as to set the port for a host with no configuration of its own.</remarks>
     public HealthEndpointSettings Health { get; init; } = new();
 
     /// <summary>Gets the names of additional meters to export, each of which can end with a <c>*</c> wildcard.</summary>

@@ -13,10 +13,11 @@ public sealed record KeyVaultDataProtectionOptions
     /// data unreadable.
     /// </para>
     /// <para>
-    /// Azure never turns purge protection off, so setting this to <see langword="false"/> later has no effect on a vault
-    /// already deployed. A deleted vault keeps its name for the retention period, so a deployment torn down and recreated
-    /// within it cannot reuse the name. Turn it off only for a vault that is created and torn down often, such as one for
-    /// tests, whose keys protect nothing that must last.
+    /// Azure never turns purge protection off, so setting this to <see langword="false"/> later has no effect on a
+    /// vault already deployed, and on a vault deployed without it, the next deployment turns it on for good. A deleted
+    /// vault keeps its name for the retention period, so a deployment torn down and recreated within it cannot reuse
+    /// the name: recover the deleted vault with <c>az keyvault recover</c>, or wait. Turn it off only for a vault that
+    /// is created and torn down often, such as one for tests, whose keys protect nothing that must last.
     /// </para>
     /// </remarks>
     public bool PurgeProtection { get; init; } = true;

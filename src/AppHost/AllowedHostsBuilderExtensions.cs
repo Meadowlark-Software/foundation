@@ -23,7 +23,8 @@ public static class AllowedHostsBuilderExtensions
     /// <returns>The resource builder, for chaining.</returns>
     /// <exception cref="ArgumentException"><paramref name="hosts"/> is empty.</exception>
     /// <remarks>
-    /// <c>Meadowlark.Foundation.Web</c> refuses to start outside Development when <c>AllowedHosts</c> is <c>*</c> or unset.
+    /// <c>Meadowlark.Foundation.Web</c> refuses to start outside Development when <c>AllowedHosts</c> is <c>*</c>,
+    /// <c>0.0.0.0</c> or <c>[::]</c>, or is unset.
     /// On Azure Container Apps, <c>WithAzureAllowedHosts</c> in <c>Meadowlark.Foundation.AppHost.Azure</c> adds the name
     /// Azure gives the service. A later setting of <c>AllowedHosts</c> replaces this one.
     /// </remarks>
