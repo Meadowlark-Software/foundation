@@ -9,4 +9,4 @@ public Task EveryProjectIsInTheSolution() => ArchitectureAssert.PassesAsync(
     TestContext.Current.CancellationToken);
 ```
 
-`PassesAsync` fails when the check inspected nothing, as well as when it found violations, listing every violation.
+`PassesAsync` fails when the check inspected nothing or found any violation, and lists every violation.
