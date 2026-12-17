@@ -1,13 +1,19 @@
 namespace Meadowlark.Foundation.Processes.Input;
 
-/// <summary>The words a user types for an <see cref="InputTransport"/>.</summary>
+/// <summary>Provides a method that parses the name of an <see cref="InputTransport"/>.</summary>
 public static class InputTransportSpelling
 {
-    /// <summary>Reads <c>patched</c>, <c>injected</c> or <c>posted</c>, in any case and with surrounding whitespace.</summary>
-    /// <param name="text">What the user typed.</param>
-    /// <param name="transport">The transport the word denotes, or <see cref="InputTransport.Patched"/> when it denotes none.</param>
-    /// <returns>Whether the word denotes a transport.</returns>
-    /// <remarks>Refused rather than defaulted, so a session never runs on a mechanism nobody asked for.</remarks>
+    /// <summary>
+    /// Converts <c>patched</c>, <c>injected</c>, or <c>posted</c> to an <see cref="InputTransport"/>, ignoring case and
+    /// surrounding whitespace.
+    /// </summary>
+    /// <param name="text">The text to convert.</param>
+    /// <param name="transport">
+    /// When this method returns, the transport <paramref name="text"/> names, or <see cref="InputTransport.Patched"/> if it
+    /// names none.
+    /// </param>
+    /// <returns><see langword="true"/> if <paramref name="text"/> names a transport; otherwise, <see langword="false"/>.</returns>
+    /// <remarks>Do not use <paramref name="transport"/> as a default when this method returns <see langword="false"/>.</remarks>
     public static bool TryParse(string text, out InputTransport transport)
     {
         switch (text.Trim().ToLowerInvariant())

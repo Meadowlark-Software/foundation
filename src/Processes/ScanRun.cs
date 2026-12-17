@@ -1,17 +1,16 @@
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>
-/// Runs one worker per share, concurrently when there is more than one, and merges what they found into
-/// one answer in address order.
-/// </summary>
-/// <remarks>A single share runs inline, with no thread pool and no merge.</remarks>
+/// <summary>Provides methods that run a search's workers and merge their results.</summary>
 public static class ScanRun
 {
-    /// <summary>Runs a worker per share and merges the parts into one answer in address order.</summary>
-    /// <param name="shares">The division <see cref="ScanSchedule.For"/> produced.</param>
-    /// <param name="worker">Runs one share by index and reports what it read and found.</param>
-    /// <param name="maximum">How many hits the merged answer may hold.</param>
-    /// <exception cref="ArgumentOutOfRangeException">The cap is not positive.</exception>
+    /// <summary>Runs one worker per share, concurrently if there is more than one, and merges their hits in address order.</summary>
+    /// <typeparam name="THit">The type of hit.</typeparam>
+    /// <param name="shares">The shares <see cref="ScanSchedule.For"/> returned.</param>
+    /// <param name="worker">The method that runs the share at an index and returns what it read and found.</param>
+    /// <param name="maximum">The largest number of hits to return.</param>
+    /// <returns>The merged hits, the number of bytes scanned, and the number of unreadable chunks.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximum"/> is not positive.</exception>
+    /// <remarks>A single share runs on the calling thread.</remarks>
     public static (List<THit> Hits, long BytesScanned, int ChunksUnreadable) Across<THit>(
         ScanShare[] shares,
         Func<int, ScanRunPart<THit>> worker,
@@ -48,13 +47,14 @@ public static class ScanRun
             unreadable);
     }
 
-    /// <summary>Whether a search's budget is smaller than the memory it was asked to look at.</summary>
-    /// <param name="regionLengths">Each region's length, in the order the schedule divided them.</param>
-    /// <param name="maximumBytes">The budget the caller set.</param>
-    /// <remarks>
-    /// From the region list, not the bytes read: a worker that hit its cap early still tells whether the budget covered
-    /// everything.
-    /// </remarks>
+    /// <summary>Determines whether a search's byte budget is smaller than the regions it was asked to search.</summary>
+    /// <param name="regionLengths">The length of each region.</param>
+    /// <param name="maximumBytes">The search's byte budget.</param>
+    /// <returns>
+    /// <see langword="true"/> if the regions hold more than <paramref name="maximumBytes"/> bytes; otherwise,
+    /// <see langword="false"/>.
+    /// </returns>
+    /// <remarks>The result depends on the regions, not the bytes read, so a search that stopped early at its hit limit still reports it correctly.</remarks>
     public static bool StoppedAtBudget(IReadOnlyList<long> regionLengths, long maximumBytes)
     {
         var total = 0L;

@@ -1,6 +1,6 @@
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>One chunk of a region: where it starts and how many bytes were read for it.</summary>
-/// <param name="Offset">How far the chunk starts into its region.</param>
-/// <param name="Count">How many bytes the chunk holds.</param>
+/// <summary>Represents one chunk of a region.</summary>
+/// <param name="Offset">The offset in the region where the chunk starts.</param>
+/// <param name="Count">The number of bytes in the chunk.</param>
 public readonly record struct ChunkSpan(long Offset, int Count);

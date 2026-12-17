@@ -1,17 +1,17 @@
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>The clauses a search result adds when it did not see the whole of what it was asked about.</summary>
-/// <remarks>
-/// They distinguish "the region does not hold it", "a page of the region was never read" and "the budget ran out
-/// first".
-/// </remarks>
+/// <summary>Provides the clauses a search result's text adds when the search did not read everything it was asked to.</summary>
 public static class SearchResultText
 {
-    /// <summary>An empty string when nothing was skipped, and the count when something was.</summary>
+    /// <summary>Formats the number of unreadable chunks.</summary>
+    /// <param name="chunks">The number of unreadable chunks.</param>
+    /// <returns>A clause such as <c>, 3 chunk(s) unreadable</c>, or an empty string if <paramref name="chunks"/> is 0.</returns>
     public static string Unreadable(int chunks) =>
         chunks == 0 ? string.Empty : FormattableString.Invariant($", {chunks} chunk(s) unreadable");
 
-    /// <summary>An empty string unless the search stopped at its budget rather than at the end of memory.</summary>
+    /// <summary>Formats whether a search stopped at its byte budget.</summary>
+    /// <param name="stopped">A value indicating whether the search stopped at its byte budget.</param>
+    /// <returns>A clause saying the search stopped at its budget, or an empty string if <paramref name="stopped"/> is <see langword="false"/>.</returns>
     public static string Truncated(bool stopped) =>
         stopped ? ", stopped at its byte budget" : string.Empty;
 }

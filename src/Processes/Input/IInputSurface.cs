@@ -2,57 +2,51 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Meadowlark.Foundation.Processes.Input;
 
-/// <summary>
-/// The one input surface a gesture goes through: the pointer and the keyboard as one capability.
-/// </summary>
+/// <summary>Provides a pointer and a keyboard as one input surface, including clicks and presses with modifier keys held.</summary>
 /// <remarks>
-/// <para>
-/// Adds the one gesture neither <see cref="IPointer"/> nor <see cref="IKeyboard"/> can express alone: a click carrying
-/// a modifier, which needs both key state and the flag.
-/// </para>
-/// <para>
-/// No time and no geometry: the settle is the caller's, and client-to-screen conversion belongs with the window.
-/// </para>
+/// It neither waits between gestures nor converts client-area points to screen points; the caller does both.
 /// </remarks>
 public interface IInputSurface
 {
-    /// <summary>
-    /// Whether this surface can press a key, which is what a chorded click needs.
-    /// </summary>
-    /// <remarks>
-    /// A keyboard that cannot press answers <c>false</c> and throws from every press, since a silent no-op keyboard would
-    /// report gestures that never happened.
-    /// </remarks>
+    /// <summary>Gets a value indicating whether the surface can press keys, which a click with modifiers needs.</summary>
+    /// <remarks>If this is <see langword="false"/>, every press, and every click with modifiers, throws.</remarks>
     bool HoldsKeys { get; }
 
-    /// <summary>Moves the cursor, in virtual-screen pixels.</summary>
-    /// <param name="screen">Where to put the cursor.</param>
+    /// <summary>Moves the cursor.</summary>
+    /// <param name="screen">The position to move the cursor to, in virtual-screen pixels.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
     ValueTask MoveTo(DiscretePoint screen);
 
-    /// <summary>Presses and releases a key, holding it for <see cref="InputConstants.DefaultHold"/> unless told otherwise.</summary>
-    /// <param name="key">Which key.</param>
-    /// <param name="hold">How long to hold it, or <c>null</c> for the mechanism's default.</param>
-    /// <exception cref="InvalidOperationException">This surface holds no keyboard.</exception>
+    /// <summary>Presses and releases a key.</summary>
+    /// <param name="key">The key to press.</param>
+    /// <param name="hold">The time to hold the key, or <see langword="null"/> for <see cref="InputConstants.DefaultHold"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="InvalidOperationException">The surface cannot press keys.</exception>
     [SuppressMessage(
         "ApiDesign",
         "RS0027:API with optional parameter(s) should have the most parameters amongst its public overloads",
         Justification = "The overloads differ in their second parameter's type, so a call never changes which it means.")]
     ValueTask Press(InputKey key, TimeSpan? hold = null);
 
-    /// <summary>Presses and releases a key with modifier keys held around it.</summary>
-    /// <param name="key">Which key.</param>
-    /// <param name="modifiers">Which modifier keys are held through the press.</param>
-    /// <exception cref="InvalidOperationException">This surface holds no keyboard.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">A flag has no key to hold.</exception>
+    /// <summary>Presses and releases a key with modifier keys held.</summary>
+    /// <param name="key">The key to press.</param>
+    /// <param name="modifiers">The modifier keys to hold through the press.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="InvalidOperationException">The surface cannot press keys.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="modifiers"/> has a flag with no key.</exception>
     ValueTask Press(InputKey key, PointerModifiers modifiers);
 
-    /// <summary>Clicks the left button where the cursor already is, holding any modifier the gesture carries.</summary>
-    /// <param name="modifiers">Which modifier keys the click carries, or <see cref="PointerModifiers.None"/>.</param>
-    /// <exception cref="InvalidOperationException">The click carries a modifier and this surface holds no keyboard.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">A flag has no key to hold, so the gesture cannot be made whole.</exception>
-    /// <remarks>Moves nothing; aim first with <see cref="MoveTo"/>.</remarks>
+    /// <summary>Clicks the left button at the cursor's position, holding any modifier keys.</summary>
+    /// <param name="modifiers">The modifier keys to hold through the click, or <see cref="PointerModifiers.None"/>.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// <paramref name="modifiers"/> is not <see cref="PointerModifiers.None"/> and the surface cannot press keys.
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="modifiers"/> has a flag with no key.</exception>
+    /// <remarks>It does not move the cursor; call <see cref="MoveTo"/> first.</remarks>
     ValueTask Click(PointerModifiers modifiers = PointerModifiers.None);
 
-    /// <summary>Clicks the right button where the cursor is.</summary>
+    /// <summary>Clicks the right button at the cursor's position.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
     ValueTask RightClick();
 }

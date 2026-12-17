@@ -3,11 +3,10 @@ using System.Text;
 
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>
-/// A byte pattern with wildcards, to scan a module image for.
-/// </summary>
+/// <summary>Represents a byte pattern with wildcards to scan a module image for.</summary>
 /// <remarks>
-/// A literal address goes stale silently after an update, while the instruction that uses it keeps its shape.
+/// Use a pattern instead of a literal address: an address goes stale silently after an update, while the instruction that
+/// uses it keeps its shape.
 /// </remarks>
 public sealed record BytePattern
 {
@@ -27,15 +26,15 @@ public sealed record BytePattern
         _anchorByte = anchor < 0 ? (byte)0 : bytes[anchor];
     }
 
-    /// <summary>How many bytes the pattern spans.</summary>
+    /// <summary>Gets the number of bytes the pattern spans.</summary>
     public int Length { get; }
 
-    /// <summary>
-    /// Parses a space-separated pattern such as <c>48 03 C7 ?? 49 8B 8C C6</c>.
-    /// </summary>
-    /// <param name="text">The pattern; each token is two hex digits or a wildcard (<c>?</c> or <c>??</c>).</param>
-    /// <exception cref="FormatException">A token is neither, naming it and the pattern.</exception>
-    /// <remarks>Strict: a typo'd token would make the scan report "not found" as if the build had changed.</remarks>
+    /// <summary>Parses a whitespace-separated pattern such as <c>48 03 C7 ?? 49 8B 8C C6</c>.</summary>
+    /// <param name="text">The pattern, in which each token is two hexadecimal digits or a wildcard (<c>?</c> or <c>??</c>).</param>
+    /// <returns>The parsed pattern.</returns>
+    /// <exception cref="ArgumentException"><paramref name="text"/> is <see langword="null"/>, empty, or whitespace.</exception>
+    /// <exception cref="FormatException">A token is neither two hexadecimal digits nor a wildcard.</exception>
+    /// <remarks>Parsing is strict because a mistyped token would make a scan report "not found" as if the build had changed.</remarks>
     public static BytePattern Parse(string text)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
@@ -76,8 +75,13 @@ public sealed record BytePattern
         return new BytePattern(bytes, known);
     }
 
-    /// <summary>Whether the pattern matches starting exactly at <paramref name="offset"/>.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">The match would run past the buffer.</exception>
+    /// <summary>Determines whether the pattern matches a buffer at an offset.</summary>
+    /// <param name="memory">The buffer to test.</param>
+    /// <param name="offset">The offset in <paramref name="memory"/> where the match must start.</param>
+    /// <returns><see langword="true"/> if the pattern matches at <paramref name="offset"/>; otherwise, <see langword="false"/>.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="offset"/> is negative, or the pattern would run past the end of <paramref name="memory"/>.
+    /// </exception>
     public bool MatchesAt(ReadOnlySpan<byte> memory, int offset)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(offset);
@@ -101,12 +105,18 @@ public sealed record BytePattern
         return true;
     }
 
-    /// <summary>Whether the buffer is exactly this pattern.</summary>
+    /// <summary>Determines whether a buffer matches the pattern exactly.</summary>
+    /// <param name="memory">The buffer to test.</param>
+    /// <returns>
+    /// <see langword="true"/> if <paramref name="memory"/> is as long as the pattern and matches it; otherwise,
+    /// <see langword="false"/>.
+    /// </returns>
     public bool Matches(ReadOnlySpan<byte> memory) =>
         memory.Length == Length && MatchesAt(memory, 0);
 
-    /// <summary>The offset of the first match in the buffer, or <c>-1</c> when there is none.</summary>
-    /// <remarks>Anchored on the first constrained byte, so a mismatch costs one comparison.</remarks>
+    /// <summary>Finds the first match of the pattern in a buffer.</summary>
+    /// <param name="memory">The buffer to search.</param>
+    /// <returns>The offset of the first match, or -1 if there is none.</returns>
     public int FindFirst(ReadOnlySpan<byte> memory)
     {
         if (memory.Length < Length)

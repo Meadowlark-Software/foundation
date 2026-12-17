@@ -1,10 +1,10 @@
 namespace Meadowlark.Foundation.Processes;
 
-/// <summary>Address ranges already found readable, kept sorted and merged.</summary>
-/// <remarks>Immutable, so readers on several workers can share one without a lock.</remarks>
+/// <summary>Represents an immutable set of address ranges known to be readable, kept sorted and merged.</summary>
+/// <remarks>Being immutable, an instance can be shared between threads without a lock.</remarks>
 public sealed record ReadableRanges
 {
-    /// <summary>No range is known.</summary>
+    /// <summary>Gets an instance that holds no ranges.</summary>
     public static ReadableRanges None { get; } = new([], []);
 
     private readonly ulong[] _starts;
@@ -16,10 +16,13 @@ public sealed record ReadableRanges
         _ends = ends;
     }
 
-    /// <summary>How many disjoint ranges are known.</summary>
+    /// <summary>Gets the number of disjoint ranges.</summary>
     public int Count => _starts.Length;
 
-    /// <summary>Whether every byte of <c>[start, end)</c> lies in one known range.</summary>
+    /// <summary>Determines whether one range contains every byte of <c>[start, end)</c>.</summary>
+    /// <param name="start">The first address to check.</param>
+    /// <param name="end">The address one past the last to check.</param>
+    /// <returns><see langword="true"/> if one range contains every byte; otherwise, <see langword="false"/>.</returns>
     public bool Covers(ulong start, ulong end)
     {
         var index = LastStartAtOrBefore(start);
@@ -27,7 +30,11 @@ public sealed record ReadableRanges
         return index >= 0 && end <= _ends[index];
     }
 
-    /// <summary>These ranges and <c>[start, end)</c>, merged with any range it overlaps or touches.</summary>
+    /// <summary>Adds the range <c>[start, end)</c>, merging it with any range it overlaps or touches.</summary>
+    /// <param name="start">The first address of the range.</param>
+    /// <param name="end">The address one past the last of the range.</param>
+    /// <returns>A new instance that holds these ranges and the added one.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="end"/> is not greater than <paramref name="start"/>.</exception>
     public ReadableRanges With(ulong start, ulong end)
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(end, start);
