@@ -3,40 +3,47 @@ using System.Globalization;
 namespace Meadowlark.Foundation.Web.Testing;
 
 /// <summary>
-/// Keeps the cookies a site sets and sends them back, as a browser does on <c>localhost</c>, which it counts as secure: so
-/// a Secure cookie, as the session's always is, comes back over a test's plain HTTP to a loopback address, which .NET's own
-/// cookie container refuses. It follows no redirects, so a test sees each as it is answered:
-/// <c>new HttpClient(new LoopbackCookies()) { BaseAddress = site.Address }</c>, or a site's <c>ClientKeepingCookies</c>.
+/// Represents an HTTP message handler that keeps the cookies a site sets and sends them back, as a browser does on
+/// <c>localhost</c>, and follows no redirects.
 /// </summary>
 /// <remarks>
+/// <para>
+/// Browsers treat <c>localhost</c> as secure, so a Secure cookie, such as the session's, comes back over a test's plain
+/// HTTP to a loopback address; .NET's cookie container drops it. Use it as
+/// <c>new HttpClient(new LoopbackCookies()) { BaseAddress = site.Address }</c>, or through a site's
+/// <c>ClientKeepingCookies</c>.
+/// </para>
+/// <para>
 /// It keeps and sends cookies only for a loopback address, such as <c>127.0.0.1</c> or <c>localhost</c>, so a cookie never
-/// leaves the machine; a request elsewhere goes without them, and what its answer sets is not kept. It keeps one site's
-/// cookies by name, ignoring their domain, path and expiry but for a cookie the site clears, with an empty value, a
-/// <c>Max-Age</c> of 0 or less, or an <c>Expires</c> already past, which it forgets. A client keeps one person's cookies;
-/// a test of two people uses two.
+/// leaves the machine. It keeps one site's cookies by name, ignoring their domain, path and expiry, except that it
+/// removes a cookie the site clears with an empty value, a <c>Max-Age</c> of 0 or less, or a past <c>Expires</c>. Each
+/// instance holds one person's cookies; a test of two people uses two.
+/// </para>
 /// </remarks>
 public sealed class LoopbackCookies : DelegatingHandler
 {
     private readonly Dictionary<string, string> _cookies = new(StringComparer.Ordinal);
     private readonly TimeProvider _time;
 
-    /// <summary>
-    /// Sends requests itself, with no cookies but those it keeps, and follows no redirects; <paramref name="time"/>, the
-    /// system's clock unless given, says whether an <c>Expires</c> is past.
-    /// </summary>
+    /// <summary>Initializes a new instance of the <see cref="LoopbackCookies"/> class that sends requests itself.</summary>
+    /// <param name="time">
+    /// The clock that determines whether an <c>Expires</c> is past, or <see langword="null"/> for <see cref="TimeProvider.System"/>.
+    /// </param>
     public LoopbackCookies(TimeProvider? time = null)
         : this(new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false }, time ?? TimeProvider.System)
     {
     }
 
-    /// <summary>Sends requests through <paramref name="inner"/>, so a test sees what would go out without sending it.</summary>
+    /// <summary>Initializes a new instance that sends requests through <paramref name="inner"/>, so a test can inspect them.</summary>
     internal LoopbackCookies(HttpMessageHandler inner, TimeProvider time)
         : base(inner)
     {
         _time = time;
     }
 
-    /// <summary>The value of the cookie kept by that name, or null.</summary>
+    /// <summary>Gets the value of the kept cookie with the specified name.</summary>
+    /// <param name="name">The name of the cookie.</param>
+    /// <returns>The cookie's value, or <see langword="null"/> if no cookie with that name is kept.</returns>
     public string? this[string name]
     {
         get
@@ -48,7 +55,10 @@ public sealed class LoopbackCookies : DelegatingHandler
         }
     }
 
-    /// <summary>Sends the kept cookies with the request, and keeps or forgets those the answer sets.</summary>
+    /// <summary>Sends the request with the kept cookies, then keeps or removes the cookies the response sets.</summary>
+    /// <param name="request">The request to send.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task whose result is the response.</returns>
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var loopback = request.RequestUri is { IsAbsoluteUri: true, IsLoopback: true };
