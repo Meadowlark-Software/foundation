@@ -1,4 +1,4 @@
 namespace Meadowlark.Foundation.Web.SignIn;
 
-/// <summary>What <c>AddOpenIdSignIn</c> registered, for <c>MapSession</c> to map the endpoints that sign people in.</summary>
+/// <summary>Represents what <c>AddOpenIdSignIn</c> registered, so <c>MapSession</c> can map the sign-in endpoints.</summary>
 internal sealed record OpenIdSignIn(SignInWay Way, OpenIdSignInSettings Settings);

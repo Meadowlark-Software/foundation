@@ -14,20 +14,19 @@ using Microsoft.Extensions.Logging;
 namespace Meadowlark.Foundation.Web.SignIn;
 
 /// <summary>
-/// The endpoints under the session that sign a person in, as <c>AddOpenIdSignIn</c> registered: through the provider,
-/// or, in development with none, by name.
+/// Provides the session endpoints that sign a person in, as <c>AddOpenIdSignIn</c> registered: through the provider, or,
+/// in development with no provider, by name.
 /// </summary>
 /// <remarks>
-/// The endpoints are left out of the OpenAPI document: the client
-/// navigates to the one and the other exists only in development, so neither is an API call the document's types serve,
-/// and the document stays the same in every environment.
+/// The endpoints are excluded from the OpenAPI document: the client navigates to one, and the other exists only in
+/// development, so the document stays the same in every environment.
 /// </remarks>
 internal sealed class SignInEndpoints : ISessionSignIn
 {
-    /// <summary>The longest name the development sign-in takes.</summary>
+    /// <summary>Represents the maximum length of a name in the development sign-in.</summary>
     public const int MostNameLength = 100;
 
-    /// <summary>What the development sign-in puts before the name to make the person's key, so it never looks like a provider's.</summary>
+    /// <summary>Represents the prefix of a development sign-in's key, so it never matches a provider's.</summary>
     public const string DevelopmentKeyPrefix = "development:";
 
     private readonly OpenIdSignIn _signIn;
@@ -72,19 +71,22 @@ internal sealed class SignInEndpoints : ISessionSignIn
     }
 
     /// <summary>
-    /// Answers 404, as if the endpoint were not there, unless the request comes from a loopback address: the browser on this
-    /// machine, or the client's development server on it. The address is the one <c>UseTransportSecurity</c> took from
-    /// a listed proxy, so a header a browser wrote cannot claim to be local.
+    /// Returns 404, as if the endpoint did not exist, unless the request comes from a loopback address, such as the
+    /// client's development server.
     /// </summary>
+    /// <remarks>
+    /// The address is the one <c>UseTransportSecurity</c> took from a trusted proxy, so a header a browser set cannot claim
+    /// to be local.
+    /// </remarks>
     private static ValueTask<object?> OnlyFromThisMachine(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next) =>
         invocation.HttpContext.Connection.RemoteIpAddress is { } address && IPAddress.IsLoopback(address)
             ? next(invocation)
             : ValueTask.FromResult<object?>(TypedResults.NotFound());
 
     /// <summary>
-    /// Sends the browser to the provider, to come back to <paramref name="returnUrl"/>, a place on this site, or its root.
-    /// A place on another site is refused, so no link can use this site's sign-in to send someone elsewhere.
+    /// Redirects the browser to the provider, to return to <paramref name="returnUrl"/> on this site, or to its root.
     /// </summary>
+    /// <remarks>An address on another site is rejected, so no link can use this sign-in to redirect someone elsewhere.</remarks>
     private static Results<ChallengeHttpResult, ValidationProblem> Challenge(string? returnUrl)
     {
         var place = string.IsNullOrEmpty(returnUrl) ? "/" : returnUrl;
@@ -97,9 +99,9 @@ internal sealed class SignInEndpoints : ISessionSignIn
     }
 
     /// <summary>
-    /// Signs in the person named, with a key made from the name, so the same name is the same person each time. Ends any
-    /// session the browser held first, so the new one has a new key.
+    /// Signs in the named person, with a key derived from the name, so the same name is the same person each time.
     /// </summary>
+    /// <remarks>It first ends any session the browser held, so the new one has a new key.</remarks>
     private static async Task<Results<Ok<SignedIn>, ValidationProblem>> SignInByNameAsync(
         DevelopmentSignInRequest request,
         HttpContext context)
@@ -140,10 +142,10 @@ internal sealed class SignInEndpoints : ISessionSignIn
         });
     }
 
-    /// <summary>The name a person signs in as in development.</summary>
+    /// <summary>Represents the body of a development sign-in.</summary>
     internal sealed record DevelopmentSignInRequest(string? Name);
 
-    /// <summary>Who signed in, and the roles they have, as <c>MapSession</c>'s GET answers them.</summary>
+    /// <summary>Represents the person who signed in and their roles, as <c>MapSession</c>'s GET returns them.</summary>
     internal sealed record SignedIn(string Name, IReadOnlyList<string> Roles)
     {
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]

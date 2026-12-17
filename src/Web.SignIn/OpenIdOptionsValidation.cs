@@ -8,14 +8,14 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 namespace Meadowlark.Foundation.Web.SignIn;
 
 /// <summary>
-/// Refuses OpenID Connect options that a service changed so that signing in lost what keeps it safe, or stopped working
-/// behind the cross-site guard: the authorization code flow with PKCE, a nonce, a signed ID token from the provider for
-/// this client and still in date, its metadata over HTTPS outside development, the answer in the query, and the session
-/// cookie as what the person is signed in with.
+/// Represents a validator that checks a service has not changed the OpenID Connect options that keep sign-in secure and
+/// working behind the cross-site guard: the authorization code flow with PKCE, a nonce, a signed, unexpired ID token for
+/// this client, HTTPS metadata outside development, the response in the query, and the session cookie as the sign-in
+/// scheme.
 /// </summary>
 /// <remarks>
-/// Options validation runs after every <c>Configure</c> and <c>PostConfigure</c>, so it sees what the handler will use,
-/// whatever order the service set them in.
+/// Options validation runs after every <c>Configure</c> and <c>PostConfigure</c>, so it sees the options the handler
+/// uses, whatever order the service set them in.
 /// </remarks>
 internal sealed class OpenIdOptionsValidation : IValidateOptions<OpenIdConnectOptions>
 {

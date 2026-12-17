@@ -2,8 +2,9 @@ using Microsoft.Extensions.Logging;
 
 namespace Meadowlark.Foundation.Web.SignIn;
 
-/// <summary>The package's log messages, each with an ID of its own.</summary>
-/// <remarks>Static because the logging source generator needs partial static methods.</remarks>
+// Static because the logging source generator needs partial static methods.
+
+/// <summary>Provides the package's log messages, each with its own event ID.</summary>
 internal static partial class SignInLog
 {
     [LoggerMessage(
