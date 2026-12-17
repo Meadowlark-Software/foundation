@@ -1,0 +1,148 @@
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
+using System.Threading;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace Meadowlark.Foundation.Actors.Generators;
+
+/// <summary>Reads an <c>[Actor]</c> class into the model its Receive is written from.</summary>
+/// <remarks>Static: pure functions of the symbol.</remarks>
+internal static class ActorReader
+{
+    private const string ActorsNamespace = "Meadowlark.Foundation.Actors";
+
+    private static readonly SymbolDisplayFormat Qualified = SymbolDisplayFormat.FullyQualifiedFormat;
+
+    public static ActorModel Read(INamedTypeSymbol type, CancellationToken cancellationToken)
+    {
+        var location = type.Locations[0];
+        var problem = ClassProblem(type, cancellationToken);
+        if (problem is not null)
+        {
+            return Refused(location, problem);
+        }
+
+        var protocols = type.AllInterfaces.Where(face => IsActorsType(face, "IActor")).ToList();
+        if (protocols.Count != 1)
+        {
+            return Refused(location, $"must implement IActor<TMessage> once, but implements it {protocols.Count} times");
+        }
+
+        if (protocols[0].TypeArguments[0] is not INamedTypeSymbol { IsUnion: true } protocol)
+        {
+            return Refused(location, $"must have a union as its protocol, but has {protocols[0].TypeArguments[0].ToDisplayString()}");
+        }
+
+        var diagnostics = ImmutableArray.CreateBuilder<DiagnosticInfo>();
+        var cases = protocol.UnionCaseTypes;
+        var handlers = new Dictionary<ITypeSymbol, Handler>(SymbolEqualityComparer.Default);
+        foreach (var method in type.GetMembers("Handle").OfType<IMethodSymbol>())
+        {
+            ReadHandler(method, protocol, cases, handlers, diagnostics);
+        }
+
+        foreach (var missing in cases.Where(@case => !handlers.ContainsKey(@case)))
+        {
+            diagnostics.Add(DiagnosticInfo.At(ActorDiagnostics.MissingHandler, location, missing.ToDisplayString()));
+        }
+
+        var actor = new ActorClass(
+            Namespace: type.ContainingNamespace.IsGlobalNamespace ? string.Empty : type.ContainingNamespace.ToDisplayString(),
+            Name: type.Name,
+            Protocol: protocol.ToDisplayString(Qualified),
+            Handlers: new EquatableArray<Handler>([.. cases.Where(handlers.ContainsKey).Select(@case => handlers[@case])]));
+        return new ActorModel(actor, new EquatableArray<DiagnosticInfo>(diagnostics.ToImmutable()));
+    }
+
+    private static string? ClassProblem(INamedTypeSymbol type, CancellationToken cancellationToken)
+    {
+        var isPartial = type.DeclaringSyntaxReferences
+            .Select(reference => reference.GetSyntax(cancellationToken))
+            .OfType<ClassDeclarationSyntax>()
+            .Any(declaration => declaration.Modifiers.Any(SyntaxKind.PartialKeyword));
+        if (!isPartial)
+        {
+            return "must be partial, so its Receive can be generated";
+        }
+
+        if (type.ContainingType is not null)
+        {
+            return "must not be nested in another type";
+        }
+
+        return type.TypeParameters.Length > 0 ? "must not be generic" : null;
+    }
+
+    private static void ReadHandler(
+        IMethodSymbol method,
+        INamedTypeSymbol protocol,
+        ImmutableArray<ITypeSymbol> cases,
+        Dictionary<ITypeSymbol, Handler> handlers,
+        ImmutableArray<DiagnosticInfo>.Builder diagnostics)
+    {
+        var location = method.Locations[0];
+        var problem = SignatureProblem(method, protocol);
+        if (problem is not null)
+        {
+            diagnostics.Add(DiagnosticInfo.At(ActorDiagnostics.BadHandler, location, problem));
+            return;
+        }
+
+        var message = method.Parameters[0].Type;
+        if (!cases.Contains(message, SymbolEqualityComparer.Default))
+        {
+            diagnostics.Add(DiagnosticInfo.At(ActorDiagnostics.NotACase, location, message.ToDisplayString()));
+            return;
+        }
+
+        if (handlers.ContainsKey(message))
+        {
+            diagnostics.Add(DiagnosticInfo.At(
+                ActorDiagnostics.BadHandler, location, $"for {message.ToDisplayString()} must be declared once, but is declared again here"));
+            return;
+        }
+
+        handlers.Add(message, new Handler(message.ToDisplayString(Qualified), method.Parameters.Length == 2, !method.ReturnsVoid));
+    }
+
+    private static string? SignatureProblem(IMethodSymbol method, INamedTypeSymbol protocol)
+    {
+        if (method.IsGenericMethod)
+        {
+            return "must not be generic";
+        }
+
+        if (!method.ReturnsVoid && !IsValueTask(method.ReturnType))
+        {
+            return $"must return void or ValueTask, but returns {method.ReturnType.ToDisplayString()}";
+        }
+
+        if (method.Parameters.Length is not (1 or 2) || method.Parameters.Any(parameter => parameter.RefKind != RefKind.None))
+        {
+            return "must take the message, and may take the actor's context after it, both by value";
+        }
+
+        if (method.Parameters.Length == 2
+            && !(method.Parameters[1].Type is INamedTypeSymbol context
+                 && IsActorsType(context, "IActorContext")
+                 && SymbolEqualityComparer.Default.Equals(context.TypeArguments[0], protocol)))
+        {
+            return $"must take IActorContext<{protocol.Name}> after the message, but takes {method.Parameters[1].Type.ToDisplayString()}";
+        }
+
+        return null;
+    }
+
+    private static bool IsValueTask(ITypeSymbol type) =>
+        type is INamedTypeSymbol { Name: "ValueTask", Arity: 0 } named
+        && named.ContainingNamespace.ToDisplayString() == "System.Threading.Tasks";
+
+    private static bool IsActorsType(INamedTypeSymbol type, string name) =>
+        type.Name == name && type.Arity == 1 && type.ContainingNamespace.ToDisplayString() == ActorsNamespace;
+
+    private static ActorModel Refused(Location location, string problem) =>
+        new(null, new EquatableArray<DiagnosticInfo>([DiagnosticInfo.At(ActorDiagnostics.CannotGenerate, location, problem)]));
+}

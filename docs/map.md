@@ -50,6 +50,8 @@ What each folder of this repository holds.
 | `test/Templates.Tests/` | Tests that the templates use this repository's package versions, SDK and rules |
 | `test/Packages.Tests/` | Tests that every package is at the shared version, and that `CHANGELOG.md` is well formed and agrees with it |
 | `test/Architecture.Tests/` | Tests of each check, and `RepositoryArchitectureTests`, which holds this repository to them |
+| `experiments/` | Projects for experimenting and learning, which are not packages; [`experiments/README.md`](../experiments/README.md) says which rules they may relax. `Directory.Build.props` makes each `.Tests` project an xUnit v3 test |
+| `experiments/Actors/` | Typed in-process actors: the runtime in `Actors/`, the source generator that writes each `[Actor]` class's `Receive` in `Actors.Generators/`, and their tests |
 | `benchmarks/Processes.Benchmarks/` | Benchmarks of the pattern matcher and of each memory search against a plain loop. `dotnet test` only builds them; from the root, `dotnet run -c Release --project benchmarks/Processes.Benchmarks -- --filter "*"` runs them all and leaves its reports in `artifacts/benchmarks/` |
 | `test/Shared/Tests.Shared/` | `RepositoryFiles`: the repository root, its file system and project versions, for the tests that read this repository's own files: `AppHost.Tests`, `AppHost.Azure.Tests`, `AppHost.Testing.Tests`, `Architecture.Tests`, `Packages.Tests` and `Templates.Tests` |
 | `test/Shared/AppHost.Tests.Shared/` | `Model`: an app host's model built without running it, in the repository template's app host directory, and what Aspire's publishers write from it, for `AppHost.Tests`, `AppHost.Azure.Tests` and `AppHost.Testing.Tests` |
