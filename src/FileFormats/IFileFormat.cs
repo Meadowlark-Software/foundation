@@ -1,12 +1,13 @@
 namespace Meadowlark.Foundation.FileFormats;
 
-/// <summary>Reads one kind of file that a person writes.</summary>
-/// <typeparam name="T">What the file becomes.</typeparam>
+/// <summary>Defines a reader for one kind of file that a person writes.</summary>
+/// <typeparam name="T">The type the file is read as.</typeparam>
 public interface IFileFormat<out T>
 {
-    /// <summary>Reads a whole file.</summary>
+    /// <summary>Parses a file's text.</summary>
     /// <param name="text">The file's text.</param>
-    /// <param name="source">Where the text came from, such as the file's path, for the message.</param>
-    /// <exception cref="InvalidDataException">The file cannot be used; the message lists everything wrong with it.</exception>
+    /// <param name="source">The source of the text, such as the file's path, used in error messages.</param>
+    /// <returns>The value the file describes.</returns>
+    /// <exception cref="InvalidDataException">The file is invalid; the message lists every problem.</exception>
     T Parse(string text, string source);
 }

@@ -1,9 +1,9 @@
 namespace Meadowlark.Foundation.FileFormats;
 
-/// <summary>What the reader of one file format accepts: its name, the version this build writes, and the major versions it reads.</summary>
+/// <summary>Represents the versions of a file format that this build writes and reads.</summary>
 /// <remarks>
-/// A file states its version as <c>major.minor</c>. A change that gives a member another meaning raises the major, and a
-/// reader refuses a major it does not know rather than read the file as something it is not.
+/// A file states its version as <c>major.minor</c>. A change that gives a member another meaning raises the major
+/// version, and a reader rejects a major version it does not know.
 /// </remarks>
 public sealed class FormatPolicy
 {
@@ -14,20 +14,21 @@ public sealed class FormatPolicy
         ReadableMajors = readableMajors;
     }
 
-    /// <summary>The format as a person names it, such as <c>"price list"</c>.</summary>
+    /// <summary>Gets the format's display name, such as <c>"price list"</c>.</summary>
     public string Name { get; }
 
-    /// <summary>The version this build writes, such as <c>"2.1"</c>.</summary>
+    /// <summary>Gets the version this build writes, such as <c>"2.1"</c>.</summary>
     public string CurrentVersion { get; }
 
-    /// <summary>The major versions this build reads, its own first.</summary>
+    /// <summary>Gets the major versions this build reads, starting with the current one.</summary>
     public IReadOnlyList<string> ReadableMajors { get; }
 
-    /// <summary>A policy that reads the current major and those listed.</summary>
-    /// <param name="name">The format as a person names it.</param>
+    /// <summary>Creates a policy that reads the current major version and the listed older ones.</summary>
+    /// <param name="name">The format's display name.</param>
     /// <param name="currentVersion">The version this build writes.</param>
-    /// <param name="olderMajors">The majors besides the current one that this build still reads, such as <c>"1"</c>.</param>
-    /// <exception cref="ArgumentException">The name, the version or a listed major is blank.</exception>
+    /// <param name="olderMajors">The older major versions this build still reads, such as <c>"1"</c>.</param>
+    /// <returns>The policy.</returns>
+    /// <exception cref="ArgumentException"><paramref name="name"/>, <paramref name="currentVersion"/>, or a listed major version is blank.</exception>
     public static FormatPolicy For(string name, string currentVersion, params IReadOnlyList<string> olderMajors)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -39,25 +40,30 @@ public sealed class FormatPolicy
         return new FormatPolicy(name, currentVersion, [.. olderMajors.Prepend(MajorOf(currentVersion)).Distinct(StringComparer.Ordinal)]);
     }
 
-    /// <summary>The major part of a version: <c>"1"</c> for <c>"1.4"</c>, and <c>"12"</c> for <c>"12"</c>.</summary>
-    /// <param name="version">The version.</param>
-    /// <exception cref="ArgumentException">The version is blank.</exception>
+    /// <summary>Gets the major part of a version.</summary>
+    /// <param name="version">The version, such as <c>"1.4"</c> or <c>"12"</c>.</param>
+    /// <returns>The major version, such as <c>"1"</c> or <c>"12"</c>.</returns>
+    /// <exception cref="ArgumentException"><paramref name="version"/> is blank.</exception>
     public static string MajorOf(string version)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(version);
         return version.Split('.', 2)[0];
     }
 
-    /// <summary>Whether this build reads a file that states <paramref name="version"/>.</summary>
-    /// <param name="version">The version the file states; a blank one is not supported.</param>
+    /// <summary>Determines whether this build reads a file of the specified version.</summary>
+    /// <param name="version">The version the file states.</param>
+    /// <returns>
+    /// <see langword="true"/> if the major version is readable; otherwise, <see langword="false"/>, including for a blank
+    /// version.
+    /// </returns>
     public bool IsSupported(string? version) =>
         !string.IsNullOrWhiteSpace(version) && ReadableMajors.Contains(MajorOf(version), StringComparer.Ordinal);
 
-    /// <summary>Refuses a version this build does not read.</summary>
-    /// <param name="source">What states the version, such as the file's path, for the message.</param>
-    /// <param name="version">The version it states.</param>
-    /// <exception cref="ArgumentException">The source or the version is blank.</exception>
-    /// <exception cref="InvalidDataException">This build does not read the version; the message names both.</exception>
+    /// <summary>Throws if this build does not read the specified version.</summary>
+    /// <param name="source">The source of the version, such as the file's path, used in the error message.</param>
+    /// <param name="version">The version the file states.</param>
+    /// <exception cref="ArgumentException"><paramref name="source"/> or <paramref name="version"/> is blank.</exception>
+    /// <exception cref="InvalidDataException">This build does not read <paramref name="version"/>.</exception>
     public void EnsureSupported(string source, string? version)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
