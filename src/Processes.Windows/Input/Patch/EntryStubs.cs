@@ -88,6 +88,55 @@ public static class EntryStubs
         };
     }
 
+    /// <summary>How many keys <see cref="HoldKeyState(IReadOnlyList{int})"/> can report held at once.</summary>
+    /// <remarks>Shift, Control and Alt around a fourth key.</remarks>
+    public const int MaxHeldKeys = 4;
+
+    /// <summary>
+    /// An entry point that reports every key in a set held and every other key released, so a modifier stays down
+    /// through the key it modifies.
+    /// </summary>
+    /// <param name="virtualKeys">The virtual-key codes to report as held: one to <see cref="MaxHeldKeys"/>.</param>
+    /// <returns>
+    /// <see cref="MaxHeldKeys"/> comparisons, each but the last followed by a <c>je</c> to the shared tail of
+    /// <see cref="HoldKeyState(int)"/>, which sets the result from the zero flag. A shorter set repeats its last key, so
+    /// every set is the same length and a patch holding one can be replaced by another in place.
+    /// </returns>
+    public static ReadOnlyMemory<byte> HoldKeyState(IReadOnlyList<int> virtualKeys)
+    {
+        if (virtualKeys.Count is 0 or > MaxHeldKeys)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(virtualKeys),
+                virtualKeys.Count,
+                $"A held set is one to {MaxHeldKeys} key(s), which is the room the stub has for its comparisons.");
+        }
+
+        const int Compare = 3;
+        const int Jump = 2;
+        var stub = new List<byte>((MaxHeldKeys * (Compare + Jump)) - Jump + 8);
+
+        for (var slot = 0; slot < MaxHeldKeys; slot++)
+        {
+            var key = HoldKeyState(virtualKeys[Math.Min(slot, virtualKeys.Count - 1)]).Span;
+
+            stub.AddRange(key[..Compare]);                      // cmp  cl, key
+
+            if (slot < MaxHeldKeys - 1)
+            {
+                // je to the tail: past the comparisons still to come, each a cmp and a je but the last.
+                var ahead = ((MaxHeldKeys - slot - 2) * (Compare + Jump)) + Compare;
+
+                stub.Add(0x74);
+                stub.Add((byte)ahead);
+            }
+        }
+
+        stub.AddRange(HoldKeyState(0).Span[Compare..]);         // sete al; shl ax, 15; ret
+
+        return stub.ToArray();
+    }
+
     /// <summary>
     /// Clears <c>TME_LEAVE</c> in the caller's structure and then runs the function it displaced.
     /// </summary>
@@ -181,7 +230,16 @@ public static class EntryStubs
 
         if (head.Length >= keyState.Length &&
             head[..2].SequenceEqual(keyState[..2]) &&
-            head[3..].SequenceEqual(keyState[3..]))
+            head[3..keyState.Length].SequenceEqual(keyState[3..]))
+        {
+            return true;
+        }
+
+        // The held set's stub: a comparison, a short je, and the next comparison, whatever the keys.
+        if (head.Length >= 7 &&
+            head[..2].SequenceEqual(keyState[..2]) &&
+            head[3] == 0x74 &&
+            head[5..7].SequenceEqual(keyState[..2]))
         {
             return true;
         }

@@ -47,7 +47,7 @@ public sealed class PatchedKeyboardTests
     [Fact]
     public async Task AReleaseForAKeyOtherThanTheOneHeldIsIgnored()
     {
-        // One stub reports one key, so a second caller's release must not end the first's hold. The session's own
+        // A release names its key, so a second caller's release must not end the first's hold. The session's own
         // Release enforces the same rule; this is the keyboard half that keeps the call shapes honest.
         var state = new RecordingSessionState();
         var keyboard = new PatchedKeyboard(Substitute.For<IKeyboard>(), state);
@@ -72,7 +72,7 @@ public sealed class PatchedKeyboardTests
         public void Release(int virtualKey) => Calls.Add(("release", virtualKey));
     }
 
-    /// <summary>A state that answers the way the session does: one key at a time, and a foreign release is ignored.</summary>
+    /// <summary>A state that answers the way the session does for one key: a foreign release is ignored.</summary>
     private sealed class RecordingSessionState : IPatchedKeyState
     {
         public int? Held { get; private set; }

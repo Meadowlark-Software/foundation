@@ -7,6 +7,37 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.19.0, because a held key in `Meadowlark.Foundation.Processes.Windows` now stays
+  down through a key pressed with it.
+
+### @meadowlark-software/angular
+
+- **Changed** At 0.19.0 with every other package; nothing else changed.
+
+### @meadowlark-software/angular-config
+
+- **Changed** At 0.19.0 with every other package; nothing else changed.
+
+### @meadowlark-software/schematics
+
+- **Changed** At 0.19.0 with every other package; nothing else changed.
+
+### @meadowlark-software/typescript-config
+
+- **Changed** At 0.19.0 with every other package; nothing else changed.
+
+### Meadowlark.Foundation.Processes.Windows
+
+- **Fixed** The patched keyboard reports every held key at once, so a modifier held around a pressed key, such as
+  Shift through `IInputSurface.Press(key, PointerModifiers.Shift)`, stays down through it. Before, pressing the key
+  replaced the modifier and the target read the bare key.
+- **Added** `EntryStubs.HoldKeyState(IReadOnlyList<int>)` builds a `GetKeyState` stub that reports up to
+  `EntryStubs.MaxHeldKeys` keys held.
+- **Fixed** `EntryStubs.IsStubbed` recognizes a `GetKeyState` stub in a head read at `SignatureLength`, so one left by a
+  killed session is repaired like the others.
+
 ## 0.18.0 (2026-12-14)
 
 ### Every package

@@ -13,7 +13,10 @@ internal interface IPatchedKeyState
     /// <param name="virtualKey">The virtual-key code, as <see cref="WindowsInputKeyMap"/> decodes an <see cref="Processes.Input.InputKey"/>.</param>
     void Hold(int virtualKey);
 
-    /// <summary>Restores the image's own <c>GetKeyState</c> when this is the key currently held.</summary>
+    /// <summary>
+    /// Stops reporting this virtual key as held, and restores the image's own <c>GetKeyState</c> when no key is held.
+    /// </summary>
+    /// <remarks>Keys are held together, so a modifier held around a pressed key stays down after the key is released.</remarks>
     /// <param name="virtualKey">The virtual-key code being released.</param>
     void Release(int virtualKey);
 }
