@@ -1,3 +1,1 @@
 #nullable enable
-const Meadowlark.Foundation.Processes.Windows.Input.Patch.EntryStubs.MaxHeldKeys = 4 -> int
-static Meadowlark.Foundation.Processes.Windows.Input.Patch.EntryStubs.HoldKeyState(System.Collections.Generic.IReadOnlyList<int>! virtualKeys) -> System.ReadOnlyMemory<byte>

@@ -138,3 +138,5 @@ static Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageHove
 static Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput.operator !=(Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput? left, Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput? right) -> bool
 static Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput.operator ==(Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput? left, Meadowlark.Foundation.Processes.Windows.Input.PostMessage.PostMessageInput? right) -> bool
 static Meadowlark.Foundation.Processes.Windows.Input.WindowsInputKeyMap.Decode(Meadowlark.Foundation.Processes.Input.InputKey key) -> int
+const Meadowlark.Foundation.Processes.Windows.Input.Patch.EntryStubs.MaxHeldKeys = 4 -> int
+static Meadowlark.Foundation.Processes.Windows.Input.Patch.EntryStubs.HoldKeyState(System.Collections.Generic.IReadOnlyList<int>! virtualKeys) -> System.ReadOnlyMemory<byte>

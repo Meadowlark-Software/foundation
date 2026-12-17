@@ -7,6 +7,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+## 0.19.0 (2026-12-16)
+
 ### Every package
 
 - **Changed** Every package is at 0.19.0, because a held key in `Meadowlark.Foundation.Processes.Windows` now stays
