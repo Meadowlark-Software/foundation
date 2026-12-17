@@ -2,7 +2,7 @@ using System.Text;
 
 namespace Meadowlark.Foundation.Platform.Testing;
 
-/// <summary>The files of an <see cref="InMemoryFileSystem"/>.</summary>
+/// <summary>Provides the file operations of an <see cref="InMemoryFileSystem"/>.</summary>
 internal sealed class InMemoryFileManipulation : IFileManipulation
 {
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);

@@ -1,17 +1,18 @@
 namespace Meadowlark.Foundation.Platform.Testing;
 
-/// <summary>An environment that reports fixed facts, for tests.</summary>
+/// <summary>Represents an environment that reports fixed values, for tests.</summary>
 public sealed class InMemoryEnvironment : IEnvironment
 {
     private readonly InMemoryEnvironmentOptions _options;
 
-    /// <summary>Creates an environment with no variables and the default directories and process facts.</summary>
+    /// <summary>Initializes a new instance of the <see cref="InMemoryEnvironment"/> class with default options.</summary>
     public InMemoryEnvironment()
         : this(new InMemoryEnvironmentOptions())
     {
     }
 
-    /// <summary>Creates an environment reporting the given facts.</summary>
+    /// <summary>Initializes a new instance of the <see cref="InMemoryEnvironment"/> class with the specified options.</summary>
+    /// <param name="options">The values the environment reports.</param>
     public InMemoryEnvironment(InMemoryEnvironmentOptions options)
     {
         _options = options;

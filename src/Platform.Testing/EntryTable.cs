@@ -2,8 +2,8 @@ using System.IO.Enumeration;
 
 namespace Meadowlark.Foundation.Platform.Testing;
 
-/// <summary>The entries of an <see cref="InMemoryFileSystem"/>, keyed by full path, with System.IO's failures.</summary>
-/// <remarks>Not thread-safe by itself: the two halves of the file system share it, and hold <see cref="Lock"/> around every call.</remarks>
+/// <summary>Represents the entries of an <see cref="InMemoryFileSystem"/>, keyed by full path, and throws the exceptions System.IO throws.</summary>
+/// <remarks>This class is not thread-safe; callers hold <see cref="Lock"/> around every call.</remarks>
 internal sealed class EntryTable
 {
     private readonly InMemoryPaths _paths;

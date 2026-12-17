@@ -1,30 +1,31 @@
 namespace Meadowlark.Foundation.Platform.Testing;
 
-/// <summary>The facts an <see cref="InMemoryEnvironment"/> reports.</summary>
+/// <summary>Represents the values an <see cref="InMemoryEnvironment"/> reports.</summary>
 public sealed record InMemoryEnvironmentOptions
 {
-    /// <summary>The environment variables; their comparer decides whether names are case-sensitive.</summary>
+    /// <summary>Gets the environment variables. The default is an empty, case-sensitive dictionary.</summary>
+    /// <remarks>The dictionary's comparer determines whether variable names are case-sensitive.</remarks>
     public IReadOnlyDictionary<string, string> Variables { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
-    /// <summary>The current directory.</summary>
+    /// <summary>Gets the current directory. The default is the file system root.</summary>
     public string CurrentDirectory { get; init; } = OperatingSystem.IsWindows() ? @"C:\" : "/";
 
-    /// <summary>The directory the application's own files are in, which the environment reports with a trailing directory separator.</summary>
+    /// <summary>Gets the application's base directory. The environment adds a trailing directory separator.</summary>
     public string BaseDirectory { get; init; } = OperatingSystem.IsWindows() ? @"C:\App\" : "/app/";
 
-    /// <summary>The temporary directory, which the environment reports with a trailing directory separator.</summary>
+    /// <summary>Gets the temporary directory. The environment adds a trailing directory separator.</summary>
     public string TempDirectory { get; init; } = OperatingSystem.IsWindows() ? @"C:\Temp\" : "/tmp/";
 
-    /// <summary>Special folder paths; a folder missing here is reported as an empty string.</summary>
+    /// <summary>Gets the special folder paths. A folder not in the dictionary is reported as an empty string.</summary>
     public IReadOnlyDictionary<Environment.SpecialFolder, string> Folders { get; init; } =
         new Dictionary<Environment.SpecialFolder, string>();
 
-    /// <summary>The process's ID.</summary>
+    /// <summary>Gets the process ID. The default is 1.</summary>
     public int ProcessId { get; init; } = 1;
 
-    /// <summary>How many logical processors the process may use; one unless set, so a test does not depend on its machine.</summary>
+    /// <summary>Gets the number of logical processors available to the process. The default is 1.</summary>
     public int ProcessorCount { get; init; } = 1;
 
-    /// <summary>Whether the process is a 64-bit one, as it is unless set.</summary>
+    /// <summary>Gets a value indicating whether the process is a 64-bit process. The default is <see langword="true"/>.</summary>
     public bool Is64BitProcess { get; init; } = true;
 }
