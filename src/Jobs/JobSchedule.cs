@@ -23,8 +23,8 @@ public sealed record JobSchedule
     public TimeSpan StartJitter { get; init; } = TimeSpan.Zero;
 
     /// <summary>
-    /// Gets the delay before this process tries again to take a job that another process holds. The default is 30
-    /// seconds.
+    /// Gets the delay before this process tries again to take a job that another process holds, or whose lock it cannot
+    /// reach. The default is 30 seconds.
     /// </summary>
     public TimeSpan RetryWhileHeldElsewhere { get; init; } = TimeSpan.FromSeconds(30);
 

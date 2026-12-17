@@ -23,7 +23,8 @@ public static class SignInHostApplicationBuilderExtensions
     /// <param name="builder">The host application builder.</param>
     /// <returns>The <paramref name="builder"/>, for chaining.</returns>
     /// <exception cref="InvalidOperationException">
-    /// The idle timeout is not positive or is longer than the maximum age, or cookie sign-in is already registered.
+    /// The idle timeout is not positive or is longer than the maximum age, the <c>SignIn</c> section holds a key the package
+    /// does not read, or cookie sign-in is already registered.
     /// </exception>
     /// <remarks>
     /// <para>
@@ -34,19 +35,29 @@ public static class SignInHostApplicationBuilderExtensions
     /// </para>
     /// <para>
     /// Signing out, or <see cref="IPersonSignOuts"/>, which this method registers, ends every earlier session of the person
-    /// on every instance that shares the app's <c>IDistributedCache</c>, registered before or after this call. Without one,
-    /// an in-process cache is used, and outside Development a warning is logged at startup. When the cache is unreachable,
-    /// a session is checked by its age alone and signing out still clears the browser's cookie; both are logged. Each cache
-    /// call times out after one second, and after a failed read the cache is skipped for ten seconds.
+    /// on every instance that shares the app's <c>IDistributedCache</c>, registered before or after this call. Each
+    /// sign-out is kept for <c>SignIn:MaxAge</c> under the key <c>Meadowlark.Foundation.Web:signed-out:&lt;person&gt;</c>,
+    /// so services that share a cache need distinct instance names, such as Redis's <c>InstanceName</c>. Without a cache,
+    /// sign-outs are kept in the process, which suffices only for a single instance, and outside Development a warning is
+    /// logged at startup. When the cache is unreachable, a session is checked by its age alone, logged as a warning, and
+    /// signing out still clears the cookie and answers 204, logged as an error. Each cache call times out after one second,
+    /// and after a failed read the cache is skipped for ten seconds.
+    /// </para>
+    /// <para>
+    /// Signing in ends a stored session the browser already had, so the new session gets a new key; the person's other
+    /// sessions stay. The session is kept only in the cookie unless the service stores it, such as with
+    /// <c>AddPostgresSessions</c> in <c>Meadowlark.Foundation.Persistence.Postgres</c>.
     /// </para>
     /// <para>
     /// Outside Development, the app fails to start with an <see cref="InvalidOperationException"/> unless a data protection
-    /// key repository is configured, such as with <c>AddPostgresDataProtection</c>. It fails with an
+    /// key repository is configured, such as with <c>AddPostgresDataProtection</c> or ASP.NET's
+    /// <c>PersistKeysToFileSystem</c> on a mounted volume; otherwise a restart would sign everyone out. It fails with an
     /// <see cref="OptionsValidationException"/> if anything changes the cookie's name, path, domain, <c>SecurePolicy</c>,
     /// <c>HttpOnly</c>, or <c>SameSite</c>. A service's own cookie events, set through
     /// <see cref="AddCookieSignIn(IHostApplicationBuilder, Action{CookieAuthenticationOptions})"/> or
     /// <c>Configure&lt;CookieAuthenticationOptions&gt;</c>, run with the package's: <c>OnValidatePrincipal</c> only for a
-    /// session within its age limit, and <c>OnSigningIn</c> after the package's. The redirect events remain the package's.
+    /// session within its age limit, and <c>OnSigningIn</c> after the package's. The redirect events remain the package's,
+    /// and <c>EventsType</c> is refused.
     /// </para>
     /// </remarks>
     public static IHostApplicationBuilder AddCookieSignIn(this IHostApplicationBuilder builder) =>
@@ -67,7 +78,8 @@ public static class SignInHostApplicationBuilderExtensions
     /// <returns>The <paramref name="builder"/>, for chaining.</returns>
     /// <exception cref="InvalidOperationException">
     /// The idle timeout is not positive or is longer than the maximum age, with the message naming each setting by its
-    /// configuration key; or cookie sign-in is already registered.
+    /// configuration key; the <c>SignIn</c> section holds a key the package does not read; or cookie sign-in is already
+    /// registered.
     /// </exception>
     public static IHostApplicationBuilder AddCookieSignIn(
         this IHostApplicationBuilder builder,
@@ -128,7 +140,9 @@ public static class SignInHostApplicationBuilderExtensions
     /// </param>
     /// <returns>The <paramref name="builder"/>, for chaining.</returns>
     /// <exception cref="InvalidOperationException">
-    /// The idle timeout is not positive or is longer than the maximum age, or cookie sign-in is already registered.
+    /// The idle timeout is not positive or is longer than the maximum age, the <c>SignIn</c> section holds a key the package
+    /// does not read, or cookie sign-in is already registered; or, at startup, <paramref name="configure"/> set
+    /// <c>EventsType</c>.
     /// </exception>
     /// <exception cref="OptionsValidationException">
     /// At startup, <paramref name="configure"/> changed the cookie's name, path, domain, <c>SecurePolicy</c>, <c>HttpOnly</c>,

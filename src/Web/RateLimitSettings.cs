@@ -11,7 +11,11 @@ namespace Meadowlark.Foundation.Web;
 /// Represents the rate limits for each signed-in person, or each address when no one is signed in, bound from the
 /// <c>RateLimits</c> configuration section.
 /// </summary>
-/// <remarks>A limit below 1, or a negative <see cref="RequestsWaiting"/>, stops the app from starting.</remarks>
+/// <remarks>
+/// A limit below 1, or a negative <see cref="RequestsWaiting"/>, stops the app from starting. An address is the one the
+/// listed proxies give, and an IPv6 address counts by its first 64 bits. Each process counts separately, so three
+/// processes allow up to three times each limit; set a hard limit at the gateway.
+/// </remarks>
 public sealed record RateLimitSettings : ICheckedSettings
 {
     internal const string SectionName = "RateLimits";

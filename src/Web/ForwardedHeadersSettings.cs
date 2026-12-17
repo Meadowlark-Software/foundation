@@ -41,12 +41,14 @@ public sealed record ForwardedHeadersSettings : ICheckedSettings
     public int ForwardLimit { get; init; } = 1;
 
     /// <summary>
-    /// Gets a value indicating whether every sender is trusted when ASP.NET reads the forwarded headers itself and no proxy
-    /// is listed.
+    /// Gets a value indicating whether every sender is trusted when <c>ASPNETCORE_FORWARDEDHEADERS_ENABLED</c> is set and no
+    /// proxy is listed. The default is <see langword="false"/>.
     /// </summary>
     /// <remarks>
-    /// Set it only where nothing but the platform's ingress can reach the API, as on Azure Container Apps, whose ingress has
-    /// no fixed address; anywhere else, a client could spoof any address and claim HTTPS.
+    /// When that setting is on, ASP.NET reads the headers itself and no longer trusts the local machine, so the app
+    /// fails to start unless a proxy is listed or this is <see langword="true"/>. Set it only where nothing but the
+    /// platform's ingress can reach the API, as on Azure Container Apps, whose ingress has no fixed address; anywhere
+    /// else, a client could spoof any address and claim HTTPS.
     /// </remarks>
     public bool TrustAnyProxy { get; init; }
 

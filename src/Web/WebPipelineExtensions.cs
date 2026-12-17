@@ -17,7 +17,7 @@ namespace Meadowlark.Foundation.Web;
 /// <summary>Provides extension methods that add the shared steps of a web API's request pipeline.</summary>
 /// <remarks>
 /// <see cref="UseWebDefaults(IApplicationBuilder)"/> adds every step in order. The steps are public for a service that
-/// needs its own order. Each needs the services that <c>AddWebDefaults</c> registers.
+/// needs its own order; a step that needs the services <c>AddWebDefaults</c> registers says so.
 /// </remarks>
 public static class WebPipelineExtensions
 {
@@ -121,8 +121,11 @@ public static class WebPipelineExtensions
     /// <exception cref="InvalidOperationException"><c>AddWebDefaults</c> was not called.</exception>
     /// <remarks>
     /// Outside development, a request whose scheme an unlisted proxy forwarded is answered 400, and the proxy's address is
-    /// logged once as an error; in development, it is logged once as a warning and the request continues. Add this step
-    /// first, so every later step sees the request as the browser sent it.
+    /// logged once as an error; in development, it is logged once as a warning and the request continues. A request whose
+    /// client address alone an unlisted proxy forwarded is not refused, since a proxy in front of the browser may add it.
+    /// Each refusal is counted by <c>meadowlark.web.refusals</c> on the <c>Meadowlark.Foundation.Web</c> meter, tagged
+    /// <c>reason</c> <c>unlistedProxy</c>. Add this step first, so every later step sees the request as the browser sent
+    /// it.
     /// </remarks>
     public static IApplicationBuilder UseTransportSecurity(this IApplicationBuilder app)
     {
@@ -174,8 +177,10 @@ public static class WebPipelineExtensions
     /// <param name="app">The application builder.</param>
     /// <returns>The <paramref name="app"/>, for chaining.</returns>
     /// <remarks>
-    /// A warning is logged at most once a minute, with a count of refusals not logged. Add this step before routing, so no
-    /// endpoint, sign-in, or rate limit sees the request.
+    /// A SameSite cookie is still sent from a sibling subdomain, so this step refuses what SameSite does not. A warning is
+    /// logged at most once a minute, with a count of refusals not logged, and each refusal is counted by
+    /// <c>meadowlark.web.refusals</c> on the <c>Meadowlark.Foundation.Web</c> meter, tagged <c>reason</c>
+    /// <c>crossSite</c>. Add this step before routing, so no endpoint, sign-in, or rate limit sees the request.
     /// </remarks>
     public static IApplicationBuilder UseCrossSiteProtection(this IApplicationBuilder app)
     {
@@ -325,7 +330,9 @@ public static class WebPipelineExtensions
     /// <remarks>
     /// An uncaught exception is logged and answered 500, or with a bad request's own status, without its message. An error
     /// status with no body, such as a 404, the cross-site guard's 403, or a status set by an <c>IExceptionHandler</c>, gets
-    /// one. Add this step after the security headers and before every other step, so it handles their errors too.
+    /// one. Each field of a validation problem is renamed to its JSON path, so a C# path such as <c>Items[0].Name</c>
+    /// becomes <c>items[0].name</c>. Add this step after the security headers and before every other step, so it handles
+    /// their errors too.
     /// </remarks>
     public static IApplicationBuilder UseProblemAnswers(this IApplicationBuilder app)
     {
@@ -376,6 +383,9 @@ public static class WebPipelineExtensions
     /// <para>
     /// Add this step before sign-in, which no file needs, and before an explicit <c>UseRouting</c>; otherwise a
     /// <c>WebApplication</c> routes first and a request routed to the client's pages is never served a file.
+    /// </para>
+    /// <para>
+    /// <c>WithClient</c> in <c>Meadowlark.Foundation.AppHost</c> puts the client's build in <c>wwwroot</c> when published.
     /// </para>
     /// </remarks>
     public static IApplicationBuilder UseClientFiles(this IApplicationBuilder app)

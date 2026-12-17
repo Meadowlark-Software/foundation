@@ -54,8 +54,18 @@ The npm packages follow TypeScript's conventions instead of .NET's, with the sam
 
 ## README
 
-- Start with one sentence saying what the package is for, then how to register it, then one section per feature.
-- Show a short example of the common case; leave every member's detail to the XML docs.
+A README helps a consumer choose the package and start using it. The XML docs or TSDoc are the reference.
+
+- Start with one sentence saying what the package is for, then a code block that registers it in a typical host.
+- Give each feature a section of one to three sentences saying what it does and when to use it, then a short code
+  sample of the common case. Name the types and members to look up rather than describing them.
+- Leave out defaults, limits, configuration keys, exceptions, startup failures, log levels, meters and extension points.
+  Each belongs in the docs of the member it applies to; before you remove one from a README, make sure it is there.
+- Name a configuration section and the settings type that documents its keys: `AddWebDefaults` binds `RateLimits` to
+  `RateLimitSettings`.
+- Point to another package in one sentence naming the member to use there.
+- Aim for under 120 lines; a package with many features may need more, but no section needs more than a short
+  paragraph and a sample.
 
 ## Description
 
