@@ -16,6 +16,10 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Changed** Documentation comments follow TSDoc conventions, with every parameter and return value documented, and the
   README and package description are shorter.
 
+### @meadowlark-software/angular-config
+
+- **Changed** Shorter README, package description and doc comments.
+
 ### Meadowlark.Foundation.AppHost
 
 - **Changed** A shorter package description.
