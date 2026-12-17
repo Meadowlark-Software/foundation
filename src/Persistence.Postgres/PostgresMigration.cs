@@ -3,22 +3,24 @@ using Meadowlark.Foundation.Persistence.Postgres.Migrations;
 
 namespace Meadowlark.Foundation.Persistence.Postgres;
 
-/// <summary>How the migration job treats one <c>DbContext</c>, given when it is added to the job.</summary>
+/// <summary>Represents the settings for migrating one <c>DbContext</c>.</summary>
 public sealed record PostgresMigration
 {
     /// <summary>
-    /// What the application role may do to the rows of each table the context maps, unless
-    /// <see cref="ApplicationRoleRightsByEntity"/> says otherwise for it; <see cref="TableRights.All"/> unless set. The
-    /// tables of the package's own stores, such as the outbox and the sessions, keep every right those stores need.
+    /// Gets the rights the application role has on each table the context maps, unless
+    /// <see cref="ApplicationRoleRightsByEntity"/> overrides them. The default is <see cref="TableRights.All"/>.
     /// </summary>
+    /// <remarks>The package's own tables, such as the outbox and sessions, keep every right their stores need.</remarks>
     public TableRights ApplicationRoleRights { get; init; } = TableRights.All;
 
     /// <summary>
-    /// What the application role may do to the rows of the table of each entity type named, in place of
-    /// <see cref="ApplicationRoleRights"/>, such as <c>Select | Insert | Delete</c> for a table whose rows are never
-    /// changed. An owned or derived type that is not named takes its owner's or base type's rights, and a table several
-    /// entity types share gets every right any of them is given. An entity type the context's model does not have fails
-    /// the migration job before it migrates anything.
+    /// Gets the rights the application role has on the table of each entity type, in place of
+    /// <see cref="ApplicationRoleRights"/>, such as <c>Select | Insert | Delete</c> for a table whose rows never change.
     /// </summary>
+    /// <remarks>
+    /// An owned or derived type that is not listed takes its owner's or base type's rights, and a table shared by several
+    /// entity types gets every right any of them has. An entity type not in the context's model fails the migration job
+    /// before it migrates anything.
+    /// </remarks>
     public IReadOnlyDictionary<Type, TableRights> ApplicationRoleRightsByEntity { get; init; } = ImmutableDictionary<Type, TableRights>.Empty;
 }

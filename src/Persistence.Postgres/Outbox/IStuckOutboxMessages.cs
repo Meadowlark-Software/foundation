@@ -3,37 +3,49 @@ using Microsoft.EntityFrameworkCore;
 namespace Meadowlark.Foundation.Persistence.Postgres.Outbox;
 
 /// <summary>
-/// The events of <typeparamref name="TContext"/>'s outbox whose deliveries failed <see cref="OutboxSettings.MaxAttempts"/>
-/// times and were set aside, for a status page to show and, once their handler is fixed, to try again.
+/// Provides methods that list and retry the events of <typeparamref name="TContext"/>'s outbox whose deliveries failed
+/// <see cref="OutboxSettings.MaxAttempts"/> times.
 /// </summary>
+/// <typeparam name="TContext">The context whose outbox holds the events.</typeparam>
+/// <remarks>Use it for a status page, and to retry events once their handler is fixed.</remarks>
 public interface IStuckOutboxMessages<TContext>
     where TContext : DbContext
 {
-    /// <summary>Every stuck event, oldest first, without its payload.</summary>
+    /// <summary>Lists every stuck event, oldest first, without its payload.</summary>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task whose result is the stuck events.</returns>
     Task<IReadOnlyList<StuckOutboxMessage>> ListAsync(CancellationToken cancellationToken);
 
-    /// <summary>Tries the stuck event <paramref name="id"/> again at once, from its first attempt; false when no stuck event has it.</summary>
+    /// <summary>Retries a stuck event immediately, with its attempt count reset.</summary>
+    /// <param name="id">The ID of the stuck event.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>
+    /// A task whose result is <see langword="true"/> if a stuck event has <paramref name="id"/>; otherwise,
+    /// <see langword="false"/>.
+    /// </returns>
     Task<bool> RetryAsync(long id, CancellationToken cancellationToken);
 
-    /// <summary>Tries every stuck event again at once, each from its first attempt, and says how many there were.</summary>
+    /// <summary>Retries every stuck event immediately, with its attempt count reset.</summary>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task whose result is the number of events retried.</returns>
     Task<int> RetryAllAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>An event of an outbox set aside as stuck.</summary>
+/// <summary>Represents an outbox event set aside as stuck.</summary>
 public sealed record StuckOutboxMessage
 {
-    /// <summary>Its row's ID.</summary>
+    /// <summary>Gets the event's row ID.</summary>
     public required long Id { get; init; }
 
-    /// <summary>The name its type was added with.</summary>
+    /// <summary>Gets the name the event's type was added with.</summary>
     public required string Type { get; init; }
 
-    /// <summary>When it was saved.</summary>
+    /// <summary>Gets the time the event was saved.</summary>
     public required DateTimeOffset CreatedAt { get; init; }
 
-    /// <summary>How many deliveries failed.</summary>
+    /// <summary>Gets the number of failed deliveries.</summary>
     public required int Attempts { get; init; }
 
-    /// <summary>Why the last one failed.</summary>
+    /// <summary>Gets the error of the latest failed delivery.</summary>
     public string? LastError { get; init; }
 }

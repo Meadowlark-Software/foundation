@@ -3,15 +3,13 @@ using System.Text.Json;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Paging;
 
-/// <summary>
-/// Where a page ended, written for the address: the last row's keys, and the order they belong to. It says nothing the
-/// rows themselves do not, so it is not signed; a changed cursor only starts a page elsewhere among rows the query allows.
-/// </summary>
+/// <summary>Represents where a page ended: the last row's keys and the name of their order.</summary>
+/// <remarks>It is not signed: it reveals nothing the rows do not, and a changed cursor only starts a page elsewhere.</remarks>
 internal sealed record KeysetCursor<TSort, TKey>(string Order, TSort Sort, TKey Key)
 {
     public string Write() => Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(this, JsonSerializerOptions.Web));
 
-    /// <summary>The cursor <paramref name="text"/> holds, or null when it is not one written for <paramref name="order"/>.</summary>
+    /// <summary>Reads a cursor, or returns <see langword="null"/> if <paramref name="text"/> is not a cursor for <paramref name="order"/>.</summary>
     public static KeysetCursor<TSort, TKey>? Read(string text, string order)
     {
         try
@@ -27,7 +25,7 @@ internal sealed record KeysetCursor<TSort, TKey>(string Order, TSort Sort, TKey 
         }
     }
 
-    /// <summary>Whether Postgres can hold the value: not null, nor text with a null character, which it refuses.</summary>
+    /// <summary>Determines whether Postgres accepts the value: it is not null and not text with a null character.</summary>
     private static bool CanBeHeld(object? value) => value switch
     {
         null => false,
@@ -35,6 +33,6 @@ internal sealed record KeysetCursor<TSort, TKey>(string Order, TSort Sort, TKey 
         _ => true,
     };
 
-    /// <summary>The same moment in UTC, as Npgsql writes a time only with no offset; any other value as it is.</summary>
+    /// <summary>Converts a <see cref="DateTimeOffset"/> to UTC, which Npgsql requires, and returns any other value unchanged.</summary>
     private static T InUtc<T>(T value) => value is DateTimeOffset time ? (T)(object)time.ToUniversalTime() : value;
 }

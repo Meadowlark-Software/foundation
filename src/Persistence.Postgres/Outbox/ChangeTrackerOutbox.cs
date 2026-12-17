@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Outbox;
 
-/// <summary>Adds each event as an outbox row to the context's change tracker, so the caller's save writes it.</summary>
+/// <summary>Provides an <see cref="IOutbox{TContext}"/> that adds each event to the context's change tracker, so the caller's save writes it.</summary>
 internal sealed class ChangeTrackerOutbox<TContext> : IOutbox<TContext>
     where TContext : DbContext
 {

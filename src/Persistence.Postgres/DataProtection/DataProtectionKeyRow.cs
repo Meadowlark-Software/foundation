@@ -1,11 +1,11 @@
 namespace Meadowlark.Foundation.Persistence.Postgres.DataProtection;
 
-/// <summary>A row of the data protection keys table: one key, as the XML ASP.NET writes it.</summary>
+/// <summary>Represents a row of the data protection keys table: one key, as ASP.NET's XML.</summary>
 internal sealed class DataProtectionKeyRow
 {
     public long Id { get; set; }
 
-    /// <summary>The name ASP.NET gives the key, such as <c>key-</c> and its ID.</summary>
+    /// <summary>Gets or sets the name ASP.NET gives the key, such as <c>key-</c> followed by its ID.</summary>
     public string? FriendlyName { get; set; }
 
     public required string Xml { get; set; }

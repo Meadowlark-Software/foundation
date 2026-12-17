@@ -5,14 +5,17 @@ using Microsoft.Extensions.Logging;
 namespace Meadowlark.Foundation.Persistence.Postgres.Outbox;
 
 /// <summary>
-/// Delivers the due events of <typeparamref name="TContext"/>'s outbox, oldest first, deleting each once its handler has
-/// handled it. A failed event is tried again later, waiting longer each time, up to an hour, until it has failed
-/// <see cref="OutboxSettings.MaxAttempts"/> times; it is then set aside as stuck, kept but no longer tried.
+/// Provides the scheduled job that delivers <typeparamref name="TContext"/>'s due outbox events, oldest first, and
+/// deletes each once handled.
 /// </summary>
+/// <remarks>
+/// A failed event is retried with a growing wait until it has failed <see cref="OutboxSettings.MaxAttempts"/> times; it
+/// is then kept as stuck and no longer retried.
+/// </remarks>
 internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
     where TContext : DbContext
 {
-    /// <summary>The longest error kept on a row; a longer message is cut.</summary>
+    /// <summary>The maximum length of the error stored on a row; a longer message is truncated.</summary>
     public const int MaxErrorLength = 2000;
 
     private readonly TContext _context;
@@ -41,8 +44,8 @@ internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
     }
 
     /// <summary>
-    /// How long to wait after a delivery that failed for the given time in a row: doubling from
-    /// <see cref="OutboxSettings.FirstRetry"/>, up to <see cref="OutboxSettings.LongestRetry"/>.
+    /// Gets the wait after the given number of consecutive failures, doubling from <see cref="OutboxSettings.FirstRetry"/>
+    /// up to <see cref="OutboxSettings.LongestRetry"/>.
     /// </summary>
     internal static TimeSpan RetryAfter(OutboxSettings settings, int failures)
     {

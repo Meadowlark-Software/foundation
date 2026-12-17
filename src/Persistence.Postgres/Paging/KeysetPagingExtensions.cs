@@ -4,17 +4,29 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Paging;
 
-/// <summary>Reads a query a page at a time, by where the last page ended rather than how many rows came before it.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that read a query a page at a time, by keyset rather than offset.</summary>
 public static class KeysetPagingExtensions
 {
     private static readonly Expression Functions = Expression.Property(null, typeof(EF), nameof(EF.Functions));
 
-    /// <summary>
-    /// The page of <paramref name="query"/>, in <paramref name="order"/>, that <paramref name="request"/> asks for, or null
-    /// when its cursor was not written for this order, which <see cref="PageAnswerExtensions"/> answers as a bad request.
-    /// Each page costs the same however deep it is, and rows added or removed between pages neither repeat nor skip the rest.
-    /// </summary>
+    /// <summary>Reads the page of <paramref name="query"/> that <paramref name="request"/> asks for.</summary>
+    /// <typeparam name="T">The type of the rows.</typeparam>
+    /// <typeparam name="TSort">The type of the sort key.</typeparam>
+    /// <typeparam name="TKey">The type of the unique key.</typeparam>
+    /// <param name="query">The query to page through.</param>
+    /// <param name="order">The order to page in.</param>
+    /// <param name="request">The page to read.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>
+    /// A task whose result is the page, or <see langword="null"/> if the request's cursor is not valid for
+    /// <paramref name="order"/>. <see cref="PageAnswerExtensions"/> responds to <see langword="null"/> with a bad request.
+    /// </returns>
+    /// <remarks>
+    /// Each page costs the same however deep it is, and rows added or removed between pages do not make later rows repeat
+    /// or be skipped.
+    /// </remarks>
     public static async Task<Page<T>?> ToPageAsync<T, TSort, TKey>(
         this IQueryable<T> query,
         KeysetOrder<T, TSort, TKey> order,
@@ -61,9 +73,10 @@ public static class KeysetPagingExtensions
     }
 
     /// <summary>
-    /// <c>(sort, key) &gt; (@sort, @key)</c>, or <c>&lt;</c> when descending: a Postgres row comparison, which an index on
-    /// the two keys answers directly. The cursor's values are read from an object, so EF passes them as parameters.
+    /// Builds the Postgres row comparison <c>(sort, key) &gt; (@sort, @key)</c>, or <c>&lt;</c> when descending, which an
+    /// index on the two keys answers directly.
     /// </summary>
+    /// <remarks>The cursor's values are read from an object, so EF passes them as parameters.</remarks>
     private static Expression<Func<T, bool>> Beyond<T, TSort, TKey>(KeysetOrder<T, TSort, TKey> order, KeysetCursor<TSort, TKey> after)
     {
         var row = Expression.Parameter(typeof(T), "row");
@@ -89,7 +102,7 @@ public static class KeysetPagingExtensions
         return Expression.Convert(Expression.New(constructor, first, second), typeof(ITuple));
     }
 
-    /// <summary>Puts one lambda's body onto another's parameter, so two key selectors read the same row.</summary>
+    /// <summary>Provides a visitor that replaces one lambda parameter with another, so two key selectors read the same row.</summary>
     private sealed class ParameterReplacer : ExpressionVisitor
     {
         private readonly ParameterExpression _from;

@@ -14,22 +14,34 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 
-/// <summary>Registers Postgres contexts, the services that use them, and the migration job.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that register Postgres contexts, the services that use them, and the migration job.</summary>
 public static class PostgresHostApplicationBuilderExtensions
 {
     /// <summary>
-    /// Registers <typeparamref name="TContext"/> on Postgres as <paramref name="context"/> says, with its options as a
-    /// singleton, and <see cref="ISerializableWork"/> and <see cref="ICollisionRetry"/>. Unless
-    /// <see cref="PostgresContext.ReadinessCheck"/> is off, adds a readiness check of its database, named <c>postgres-</c>
-    /// and the connection string's name, once for contexts that share one, which the health server's <c>/health/ready</c>
-    /// runs. In the build that writes an API's OpenAPI document, which <see cref="ApiDocumentBuild"/> tells, the context
-    /// is registered with no connection string, even when one is set, and with no readiness check, so it cannot connect.
+    /// Registers <typeparamref name="TContext"/> on Postgres, with its options as a singleton, and registers
+    /// <see cref="ISerializableWork"/> and <see cref="ICollisionRetry"/>.
     /// </summary>
+    /// <typeparam name="TContext">The context to register.</typeparam>
+    /// <param name="builder">The host application builder.</param>
+    /// <param name="context">The context's Postgres settings.</param>
+    /// <returns>The same builder, so calls can be chained.</returns>
     /// <exception cref="InvalidOperationException">
-    /// <see cref="PostgresContext.ConnectionStringName"/> is empty, or the connection string is not set. Under <c>dotnet ef</c>, which builds the model without connecting, and in the
-    /// build that writes the API's document, none is needed.
+    /// <see cref="PostgresContext.ConnectionStringName"/> is empty, or the connection string is not set. No connection
+    /// string is needed under <c>dotnet ef</c> or while <see cref="ApiDocumentBuild"/> is running.
     /// </exception>
+    /// <remarks>
+    /// <para>
+    /// Unless <see cref="PostgresContext.ReadinessCheck"/> is <see langword="false"/>, it adds a readiness check of the
+    /// database, named <c>postgres-</c> followed by the connection string's name, once per database, which
+    /// <c>/health/ready</c> runs.
+    /// </para>
+    /// <para>
+    /// While <see cref="ApiDocumentBuild"/> is running, the context is registered without a connection string or
+    /// readiness check, so it cannot connect.
+    /// </para>
+    /// </remarks>
     public static IHostApplicationBuilder AddPostgresContext<TContext>(this IHostApplicationBuilder builder, PostgresContext context)
         where TContext : DbContext
     {
@@ -39,12 +51,16 @@ public static class PostgresHostApplicationBuilderExtensions
 
     /// <summary>
     /// Registers <typeparamref name="TContext"/> as <see cref="AddPostgresContext{TContext}(IHostApplicationBuilder, PostgresContext)"/>
-    /// does, reading its connection string from <paramref name="configuration"/>, for code that registers on an
-    /// <see cref="IServiceCollection"/>.
+    /// does, reading its connection string from <paramref name="configuration"/>.
     /// </summary>
+    /// <typeparam name="TContext">The context to register.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configuration">The configuration to read the connection string from.</param>
+    /// <param name="context">The context's Postgres settings.</param>
+    /// <returns>The same service collection, so calls can be chained.</returns>
     /// <exception cref="InvalidOperationException">
-    /// <see cref="PostgresContext.ConnectionStringName"/> is empty, or the connection string is not set. Under <c>dotnet ef</c>, which builds the model without connecting, and in the
-    /// build that writes the API's document, none is needed.
+    /// <see cref="PostgresContext.ConnectionStringName"/> is empty, or the connection string is not set. No connection
+    /// string is needed under <c>dotnet ef</c> or while <see cref="ApiDocumentBuild"/> is running.
     /// </exception>
     public static IServiceCollection AddPostgresContext<TContext>(
         this IServiceCollection services,
@@ -102,22 +118,29 @@ public static class PostgresHostApplicationBuilderExtensions
         return services;
     }
 
-    /// <summary>
-    /// Has the migration job migrate <typeparamref name="TContext"/>, registered with <c>AddPostgresContext</c>.
-    /// Contexts are migrated in the order they are added.
-    /// </summary>
+    /// <summary>Adds <typeparamref name="TContext"/>, registered with <c>AddPostgresContext</c>, to the migration job.</summary>
+    /// <typeparam name="TContext">The context to migrate.</typeparam>
+    /// <param name="builder">The host application builder.</param>
+    /// <returns>The same builder, so calls can be chained.</returns>
     /// <exception cref="InvalidOperationException">The context is already added.</exception>
+    /// <remarks>Contexts are migrated in the order they are added.</remarks>
     public static IHostApplicationBuilder AddPostgresMigration<TContext>(this IHostApplicationBuilder builder)
         where TContext : DbContext =>
         builder.AddPostgresMigration<TContext>(new PostgresMigration());
 
     /// <summary>
-    /// Has the migration job migrate <typeparamref name="TContext"/>, registered with <c>AddPostgresContext</c>, as
-    /// <paramref name="migration"/> says, such as with fewer rights for the application role on some of its tables.
-    /// Contexts are migrated in the order they are added.
+    /// Adds <typeparamref name="TContext"/>, registered with <c>AddPostgresContext</c>, to the migration job with the
+    /// given settings, such as fewer rights for the application role on some tables.
     /// </summary>
+    /// <typeparam name="TContext">The context to migrate.</typeparam>
+    /// <param name="builder">The host application builder.</param>
+    /// <param name="migration">The migration settings.</param>
+    /// <returns>The same builder, so calls can be chained.</returns>
     /// <exception cref="InvalidOperationException">The context is already added.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">A <see cref="TableRights"/> of <paramref name="migration"/> is not a combination of its named rights.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// A <see cref="TableRights"/> of <paramref name="migration"/> is not a combination of its named rights.
+    /// </exception>
+    /// <remarks>Contexts are migrated in the order they are added.</remarks>
     public static IHostApplicationBuilder AddPostgresMigration<TContext>(this IHostApplicationBuilder builder, PostgresMigration migration)
         where TContext : DbContext
     {
@@ -126,22 +149,29 @@ public static class PostgresHostApplicationBuilderExtensions
     }
 
     /// <summary>
-    /// Has the migration job migrate <typeparamref name="TContext"/>, as
-    /// <see cref="AddPostgresMigration{TContext}(IHostApplicationBuilder)"/> does, for code that registers on an
-    /// <see cref="IServiceCollection"/>.
+    /// Adds <typeparamref name="TContext"/> to the migration job as
+    /// <see cref="AddPostgresMigration{TContext}(IHostApplicationBuilder)"/> does.
     /// </summary>
+    /// <typeparam name="TContext">The context to migrate.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection, so calls can be chained.</returns>
     /// <exception cref="InvalidOperationException">The context is already added.</exception>
     public static IServiceCollection AddPostgresMigration<TContext>(this IServiceCollection services)
         where TContext : DbContext =>
         services.AddPostgresMigration<TContext>(new PostgresMigration());
 
     /// <summary>
-    /// Has the migration job migrate <typeparamref name="TContext"/> as <paramref name="migration"/> says, as
-    /// <see cref="AddPostgresMigration{TContext}(IHostApplicationBuilder, PostgresMigration)"/> does, for code that
-    /// registers on an <see cref="IServiceCollection"/>.
+    /// Adds <typeparamref name="TContext"/> to the migration job with the given settings, as
+    /// <see cref="AddPostgresMigration{TContext}(IHostApplicationBuilder, PostgresMigration)"/> does.
     /// </summary>
+    /// <typeparam name="TContext">The context to migrate.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <param name="migration">The migration settings.</param>
+    /// <returns>The same service collection, so calls can be chained.</returns>
     /// <exception cref="InvalidOperationException">The context is already added.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">A <see cref="TableRights"/> of <paramref name="migration"/> is not a combination of its named rights.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// A <see cref="TableRights"/> of <paramref name="migration"/> is not a combination of its named rights.
+    /// </exception>
     public static IServiceCollection AddPostgresMigration<TContext>(this IServiceCollection services, PostgresMigration migration)
         where TContext : DbContext
     {
@@ -162,9 +192,12 @@ public static class PostgresHostApplicationBuilderExtensions
     }
 
     /// <summary>
-    /// The contexts added with <see cref="AddPostgresMigration{TContext}(IHostApplicationBuilder)"/>, in the order the migration job migrates them,
-    /// read from the registrations without building a container, so a test can check that none was left out.
+    /// Gets the contexts added with <see cref="AddPostgresMigration{TContext}(IHostApplicationBuilder)"/>, in the order the
+    /// migration job migrates them.
     /// </summary>
+    /// <param name="services">The service collection to read.</param>
+    /// <returns>The context types, in migration order.</returns>
+    /// <remarks>It reads the registrations without building a container, so a test can check that no context was left out.</remarks>
     public static IReadOnlyList<Type> MigratedContexts(this IServiceCollection services) =>
     [
         .. services
@@ -176,16 +209,19 @@ public static class PostgresHostApplicationBuilderExtensions
     ];
 
     /// <summary>
-    /// The contexts the migration job migrates whose model differs from their migrations' snapshot, in the order the job
-    /// migrates them, each built as the job builds it. A test of the migration host's registrations asserts there are
-    /// none, so a change to how a context is registered, such as a package's new default naming, fails a test rather than
-    /// the deploy, whose migration job refuses a model with no migration for it. Nothing connects to the database.
+    /// Gets the contexts the migration job migrates whose model differs from their migrations' snapshot, in migration
+    /// order, without connecting to the database.
     /// </summary>
     /// <param name="services">The migration host's services, such as <c>builder.Build().Services</c>.</param>
+    /// <returns>The context types with pending model changes.</returns>
     /// <exception cref="InvalidOperationException">
-    /// A context's migrations assembly, <see cref="PostgresContext.MigrationsAssembly"/>, cannot be loaded: the project
-    /// calling this does not reference it.
+    /// A context's <see cref="PostgresContext.MigrationsAssembly"/> cannot be loaded because the calling project does not
+    /// reference it.
     /// </exception>
+    /// <remarks>
+    /// Assert in a test that the result is empty, so a registration change that needs a migration fails the test instead
+    /// of the deploy.
+    /// </remarks>
     public static IReadOnlyList<Type> ContextsWithPendingModelChanges(this IServiceProvider services)
     {
         using var scope = services.CreateScope();
@@ -215,9 +251,12 @@ public static class PostgresHostApplicationBuilderExtensions
     }
 
     /// <summary>
-    /// Makes this host the migration host: it migrates the contexts added with <see cref="AddPostgresMigration{TContext}(IHostApplicationBuilder)"/>,
-    /// keeps the application role from the <c>Persistence:ApplicationRole</c> section in step, and stops.
+    /// Makes this host the migration host, which migrates the contexts added with
+    /// <see cref="AddPostgresMigration{TContext}(IHostApplicationBuilder)"/>, updates the application role from the
+    /// <c>Persistence:ApplicationRole</c> section, and stops.
     /// </summary>
+    /// <param name="builder">The host application builder.</param>
+    /// <returns>The same builder, so calls can be chained.</returns>
     /// <exception cref="InvalidOperationException">The application role's settings are not valid.</exception>
     public static IHostApplicationBuilder AddPostgresMigrationJob(this IHostApplicationBuilder builder)
     {
@@ -230,14 +269,17 @@ public static class PostgresHostApplicationBuilderExtensions
     }
 
     /// <summary>
-    /// Runs each scheduled job in one process at a time, through a Postgres advisory lock taken on the database that
-    /// the connection string <c>ConnectionStrings:{connectionStringName}</c> names, in place of the lock that grants every
-    /// job to every process. Calls <c>AddJobsServices</c>. In the build that writes an API's OpenAPI document, which
-    /// <see cref="ApiDocumentBuild"/> tells and in which no job runs, it only calls <c>AddJobsServices</c> and needs no
-    /// connection string.
+    /// Runs each scheduled job in one process at a time, through a Postgres advisory lock, in place of the lock that grants
+    /// every job to every process. It also calls <c>AddJobsServices</c>.
     /// </summary>
-    /// <remarks>Every process of the service must name the same database. Advisory locks need no privileges.</remarks>
+    /// <param name="builder">The host application builder.</param>
+    /// <param name="connectionStringName">The name of the connection string, read from <c>ConnectionStrings:&lt;name&gt;</c>.</param>
+    /// <returns>The same builder, so calls can be chained.</returns>
     /// <exception cref="InvalidOperationException">The connection string is not set.</exception>
+    /// <remarks>
+    /// Every process of the service must name the same database. Advisory locks need no privileges. While
+    /// <see cref="ApiDocumentBuild"/> is running, it only calls <c>AddJobsServices</c> and needs no connection string.
+    /// </remarks>
     public static IHostApplicationBuilder AddPostgresJobLock(this IHostApplicationBuilder builder, string connectionStringName) =>
         builder.AddPostgresJobLock(connectionStringName, ApiDocumentBuild.IsRunning);
 
@@ -263,8 +305,10 @@ public static class PostgresHostApplicationBuilderExtensions
 
     /// <summary>
     /// Registers <see cref="ISerializableWork"/> and <see cref="ICollisionRetry"/> as singletons, and
-    /// <see cref="TimeProvider.System"/> as the clock, unless the container already has registrations for them.
+    /// <see cref="TimeProvider.System"/> as the clock, unless they are already registered.
     /// </summary>
+    /// <param name="builder">The host application builder.</param>
+    /// <returns>The same builder, so calls can be chained.</returns>
     public static IHostApplicationBuilder AddPostgresServices(this IHostApplicationBuilder builder)
     {
         builder.Services.AddPostgresServices();
@@ -273,9 +317,11 @@ public static class PostgresHostApplicationBuilderExtensions
 
     /// <summary>
     /// Registers <see cref="ISerializableWork"/> and <see cref="ICollisionRetry"/> as singletons, the retry with
-    /// <see cref="CollisionRetrySettings"/>' defaults, and <see cref="TimeProvider.System"/> as the clock, unless the
-    /// container already has registrations for them.
+    /// <see cref="CollisionRetrySettings"/>' defaults, and <see cref="TimeProvider.System"/> as the clock, unless they are
+    /// already registered.
     /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection, so calls can be chained.</returns>
     public static IServiceCollection AddPostgresServices(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);

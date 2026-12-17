@@ -1,7 +1,8 @@
 namespace Meadowlark.Foundation.Persistence.Postgres;
 
-/// <summary>Adapts work that returns nothing to the runners that take work returning a value.</summary>
 // Static because it holds only a pure function.
+
+/// <summary>Provides an adapter from work that returns nothing to work that returns a value.</summary>
 internal static class WorkBody
 {
     public static Func<CancellationToken, Task<bool>> Returning(Func<CancellationToken, Task> body) =>

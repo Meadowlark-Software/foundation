@@ -5,10 +5,7 @@ using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.DataProtection;
 
-/// <summary>
-/// Fails at startup when <typeparamref name="TContext"/>'s model has no keys table, which otherwise fails only at the
-/// first read of the key ring, with an error naming a type the consumer cannot see.
-/// </summary>
+/// <summary>Provides a startup check that <typeparamref name="TContext"/>'s model has the data protection keys table.</summary>
 internal sealed class ContextKeysValidation<TContext> : IValidateOptions<KeyManagementOptions>
     where TContext : DbContext
 {

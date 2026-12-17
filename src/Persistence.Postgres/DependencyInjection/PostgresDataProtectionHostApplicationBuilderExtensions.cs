@@ -13,23 +13,33 @@ using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 
-/// <summary>Keeps ASP.NET's data protection keys in a Postgres context's keys table.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that store ASP.NET's data protection keys in a Postgres context's keys table.</summary>
 public static class PostgresDataProtectionHostApplicationBuilderExtensions
 {
     /// <summary>
-    /// Reads ASP.NET's data protection keys from the keys table of <typeparamref name="TContext"/>, registered with
-    /// <c>AddPostgresContext</c>, under <see cref="SharedDataProtection.ApplicationName"/>, decrypting them as
-    /// <see cref="SharedDataProtection.Protect"/> says, so every process given the same reads what any of them protected.
-    /// The service makes no keys: the migration job stores them, with
-    /// <see cref="AddPostgresDataProtectionKeys{TContext}(IHostApplicationBuilder, SharedDataProtection)"/>, and the
-    /// application role may only read them, so whoever writes as the service cannot add a key they know and forge
-    /// sessions with it. The context's model must call <see cref="DataProtectionModelBuilderExtensions.HasDataProtectionKeys"/>;
-    /// the host fails to start, with an <see cref="OptionsValidationException"/> naming it, when it does not. In the build
-    /// that writes an API's OpenAPI document, which <see cref="ApiDocumentBuild"/> tells, the keys are made and kept in
-    /// memory instead, for that process only, and <see cref="SharedDataProtection.Protect"/> is not called, so the build
-    /// reaches neither the table nor whatever encrypts the keys.
+    /// Configures ASP.NET data protection to read its keys from <typeparamref name="TContext"/>'s keys table, under
+    /// <see cref="SharedDataProtection.ApplicationName"/>, decrypted as <see cref="SharedDataProtection.Protect"/> says.
     /// </summary>
+    /// <typeparam name="TContext">The context, registered with <c>AddPostgresContext</c>, that holds the keys.</typeparam>
+    /// <param name="builder">The host application builder.</param>
+    /// <param name="protection">The data protection settings every process shares.</param>
+    /// <returns>The same builder, so calls can be chained.</returns>
+    /// <remarks>
+    /// <para>
+    /// The service creates no keys: the migration job stores them with
+    /// <see cref="AddPostgresDataProtectionKeys{TContext}(IHostApplicationBuilder, SharedDataProtection)"/>, and the
+    /// application role can only read them, so someone who can write as the service cannot add a known key and forge
+    /// sessions. The context's model must call <see cref="DataProtectionModelBuilderExtensions.HasDataProtectionKeys"/>,
+    /// or the host fails to start with an <see cref="OptionsValidationException"/>.
+    /// </para>
+    /// <para>
+    /// While <see cref="ApiDocumentBuild"/> is running, keys are created and kept in memory instead, and
+    /// <see cref="SharedDataProtection.Protect"/> is not called, so the build reaches neither the table nor the key
+    /// encryption.
+    /// </para>
+    /// </remarks>
     public static IHostApplicationBuilder AddPostgresDataProtection<TContext>(
         this IHostApplicationBuilder builder,
         SharedDataProtection protection)
@@ -56,13 +66,18 @@ public static class PostgresDataProtectionHostApplicationBuilderExtensions
     }
 
     /// <summary>
-    /// Has the migration job store the data protection keys the services read with
-    /// <see cref="AddPostgresDataProtection{TContext}(IHostApplicationBuilder, SharedDataProtection)"/>, in the keys table of
-    /// <typeparamref name="TContext"/>, after migrating it: enough for a year ahead, each key taking over two days before
-    /// the one before it expires, encrypted as <see cref="SharedDataProtection.Protect"/> says, so the keys go on rotating
-    /// between deploys. A service whose keys have all expired cannot protect anything new, so the job must run at least
-    /// once a year. Call <c>AddPostgresMigrationJob</c> too, and give it the services' <paramref name="protection"/>.
+    /// Configures the migration job to store, in <typeparamref name="TContext"/>'s keys table, the data protection keys
+    /// the services read with <see cref="AddPostgresDataProtection{TContext}(IHostApplicationBuilder, SharedDataProtection)"/>.
     /// </summary>
+    /// <typeparam name="TContext">The context that holds the keys.</typeparam>
+    /// <param name="builder">The host application builder.</param>
+    /// <param name="protection">The services' data protection settings.</param>
+    /// <returns>The same builder, so calls can be chained.</returns>
+    /// <remarks>
+    /// After migrating, the job stores keys for a year ahead, each taking over two days before the previous one expires,
+    /// encrypted as <see cref="SharedDataProtection.Protect"/> says. A service whose keys have all expired cannot protect
+    /// anything new, so the job must run at least once a year. Call <c>AddPostgresMigrationJob</c> too.
+    /// </remarks>
     public static IHostApplicationBuilder AddPostgresDataProtectionKeys<TContext>(
         this IHostApplicationBuilder builder,
         SharedDataProtection protection)
@@ -74,10 +89,17 @@ public static class PostgresDataProtectionHostApplicationBuilderExtensions
 
     /// <summary>
     /// Stores the keys as <see cref="AddPostgresDataProtectionKeys{TContext}(IHostApplicationBuilder, SharedDataProtection)"/>
-    /// does, after first copying into the table every key and revocation of <paramref name="importFrom"/>, the store the
-    /// keys were kept in before, such as ASP.NET's Redis store, that it does not hold yet, as they are, so what the old
-    /// keys protected stays readable. Drop the copy once every process reads the table.
+    /// does, after copying in every key and revocation from a previous store that the table does not hold yet.
     /// </summary>
+    /// <typeparam name="TContext">The context that holds the keys.</typeparam>
+    /// <param name="builder">The host application builder.</param>
+    /// <param name="protection">The services' data protection settings.</param>
+    /// <param name="importFrom">A factory for the store the keys were kept in before, such as ASP.NET's Redis store.</param>
+    /// <returns>The same builder, so calls can be chained.</returns>
+    /// <remarks>
+    /// Keys are copied unchanged, so data the old keys protected stays readable. Remove the import once every process
+    /// reads the table.
+    /// </remarks>
     public static IHostApplicationBuilder AddPostgresDataProtectionKeys<TContext>(
         this IHostApplicationBuilder builder,
         SharedDataProtection protection,
