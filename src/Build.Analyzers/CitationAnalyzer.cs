@@ -46,7 +46,10 @@ public sealed class CitationAnalyzer : DiagnosticAnalyzer
         category: "Documentation",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A plan records work still to do and a decision record the reasons for a choice; code says what it needs to in its own words.",
+        description: "A plan records work still to do and a decision record the reasons for a choice; code says what "
+            + "it needs to in its own words. Comments that name a plan or decision file, or a plans/ or decisions/ "
+            + "folder, are reported; strings are not. meadowlark_document_citation_pattern in .editorconfig adds a "
+            + "regular expression for other forms; an invalid one is ignored, and # and ; are written \\x23 and \\x3B.",
         helpLinkUri: HelpLink.To("citations"));
 
     private static readonly DiagnosticDescriptor Rule = new(
@@ -56,7 +59,11 @@ public sealed class CitationAnalyzer : DiagnosticAnalyzer
         category: "Documentation",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Rules are renumbered and documents move, so code says what it needs to in its own words.",
+        description: "Rules are renumbered and documents move, so code says what it needs to in its own words. "
+            + "Comments and strings that cite a shared rule by its ID, such as csharp 16, or a project rule, such as "
+            + "AGENTS.md rule 8, are reported. meadowlark_rule_citation_pattern in .editorconfig adds a regular "
+            + "expression for other forms; an invalid one is ignored, and # and ; are written \\x23 and \\x3B. A test "
+            + "that cites rules on purpose disables the rule with a comment saying why.",
         helpLinkUri: HelpLink.To("citations"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule, DocumentRule];

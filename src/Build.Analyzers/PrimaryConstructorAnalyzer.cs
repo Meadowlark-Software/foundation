@@ -19,7 +19,14 @@ public sealed class PrimaryConstructorAnalyzer : DiagnosticAnalyzer
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "A primary constructor parameter can be reassigned and is not a field, so it hides state. Primary "
-            + "constructors are for records and for constructors that only pass arguments to a base.",
+            + "constructors are for records and for constructors that only pass arguments to a base. Test code is not "
+            + "reported. The code fix moves each parameter the members use into a private readonly _camelCase field "
+            + "(not readonly if something assigns the parameter), reusing a field already initialized with it, and "
+            + "moves an initializer that reads one into the constructor, where it runs after the base constructor. "
+            + "It rewrites every part of a partial class, moves the class's <param> docs to the constructor, names "
+            + "tuple elements and anonymous type members the parameter named, and turns nameof the parameter into a "
+            + "string. A class that already has a member with a new field's name is left for a person to convert. "
+            + "dotnet format analyzers --diagnostics MF0008 converts every class.",
         helpLinkUri: HelpLink.To("primary-constructors"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];

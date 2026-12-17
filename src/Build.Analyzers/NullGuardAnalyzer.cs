@@ -18,8 +18,11 @@ public sealed class NullGuardAnalyzer : DiagnosticAnalyzer
         category: "Design",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Nullable reference types catch null at compile time, so code does not check for it at run time, "
-            + "and each ! says why the value cannot be null.",
+        description: "Nullable reference types catch null at compile time, so code does not check for it with "
+            + "ArgumentNullException.ThrowIfNull or ?? throw new ArgumentNullException, and each ! has a comment, on "
+            + "its line, the line above it, or the line above its expression, saying why the value cannot be null. "
+            + "Other guards, such as ArgumentOutOfRangeException.ThrowIfNegative, are allowed. Test code needs no "
+            + "comment on a !.",
         helpLinkUri: HelpLink.To("null-guards"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];

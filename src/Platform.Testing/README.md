@@ -3,31 +3,39 @@
 In-memory test doubles for the `Meadowlark.Foundation.Platform` abstractions. The file system and the environment pass
 the same contract tests as the physical implementations.
 
+```csharp
+var fileSystem = new InMemoryFileSystem(new FakeTimeProvider());
+var environment = new InMemoryEnvironment(new InMemoryEnvironmentOptions
+{
+    Variables = new Dictionary<string, string> { ["TZ"] = "UTC" },
+});
+using var console = new InMemoryConsole(input: "yes\n");
+```
+
 ## File system
 
 `InMemoryFileSystem` behaves like `PhysicalFileSystem`, including its exceptions, and takes last-write times from a
-`TimeProvider`:
-
-```csharp
-var fileSystem = new InMemoryFileSystem(new FakeTimeProvider());
-```
-
-Content written to a stream from `Files.OpenWrite` is stored when the stream is flushed or disposed. Paths are
-case-sensitive unless `InMemoryFileSystemOptions.IgnoreCase` is set.
+`TimeProvider`. `InMemoryFileSystemOptions` sets the current directory and whether paths ignore case.
 
 ## Environment
 
-`InMemoryEnvironment` reports the variables, directories, and process values in `InMemoryEnvironmentOptions`. By
-default it is a 64-bit process with one processor.
+`InMemoryEnvironment` reports the variables, directories and process values in `InMemoryEnvironmentOptions`.
 
 ## Console
 
 `InMemoryConsole` reads the input it is given and records output in `Written`, errors in `ErrorWritten`, and both, in
-the order they were written, in `Transcript`. Set `IsOutputRedirected`, `IsErrorRedirected`, or `IsInputRedirected` to
-test a tool that behaves differently in a pipe.
+the order they were written, in `Transcript`. Its `IsOutputRedirected` and related properties test a tool that behaves
+differently in a pipe.
+
+```csharp
+Assert.Equal("Hello, Ada" + Environment.NewLine, console.Written);
+```
 
 ## Repository root
 
-`RepositoryRoot.Path` is the nearest directory above the test's binaries that contains `Directory.Packages.props`, for
-a test that reads a file kept in the repository. `RepositoryRoot.Combine("data", "seed.json")` returns a path below it,
-and `RepositoryRoot.Containing(fileName)` finds a directory by another marker, such as a solution file in a subfolder.
+`RepositoryRoot.Path` is the repository that holds the test's binaries, for a test that reads a file kept in it.
+`RepositoryRoot.Combine` returns a path below it, and `RepositoryRoot.Containing` finds a directory by another marker.
+
+```csharp
+var seed = await File.ReadAllTextAsync(RepositoryRoot.Combine("data", "seed.json"), cancellationToken);
+```

@@ -20,7 +20,9 @@ public sealed class SealedAnalyzer : DiagnosticAnalyzer
         category: "Design",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A class is sealed unless it is abstract or static, so inheritance is a decision, not a default.",
+        description: "A class or record class is sealed unless it is abstract or static, so inheritance is a decision, "
+            + "not a default. Unlike CA1852, it covers public types. The class for top-level statements, xUnit's "
+            + "generated entry point, and a class with a BenchmarkDotNet [Benchmark] method are not reported.",
         helpLinkUri: HelpLink.To("sealed-classes"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];

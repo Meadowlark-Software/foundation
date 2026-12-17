@@ -27,7 +27,11 @@ public interface ICommandDefinition
 
     /// <summary>Registers the services the command needs in the container it runs with.</summary>
     /// <param name="services">The service collection to add to.</param>
-    /// <remarks>This method is called only for the command that runs.</remarks>
+    /// <remarks>
+    /// This method is called only for the command that runs. The console the tool runs with is registered after it as
+    /// <see cref="Meadowlark.Foundation.Platform.IConsole"/>, so a service can take it, and it replaces any console the
+    /// command registers.
+    /// </remarks>
     void Register(IServiceCollection services)
     {
     }

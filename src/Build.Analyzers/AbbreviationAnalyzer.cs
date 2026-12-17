@@ -18,8 +18,10 @@ public sealed class AbbreviationAnalyzer : DiagnosticAnalyzer
         category: "Naming",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "An abbreviation of two or more letters is written as a word, like Io in IoException, so names "
-            + "split into words the same way everywhere.",
+        description: "An abbreviation of two or more letters is written as a word, like Io in IoException or Url in "
+            + "ParseUrl, so names split into words the same way everywhere. A one-letter word is not an abbreviation, "
+            + "so CreatingADirectory passes, and an interface's I is a prefix. An override or interface "
+            + "implementation, and its parameters, keep the names declared elsewhere and are not reported.",
         helpLinkUri: HelpLink.To("abbreviations"));
 
     private static readonly SyntaxKind[] DeclarationKinds =

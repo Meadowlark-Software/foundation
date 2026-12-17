@@ -21,9 +21,17 @@ public static class WindowsInputServiceCollectionExtensions
     /// <param name="services">The service collection to add the services to.</param>
     /// <returns>The same service collection, for chaining.</returns>
     /// <remarks>
+    /// <para>
     /// Requires Platform's <c>IEnvironment</c> and <see cref="IProcessManager"/>, and adds
     /// <see cref="TimeProvider.System"/> if no <see cref="TimeProvider"/> is registered. Registering writes nothing into
     /// any process; only opening a patched session does.
+    /// </para>
+    /// <para>
+    /// Injected input goes to the focused window and moves the user's mouse. <see cref="PostMessageInputComposer"/> posts
+    /// input to a window without focus, and <see cref="PatchedInputComposer"/> also patches the target to read what the
+    /// messages mean. <see cref="ICursorMover"/> is an injected move, and <see cref="SetCursorPosCursorMover"/> is
+    /// registered as itself. Windows drops input sent to a program running at a higher integrity level than this one.
+    /// </para>
     /// </remarks>
     public static IServiceCollection AddWindowsInputServices(this IServiceCollection services)
     {

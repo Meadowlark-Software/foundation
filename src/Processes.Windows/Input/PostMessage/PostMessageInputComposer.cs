@@ -4,6 +4,12 @@ using Meadowlark.Foundation.Processes.Input;
 namespace Meadowlark.Foundation.Processes.Windows.Input.PostMessage;
 
 /// <summary>Provides methods that create posted input for a window.</summary>
+/// <remarks>
+/// Posted input needs no focus and leaves the user's mouse where it is, except that holding a key injects it, which needs
+/// focus. A program that asks Windows where the cursor is, or whether a key is down, ignores what a posted message says;
+/// <see cref="Meadowlark.Foundation.Processes.Windows.Input.Patch.PatchedInputComposer"/> makes it read what the
+/// messages mean.
+/// </remarks>
 public sealed class PostMessageInputComposer
 {
     private readonly IPostMessageApi _api;
