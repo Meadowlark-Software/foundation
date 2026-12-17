@@ -4,7 +4,7 @@
 
 namespace Meadowlark.Foundation.Platform;
 
-/// <summary>The files of the machine's file system.</summary>
+/// <summary>Provides file operations on the machine's file system.</summary>
 internal sealed class PhysicalFileManipulation : IFileManipulation
 {
     private const int BufferSize = 4096;

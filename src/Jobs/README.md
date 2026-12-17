@@ -1,55 +1,82 @@
 # Meadowlark.Foundation.Jobs
 
-Background work for a .NET generic host, the same way in every service. Everything is in the
-`Meadowlark.Foundation.Jobs` namespace; registration is in `Meadowlark.Foundation.Jobs.DependencyInjection`.
-A composition root registers on its `IHostApplicationBuilder`, as below, and each call returns the builder;
-`AddScheduledJob`, `AddRunOnceJob` and `AddJobsServices` also have `IServiceCollection` forms, for library code
-that registers on the services alone.
+Scheduled and run-once background jobs for the .NET generic host, with a status board, a lock that runs each job in one
+process, and step timings.
 
-- **Scheduled jobs.** Implement `IScheduledJob` and register it with
-  `builder.AddScheduledJob<TJob>(new JobSchedule { Name = "market-sweeper", Description = "...", RetryAfterFailure = ... })`.
-  The job is resolved from a scope of its own for each pass, so it takes its dependencies through its constructor;
-  state kept between passes belongs in a singleton it depends on. Each pass returns `JobPass.After`, `Every` or
-  `Again`. The host waits `StartDelay`, runs the job's optional start step, then its passes; a failed pass is logged,
-  recorded and retried after `RetryAfterFailure`. `WaitBeforePass` lets a job hold off during a source's maintenance
-  window. `IJobBoard.Snapshot()` shows what each job did last, for a status page. The
-  `Meadowlark.Foundation.Jobs` meter counts passes as `meadowlark.job.passes`, tagged by job and outcome
-  (`succeeded` or `failed`), and records how long each took in `meadowlark.job.pass.duration`, in seconds.
-- **One process at a time.** A service with several processes runs each job in only one of them. A process holds
-  the job through `IJobLock` for as long as it runs it, and checks before each pass that it still does; the others
-  stand by, show `HeldElsewhere` on their boards, and try again every `RetryWhileHeldElsewhere` (30 seconds unless
-  the schedule says otherwise). A process whose lock fails, such as during a database outage, logs the failure, shows
-  `LockUnreachable` instead, and tries again as often. The process that takes a job over runs its start step and its first pass at once, and
-  only the process holding a job runs its stop step. `AddJobsServices` registers a lock that grants every job to
-  every process, for a service that runs as one; `AddPostgresJobLock` in `Meadowlark.Foundation.Persistence.Postgres`
-  replaces it with one that uses a Postgres advisory lock.
-- **Switching jobs off.** A job is off when its schedule says `Enabled = false`, typically worked out from its own
-  configuration, or when the `Jobs` settings switch it off. Registering a job reads the host configuration's `Jobs`
-  section, with no other call, in two forms: a job's own `Jobs:<name>:Enabled=false`, such as
-  `Jobs__market-sweeper__Enabled=false`, or its name in the list `Jobs:Off`, such as `Jobs__Off__0=market-sweeper`.
-  Prefer the first: .NET merges a list entry by entry, so `Jobs:Off:0` in a developer's local settings file replaces
-  the base file's first entry instead of adding to it, while each job's `Enabled` merges on its own. Settings switch a
-  job off, never on. A name no registered job has, in either form, or an `Enabled` that is neither true nor false,
-  stops the host at startup. A container without `IConfiguration`, as in a test, has no `Jobs` settings.
-- **Tuning a job's timings.** The same section changes any job's timings, the packages' own included, such as
-  `session-sweeper` or an outbox's job, in place of its schedule's: `Jobs:<name>:StartDelay`, `StartJitter`,
-  `RetryAfterFailure` and `RetryWhileHeldElsewhere`, each a time such as `Jobs__market-sweeper__RetryAfterFailure=00:02:00`.
-  `StartJitter`, none unless set, adds a random part of itself to the start delay, so jobs, or one job in several
-  processes, do not all start at once; a schedule may set it too. The board shows the timings in force. A value that is
-  not a time, a delay or jitter below zero, a retry of zero or less, or a job name no registered job has stops the host
-  at startup, naming it. Other keys under a job's name are left to the service.
-- **The API document build.** In the build that writes an API's OpenAPI document, which `ApiDocumentBuild.IsRunning` in
-  `Meadowlark.Foundation.Hosting` tells, no scheduled job runs, so the build reaches nothing a job works on, such as a
-  database: `AddScheduledJob` registers the job but not its host, and the job is not on the board.
-- **Run-once jobs.** Implement `IRunOnceJob` and register it with `builder.AddRunOnceJob<TJob>()`. The host runs it
-  once in a scope and then stops. When it throws, the host's `Run` rethrows, so the process exits with a non-zero code.
-  A host has at most one; registering a second throws.
-- **Step timings.** `IStepTimer.Start` times the steps of a run and logs them as one line when the run is disposed:
-  at Information when the run was slower than allowed, else at Debug. A service called within a run starts a section
-  of it, and `MarkCurrent` marks a step of whatever is under way in the async flow. `StepTimings.Steps` lists the
-  steps marked so far, each a `TimedStep` with its name, prefixed by its sections (`prepare.skills`), how long it took
-  and its note, so a test can check them: take the `IStepTimer` from a container built with `AddJobsServices`, start
-  a run with it, call the service with that same timer, then read the run's `Steps`.
+Register jobs on the `IHostApplicationBuilder`. Each method also has an `IServiceCollection` overload in
+`Meadowlark.Foundation.Jobs.DependencyInjection`, for libraries.
 
-Time comes from the registered `TimeProvider`; `AddJobsServices` registers `TimeProvider.System` when none is.
-Tests use `FakeTimeProvider`.
+## Scheduled jobs
+
+Implement `IScheduledJob` and register it with a `JobSchedule`:
+
+```csharp
+builder.AddScheduledJob<MarketSweeper>(new JobSchedule
+{
+    Name = "market-sweeper",
+    Description = "Removes expired listings.",
+    RetryAfterFailure = TimeSpan.FromMinutes(2),
+});
+```
+
+The job is resolved from a new scope for each pass, so keep state between passes in a singleton it depends on. Each pass
+returns `JobPass.After`, `JobPass.Every`, or `JobPass.Again` to say when the next pass runs. The host waits
+`StartDelay`, runs the job's `StartAsync`, then runs passes. A failed pass is logged, recorded, and retried after
+`RetryAfterFailure`. Override `WaitBeforePass` to delay passes, such as during a maintenance window.
+
+`IJobBoard.Snapshot()` returns each job's status, for a status page. The `Meadowlark.Foundation.Jobs` meter counts passes
+in `meadowlark.job.passes`, tagged by job and outcome (`succeeded` or `failed`), and records their duration in seconds
+in `meadowlark.job.pass.duration`.
+
+While `ApiDocumentBuild.IsRunning` (from `Meadowlark.Foundation.Hosting`) is true, scheduled jobs are registered but
+never run and are not on the board.
+
+## Running in one process
+
+When a service runs several processes, each job runs in only one of them. The process that holds the job's `IJobLock`
+runs it, and checks before each pass that it still holds it. The other processes show `HeldElsewhere` on their boards
+and try again every `RetryWhileHeldElsewhere` (30 seconds by default). A process that cannot reach the lock, such as
+during a database outage, logs the failure, shows `LockUnreachable`, and tries again at the same interval.
+
+A process that takes over a job runs `StartAsync` and its first pass immediately. Only the process that holds a job runs
+its `StopAsync`.
+
+`AddJobsServices` registers a lock that grants every job to every process, for a service that runs as one process.
+`AddPostgresJobLock` in `Meadowlark.Foundation.Persistence.Postgres` replaces it with a Postgres advisory lock.
+
+## Configuration
+
+The `Jobs` configuration section disables jobs and overrides their timings. It is read automatically when a job is
+registered.
+
+- **Disable a job** with `Jobs:<name>:Enabled=false`, such as `Jobs__market-sweeper__Enabled=false`, or with its name in
+  `Jobs:Off`, such as `Jobs__Off__0=market-sweeper`. Prefer the first: .NET merges lists by position, so `Jobs:Off:0` in a
+  local settings file replaces the base file's first entry instead of adding to it. Settings can disable a job but
+  never enable one. A job whose `JobSchedule.Enabled` is `false` is also disabled.
+- **Override timings** with `Jobs:<name>:StartDelay`, `StartJitter`, `RetryAfterFailure`, or `RetryWhileHeldElsewhere`,
+  such as `Jobs__market-sweeper__RetryAfterFailure=00:02:00`. This works for any job, including the packages' own, such
+  as `session-sweeper`. `StartJitter` adds a random delay up to its value, so jobs do not all start at once. The board
+  shows the timings in effect.
+
+The host fails to start if a setting names a job that is not registered, if `Enabled` is not a Boolean, or if a timing
+is not a valid time, is negative, or is a retry of zero. Other keys under a job's name are ignored.
+
+## Run-once jobs
+
+Implement `IRunOnceJob` and register it with `builder.AddRunOnceJob<TJob>()`. The host runs it once in its own scope,
+then stops. If it throws, the host's `Run` rethrows, so the process exits with a nonzero code. A host can have only one
+run-once job.
+
+## Step timings
+
+`IStepTimer.Start` times the steps of a run and logs them as one line when the run is disposed: at Information if the run
+was slow, otherwise at Debug. Code called within a run can start a section, and `MarkCurrent` marks a step of whatever
+run is current in the async flow.
+
+`StepTimings.Steps` lists the steps marked so far as `TimedStep` values. To test the steps a service marks, resolve
+`IStepTimer` from a container built with `AddJobsServices`, start a run, call the service, and read the run's `Steps`.
+
+## Time
+
+Jobs get the time from the registered `TimeProvider`; `AddJobsServices` registers `TimeProvider.System` if none is
+registered. Tests use `FakeTimeProvider`.

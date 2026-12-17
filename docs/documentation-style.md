@@ -1,0 +1,53 @@
+# Documentation style
+
+How a package's text is written: its XML docs, its `README.md` and its `<Description>`. The XML docs follow
+Microsoft's conventions for .NET APIs, so a consumer reads the same kind of text for Foundation types as for the
+BCL's. `csharp 21` still binds: `<summary>` says what, and `<remarks>` says why the code is not obvious.
+
+## All text
+
+- Write short, plain sentences in the present tense. Say what a consumer needs to use the API correctly; leave out how
+  it is implemented, how it came to be, and why Meadowlark wants it.
+- Keep every caveat that changes how a consumer calls the API: a default, a limit, an exception, a thread-safety or
+  ordering guarantee.
+- Name each thing once, by its type or member, rather than describing it.
+
+## XML docs
+
+| Element | Summary starts with | Example |
+| --- | --- | --- |
+| Class or record | `Represents` or `Provides` | `Represents the outcome of one job pass.` |
+| Static class | `Provides` | `Provides extension methods that register the job services.` |
+| Interface | `Defines` or `Provides` | `Provides access to the process's environment.` |
+| Enum | `Specifies` | `Specifies why a process is not running a job.` |
+| Enum member | What the value means | `Another process holds the job.` |
+| Constructor | `Initializes a new instance of the <see cref="T"/> class.` | |
+| Method | A third-person verb | `Reads the file as UTF-8 text.` |
+| Get-only or `init` property | `Gets` | `Gets the job's name.` |
+| Settable property | `Gets or sets` | `Gets or sets the delay before the first pass.` |
+| `bool` property | `Gets a value indicating whether` | `Gets a value indicating whether a pass is running.` |
+| Event | `Occurs when` | `Occurs when a pass finishes.` |
+
+- A default follows in the summary as its own sentence: `The default is 30 seconds.`
+- Every type parameter, parameter and non-`void` return has `<typeparam>`, `<param>` and `<returns>`. A parameter's
+  text is a noun phrase: `<param name="path">The path of the file to read.</param>`.
+- A `bool` return reads `<see langword="true"/> if …; otherwise, <see langword="false"/>.`
+- A task's return describes its result: `<returns>A task whose result is the file's text.</returns>`. A `Task` or
+  `ValueTask` with no result: `<returns>A task that represents the asynchronous operation.</returns>`.
+- `<param name="cancellationToken">The token to monitor for cancellation requests.</param>`.
+- Each exception a caller can be expected to handle or avoid has `<exception cref="…">` saying when it is thrown,
+  starting with the condition: `<paramref name="path"/> does not exist.`
+- Write `<see langword="null"/>`, `true`, `false`, `static` and other keywords as `<see langword="…"/>`; refer to
+  parameters with `<paramref name="…"/>`, type parameters with `<typeparamref name="…"/>`, and other code with
+  `<see cref="…"/>`, or `<c>…</c>` when it cannot be referenced.
+- An implementation of a documented interface member uses `<inheritdoc/>` unless it adds something.
+
+## README
+
+- Start with one sentence saying what the package is for, then how to register it, then one section per feature.
+- Show a short example of the common case; leave every member's detail to the XML docs.
+
+## Description
+
+- One sentence, under 200 characters, ending in a period, saying what the package provides. nuget.org shows it in search
+  results.

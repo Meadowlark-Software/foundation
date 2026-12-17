@@ -1,24 +1,24 @@
 namespace Meadowlark.Foundation.Platform;
 
-/// <summary>The process's standard streams, for a command-line tool to write its own output and read its input.</summary>
-/// <remarks>Diagnostics go to <c>ILogger</c>; this is for what the tool says to whoever runs it, such as its usage.</remarks>
+/// <summary>Provides access to the process's standard input, output, and error streams.</summary>
+/// <remarks>Use it for what a command-line tool tells its user, such as its usage; write diagnostics to <c>ILogger</c>.</remarks>
 public interface IConsole
 {
-    /// <summary>Standard output.</summary>
+    /// <summary>Gets the standard output stream.</summary>
     TextWriter Out { get; }
 
-    /// <summary>Standard error.</summary>
+    /// <summary>Gets the standard error stream.</summary>
     TextWriter Error { get; }
 
-    /// <summary>Standard input.</summary>
+    /// <summary>Gets the standard input stream.</summary>
     TextReader In { get; }
 
-    /// <summary>Whether standard output goes to a file or a pipe rather than a terminal, so colors or progress would garble it.</summary>
+    /// <summary>Gets a value indicating whether standard output is redirected to a file or pipe.</summary>
     bool IsOutputRedirected { get; }
 
-    /// <summary>Whether standard error goes to a file or a pipe rather than a terminal.</summary>
+    /// <summary>Gets a value indicating whether standard error is redirected to a file or pipe.</summary>
     bool IsErrorRedirected { get; }
 
-    /// <summary>Whether standard input comes from a file or a pipe rather than a terminal, so no one is there to prompt.</summary>
+    /// <summary>Gets a value indicating whether standard input is redirected from a file or pipe.</summary>
     bool IsInputRedirected { get; }
 }

@@ -6,12 +6,11 @@ using System.Text;
 namespace Meadowlark.Foundation.Platform;
 
 /// <summary>
-/// The current process's standard streams. A redirected output or error stream is written as UTF-8, without a byte order
-/// mark, and flushed on every write, so a file or a following log reads every character as written as soon as it is.
+/// Provides access to the current process's standard streams. Redirected output and error are written as UTF-8 without a
+/// byte order mark, and flushed on every write.
 /// </summary>
 /// <remarks>
-/// .NET writes a redirected stream in the console's code page, which on some systems turns characters outside it, such
-/// as a dash, into something else. A terminal is left to .NET, which writes what it can show.
+/// .NET writes redirected streams in the console's code page, which can corrupt characters outside it, such as a dash.
 /// </remarks>
 public sealed class ProcessConsole : IConsole
 {

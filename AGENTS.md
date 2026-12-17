@@ -32,7 +32,8 @@ project under `src/` except `Build.Analyzers` and `Build.CodeFixes`, which ship 
 and needs a `README.md` beside it, which is packed, and `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`, which
 PublicApiAnalyzers checks against the package's public surface. `@meadowlark-software/angular` declares its surface
 the same way, in the API Extractor reports under `angular/projects/angular/api/`. Each npm package under
-`angular/projects/` has a `README.md` too. Every package packs the root `CHANGELOG.md`.
+`angular/projects/` has a `README.md` too. Every package packs the root `CHANGELOG.md`. Write XML docs, READMEs and
+descriptions as [`docs/documentation-style.md`](docs/documentation-style.md) says.
 
 Every package shares the version in `Directory.Build.props`, which each `package.json` repeats; `VersionTests` holds
 them equal. For `packages 1`, `dotnet pack` fails a breaking change the version does not allow; for `Build`, a new

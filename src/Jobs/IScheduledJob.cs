@@ -1,31 +1,32 @@
 namespace Meadowlark.Foundation.Jobs;
 
-/// <summary>
-/// Work a host runs over and over in the background, on the <see cref="JobSchedule"/> it was registered with. The host
-/// runs every job the same way: the wait before the first pass, a failed pass logged and recorded without stopping the
-/// job, each pass recorded on the <see cref="IJobBoard"/>, and stopping with the host.
-/// </summary>
+/// <summary>Defines work that a host runs repeatedly in the background, on the <see cref="JobSchedule"/> it was registered with.</summary>
 /// <remarks>
-/// The job is resolved from a scope of its own for each pass and each step, so it takes its dependencies through its
-/// constructor; what it keeps between passes belongs in a singleton it depends on.
+/// The job is resolved from a new scope for each pass and step, so state kept between passes belongs in a singleton it
+/// depends on. A failed pass is logged and recorded on the <see cref="IJobBoard"/> without stopping the job.
 /// </remarks>
 public interface IScheduledJob
 {
-    /// <summary>One pass; it says when the next pass comes.</summary>
+    /// <summary>Runs one pass of the job.</summary>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task whose result says when the next pass runs.</returns>
     Task<JobPass> RunPassAsync(CancellationToken cancellationToken);
 
-    /// <summary>
-    /// How long a pass about to start at <paramref name="now"/> waits instead, such as until a source's maintenance
-    /// window ends; zero to run now. The pass is not recorded on the board when it waits.
-    /// </summary>
+    /// <summary>Gets how long to delay a pass that is about to start, such as until a maintenance window ends.</summary>
+    /// <param name="now">The time the pass would start.</param>
+    /// <returns>The delay, or <see cref="TimeSpan.Zero"/> to run the pass now. The default is <see cref="TimeSpan.Zero"/>.</returns>
+    /// <remarks>A delayed pass is not recorded on the board.</remarks>
     TimeSpan WaitBeforePass(DateTimeOffset now) => TimeSpan.Zero;
 
-    /// <summary>
-    /// Done after the start delay and before the first pass, each time this process takes the job through the
-    /// <see cref="IJobLock"/>. A failure is logged and the job starts anyway.
-    /// </summary>
+    /// <summary>Runs before the first pass, each time this process takes the job through the <see cref="IJobLock"/>.</summary>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>A failure is logged, and the job starts anyway.</remarks>
     Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-    /// <summary>Done as the host stops, after the last pass, when this process holds the job. A failure is logged.</summary>
+    /// <summary>Runs after the last pass when the host stops, if this process holds the job.</summary>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>A failure is logged.</remarks>
     Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }

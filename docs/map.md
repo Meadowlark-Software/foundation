@@ -61,6 +61,7 @@ What each folder of this repository holds.
 | `docs/map.md`, `docs/packages.md`, `docs/dependencies.md` | This map, the packages, and the dependency table `RepositoryArchitectureTests` reads |
 | `docs/agents/` | Temporary copies of the shared agent rules, `packages.md` among them |
 | `docs/decisions/` | Decision records: the question, the choice, the reason, and when to revisit it |
+| `docs/documentation-style.md` | How a package's XML docs, README and description are written |
 | `docs/releasing.md` | How package versions reach nuget.org and npmjs.com, and the one-time setup |
 | `.github/workflows/` | `ci.yml` runs the finish commands on every pull request and push to `main`, then `check-templates.sh` against the packages they packed; `changelogs.yml` fails a pull request that changes a package without an entry for it in `CHANGELOG.md`; `release.yml` publishes every package at an unreleased version, and a GitHub Release of its notes, when a `release/*` tag is pushed |
 | `.github/dependabot.yml` | Weekly updates of the SDK, packages and actions, here and in the repository template, and of the npm workspace |

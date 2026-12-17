@@ -4,7 +4,7 @@
 
 namespace Meadowlark.Foundation.Platform;
 
-/// <summary>The directories of the machine's file system.</summary>
+/// <summary>Provides directory operations on the machine's file system.</summary>
 internal sealed class PhysicalDirectoryManipulation : IDirectoryManipulation
 {
     public bool Exists(string path) => Directory.Exists(path);

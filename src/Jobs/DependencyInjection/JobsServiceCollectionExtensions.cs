@@ -6,24 +6,22 @@ using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.Jobs.DependencyInjection;
 
-/// <summary>Registers the jobs services, scheduled jobs and run-once jobs.</summary>
-/// <remarks>Static because extension methods must be.</remarks>
+// Static because extension methods must be.
+
+/// <summary>Provides extension methods that register jobs on an <see cref="IServiceCollection"/>.</summary>
 public static class JobsServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="IJobBoard"/> and <see cref="IStepTimer"/> as singletons, an <see cref="IJobLock"/> that grants
-    /// every job to this process, and <see cref="TimeProvider.System"/> as the clock, unless the container already has
-    /// registrations for them; the metrics of the <c>Meadowlark.Foundation.Jobs</c> meter, each pass of each job by
-    /// outcome and how long it took; and the <see cref="JobSettings"/> options, read from the host configuration's
-    /// <see cref="JobSettings.SectionName"/> section and checked at startup against the jobs registered.
+    /// Registers <see cref="IJobBoard"/>, <see cref="IStepTimer"/>, an <see cref="IJobLock"/> that grants every job to this
+    /// process, and <see cref="TimeProvider.System"/>, unless they are already registered. Also registers the job metrics
+    /// and the <see cref="JobSettings"/> options.
     /// </summary>
+    /// <param name="services">The service collection to add to.</param>
+    /// <returns>The same service collection, for chaining.</returns>
     /// <remarks>
-    /// A job is off when its own <c>Jobs:&lt;name&gt;:Enabled</c> is false, such as
-    /// <c>Jobs:market-sweeper:Enabled=false</c>, or when its name is in <c>Jobs:Off</c>, such as
-    /// <c>Jobs:Off:0=market-sweeper</c>. The per-job form exists because .NET merges a list entry by entry:
-    /// <c>Jobs:Off:0</c> in a later settings file replaces an earlier file's first entry, while each job's
-    /// <c>Enabled</c> merges on its own. Other keys under a job's name are left alone. The host refuses to start when
-    /// either form names a job that is not registered, or when an <c>Enabled</c> is neither true nor false.
+    /// <see cref="JobSettings"/> are read from the <see cref="JobSettings.SectionName"/> configuration section and validated
+    /// at startup. The host fails to start if a setting names a job that is not registered, or if an <c>Enabled</c> value is
+    /// not a Boolean.
     /// </remarks>
     public static IServiceCollection AddJobsServices(this IServiceCollection services)
     {
@@ -40,12 +38,15 @@ public static class JobsServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Adds a scheduled job: <typeparamref name="TJob"/> as a scoped service, run on <paramref name="schedule"/> by a hosted
-    /// service and recorded on the one board. Calls <see cref="AddJobsServices"/>. In the build that writes an API's
-    /// OpenAPI document, which <see cref="ApiDocumentBuild"/> tells, the job is registered but has no host, so it never
-    /// runs and is not on the board.
+    /// Registers a scheduled job as a scoped service, with a hosted service that runs it. Also calls
+    /// <see cref="AddJobsServices"/>.
     /// </summary>
-    /// <exception cref="InvalidOperationException">The job type, or another job with the schedule's name, is already registered.</exception>
+    /// <typeparam name="TJob">The job type.</typeparam>
+    /// <param name="services">The service collection to add to.</param>
+    /// <param name="schedule">How the job runs.</param>
+    /// <returns>The same service collection, for chaining.</returns>
+    /// <exception cref="InvalidOperationException"><typeparamref name="TJob"/>, or another job with the same name, is already registered.</exception>
+    /// <remarks>While <see cref="ApiDocumentBuild"/> is running, the job is registered but never runs.</remarks>
     public static IServiceCollection AddScheduledJob<TJob>(this IServiceCollection services, JobSchedule schedule)
         where TJob : class, IScheduledJob =>
         services.AddScheduledJob<TJob>(schedule, ApiDocumentBuild.IsRunning);
@@ -81,10 +82,12 @@ public static class JobsServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Adds work the host does once and then stops: <typeparamref name="TJob"/> as a scoped service, run by a hosted
-    /// service.
+    /// Registers a job as a scoped service, with a hosted service that runs it once and then stops the host.
     /// </summary>
-    /// <exception cref="InvalidOperationException">A run-once job is already registered: the first to finish would stop the host.</exception>
+    /// <typeparam name="TJob">The job type.</typeparam>
+    /// <param name="services">The service collection to add to.</param>
+    /// <returns>The same service collection, for chaining.</returns>
+    /// <exception cref="InvalidOperationException">A run-once job is already registered.</exception>
     public static IServiceCollection AddRunOnceJob<TJob>(this IServiceCollection services)
         where TJob : class, IRunOnceJob
     {

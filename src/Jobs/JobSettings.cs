@@ -1,22 +1,17 @@
 namespace Meadowlark.Foundation.Jobs;
 
-/// <summary>
-/// Jobs switched off by settings, on top of each job's own <see cref="JobSchedule.Enabled"/>, so a developer can leave
-/// a job out on their own machine, and each job's timings changed from its schedule's. Settings can switch a job off,
-/// never on.
-/// </summary>
+/// <summary>Represents the configuration settings that disable jobs or override their timings.</summary>
 /// <remarks>
-/// <see cref="DependencyInjection.JobsServiceCollectionExtensions.AddJobsServices"/>, which registering a scheduled
-/// job calls, reads these from the host configuration's <see cref="SectionName"/> section in both its forms: a name in
-/// <see cref="Off"/>, or a job's own <c>Jobs:&lt;name&gt;:Enabled=false</c>, which a later settings file adds to instead
-/// of overwriting by position.
+/// Settings can disable a job but never enable one. A job is disabled by <c>Jobs:&lt;name&gt;:Enabled=false</c> or by
+/// its name in <see cref="Off"/>. Prefer the first: .NET merges lists by position, so a later settings file replaces
+/// <c>Jobs:Off:0</c> instead of adding to it.
 /// </remarks>
 public sealed record JobSettings
 {
-    /// <summary>The configuration section these are read from.</summary>
+    /// <summary>The name of the configuration section the settings are read from.</summary>
     public const string SectionName = "Jobs";
 
-    /// <summary>The names of the jobs to leave off, such as <c>Jobs:Off:0=market-sweeper</c>.</summary>
+    /// <summary>Gets the names of the jobs to disable, such as <c>Jobs:Off:0=market-sweeper</c>.</summary>
     public IReadOnlyList<string> Off { get; init; } = [];
 
     /// <summary>

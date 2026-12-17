@@ -7,6 +7,24 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.18.1.
+
+### Meadowlark.Foundation.AppHost
+
+- **Changed** A shorter package description.
+
+### Meadowlark.Foundation.Jobs
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
+### Meadowlark.Foundation.Platform
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
 ## 0.18.0 (2026-12-14)
 
 ### Every package
