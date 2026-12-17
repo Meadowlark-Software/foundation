@@ -4,6 +4,10 @@ namespace Meadowlark.Foundation.Jobs;
 /// <remarks>
 /// <c>AddJobsServices</c> registers a lock that always grants the job, for a service that runs as one process.
 /// <c>Meadowlark.Foundation.Persistence.Postgres</c> provides one that uses a Postgres advisory lock.
+/// <para>
+/// The process that holds a job checks before each pass that it still does. A process that takes over a job runs its
+/// <see cref="IScheduledJob.StartAsync"/> and first pass immediately.
+/// </para>
 /// </remarks>
 public interface IJobLock
 {

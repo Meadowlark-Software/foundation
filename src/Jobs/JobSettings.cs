@@ -5,6 +5,11 @@ namespace Meadowlark.Foundation.Jobs;
 /// Settings can disable a job but never enable one. A job is disabled by <c>Jobs:&lt;name&gt;:Enabled=false</c> or by
 /// its name in <see cref="Off"/>. Prefer the first: .NET merges lists by position, so a later settings file replaces
 /// <c>Jobs:Off:0</c> instead of adding to it.
+/// <para>
+/// <c>Jobs:&lt;name&gt;:StartDelay</c>, <c>StartJitter</c>, <c>RetryAfterFailure</c> and <c>RetryWhileHeldElsewhere</c>
+/// override the job's <see cref="JobSchedule"/>, such as <c>Jobs__market-sweeper__RetryAfterFailure=00:02:00</c>, for
+/// any job, the packages' own included. The board shows the timings in effect. Other keys under a job's name are ignored.
+/// </para>
 /// </remarks>
 public sealed record JobSettings
 {

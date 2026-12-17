@@ -24,6 +24,10 @@ public static class PersonRolesHostApplicationBuilderExtensions
     /// provider, by <c>SignIn:OpenId:RoleClaim</c>, are kept too.
     /// </para>
     /// <para>
+    /// The roles are added during authentication, after routing, and never stored in the cookie, so <c>UseAuthentication</c>
+    /// must follow <c>UseRouting</c>, and middleware outside an endpoint sees no roles.
+    /// </para>
+    /// <para>
     /// When <typeparamref name="TRoles"/> throws <see cref="PersonRolesUnavailableException"/>, every such request is
     /// answered 503 before authorization, so no check runs without the roles. The 503 is written by an
     /// <c>IExceptionHandler</c> that <c>UseProblemAnswers</c> runs; without it, the request fails with the exception, which

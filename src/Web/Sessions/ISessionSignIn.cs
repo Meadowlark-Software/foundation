@@ -8,7 +8,8 @@ namespace Meadowlark.Foundation.Web.Sessions;
 /// </summary>
 /// <remarks>
 /// Each registered implementation maps its endpoints when the session is mapped. A sign-in written as MVC controllers uses
-/// <see cref="SessionSignInAttribute"/> instead.
+/// <see cref="SessionSignInAttribute"/> instead. A service may also call <c>HttpContext.SignInAsync</c> from its own
+/// endpoint.
 /// </remarks>
 public interface ISessionSignIn
 {

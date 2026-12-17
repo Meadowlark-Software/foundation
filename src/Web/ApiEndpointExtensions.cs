@@ -34,6 +34,10 @@ public static class ApiEndpointExtensions
     /// The prefix is read from the pipeline so the security headers, the session, and the pages agree on it. Conventions
     /// added to the group, such as an authorization policy, apply to the session's endpoints too.
     /// </para>
+    /// <para>
+    /// With cookie sign-in, the session's GET returns <c>{ "name", "roles" }</c>, the roles sorted, and its DELETE ends the
+    /// session and answers 204, even when no one is signed in.
+    /// </para>
     /// </remarks>
     public static RouteGroupBuilder MapApi(this IEndpointRouteBuilder endpoints)
     {

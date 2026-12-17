@@ -76,8 +76,10 @@ public sealed record WebDefaults
     public IReadOnlyList<Type> ServiceUnavailableExceptions { get; init; } = [];
 
     /// <summary>
-    /// Gets the naming policy for enum names in the API's JSON and document, such as <see cref="JsonNamingPolicy.CamelCase"/>
-    /// for <c>"pending"</c>. The default is <see langword="null"/>, which keeps the C# names, such as <c>"Pending"</c>.
+    /// Gets the naming policy for enum names in the API's JSON and document, such as
+    /// <see cref="JsonNamingPolicy.CamelCase"/> for <c>"pending"</c>. Enums are written and read by name with no
+    /// <c>[JsonConverter]</c>. The default is <see langword="null"/>, which keeps the C# names, such as
+    /// <c>"Pending"</c>.
     /// </summary>
     public JsonNamingPolicy? EnumNaming { get; init; }
 

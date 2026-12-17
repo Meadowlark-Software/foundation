@@ -14,7 +14,7 @@ public sealed record AnswerCacheSettings : ICheckedSettings
     /// <summary>
     /// Gets the maximum memory cached responses may use, in megabytes; past it, no more are cached. The default is 32.
     /// </summary>
-    /// <remarks>A value below 1 stops the app from starting.</remarks>
+    /// <remarks>A value below 1 stops the app from starting. Each process has its own cache.</remarks>
     public int SizeLimitMegabytes { get; init; } = 32;
 
     void ICheckedSettings.Check(SettingsCheck check) =>

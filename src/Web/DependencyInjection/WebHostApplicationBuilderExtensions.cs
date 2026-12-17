@@ -39,13 +39,19 @@ public static class WebHostApplicationBuilderExtensions
     /// <para>
     /// It reads the <c>ForwardedHeaders</c>, <c>Hsts</c>, <c>RateLimits</c>, <c>Cors</c>, and <c>OutputCache</c> sections
     /// and <c>Kestrel:Limits:MaxRequestBodySize</c>, and registers compression for the client's files, problem details, rate
-    /// limits, CORS, and the output cache. A request body that omits a constructor parameter is refused rather than filled
-    /// with defaults. An uncaught <see cref="ServiceUnavailableException"/> is answered 503. Kestrel sends no
+    /// limits, CORS, and the output cache. An uncaught <see cref="ServiceUnavailableException"/> is answered 503. Kestrel sends no
     /// <c>Server</c> header.
     /// </para>
     /// <para>
+    /// A request body that omits a constructor parameter is answered 400 rather than filled with its type's default; a
+    /// property that may be omitted has a default value or is an <c>init</c> property. A JSON number is read only from a
+    /// number, not a string, and enums are written and read by name, as <see cref="WebDefaults.EnumNaming"/> says. These
+    /// rules apply to minimal endpoints and controllers, not to JSON the service writes elsewhere, such as to a message bus.
+    /// </para>
+    /// <para>
     /// Outside Development, the app fails to start with an <see cref="OptionsValidationException"/> naming
-    /// <c>AllowedHosts</c> when that setting is <c>*</c> or not set. The app also fails to start with an
+    /// <c>AllowedHosts</c> when that setting is <c>*</c>, <c>0.0.0.0</c> or <c>[::]</c>, or is not set. A request for a
+    /// host it does not list is answered 400. The app also fails to start with an
     /// <see cref="InvalidOperationException"/> when it used none of the steps in <see cref="WebPipelineExtensions"/>.
     /// Neither check runs in the build that writes the OpenAPI document.
     /// </para>

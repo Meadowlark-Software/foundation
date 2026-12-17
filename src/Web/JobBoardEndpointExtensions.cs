@@ -24,8 +24,9 @@ public static class JobBoardEndpointExtensions
     /// <remarks>
     /// Each job is returned as <c>{ "name", "description", "enabled", "heldElsewhere", "lockUnreachable", "running",
     /// "lastStarted", "lastTookMilliseconds", "lastSucceeded", "lastSummary", "lastFailed", "lastError", "passes",
-    /// "failures" }</c>. A failure's error includes the exception's type and message, so a role is required. Each process
-    /// has its own board, which a restart clears.
+    /// "failures" }</c>; <c>JobOnBoard</c> in <c>@meadowlark-software/angular</c> is the client's type. A failure's error
+    /// includes the exception's type and message, so a role is required. Each process has its own board, which a restart
+    /// clears, so behind a load balancer the board is that of whichever process answered.
     /// </remarks>
     public static RouteHandlerBuilder MapJobBoard(this IEndpointRouteBuilder endpoints, string pattern, params string[] roles)
     {
