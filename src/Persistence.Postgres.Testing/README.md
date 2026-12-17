@@ -1,11 +1,12 @@
 # Meadowlark.Foundation.Persistence.Postgres.Testing
 
-A real Postgres for tests, so persistence tests run against the production engine. `PostgresTestServer` starts one
-server in a container (Docker, or Podman with its Docker socket) and creates an empty database for each test that asks.
+A Postgres server in a container for tests, so persistence tests run against the production engine.
 
-`PostgresServerFixture` holds one server for an xUnit v3 test assembly: it starts the server before the assembly's
-first test and removes it, with every database in it, after the last. Derive a sealed class that names the image, and
-declare it as the assembly's fixture:
+## xUnit v3
+
+`PostgresServerFixture` holds one server for a test assembly: it starts before the first test and is removed, with
+every database in it, after the last. Derive a sealed class that names the image and declare it as the assembly's
+fixture:
 
 ```csharp
 [assembly: AssemblyFixture(typeof(PostgresServer))]
@@ -13,33 +14,30 @@ declare it as the assembly's fixture:
 public sealed class PostgresServer() : PostgresServerFixture("postgres:18.7");
 ```
 
-A test takes `PostgresServer` through its constructor and calls `CreateDatabaseAsync` for a connection string to a
-database of its own, as the server's administrator:
+A test takes `PostgresServer` through its constructor and calls `CreateDatabaseAsync` for a connection string to an
+empty database of its own, as the server's administrator:
 
 ```csharp
-public sealed class NoteRepositoryTests
+public sealed class NoteRepositoryTests(PostgresServer server)
 {
-    private readonly PostgresServer _server;
-
-    public NoteRepositoryTests(PostgresServer server)
-    {
-        _server = server;
-    }
-
     [Fact]
     public async Task AddedNoteIsFound()
     {
-        var connectionString = await _server.CreateDatabaseAsync(TestContext.Current.CancellationToken);
+        var connectionString = await server.CreateDatabaseAsync(TestContext.Current.CancellationToken);
         // ...
     }
 }
 ```
 
-A class fixture or collection fixture can take it through its constructor too. Code that a test builds itself, such
-as a helper that makes a `DbContext`, is handed the fixture by the test rather than finding it through a static.
+A class fixture or collection fixture can take it through its constructor too. Pass the fixture to helpers, such as one
+that creates a `DbContext`, instead of reaching it through a static.
 
-Outside xUnit, create a `PostgresTestServer` with the image, call `StartAsync` once, and dispose it when the run ends.
+## Other test frameworks
 
-The connection string has pooling off (`Pooling=false`). Npgsql keeps a pool of idle connections for each connection
-string, so with pooling on, a run with a database per test could hold more connections than the server allows, 100 by
-default. Do not turn it back on.
+Create a `PostgresTestServer` with the image, call `StartAsync` once, and dispose it when the run ends. It needs Docker,
+or Podman with its Docker socket.
+
+## Connection pooling
+
+The connection string has pooling off (`Pooling=false`). With pooling on, a run with a database per test could hold more
+connections than the server allows, 100 by default. Do not turn it back on.

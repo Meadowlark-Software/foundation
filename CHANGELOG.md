@@ -92,6 +92,11 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
   README and package description are shorter.
 
+### Meadowlark.Foundation.Persistence.Postgres.Testing
+
+- **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
+  README and package description are shorter.
+
 ### Meadowlark.Foundation.Platform
 
 - **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
