@@ -72,7 +72,16 @@ public sealed record SharedDataProtection
     /// document, and settings added to the configuration after this call are used. Using the keys throws
     /// <see cref="InvalidOperationException"/>, naming the setting and the known ways, if <c>Protection</c> is unset
     /// outside development, names no known way, or its way lacks a required setting or cannot load what it names, such
-    /// as a missing PFX file or one with no private key.
+    /// as a missing PFX file or one with no private key. So a process that starts its host without the key material
+    /// must not register data protection from this configuration. A certificate that fails to load is loaded again on
+    /// its next use.
+    /// </para>
+    /// <para>
+    /// To rotate the certificate, set the new one in <c>CertificatePath</c> and keep the old one in
+    /// <c>PreviousCertificates:0:Path</c> and <c>PreviousCertificates:0:Password</c>, such as
+    /// <c>DataProtection__PreviousCertificates__0__Path</c>, until every key it encrypted has expired, a year at most.
+    /// Previous certificates only decrypt. Without the old one, the keys it encrypted, and the values they protected,
+    /// are unreadable.
     /// </para>
     /// <para>
     /// Every known way is registered, so keys encrypted one way stay readable after <c>Protection</c> names another, as

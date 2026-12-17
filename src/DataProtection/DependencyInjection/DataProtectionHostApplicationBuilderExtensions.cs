@@ -28,8 +28,10 @@ public static class DataProtectionHostApplicationBuilderExtensions
     /// <remarks>
     /// The process registered with
     /// <see cref="AddDataProtectionKeyStock(IHostApplicationBuilder, SharedDataProtection, Func{IServiceProvider, IXmlRepository})"/>
-    /// stores the keys. Give this process read-only access to the store, so it cannot add a key it knows and forge values
-    /// with it. A process with no unexpired key cannot protect anything until the stock is filled.
+    /// stores the keys. Give this process read-only access to the store, so it cannot add a key it knows and forge
+    /// values with it; encrypting the keys does not prevent that, because ASP.NET accepts an unencrypted key even when
+    /// it encrypts its own. A process with no unexpired key cannot protect anything until the stock is filled, though
+    /// it can still read what older keys protected.
     /// </remarks>
     public static IHostApplicationBuilder AddSharedDataProtection(
         this IHostApplicationBuilder builder,

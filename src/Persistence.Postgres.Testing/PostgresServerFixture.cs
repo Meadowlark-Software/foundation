@@ -10,7 +10,7 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Testing;
 /// Derive a sealed class that names the image, such as
 /// <c>public sealed class PostgresServer() : PostgresServerFixture("postgres:18.7");</c>, and declare it with
 /// <c>[assembly: AssemblyFixture(typeof(PostgresServer))]</c>. A test class, class fixture, or collection fixture then
-/// takes it through its constructor.
+/// takes it through its constructor. It needs Docker, or Podman with its Docker socket.
 /// </remarks>
 // Abstract because xUnit needs a parameterless constructor, and only the consumer's subclass can name the image.
 public abstract class PostgresServerFixture : IAsyncLifetime

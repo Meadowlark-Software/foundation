@@ -29,8 +29,14 @@ public static class SessionHostApplicationBuilderExtensions
     /// <exception cref="InvalidOperationException">Sessions are already kept in a context.</exception>
     /// <remarks>
     /// <para>
-    /// Ending a session ends it in every browser that holds a copy. The tickets are protected with data protection, whose
-    /// keys every process must share, as <c>AddPostgresDataProtection</c> arranges.
+    /// Each request reads its session's row. Ending a session deletes the row, so it ends in every browser that holds a
+    /// copy of the cookie. The tickets are protected with data protection, whose keys every process must share, as
+    /// <c>AddPostgresDataProtection</c> arranges.
+    /// </para>
+    /// <para>
+    /// With <c>AddCookieSignIn</c>, signing in on a request that already carries a session ends that session and gives
+    /// the new one its own key, which a cookie planted beforehand does not hold. An app with its own cookie scheme must
+    /// call <c>HttpContext.SignOutAsync</c> before signing in, or the old key opens the new session.
     /// </para>
     /// <para>
     /// It registers a scoped <see cref="IPersonSessions"/>, and a scheduled job named <see cref="SweeperJobName"/> that

@@ -4,7 +4,10 @@ using Testcontainers.PostgreSql;
 namespace Meadowlark.Foundation.Persistence.Postgres.Testing;
 
 /// <summary>Represents a Postgres server in a container that creates a fresh database for each test that asks.</summary>
-/// <remarks>Start it once per test run, such as from an xUnit assembly fixture.</remarks>
+/// <remarks>
+/// Start it once per test run, such as from an xUnit assembly fixture, and dispose it when the run ends. It needs
+/// Docker, or Podman with its Docker socket.
+/// </remarks>
 public sealed class PostgresTestServer : IAsyncDisposable
 {
     private readonly PostgreSqlContainer _container;
@@ -27,7 +30,7 @@ public sealed class PostgresTestServer : IAsyncDisposable
     /// <returns>A task whose result is a connection string for the database, as the server's administrator, with pooling off.</returns>
     /// <remarks>
     /// Pooling is off because Npgsql keeps a pool for each connection string, so a run with a database per test could
-    /// exceed the server's connection limit, 100 by default.
+    /// exceed the server's connection limit, 100 by default. Do not turn it back on.
     /// </remarks>
     public async Task<string> CreateDatabaseAsync(CancellationToken cancellationToken)
     {
