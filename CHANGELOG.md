@@ -53,6 +53,10 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
   README and package description are shorter.
 
+### Meadowlark.Foundation.Build
+
+- **Changed** Shorter README and package description.
+
 ### Meadowlark.Foundation.Jobs
 
 - **Changed** XML documentation follows .NET conventions, with every parameter and return value documented, and the
