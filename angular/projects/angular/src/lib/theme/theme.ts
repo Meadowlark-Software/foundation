@@ -130,14 +130,27 @@ export class ThemeService {
         storeTheme(this.storageKey, choice);
     }
 
-    private matchBrowserBar(): void {
-        const surface = this.document.defaultView?.getComputedStyle(this.document.body).backgroundColor;
-        if (surface === undefined || surface === '') {
+    /** Bound once, so a wait added again while one is pending is the same listener, and the browser adds it once. */
+    private readonly matchBrowserBar = (): void => {
+        const view = this.document.defaultView;
+        if (view === null) {
+            return;
+        }
+
+        // read once the page has loaded: asked earlier, Firefox lays the page out before it has all of it, and warns of a
+        // flash of unstyled content. Read then, the color is the theme's chosen by then
+        if (this.document.readyState !== 'complete') {
+            view.addEventListener('load', this.matchBrowserBar, { once: true });
+            return;
+        }
+
+        const surface = view.getComputedStyle(this.document.body).backgroundColor;
+        if (surface === '') {
             return;
         }
 
         for (const meta of this.document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
             meta.content = surface;
         }
-    }
+    };
 }

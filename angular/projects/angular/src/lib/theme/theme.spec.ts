@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeService, applyStoredTheme, provideTheme } from './theme';
 
 const root = document.documentElement.classList;
@@ -39,6 +39,53 @@ describe('ThemeService', () => {
 
         expect(localStorage.getItem('meadowlark.theme')).toBeNull();
         expect(root.contains('theme-light')).toBe(false);
+    });
+});
+
+describe('the browser bar', () => {
+    let meta: HTMLMetaElement;
+
+    beforeEach(() => {
+        localStorage.clear();
+        root.remove('theme-light', 'theme-dark');
+        meta = document.createElement('meta');
+        meta.name = 'theme-color';
+        document.head.append(meta);
+        document.body.style.backgroundColor = 'rgb(255, 255, 255)';
+    });
+
+    afterEach(() => {
+        meta.remove();
+        document.body.style.backgroundColor = '';
+        vi.restoreAllMocks();
+    });
+
+    it('takes the page’s color at once when the page has loaded', () => {
+        TestBed.inject(ThemeService);
+        TestBed.tick();
+
+        expect(meta.content).toBe('rgb(255, 255, 255)');
+    });
+
+    it('waits once for the page to load, then takes the color of the theme chosen by then', () => {
+        vi.spyOn(document, 'readyState', 'get').mockReturnValue('interactive');
+        const listen = vi.spyOn(window, 'addEventListener');
+        const theme = TestBed.inject(ThemeService);
+        TestBed.tick();
+        theme.choose('dark');
+        TestBed.tick();
+        theme.choose('light');
+        TestBed.tick();
+
+        const loads = listen.mock.calls.filter(([type]) => type === 'load');
+        expect(new Set(loads.map(([, listener]) => listener)).size).toBe(1);
+        expect(meta.content).toBe('');
+
+        vi.spyOn(document, 'readyState', 'get').mockReturnValue('complete');
+        document.body.style.backgroundColor = 'rgb(20, 20, 20)';
+        window.dispatchEvent(new Event('load'));
+
+        expect(meta.content).toBe('rgb(20, 20, 20)');
     });
 });
 
