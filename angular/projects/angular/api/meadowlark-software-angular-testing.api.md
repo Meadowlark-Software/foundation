@@ -28,6 +28,19 @@ export function accessibilityViolations(element: Element, options?: Accessibilit
 export function assertAccessible(element: Element, options?: AccessibilityOptions): Promise<void>;
 
 // @public
+export function domOf(host: () => HTMLElement): DomQueries;
+
+// @public
+export interface DomQueries {
+    all(selector: string): HTMLElement[];
+    button(selector: string): HTMLButtonElement | null;
+    input(selector: string): HTMLInputElement | null;
+    one(selector: string): HTMLElement | null;
+    select(selector: string): HTMLSelectElement | null;
+    text(selector: string): string | undefined;
+}
+
+// @public
 export const FAKE_TRACE_ID = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
 
 // @public
@@ -44,6 +57,9 @@ export function flushInvalid(request: TestRequest, errors: Readonly<Record<strin
 
 // @public
 export function flushProblem(request: TestRequest, status: number, options?: ProblemOptions): void;
+
+// @public
+export function keydown(key: TestKey): KeyboardEvent;
 
 // @public
 export interface ProblemDetails {
@@ -69,6 +85,20 @@ export interface ProblemOptions {
 
 // @public
 export function provideFakeClock(startMs: number): Provider[];
+
+// @public
+export type TestKey = keyof typeof KEY_CODES;
+
+// @public
+export function textOf(element: Element | null | undefined): string | undefined;
+
+// @public
+export function wordsOf(element: Element | null | undefined, options?: WordsOptions): string | undefined;
+
+// @public
+export interface WordsOptions {
+    readonly skip?: string;
+}
 
 // (No @packageDocumentation comment for this package)
 

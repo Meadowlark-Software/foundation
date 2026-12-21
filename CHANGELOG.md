@@ -16,6 +16,20 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Fixed** `ThemeService` reads the page's background color for the `theme-color` meta elements once the page has
   loaded, so Firefox no longer warns of a flash of unstyled content when the app starts.
+- **Added** `relativeTime` and the `ago` pipe take options: always numeric, the largest unit, rounding, only past or
+  only future times, and the words for now and for a missing time, or the app's own words for each count;
+  `provideRelativeTime` sets them for every `ago` pipe. `relativeTime` also takes an ISO 8601 string or nothing.
+- **Added** `loadable`'s `poll` option loads the value again every period, pausing while the tab is hidden, without
+  showing loading each time.
+- **Added** `pageLoad`, `pageStateOf`, `pageStopOf`, `describeFailure` and `describeLoadFailure` show a load as a page
+  does, in the page's own `LoadFailureWords`; `debouncedRequest` sends a request that follows a signal; `bodyOf` reads a
+  failure's body through a type guard.
+- **Added** `SortHeaderComponent`, a table heading that sorts by its column with `aria-sort`.
+- **Added** `keepInAddress`, `openedWith` and `wholeNumberOf` keep a page's choices in the address's query.
+- **Added** `readStored` and `writeStored` read and write browser storage that may be blocked or full.
+- **Added** `@meadowlark-software/angular/testing` has `domOf`, `textOf`, `wordsOf` and `keydown`.
+- **Fixed** A sign-in started from the sign-in page returns to the place that page was to return to, not to the sign-in
+  page.
 
 ### @meadowlark-software/angular-config
 

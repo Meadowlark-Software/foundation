@@ -1,4 +1,5 @@
 import { isOwnPlace } from '../navigation/own-place';
+import { readStored, writeStored } from '../storage/stored';
 
 /** The session storage key of the address to return to after an external sign-in. */
 const NEXT_KEY = 'meadowlark.signInNext';
@@ -15,23 +16,28 @@ export function placeAfterSignIn(next: string | null): string {
 
 /** Stores `place` in the tab's session storage; if storage is blocked, the sign-in returns home. */
 export function keepPlaceAfterSignIn(window: Window | null, place: string): void {
-    try {
-        window?.sessionStorage.setItem(NEXT_KEY, place);
-    } catch {
-        // Storage blocked: the sign-in comes back home.
-    }
+    writeStored(() => window?.sessionStorage, NEXT_KEY, place);
 }
 
 /** Returns and removes the stored place, or `/` if there is none, it is on another site, or storage is blocked. */
 export function takePlaceAfterSignIn(window: Window | null): string {
-    try {
-        const storage = window?.sessionStorage;
-        const next = storage?.getItem(NEXT_KEY) ?? null;
-        storage?.removeItem(NEXT_KEY);
-        return placeAfterSignIn(next);
-    } catch {
-        return '/';
+    const next = readStored(() => window?.sessionStorage, NEXT_KEY);
+    writeStored(() => window?.sessionStorage, NEXT_KEY, null);
+    return placeAfterSignIn(next);
+}
+
+/**
+ * The place a sign-in started at returns to: the place itself, or, for the sign-in page, the place that page was asked to
+ * return to, so signing in from the sign-in page does not come back to it.
+ */
+export function placeToReturnTo(place: string | null, signInPath: string): string {
+    const kept = placeAfterSignIn(place);
+    if (pathOf(kept) !== signInPath) {
+        return kept;
     }
+
+    const query = kept.split('#', 1)[0]?.split('?')[1];
+    return placeAfterSignIn(query === undefined ? null : new URLSearchParams(query).get('next'));
 }
 
 /** The path of a place, without its query or fragment. */

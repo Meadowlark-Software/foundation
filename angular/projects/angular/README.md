@@ -40,6 +40,15 @@ constructor() {
 readonly orders = pagedLoadable((order: SortOrder<'placed' | 'total'>, after) => this.api.orders(order, after));
 ```
 
+The `poll` option loads a value again every period while the tab shows. `pageLoad` gives a page its `PageLoadState`
+and the failure in the page's own `LoadFailureWords`, and `debouncedRequest` sends a request whenever a signal settles.
+
+```ts
+readonly status = loadable(() => this.api.status(), { poll: { everyMs: 10_000 } });
+readonly page = pageLoad(this.status, { signIn: m.status_sign_in, failed: m.status_failed });
+readonly quote = debouncedRequest(this.settings, (settings) => this.api.quote(settings));
+```
+
 ## Server errors on form fields
 
 With signal forms, `serverErrorsOf` shows each code the API gave a field as an error on it, such as `taken` on `email`.
@@ -77,10 +86,11 @@ await this.router.navigateByUrl(this.session.takePlaceAfterSignIn());
 ## Time
 
 Inject `Clock` instead of reading the time. `injectNow()` returns the time as a signal that moves on while the
-component lives, and the `ago` pipe and `relativeTime` word a time relative to it.
+component lives, and the `ago` pipe and `relativeTime` word a time relative to it, with `RelativeTimeOptions` from
+the pipe or `provideRelativeTime`.
 
 ```html
-{{ order.placedAt | ago: now() }}
+{{ order.placedAt | ago: now() : { numeric: 'always', missing: m.never() } }}
 ```
 
 ## Page titles and theme
@@ -96,12 +106,22 @@ this.theme.choose('dark');
 
 ## Table sorting
 
-`nextOrder` returns the order after a heading is clicked, `sortRows` sorts a table that holds every row, and
-`sortParamOf` and `sortOrderFrom` keep the order in the address.
+`SortHeaderComponent` makes a `th` a button that sorts by its column, `nextOrder` returns the order after it is
+clicked, and `sortRows` sorts a table that holds every row. `sortParamOf` and `sortOrderFrom` keep the order in the
+address, which `keepInAddress` and `openedWith` write and read.
+
+```html
+<th mdlSortHeader column="total" [order]="order()" (sort)="sortBy($event)">{{ m.total() }}</th>
+```
 
 ```ts
-this.order.set(nextOrder(this.order(), 'total'));
+readonly order = signal(sortOrderFrom(openedWith('sort'), COLUMNS, 'placed'));
+constructor() {
+    keepInAddress(() => ({ sort: sortParamOf(this.order(), 'placed') }));
+}
 ```
+
+`readStored` and `writeStored` keep text in browser storage that may be blocked or full.
 
 ## Job board
 
@@ -110,7 +130,8 @@ this.order.set(nextOrder(this.order(), 'total'));
 ## Testing
 
 `@meadowlark-software/angular/testing` provides `provideFakeClock`, responds as the API does with `flushProblem` and
-`flushInvalid`, and checks a component against axe with `assertAccessible`, which needs `axe-core` installed.
+`flushInvalid`, and checks a component against axe with `assertAccessible`, which needs `axe-core` installed. `domOf`,
+`textOf` and `wordsOf` read what a component rendered, and `keydown` presses a key as the Angular CDK reads it.
 
 ```ts
 flushProblem(http.expectOne('/api/orders'), 409, { code: 'orderShipped' });

@@ -1,6 +1,6 @@
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { describe, expect, it } from 'vitest';
-import { failureOf, reasonOf } from './failure';
+import { bodyOf, failureOf, reasonOf } from './failure';
 
 describe('reasonOf', () => {
     it.each([
@@ -49,5 +49,20 @@ describe('failureOf', () => {
 
     it('reads anything else thrown as no answer', () => {
         expect(failureOf(new TypeError('Failed to fetch'))).toEqual({ reason: 'unreachable', status: 0, body: null, retryAfterSeconds: null });
+    });
+});
+
+describe('bodyOf', () => {
+    const isRefusal = (body: object): body is { readonly usedBy: readonly string[] } => Array.isArray((body as { usedBy?: unknown }).usedBy);
+
+    it('reads the body as the type its guard accepts', () => {
+        const failure = failureOf(new HttpErrorResponse({ status: 409, error: { usedBy: ['Hauler'] } }));
+
+        expect(bodyOf(failure, isRefusal)?.usedBy).toEqual(['Hauler']);
+    });
+
+    it('is null for a body the guard rejects, or none', () => {
+        expect(bodyOf(failureOf(new HttpErrorResponse({ status: 409, error: { code: 'taken' } })), isRefusal)).toBeNull();
+        expect(bodyOf(failureOf(new HttpErrorResponse({ status: 409, error: 'taken' })), isRefusal)).toBeNull();
     });
 });
