@@ -76,9 +76,21 @@ public sealed class TestDatabase<TContext>
         Activator.CreateInstance(typeof(TContext), options) as TContext
         ?? throw new InvalidOperationException($"Could not create a {typeof(TContext).Name} from its options.");
 
-    // Assigned before its first await, so a second call made before the first finishes waits on the same creation.
-    private Task<DbContextOptions<TContext>> OptionsAsync(CancellationToken cancellationToken) =>
-        _options ??= CreateAsync(cancellationToken);
+    // Assigned before its first await, so a second call made before the first finishes waits on the same creation. An
+    // attempt that fails or is cancelled is forgotten, so the next call tries again.
+    private async Task<DbContextOptions<TContext>> OptionsAsync(CancellationToken cancellationToken)
+    {
+        var attempt = _options ??= CreateAsync(cancellationToken);
+        try
+        {
+            return await attempt.ConfigureAwait(false);
+        }
+        catch
+        {
+            _ = Interlocked.CompareExchange(ref _options, null, attempt);
+            throw;
+        }
+    }
 
     private async Task<DbContextOptions<TContext>> CreateAsync(CancellationToken cancellationToken)
     {
@@ -90,6 +102,7 @@ public sealed class TestDatabase<TContext>
             .Build();
 
         // The provider is the context's application service provider, so it is not disposed; it holds nothing to release.
+        // EF keys its internal service providers on the options, not on this provider, so every database shares one.
         var services = new ServiceCollection()
             .AddPostgresContext<TContext>(
                 configuration,

@@ -57,7 +57,8 @@ public sealed class PostgresTestServerTests
         var failure = await Assert.ThrowsAsync<TimeoutException>(() => server.StartAsync(Token));
 
         Assert.Equal(
-            $"The Postgres container ({PostgresServer.Image}) had not started after 0.001 seconds; check that Docker or Podman is running.",
+            $"The Postgres container ({PostgresServer.Image}) had not started after 0.001 seconds; check that Docker or Podman is running, " +
+            "or pass a longer start limit to the PostgresTestServer or PostgresServerFixture constructor if the image is still being pulled.",
             failure.Message);
     }
 

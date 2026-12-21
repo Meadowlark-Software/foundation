@@ -11,6 +11,8 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Testing;
 /// </remarks>
 public sealed class PostgresTestServer : IAsyncDisposable
 {
+    private static readonly TimeSpan CleanupLimit = TimeSpan.FromSeconds(30);
+
     private readonly string _image;
     private readonly TimeSpan _startLimit;
     private readonly PostgreSqlContainer _container;
@@ -56,23 +58,27 @@ public sealed class PostgresTestServer : IAsyncDisposable
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
     /// <exception cref="TimeoutException">
-    /// The server had not started within the start limit. The message names the image and says to check that Docker or
-    /// Podman is running.
+    /// The server had not started within the start limit. The container is removed, and the message names the image,
+    /// says to check that Docker or Podman is running, and says how to wait longer, such as for a first pull of the image
+    /// over a slow link.
     /// </exception>
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        using var start = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var start = _container.StartAsync(stop.Token);
         try
         {
             // WaitAsync, not only the token: a container runtime that is not running can leave the start waiting on a
             // socket that ignores cancellation.
-            await _container.StartAsync(start.Token).WaitAsync(_startLimit, TimeProvider.System, cancellationToken).ConfigureAwait(false);
+            await start.WaitAsync(_startLimit, TimeProvider.System, cancellationToken).ConfigureAwait(false);
         }
-        catch (TimeoutException e)
+        catch (TimeoutException e) when (!start.IsCompleted)
         {
-            await start.CancelAsync().ConfigureAwait(false);
+            await stop.CancelAsync().ConfigureAwait(false);
+            await RemoveAfterTimeoutAsync(start).ConfigureAwait(false);
             throw new TimeoutException(
-                $"The Postgres container ({_image}) had not started after {Describe(_startLimit)}; check that Docker or Podman is running.",
+                $"The Postgres container ({_image}) had not started after {Describe(_startLimit)}; check that Docker or Podman is running, " +
+                "or pass a longer start limit to the PostgresTestServer or PostgresServerFixture constructor if the image is still being pulled.",
                 e);
         }
     }
@@ -104,6 +110,29 @@ public sealed class PostgresTestServer : IAsyncDisposable
     /// <summary>Stops and removes the container and every database in it.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     public ValueTask DisposeAsync() => _container.DisposeAsync();
+
+    // Waits a bounded time for the cancelled start to end, then removes whatever it created, so nothing is left for a
+    // resource reaper that may not be running, as under Podman. A runtime that does not answer is given up on.
+    private async Task RemoveAfterTimeoutAsync(Task start)
+    {
+        try
+        {
+            await start.WaitAsync(CleanupLimit, TimeProvider.System, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // The start was cancelled, so any way it ends is expected; the timeout is what is reported.
+        }
+
+        try
+        {
+            await _container.DisposeAsync().AsTask().WaitAsync(CleanupLimit, TimeProvider.System, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // Removal is best effort; the timeout is what is reported.
+        }
+    }
 
     private static string Describe(TimeSpan limit) =>
         limit >= TimeSpan.FromMinutes(1) ? Describe(limit.TotalMinutes, "minute") : Describe(limit.TotalSeconds, "second");

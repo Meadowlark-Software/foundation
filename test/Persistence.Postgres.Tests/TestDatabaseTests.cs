@@ -2,6 +2,7 @@ using System.Data.Common;
 using Meadowlark.Foundation.Persistence.Postgres.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Npgsql;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
@@ -9,6 +10,9 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 public sealed class TestDatabaseTests
 {
     private const string Marker = "marker";
+
+    // More than the 20 internal service providers past which EF warns.
+    private const int ManyDatabases = 25;
 
     // Made in field initializers, as a test that cannot take the server through its constructor makes them.
     private readonly TestDatabase<OrdersContext> _database = new();
@@ -90,6 +94,32 @@ public sealed class TestDatabaseTests
         var database = new TestDatabase<OrdersContext>(_server);
 
         await using var context = await database.CreateContextAsync(Token);
+
+        Assert.Equal(0, await context.Items.CountAsync(Token));
+    }
+
+    [Fact]
+    public async Task ManyTestDatabasesShareOneInternalServiceProvider()
+    {
+        // The model source is a singleton of the internal service provider, so one instance means one provider.
+        var providers = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        for (var i = 0; i < ManyDatabases; i++)
+        {
+            await using var context = await new TestDatabase<OrdersContext>().CreateContextAsync(new CommandCounter(), Token);
+            providers.Add(context.GetService<IModelSource>());
+        }
+
+        Assert.Single(providers);
+    }
+
+    [Fact]
+    public async Task AFailedFirstAttemptIsTriedAgain()
+    {
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _database.CreateContextAsync(cancelled.Token));
+
+        await using var context = await _database.CreateContextAsync(Token);
 
         Assert.Equal(0, await context.Items.CountAsync(Token));
     }

@@ -14,8 +14,9 @@ take the version. Changes waiting for a release are under **Unreleased**.
 ### Meadowlark.Foundation.Persistence.Postgres.Testing
 
 - **Added** `PostgresTestServer` and `PostgresServerFixture` give the server five minutes to start, or the limit a new
-  constructor takes, then throw a `TimeoutException` that names the image and says to check that Docker or Podman is
-  running.
+  constructor takes, then remove the container and throw a `TimeoutException` that names the image, says to check that
+  Docker or Podman is running, and says how to raise the limit. A first pull of a large image over a slow link that
+  used to be waited for now fails after five minutes.
 - **Added** `PostgresServerFixture.Current` is the assembly's running fixture, for a test that cannot take it through a
   constructor, such as one that makes its database in a field initializer.
 - **Added** `TestDatabase<TContext>` is a test's own database for an EF context, configured as `AddPostgresContext`
