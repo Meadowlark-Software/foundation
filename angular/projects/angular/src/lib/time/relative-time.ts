@@ -31,7 +31,8 @@ export interface RelativeTimeOptions {
      */
     readonly largestUnit?: RelativeTimeUnit;
     /**
-     * Whether a count of units is truncated, so 59 minutes is "59 minutes", or rounded, so 50 minutes is "1 hour".
+     * Whether a count of units is truncated, so 59 minutes is "59 minutes", or rounded, so 50 minutes is "1 hour" and 29
+     * minutes is "29 minutes"; the unit is the largest whose rounded count is at least 1.
      *
      * @defaultValue `'trunc'`
      */
@@ -84,14 +85,17 @@ export function relativeTime(time: string | number | null | undefined, nowMs: nu
     const elapsed = timeMs - nowMs;
     const direction = options.direction ?? 'either';
     const otherSide = (direction === 'past' && elapsed > 0) || (direction === 'future' && elapsed < 0);
-    const largest = units.findIndex(([name]) => name === (options.largestUnit ?? 'year'));
-    const unit = otherSide ? undefined : units.slice(largest).find(([, size]) => Math.abs(elapsed) >= size);
-    if (unit === undefined) {
+    if (otherSide || Math.abs(elapsed) < MINUTE) {
         return options.now ?? new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'second');
     }
 
-    const [name, size] = unit;
-    const count = options.rounding === 'round' ? Math.round(elapsed / size) : Math.trunc(elapsed / size);
+    // the unit is chosen by the rounded count, so 50 minutes rounds to 1 hour rather than staying 50 minutes
+    const whole = options.rounding === 'round' ? (exact: number) => Math.sign(exact) * Math.round(Math.abs(exact)) : Math.trunc;
+    const largest = units.findIndex(([name]) => name === (options.largestUnit ?? 'year'));
+    const [name, count] = units
+        .slice(largest)
+        .map(([unit, size]) => [unit, whole(elapsed / size)] as const)
+        .find(([, rounded]) => Math.abs(rounded) >= 1) ?? ['minute', whole(elapsed / MINUTE)];
     if (options.words !== undefined) {
         return options.words(count, name);
     }

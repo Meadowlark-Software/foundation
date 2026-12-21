@@ -2,7 +2,7 @@ import type { Signal } from '@angular/core';
 import { computed, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import type { Observable } from 'rxjs';
-import { catchError, defer, distinctUntilChanged, filter, map, of, switchMap, tap, timer } from 'rxjs';
+import { catchError, defer, distinctUntilChanged, map, of, startWith, switchMap, timer } from 'rxjs';
 import type { Failure } from './failure';
 import { failureOf } from './failure';
 
@@ -34,7 +34,8 @@ export interface DebouncedRequest<T> {
  * Call it in an injection context; it stops when the component is destroyed. The state is `working` as soon as the input
  * changes, and the request is sent once the input has stayed unchanged for `debounceMs`; a new input cancels a request
  * still under way. Inputs are compared as JSON, so an input equal to the last sent is not sent again unless retried.
- * Nothing is sent while the input is `undefined`, such as before the page has what it needs.
+ * Nothing is sent while the input is `undefined`, such as before the page has what it needs; an input that becomes
+ * `undefined` cancels any request waiting or under way, and the state is `idle` again.
  *
  * @param input - The input to send.
  * @param send - A function that returns the request for an input.
@@ -56,17 +57,16 @@ export function debouncedRequest<I, T>(
             map((next) => ({ key: `${String(next.attempt)}:${JSON.stringify(next.input ?? null)}`, input: next.input })),
             distinctUntilChanged((a, b) => a.key === b.key),
             map((next) => next.input),
-            filter((next): next is I => next !== undefined),
-            tap(() => {
-                state.set({ state: 'working' });
-            }),
-            // a timer per input rather than debounceTime, so a new input also cancels a request already sent
+            // a timer per input rather than debounceTime, so a new input, or none, also cancels a request already sent
             switchMap((next) =>
-                timer(debounceMs).pipe(
-                    switchMap(() => defer(() => send(next))),
-                    map((answer): RequestState<T> => ({ state: 'ready', value: answer })),
-                    catchError((error: unknown) => of<RequestState<T>>({ state: 'failed', failure: failureOf(error) })),
-                ),
+                next === undefined
+                    ? of<RequestState<T>>({ state: 'idle' })
+                    : timer(debounceMs).pipe(
+                          switchMap(() => defer(() => send(next))),
+                          map((answer): RequestState<T> => ({ state: 'ready', value: answer })),
+                          catchError((error: unknown) => of<RequestState<T>>({ state: 'failed', failure: failureOf(error) })),
+                          startWith<RequestState<T>>({ state: 'working' }),
+                      ),
             ),
             takeUntilDestroyed(),
         )

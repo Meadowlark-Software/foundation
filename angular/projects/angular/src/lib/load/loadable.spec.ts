@@ -182,6 +182,18 @@ describe('loadable with polling', () => {
         expect(request).toHaveBeenCalledTimes(3);
     });
 
+    it('asks its condition before polling when the tab shows again', () => {
+        const request = vi.fn(() => of(false));
+        const load = TestBed.runInInjectionContext(() => loadable(request, { poll: { everyMs: EVERY, onlyWhile: (value) => value === true } }));
+        load.reload();
+
+        show('hidden');
+        show('visible');
+        vi.advanceTimersByTime(EVERY * 3);
+
+        expect(request).toHaveBeenCalledTimes(1);
+    });
+
     it('polls nothing before the first reload, and stops when destroyed', () => {
         const request = vi.fn(() => of(ORDER));
         const load = TestBed.runInInjectionContext(() => loadable(request, { poll: { everyMs: EVERY } }));

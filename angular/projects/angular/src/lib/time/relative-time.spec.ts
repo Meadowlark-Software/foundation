@@ -45,8 +45,12 @@ describe('relativeTime', () => {
     });
 
     it('rounds when asked, as for an estimate', () => {
-        expect(relativeTime(NOW + 50 * MINUTE, NOW, 'en', { rounding: 'round', largestUnit: 'minute' })).toBe('in 50 minutes');
+        expect(relativeTime(NOW + 50 * MINUTE, NOW, 'en', { rounding: 'round' })).toBe('in 1 hour');
+        expect(relativeTime(NOW + 59.6 * MINUTE, NOW, 'en', { rounding: 'round' })).toBe('in 1 hour');
+        expect(relativeTime(NOW - 50 * MINUTE, NOW, 'en', { rounding: 'round' })).toBe('1 hour ago');
+        expect(relativeTime(NOW + 29 * MINUTE, NOW, 'en', { rounding: 'round' })).toBe('in 29 minutes');
         expect(relativeTime(NOW + 90 * MINUTE, NOW, 'en', { rounding: 'round' })).toBe('in 2 hours');
+        expect(relativeTime(NOW + 50 * MINUTE, NOW, 'en', { rounding: 'round', largestUnit: 'minute' })).toBe('in 50 minutes');
     });
 
     it('words a time on the side not asked for as now', () => {

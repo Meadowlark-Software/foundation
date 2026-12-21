@@ -30,7 +30,7 @@ export interface LoadablePolling<T> {
     /** The time to wait after each load ends before the next starts, in milliseconds. */
     readonly everyMs: number;
     /**
-     * Whether polling pauses while the browser tab is hidden, and loads at once when it shows again.
+     * Whether polling pauses while the browser tab is hidden, and polls at once when it shows again.
      *
      * @defaultValue `true`
      */
@@ -150,21 +150,23 @@ function startPolling<T, A>(polling: LoadablePolling<T>, value: Signal<T | null>
         }
         due = setTimeout(() => {
             due = null;
-            if (hidden()) {
-                return;
-            }
-            if (polling.onlyWhile?.(value()) ?? true) {
-                poll();
-            } else {
-                wait();
+            if (!hidden()) {
+                pollIfWanted();
             }
         }, polling.everyMs);
+    };
+    const pollIfWanted = (): void => {
+        if (polling.onlyWhile?.(value()) ?? true) {
+            poll();
+        } else {
+            wait();
+        }
     };
     const shown = (): void => {
         if (hidden()) {
             stop();
-        } else if (!loading && due === null) {
-            poll();
+        } else if (last !== null && !loading && due === null) {
+            pollIfWanted();
         }
     };
 

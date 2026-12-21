@@ -29,6 +29,20 @@ describe('debouncedRequest', () => {
         expect(request.state()).toEqual({ state: 'idle' });
     });
 
+    it('cancels a waiting request and is idle again when the input becomes undefined', () => {
+        const input = signal<string | undefined>('a');
+        const send = vi.fn((term: string) => of(term));
+        const request = TestBed.runInInjectionContext(() => debouncedRequest(input, send));
+        TestBed.tick();
+        vi.advanceTimersByTime(REQUEST_DEBOUNCE_MS - 1);
+
+        input.set(undefined);
+        settle();
+
+        expect(send).not.toHaveBeenCalled();
+        expect(request.state()).toEqual({ state: 'idle' });
+    });
+
     it('works at once and sends the input only once it stays unchanged', () => {
         const input = signal<string | undefined>('a');
         const send = vi.fn((term: string) => of(term.toUpperCase()));
