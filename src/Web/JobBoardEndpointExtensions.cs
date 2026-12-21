@@ -22,11 +22,11 @@ public static class JobBoardEndpointExtensions
     /// <exception cref="ArgumentException"><paramref name="roles"/> is empty.</exception>
     /// <exception cref="InvalidOperationException"><c>AddJobsServices</c> was not called.</exception>
     /// <remarks>
-    /// Each job is returned as <c>{ "name", "description", "enabled", "heldElsewhere", "lockUnreachable", "running",
-    /// "lastStarted", "lastTookMilliseconds", "lastSucceeded", "lastSummary", "lastFailed", "lastError", "passes",
-    /// "failures" }</c>; <c>JobOnBoard</c> in <c>@meadowlark-software/angular</c> is the client's type. A failure's error
-    /// includes the exception's type and message, so a role is required. Each process has its own board, which a restart
-    /// clears, so behind a load balancer the board is that of whichever process answered.
+    /// Each job is returned as a <see cref="JobOnBoard"/>; <c>JobOnBoard</c> in <c>@meadowlark-software/angular</c> is the
+    /// client's type. To serve the board of another process, such as a worker, return the list of <see cref="JobOnBoard"/>
+    /// it sends from an endpoint of your own. A failure's error includes the exception's type and message, so a role is
+    /// required. Each process has its own board, which a restart clears, so behind a load balancer the board is that of
+    /// whichever process answered.
     /// </remarks>
     public static RouteHandlerBuilder MapJobBoard(this IEndpointRouteBuilder endpoints, string pattern, params string[] roles)
     {
@@ -36,57 +36,7 @@ public static class JobBoardEndpointExtensions
                 "MapJobBoard needs the job board builder.AddJobsServices() registers, as AddScheduledJob does; call it before builder.Build().");
         }
 
-        return endpoints.MapGet(pattern, (IJobBoard board) => TypedResults.Ok(board.Snapshot().Select(JobAnswer.Of).ToList()))
+        return endpoints.MapGet(pattern, (IJobBoard board) => TypedResults.Ok(board.Snapshot().Select(JobOnBoard.Of).ToList()))
             .RequireRole(roles);
-    }
-
-    /// <summary>Represents one job on the board, with durations in milliseconds.</summary>
-    internal sealed record JobAnswer
-    {
-        public required string Name { get; init; }
-
-        public required string Description { get; init; }
-
-        public required bool Enabled { get; init; }
-
-        public required bool HeldElsewhere { get; init; }
-
-        public required bool LockUnreachable { get; init; }
-
-        public required bool Running { get; init; }
-
-        public DateTimeOffset? LastStarted { get; init; }
-
-        public double? LastTookMilliseconds { get; init; }
-
-        public bool? LastSucceeded { get; init; }
-
-        public string? LastSummary { get; init; }
-
-        public DateTimeOffset? LastFailed { get; init; }
-
-        public string? LastError { get; init; }
-
-        public required long Passes { get; init; }
-
-        public required long Failures { get; init; }
-
-        public static JobAnswer Of(JobStatus job) => new()
-        {
-            Name = job.Name,
-            Description = job.Description,
-            Enabled = job.Enabled,
-            HeldElsewhere = job.HeldElsewhere,
-            LockUnreachable = job.LockUnreachable,
-            Running = job.Running,
-            LastStarted = job.LastStarted,
-            LastTookMilliseconds = job.LastTook?.TotalMilliseconds,
-            LastSucceeded = job.LastSucceeded,
-            LastSummary = job.LastSummary,
-            LastFailed = job.LastFailed,
-            LastError = job.LastError,
-            Passes = job.Passes,
-            Failures = job.Failures,
-        };
     }
 }

@@ -1,1 +1,12 @@
 #nullable enable
+*REMOVED*Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Map.get -> System.Action<Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!>!
+Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Map.get -> System.Action<Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!>?
+Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Controllers.get -> System.Collections.Generic.IReadOnlyList<System.Type!>!
+Meadowlark.Foundation.Web.Testing.ApiSiteOptions.Controllers.init -> void
+Meadowlark.Foundation.Web.Testing.LoopbackSite.ClientSignedInAsAsync(string? key = null, string? name = null, System.Collections.Generic.IReadOnlyCollection<string!>? roles = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Net.Http.HttpClient!>!
+Meadowlark.Foundation.Web.Testing.LoopbackSiteOptions.TestSignIn.get -> bool
+Meadowlark.Foundation.Web.Testing.LoopbackSiteOptions.TestSignIn.init -> void
+Meadowlark.Foundation.Web.Testing.TestPeople
+const Meadowlark.Foundation.Web.Testing.LoopbackSite.TestSignInPath = "/test-sign-in" -> string!
+const Meadowlark.Foundation.Web.Testing.TestPeople.AuthenticationType = "Test" -> string!
+static Meadowlark.Foundation.Web.Testing.TestPeople.SignedIn(string? key = null, string? name = null, System.Collections.Generic.IReadOnlyCollection<string!>? roles = null, System.Collections.Generic.IReadOnlyCollection<System.Security.Claims.Claim!>? claims = null) -> System.Security.Claims.ClaimsPrincipal!

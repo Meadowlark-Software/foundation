@@ -7,6 +7,32 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.19.1, for the additions to `Meadowlark.Foundation.Jobs`, `Meadowlark.Foundation.Web`
+  and `Meadowlark.Foundation.Web.Testing`.
+
+### Meadowlark.Foundation.Jobs
+
+- **Added** `StepTimer.Create` makes an `IStepTimer` without a container, such as in a unit test.
+- **Added** `JobOnBoard`, the entry `MapJobBoard` serves, is public, and `JobOnBoard.Of` makes one from a `JobStatus`, so
+  a worker can send its board to the process that serves it.
+
+### Meadowlark.Foundation.Web
+
+- **Added** `AddPersonRoles<TRoles>(PersonRolesCaching)` keeps the roles a costly `IPersonRoles` answers, shares a call
+  among requests for the same person, serves recent roles while a new answer is late, and answers 503 with a
+  `Retry-After` when no recent roles are known.
+- **Changed** `MapJobBoard` returns `JobOnBoard`, with the same JSON as before.
+
+### Meadowlark.Foundation.Web.Testing
+
+- **Added** `ApiSiteOptions.Controllers` hosts the given controllers under the API's prefix, and `Map` is optional.
+- **Added** `LoopbackSiteOptions.TestSignIn` and `LoopbackSite.ClientSignedInAsAsync` sign a client in to the service's
+  own session as whoever the test says.
+- **Added** `TestPeople.SignedIn` builds a signed-in principal with the claims Foundation's sign-in gives, for unit tests
+  of controllers and handlers.
+
 ## 0.19.0 (2026-12-16)
 
 ### Every package
