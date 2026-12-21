@@ -76,7 +76,7 @@ describe('meadowlark-messages text', { timeout: 30_000 }, () => {
             'src/app/page.ts:8: "Written" is not a message',
             'src/app/page.ts:11: "Loading" is not a message',
             'src/app/page.ts:14: "A chart" is not a message',
-            '4 piece(s) of template text are not messages.',
+            '4 problem(s): template text that is not a message, or a template that does not parse.',
             '',
         ]);
     });
@@ -86,16 +86,51 @@ describe('meadowlark-messages text', { timeout: 30_000 }, () => {
         write('src/app/page.html', '<p>{{ m.page_title() }}</p>\n<p title="Hello">x</p>\n');
         component('src/app/page.spec.ts', '<p>Ignored</p>');
 
-        expect(run(['text'])).toEqual({ status: 1, output: 'src/app/page.html:2: "Hello" is not a message\n1 piece(s) of template text are not messages.\n' });
+        expect(run(['text'])).toEqual({
+            status: 1,
+            output: 'src/app/page.html:2: "Hello" is not a message\n1 problem(s): template text that is not a message, or a template that does not parse.\n',
+        });
     });
 
     it('allows the text each --allow pattern matches, but not other words beside it', () => {
         component('src/app/page.ts', '<h1>Wren</h1><p>12 ISK</p><p>Welcome to Wren</p>');
 
         expect(run(['text', '--allow', '^Wren$', '--allow', 'ISK']).output).toBe(
-            'src/app/page.ts:6: "Welcome to Wren" is not a message\n1 piece(s) of template text are not messages.\n',
+            'src/app/page.ts:6: "Welcome to Wren" is not a message\n1 problem(s): template text that is not a message, or a template that does not parse.\n',
         );
         expect(run(['text', '--allow', 'Wren', '--allow', 'ISK', '--allow', 'Welcome to']).status).toBe(0);
+    });
+
+    it('reads a template in quotes, and every component in a file', () => {
+        write(
+            'src/app/page.ts',
+            "@Component({ selector: 'app-a', template: '<p>Single</p>' })\nexport class A {}\n\n@Component({\n    selector: 'app-b',\n    template: \"<p title='Double'>{{ m.b() }}</p>\",\n})\nexport class B {}\n",
+        );
+
+        expect(run(['text']).output.split('\n')).toEqual([
+            'src/app/page.ts:1: "Single" is not a message',
+            'src/app/page.ts:6: "Double" is not a message',
+            '2 problem(s): template text that is not a message, or a template that does not parse.',
+            '',
+        ]);
+    });
+
+    it('fails, naming the file, on a component whose template it cannot find', () => {
+        write('src/app/page.ts', "@Component({ selector: 'app-page', templateUrl: './missing.html' })\nexport class Page {}\n");
+        write('src/app/other.ts', "@Component({ selector: 'app-other', template: someTemplate })\nexport class Other {}\n");
+
+        expect(run(['text'])).toEqual({ status: 1, output: 'src/app/other.ts:1: the component has no template or templateUrl this can read.\n' });
+        rmSync(join(client, 'src/app/other.ts'));
+        expect(run(['text'])).toEqual({ status: 1, output: 'src/app/page.ts:1: the template src/app/missing.html does not exist.\n' });
+    });
+
+    it('fails on a template that does not parse', () => {
+        component('src/app/page.ts', '<p>{{ m.page_title() }}</p>\n@if (open) {\n<p>{{ m.page_open() }}</p>');
+
+        const { status, output } = run(['text']);
+
+        expect(status).toBe(1);
+        expect(output).toMatch(/^src\/app\/page\.ts:\d+: the template does not parse: /);
     });
 
     it('checks the components --components names', () => {
@@ -188,12 +223,20 @@ describe('meadowlark-messages set and remove', { timeout: 30_000 }, () => {
         expect(read('messages/en/orders.json')).toBe('{}');
     });
 
+    it('removes nothing when one of the keys is missing from a language', () => {
+        project(['en', 'de'], { '': { en: { title: 'Orders', none: 'None' }, de: { title: 'Aufträge' } } });
+        const before = [read('messages/en.json'), read('messages/de.json')];
+
+        expect(run(['remove', 'title', 'none'])).toEqual({ status: 1, output: 'none is not in messages/de.json; nothing removed.\n' });
+        expect([read('messages/en.json'), read('messages/de.json')]).toEqual(before);
+    });
+
     it('removes messages from every language, and refuses one a language lacks', () => {
         project(['en', 'de'], { '': { en: { title: 'Orders', none: 'None' }, de: { title: 'Aufträge' } } });
 
         expect(run(['remove', 'title'])).toEqual({ status: 0, output: '1 message(s) removed from 2 language(s).\n' });
         expect(JSON.parse(read('messages/de.json'))).toEqual({});
-        expect(run(['remove', 'none'])).toEqual({ status: 1, output: 'none is not in messages/de.json.\n' });
+        expect(run(['remove', 'none'])).toEqual({ status: 1, output: 'none is not in messages/de.json; nothing removed.\n' });
     });
 });
 

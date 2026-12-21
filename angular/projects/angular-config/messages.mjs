@@ -31,6 +31,9 @@ const WORD = /\p{L}{2}/u;
 /** A component's messages for its template, as `templates` writes them. */
 const FIELD = /protected readonly m = \{[^}]*\};/s;
 
+/** A template given inline, in backticks or quotes, or the address of its own file. */
+const TEMPLATE = /\b(?:template:\s*(`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")|templateUrl:\s*(['"])(.*?)\2)/s;
+
 /** Template nodes' properties that hold no template text of their own: source spans and expressions. */
 const SKIPPED = new Set(['sourceSpan', 'startSourceSpan', 'endSourceSpan', 'keySpan', 'valueSpan', 'nameSpan', 'i18n', 'handler', 'value', 'expression']);
 
@@ -79,25 +82,44 @@ try {
     process.exit(1);
 }
 
-/** Each component, with its template and the line in its file that the template's first line is on. */
+/** A string literal's text, with its escapes read. */
+function unquote(literal) {
+    const escapes = { n: '\n', r: '\r', t: '\t' };
+    return literal.slice(1, -1).replace(/\\(.)/gs, (_escape, character) => escapes[character] ?? character);
+}
+
+/**
+ * Each component, in the order of its file and of the decorators in it, with its template and the line in its file
+ * that the template's first line is on.
+ *
+ * @throws Failure if a component has no template it can read.
+ */
 function components() {
     return globSync(options.components, { exclude: (path) => path.endsWith('.spec.ts') })
         .sort()
         .flatMap((path) => {
             const source = readFileSync(path, 'utf8');
-            const inline = /\btemplate:\s*`([\s\S]*?)`/.exec(source);
-            if (inline !== null) {
-                const start = inline.index + inline[0].indexOf('`') + 1;
-                return [{ path, source, template: inline[1], where: path, offset: source.slice(0, start).split('\n').length - 1 }];
-            }
+            const starts = [...source.matchAll(/@Component\s*\(/g)].map((match) => match.index);
+            return starts.map((start, index) => {
+                const decorator = source.slice(start, starts[index + 1] ?? source.length);
+                const found = TEMPLATE.exec(decorator);
+                const line = (at) => source.slice(0, at).split('\n').length;
+                if (found === null) {
+                    throw new Failure(`${path}:${line(start)}: the component has no template or templateUrl this can read.`);
+                }
 
-            const url = /\btemplateUrl:\s*['"]([^'"]+)['"]/.exec(source)?.[1];
-            const file = url === undefined ? undefined : join(dirname(path), url);
-            if (file === undefined || !existsSync(file)) {
-                return [];
-            }
+                if (found[1] !== undefined) {
+                    const at = start + found.index + found[0].indexOf(found[1]);
+                    return { path, source, template: unquote(found[1]), where: path, offset: line(at) - 1 };
+                }
 
-            return [{ path, source, template: readFileSync(file, 'utf8'), where: file, offset: 0 }];
+                const file = join(dirname(path), found[3]);
+                if (!existsSync(file)) {
+                    throw new Failure(`${path}:${line(start + found.index)}: the template ${file} does not exist.`);
+                }
+
+                return { path, source, template: readFileSync(file, 'utf8'), where: file, offset: 0 };
+            });
         });
 }
 
@@ -115,11 +137,15 @@ async function text() {
                 problems.push(`${where}:${line}: "${value.trim().replace(/\s+/g, ' ').slice(0, 60)}" is not a message`);
             }
         };
-        walk(parseTemplate(template, where, { preserveWhitespaces: false }).nodes, report, new WeakSet());
+        const parsed = parseTemplate(template, where, { preserveWhitespaces: false });
+        for (const error of parsed.errors ?? []) {
+            problems.push(`${where}:${offset + (error.span?.start?.line ?? 0) + 1}: the template does not parse: ${error.msg}`);
+        }
+        walk(parsed.nodes, report, new WeakSet());
     }
 
     if (problems.length > 0) {
-        throw new Failure(`${problems.join('\n')}\n${problems.length} piece(s) of template text are not messages.`);
+        throw new Failure(`${problems.join('\n')}\n${problems.length} problem(s): template text that is not a message, or a template that does not parse.`);
     }
 
     console.log('Every template shows its text through messages.');
@@ -167,7 +193,12 @@ function walk(node, report, seen) {
  */
 function templates(check) {
     const stale = [];
+    // a file's components share its one field, so it lists the messages each of their templates uses
+    const files = new Map();
     for (const { path, source, template } of components()) {
+        files.set(path, { source, template: `${files.get(path)?.template ?? ''}\n${template}` });
+    }
+    for (const [path, { source, template }] of files) {
         const field = FIELD.exec(source)?.[0];
         if (field === undefined) {
             continue;
@@ -308,20 +339,29 @@ function set(source) {
     console.log(`${Object.keys(given).length} message(s) set in ${locales.length} language(s).`);
 }
 
-/** Removes messages from every language, refusing a key a language lacks. */
+/** Removes messages from every language, refusing them all, and writing nothing, if a language lacks one. */
 function remove(removed) {
     const { locales, files } = project();
+    const changed = new Map();
     for (const key of removed) {
         const file = fileOf(files, key);
         for (const locale of locales) {
-            const messages = read(file, locale);
+            const path = pathOf(file, locale);
+            if (!changed.has(path)) {
+                changed.set(path, { file, locale, messages: read(file, locale) });
+            }
+
+            const { messages } = changed.get(path);
             if (!(key in messages)) {
-                throw new Failure(`${key} is not in ${relative('.', pathOf(file, locale))}.`);
+                throw new Failure(`${key} is not in ${relative('.', path)}; nothing removed.`);
             }
 
             delete messages[key];
-            write(file, locale, messages);
         }
+    }
+
+    for (const { file, locale, messages } of changed.values()) {
+        write(file, locale, messages);
     }
 
     console.log(`${removed.length} message(s) removed from ${locales.length} language(s).`);
