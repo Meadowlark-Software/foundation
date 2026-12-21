@@ -57,8 +57,13 @@ public sealed class RepositoryArchitectureTests
         new RegistrationCheck(
             typeof(IPersonSignOuts).Assembly.GetTypes(),
             Registering(builder => builder.AddWebDefaults().AddCookieSignIn()),
-            // Told whether it refuses, which depends on the environment.
-            ["Meadowlark.Foundation.Web.UnlistedProxyGuard"]),
+            [
+                // Told whether it refuses, which depends on the environment.
+                "Meadowlark.Foundation.Web.UnlistedProxyGuard",
+
+                // Registered closed, for the roles source AddPersonRoles(caching) is given.
+                "Meadowlark.Foundation.Web.Sessions.CachedPersonRoles`1",
+            ]),
         Token);
 
     // ContextMigration<TContext>, DevelopmentSeed<TContext, TData>, ChangeTrackerOutbox<TContext>,

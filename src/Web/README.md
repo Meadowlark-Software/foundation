@@ -14,8 +14,8 @@ var api = app.MapApi();
 api.MapGet("orders/{id}", GetOrder);
 ```
 
-`MapApi` maps a route group under `api`, the session at `api/session`, and the client's pages for every other path. The
-pipeline steps are in `Meadowlark.Foundation.Web`, the session types in `Meadowlark.Foundation.Web.Sessions`, and
+`MapApi` maps a route group under `api`, the session at `api/session`, and the client's pages for every other path.
+Controllers mapped on the group, with `app.MapApi().MapControllers()`, answer under the prefix too. The pipeline steps are in `Meadowlark.Foundation.Web`, the session types in `Meadowlark.Foundation.Web.Sessions`, and
 registration in `Meadowlark.Foundation.Web.DependencyInjection`.
 
 ## Pipeline
@@ -119,6 +119,13 @@ builder.AddPersonRoles<AdminTable>();
 api.MapGroup("admin").RequireRole("admin");
 ```
 
+When the roles cost more than a one-row read, such as a call to another process, pass a `PersonRolesCaching`: answers
+are kept for a short while, and recent roles serve while a new answer is late.
+
+```csharp
+builder.AddPersonRoles<WorkerRoles>(new PersonRolesCaching { FreshFor = TimeSpan.FromSeconds(30) });
+```
+
 ## Rate limits
 
 Each signed-in person, or each address, has a request limit, and stricter policies in `RateLimits` cover sign-in and
@@ -183,3 +190,6 @@ the given roles.
 ```csharp
 api.MapJobBoard("jobs", "admin");
 ```
+
+When the jobs run in another process, such as a worker, that process sends `JobOnBoard.Of` for each status over the
+app's own transport, and an endpoint of the API returns the list.

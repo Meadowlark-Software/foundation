@@ -9,7 +9,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Every package
 
-- **Changed** Every package is at 0.20.0, for the additions and fixes below.
+- **Changed** Every package is at 0.20.0, because `MapJobBoard`'s OpenAPI schema is now named `JobOnBoard`; the
+  additions and fixes are below.
 
 ### @meadowlark-software/angular
 
@@ -43,6 +44,12 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Added** `WithCustomDomain` binds a host name of the service's own to its container app, first alone and then, once
   Azure has issued it, with a managed certificate.
 
+### Meadowlark.Foundation.Jobs
+
+- **Added** `StepTimer.Create` makes an `IStepTimer` without a container, such as in a unit test.
+- **Added** `JobOnBoard`, the entry `MapJobBoard` serves, is public, and `JobOnBoard.Of` makes one from a `JobStatus`, so
+  a worker can send its board to the process that serves it.
+
 ### Meadowlark.Foundation.Persistence.Postgres
 
 - **Added** `PostgresContext.FromConfiguration` reads a context's `ConnectionStringName` and `MigrationsAssembly` from
@@ -62,6 +69,23 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Added** `TestSerializableWork.Instance` is the `ISerializableWork` that `AddPostgresServices` registers, for a store
   a test builds by hand.
 - **Changed** The package depends on `Meadowlark.Foundation.Persistence.Postgres` and the ASP.NET Core framework.
+
+### Meadowlark.Foundation.Web
+
+- **Added** `AddPersonRoles<TRoles>(PersonRolesCaching)` keeps the roles a costly `IPersonRoles` answers, shares a call
+  among requests for the same person, serves recent roles while a new answer is late, and answers 503 with a
+  `Retry-After` when no recent roles are known.
+- **Changed** `MapJobBoard` returns `JobOnBoard`, with the same JSON as before.
+- **Upgrading** `MapJobBoard`'s OpenAPI schema is now named `JobOnBoard` (was `JobAnswer`), so a client generating types
+  from it renames that type; the JSON is unchanged.
+
+### Meadowlark.Foundation.Web.Testing
+
+- **Added** `ApiSiteOptions.Controllers` hosts the given controllers under the API's prefix, and `Map` is optional.
+- **Added** `LoopbackSiteOptions.TestSignIn` and `LoopbackSite.ClientSignedInAsAsync` sign a client in to the service's
+  own session as whoever the test says.
+- **Added** `TestPeople.SignedIn` builds a signed-in principal with the claims Foundation's sign-in gives, for unit tests
+  of controllers and handlers.
 
 ## 0.19.0 (2026-12-16)
 
