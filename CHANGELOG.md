@@ -16,6 +16,21 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Fixed** `ThemeService` reads the page's background color for the `theme-color` meta elements once the page has
   loaded, so Firefox no longer warns of a flash of unstyled content when the app starts.
 
+### @meadowlark-software/angular-config
+
+- **Added** The `meadowlark-messages` command checks and changes a client's Paraglide messages: `check` fails on
+  template text that is not a message, a component whose `m` object lists other messages than its template uses, and
+  a key outside the file its name starts with; `templates` rewrites those `m` objects; `set`, `remove` and `unused`
+  change and list messages in every language at once. `--allow`, `--components` and `--project` fit it to a client.
+  `@angular/compiler` is a new peer dependency.
+
+### @meadowlark-software/schematics
+
+- **Added** The client's `check` runs `meadowlark-messages check`, and `npm start` recompiles the messages as they
+  change.
+- **Changed** Each component gives its template only the messages it uses, so each page's chunk carries only its own
+  text.
+
 ### Meadowlark.Foundation.AppHost
 
 - **Added** `AddCaddyProxy` adds Caddy to a Docker Compose environment, serving the site's name over HTTPS with a
