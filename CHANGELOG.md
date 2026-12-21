@@ -7,6 +7,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+## 0.20.0 (2026-12-21)
+
 ### Every package
 
 - **Changed** Every package is at 0.20.0, because `MapJobBoard`'s OpenAPI schema is now named `JobOnBoard`; the
