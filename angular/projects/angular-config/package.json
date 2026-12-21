@@ -1,6 +1,6 @@
 {
   "name": "@meadowlark-software/angular-config",
-  "version": "0.19.0",
+  "version": "0.19.1",
   "description": "Shared compiler, lint and format settings for Meadowlark Angular clients.",
   "license": "MIT",
   "author": "Meadowlark Software",
@@ -13,6 +13,7 @@
     "angular",
     "eslint",
     "prettier",
+    "paraglide",
     "tsconfig"
   ],
   "main": "eslint.js",
@@ -23,8 +24,12 @@
     "./prettier": "./prettier.json",
     "./prettier.json": "./prettier.json"
   },
+  "bin": {
+    "meadowlark-messages": "messages.mjs"
+  },
   "files": [
     "eslint.js",
+    "messages.mjs",
     "tsconfig.json",
     "prettier.json",
     "README.md",
@@ -32,9 +37,10 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@meadowlark-software/typescript-config": "0.19.0"
+    "@meadowlark-software/typescript-config": "0.19.1"
   },
   "peerDependencies": {
+    "@angular/compiler": "^22.3.0",
     "@eslint/js": "^10.0.1",
     "@inlang/paraglide-js": "^3.2.2",
     "angular-eslint": "^22.8.0",

@@ -12,8 +12,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "api:types": "openapi-typescript ../openapi/<%= productLower %>-api.json -o src/app/api/<%= productLower %>-api.ts --root-types --root-types-no-schema-prefix --immutable",
+    "messages:check": "meadowlark-messages check",
     "api:types:check": "openapi-typescript ../openapi/<%= productLower %>-api.json -o src/app/api/<%= productLower %>-api.ts --root-types --root-types-no-schema-prefix --immutable --check",
-    "check": "npm run messages && ng lint && npm run format:check && npm run api:types:check && ng test --watch=false && ng build"
+    "check": "npm run messages && ng lint && npm run format:check && npm run messages:check && npm run api:types:check && ng test --watch=false && ng build"
   },
   "dependencies": {
     "@angular/common": "$workspace",

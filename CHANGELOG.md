@@ -7,6 +7,25 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.19.1, for the message tooling added to `@meadowlark-software/angular-config`.
+
+### @meadowlark-software/angular-config
+
+- **Added** The `meadowlark-messages` command checks and changes a client's Paraglide messages: `check` fails on
+  template text that is not a message, a component whose `m` object lists other messages than its template uses, and
+  a key outside the file its name starts with; `templates` rewrites those `m` objects; `set`, `remove` and `unused`
+  change and list messages in every language at once. `--allow`, `--components` and `--project` fit it to a client.
+  `@angular/compiler` is a new peer dependency.
+
+### @meadowlark-software/schematics
+
+- **Added** The client's `check` runs `meadowlark-messages check`, and `npm start` recompiles the messages as they
+  change.
+- **Changed** Each component gives its template only the messages it uses, so each page's chunk carries only its own
+  text.
+
 ## 0.19.0 (2026-12-16)
 
 ### Every package

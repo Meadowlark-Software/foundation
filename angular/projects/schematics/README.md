@@ -18,7 +18,8 @@ install for later. Then `npm run api:types` generates the API's types from the r
 The client uses `@meadowlark-software/angular` and `@meadowlark-software/angular-config`, with the tools they need
 pinned. It has a shell that links to each slice's page, a sign-in page, the first slice's page with its tests, and
 every text it shows in `messages/en.json`. `npm start` serves it beside the API under Aspire, and `npm run check`
-lints, checks formatting and the API's types, tests and builds.
+lints, checks formatting, the messages and the API's types, tests and builds. Messages recompile as they change while
+it serves; `npx meadowlark-messages templates` updates a component's messages after its template's change.
 
 ## Another slice
 
