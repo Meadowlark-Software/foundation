@@ -11,7 +11,10 @@ namespace Meadowlark.Foundation.Web.Sessions;
 internal sealed class CachedPersonRoles<TRoles> : IPersonRoles
     where TRoles : IPersonRoles
 {
-    /// <summary>Once this many people are kept, those whose roles are neither fresh nor recent are forgotten.</summary>
+    /// <summary>
+    /// Once this many people are kept, those whose roles are neither fresh nor recent, and whose call to the source has
+    /// ended, are forgotten.
+    /// </summary>
     internal const int PruneThreshold = 256;
 
     private readonly IServiceScopeFactory _scopes;
@@ -54,12 +57,12 @@ internal sealed class CachedPersonRoles<TRoles> : IPersonRoles
                 _people[person] = entry;
             }
 
-            if (entry.FreshUntil <= now)
+            // A call still under way is waited on rather than replaced, so a source slower than FreshFor still gets its
+            // answer kept.
+            if (entry.FreshUntil <= now && entry.Lookup.IsCompleted)
             {
-                var attempt = new object();
-                entry.Attempt = attempt;
                 entry.FreshUntil = now + _caching.FreshFor;
-                entry.Lookup = RefreshAsync(person, entry, attempt);
+                entry.Lookup = RefreshAsync(person, entry);
             }
 
             lookup = entry.Lookup;
@@ -89,9 +92,10 @@ internal sealed class CachedPersonRoles<TRoles> : IPersonRoles
     /// other than a failure goes on to the requests waiting.
     /// </summary>
     /// <returns>A task whose result is the roles, or <see langword="null"/> if the source failed or did not answer in time.</returns>
-    private async Task<IReadOnlyCollection<string>?> RefreshAsync(string person, Entry entry, object attempt)
+    private async Task<IReadOnlyCollection<string>?> RefreshAsync(string person, Entry entry)
     {
-        // The caller holds the lock and has yet to keep this task; the end of this method waits for the lock, so it sees it.
+        // The caller holds the lock and has yet to keep this task; the end of this method waits for the lock, so the entry
+        // is updated before the task completes and before anyone can see it completed.
         await Task.Yield();
         IReadOnlyCollection<string>? roles = null;
         try
@@ -103,18 +107,17 @@ internal sealed class CachedPersonRoles<TRoles> : IPersonRoles
         {
             lock (_gate)
             {
-                if (ReferenceEquals(entry.Attempt, attempt))
+                if (roles is null)
                 {
-                    if (roles is null)
-                    {
-                        // Not kept, failed or thrown, so the next request asks again.
-                        entry.FreshUntil = DateTimeOffset.MinValue;
-                    }
-                    else
-                    {
-                        entry.Known = roles;
-                        entry.KnownAt = _time.GetUtcNow();
-                    }
+                    // Not kept, failed or thrown, so the next request asks again.
+                    entry.FreshUntil = DateTimeOffset.MinValue;
+                }
+                else
+                {
+                    // Fresh from when it came, so a slow answer is still used for FreshFor.
+                    entry.Known = roles;
+                    entry.KnownAt = _time.GetUtcNow();
+                    entry.FreshUntil = entry.KnownAt + _caching.FreshFor;
                 }
             }
         }
@@ -155,7 +158,9 @@ internal sealed class CachedPersonRoles<TRoles> : IPersonRoles
         }
 
         foreach (var stale in _people
-                     .Where(pair => pair.Value.FreshUntil <= now && (pair.Value.Known is null || now - pair.Value.KnownAt > _caching.LastKnownLimit))
+                     .Where(pair => pair.Value.FreshUntil <= now
+                                    && pair.Value.Lookup.IsCompleted
+                                    && (pair.Value.Known is null || now - pair.Value.KnownAt > _caching.LastKnownLimit))
                      .Select(pair => pair.Key)
                      .ToList())
         {
@@ -170,9 +175,6 @@ internal sealed class CachedPersonRoles<TRoles> : IPersonRoles
 
         /// <summary>Gets or sets the call to the source now under way, or the last one made.</summary>
         public Task<IReadOnlyCollection<string>?> Lookup { get; set; } = Task.FromResult<IReadOnlyCollection<string>?>(null);
-
-        /// <summary>Gets or sets the identity of the latest call, so an older call that ends late changes nothing.</summary>
-        public object? Attempt { get; set; }
 
         public IReadOnlyCollection<string>? Known { get; set; }
 

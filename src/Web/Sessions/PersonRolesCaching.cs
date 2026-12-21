@@ -6,12 +6,13 @@ namespace Meadowlark.Foundation.Web.Sessions;
 /// </summary>
 /// <remarks>
 /// <para>
-/// An answer is used for <see cref="FreshFor"/>. After that, the next request for the person asks the source again, and
-/// requests that ask at the same moment share one call. A request whose person has roles known within
-/// <see cref="LastKnownLimit"/> waits up to <see cref="RefreshWait"/> for the new answer and otherwise uses those roles; a
-/// request with none waits for the answer. A source that throws <see cref="PersonRolesUnavailableException"/> or does not
-/// answer within <see cref="SourceTimeout"/> leaves the roles known as they were, and a request with no recent roles is
-/// then answered 503 with <see cref="RetryAfter"/>. A failed answer is not kept, so the next request asks again.
+/// An answer is used for <see cref="FreshFor"/> from when it comes. After that, the next request for the person asks
+/// the source again, and requests that ask while that call is under way share it, even past <see cref="FreshFor"/>. A
+/// request whose person has roles known within <see cref="LastKnownLimit"/> waits up to <see cref="RefreshWait"/> for
+/// the new answer and otherwise uses those roles; a request with none waits for the answer. A source that throws
+/// <see cref="PersonRolesUnavailableException"/> or does not answer within <see cref="SourceTimeout"/> leaves the roles
+/// known as they were, and a request with no recent roles is then answered 503 with <see cref="RetryAfter"/>. A failed
+/// answer is not kept, so the next request asks again.
 /// </para>
 /// <para>
 /// A role that is revoked therefore stops counting within <see cref="FreshFor"/> while the source answers promptly, and

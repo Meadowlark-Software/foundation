@@ -30,8 +30,7 @@ public sealed class CachedPersonRolesTests : IAsyncDisposable
             .AddSingleton(_script)
             .AddScoped<ScriptedRoles>()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
-        _roles = new CachedPersonRoles<ScriptedRoles>(
-            _services.GetRequiredService<IServiceScopeFactory>(), _clock, Caching, NullLogger<CachedPersonRoles<ScriptedRoles>>.Instance);
+        _roles = Cache(Caching);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -193,6 +192,72 @@ public sealed class CachedPersonRolesTests : IAsyncDisposable
         Assert.Equal(Caching.RetryAfter, refused.Headers.RetryAfter?.Delta);
     }
 
+    [Fact]
+    public async Task ASourceSlowerThanTheFreshTimeHasItsAnswerKeptRatherThanReplacedByANewCall()
+    {
+        // A source that takes 1.5 s to answer roles that stay fresh for 1 s, asked every half second.
+        var slow = new PersonRolesCaching
+        {
+            FreshFor = TimeSpan.FromSeconds(1),
+            RefreshWait = TimeSpan.FromMilliseconds(250),
+            LastKnownLimit = TimeSpan.FromSeconds(3),
+            SourceTimeout = TimeSpan.FromSeconds(5),
+        };
+        var roles = Cache(slow);
+        _script.Answer(Admin);
+        await roles.RolesOfAsync(Ada, Token);
+        _clock.Advance(slow.FreshFor);
+        var late = _script.Hold();
+        var first = roles.RolesOfAsync(Ada, Token).AsTask();
+        await _script.CalledAsync();
+        _clock.Advance(slow.RefreshWait);
+        Assert.Equal([Admin], await first);
+
+        for (var tick = 0; tick < 2; tick++)
+        {
+            _clock.Advance(TimeSpan.FromMilliseconds(500) - slow.RefreshWait);
+            var waiting = roles.RolesOfAsync(Ada, Token).AsTask();
+            _clock.Advance(slow.RefreshWait);
+            Assert.Equal([Admin], await waiting);
+        }
+
+        late.SetResult([Reader]);
+        Assert.Equal([Reader], await roles.RolesOfAsync(Ada, Token));
+        Assert.Equal(2, _script.Asked);
+
+        // Kept, so it serves past where the first answer's limit would have ended.
+        _script.Unavailable();
+        _clock.Advance(slow.LastKnownLimit - TimeSpan.FromMilliseconds(500));
+        Assert.Equal([Reader], await roles.RolesOfAsync(Ada, Token));
+    }
+
+    [Fact]
+    public async Task PruningLeavesAPersonWhoseCallIsStillUnderWay()
+    {
+        var patient = Caching with { SourceTimeout = Caching.LastKnownLimit * 2 };
+        var roles = Cache(patient);
+        _script.Answer(Reader);
+        for (var person = 0; person < CachedPersonRoles<ScriptedRoles>.PruneThreshold; person++)
+        {
+            await roles.RolesOfAsync($"person-{person}", Token);
+        }
+
+        var late = _script.Hold();
+        var waiting = roles.RolesOfAsync(Ada, Token).AsTask();
+        await _script.CalledAsync();
+        _script.Answer(Reader);
+        _clock.Advance(patient.LastKnownLimit + TimeSpan.FromSeconds(1));
+
+        await roles.RolesOfAsync("bob", Token);
+
+        Assert.Equal(2, roles.Kept);
+        late.SetResult([Admin]);
+        Assert.Equal([Admin], await waiting);
+    }
+
+    private CachedPersonRoles<ScriptedRoles> Cache(PersonRolesCaching caching) =>
+        new(_services.GetRequiredService<IServiceScopeFactory>(), _clock, caching, NullLogger<CachedPersonRoles<ScriptedRoles>>.Instance);
+
     private async Task<IReadOnlyCollection<string>> RolesOfAdaAsync() => await _roles.RolesOfAsync(Ada, Token);
 
     internal sealed class ScriptedRoles : IPersonRoles
@@ -252,6 +317,11 @@ public sealed class CachedPersonRolesTests : IAsyncDisposable
             lock (_gate)
             {
                 _next = next;
+            }
+
+            // Calls made before, whose tests awaited them, are not the call CalledAsync waits for.
+            while (_calls.Reader.TryRead(out _))
+            {
             }
         }
     }
