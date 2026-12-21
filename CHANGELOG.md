@@ -9,7 +9,18 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Every package
 
-- **Changed** Every package is at 0.20.0, for the additions to `Meadowlark.Foundation.Persistence.Postgres.Testing`.
+- **Changed** Every package is at 0.20.0, for the additions and fixes below.
+
+### @meadowlark-software/angular
+
+- **Fixed** `ThemeService` reads the page's background color for the `theme-color` meta elements once the page has
+  loaded, so Firefox no longer warns of a flash of unstyled content when the app starts.
+
+### Meadowlark.Foundation.Persistence.Postgres
+
+- **Added** `PostgresContext.FromConfiguration` reads a context's `ConnectionStringName` and `MigrationsAssembly` from
+  the `Persistence` section, beside the migration job's `ApplicationRole`, so a service needs no settings record of its
+  own for it.
 
 ### Meadowlark.Foundation.Persistence.Postgres.Testing
 
