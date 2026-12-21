@@ -1,3 +1,4 @@
+using Meadowlark.Foundation.Persistence.Postgres.Testing;
 using Npgsql;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
@@ -46,6 +47,26 @@ public sealed class PostgresTestServerTests
         }
 
         Assert.Equal(0L, connections);
+    }
+
+    [Fact]
+    public async Task AServerThatHasNotStartedWithinItsLimitSaysWhatToCheck()
+    {
+        await using var server = new PostgresTestServer(PostgresServer.Image, TimeSpan.FromMilliseconds(1));
+
+        var failure = await Assert.ThrowsAsync<TimeoutException>(() => server.StartAsync(Token));
+
+        Assert.Equal(
+            $"The Postgres container ({PostgresServer.Image}) had not started after 0.001 seconds; check that Docker or Podman is running.",
+            failure.Message);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void AStartLimitMustBePositive(int seconds)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PostgresTestServer(PostgresServer.Image, TimeSpan.FromSeconds(seconds)));
     }
 
     private static async Task<object?> ExecuteAsync(string connectionString, string sql)

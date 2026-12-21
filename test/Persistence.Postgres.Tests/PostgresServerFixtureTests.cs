@@ -5,6 +5,13 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
 public sealed class PostgresServerFixtureTests
 {
+    private readonly PostgresServer _server;
+
+    public PostgresServerFixtureTests(PostgresServer server)
+    {
+        _server = server;
+    }
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -24,6 +31,29 @@ public sealed class PostgresServerFixtureTests
         }
 
         await Assert.ThrowsAnyAsync<NpgsqlException>(() => SelectOneAsync(connectionString));
+    }
+
+    [Fact]
+    public void TheCurrentFixtureIsTheAssemblys()
+    {
+        Assert.Same(_server, PostgresServerFixture.Current);
+    }
+
+    [Fact]
+    public async Task AFixtureATestStartsDoesNotReplaceTheCurrentOne()
+    {
+        var fixture = new OwnServer();
+        await fixture.InitializeAsync();
+        try
+        {
+            Assert.Same(_server, PostgresServerFixture.Current);
+        }
+        finally
+        {
+            await fixture.DisposeAsync();
+        }
+
+        Assert.Same(_server, PostgresServerFixture.Current);
     }
 
     private static async Task<int> SelectOneAsync(string connectionString)
