@@ -9,7 +9,7 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Every package
 
-- **Changed** Every package is at 0.19.1, for the message tooling added to `@meadowlark-software/angular-config`.
+- **Changed** Every package is at 0.20.0, for the message tooling added to `@meadowlark-software/angular-config`.
 
 ### @meadowlark-software/angular-config
 
