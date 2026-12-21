@@ -9,7 +9,7 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Every package
 
-- **Changed** Every package is at 0.19.1, for the additions to `Meadowlark.Foundation.Jobs`, `Meadowlark.Foundation.Web`
+- **Changed** Every package is at 0.20.0, for the additions to `Meadowlark.Foundation.Jobs`, `Meadowlark.Foundation.Web`
   and `Meadowlark.Foundation.Web.Testing`.
 
 ### Meadowlark.Foundation.Jobs
@@ -24,6 +24,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
   among requests for the same person, serves recent roles while a new answer is late, and answers 503 with a
   `Retry-After` when no recent roles are known.
 - **Changed** `MapJobBoard` returns `JobOnBoard`, with the same JSON as before.
+- **Upgrading** `MapJobBoard`'s OpenAPI schema is now named `JobOnBoard` (was `JobAnswer`), so a client generating types
+  from it renames that type; the JSON is unchanged.
 
 ### Meadowlark.Foundation.Web.Testing
 
