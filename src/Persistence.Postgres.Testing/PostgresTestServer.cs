@@ -1,3 +1,4 @@
+using System.Globalization;
 using Npgsql;
 using Testcontainers.PostgreSql;
 
@@ -10,20 +11,77 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Testing;
 /// </remarks>
 public sealed class PostgresTestServer : IAsyncDisposable
 {
+    private static readonly TimeSpan CleanupLimit = TimeSpan.FromSeconds(30);
+
+    private readonly string _image;
+    private readonly TimeSpan _startLimit;
     private readonly PostgreSqlContainer _container;
     private int _databases;
 
-    /// <summary>Initializes a new instance of the <see cref="PostgresTestServer"/> class.</summary>
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PostgresTestServer"/> class that has <see cref="DefaultStartLimit"/>
+    /// to start.
+    /// </summary>
     /// <param name="image">The container image the server runs, such as <c>postgres:18.7</c>.</param>
     public PostgresTestServer(string image)
+        : this(image, DefaultStartLimit)
     {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="PostgresTestServer"/> class.</summary>
+    /// <param name="image">The container image the server runs, such as <c>postgres:18.7</c>.</param>
+    /// <param name="startLimit">
+    /// How long <see cref="StartAsync(CancellationToken)"/> waits for the server, or <see cref="Timeout.InfiniteTimeSpan"/>
+    /// to wait as long as it takes.
+    /// </param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="startLimit"/> is zero or negative, and not infinite.</exception>
+    public PostgresTestServer(string image, TimeSpan startLimit)
+    {
+        if (startLimit != Timeout.InfiniteTimeSpan)
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(startLimit, TimeSpan.Zero);
+        }
+
+        _image = image;
+        _startLimit = startLimit;
         _container = new PostgreSqlBuilder(image).Build();
     }
+
+    /// <summary>Gets how long a server waits to start unless given another limit: five minutes.</summary>
+    /// <remarks>
+    /// Far longer than the container takes to start on a loaded machine, or to pull its image once, so only a server that
+    /// will never start reaches it, such as when Docker is not running.
+    /// </remarks>
+    public static TimeSpan DefaultStartLimit { get; } = TimeSpan.FromMinutes(5);
 
     /// <summary>Starts the container and waits until the server accepts connections.</summary>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
-    public Task StartAsync(CancellationToken cancellationToken) => _container.StartAsync(cancellationToken);
+    /// <exception cref="TimeoutException">
+    /// The server had not started within the start limit. The container is removed, and the message names the image,
+    /// says to check that Docker or Podman is running, and says how to wait longer, such as for a first pull of the image
+    /// over a slow link.
+    /// </exception>
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var start = _container.StartAsync(stop.Token);
+        try
+        {
+            // WaitAsync, not only the token: a container runtime that is not running can leave the start waiting on a
+            // socket that ignores cancellation.
+            await start.WaitAsync(_startLimit, TimeProvider.System, cancellationToken).ConfigureAwait(false);
+        }
+        catch (TimeoutException e) when (!start.IsCompleted)
+        {
+            await stop.CancelAsync().ConfigureAwait(false);
+            await RemoveAfterTimeoutAsync(start).ConfigureAwait(false);
+            throw new TimeoutException(
+                $"The Postgres container ({_image}) had not started after {Describe(_startLimit)}; check that Docker or Podman is running, " +
+                "or pass a longer start limit to the PostgresTestServer or PostgresServerFixture constructor if the image is still being pulled.",
+                e);
+        }
+    }
 
     /// <summary>Creates an empty database.</summary>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
@@ -52,4 +110,33 @@ public sealed class PostgresTestServer : IAsyncDisposable
     /// <summary>Stops and removes the container and every database in it.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     public ValueTask DisposeAsync() => _container.DisposeAsync();
+
+    // Waits a bounded time for the cancelled start to end, then removes whatever it created, so nothing is left for a
+    // resource reaper that may not be running, as under Podman. A runtime that does not answer is given up on.
+    private async Task RemoveAfterTimeoutAsync(Task start)
+    {
+        try
+        {
+            await start.WaitAsync(CleanupLimit, TimeProvider.System, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // The start was cancelled, so any way it ends is expected; the timeout is what is reported.
+        }
+
+        try
+        {
+            await _container.DisposeAsync().AsTask().WaitAsync(CleanupLimit, TimeProvider.System, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // Removal is best effort; the timeout is what is reported.
+        }
+    }
+
+    private static string Describe(TimeSpan limit) =>
+        limit >= TimeSpan.FromMinutes(1) ? Describe(limit.TotalMinutes, "minute") : Describe(limit.TotalSeconds, "second");
+
+    private static string Describe(double amount, string unit) =>
+        string.Create(CultureInfo.InvariantCulture, $"{amount:0.###} {unit}{(amount == 1 ? "" : "s")}");
 }

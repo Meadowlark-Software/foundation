@@ -9,7 +9,7 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
 /// <remarks>When neither the name nor the password is set, as in tests, no role is created.</remarks>
 internal sealed record ApplicationRoleSettings : ICheckedSettings
 {
-    public const string SectionName = "Persistence:ApplicationRole";
+    public const string SectionName = $"{PostgresContext.SectionName}:ApplicationRole";
 
     public string? Name { get; init; }
 

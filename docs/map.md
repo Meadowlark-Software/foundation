@@ -17,7 +17,7 @@ What each folder of this repository holds.
 | `src/Hosting/` | What every host agrees on: `AddSettings`, `SettingsReader` and `SettingsCheck`, `AddLocalSettings`, `PersonKey` and `ApiDocumentBuild` |
 | `src/Jobs/` | Scheduled jobs, their board and the lock that runs each in one process, run-once jobs, step timings, and `AddJobsServices` |
 | `src/Persistence.Postgres/` | EF Core contexts on Postgres, the migration job and its application role, Serializable retry, the advisory job lock, the outbox, keyset paging, the readiness check, data protection keys and sessions kept on the server |
-| `src/Persistence.Postgres.Testing/` | `PostgresTestServer`: a Postgres container with a database per test, and `PostgresServerFixture`, the xUnit assembly fixture that holds one |
+| `src/Persistence.Postgres.Testing/` | `PostgresTestServer`: a Postgres container with a database per test, and `PostgresServerFixture`, the xUnit assembly fixture that holds one, and `TestDatabase<TContext>`, an EF context's database for one test |
 | `src/Platform/` | `IFileSystem`, with its halves `IFileManipulation` and `IDirectoryManipulation`, `IEnvironment` and `IConsole`, their real implementations, `AddPlatformServices`, `JsonDefaults`, `Forward` and `FindAncestorContaining` |
 | `src/Platform.Testing/` | `InMemoryFileSystem`, `InMemoryEnvironment`, `InMemoryConsole` and `RepositoryRoot` |
 | `src/Processes/` | The interfaces another process is read and sent input through, and, at its root, the byte patterns, chunked scans and region searches over its memory; `Input/` holds the pointer, the keyboard and `ChordedInput` |
