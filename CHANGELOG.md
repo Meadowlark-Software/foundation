@@ -9,8 +9,12 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Every package
 
-- **Changed** Every package is at 0.20.0, for the additions to `Meadowlark.Foundation.AppHost` and
-  `Meadowlark.Foundation.AppHost.Azure`.
+- **Changed** Every package is at 0.20.0, for the additions and fixes below.
+
+### @meadowlark-software/angular
+
+- **Fixed** `ThemeService` reads the page's background color for the `theme-color` meta elements once the page has
+  loaded, so Firefox no longer warns of a flash of unstyled content when the app starts.
 
 ### Meadowlark.Foundation.AppHost
 
@@ -23,6 +27,26 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Added** `WithCustomDomain` binds a host name of the service's own to its container app, first alone and then, once
   Azure has issued it, with a managed certificate.
+
+### Meadowlark.Foundation.Persistence.Postgres
+
+- **Added** `PostgresContext.FromConfiguration` reads a context's `ConnectionStringName` and `MigrationsAssembly` from
+  the `Persistence` section, beside the migration job's `ApplicationRole`, so a service needs no settings record of its
+  own for it.
+
+### Meadowlark.Foundation.Persistence.Postgres.Testing
+
+- **Added** `PostgresTestServer` and `PostgresServerFixture` give the server five minutes to start, or the limit a new
+  constructor takes, then remove the container and throw a `TimeoutException` that names the image, says to check that
+  Docker or Podman is running, and says how to raise the limit. A first pull of a large image over a slow link that
+  used to be waited for now fails after five minutes.
+- **Added** `PostgresServerFixture.Current` is the assembly's running fixture, for a test that cannot take it through a
+  constructor, such as one that makes its database in a field initializer.
+- **Added** `TestDatabase<TContext>` is a test's own database for an EF context, configured as `AddPostgresContext`
+  configures it, with its tables created when the first context is asked for, and contexts with an interceptor.
+- **Added** `TestSerializableWork.Instance` is the `ISerializableWork` that `AddPostgresServices` registers, for a store
+  a test builds by hand.
+- **Changed** The package depends on `Meadowlark.Foundation.Persistence.Postgres` and the ASP.NET Core framework.
 
 ## 0.19.0 (2026-12-16)
 

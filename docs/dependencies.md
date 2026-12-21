@@ -19,7 +19,7 @@ Which project may reference which.
 | `Hosting` | No project; the `Microsoft.Extensions.Configuration.Binder` package, for `AddSettings`, and `Microsoft.Extensions.Configuration.Json`, for `AddLocalSettings` |
 | `Jobs` | `Hosting`, whose `ApiDocumentBuild` says when no job runs |
 | `Persistence.Postgres` | `DataProtection`, `Hosting`, `Jobs`; the ASP.NET Core framework; the `Npgsql.EntityFrameworkCore.PostgreSQL` and `EFCore.NamingConventions` packages |
-| `Persistence.Postgres.Testing` | No project; the `Npgsql`, `Testcontainers.PostgreSql` and `xunit.v3.extensibility.core` packages |
+| `Persistence.Postgres.Testing` | `Persistence.Postgres`, whose context configuration a test database repeats and whose serializable work it hands out; the ASP.NET Core framework; the `Npgsql`, `Testcontainers.PostgreSql` and `xunit.v3.extensibility.core` packages |
 | `Platform` | No project and no package |
 | `Platform.Testing` | `Platform` |
 | `Processes` | No project and no package |

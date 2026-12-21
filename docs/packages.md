@@ -18,7 +18,7 @@ takes all it uses at the same version, which a repository made from the template
 | `Meadowlark.Foundation.Hosting` | What every host agrees on: settings read strictly and checked as the host starts, a developer's own settings file, the key a signed-in person is known by, and whether the process is the build writing an API's document |
 | `Meadowlark.Foundation.Jobs` | Background work for a generic host: scheduled jobs, run in one process at a time, run-once jobs and step timings |
 | `Meadowlark.Foundation.Persistence.Postgres` | EF Core on Postgres: context registration, a migration job that keeps a least-privilege role in step, Serializable retry, a job lock, a transactional outbox, keyset paging, a readiness check, shared data protection keys and sessions kept on the server |
-| `Meadowlark.Foundation.Persistence.Postgres.Testing` | A Postgres container for tests, with an empty database per test, and the xUnit v3 assembly fixture that starts it; used only by tests |
+| `Meadowlark.Foundation.Persistence.Postgres.Testing` | A Postgres container for tests, with an empty database per test, the xUnit v3 assembly fixture that starts it, and an EF context's test database; used only by tests |
 | `Meadowlark.Foundation.Platform` | The seams `csharp 16` requires: `IFileSystem`, `IEnvironment` and `IConsole`; and the JSON settings every application shares |
 | `Meadowlark.Foundation.Platform.Testing` | In-memory doubles of those seams; used only by tests |
 | `Meadowlark.Foundation.Processes` | Interfaces for reading another process's memory and sending it input, and what of both needs no operating system: byte patterns, region searches and held modifier keys |
