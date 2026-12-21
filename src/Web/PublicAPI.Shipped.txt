@@ -228,3 +228,23 @@ Meadowlark.Foundation.Web.Sessions.IPersonCheck
 Meadowlark.Foundation.Web.Sessions.IPersonCheck.MayKeepSessionAsync(System.Security.Claims.ClaimsPrincipal! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
 Meadowlark.Foundation.Web.Sessions.ISessionDetails
 Meadowlark.Foundation.Web.Sessions.ISessionDetails.DetailsOfAsync(System.Security.Claims.ClaimsPrincipal! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<object?>
+Meadowlark.Foundation.Web.Sessions.PersonRolesCaching
+Meadowlark.Foundation.Web.Sessions.PersonRolesCaching.<Clone>$() -> Meadowlark.Foundation.Web.Sessions.PersonRolesCaching!
+Meadowlark.Foundation.Web.Sessions.PersonRolesCaching.Equals(Meadowlark.Foundation.Web.Sessions.PersonRolesCaching? other) -> bool
+Meadowlark.Foundation.Web.Sessions.PersonRolesCaching.FreshFor.get -> System.TimeSpan
+Meadowlark.Foundation.Web.Sessions.PersonRolesCaching.FreshFor.init -> void
+Meadowlark.Foundation.Web.Sessions.PersonRolesCaching.LastKnownLimit.get -> System.TimeSpan
+Meadowlark.Foundation.Web.Sessions.PersonRolesCaching.LastKnownLimit.init -> void
+Meadowlark.Foundation.Web.Sessions.PersonRolesCaching.PersonRolesCaching() -> void
+Meadowlark.Foundation.Web.Sessions.PersonRolesCaching.RefreshWait.get -> System.TimeSpan
+Meadowlark.Foundation.Web.Sessions.PersonRolesCaching.RefreshWait.init -> void
+Meadowlark.Foundation.Web.Sessions.PersonRolesCaching.RetryAfter.get -> System.TimeSpan
+Meadowlark.Foundation.Web.Sessions.PersonRolesCaching.RetryAfter.init -> void
+Meadowlark.Foundation.Web.Sessions.PersonRolesCaching.SourceTimeout.get -> System.TimeSpan
+Meadowlark.Foundation.Web.Sessions.PersonRolesCaching.SourceTimeout.init -> void
+override Meadowlark.Foundation.Web.Sessions.PersonRolesCaching.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Web.Sessions.PersonRolesCaching.GetHashCode() -> int
+override Meadowlark.Foundation.Web.Sessions.PersonRolesCaching.ToString() -> string!
+static Meadowlark.Foundation.Web.Sessions.PersonRolesCaching.operator !=(Meadowlark.Foundation.Web.Sessions.PersonRolesCaching? left, Meadowlark.Foundation.Web.Sessions.PersonRolesCaching? right) -> bool
+static Meadowlark.Foundation.Web.Sessions.PersonRolesCaching.operator ==(Meadowlark.Foundation.Web.Sessions.PersonRolesCaching? left, Meadowlark.Foundation.Web.Sessions.PersonRolesCaching? right) -> bool
+static Meadowlark.Foundation.Web.DependencyInjection.PersonRolesHostApplicationBuilderExtensions.AddPersonRoles<TRoles>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, Meadowlark.Foundation.Web.Sessions.PersonRolesCaching! caching) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!

@@ -1,14 +1,1 @@
 #nullable enable
-Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresServerFixture.PostgresServerFixture(string! image, System.TimeSpan startLimit) -> void
-Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresTestServer.PostgresTestServer(string! image, System.TimeSpan startLimit) -> void
-Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>
-Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.CreateContextAsync(Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor! interceptor, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<TContext!>!
-Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.CreateContextAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<TContext!>!
-Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.SnakeCaseNames.get -> bool
-Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.SnakeCaseNames.init -> void
-Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.TestDatabase() -> void
-Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.TestDatabase(Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresServerFixture! server) -> void
-Meadowlark.Foundation.Persistence.Postgres.Testing.TestSerializableWork
-static Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresServerFixture.Current.get -> Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresServerFixture!
-static Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresTestServer.DefaultStartLimit.get -> System.TimeSpan
-static Meadowlark.Foundation.Persistence.Postgres.Testing.TestSerializableWork.Instance.get -> Meadowlark.Foundation.Persistence.Postgres.ISerializableWork!
