@@ -7,6 +7,16 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.20.0, for the addition to `Meadowlark.Foundation.Persistence.Postgres`.
+
+### Meadowlark.Foundation.Persistence.Postgres
+
+- **Added** `PostgresContext.FromConfiguration` reads a context's `ConnectionStringName` and `MigrationsAssembly` from
+  the `Persistence` section, beside the migration job's `ApplicationRole`, so a service needs no settings record of its
+  own for it.
+
 ## 0.19.0 (2026-12-16)
 
 ### Every package
