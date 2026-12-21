@@ -23,6 +23,6 @@ import { slicePages } from './slices';
     `,
 })
 export class App {
-    protected readonly m = m;
+    protected readonly m = { app_name: m.app_name, nav_label: m.nav_label };
     protected readonly slicePages = slicePages;
 }

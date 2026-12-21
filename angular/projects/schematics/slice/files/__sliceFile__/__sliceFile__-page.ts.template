@@ -58,7 +58,16 @@ const MAX_LENGTH = 2000;
 export class <%= classify(slice) %>Page {
     private readonly client = inject(<%= classify(slice) %>Client);
 
-    protected readonly m = m;
+    protected readonly m = {
+        <%= sliceKey %>_failed: m.<%= sliceKey %>_failed,
+        <%= sliceKey %>_loading: m.<%= sliceKey %>_loading,
+        <%= sliceKey %>_none: m.<%= sliceKey %>_none,
+        <%= sliceKey %>_text_label: m.<%= sliceKey %>_text_label,
+        <%= sliceKey %>_title: m.<%= sliceKey %>_title,
+        <%= sliceKey %>_write: m.<%= sliceKey %>_write,
+        <%= sliceKey %>_write_failed: m.<%= sliceKey %>_write_failed,
+        <%= sliceKey %>_written: m.<%= sliceKey %>_written,
+    };
     protected readonly now = injectNow();
     protected readonly items = loadable(() => this.client.list());
     protected readonly writing = form(signal({ text: '' }), (draft) => {

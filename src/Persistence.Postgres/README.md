@@ -20,7 +20,7 @@ overloads, for libraries.
 
 `PostgresContext`, `PostgresMigration`, `OutboxSettings`, `SessionSettings` and `CollisionRetrySettings` hold each
 feature's settings, with the recommended defaults. Create them in code, or read them from a configuration section with
-Hosting's `SettingsReader`.
+Hosting's `SettingsReader`; `PostgresContext.FromConfiguration` reads the `Persistence` section, as Contexts shows.
 
 ```csharp
 var outbox = SettingsReader.Read<OutboxSettings>(builder.Configuration, "Orders:Outbox");
@@ -32,6 +32,17 @@ builder.AddOutbox<OrdersContext>(outbox);
 `AddPostgresContext` registers a context on Npgsql with snake_case names, its migrations history in the schema its
 model's `HasDefaultSchema` sets, and a readiness check of its database. A database migrated with EF's own names keeps
 them through `PostgresContext`'s `SnakeCaseNames` and `HistorySchema`.
+
+`PostgresContext.FromConfiguration` reads `ConnectionStringName` and `MigrationsAssembly` from the `Persistence`
+section, which also holds the migration job's `ApplicationRole`, and leaves the rest to code.
+
+```csharp
+builder.AddPostgresContext<OrdersContext>(PostgresContext.FromConfiguration(builder.Configuration) with
+{
+    SnakeCaseNames = false,
+    HistorySchema = "public",
+});
+```
 
 ## Migration job
 

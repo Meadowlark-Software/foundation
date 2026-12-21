@@ -13,6 +13,7 @@
     "angular",
     "eslint",
     "prettier",
+    "paraglide",
     "tsconfig"
   ],
   "main": "eslint.js",
@@ -23,8 +24,12 @@
     "./prettier": "./prettier.json",
     "./prettier.json": "./prettier.json"
   },
+  "bin": {
+    "meadowlark-messages": "messages.mjs"
+  },
   "files": [
     "eslint.js",
+    "messages.mjs",
     "tsconfig.json",
     "prettier.json",
     "README.md",
@@ -35,6 +40,7 @@
     "@meadowlark-software/typescript-config": "0.20.0"
   },
   "peerDependencies": {
+    "@angular/compiler": "^22.3.0",
     "@eslint/js": "^10.0.1",
     "@inlang/paraglide-js": "^3.2.2",
     "angular-eslint": "^22.8.0",

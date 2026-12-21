@@ -9,14 +9,66 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Every package
 
-- **Changed** Every package is at 0.20.0, for the additions to `Meadowlark.Foundation.Jobs`, `Meadowlark.Foundation.Web`
-  and `Meadowlark.Foundation.Web.Testing`.
+- **Changed** Every package is at 0.20.0, because `MapJobBoard`'s OpenAPI schema is now named `JobOnBoard`; the
+  additions and fixes are below.
+
+### @meadowlark-software/angular
+
+- **Fixed** `ThemeService` reads the page's background color for the `theme-color` meta elements once the page has
+  loaded, so Firefox no longer warns of a flash of unstyled content when the app starts.
+
+### @meadowlark-software/angular-config
+
+- **Added** The `meadowlark-messages` command checks and changes a client's Paraglide messages: `check` fails on
+  template text that is not a message, a component whose `m` object lists other messages than its template uses, and
+  a key outside the file its name starts with; `templates` rewrites those `m` objects; `set`, `remove` and `unused`
+  change and list messages in every language at once. `--allow`, `--components` and `--project` fit it to a client.
+  `@angular/compiler` is a new peer dependency.
+
+### @meadowlark-software/schematics
+
+- **Added** The client's `check` runs `meadowlark-messages check`, and `npm start` recompiles the messages as they
+  change.
+- **Changed** Each component gives its template only the messages it uses, so each page's chunk carries only its own
+  text.
+
+### Meadowlark.Foundation.AppHost
+
+- **Added** `AddCaddyProxy` adds Caddy to a Docker Compose environment, serving the site's name over HTTPS with a
+  certificate it renews itself, in front of a service that trusts its forwarded headers.
+- **Added** `WithServicesRestartedUnlessStopped` and `WithJournaldLogging` set a Compose file's services to restart
+  until stopped, except one-off jobs, and to log to the server's systemd journal.
+
+### Meadowlark.Foundation.AppHost.Azure
+
+- **Added** `WithCustomDomain` binds a host name of the service's own to its container app, first alone and then, once
+  Azure has issued it, with a managed certificate.
 
 ### Meadowlark.Foundation.Jobs
 
 - **Added** `StepTimer.Create` makes an `IStepTimer` without a container, such as in a unit test.
 - **Added** `JobOnBoard`, the entry `MapJobBoard` serves, is public, and `JobOnBoard.Of` makes one from a `JobStatus`, so
   a worker can send its board to the process that serves it.
+
+### Meadowlark.Foundation.Persistence.Postgres
+
+- **Added** `PostgresContext.FromConfiguration` reads a context's `ConnectionStringName` and `MigrationsAssembly` from
+  the `Persistence` section, beside the migration job's `ApplicationRole`, so a service needs no settings record of its
+  own for it.
+
+### Meadowlark.Foundation.Persistence.Postgres.Testing
+
+- **Added** `PostgresTestServer` and `PostgresServerFixture` give the server five minutes to start, or the limit a new
+  constructor takes, then remove the container and throw a `TimeoutException` that names the image, says to check that
+  Docker or Podman is running, and says how to raise the limit. A first pull of a large image over a slow link that
+  used to be waited for now fails after five minutes.
+- **Added** `PostgresServerFixture.Current` is the assembly's running fixture, for a test that cannot take it through a
+  constructor, such as one that makes its database in a field initializer.
+- **Added** `TestDatabase<TContext>` is a test's own database for an EF context, configured as `AddPostgresContext`
+  configures it, with its tables created when the first context is asked for, and contexts with an interceptor.
+- **Added** `TestSerializableWork.Instance` is the `ISerializableWork` that `AddPostgresServices` registers, for a store
+  a test builds by hand.
+- **Changed** The package depends on `Meadowlark.Foundation.Persistence.Postgres` and the ASP.NET Core framework.
 
 ### Meadowlark.Foundation.Web
 
