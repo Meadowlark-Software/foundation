@@ -7,6 +7,23 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.19.1, for the additions to `Meadowlark.Foundation.AppHost` and
+  `Meadowlark.Foundation.AppHost.Azure`.
+
+### Meadowlark.Foundation.AppHost
+
+- **Added** `AddCaddyProxy` adds Caddy to a Docker Compose environment, serving the site's name over HTTPS with a
+  certificate it renews itself, in front of a service that trusts its forwarded headers.
+- **Added** `WithServicesRestartedUnlessStopped` and `WithJournaldLogging` set a Compose file's services to restart
+  until stopped, except one-off jobs, and to log to the server's systemd journal.
+
+### Meadowlark.Foundation.AppHost.Azure
+
+- **Added** `WithCustomDomain` binds a host name of the service's own to its container app, first alone and then, once
+  Azure has issued it, with a managed certificate.
+
 ## 0.19.0 (2026-12-16)
 
 ### Every package
