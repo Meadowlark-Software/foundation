@@ -82,3 +82,14 @@ function secondsIn(value: unknown): number | null {
     const seconds = typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value.trim()) : value;
     return typeof seconds === 'number' && Number.isInteger(seconds) && seconds >= 0 ? seconds : null;
 }
+
+/**
+ * Returns a failed request's body as the type a guard accepts, such as `bodyOf(failure, isRefusal)?.usedBy`.
+ *
+ * @param failure - The failure.
+ * @param is - A type guard for the body's type.
+ * @returns The body, or `null` if there is none or `is` rejects it.
+ */
+export function bodyOf<TBody extends object>(failure: Failure, is: (body: object) => body is TBody): TBody | null {
+    return failure.body !== null && is(failure.body) ? failure.body : null;
+}
