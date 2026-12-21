@@ -9,7 +9,7 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Every package
 
-- **Changed** Every package is at 0.19.1, for the additions to `Meadowlark.Foundation.Persistence.Postgres.Testing`.
+- **Changed** Every package is at 0.20.0, for the additions to `Meadowlark.Foundation.Persistence.Postgres.Testing`.
 
 ### Meadowlark.Foundation.Persistence.Postgres.Testing
 
