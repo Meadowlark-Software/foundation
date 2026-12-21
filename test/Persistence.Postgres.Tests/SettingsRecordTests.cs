@@ -11,6 +11,80 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
 public sealed class SettingsRecordTests
 {
+    private const string OrdersDatabase = "orders-db";
+    private const string OrdersMigrations = "Orders.Migrations";
+    private const string RolePassword = "role-secret";
+
+    [Fact]
+    public void AContextReadsItsConnectionStringNameAndMigrationsAssemblyFromThePersistenceSection()
+    {
+        var configuration = Configuration(new()
+        {
+            ["Persistence:ConnectionStringName"] = OrdersDatabase,
+            ["Persistence:MigrationsAssembly"] = OrdersMigrations,
+        });
+
+        var context = PostgresContext.FromConfiguration(configuration);
+
+        Assert.Equal(new PostgresContext { ConnectionStringName = OrdersDatabase, MigrationsAssembly = OrdersMigrations }, context);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void AContextFromConfigurationHasNoMigrationsAssemblyWhenTheSectionLeavesItAbsentOrEmpty(string? assembly)
+    {
+        var configuration = Configuration(new()
+        {
+            ["Persistence:ConnectionStringName"] = OrdersDatabase,
+            ["Persistence:MigrationsAssembly"] = assembly,
+        });
+
+        Assert.Null(PostgresContext.FromConfiguration(configuration).MigrationsAssembly);
+    }
+
+    [Fact]
+    public void AContextFromConfigurationAcceptsTheApplicationRoleAndKeepsItsPasswordOutOfItsText()
+    {
+        var configuration = Configuration(new()
+        {
+            ["Persistence:ConnectionStringName"] = OrdersDatabase,
+            ["Persistence:ApplicationRole:Name"] = "orders_app",
+            ["Persistence:ApplicationRole:Password"] = RolePassword,
+        });
+
+        var context = PostgresContext.FromConfiguration(configuration);
+
+        Assert.Equal(OrdersDatabase, context.ConnectionStringName);
+        Assert.DoesNotContain(RolePassword, context.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AContextFromConfigurationRefusesAKeyThePersistenceSectionDoesNotHave()
+    {
+        var configuration = Configuration(new()
+        {
+            ["Persistence:ConnectionStringName"] = OrdersDatabase,
+            ["Persistence:ConnectionString"] = "Host=orders",
+        });
+
+        var error = Assert.Throws<InvalidOperationException>(() => PostgresContext.FromConfiguration(configuration));
+
+        Assert.Contains("Persistence:ConnectionString is not a setting", error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void AContextFromConfigurationRefusesAMissingOrEmptyConnectionStringName(string? name)
+    {
+        var configuration = Configuration(new() { ["Persistence:ConnectionStringName"] = name });
+
+        var error = Assert.Throws<InvalidOperationException>(() => PostgresContext.FromConfiguration(configuration));
+
+        Assert.Contains("Persistence:ConnectionStringName must be the name of a connection string", error.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void AContextWithNoConnectionStringNameIsRefused()
     {
@@ -125,4 +199,7 @@ public sealed class SettingsRecordTests
 
         Assert.Contains("CollisionRetry:MaxAttempts must be at least 1; it is 0", error.Message, StringComparison.Ordinal);
     }
+
+    private static IConfiguration Configuration(Dictionary<string, string?> values) =>
+        new ConfigurationBuilder().AddInMemoryCollection(values).Build();
 }

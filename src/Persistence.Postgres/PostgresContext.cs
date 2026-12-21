@@ -1,11 +1,19 @@
 using Meadowlark.Foundation.Hosting;
+using Meadowlark.Foundation.Persistence.Postgres.Migrations;
+using Microsoft.Extensions.Configuration;
 
 namespace Meadowlark.Foundation.Persistence.Postgres;
 
 /// <summary>Represents the settings for one <c>DbContext</c> that uses Postgres.</summary>
-/// <remarks>Pass them when the context is registered, or read them from a configuration section with <c>SettingsReader</c>.</remarks>
+/// <remarks>
+/// Pass them when the context is registered, read the <c>Persistence</c> section with <see cref="FromConfiguration"/>, or read
+/// another section with <c>SettingsReader</c>.
+/// </remarks>
 public sealed record PostgresContext : ICheckedSettings
 {
+    /// <summary>Represents the configuration section <see cref="FromConfiguration"/> reads, which also holds the application role.</summary>
+    internal const string SectionName = "Persistence";
+
     /// <summary>Gets the name of the connection string, read from <c>ConnectionStrings:&lt;name&gt;</c>. It is required.</summary>
     public string ConnectionStringName { get; init; } = "";
 
@@ -45,9 +53,47 @@ public sealed record PostgresContext : ICheckedSettings
     /// </remarks>
     public bool ReadinessCheck { get; init; } = true;
 
+    /// <summary>Creates a <see cref="PostgresContext"/> from the <c>Persistence</c> configuration section.</summary>
+    /// <param name="configuration">The configuration to read.</param>
+    /// <returns>
+    /// The settings with <see cref="ConnectionStringName"/> and <see cref="MigrationsAssembly"/> from the section, and every
+    /// other setting at its default. To change the others, use <c>with</c> on the result.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// <c>ConnectionStringName</c> is missing or empty, or the section has a key other than <c>ConnectionStringName</c>,
+    /// <c>MigrationsAssembly</c>, <c>ApplicationRole:Name</c> and <c>ApplicationRole:Password</c>. The message names each
+    /// problem by its configuration key.
+    /// </exception>
+    /// <remarks>
+    /// An empty <c>MigrationsAssembly</c> is unset. The application role is the migration job's, which reads it itself; it
+    /// is accepted here so the section's other keys can still be checked.
+    /// </remarks>
+    public static PostgresContext FromConfiguration(IConfiguration configuration)
+    {
+        var section = configuration.GetSection(SectionName);
+        var context = new PostgresContext
+        {
+            ConnectionStringName = section[nameof(ConnectionStringName)] ?? "",
+            MigrationsAssembly = section[nameof(MigrationsAssembly)] is { Length: > 0 } assembly ? assembly : null,
+        };
+        SettingsCheck.ThrowIfAny(new SettingsCheck(SectionName).RejectUnknownKeys(configuration, typeof(PersistenceSection)).Validate(context));
+        return context;
+    }
+
     /// <inheritdoc/>
     public void Check(SettingsCheck check) => check.Require(
         !string.IsNullOrWhiteSpace(ConnectionStringName),
         nameof(ConnectionStringName),
         "the name of a connection string, such as \"app\"; it is empty");
+
+    /// <summary>Represents the keys of the <c>Persistence</c> section, for the check of unknown keys; it is never created.</summary>
+    /// <remarks>The values are read one by one instead of bound, so the role's password is never copied into the settings.</remarks>
+    private sealed class PersistenceSection
+    {
+        public string? ConnectionStringName { get; init; }
+
+        public string? MigrationsAssembly { get; init; }
+
+        public ApplicationRoleSettings? ApplicationRole { get; init; }
+    }
 }
