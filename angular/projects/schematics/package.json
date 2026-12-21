@@ -1,6 +1,6 @@
 {
   "name": "@meadowlark-software/schematics",
-  "version": "0.19.1",
+  "version": "0.20.0",
   "description": "Angular schematics that create a Meadowlark client and add a slice's page to it.",
   "license": "MIT",
   "author": "Meadowlark Software",
