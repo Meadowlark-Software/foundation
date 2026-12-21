@@ -82,6 +82,26 @@ api
 On Azure Container Apps, `Meadowlark.Foundation.AppHost.Azure` has `WithAzureAllowedHosts`,
 `PublishBehindContainerAppsIngress` and `WithKeyVaultDataProtection` instead.
 
+## Docker Compose server
+
+`AddCaddyProxy` adds Caddy to a Compose environment when the app host publishes: it serves the site's name on ports 80
+and 443, gets and renews the name's certificate itself, waits for the service to be healthy when it has a healthcheck,
+and passes requests to the service, which it configures with `PublishBehindComposeProxy`.
+`WithServicesRestartedUnlessStopped` restarts every service but one-off jobs, such as the migrations, after a crash or
+the server's restart, and `WithJournaldLogging` sends every service's logs to the server's journal.
+
+```csharp
+var compose = builder
+    .AddDockerComposeEnvironment("orders-env")
+    .WithServicesRestartedUnlessStopped()
+    .WithJournaldLogging();
+
+var proxyNetwork = builder.AddParameter(
+    "proxy-network", ComposeProxyBuilderExtensions.DockerNetworks, publishValueAsDefault: true);
+compose.AddCaddyProxy("orders-proxy", siteHost, api, proxyNetwork);
+api.WithAllowedHosts(ReferenceExpression.Create($"{siteHost}"));
+```
+
 ## Testing
 
 `Meadowlark.Foundation.AppHost.Testing` builds a service's host in a test with the environment the app host's model

@@ -16,6 +16,18 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Fixed** `ThemeService` reads the page's background color for the `theme-color` meta elements once the page has
   loaded, so Firefox no longer warns of a flash of unstyled content when the app starts.
 
+### Meadowlark.Foundation.AppHost
+
+- **Added** `AddCaddyProxy` adds Caddy to a Docker Compose environment, serving the site's name over HTTPS with a
+  certificate it renews itself, in front of a service that trusts its forwarded headers.
+- **Added** `WithServicesRestartedUnlessStopped` and `WithJournaldLogging` set a Compose file's services to restart
+  until stopped, except one-off jobs, and to log to the server's systemd journal.
+
+### Meadowlark.Foundation.AppHost.Azure
+
+- **Added** `WithCustomDomain` binds a host name of the service's own to its container app, first alone and then, once
+  Azure has issued it, with a managed certificate.
+
 ### Meadowlark.Foundation.Persistence.Postgres
 
 - **Added** `PostgresContext.FromConfiguration` reads a context's `ConnectionStringName` and `MigrationsAssembly` from
