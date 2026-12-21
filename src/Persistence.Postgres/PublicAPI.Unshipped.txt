@@ -1,1 +1,2 @@
 #nullable enable
+static Meadowlark.Foundation.Persistence.Postgres.PostgresContext.FromConfiguration(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> Meadowlark.Foundation.Persistence.Postgres.PostgresContext!

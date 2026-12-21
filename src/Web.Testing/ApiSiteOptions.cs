@@ -10,7 +10,19 @@ public sealed class ApiSiteOptions
     /// Gets the action that maps the endpoints under test on the group for <see cref="Prefix"/>, as the service's startup
     /// does, such as <c>api =&gt; api.MapNotes()</c>.
     /// </summary>
-    public required Action<IEndpointRouteBuilder> Map { get; init; }
+    /// <remarks>The default is <see langword="null"/>, for a site that hosts only <see cref="Controllers"/>.</remarks>
+    public Action<IEndpointRouteBuilder>? Map { get; init; }
+
+    /// <summary>
+    /// Gets the controllers the site hosts, mapped under <see cref="Prefix"/> as <c>MapApi().MapControllers()</c> maps
+    /// them in the service. The default is empty, which hosts none.
+    /// </summary>
+    /// <remarks>
+    /// Only these controllers are hosted, whatever else their assemblies hold, so one test's controllers do not answer
+    /// another's requests. Their routes are under <see cref="Prefix"/>, so a controller routed <c>notes</c> answers
+    /// <c>api/notes</c>.
+    /// </remarks>
+    public IReadOnlyList<Type> Controllers { get; init; } = [];
 
     /// <summary>
     /// Gets the action that registers the services the endpoints need, such as a substitute for a service they call. It runs

@@ -30,4 +30,15 @@ public sealed class LoopbackSiteOptions
     /// embedded in the test assembly. The default is <see langword="null"/>, which uses the content root's <c>wwwroot</c>.
     /// </summary>
     public IFileProvider? WebRoot { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the site maps a test sign-in at <see cref="LoopbackSite.TestSignInPath"/>, for
+    /// <see cref="LoopbackSite.ClientSignedInAsAsync"/>. The default is <see langword="false"/>.
+    /// </summary>
+    /// <remarks>
+    /// The sign-in signs in anyone who asks, through the app's default sign-in scheme, such as the session cookie
+    /// <c>AddCookieSignIn</c> registers, so the requests that follow run through the service's own authentication. It is
+    /// left out of the OpenAPI document.
+    /// </remarks>
+    public bool TestSignIn { get; init; }
 }

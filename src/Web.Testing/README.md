@@ -31,6 +31,16 @@ Assert.Contains(site.Logs.GetSnapshot(), logged => logged.Level == LogLevel.Warn
 them as a browser does, including the session's Secure cookie over plain HTTP; `LoopbackCookies` is its handler, for a
 test's own client.
 
+With `TestSignIn` set, the site maps a test sign-in, and `ClientSignedInAsAsync` creates a client holding the service's
+own session for whoever the test says.
+
+```csharp
+await using var site = new LoopbackSite(new LoopbackSiteOptions { TestSignIn = true, Register = ..., Pipeline = ... });
+await site.StartAsync(cancellationToken);
+
+var ada = await site.ClientSignedInAsAsync(key: "5", name: "Ada", cancellationToken: cancellationToken);
+```
+
 ## API site
 
 `ApiSite` runs a slice's endpoints behind `UseWebDefaults` from `Meadowlark.Foundation.Web`, as the service does, so
@@ -50,9 +60,31 @@ using var created = await ada.PostAsJsonAsync("/api/notes", new NewNote { Text =
 using var refused = await site.Client.GetAsync("/api/notes", cancellationToken);
 ```
 
+`ApiSiteOptions.Controllers` hosts controllers under the prefix too, as `MapApi().MapControllers()` does in the service,
+and only those given.
+
+```csharp
+await using var site = new ApiSite(new ApiSiteOptions { Controllers = [typeof(NotesController)] });
+```
+
 `ApiSiteOptions.Web` and `Pipeline` change the web defaults and the pipeline as the service's own `AddWebDefaults` and
 `UseWebDefaults` do. `ClientSignedInWithClaims` adds claims of the test's own, and `SignedOutEverywhere` records whom
 the endpoints signed out.
+
+## Signed-in principals
+
+`TestPeople.SignedIn` builds a principal with the claims Foundation's sign-in gives, for a unit test that calls a
+controller or handler directly.
+
+```csharp
+var controller = new NotesController(notes)
+{
+    ControllerContext = new ControllerContext
+    {
+        HttpContext = new DefaultHttpContext { User = TestPeople.SignedIn(key: "5", name: "Ada", roles: ["admin"]) },
+    },
+};
+```
 
 ## Kept OpenAPI document
 

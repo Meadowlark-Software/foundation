@@ -1,1 +1,3 @@
 #nullable enable
+Meadowlark.Foundation.AppHost.Azure.CustomDomainBuilderExtensions
+static Meadowlark.Foundation.AppHost.Azure.CustomDomainBuilderExtensions.WithCustomDomain<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! service, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ParameterResource!>! host, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ParameterResource!>? certificateName = null) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!

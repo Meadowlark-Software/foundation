@@ -52,4 +52,10 @@ internal static partial class WebLog
         Level = LogLevel.Warning,
         Message = "No IDistributedCache every instance shares is registered, so a sign-out ends the person's other sessions only on this instance; register one, such as Redis's, if the service runs as more than one")]
     public static partial void SignOutsInProcess(ILogger logger);
+
+    [LoggerMessage(
+        EventId = 9,
+        Level = LogLevel.Warning,
+        Message = "The roles of a person could not be found out; the roles last known, if recent, serve until the source answers")]
+    public static partial void PersonRolesUnanswered(ILogger logger, Exception exception);
 }

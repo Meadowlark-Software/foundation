@@ -1,3 +1,7 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { SchematicTestRunner } from '@angular-devkit/schematics/testing';
 import type { UnitTestTree } from '@angular-devkit/schematics/testing';
 import { describe, expect, it } from 'vitest';
@@ -108,6 +112,30 @@ describe('ng-new', () => {
             expect({ name, version: pinned[name] }).toEqual({ name, version: ours[name] });
         }
         expect((await client()).readContent('/angular-app/.nvmrc')).toBe(nvmrc);
+    });
+
+    it("checks the client's messages, which pass, and recompiles them as they change while it serves", async () => {
+        const tree = await client();
+        const folder = mkdtempSync(join(tmpdir(), 'ng-new-'));
+        try {
+            for (const file of tree.files.filter((path) => path.startsWith('/angular-app/'))) {
+                const path = join(folder, file.slice('/angular-app/'.length));
+                mkdirSync(dirname(path), { recursive: true });
+                writeFileSync(path, tree.readContent(file));
+            }
+            const bin = new URL('../../angular-config/messages.mjs', import.meta.url).pathname;
+            const checked = spawnSync(process.execPath, [bin, 'check'], { cwd: folder, encoding: 'utf8' });
+
+            expect({ status: checked.status, errors: checked.stderr }).toEqual({ status: 0, errors: '' });
+        } finally {
+            rmSync(folder, { recursive: true, force: true });
+        }
+        const scripts = manifestOf(tree).scripts;
+        expect(scripts['messages:check']).toBe('meadowlark-messages check');
+        expect(scripts['check']).toContain('npm run messages:check');
+        expect(tree.readContent('/angular-app/scripts/serve.mjs')).toContain(
+            "'compile', '--project', './project.inlang', '--outdir', './src/paraglide', '--watch'",
+        );
     });
 
     it('installs the packages unless told not to', async () => {

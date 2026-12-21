@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Meadowlark.Foundation.Web.DependencyInjection;
 using Meadowlark.Foundation.Web.Sessions;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.Extensions.Logging.Testing;
 
 namespace Meadowlark.Foundation.Web.Testing;
@@ -50,6 +51,11 @@ public sealed class ApiSite : IAsyncDisposable
                 builder.AddWebDefaults(options.Web ?? (web => web));
                 TestSignIn.AddTo(builder.Services);
                 builder.Services.AddSingleton<IPersonSignOuts>(_signOuts);
+                if (options.Controllers.Count > 0)
+                {
+                    AddControllers(builder.Services, options.Controllers);
+                }
+
                 options.Register?.Invoke(builder);
             },
             Pipeline = app =>
@@ -58,7 +64,12 @@ public sealed class ApiSite : IAsyncDisposable
                 var prefix = options.Prefix.Trim('/');
                 var pipeline = new WebPipeline { ServesClientFiles = false, ApiPrefix = prefix.Length > 0 ? prefix : null };
                 app.UseWebDefaults(options.Pipeline?.Invoke(pipeline) ?? pipeline);
-                options.Map(app.MapGroup(options.Prefix).ValidateRequests());
+                var api = app.MapGroup(options.Prefix).ValidateRequests();
+                options.Map?.Invoke(api);
+                if (options.Controllers.Count > 0)
+                {
+                    api.MapControllers();
+                }
             },
         });
     }
@@ -130,32 +141,15 @@ public sealed class ApiSite : IAsyncDisposable
 
     private HttpClient SignedIn(string? key, string? name, IReadOnlyCollection<string>? roles, IReadOnlyCollection<Claim> claims)
     {
-        if (string.IsNullOrEmpty(key) && string.IsNullOrEmpty(name))
-        {
-            throw new ArgumentException($"A person needs a key, a name or both; {nameof(Client)} sends requests from no one.", nameof(key));
-        }
-
         var client = new HttpClient(new SocketsHttpHandler { UseCookies = false }) { BaseAddress = Address };
-        if (!string.IsNullOrEmpty(key))
+        try
         {
-            client.DefaultRequestHeaders.Add(TestSignIn.KeyHeader, Uri.EscapeDataString(key));
+            TestSignIn.Name(client.DefaultRequestHeaders, key, name, roles, claims);
         }
-
-        if (!string.IsNullOrEmpty(name))
+        catch (ArgumentException)
         {
-            client.DefaultRequestHeaders.Add(TestSignIn.NameHeader, Uri.EscapeDataString(name));
-        }
-
-        if (roles is { Count: > 0 })
-        {
-            client.DefaultRequestHeaders.Add(TestSignIn.RolesHeader, string.Join(',', roles.Select(Uri.EscapeDataString)));
-        }
-
-        if (claims.Count > 0)
-        {
-            client.DefaultRequestHeaders.Add(
-                TestSignIn.ClaimsHeader,
-                string.Join(',', claims.Select(claim => $"{Uri.EscapeDataString(claim.Type)}={Uri.EscapeDataString(claim.Value)}")));
+            client.Dispose();
+            throw;
         }
 
         lock (_people)
@@ -165,6 +159,20 @@ public sealed class ApiSite : IAsyncDisposable
 
         return client;
     }
+
+    private static void AddControllers(IServiceCollection services, IReadOnlyList<Type> controllers) =>
+        services.AddControllers().ConfigureApplicationPartManager(parts =>
+        {
+            foreach (var assembly in controllers.Select(controller => controller.Assembly).Distinct())
+            {
+                if (!parts.ApplicationParts.OfType<AssemblyPart>().Any(part => part.Assembly == assembly))
+                {
+                    parts.ApplicationParts.Add(new AssemblyPart(assembly));
+                }
+            }
+
+            parts.FeatureProviders.Add(new HostedControllers(controllers));
+        });
 
     /// <summary>Stops the site, disposes the clients it created, and releases its port.</summary>
     /// <returns>A task that represents the asynchronous dispose operation.</returns>
