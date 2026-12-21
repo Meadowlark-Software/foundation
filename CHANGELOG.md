@@ -9,7 +9,12 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Every package
 
-- **Changed** Every package is at 0.20.0, for the addition to `Meadowlark.Foundation.Persistence.Postgres`.
+- **Changed** Every package is at 0.20.0, for the additions and fixes below.
+
+### @meadowlark-software/angular
+
+- **Fixed** `ThemeService` reads the page's background color for the `theme-color` meta elements once the page has
+  loaded, so Firefox no longer warns of a flash of unstyled content when the app starts.
 
 ### Meadowlark.Foundation.Persistence.Postgres
 
