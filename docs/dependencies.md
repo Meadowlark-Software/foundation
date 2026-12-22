@@ -18,14 +18,14 @@ Which project may reference which.
 | `FileFormats` | No project and no package |
 | `Hosting` | No project; the `Microsoft.Extensions.Configuration.Binder` package, for `AddSettings`, and `Microsoft.Extensions.Configuration.Json`, for `AddLocalSettings` |
 | `Jobs` | `Hosting`, whose `ApiDocumentBuild` says when no job runs |
-| `Persistence.Postgres` | `DataProtection`, `Hosting`, `Jobs`; the ASP.NET Core framework; the `Npgsql.EntityFrameworkCore.PostgreSQL` and `EFCore.NamingConventions` packages |
+| `Persistence.Postgres` | `DataProtection`, `Hosting`, `Jobs`, `Platform`, for the pages it reads; the ASP.NET Core framework; the `Npgsql.EntityFrameworkCore.PostgreSQL` and `EFCore.NamingConventions` packages |
 | `Persistence.Postgres.Testing` | `Persistence.Postgres`, whose context configuration a test database repeats and whose serializable work it hands out; the ASP.NET Core framework; the `Npgsql`, `Testcontainers.PostgreSql` and `xunit.v3.extensibility.core` packages |
 | `Platform` | No project and no package |
 | `Platform.Testing` | `Platform` |
 | `Processes` | No project and no package |
 | `Processes.Windows` | `Platform`, for `IEnvironment`, `Processes` |
 | `ServiceDefaults` | `Hosting`, whose settings check the health port's; the ASP.NET Core framework, `Microsoft.Extensions.ServiceDiscovery` and the `OpenTelemetry` exporter, hosting and instrumentation packages |
-| `Web` | `Hosting`, `Jobs`, for the job board it maps, `Platform`, for the JSON settings it applies to bodies; the ASP.NET Core framework and the `Microsoft.AspNetCore.OpenApi` package |
+| `Web` | `Hosting`, `Jobs`, for the job board it maps, `Platform`, for the JSON settings it applies to bodies and the pages it answers with; the ASP.NET Core framework and the `Microsoft.AspNetCore.OpenApi` package |
 | `Web.SignIn` | `Web`; the ASP.NET Core framework and the `Microsoft.AspNetCore.Authentication.OpenIdConnect` package |
 | `Web.Testing` | `Web`; the ASP.NET Core framework and the `Microsoft.Extensions.Diagnostics.Testing` package |
 | `Templates` | No project and no package; the projects under `content/` belong to the repositories it creates, not to this one |

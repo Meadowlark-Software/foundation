@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="Meadowlark.Foundation.Platform" />
     <ProjectReference Include="../Notes/Notes.csproj" />
   </ItemGroup>
 

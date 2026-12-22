@@ -10,7 +10,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 ### Every package
 
 - **Changed** Every package is at 0.21.0, because `IPersonSignOuts` moved, `IPersonSessions` is gone, the session's
-  OpenAPI tag is now `Session`, and jobs and the outbox are traced; the additions and fixes are below.
+  OpenAPI tag is now `Session`, jobs and the outbox are traced, and the paging types moved to
+  `Meadowlark.Foundation.Platform`; the additions and fixes are below.
 
 ### Meadowlark.Foundation.AppHost.Testing
 
@@ -32,6 +33,10 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Persistence.Postgres
 
+- **Changed** `Page` and `PageRequest` are in `Meadowlark.Foundation.Platform`, and `OkOrBadCursor` is in
+  `Meadowlark.Foundation.Web`, so a service and its endpoints can page without this package.
+- **Upgrading** Add `using Meadowlark.Foundation.Platform;` where `Page` or `PageRequest` is used, and
+  `using Meadowlark.Foundation.Web;`, with that package, where `OkOrBadCursor` is.
 - **Added** Each delivery of an outbox event is a span on the `Meadowlark.Foundation.Persistence.Postgres` activity
   source, within the span of the delivery job's pass.
 - **Changed** `AddPostgresSessions` registers `IPersonSignOuts`, which deletes the person's sessions. Signing out then
@@ -43,6 +48,10 @@ take the version. Changes waiting for a release are under **Unreleased**.
   with `AddPostgresSessions`. Empty the `sessions` table as you upgrade if you had one, which signs everyone out: a
   session that only the cache refused, and that no browser has used since, would otherwise stand again until it lapses.
 
+### Meadowlark.Foundation.Platform
+
+- **Added** `Page` and `PageRequest`, which were in `Meadowlark.Foundation.Persistence.Postgres`.
+
 ### Meadowlark.Foundation.ServiceDefaults
 
 - **Changed** `AddServiceDefaults` traces the Foundation packages' activity sources, as it already exported their
@@ -51,6 +60,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Templates
 
+- **Changed** A new repository's list of notes is read a page at a time, by keyset, where it was cut off at 100. Its
+  services project references `Meadowlark.Foundation.Platform`.
 - **Added** A new repository's `test/AppHost.Tests` builds the API and the migration job with what the app host gives each
   when published, so a setting either refuses, or a service it cannot make, fails a test and not the deployment.
 - **Changed** A new repository's OpenAPI document is titled for the product, such as `Wren API`, and is fit for
@@ -68,6 +79,7 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Web
 
+- **Added** `OkOrBadCursor`, which was in `Meadowlark.Foundation.Persistence.Postgres`.
 - **Fixed** The OpenAPI document tags the session's endpoints `Session`, not with the name of the app's assembly.
 - **Upgrading** Write a kept OpenAPI document again, and generate the client's types from it, if it has the session.
 - **Changed** Signing out calls the service's `IPersonSignOuts`, whichever is registered, and only the package's own
@@ -79,6 +91,11 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Added** `KeptOpenApiDocument.AssertBuiltAsync` checks the document an API's build wrote against the kept one, for a
   test with no host.
+
+### @meadowlark-software/schematics
+
+- **Changed** A slice's page lists its items a page at a time, with a button for more, as the API the template makes now
+  answers. Generate a slice's page only against an API whose list is a page.
 
 ## 0.20.0 (2026-12-21)
 

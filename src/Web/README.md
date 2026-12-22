@@ -94,6 +94,16 @@ When a dependency is temporarily unavailable, throw `ServiceUnavailableException
 throw new ServiceUnavailableException { Code = "pricesUnavailable", RetryAfter = TimeSpan.FromSeconds(30) };
 ```
 
+## Pages
+
+`OkOrBadCursor` answers with a `Page` from `Meadowlark.Foundation.Platform`, or with a 400 problem whose code is
+`badCursor` when there is none, so the client starts again from the first page.
+
+```csharp
+api.MapGet("/orders", async (string? after, IOrders orders, CancellationToken cancellationToken) =>
+    (await orders.ListAsync(new PageRequest(after), cancellationToken)).OkOrBadCursor(OrderSummary.Of));
+```
+
 ## Sessions
 
 `AddCookieSignIn` keeps a session in a secure cookie and requires a signed-in person on every endpoint that does not

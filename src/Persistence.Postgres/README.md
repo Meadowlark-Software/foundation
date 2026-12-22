@@ -141,8 +141,8 @@ await context.SaveChangesAsync(cancellationToken);
 ## Paging
 
 `ToPageAsync` reads a query one page at a time by keyset, so a deep page costs the same as the first, and rows added
-or removed between pages do not make later rows repeat or be skipped. `OkOrBadCursor` answers with the page, or with
-a 400 problem for a cursor that is not valid.
+or removed between pages do not make later rows repeat or be skipped. The page is `null` for a cursor that is not
+valid, which `OkOrBadCursor` in `Meadowlark.Foundation.Web` answers with a 400 problem.
 
 ```csharp
 static readonly KeysetOrder<Order, DateTimeOffset, long> Newest =
@@ -150,7 +150,7 @@ static readonly KeysetOrder<Order, DateTimeOffset, long> Newest =
 
 var page = await context.Orders.Where(order => order.CustomerId == customerId)
     .ToPageAsync(Newest, new PageRequest(after, size), cancellationToken);
-return page.OkOrBadCursor(OrderSummary.Of);
+return page?.Select(OrderSummary.Of);
 ```
 
 ## Optimistic concurrency

@@ -1,3 +1,41 @@
 #nullable enable
 *REMOVED*Meadowlark.Foundation.Persistence.Postgres.Sessions.IPersonSessions
 *REMOVED*Meadowlark.Foundation.Persistence.Postgres.Sessions.IPersonSessions.EndAllAsync(string! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+*REMOVED*const Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.DefaultSize = 50 -> int
+*REMOVED*const Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.MaxSize = 200 -> int
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.<Clone>$() -> Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>!
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.Deconstruct(out System.Collections.Generic.IReadOnlyList<T>! Items, out string? Next) -> void
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.Equals(Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>? other) -> bool
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.Items.get -> System.Collections.Generic.IReadOnlyList<T>!
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.Items.init -> void
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.Next.get -> string?
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.Next.init -> void
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.Page(System.Collections.Generic.IReadOnlyList<T>! Items, string? Next) -> void
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.Select<TResult>(System.Func<T, TResult>! selector) -> Meadowlark.Foundation.Persistence.Postgres.Paging.Page<TResult>!
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.<Clone>$() -> Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest!
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.After.get -> string?
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.After.init -> void
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.Deconstruct(out string? After, out int Size) -> void
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.Equals(Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest? other) -> bool
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.PageRequest(string? After = null, int Size = 50) -> void
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.Rows.get -> int
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.Size.get -> int
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.Size.init -> void
+*REMOVED*override Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.Equals(object? obj) -> bool
+*REMOVED*override Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.GetHashCode() -> int
+*REMOVED*override Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.ToString() -> string!
+*REMOVED*override Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.Equals(object? obj) -> bool
+*REMOVED*override Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.GetHashCode() -> int
+*REMOVED*override Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.ToString() -> string!
+*REMOVED*static Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.operator !=(Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>? left, Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>? right) -> bool
+*REMOVED*static Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>.operator ==(Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>? left, Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>? right) -> bool
+*REMOVED*static Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.operator !=(Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest? left, Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest? right) -> bool
+*REMOVED*static Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest.operator ==(Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest? left, Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest? right) -> bool
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Paging.PageAnswerExtensions
+*REMOVED*const Meadowlark.Foundation.Persistence.Postgres.Paging.PageAnswerExtensions.BadCursorCode = "badCursor" -> string!
+*REMOVED*static Meadowlark.Foundation.Persistence.Postgres.Paging.PageAnswerExtensions.OkOrBadCursor<T, TResult>(this Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>? page, System.Func<T, TResult>! selector) -> Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Ok<Meadowlark.Foundation.Persistence.Postgres.Paging.Page<TResult>!>!, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult!>!
+*REMOVED*static Meadowlark.Foundation.Persistence.Postgres.Paging.PageAnswerExtensions.OkOrBadCursor<T>(this Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>? page) -> Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Ok<Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>!>!, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult!>!
+*REMOVED*static Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetPagingExtensions.ToPageAsync<T, TSort, TKey>(this System.Linq.IQueryable<T>! query, Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>! order, Meadowlark.Foundation.Persistence.Postgres.Paging.PageRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Persistence.Postgres.Paging.Page<T>?>!
+static Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetPagingExtensions.ToPageAsync<T, TSort, TKey>(this System.Linq.IQueryable<T>! query, Meadowlark.Foundation.Persistence.Postgres.Paging.KeysetOrder<T, TSort, TKey>! order, Meadowlark.Foundation.Platform.PageRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Platform.Page<T>?>!

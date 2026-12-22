@@ -1,4 +1,4 @@
-namespace Meadowlark.Foundation.Persistence.Postgres.Paging;
+namespace Meadowlark.Foundation.Platform;
 
 /// <summary>Represents one page of rows and the cursor to the next page.</summary>
 /// <typeparam name="T">The type of the rows.</typeparam>

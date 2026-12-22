@@ -1,8 +1,7 @@
-using Meadowlark.Foundation.Persistence.Postgres.Paging;
-using Meadowlark.Foundation.Web;
+using Meadowlark.Foundation.Platform;
 using Microsoft.AspNetCore.Http.HttpResults;
 
-namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
+namespace Meadowlark.Foundation.Web.Tests;
 
 public sealed class PageAnswerTests
 {
@@ -25,14 +24,13 @@ public sealed class PageAnswerTests
     }
 
     [Fact]
-    public void NoPageIsAnsweredAsTheWebPackagesProblemsAre()
+    public void NoPageIsAnsweredAsABadCursor()
     {
         Page<int>? none = null;
 
         var refused = Assert.IsType<ProblemHttpResult>(none.OkOrBadCursor().Result);
 
-        var expected = Problems.Failed(400, "badCursor");
-        Assert.Equal(expected.StatusCode, refused.StatusCode);
-        Assert.Equal(expected.ProblemDetails.Extensions, refused.ProblemDetails.Extensions);
+        Assert.Equal(400, refused.StatusCode);
+        Assert.Equal("badCursor", refused.ProblemDetails.Extensions["code"]);
     }
 }

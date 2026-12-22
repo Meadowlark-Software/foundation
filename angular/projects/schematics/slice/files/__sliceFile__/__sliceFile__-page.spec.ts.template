@@ -24,24 +24,41 @@ describe('<%= classify(slice) %>Page', () => {
     it('lists what the API answers, with when each was written', async () => {
         const { container, http } = await renderPage();
 
-        http.expectOne(ADDRESS).flush([{ id: 1, text: 'The first', writtenAt: new Date(NOW - 5 * 60_000).toISOString() }]);
+        http.expectOne(ADDRESS).flush({
+            items: [{ id: 1, text: 'The first', writtenAt: new Date(NOW - 5 * 60_000).toISOString() }],
+            next: null,
+        });
 
         expect(await screen.findByText('The first')).toBeTruthy();
         expect(screen.getByText('Written 5 minutes ago')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
         await assertAccessible(container);
+    });
+
+    it('adds the next page to the list when asked for more, until there are no more', async () => {
+        const { http } = await renderPage();
+        const writtenAt = new Date(NOW).toISOString();
+        http.expectOne(ADDRESS).flush({ items: [{ id: 2, text: 'The newest', writtenAt }], next: 'older' });
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Show more' }));
+        http.expectOne(`${ADDRESS}?after=older`).flush({ items: [{ id: 1, text: 'The oldest', writtenAt }], next: null });
+
+        expect(await screen.findByText('The oldest')).toBeTruthy();
+        expect(screen.getByText('The newest')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
     });
 
     it('says when there are none', async () => {
         const { http } = await renderPage();
 
-        http.expectOne(ADDRESS).flush([]);
+        http.expectOne(ADDRESS).flush({ items: [], next: null });
 
         expect(await screen.findByText('There are none yet.')).toBeTruthy();
     });
 
     it('shows the code the API gave the text on the field', async () => {
         const { http } = await renderPage();
-        http.expectOne(ADDRESS).flush([]);
+        http.expectOne(ADDRESS).flush({ items: [], next: null });
 
         fireEvent.input(screen.getByLabelText('Text'), { target: { value: 'Too much' } });
         fireEvent.click(screen.getByRole('button', { name: 'Write' }));
@@ -54,7 +71,7 @@ describe('<%= classify(slice) %>Page', () => {
 
     it('lists the new one once it is written', async () => {
         const { http } = await renderPage();
-        http.expectOne(ADDRESS).flush([]);
+        http.expectOne(ADDRESS).flush({ items: [], next: null });
 
         fireEvent.input(screen.getByLabelText('Text'), { target: { value: 'Another' } });
         fireEvent.click(screen.getByRole('button', { name: 'Write' }));
@@ -65,7 +82,10 @@ describe('<%= classify(slice) %>Page', () => {
         });
 
         await screen.findByText('Loading…');
-        http.expectOne(ADDRESS).flush([{ id: 2, text: 'Another', writtenAt: new Date(NOW).toISOString() }]);
+        http.expectOne(ADDRESS).flush({
+            items: [{ id: 2, text: 'Another', writtenAt: new Date(NOW).toISOString() }],
+            next: null,
+        });
         expect(await screen.findByText('Another')).toBeTruthy();
     });
 });

@@ -1,1 +1,33 @@
 #nullable enable
+const Meadowlark.Foundation.Platform.PageRequest.DefaultSize = 50 -> int
+const Meadowlark.Foundation.Platform.PageRequest.MaxSize = 200 -> int
+Meadowlark.Foundation.Platform.Page<T>
+Meadowlark.Foundation.Platform.Page<T>.<Clone>$() -> Meadowlark.Foundation.Platform.Page<T>!
+Meadowlark.Foundation.Platform.Page<T>.Deconstruct(out System.Collections.Generic.IReadOnlyList<T>! Items, out string? Next) -> void
+Meadowlark.Foundation.Platform.Page<T>.Equals(Meadowlark.Foundation.Platform.Page<T>? other) -> bool
+Meadowlark.Foundation.Platform.Page<T>.Items.get -> System.Collections.Generic.IReadOnlyList<T>!
+Meadowlark.Foundation.Platform.Page<T>.Items.init -> void
+Meadowlark.Foundation.Platform.Page<T>.Next.get -> string?
+Meadowlark.Foundation.Platform.Page<T>.Next.init -> void
+Meadowlark.Foundation.Platform.Page<T>.Page(System.Collections.Generic.IReadOnlyList<T>! Items, string? Next) -> void
+Meadowlark.Foundation.Platform.Page<T>.Select<TResult>(System.Func<T, TResult>! selector) -> Meadowlark.Foundation.Platform.Page<TResult>!
+Meadowlark.Foundation.Platform.PageRequest
+Meadowlark.Foundation.Platform.PageRequest.<Clone>$() -> Meadowlark.Foundation.Platform.PageRequest!
+Meadowlark.Foundation.Platform.PageRequest.After.get -> string?
+Meadowlark.Foundation.Platform.PageRequest.After.init -> void
+Meadowlark.Foundation.Platform.PageRequest.Deconstruct(out string? After, out int Size) -> void
+Meadowlark.Foundation.Platform.PageRequest.Equals(Meadowlark.Foundation.Platform.PageRequest? other) -> bool
+Meadowlark.Foundation.Platform.PageRequest.PageRequest(string? After = null, int Size = 50) -> void
+Meadowlark.Foundation.Platform.PageRequest.Rows.get -> int
+Meadowlark.Foundation.Platform.PageRequest.Size.get -> int
+Meadowlark.Foundation.Platform.PageRequest.Size.init -> void
+override Meadowlark.Foundation.Platform.Page<T>.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Platform.Page<T>.GetHashCode() -> int
+override Meadowlark.Foundation.Platform.Page<T>.ToString() -> string!
+override Meadowlark.Foundation.Platform.PageRequest.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Platform.PageRequest.GetHashCode() -> int
+override Meadowlark.Foundation.Platform.PageRequest.ToString() -> string!
+static Meadowlark.Foundation.Platform.Page<T>.operator !=(Meadowlark.Foundation.Platform.Page<T>? left, Meadowlark.Foundation.Platform.Page<T>? right) -> bool
+static Meadowlark.Foundation.Platform.Page<T>.operator ==(Meadowlark.Foundation.Platform.Page<T>? left, Meadowlark.Foundation.Platform.Page<T>? right) -> bool
+static Meadowlark.Foundation.Platform.PageRequest.operator !=(Meadowlark.Foundation.Platform.PageRequest? left, Meadowlark.Foundation.Platform.PageRequest? right) -> bool
+static Meadowlark.Foundation.Platform.PageRequest.operator ==(Meadowlark.Foundation.Platform.PageRequest? left, Meadowlark.Foundation.Platform.PageRequest? right) -> bool
