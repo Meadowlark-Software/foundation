@@ -16,11 +16,12 @@ takes all it uses at the same version, which a repository made from the template
 | `Meadowlark.Foundation.DataProtection.Azure` | The `AzureKeyVault` way of encrypting DataProtection's keys, with a key in Azure Key Vault reached as the process's managed identity; kept apart so a service that encrypts them another way does not take the Azure SDK |
 | `Meadowlark.Foundation.FileFormats` | Versioned JSON files a person writes, such as a price list or a rule set, read strictly: every mistake is reported at once, and a version the build does not read is refused |
 | `Meadowlark.Foundation.Hosting` | What every host agrees on: settings read strictly and checked as the host starts, a developer's own settings file, the key a signed-in person is known by, and whether the process is the build writing an API's document |
+| `Meadowlark.Foundation.Http` | Typed clients for third-party sources, as `csharp 28` asks: a `User-Agent` that names a contact, a few retries of a source's own failures and none of a refusal, and timeouts |
 | `Meadowlark.Foundation.Jobs` | Background work for a generic host: scheduled jobs, run in one process at a time, run-once jobs and step timings |
 | `Meadowlark.Foundation.Persistence.Postgres` | EF Core on Postgres: context registration, a migration job that keeps a least-privilege role in step, Serializable retry, a job lock, a transactional outbox, keyset paging, a readiness check, shared data protection keys and sessions kept on the server |
 | `Meadowlark.Foundation.Persistence.Postgres.Testing` | A Postgres container for tests, with an empty database per test, the xUnit v3 assembly fixture that starts it, and an EF context's test database; used only by tests |
 | `Meadowlark.Foundation.Platform` | The seams `csharp 16` requires: `IFileSystem`, `IEnvironment` and `IConsole`; the JSON settings every application shares; and `Page` and `PageRequest`, for lists read a page at a time |
-| `Meadowlark.Foundation.Platform.Testing` | In-memory doubles of those seams; used only by tests |
+| `Meadowlark.Foundation.Platform.Testing` | In-memory doubles of those seams, and `RecordedResponses`, which stands in for the network; used only by tests |
 | `Meadowlark.Foundation.Processes` | Interfaces for reading another process's memory and sending it input, and what of both needs no operating system: byte patterns, region searches and held modifier keys |
 | `Meadowlark.Foundation.Processes.Windows` | Those interfaces on 64-bit Windows: the memory reader, windows, and input that is injected, posted to a window, or posted with the target's cursor and key-state functions patched; it builds anywhere and runs on Windows |
 | `Meadowlark.Foundation.ServiceDefaults` | What every service shares: telemetry, service discovery and health probes on their own port |
@@ -71,6 +72,7 @@ service says only where it differs. Where it differs comes from one of two place
 | --- | --- | --- |
 | ServiceDefaults | `Health:Port`; `OTEL_EXPORTER_OTLP_ENDPOINT` | — |
 | Web | `ForwardedHeaders`, `Hsts`, `RateLimits`, `SignIn`, `SignIn:OpenId`, `AllowedHosts` and `Kestrel:Limits:MaxRequestBodySize`, each changeable by `AddWebDefaults(configure)`, `AddCookieSignIn(configure)` or `AddOpenIdSignIn(configure)`; the provider's client secret only from configuration | `WebPipeline`, for `UseWebDefaults`; the prefix `MapApi` takes |
+| Http | — | `SourceClientOptions` |
 | Jobs | `Jobs`: jobs left off | `JobSchedule` |
 | DataProtection | `DataProtection`, through `SharedDataProtection.FromConfiguration`, read when the keys are first used | `SharedDataProtection`, `KeyProtectionWay` |
 | DataProtection.Azure | `DataProtection:KeyVaultKeyId` and `DataProtection:ManagedIdentityClientId` | `AzureKeyVaultProtection.FromConfiguration`, or `AzureKeyVaultProtection.Way` given to `SharedDataProtection.FromConfiguration` |

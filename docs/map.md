@@ -15,11 +15,12 @@ What each folder of this repository holds.
 | `src/DataProtection.Azure/` | `AzureKeyVaultProtection`: the `AzureKeyVault` way of encrypting the keys, from `DataProtection:KeyVaultKeyId` and `ManagedIdentityClientId` |
 | `src/FileFormats/` | `FileFormat`, which reads a versioned JSON file a person writes and reports everything wrong with it, and `FormatPolicy`, the versions of a file a build reads |
 | `src/Hosting/` | What every host agrees on: `AddSettings`, `SettingsReader` and `SettingsCheck`, `AddLocalSettings`, `PersonKey` and `ApiDocumentBuild` |
+| `src/Http/` | `AddSourceClient`, which registers a typed client for a third-party source, and `SourceClientOptions`; the `User-Agent`, retries and attempt timeout it gives each |
 | `src/Jobs/` | Scheduled jobs, their board and the lock that runs each in one process, run-once jobs, step timings, and `AddJobsServices` |
 | `src/Persistence.Postgres/` | EF Core contexts on Postgres, the migration job and its application role, Serializable retry, the advisory job lock, the outbox, keyset paging, the readiness check, data protection keys and sessions kept on the server |
 | `src/Persistence.Postgres.Testing/` | `PostgresTestServer`: a Postgres container with a database per test, and `PostgresServerFixture`, the xUnit assembly fixture that holds one, and `TestDatabase<TContext>`, an EF context's database for one test |
 | `src/Platform/` | `IFileSystem`, with its halves `IFileManipulation` and `IDirectoryManipulation`, `IEnvironment` and `IConsole`, their real implementations, `AddPlatformServices`, `JsonDefaults`, `Page` and `PageRequest`, `Forward` and `FindAncestorContaining` |
-| `src/Platform.Testing/` | `InMemoryFileSystem`, `InMemoryEnvironment`, `InMemoryConsole` and `RepositoryRoot` |
+| `src/Platform.Testing/` | `InMemoryFileSystem`, `InMemoryEnvironment`, `InMemoryConsole`, `RecordedResponses` and `RepositoryRoot` |
 | `src/Processes/` | The interfaces another process is read and sent input through, and, at its root, the byte patterns, chunked scans and region searches over its memory; `Input/` holds the pointer, the keyboard and `ChordedInput` |
 | `src/Processes.Windows/` | Those interfaces on Windows: at its root the reader and `AddWindowsProcessServices`; in `Input/`, the only part that can change a process, `SendInput/`, `PostMessage/`, `Cursor/` and `Patch/`, which replaces functions in the target, and `AddWindowsInputServices` |
 | `src/Architecture/` | Architecture checks that need a whole repository or a container, each returning what it inspected and its violations |
@@ -34,6 +35,7 @@ What each folder of this repository holds.
 | `test/DataProtection.Azure.Tests/` | Tests of the `AzureKeyVault` way's settings, its encryptor and credential, made without reaching a vault |
 | `test/FileFormats.Tests/` | Tests of what a file is refused for, and of the versions a format reads |
 | `test/Hosting.Tests/` | Tests of the settings, the local settings file, the person's key and the document build |
+| `test/Http.Tests/` | Tests of what a source client sends, retries and gives up on, on recorded responses and a fake clock |
 | `test/Jobs.Tests/` | Tests of the job hosts, the board and the step timer, on a fake clock |
 | `test/Persistence.Postgres.Tests/` | Tests against a real Postgres, started once per run with Testcontainers |
 | `test/Platform.Tests/` | Contract tests run against both file systems: the model for testing a seam and its double |

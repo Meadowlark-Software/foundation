@@ -17,6 +17,7 @@ Which project may reference which.
 | `DataProtection.Azure` | `DataProtection`; the ASP.NET Core framework; the `Azure.Extensions.AspNetCore.DataProtection.Keys` and `Azure.Identity` packages |
 | `FileFormats` | No project and no package |
 | `Hosting` | No project; the `Microsoft.Extensions.Configuration.Binder` package, for `AddSettings`, and `Microsoft.Extensions.Configuration.Json`, for `AddLocalSettings` |
+| `Http` | No project; the `Microsoft.Extensions.Http.Resilience` package, for the retries |
 | `Jobs` | `Hosting`, whose `ApiDocumentBuild` says when no job runs |
 | `Persistence.Postgres` | `DataProtection`, `Hosting`, `Jobs`, `Platform`, for the pages it reads; the ASP.NET Core framework; the `Npgsql.EntityFrameworkCore.PostgreSQL` and `EFCore.NamingConventions` packages |
 | `Persistence.Postgres.Testing` | `Persistence.Postgres`, whose context configuration a test database repeats and whose serializable work it hands out; the ASP.NET Core framework; the `Npgsql`, `Testcontainers.PostgreSql` and `xunit.v3.extensibility.core` packages |
@@ -40,6 +41,7 @@ Which project may reference which.
 | `DataProtection.Tests` | `DataProtection`; the `Microsoft.Extensions.TimeProvider.Testing` package |
 | `FileFormats.Tests` | `FileFormats` |
 | `Hosting.Tests` | `Hosting`; the ASP.NET Core framework |
+| `Http.Tests` | `Http`, `Platform.Testing`, for the network it answers with; the `Microsoft.Extensions.TimeProvider.Testing` package |
 | `Jobs.Tests` | `Jobs`; the ASP.NET Core framework |
 | `Persistence.Postgres.Tests` | `Persistence.Postgres`, `Persistence.Postgres.Testing`, `Web`, `Web.Testing`; the ASP.NET Core framework |
 | `Platform.Tests` | `Platform`, `Platform.Testing` |
