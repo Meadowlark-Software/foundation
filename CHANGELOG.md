@@ -49,6 +49,12 @@ take the version. Changes waiting for a release are under **Unreleased**.
   `KeptOpenApiDocument.AssertBuiltAsync`.
 - **Fixed** A new repository signs a person out on every instance of the API, and no longer warns as it starts that it
   does not.
+- **Fixed** A new repository's app host gives the published API its `AllowedHosts`, without which the API refuses to
+  start, and, on Docker Compose, the certificate for its data protection keys. Both went to the client, which is not
+  deployed.
+- **Upgrading** In a repository made from the template, end the `var api = …` chain in `src/AppHost/Program.cs` at
+  `.WithHealthProbes();` and call `api.WithClient(…);` as its own statement. `WithClient` returns the client's builder,
+  so the settings after it went to the client.
 
 ### Meadowlark.Foundation.Web
 
