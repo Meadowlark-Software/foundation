@@ -70,7 +70,7 @@ its deviations. A deviation comes from one of two places:
 | Package | From configuration | From code |
 | --- | --- | --- |
 | ServiceDefaults | `Health:Port`; `OTEL_EXPORTER_OTLP_ENDPOINT` | — |
-| Web | `ForwardedHeaders`, `Hsts`, `RateLimits`, `SignIn`, `SignIn:OpenId`, `AllowedHosts`, and `Kestrel:Limits:MaxRequestBodySize`, each changeable by `AddWebDefaults(configure)`, `AddCookieSignIn(configure)` or `AddOpenIdSignIn(configure)`; the provider's client secret only from configuration | `WebPipeline`, for `UseWebDefaults`; the prefix `MapApi` takes |
+| Web | `ForwardedHeaders`, `Hsts`, `RateLimits`, `Cors`, `OutputCache`, `SignIn`, `SignIn:OpenId`, `AllowedHosts`, and `Kestrel:Limits:MaxRequestBodySize`, each changeable by `AddWebDefaults(configure)`, `AddCookieSignIn(configure)` or `AddOpenIdSignIn(configure)`; the provider's client secret only from configuration | `WebPipeline`, for `UseWebDefaults`; the prefix `MapApi` takes |
 | Http | — | `SourceClientOptions` |
 | Jobs | `Jobs`: jobs turned off, and overridden timings | `JobSchedule` |
 | DataProtection | `DataProtection`, through `SharedDataProtection.FromConfiguration`, read when the keys are first used | `SharedDataProtection`, `KeyProtectionWay` |

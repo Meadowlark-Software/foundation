@@ -9,11 +9,16 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ### Every package
 
-- **Changed** Every package is at 0.21.1, because the app host packages no longer bring in a vulnerable `YamlDotNet`;
-  the fixes are below.
+- **Changed** Every package is at 0.22.0, because the OpenAPI document has new paths for controllers mapped on a route
+  group; the additions and fixes are below.
 
 ### @meadowlark-software/angular
 
+- **Added** `Session.signInFailed` is `true` when the browser has just come back from the provider without signing in, so
+  the sign-in page can say so. It needs `Meadowlark.Foundation.Web.SignIn` 0.22.0.
+- **Fixed** `pagedLoadable` loads the first page again when the API refuses a cursor as `badCursor`. It used to send the
+  same cursor on every retry.
+- **Fixed** A polling `loadable` waits as long as a failed load's `Retry-After` says, if that is longer than `everyMs`.
 - **Changed** The TSDoc, README, and error messages are shorter and clearer.
 
 ### @meadowlark-software/angular-config
@@ -22,6 +27,8 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ### @meadowlark-software/schematics
 
+- **Added** A new client shows the signed-in user's name and a button that signs them out, and its sign-in page says when
+  signing in through the provider failed.
 - **Changed** The README, error messages, and comments in the generated files are shorter and clearer.
 
 ### @meadowlark-software/typescript-config
@@ -55,6 +62,8 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ### Meadowlark.Foundation.Build
 
+- **Fixed** The message for each banned member of `Environment` names the member of `IEnvironment` to use, or says what to
+  do when there is none, such as for `SetEnvironmentVariable`.
 - **Changed** The constructor that the `MF0008` code fix writes has the summary "Initializes a new instance of the `T`
   class."
 - **Changed** The README and analyzer messages are shorter and clearer.
@@ -104,10 +113,14 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ### Meadowlark.Foundation.Platform
 
+- **Added** `IEnvironment` has `ProcessPath`, `Is64BitOperatingSystem`, `OsVersion`, `MachineName`, `UserName`, and
+  `UserDomainName`, which `Meadowlark.Foundation.Build` bans on `Environment`.
+- **Upgrading** Add these properties to your own implementations of `IEnvironment`, if you have any.
 - **Changed** The XML docs, README, and exception messages are shorter and clearer.
 
 ### Meadowlark.Foundation.Platform.Testing
 
+- **Added** `InMemoryEnvironment` reports the new properties of `IEnvironment` from `InMemoryEnvironmentOptions`.
 - **Changed** The XML docs, README, and exception messages are shorter and clearer.
 
 ### Meadowlark.Foundation.Processes
@@ -128,12 +141,19 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ### Meadowlark.Foundation.Web
 
+- **Fixed** The OpenAPI document gives a controller mapped on a route group, such as with `app.MapApi().MapControllers()`,
+  the path it answers on. It used to leave out the group's prefix, such as `/api`.
+- **Upgrading** If you map controllers on a route group, update the kept OpenAPI document and regenerate the client's
+  types. Remove a convention that only added the prefix to controllers' routes, and map them with
+  `app.MapApi().MapControllers()`.
 - **Changed** The XML docs, README, exception messages, and log messages are shorter and clearer. Log placeholders are
   unchanged.
 - **Fixed** The README no longer says that HTTPS is required; the app sends HSTS and marks its cookies `Secure`.
 
 ### Meadowlark.Foundation.Web.SignIn
 
+- **Added** When a sign-in through the provider fails or is canceled, the browser returns with a cookie,
+  `sign-in-failed`, that lasts a minute and that `Session.signInFailed` in `@meadowlark-software/angular` reads.
 - **Changed** The XML docs, README, exception messages, and log messages are shorter and clearer. Log placeholders are
   unchanged.
 
