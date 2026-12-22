@@ -6,8 +6,9 @@ namespace Meadowlark.Foundation.Actors;
 /// <remarks>For an actor that keeps no state, it runs the handlers and does nothing else.</remarks>
 internal sealed class SavedState
 {
+    public const string Commands = "commands";
+
     private const string State = "state";
-    private const string Commands = "commands";
 
     private readonly Dictionary<string, ulong> _commands = new(StringComparer.Ordinal);
     private readonly ActorPath _actor;

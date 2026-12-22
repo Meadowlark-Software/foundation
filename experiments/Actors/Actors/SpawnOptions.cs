@@ -20,6 +20,12 @@ public sealed record SpawnOptions
     /// <summary>Gets how long an ask or delivery waits when the caller does not say.</summary>
     public TimeSpan ReplyTimeout { get; init; } = TimeSpan.FromSeconds(5);
 
+    /// <summary>
+    /// Gets a value indicating whether an actor that keeps its state starts again after each message, if it could have
+    /// stopped for being idle, so that a test finds what it forgets.
+    /// </summary>
+    internal bool RestartsAfterEachMessage { get; init; }
+
     /// <summary>Gets what happens when the actor fails; by default it restarts, at most three times a minute.</summary>
     public SupervisionStrategy Supervision { get; init; } =
         static (_, _) => new SupervisorDirective.Restart(MaxRestarts: 3, Within: TimeSpan.FromMinutes(1));

@@ -1,0 +1,157 @@
+using System.Collections.Concurrent;
+
+namespace Meadowlark.Foundation.Actors.Testing;
+
+/// <summary>
+/// Runs actors for a test under the conditions that are rare elsewhere, so that a test of what an actor does also finds
+/// what it would lose or do twice.
+/// </summary>
+/// <remarks>
+/// <list type="bullet">
+/// <item>Each actor lives on a node of its own, so every message, reply and state crosses as JSON.</item>
+/// <item>An actor that keeps its state starts again after each message, unless it has a timer, a child, a watch or work.</item>
+/// <item>
+/// Each durable message, sent with <c>Send</c> or given a <see cref="CommandId"/>, is handled again after a save that is
+/// refused, after one whose answer is lost, and once more when it is done.
+/// </item>
+/// </list>
+/// The same happens each time, with nothing left to chance. A message that is only told or asked arrives once, as losing it
+/// would fail a test of an actor that is right.
+/// </remarks>
+public sealed class ActorTest : IAsyncDisposable
+{
+    private const string Tester = "test";
+
+    private static readonly CommandId Nothing = new(string.Empty, 0);
+
+    private readonly ConcurrentDictionary<string, Lazy<Task<ActorNode>>> _nodes = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, Action<ActorNode>> _kinds = new(StringComparer.Ordinal);
+    private readonly TestPlacement _placement = new();
+    private readonly TestStore _store = new();
+    private readonly TestFailures _failures = new();
+    private readonly TestNetwork _network;
+    private readonly TimeProvider _time;
+    private readonly ActorNode _tester;
+
+    /// <summary>Initializes a new instance of the <see cref="ActorTest"/> class.</summary>
+    /// <param name="time">The clock the actors read and waits are measured on, or <see langword="null"/> for the real one.</param>
+    public ActorTest(TimeProvider? time = null)
+    {
+        _time = time ?? TimeProvider.System;
+        _network = new TestNetwork(_placement, _store, _failures, StartAsync);
+        _tester = Make(Tester);
+    }
+
+    /// <summary>Serves a kind, starting each of its actors at the first message to its key.</summary>
+    /// <typeparam name="TMessage">The kind's protocol.</typeparam>
+    /// <param name="kind">The kind.</param>
+    /// <param name="factory">Makes the actor of a key, given the node it finds others on. It is called after each message, not once.</param>
+    /// <param name="options">Each actor's mailbox and supervision, or <see cref="SpawnOptions.Default"/>.</param>
+    public void Serve<TMessage>(ActorKind<TMessage> kind, Func<IActorNode, string, IActor<TMessage>> factory, SpawnOptions? options = null)
+    {
+        var given = options ?? SpawnOptions.Default;
+        var hostile = given with
+        {
+            RestartsAfterEachMessage = true,
+            Supervision = (actor, error) =>
+            {
+                _failures.Add(actor, error);
+                return error is SimulatedFailureException ? new SupervisorDirective.Resume() : given.Supervision(actor, error);
+            },
+        };
+        if (!_kinds.TryAdd(kind.Name, node => node.Serve(kind, key => factory(node, key), hostile)))
+        {
+            throw new InvalidOperationException($"'{kind.Name}' is already served.");
+        }
+    }
+
+    /// <summary>Gets the address of an actor, as another process would.</summary>
+    /// <typeparam name="TMessage">The kind's protocol.</typeparam>
+    /// <param name="kind">The kind, already served.</param>
+    /// <param name="key">The actor's key, without <c>/</c>.</param>
+    /// <returns>The address.</returns>
+    public IActorRef<TMessage> Get<TMessage>(ActorKind<TMessage> kind, string key) => _kinds.ContainsKey(kind.Name)
+        ? _tester.Get(kind, key)
+        : throw new InvalidOperationException($"'{kind.Name}' is not served; call {nameof(Serve)} first.");
+
+    /// <summary>Has the next save of an actor fail, as when its store is down, which undoes what the handler did.</summary>
+    /// <typeparam name="TMessage">The kind's protocol.</typeparam>
+    /// <param name="kind">The kind.</param>
+    /// <param name="key">The actor's key.</param>
+    public void FailNextSave<TMessage>(ActorKind<TMessage> kind, string key) => _store.FailNextSave(ActorPath.TopLevel(kind.Name).Child(key));
+
+    /// <summary>Takes the failures so far, for a test that expects one. Those it takes no longer fail <see cref="SettleAsync"/>.</summary>
+    /// <returns>The failures.</returns>
+    public IReadOnlyList<ActorFailure> TakeFailures() => _failures.Take();
+
+    /// <summary>
+    /// Waits until every message sent has been handled, and those its handler sent, and so on. It does not wait for a timer,
+    /// for work given to <c>Run</c>, or for what an actor tells itself.
+    /// </summary>
+    /// <param name="cancellationToken">Stops the wait, which has no end while actors go on sending.</param>
+    /// <returns>A task that completes when all is handled.</returns>
+    /// <exception cref="AggregateException">A handler threw, or a message was lost.</exception>
+    public async Task SettleAsync(CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            var carried = _network.Carried;
+            foreach (var (name, node) in _nodes)
+            {
+                // Forgetting a message never sent changes nothing, and is done only after what was sent before it.
+                if (_placement.ActorOn(name) is { } actor)
+                {
+                    INodeActors actors = await node.Value.ConfigureAwait(false);
+                    await actors.ForgetAsync(actor, Nothing).WaitAsync(cancellationToken).ConfigureAwait(false);
+                }
+            }
+
+            if (_failures.Take() is { Count: > 0 } failures)
+            {
+                throw new AggregateException(
+                    $"Failed: {string.Join(", ", failures.Select(failure => $"'{failure.Actor}'"))}.", failures.Select(failure => failure.Error));
+            }
+
+            if (_network.IsQuiet && _network.Carried == carried && !_store.HasUnsent)
+            {
+                return;
+            }
+
+            // On the real clock, as a test's own may stand still.
+            await Task.Delay(TimeSpan.FromMilliseconds(1), TimeProvider.System, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var node in _nodes.Values)
+        {
+            await (await node.Value.ConfigureAwait(false)).DisposeAsync().ConfigureAwait(false);
+        }
+
+        await _tester.DisposeAsync().ConfigureAwait(false);
+    }
+
+    private ActorNode Make(string name) => new(
+        options: new ActorNodeOptions { Name = name, ActorFailed = _failures.Add },
+        placement: _placement,
+        transport: new TestTransport(_network, name),
+        time: _time,
+        store: _store);
+
+    private Task<ActorNode> StartAsync(string name) => _nodes.GetOrAdd(name, each => new Lazy<Task<ActorNode>>(() => MakeAndStartAsync(each))).Value;
+
+    private async Task<ActorNode> MakeAndStartAsync(string name)
+    {
+        // The tester serves nothing, but listens for replies.
+        var node = name == Tester ? _tester : Make(name);
+        if (_placement.ActorOn(name) is { } actor && _kinds.TryGetValue(actor.Parent?.Name ?? string.Empty, out var serve))
+        {
+            serve(node);
+        }
+
+        await node.StartAsync(CancellationToken.None).ConfigureAwait(false);
+        return node;
+    }
+}

@@ -119,6 +119,10 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
             await foreach (var envelope in _mailbox.ReadUntilStopAsync(Idleness(), Time, () => _context.IsFree).ConfigureAwait(false))
             {
                 await HandleAsync(envelope).ConfigureAwait(false);
+                if (_options.RestartsAfterEachMessage && envelope is Envelope<TMessage>.Message && _actor is IStateful && _context.IsFree && !IsEnding)
+                {
+                    await StartAgainAsync().ConfigureAwait(false);
+                }
             }
         }
 #pragma warning disable CA1031 // A failure of a supervision strategy, a factory or a load is reported through Terminated.
@@ -159,6 +163,15 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
 
             _runtime.Failed?.Invoke(Path, failure);
         }
+    }
+
+    /// <summary>Does to the actor what stopping for being idle and starting at the next message would.</summary>
+    private async Task StartAgainAsync()
+    {
+        await HandleAsync(new Envelope<TMessage>.SystemSignal(new Signal.Stopping())).ConfigureAwait(false);
+        _actor = _factory();
+        await _state.RestoreAsync(_actor).ConfigureAwait(false);
+        await HandleAsync(new Envelope<TMessage>.SystemSignal(new Signal.Started())).ConfigureAwait(false);
     }
 
     private TimeSpan? Idleness()

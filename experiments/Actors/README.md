@@ -152,6 +152,31 @@ its own actors for messages a crash left.
 - A receiver that always fails a message holds up later ones from that sender, but no others. `actors.sends.retried`
   counts the attempts that must be repeated.
 
+## Testing
+
+`Actors.Testing` runs actors under conditions that are rare elsewhere, so an ordinary test also finds what an actor would
+lose or do twice:
+
+```csharp
+await using var test = new ActorTest();
+test.Serve(AccountMessage.Kind, (node, key) => new Account(node));
+
+test.Get(AccountMessage.Kind, "a").Transfer("b", 10m);
+await test.SettleAsync(cancellationToken);
+
+Assert.Equal(10m, (await test.Get(AccountMessage.Kind, "b").GetBalanceAsync(cancellationToken)).Require());
+```
+
+- Each actor has a node of its own, so every message and reply crosses as JSON.
+- An actor that keeps its state starts again after each message, unless it has a timer, a child, a watch or work. What it
+  keeps anywhere else is gone.
+- Each message sent with `Send`, or given a `CommandId`, is handled again after a save that is refused and after one whose
+  answer is lost, and arrives once more when it is done. A handler that charges a card then charges it twice.
+
+This happens the same way each time. `SettleAsync` waits until every message is handled, and throws what any handler
+threw; a test that expects a failure takes it with `TakeFailures`. `FailNextSave` has one save fail. A message that is
+only told or asked is not lost or repeated, and an actor's supervision is not asked about the failures the kit causes.
+
 ## Message broker
 
 `Actors.Nats` holds the two ways a broker is used, and an actor's protocol knows of neither:
@@ -250,6 +275,8 @@ not idle.
   without being fought.
 - A generator may not write files, but the build can take what it generated and do so. Recording safe changes without
   being asked makes the record free to keep, and the diff is where a person sees it.
+- With transport, store and placement behind interfaces, a hostile test needs no hooks in the runtime but one, to start
+  an actor again. Giving each actor its own node made every hazard of distribution apply to every message.
 - Saving a command's number with the state is all that handling it once takes, given a store that checks revisions.
 - Sending reliably needs no broker: the sender's saved state is the queue, and the receiver's is the record of what it
   has handled. What it does need is something to wake an actor that crashed with messages unsent.
@@ -274,4 +301,4 @@ not idle.
 - Escalation stops the failing child, then fails its parent; the child does not wait for the parent's decision.
 - A failure in `OnSignal(Stopping)` only faults the task `StopAsync` and disposal wait on; nothing logs it.
 - An ask is not answered early when the actor stops after taking it; it times out.
-- No registration with a container, no tracing, and no test kit.
+- No registration with a container and no tracing.
