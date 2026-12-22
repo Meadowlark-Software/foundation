@@ -100,7 +100,7 @@ internal sealed class ActorChildren
         }
     }
 
-    public void Escalate(Exception error) => _parent?.EscalateFromChild(error);
+    public void Escalate(Exception error) => _parent?.Supervise(error);
 
     /// <param name="close">Whether to refuse later spawns: <see langword="true"/> when the parent stops, not when it restarts.</param>
     public async Task StopAllAsync(bool close)

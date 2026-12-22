@@ -50,6 +50,21 @@ public interface IActorContext<TMessage>
     /// <returns>The timer, which the caller may dispose to cancel it. One with no period is done once it has ticked.</returns>
     ITimer Schedule(TMessage message, TimeSpan delay, TimeSpan? period = null);
 
+    /// <summary>Runs work beside the actor, which goes on handling messages, and tells the actor its result.</summary>
+    /// <typeparam name="TResult">What the work gives.</typeparam>
+    /// <param name="work">The work, on the thread pool. Its token is cancelled when the actor starts to stop.</param>
+    /// <param name="done">Makes the message the result is told as.</param>
+    /// <param name="failed">
+    /// Makes the message a failure is told as, or <see langword="null"/> to have it handled by the actor's supervision, as if
+    /// a handler had thrown it.
+    /// </param>
+    /// <remarks>
+    /// An actor is not idle while it has work. Neither <paramref name="work"/> nor the others may use the actor's fields, as they run at the
+    /// same time as its handlers. For an actor that keeps its state, the work starts once the message being handled is saved,
+    /// and not at all if that fails. Work is lost when the actor stops or its process ends; its result still comes if the actor restarts.
+    /// </remarks>
+    void Run<TResult>(Func<CancellationToken, Task<TResult>> work, Func<TResult, TMessage> done, Func<Exception, TMessage>? failed = null);
+
     /// <summary>Stops the actor once it has handled the current message; messages still queued are dropped.</summary>
     void Stop();
 }

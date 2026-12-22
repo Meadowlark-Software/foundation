@@ -86,7 +86,7 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
 
     public void PostSignal(Signal signal) => _mailbox.Post(new Envelope<TMessage>.SystemSignal(signal));
 
-    public void EscalateFromChild(Exception error) => _mailbox.Post(new Envelope<TMessage>.ChildEscalated(error));
+    public void Supervise(Exception error) => _mailbox.Post(new Envelope<TMessage>.FailedOutside(error));
 
     public bool AddWatcher(IActorCell watcher) => _watches.AddWatcher(watcher);
 
@@ -174,8 +174,8 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
                 case Envelope<TMessage>.SystemSignal signal:
                     await _state.HandleAsync(_actor, () => _actor.OnSignal(signal.Signal, _context), null).ConfigureAwait(false);
                     break;
-                case Envelope<TMessage>.ChildEscalated escalated:
-                    await SuperviseAsync(escalated.Error).ConfigureAwait(false);
+                case Envelope<TMessage>.FailedOutside failed:
+                    await SuperviseAsync(failed.Error).ConfigureAwait(false);
                     break;
                 case Envelope<TMessage>.SentHandled sent:
                     await _state.ForgetSentAsync(_actor, sent.Command).ConfigureAwait(false);

@@ -48,6 +48,17 @@ public sealed class IdleTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task AnActorWithWorkWaitsForItsResult()
+    {
+        var napper = (await StartAsync(Server, Short)).Get(NapperMessage.Kind, "a");
+
+        napper.NudgeAfterWork(300);
+        await _log.Reached($"{Path} stopping");
+
+        Assert.Contains("\"nudges\":1", _store[Path], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task AnActorWithAChildIsNotIdle()
     {
         var napper = (await StartAsync(Server, Short)).Get(NapperMessage.Kind, "a");

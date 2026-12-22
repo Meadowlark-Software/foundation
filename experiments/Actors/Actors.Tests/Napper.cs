@@ -20,6 +20,14 @@ internal sealed partial class Napper : IActor<NapperMessage>, IStateful<NapperSt
     private static void Handle(NudgeLater later, IActorContext<NapperMessage> context) =>
         context.Schedule(new Nudge(), TimeSpan.FromMilliseconds(later.Milliseconds));
 
+    private static void Handle(NudgeAfterWork later, IActorContext<NapperMessage> context) => context.Run(
+        async stopping =>
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(later.Milliseconds), context.Time, stopping);
+            return new Nudge();
+        },
+        nudge => nudge);
+
     private void Handle(Nudge nudge) => State = new NapperState(State.Nudges + 1);
 
     private void Handle(StartChild start, IActorContext<NapperMessage> context) =>

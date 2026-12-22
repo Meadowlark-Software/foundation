@@ -1,6 +1,6 @@
 namespace Meadowlark.Foundation.Actors;
 
-/// <summary>What an actor's handlers are given: its children, watches, timers and saved sends.</summary>
+/// <summary>What an actor's handlers are given: its children, watches, timers, work and saved sends.</summary>
 internal sealed class CellContext<TMessage> : IActorContext<TMessage>
 {
     private readonly Lock _gate = new();
@@ -9,6 +9,7 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
     private readonly ActorChildren _children;
     private readonly WatchList _watches;
     private readonly SavedState _state;
+    private int _working;
 
     public CellContext(MailboxActorCell<TMessage> cell, ActorChildren children, WatchList watches, SavedState state)
     {
@@ -31,7 +32,7 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
         {
             lock (_gate)
             {
-                return _timers.Count == 0 && _children.IsEmpty && _watches.IsEmpty;
+                return _timers.Count == 0 && _working == 0 && _children.IsEmpty && _watches.IsEmpty;
             }
         }
     }
@@ -59,6 +60,18 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
         return timer;
     }
 
+    public void Run<TResult>(Func<CancellationToken, Task<TResult>> work, Func<TResult, TMessage> done, Func<Exception, TMessage>? failed = null) =>
+        HeldReplies.Send(() =>
+        {
+            lock (_gate)
+            {
+                _working++;
+            }
+
+            // WorkAsync tells the actor of any failure, so the task itself is not observed.
+            _ = Task.Run(() => WorkAsync(work, done, failed));
+        });
+
     public void Stop() => _cell.RequestStop();
 
     public async Task StopTimersAsync()
@@ -81,6 +94,57 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
         lock (_gate)
         {
             _timers.Remove(timer);
+        }
+    }
+
+    private async Task WorkAsync<TResult>(
+        Func<CancellationToken, Task<TResult>> work, Func<TResult, TMessage> done, Func<Exception, TMessage>? failed)
+    {
+        try
+        {
+            await _cell.TellAsync(done(await work(Stopping).ConfigureAwait(false)), Stopping).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (Stopping.IsCancellationRequested)
+        {
+            // The actor is stopping, so there is nobody to tell.
+        }
+#pragma warning disable CA1031 // Whatever the work throws is the actor's to deal with.
+        catch (Exception error)
+#pragma warning restore CA1031
+        {
+            await TellFailureAsync(error, failed).ConfigureAwait(false);
+        }
+        finally
+        {
+            // After the actor was told, so it is not taken for idle in between.
+            lock (_gate)
+            {
+                _working--;
+            }
+        }
+    }
+
+    private async Task TellFailureAsync(Exception error, Func<Exception, TMessage>? failed)
+    {
+        if (failed is null)
+        {
+            _cell.Supervise(error);
+            return;
+        }
+
+        try
+        {
+            await _cell.TellAsync(failed(error), Stopping).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (Stopping.IsCancellationRequested)
+        {
+            // As above.
+        }
+#pragma warning disable CA1031 // The message could not be made, which would otherwise be lost along with the failure.
+        catch (Exception broken)
+#pragma warning restore CA1031
+        {
+            _cell.Supervise(new AggregateException(error, broken));
         }
     }
 }

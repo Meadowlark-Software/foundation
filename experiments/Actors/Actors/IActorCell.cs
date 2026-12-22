@@ -18,7 +18,8 @@ internal interface IActorCell
 
     void PostSignal(Signal signal);
 
-    void EscalateFromChild(Exception error);
+    /// <summary>Has the actor's supervision deal with a failure outside its handlers: of a child that escalated, or of work it ran.</summary>
+    void Supervise(Exception error);
 
     /// <returns><see langword="false"/> when the actor has already stopped.</returns>
     bool AddWatcher(IActorCell watcher);

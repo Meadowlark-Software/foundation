@@ -170,6 +170,18 @@ An actor handles one message at a time, in the order they arrived; while a handl
 mailbox holds `SpawnOptions.MailboxCapacity` messages. A message with an `IReplyTo<T>` gets an `Async` method, which
 waits `ReplyTimeout`, five seconds unless set, or the `timeout` it is given.
 
+A handler that awaits something slow holds up the actor's other messages. `Run` does the work beside the actor instead,
+and tells it the result as a message:
+
+```csharp
+private void Handle(Refresh refresh, IActorContext<AccountMessage> context) =>
+    context.Run(stopping => _http.GetRatesAsync(stopping), rates => new RatesLoaded(rates));
+```
+
+Work that throws is dealt with by the actor's supervision, or told as a message if `Run` is given one to make. For an
+actor that keeps its state, the work starts once the message being handled is saved, and not at all if its handler fails.
+It is cancelled when the actor stops, and lost if the process ends, so what must happen goes through `Send`.
+
 ## Lifecycle and supervision
 
 An actor's `OnSignal` is told when it has `Started`, `Restarted` after a failure, is `Stopping`, and when an actor it
@@ -179,7 +191,8 @@ restarts with a new instance from its factory, stops, or stops and fails its par
 
 An actor served by a node stops when it has had nothing to do for `SpawnOptions.IdleTimeout`, and the next message to its
 key starts it again. That is ten minutes for one that keeps its state. Any other never stops by default, as it would
-forget what it holds. An actor with a timer, a child, or a watch on or by another is not idle.
+forget what it holds. An actor with a timer, a child, work it gave `Run`, or a watch on or by another is
+not idle.
 
 ## What was learned
 
@@ -211,8 +224,8 @@ forget what it holds. An actor with a timer, a child, or a watch on or by anothe
 - An actor that saves no state loses it when it stops, restarts or moves.
 - Nodes are a fixed list. One that is down leaves its actors `Unreachable`; nothing moves them, and changing the list
   means restarting every node together. Two nodes started with one name at the same moment are not detected.
-- An idle actor's fields outside its `State` are lost when it stops, and work a handler left running does not keep it
-  from stopping. `IActorContext<T>.Self` stops working then too: others should find the actor by its key.
+- An idle actor's fields outside its `State` are lost when it stops, and work a handler started without `Run` or
+  awaiting it does not keep it from stopping. `IActorContext<T>.Self` stops working then too: others should find the actor by its key.
 - Watching works within a process only, and an `IActorRef<T>` cannot cross: send the key.
 - Nodes trust each other: there is no authentication beyond the broker's.
 - Escalation stops the failing child, then fails its parent; the child does not wait for the parent's decision.
