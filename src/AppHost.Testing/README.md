@@ -1,7 +1,8 @@
 # Meadowlark.Foundation.AppHost.Testing
 
 Builds a service's host in a test with the environment its Aspire app host's model gives it, so a setting the app host
-gives and the host does not read fails the test, not the deployment. Reference it from a test project only.
+gives and the host does not read, or a service the host cannot make, fails the test, not the deployment. Reference it
+from a test project only.
 
 ## Checking a deployment's settings
 
@@ -36,6 +37,15 @@ public async Task TheMigrationJobStartsWithWhatADeploymentGivesIt()
         token);
 }
 ```
+
+## Checking a host's services
+
+The same call checks that every service the host registers can be made: that what its constructor needs is registered,
+and that no singleton depends on a scoped service. .NET checks this itself only in Development. The failure names each
+service at once. One such test for each project in the app host covers every host, with no list of registrations or
+settings to keep.
+
+Services made by a factory, open generic ones, and what an endpoint or a controller asks for are not checked.
 
 ## Values
 

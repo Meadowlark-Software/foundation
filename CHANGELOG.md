@@ -12,6 +12,14 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Changed** Every package is at 0.21.0, because `IPersonSignOuts` moved, `IPersonSessions` is gone, the session's
   OpenAPI tag is now `Session`, and jobs and the outbox are traced; the additions and fixes are below.
 
+### Meadowlark.Foundation.AppHost.Testing
+
+- **Added** `ProjectHost.BuildAsync` checks that the host can make every service it registers, and names each it cannot:
+  one whose dependency is not registered, or a singleton that depends on a scoped service.
+- **Upgrading** Fix the registrations a `ProjectHost` test now names; they fail where the host runs, when first needed.
+  Remove a test of your own that only builds a host with `ValidateOnBuild` and `ValidateScopes`, once a `ProjectHost`
+  test covers that host.
+
 ### Meadowlark.Foundation.Hosting
 
 - **Added** `IPersonSignOuts`, which was in `Meadowlark.Foundation.Web`, so the package that keeps the sessions can end
@@ -43,6 +51,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Meadowlark.Foundation.Templates
 
+- **Added** A new repository's `test/AppHost.Tests` builds the API and the migration job with what the app host gives each
+  when published, so a setting either refuses, or a service it cannot make, fails a test and not the deployment.
 - **Changed** A new repository's OpenAPI document is titled for the product, such as `Wren API`, and is fit for
   generated clients.
 - **Changed** A new repository's `ApiDocumentTests` writes a changed document over the committed one as it fails, with

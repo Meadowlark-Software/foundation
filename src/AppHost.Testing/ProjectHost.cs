@@ -14,7 +14,8 @@ namespace Meadowlark.Foundation.AppHost.Testing;
 
 /// <summary>
 /// Provides a method that builds a service's host in a test with the environment its app host's model gives it, so a
-/// setting the app host gives and the host does not read fails the test, not the deployment.
+/// setting the app host gives and the host does not read, or a service the host cannot make, fails the test, not the
+/// deployment.
 /// </summary>
 public static partial class ProjectHost
 {
@@ -38,7 +39,8 @@ public static partial class ProjectHost
     /// The environment could not be read within <see cref="ProjectHostOptions.Timeout"/>, such as when it is read for
     /// <see cref="DistributedApplicationOperation.Run"/> before the app host has started; or the entry point threw, in which
     /// case the inner exception is what it threw; or the entry point returned without building a host or took longer than
-    /// <see cref="ProjectHostOptions.Timeout"/>; or an option validated at startup failed.
+    /// <see cref="ProjectHostOptions.Timeout"/>; or an option validated at startup failed; or the host registers a service
+    /// it cannot make, in which case the message names each.
     /// </exception>
     /// <remarks>
     /// <para>
@@ -46,6 +48,12 @@ public static partial class ProjectHost
     /// and checks runs, such as <c>AddSettings</c> and <c>AddWebDefaults</c>, and so do options validated at startup
     /// (<c>ValidateOnStart</c>). The host is not run, so no hosted service starts and nothing is migrated or connected to,
     /// even when the entry point builds its host after this method has given up on it.
+    /// </para>
+    /// <para>
+    /// Each registered service is checked, without being made: that everything its constructor needs is registered, and
+    /// that no singleton depends on a scoped service. .NET checks this itself only in Development, so elsewhere such a
+    /// service fails when it is first needed. A service made by a factory, an open generic one, and what an endpoint or a
+    /// controller asks for are not checked.
     /// </para>
     /// <para>
     /// Variables are passed as command-line arguments in the form of configuration keys: <c>__</c> as <c>:</c>, a
@@ -107,10 +115,10 @@ public static partial class ProjectHost
             ? string.Empty
             : $" Published, {string.Join(", ", unresolved)} hold the expressions a deployment resolves; give one the host reads as it is built in ProjectHostOptions.Values.";
 
-        IHost host;
+        BuiltHost built;
         try
         {
-            host = await new EntryPointRun().RunAsync(entryPoint, arguments, options.Timeout, timeProvider, cancellationToken).ConfigureAwait(false);
+            built = await new EntryPointRun().RunAsync(entryPoint, arguments, options.Timeout, timeProvider, cancellationToken).ConfigureAwait(false);
         }
         catch (TimeoutException exception)
         {
@@ -119,6 +127,15 @@ public static partial class ProjectHost
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             throw new InvalidOperationException($"{failure}: {exception.Message}{hint}", exception);
+        }
+
+        var host = built.Host;
+        // Before the options, whose validation may need what is missing.
+        if (built.UnmakeableServices() is { Count: > 0 } unmakeable)
+        {
+            host.Dispose();
+            throw new InvalidOperationException(
+                $"{shape.Name}, built with the environment the app host gives {resource.Name}, registers services it cannot make: {string.Join(" ", unmakeable)}");
         }
 
         try
