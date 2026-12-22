@@ -34,4 +34,22 @@ public sealed record InMemoryEnvironmentOptions
 
     /// <summary>Gets a value indicating whether the process is a 64-bit process. The default is <see langword="true"/>.</summary>
     public bool Is64BitProcess { get; init; } = true;
+
+    /// <summary>Gets the path of the executable that started the current process, or <see langword="null"/> if it is not available. The default is <see langword="null"/>.</summary>
+    public string? ProcessPath { get; init; }
+
+    /// <summary>Gets a value indicating whether the operating system is 64-bit. The default is <see langword="true"/>.</summary>
+    public bool Is64BitOperatingSystem { get; init; } = true;
+
+    /// <summary>Gets the operating system's platform and version. The default is Unix 1.0.</summary>
+    public OperatingSystem OsVersion { get; init; } = new(PlatformID.Unix, new Version(1, 0));
+
+    /// <summary>Gets the machine's name. The default is <c>machine</c>.</summary>
+    public string MachineName { get; init; } = "machine";
+
+    /// <summary>Gets the name of the user the current process runs as. The default is <c>user</c>.</summary>
+    public string UserName { get; init; } = "user";
+
+    /// <summary>Gets the network domain of the user the current process runs as, or the machine's name if there is none. The default is <c>machine</c>.</summary>
+    public string UserDomainName { get; init; } = "machine";
 }

@@ -47,6 +47,25 @@ public sealed class BannedSymbolsTests
         Assert.Contains(id, ReadDocumentationIds());
     }
 
+    // The messages once sent everyone to IEnvironment, even for values it does not have.
+    [Fact]
+    public void AMessageThatNamesIEnvironmentNamesAMemberItHas()
+    {
+        const string Seam = " of an injected IEnvironment";
+        List<string> api = [.. PackageFile.ReadLines("Platform.PublicAPI.Shipped.txt"), .. PackageFile.ReadLines("Platform.PublicAPI.Unshipped.txt")];
+        var messages = PackageFile.ReadLines(BannedSymbols).Select(line => line.Split(';')[1])
+            .Where(message => message.Contains("injected IEnvironment", StringComparison.Ordinal))
+            .ToList();
+
+        Assert.NotEmpty(messages);
+        Assert.All(messages, message =>
+        {
+            Assert.EndsWith(Seam, message, StringComparison.Ordinal);
+            var member = $"Meadowlark.Foundation.Platform.IEnvironment.{message[..^Seam.Length].Split(' ')[^1]}";
+            Assert.Contains(api, line => line.StartsWith($"{member}(", StringComparison.Ordinal) || line.StartsWith($"{member}.get", StringComparison.Ordinal));
+        });
+    }
+
     [Fact]
     public void EnvironmentNewLineStaysAllowed()
     {

@@ -36,4 +36,22 @@ public interface IEnvironment
 
     /// <summary>Gets a value indicating whether the current process is a 64-bit process.</summary>
     bool Is64BitProcess { get; }
+
+    /// <summary>Gets the path of the executable that started the current process, or <see langword="null"/> if it is not available.</summary>
+    string? ProcessPath { get; }
+
+    /// <summary>Gets a value indicating whether the operating system is 64-bit.</summary>
+    bool Is64BitOperatingSystem { get; }
+
+    /// <summary>Gets the operating system's platform and version.</summary>
+    OperatingSystem OsVersion { get; }
+
+    /// <summary>Gets the machine's name.</summary>
+    string MachineName { get; }
+
+    /// <summary>Gets the name of the user the current process runs as.</summary>
+    string UserName { get; }
+
+    /// <summary>Gets the network domain of the user the current process runs as, or the machine's name if there is none.</summary>
+    string UserDomainName { get; }
 }

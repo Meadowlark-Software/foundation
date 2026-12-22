@@ -2,5 +2,7 @@
   <ItemGroup>
     <!-- Embedded so the tests read the published files without touching the file system. -->
     <EmbeddedResource Include="../../src/Build/build/*" LogicalName="%(Filename)%(Extension)" />
+    <!-- Embedded so the tests can check that the member a message names exists. -->
+    <EmbeddedResource Include="../../src/Platform/PublicAPI.*.txt" LogicalName="Platform.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
