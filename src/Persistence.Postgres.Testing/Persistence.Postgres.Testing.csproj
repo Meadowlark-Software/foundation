@@ -2,7 +2,7 @@
   <PropertyGroup>
     <!-- Used only by tests, so the rules that skip tests skip it too. -->
     <IsTestSupportProject>true</IsTestSupportProject>
-    <Description>A Postgres server in a container for tests, with an empty database, or an EF context's database, for each test.</Description>
+    <Description>A Postgres server in a container for tests, with an empty database, or a context's database with the service's own registration, for each test.</Description>
     <PackageTags>postgres;testing;testcontainers;entity-framework-core</PackageTags>
   </PropertyGroup>
 

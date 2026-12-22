@@ -32,27 +32,34 @@ Code that cannot take the fixture through a constructor, such as a field initial
 
 ## EF Core contexts
 
-`TestDatabase<TContext>` is a test's own database for a context, with the context's tables, configured as
-`AddPostgresContext` configures it. Pass `CreateContextAsync` an `IInterceptor` to act in the middle of the context's
-work. For a store the test builds by hand, `TestSerializableWork.Instance` is the `ISerializableWork` that
-`AddPostgresServices` registers.
+Derive one class from `TestDatabase<TContext>` for each context, and give it the service's own registration. Each
+instance is then a test's own database, with the tables and services the service has.
 
 ```csharp
-public sealed class NoteStoreTests
+public sealed class NotesDatabase() : TestDatabase<NotesContext>(
+    (builder, database) => builder.AddNotesPersistence(database));
+
+public sealed class NoteRepositoryTests
 {
-    private readonly TestDatabase<NotesContext> _database = new();
+    private readonly NotesDatabase _database = new();
 
     [Fact]
     public async Task AddedNoteIsFound()
     {
-        await using var context = await _database.CreateContextAsync(TestContext.Current.CancellationToken);
-        var store = new EfNoteStore(context, TestSerializableWork.Instance);
+        await using var scope = await _database.CreateScopeAsync(TestContext.Current.CancellationToken);
+        var repository = scope.ServiceProvider.GetRequiredService<INoteRepository>();
         // ...
     }
 }
 ```
 
-Set `SnakeCaseNames` as the context's `PostgresContext` sets it, so the test's tables have the production names.
+The tables come from the context's migrations, or from its model if it has none. They are created once for each derived
+class, and each test's database is a copy. If the registration names a `MigrationsAssembly`, reference the project that
+builds it from the test project.
+
+`CreateContextAsync` creates a context instead of a scope. Pass it an `IInterceptor` to act in the middle of the
+context's work. For a store the test builds by hand, `TestSerializableWork.Instance` is the `ISerializableWork` that
+`AddPostgresServices` registers.
 
 ## Other test frameworks
 

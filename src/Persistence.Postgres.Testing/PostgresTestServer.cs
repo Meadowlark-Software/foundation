@@ -91,14 +91,27 @@ public sealed class PostgresTestServer : IAsyncDisposable
     /// Pooling is off because Npgsql keeps a pool for each connection string, so a run with a database per test could
     /// exceed the server's connection limit, 100 by default. Do not turn it back on.
     /// </remarks>
-    public async Task<string> CreateDatabaseAsync(CancellationToken cancellationToken)
+    public Task<string> CreateDatabaseAsync(CancellationToken cancellationToken) => CreateAsync("", cancellationToken);
+
+    /// <summary>Creates a copy of a database on the server.</summary>
+    /// <param name="template">The name of the database to copy, which nothing may be connected to.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task whose result is a connection string for the copy, as the server's administrator, with pooling off.</returns>
+    internal Task<string> CreateDatabaseAsync(string template, CancellationToken cancellationToken) =>
+        CreateAsync($" TEMPLATE {template}", cancellationToken);
+
+    /// <summary>Stops and removes the container and every database in it.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public ValueTask DisposeAsync() => _container.DisposeAsync();
+
+    private async Task<string> CreateAsync(string source, CancellationToken cancellationToken)
     {
         var name = $"test_{Interlocked.Increment(ref _databases)}";
         var connection = new NpgsqlConnection(_container.GetConnectionString());
         await using (connection.ConfigureAwait(false))
         {
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-            var command = new NpgsqlCommand($"CREATE DATABASE {name}", connection);
+            var command = new NpgsqlCommand($"CREATE DATABASE {name}{source}", connection);
             await using (command.ConfigureAwait(false))
             {
                 await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
@@ -107,10 +120,6 @@ public sealed class PostgresTestServer : IAsyncDisposable
 
         return new NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = name, Pooling = false }.ConnectionString;
     }
-
-    /// <summary>Stops and removes the container and every database in it.</summary>
-    /// <returns>A task that represents the asynchronous operation.</returns>
-    public ValueTask DisposeAsync() => _container.DisposeAsync();
 
     // Removes whatever the canceled start created, because the resource reaper that would remove it may not be running,
     // as under Podman. Each wait is bounded, in case the container runtime does not respond.

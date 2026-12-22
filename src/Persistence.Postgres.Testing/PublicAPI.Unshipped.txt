@@ -1,1 +1,8 @@
 #nullable enable
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.SnakeCaseNames.get -> bool
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.SnakeCaseNames.init -> void
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.TestDatabase() -> void
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.TestDatabase(Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresServerFixture! server) -> void
+Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.CreateScopeAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Microsoft.Extensions.DependencyInjection.AsyncServiceScope>!
+Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.TestDatabase(System.Action<Microsoft.Extensions.Hosting.IHostApplicationBuilder!, string!>! register) -> void
+Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.TestDatabase(System.Action<Microsoft.Extensions.Hosting.IHostApplicationBuilder!, string!>! register, Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresServerFixture! server) -> void
