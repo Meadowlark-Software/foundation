@@ -99,4 +99,5 @@ public async Task TheKeptApiDocumentIsTheOneTheApiServes() =>
         site.Client, Path.Combine(repositoryRoot, "openapi", "orders-api.json"), cancellationToken);
 ```
 
-`AssertMadeAsync` does the same from an app that is built but not started, for a host that cannot start in a test.
+`AssertMadeAsync` does the same from an app that is built but not started, for a host that cannot start in a test, and
+`AssertBuiltAsync` from the file an API's build writes, for a test with no host.

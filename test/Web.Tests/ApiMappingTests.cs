@@ -1,8 +1,10 @@
 using System.Net;
+using System.Text.Json;
 using Meadowlark.Foundation.Web.DependencyInjection;
 using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.Web.Tests;
 
@@ -24,6 +26,29 @@ public sealed class ApiMappingTests
         Assert.Equal(HttpStatusCode.NoContent, await StatusOfAsync(site, HttpMethod.Delete, "/api/session"));
         Assert.Equal(HttpStatusCode.NotFound, await StatusOfAsync(site, HttpMethod.Get, "/api/missing"));
         Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(site, HttpMethod.Get, "/orders/17"));
+    }
+
+    [Fact]
+    public async Task TheDocumentTagsTheSessionAsOneNotWithTheAssemblysName()
+    {
+        await using var site = WebSite.Create(
+            app =>
+            {
+                app.UseWebDefaults();
+                app.MapOpenApi().AllowAnonymous();
+                app.MapApi();
+            },
+            register: builder =>
+            {
+                builder.AddCookieSignIn();
+                builder.Services.AddOpenApi();
+            });
+        await site.StartAsync(Token);
+
+        var document = await site.Client.GetFromJsonAsync<JsonElement>("/openapi/v1.json", Token);
+
+        var session = document.GetProperty("paths").GetProperty("/api/session").GetProperty("get");
+        Assert.Equal(["Session"], session.GetProperty("tags").EnumerateArray().Select(tag => tag.GetString()));
     }
 
     [Theory]
