@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Meadowlark.Foundation.Actors.Generators.Tests;
 
 /// <summary>What the generator made of a snippet, and whether the snippet then compiles.</summary>
-internal sealed record GeneratorRun(IReadOnlyList<Diagnostic> Reported, IReadOnlyList<Diagnostic> CompileErrors, string Generated)
+internal sealed record GeneratorRun(IReadOnlyList<Diagnostic> Reported, IReadOnlyList<Diagnostic> CompileErrors, Compilation Output)
 {
     private const string Usings = """
         using System.Threading.Tasks;
@@ -18,6 +18,9 @@ internal sealed record GeneratorRun(IReadOnlyList<Diagnostic> Reported, IReadOnl
         .. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Select(path => MetadataReference.CreateFromFile(path)),
     ];
+
+    /// <summary>Gets what was generated, one file after another.</summary>
+    public string Generated => string.Concat(Output.SyntaxTrees.Skip(1).Select(tree => tree.ToString()));
 
     public IReadOnlyList<string> ReportedIds => [.. Reported.Select(diagnostic => diagnostic.Id)];
 
@@ -35,10 +38,9 @@ internal sealed record GeneratorRun(IReadOnlyList<Diagnostic> Reported, IReadOnl
         CSharpGeneratorDriver.Create(new ActorGenerator())
             .RunGeneratorsAndUpdateCompilation(compilation, out var output, out var reported, cancellationToken);
 
-        var generated = output.SyntaxTrees.Except(compilation.SyntaxTrees).Select(generatedTree => generatedTree.ToString());
         return new GeneratorRun(
             Reported: reported,
             CompileErrors: [.. output.GetDiagnostics(cancellationToken).Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)],
-            Generated: string.Concat(generated));
+            Output: output);
     }
 }

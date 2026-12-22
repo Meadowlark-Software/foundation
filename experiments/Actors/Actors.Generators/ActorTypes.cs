@@ -26,6 +26,12 @@ internal static class ActorTypes
     public static bool IsWireProtocol(INamedTypeSymbol type) =>
         type.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == WireProtocolAttribute);
 
+    /// <summary>Tells whether a class is an actor that keeps its state.</summary>
+    public static bool IsStateful(INamedTypeSymbol? type) => type is not null && type.AllInterfaces.Any(face => Is(face, "IStateful"));
+
+    public static bool IsNamed(ITypeSymbol? type, string name) =>
+        type is not null && type.Name == name && type.ContainingNamespace?.ToDisplayString() == Namespace;
+
     public static bool IsPublic(INamedTypeSymbol type)
     {
         for (var each = type; each is not null; each = each.ContainingType)

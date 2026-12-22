@@ -1,0 +1,154 @@
+namespace Meadowlark.Foundation.Actors.Generators.Tests;
+
+/// <summary>What compiles, but loses messages or changes, or shares them between threads.</summary>
+public sealed class PitfallTests
+{
+    private const string Protocol = """
+        using System.Collections.Generic;
+        using System.Threading;
+
+        public sealed record Deposit(decimal Amount);
+        public sealed record GetBalance : IRequest<decimal>;
+        public union AccountMessage(Deposit, GetBalance);
+        public sealed record AccountState(decimal Balance);
+        public sealed class Rates { public Task<decimal> GetAsync(CancellationToken stopping) => Task.FromResult(1m); }
+
+        """;
+
+    [Fact]
+    public async Task AnActorThatKeepsItsStateMustChooseHowItSends()
+    {
+        var reported = await AnalyzerRun.OfAsync(Keeping("""
+            private readonly IActorRef<AccountMessage> _other = null!;
+            private void Handle(Deposit deposit, IActorContext<AccountMessage> context)
+            {
+                _other.Deposit(1m);
+                _other.Tell(new Deposit(1m));
+                context.Send(_other, new Deposit(1m));
+            }
+            private void Handle(GetBalance request, IReplyTo<decimal> replyTo) => _other.ForwardGetBalance(replyTo);
+            """));
+
+        Assert.StartsWith("ACT007 'Deposit' can be lost", Assert.Single(reported), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("private int _count; private void Count() => _count++;", "_count")]
+    [InlineData("private readonly List<int> _seen = [];", "_seen")]
+    [InlineData("private readonly int[] _slots = new int[4];", "_slots")]
+    [InlineData("private readonly IDictionary<string, int> _byName = new Dictionary<string, int>();", "_byName")]
+    [InlineData("private int Count { get; set; }", "Count")]
+    [InlineData("private List<int> Seen { get; } = [];", "Seen")]
+    public async Task WhatCanChangeOutsideTheStateIsReported(string member, string name)
+    {
+        var reported = await AnalyzerRun.OfAsync(Keeping(Handlers + member));
+
+        Assert.StartsWith($"ACT008 '{name}' can change but is not saved", Assert.Single(reported), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("private readonly Rates _rates = new();")]
+    [InlineData("private readonly string _name = string.Empty;")]
+    [InlineData("private readonly IReadOnlyList<int> _limits = [];")]
+    [InlineData("private readonly System.Collections.Immutable.ImmutableArray<int> _limits = [];")]
+    [InlineData("private const int Limit = 3;")]
+    [InlineData("private int Count { get; } = 3;")]
+    [InlineData("private decimal Double => State.Balance * 2;")]
+    [InlineData("[NotSaved] private int _count; private void Count() => _count++;")]
+    [InlineData("[NotSaved] private Dictionary<string, int> Cache { get; } = [];")]
+    public async Task WhatCannotChangeOrIsMarkedIsLeftAlone(string member)
+    {
+        Assert.Empty(await AnalyzerRun.OfAsync(Keeping(Handlers + member)));
+    }
+
+    [Fact]
+    public async Task AnActorThatKeepsNoStateMayTellAndChangeItsFields()
+    {
+        Assert.Empty(await AnalyzerRun.OfAsync(Protocol + """
+            public sealed partial class Account(IActorRef<AccountMessage> other) : IActor<AccountMessage>
+            {
+                private decimal _balance;
+                private void Handle(Deposit deposit)
+                {
+                    _balance += deposit.Amount;
+                    other.Deposit(1m);
+                }
+                private decimal Handle(GetBalance request) => _balance;
+            }
+            """));
+    }
+
+    [Fact]
+    public async Task AnActorThatWritesItsOwnStateMayKeepItWhereItLikes()
+    {
+        Assert.Empty(await AnalyzerRun.OfAsync(Protocol + """
+            public sealed partial class Account : IActor<AccountMessage>, IStateful<AccountState>
+            {
+                private decimal _balance;
+                public AccountState State => new(_balance);
+                public void WriteState(WireWriter writer) => writer.Json.WriteNumberValue(_balance);
+                public void ReadState(WireReader reader) => _balance = reader.Json.GetDecimal();
+                private void Handle(Deposit deposit) => _balance += deposit.Amount;
+                private decimal Handle(GetBalance request) => _balance;
+            }
+            """));
+    }
+
+    [Theory]
+    [InlineData("async stopping => await _rates.GetAsync(stopping) + _balance", "_balance")]
+    [InlineData("async stopping => { _balance = await _rates.GetAsync(stopping); return 0m; }", "_balance")]
+    [InlineData("async stopping => { await Task.Yield(); return _seen.Count; }", "_seen")]
+    [InlineData("stopping => FetchAsync()", "FetchAsync")]
+    [InlineData("_ => FetchAsync(this)", "this")]
+    [InlineData("stopping => { context.Stop(); return _rates.GetAsync(stopping); }", "Stop")]
+    [InlineData("_rates.GetAsync, rate => new Deposit(rate + _balance)", "_balance")]
+    [InlineData("_rates.GetAsync, rate => new Deposit(rate), error => new Deposit(_balance)", "_balance")]
+    public async Task WorkThatUsesTheActorIsReported(string work, string name)
+    {
+        var reported = await AnalyzerRun.OfAsync(Running(work));
+
+        Assert.StartsWith($"ACT009 '{name}' is used by work", Assert.Single(reported), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("stopping => _rates.GetAsync(stopping)")]
+    [InlineData("_rates.GetAsync")]
+    [InlineData("async stopping => { await Task.Delay(1, stopping); return balance; }")]
+    [InlineData("async stopping => { await Task.Delay(System.TimeSpan.Zero, context.Time, stopping); return Fee(balance); }")]
+    public async Task WorkThatUsesOnlyWhatIsSafeToShareIsLeftAlone(string work)
+    {
+        Assert.Empty(await AnalyzerRun.OfAsync(Running(work)));
+    }
+
+    private const string Handlers = """
+        private void Handle(Deposit deposit) => State = new(State.Balance + deposit.Amount);
+        private decimal Handle(GetBalance request) => State.Balance;
+
+        """;
+
+    private static string Keeping(string members) => Protocol + $$"""
+        public sealed partial class Account : IActor<AccountMessage>, IStateful<AccountState>
+        {
+            public AccountState State { get; private set; } = new(0m);
+            {{members}}
+        }
+        """;
+
+    private static string Running(string work) => Protocol + $$"""
+        public sealed partial class Account : IActor<AccountMessage>
+        {
+            private readonly Rates _rates = new();
+            private readonly List<int> _seen = [];
+            private decimal _balance;
+            private void Handle(Deposit deposit, IActorContext<AccountMessage> context)
+            {
+                var balance = _balance;
+                context.Run({{(work.Contains("Deposit", StringComparison.Ordinal) ? work : work + ", rate => new Deposit(rate)")}});
+            }
+            private decimal Handle(GetBalance request) => _balance;
+            private Task<decimal> FetchAsync() => Task.FromResult(_balance);
+            private static Task<decimal> FetchAsync(Account account) => Task.FromResult(account._balance);
+            private static decimal Fee(decimal balance) => balance / 100;
+        }
+        """;
+}

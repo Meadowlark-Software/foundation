@@ -2,6 +2,7 @@ namespace Meadowlark.Foundation.Actors.Nats.Tests;
 
 internal sealed partial class Tally : IActor<TallyMessage>, IStateful<TallyState>
 {
+    [NotSaved] // So that it outlasts the failure, which puts back the state.
     private bool _tried;
 
     public TallyState State { get; private set; } = new(0);

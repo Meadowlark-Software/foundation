@@ -46,6 +46,14 @@ A case with no handler, a request whose handler does not return its reply, a han
 a message that cannot cross between processes all fail the build (`ACT001` to `ACT006`). A class that writes its own
 `Receive` is left alone.
 
+Some mistakes compile, and lose data only when something crashes. These fail the build too:
+
+| Rule | Mistake | Instead |
+|---|---|---|
+| `ACT007` | `other.Deposit(10m)` in an actor that keeps its state: the message can be lost, or sent though the save fails | `context.Send`, or `other.Tell(new Deposit(10m))` where a loss is fine |
+| `ACT008` | A field or property of such an actor that can change, but is not in its `State` | Move it into `State`, or mark it `[NotSaved]` |
+| `ACT009` | Work given to `context.Run` that uses the actor, whose handlers run at the same time | Copy what it needs to a local first. Fields that never change, such as a client, are fine |
+
 ## In and out of process
 
 `IActorRef<T>` is the same type for both, and its outcomes are those of the harder case, so code that uses an actor
@@ -220,6 +228,9 @@ not idle.
   to follow the handler through its awaits (an `AsyncLocal`), and to be cut where a handler starts another actor.
 - A reply channel inside the request looked natural, but let a handler forget it, and kept requests from being saved.
   Returning the reply is checked by the compiler, and is less to write.
+- The analyzers judge what a line says, not what it means. `ACT008` cannot see a change inside an object of the actor's
+  own, nor `ACT009` a list handed to work through a local. An explicit way out (`Tell`, `[NotSaved]`) keeps them strict
+  without being fought.
 - Saving a command's number with the state is all that handling it once takes, given a store that checks revisions.
 - Sending reliably needs no broker: the sender's saved state is the queue, and the receiver's is the record of what it
   has handled. What it does need is something to wake an actor that crashed with messages unsent.

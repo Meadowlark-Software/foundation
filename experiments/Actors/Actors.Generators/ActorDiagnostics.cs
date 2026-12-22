@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 
 namespace Meadowlark.Foundation.Actors.Generators;
 
-/// <summary>The rules the actor generator reports.</summary>
+/// <summary>The rules the actor generator and analyzers report.</summary>
 /// <remarks>Static: a lookup table of immutable descriptors.</remarks>
 internal static class ActorDiagnostics
 {
@@ -54,6 +54,31 @@ internal static class ActorDiagnostics
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    public static readonly DiagnosticDescriptor UnsafeTell = new(
+        "ACT007",
+        "An actor that keeps its state tells another by the short form",
+        "'{0}' can be lost, and is sent even if this actor's state is then not saved; use the context's Send, or Tell if that is fine",
+        "Actors",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor Unsaved = new(
+        "ACT008",
+        "An actor that keeps its state can change something that is not saved",
+        "'{0}' can change but is not saved, so it is lost when the actor stops; move it into State, or mark it [NotSaved]",
+        "Actors",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor SharedWithWork = new(
+        "ACT009",
+        "Work beside an actor uses what its handlers may be changing",
+        "'{0}' is used by work that runs at the same time as the actor's handlers; copy what it needs to a local first, and change the actor when its result comes",
+        "Actors",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>Finds a rule the generator reports; the others are reported by analyzers.</summary>
     public static DiagnosticDescriptor ById(string id) => id switch
     {
         "ACT001" => MissingHandler,
