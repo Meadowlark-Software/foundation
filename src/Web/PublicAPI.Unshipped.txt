@@ -1,7 +1,1 @@
 #nullable enable
-*REMOVED*Meadowlark.Foundation.Web.Sessions.IPersonSignOuts
-*REMOVED*Meadowlark.Foundation.Web.Sessions.IPersonSignOuts.SignOutEverywhereAsync(string! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Meadowlark.Foundation.Web.PageAnswerExtensions
-const Meadowlark.Foundation.Web.PageAnswerExtensions.BadCursorCode = "badCursor" -> string!
-static Meadowlark.Foundation.Web.PageAnswerExtensions.OkOrBadCursor<T, TResult>(this Meadowlark.Foundation.Platform.Page<T>? page, System.Func<T, TResult>! selector) -> Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Ok<Meadowlark.Foundation.Platform.Page<TResult>!>!, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult!>!
-static Meadowlark.Foundation.Web.PageAnswerExtensions.OkOrBadCursor<T>(this Meadowlark.Foundation.Platform.Page<T>? page) -> Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Ok<Meadowlark.Foundation.Platform.Page<T>!>!, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult!>!

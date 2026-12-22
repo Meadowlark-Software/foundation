@@ -7,6 +7,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+## 0.21.0 (2026-12-21)
+
 ### Every package
 
 - **Changed** Every package is at 0.21.0, because `IPersonSignOuts` moved, `IPersonSessions` is gone, the session's

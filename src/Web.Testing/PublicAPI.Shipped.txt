@@ -67,3 +67,4 @@ Meadowlark.Foundation.Web.Testing.TestPeople
 const Meadowlark.Foundation.Web.Testing.LoopbackSite.TestSignInPath = "/test-sign-in" -> string!
 const Meadowlark.Foundation.Web.Testing.TestPeople.AuthenticationType = "Test" -> string!
 static Meadowlark.Foundation.Web.Testing.TestPeople.SignedIn(string? key = null, string? name = null, System.Collections.Generic.IReadOnlyCollection<string!>? roles = null, System.Collections.Generic.IReadOnlyCollection<System.Security.Claims.Claim!>? claims = null) -> System.Security.Claims.ClaimsPrincipal!
+static Meadowlark.Foundation.Web.Testing.KeptOpenApiDocument.AssertBuiltAsync(string! builtPath, string! keptPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
