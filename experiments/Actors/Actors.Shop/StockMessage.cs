@@ -13,7 +13,7 @@ internal sealed record Release(OrderId Order);
 /// <summary>Sends out what was set aside for an order.</summary>
 internal sealed record Ship(OrderId Order);
 
-internal sealed record GetStock : IRequest<StockState>;
+internal sealed record GetStock : IQuestion<StockState>;
 
 [WireProtocol<Sku>("stock")]
 internal union StockMessage(Restock, Reserve, Release, Ship, GetStock);

@@ -8,7 +8,7 @@ public sealed record StartTicking(TimeSpan Every) : IRequest<Done>;
 
 public sealed record Tick;
 
-public sealed record GetTicks : IRequest<int>;
+public sealed record GetTicks : IQuestion<int>;
 
 public sealed record Done;
 

@@ -5,7 +5,7 @@ public sealed record Fill(int Coins);
 /// <summary>Sends coins to another vault, then fails if asked to.</summary>
 public sealed record Move(string To, int Coins, bool ThenFail);
 
-public sealed record GetReceived : IRequest<IReadOnlyList<int>>;
+public sealed record GetReceived : IQuestion<IReadOnlyList<int>>;
 
 [WireProtocol<string>("vaults")]
 public union VaultMessage(Fill, Move, GetReceived);

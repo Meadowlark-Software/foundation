@@ -18,3 +18,5 @@ ACT010  | Actors   | Error    | ActorGenerator, what was saved or sent before co
 ACT011  | Actors   | Error    | ActorGenerator, the recorded shapes are not up to date
 ACT012  | Actors   | Error    | WaitingAnalyzer, an actor waits for another
 ACT013  | Actors   | Error    | OverwrittenAnalyzer, a change to an actor's state is overwritten
+ACT014  | Actors   | Error    | QuestionAnalyzer, the handler of a question does more than read
+ACT015  | Actors   | Error    | WaitingAnalyzer, an actor that keeps its state asks another to change

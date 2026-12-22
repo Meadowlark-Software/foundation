@@ -10,7 +10,7 @@ internal sealed record Withdraw(decimal Amount) : IRequest<Withdrawal>;
 /// <summary>Withdraws, and has the other account handle a deposit exactly once, whatever crashes.</summary>
 internal sealed record Transfer(AccountId To, decimal Amount) : IRequest<Withdrawal>;
 
-internal sealed record GetBalance : IRequest<Balance>;
+internal sealed record GetBalance : IQuestion<Balance>;
 
 internal sealed record AccountState(decimal Balance);
 

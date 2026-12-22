@@ -6,7 +6,7 @@ public sealed record Deposit(decimal Amount);
 
 public sealed record Withdraw(decimal Amount) : IRequest<Withdrawal>;
 
-public sealed record GetHistory : IRequest<IReadOnlyList<decimal>>;
+public sealed record GetHistory : IQuestion<IReadOnlyList<decimal>>;
 
 /// <summary>Has the account pass the question on to another, which replies to the asker itself.</summary>
 public sealed record WithdrawFrom(AccountId Other, decimal Amount) : IRequest<Withdrawal>;

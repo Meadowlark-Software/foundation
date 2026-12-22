@@ -10,7 +10,7 @@ public sealed record PutLater(int Coins);
 /// <summary>Moves coins to another jar.</summary>
 public sealed record Pour(JarId To, int Coins);
 
-public sealed record Count : IRequest<int>;
+public sealed record Count : IQuestion<int>;
 
 /// <summary>Has another jar answer.</summary>
 public sealed record CountOf(JarId Other) : IRequest<int>;

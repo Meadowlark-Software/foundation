@@ -6,16 +6,20 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace Meadowlark.Foundation.Actors.Generators;
 
-/// <summary>Reports an actor that waits for another, as two that wait for each other both stall.</summary>
+/// <summary>
+/// Reports an actor that waits for another, as two that wait for each other both stall, and one that keeps its state and
+/// asks another to change, which its own failure would not undo.
+/// </summary>
 /// <remarks>
 /// It cannot tell who the other actor is, so it reports every wait but those in work given to <c>IActorContext.Run</c>,
-/// beside which the actor goes on. A tell or a forward waits for nothing.
+/// beside which the actor goes on. A tell or a forward waits for nothing. Work can fail as a handler can, so what it asks
+/// must be a question too.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class WaitingAnalyzer : DiagnosticAnalyzer
 {
     /// <inheritdoc/>
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [ActorDiagnostics.Waiting];
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [ActorDiagnostics.Waiting, ActorDiagnostics.RiskyAsk];
 
     /// <inheritdoc/>
     public override void Initialize(AnalysisContext context)
@@ -25,8 +29,14 @@ public sealed class WaitingAnalyzer : DiagnosticAnalyzer
         context.RegisterOperationAction(
             static found =>
             {
-                var called = ((IInvocationOperation)found.Operation).TargetMethod;
-                if (Waits(called.ReducedFrom ?? called)
+                var call = (IInvocationOperation)found.Operation;
+                var called = call.TargetMethod;
+                if (ActorTypes.IsStateful(found.ContainingSymbol.ContainingType) && Asked.IsRequest(call))
+                {
+                    // Not reported for waiting too, as it is not to wait but to send.
+                    found.ReportDiagnostic(Diagnostic.Create(ActorDiagnostics.RiskyAsk, call.Syntax.GetLocation(), called.Name));
+                }
+                else if (Waits(called.ReducedFrom ?? called)
                     && ActorTypes.IsActor(found.ContainingSymbol.ContainingType)
                     && !found.ContainingSymbol.GetAttributes().Any(attribute => ActorTypes.IsNamed(attribute.AttributeClass, "MayWaitAttribute"))
                     && !IsInWork(found.Operation))

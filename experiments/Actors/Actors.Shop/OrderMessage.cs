@@ -7,7 +7,7 @@ internal sealed record OrderLine(Sku Sku, int Quantity);
 /// <summary>Places the order, which goes on after the reply; placing it again changes nothing.</summary>
 internal sealed record Place(IReadOnlyList<OrderLine> Lines, decimal Total) : IRequest<OrderState>;
 
-internal sealed record GetOrder : IRequest<OrderState>;
+internal sealed record GetOrder : IQuestion<OrderState>;
 
 internal sealed record StockReserved(Sku Sku);
 

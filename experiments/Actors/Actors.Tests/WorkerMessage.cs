@@ -7,7 +7,7 @@ public sealed record WorkDone(int Result);
 
 public sealed record WorkFailed(string Problem);
 
-public sealed record GetResults : IRequest<IReadOnlyList<string>>;
+public sealed record GetResults : IQuestion<IReadOnlyList<string>>;
 
 public union WorkerMessage(StartWork, WorkDone, WorkFailed, GetResults);
 

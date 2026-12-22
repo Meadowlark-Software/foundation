@@ -32,6 +32,12 @@ internal static class ActorTypes
 
     public static bool IsActor(INamedTypeSymbol? type) => type is not null && type.AllInterfaces.Any(face => Is(face, "IActor"));
 
+    /// <summary>Tells whether a message is known to be a request that only reads.</summary>
+    public static bool IsQuestion(ITypeSymbol? message) => message is not null && message.AllInterfaces.Any(face => Is(face, "IQuestion"));
+
+    public static bool IsNotSaved(ISymbol member) =>
+        member.GetAttributes().Any(attribute => IsNamed(attribute.AttributeClass, "NotSavedAttribute"));
+
     /// <summary>Tells whether a method runs work beside an actor.</summary>
     public static bool IsRun(IMethodSymbol method) => method.Name == "Run" && Is(method.ContainingType, "IActorContext");
 

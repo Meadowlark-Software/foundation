@@ -35,7 +35,7 @@ public sealed class UnsavedAnalyzer : DiagnosticAnalyzer
             .Where(face => ActorTypes.Is(face, "IStateful"))
             .SelectMany(face => face.GetMembers("State"))
             .Any(state => SymbolEqualityComparer.Default.Equals(type.FindImplementationForInterfaceMember(state), member));
-        if (!isState && !member.GetAttributes().Any(attribute => ActorTypes.IsNamed(attribute.AttributeClass, "NotSavedAttribute")))
+        if (!isState && !ActorTypes.IsNotSaved(member))
         {
             context.ReportDiagnostic(Diagnostic.Create(ActorDiagnostics.Unsaved, member.Locations[0], member.Name));
         }

@@ -5,7 +5,7 @@ public sealed record Add(int Amount);
 /// <summary>Fails the first time each actor is given it, then counts.</summary>
 public sealed record AddOnSecondTry(int Amount);
 
-public sealed record GetTotal : IRequest<int>;
+public sealed record GetTotal : IQuestion<int>;
 
 public sealed record TallyState(int Total);
 

@@ -46,7 +46,9 @@ internal sealed partial class Desk : IActor<DeskMessage>, IStateful<DeskState>
 
     private void Handle(Relay relay, IReplyTo<string> replyTo, IActorContext<DeskMessage> context)
     {
+#pragma warning disable ACT015 // What the other desk counts may stand: this is to test which failures an asker hears of.
         context.Run(replyTo, async stopping => "relayed " + (await _find(relay.Other).QuestionAsync(relay.Way, stopping)).Require());
+#pragma warning restore ACT015
         ThrowIf(relay.ThenThrow);
     }
 

@@ -110,6 +110,22 @@ internal static class ActorDiagnostics
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    public static readonly DiagnosticDescriptor ChangingQuestion = new(
+        "ACT014",
+        "The handler of a question does more than read",
+        "{0} is an IQuestion, which promises its asker that nothing changes, but its handler {1}; make it an IRequest, or mark a cache [NotSaved]",
+        "Actors",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor RiskyAsk = new(
+        "ACT015",
+        "An actor that keeps its state asks another to change",
+        "What '{0}' does to the other actor stands even if this one then fails or is not saved; use the context's Send, or if the other only reads, make its message an IQuestion",
+        "Actors",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     /// <summary>Finds a rule the generator reports from a model; the others are reported where they are found.</summary>
     public static DiagnosticDescriptor ById(string id) => id switch
     {

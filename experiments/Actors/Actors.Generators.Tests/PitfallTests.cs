@@ -243,6 +243,95 @@ public sealed class PitfallTests
         Assert.Empty(await AnalyzerRun.OfAsync(Taking(statement)));
     }
 
+    [Theory]
+    [InlineData("private int _asked; private int Handle(Look look) => _asked++;", "sets _asked")]
+    [InlineData("private int _asked; private int Handle(Look look) { _asked += 1; return 0; }", "sets _asked")]
+    [InlineData("private string? _name; private int Handle(Look look) => (_name ??= string.Empty).Length;", "sets _name")]
+    [InlineData("private int Asked { get; set; } private int Handle(Look look) => Asked = 1;", "sets Asked")]
+    [InlineData("private readonly int[] _slots = new int[1]; private int Handle(Look look) => _slots[0] = 1;", "sets _slots")]
+    [InlineData("private readonly Dictionary<int, int> _seen = []; private int Handle(Look look) => _seen[0] = 1;", "sets _seen")]
+    [InlineData("private int _asked; private int Handle(Look look) => Add(); private int Add() => AddMore(); private int AddMore() => _asked++;", "sets _asked")]
+    [InlineData("private int Handle(Look look) { _other.Put(1); return 0; }", "calls Put")]
+    [InlineData("private int Handle(Look look) { _other.Tell(new Put(1)); return 0; }", "calls Tell")]
+    [InlineData("private void Handle(Look look, IReplyTo<int> replyTo, IActorContext<BoxMessage> context) => context.Run(replyTo, async stopping => (await _other.TakeAsync(stopping)).Require());", "calls TakeAsync")]
+    [InlineData("private void Handle(Look look, IReplyTo<int> replyTo) => _other.ForwardTake(replyTo);", "calls ForwardTake")]
+    [InlineData("private void Handle(Look look, IReplyTo<int> replyTo) => _other.Forward(new Take(), replyTo);", "calls Forward")]
+    public async Task AQuestionThatChangesSomethingIsReported(string members, string what)
+    {
+        var reported = await AnalyzerRun.OfAsync(Box(members));
+
+        Assert.StartsWith($"ACT014 Look is an IQuestion, which promises its asker that nothing changes, but its handler {what};", Assert.Single(reported), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("private readonly int _size = 1; private int Handle(Look look) => _size;")]
+    [InlineData("private int Handle(Look look) { var size = 1; size++; return size; }")]
+    [InlineData("private int _asked; private int Handle(Look look) => 0; private int Count() => _asked++;")]
+    [InlineData("[NotSaved] private int? _cached; private int Handle(Look look) => _cached ??= 1;")]
+    [InlineData("private void Handle(Look look, IReplyTo<int> replyTo) => _other.ForwardLook(replyTo);")]
+    [InlineData("private void Handle(Look look, IReplyTo<int> replyTo) => _other.Forward(look, replyTo);")]
+    [InlineData("private void Handle(Look look, IReplyTo<int> replyTo, IActorContext<BoxMessage> context) => context.Run(replyTo, async stopping => (await _other.LookAsync(stopping)).Require());")]
+    public async Task AQuestionThatOnlyReadsIsLeftAlone(string members)
+    {
+        Assert.Empty(await AnalyzerRun.OfAsync(Box(members)));
+    }
+
+    [Theory]
+    [InlineData("[MayWait] private async ValueTask Handle(Put put) => await _other.TakeAsync();", "TakeAsync")]
+    [InlineData("private async ValueTask Handle(Put put) => await _other.TakeAsync();", "TakeAsync")]
+    [InlineData("[MayWait] private async ValueTask Handle(Put put) => await _other.Ask<int>(new Take(), null, default);", "Ask")]
+    [InlineData("[MayWait] private async ValueTask Handle(Put put) { BoxMessage any = new Look(); await _other.Ask<int>(any, null, default); }", "Ask")]
+    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Run(async stopping => await _other.TakeAsync(stopping), taken => new Put(taken.Require()));", "TakeAsync")]
+    public async Task AnActorThatKeepsItsStateAndAsksForAChangeIsReported(string handler, string name)
+    {
+        var reported = await AnalyzerRun.OfAsync(KeepingBox(handler));
+
+        Assert.StartsWith($"ACT015 What '{name}' does to the other actor stands", Assert.Single(reported), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("[MayWait] private async ValueTask Handle(Put put) => await _other.LookAsync();")]
+    [InlineData("[MayWait] private async ValueTask Handle(Put put) => await _other.Ask<int>(new Look(), null, default);")]
+    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Run(async stopping => await _other.LookAsync(stopping), seen => new Put(seen.Require()));")]
+    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Send(_other, new Take());")]
+    public async Task AnActorThatKeepsItsStateMayAskQuestionsAndSend(string handler)
+    {
+        Assert.Empty(await AnalyzerRun.OfAsync(KeepingBox(handler)));
+    }
+
+    private const string BoxProtocol = """
+        using System.Collections.Generic;
+
+        public sealed record Put(int Count);
+        public sealed record Take : IRequest<int>;
+        public sealed record Look : IQuestion<int>;
+        public union BoxMessage(Put, Take, Look);
+        public sealed record BoxState(int Count);
+
+        """;
+
+    private static string Box(string members) => BoxProtocol + $$"""
+        public sealed partial class Box(IActorRef<BoxMessage> other) : IActor<BoxMessage>
+        {
+            private readonly IActorRef<BoxMessage> _other = other;
+            private int _count;
+            private void Handle(Put put) => _count += put.Count;
+            private int Handle(Take take) => _count--;
+            {{members}}
+        }
+        """;
+
+    private static string KeepingBox(string handler) => BoxProtocol + $$"""
+        public sealed partial class Box(IActorRef<BoxMessage> other) : IActor<BoxMessage>, IStateful<BoxState>
+        {
+            private readonly IActorRef<BoxMessage> _other = other;
+            public BoxState State { get; private set; } = new(0);
+            private int Handle(Take take) => (State = new(State.Count - 1)).Count;
+            private int Handle(Look look) => State.Count;
+            {{handler}}
+        }
+        """;
+
     private static string Taking(string statement) => Keeping($$"""
         private async ValueTask Handle(Deposit deposit)
         {

@@ -7,7 +7,7 @@ methods, a method per message on its address, and the JSON its messages cross be
 
 ```csharp
 public sealed record Deposit(decimal Amount);
-public sealed record GetBalance : IRequest<decimal>;
+public sealed record GetBalance : IQuestion<decimal>;
 
 public sealed record AccountId(string Name);
 
@@ -61,6 +61,8 @@ Some mistakes compile, and lose data or stall only when something crashes or is 
 | `ACT009` | Work given to `context.Run` that uses the actor, whose handlers run at the same time | Copy what it needs to a local first. Fields that never change, such as a client, are fine |
 | `ACT012` | An actor that waits for another, by an ask, `DeliverAsync` or `TellAsync`: if that one waits for it too, both stall until a timeout | Ask in work given to `context.Run`, which can also send the reply, or forward the request. Mark the method `[MayWait]` if the other never waits for this one, such as a child that waits for nobody |
 | `ACT013` | `State = State with { Free = Release() }`, where `Release` sets `State` too: the old state was read first, so what `Release` did is overwritten | Call it first, and keep what it returns in a local |
+| `ACT014` | The handler of an `IQuestion` that sets a field or property of the actor, or tells another anything | Make it an `IRequest`, or mark a cache `[NotSaved]` |
+| `ACT015` | An actor that keeps its state asks another an `IRequest`: what that did stands, though the asker then fails and forgets it | `context.Send`, or make the message an `IQuestion` if it only reads |
 
 ## In and out of process
 
@@ -237,6 +239,9 @@ A message that has a reply says so by being an `IRequest<TReply>`, and its handl
 forget to. It gets an `Async` method, which waits `ReplyTimeout`, five seconds unless set, or the `timeout` it is given.
 The request itself is plain data: told, sent or saved, it is handled the same, and its reply goes nowhere.
 
+A request that only reads is an `IQuestion<TReply>`, and the build holds its handler to that. It is always safe to ask
+again, and it is all that an actor that keeps its state may ask of another.
+
 A handler that cannot reply yet takes an `IReplyTo<TReply>` after the message instead, to keep until it can, or to pass
 on with the request:
 
@@ -306,7 +311,9 @@ not idle.
   Returning the reply is checked by the compiler, and is less to write.
 - The analyzers judge what a line says, not what it means. `ACT008` cannot see a change inside an object of the actor's
   own, nor `ACT009` a list handed to work through a local, nor `ACT012` a wait inside another class the actor calls, nor
-  `ACT013` an old state kept in a local. An explicit way out (`Tell`, `[NotSaved]`, `[MayWait]`) keeps them strict without being fought.
+  `ACT013` an old state kept in a local, nor `ACT014` an item added to a list. An explicit way out (`Tell`, `[NotSaved]`, `[MayWait]`) keeps them strict without being fought.
+- `[MayWait]` alone let an actor reserve stock, fail, and forget it had. Whether an ask is safe depends on what it does to
+  the other actor, which only the message can say, and the other actor's build can check.
 - A key's type belongs to the kind, not to each address, so an actor that is only told things stays an `IActorRef<T>`.
   Moving a message's `string` to a key record does change its JSON, which `ACT010` caught in this very project.
 - A generator may not write files, but the build can take what it generated and do so. Recording safe changes without

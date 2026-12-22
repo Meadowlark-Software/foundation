@@ -5,7 +5,7 @@ public sealed record Put(int Coins);
 /// <summary>Takes coins and replies, then fails if asked to.</summary>
 public sealed record Take(int Coins, bool ThenFail) : IRequest<int>;
 
-public sealed record Look : IRequest<int>;
+public sealed record Look : IQuestion<int>;
 
 /// <summary>Starts a counter, then fails.</summary>
 public sealed record SpawnThenFail(TaskCompletionSource<IActorRef<CounterMessage>> Spawned);
