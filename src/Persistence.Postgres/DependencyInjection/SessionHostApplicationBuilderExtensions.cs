@@ -30,7 +30,9 @@ public static class SessionHostApplicationBuilderExtensions
     /// <remarks>
     /// <para>
     /// Each request reads its session's row. Ending a session deletes the row, so it ends in every browser that holds a
-    /// copy of the cookie. The tickets are protected with data protection, whose keys every process must share, as
+    /// copy of the cookie. It registers an <see cref="IPersonSignOuts"/> that deletes all of a person's rows, in place of
+    /// any other and whether called before or after <c>AddCookieSignIn</c>, whose sign-out then also ends the person's other
+    /// sessions, on every instance and with no <c>IDistributedCache</c>. The tickets are protected with data protection, whose keys every process must share, as
     /// <c>AddPostgresDataProtection</c> arranges.
     /// </para>
     /// <para>
@@ -39,8 +41,7 @@ public static class SessionHostApplicationBuilderExtensions
     /// call <c>HttpContext.SignOutAsync</c> before signing in, or the old key opens the new session.
     /// </para>
     /// <para>
-    /// It registers a scoped <see cref="IPersonSessions"/>, and a scheduled job named <see cref="SweeperJobName"/> that
-    /// removes expired sessions with <see cref="SessionSettings"/>' defaults; the job does not run in the build that
+    /// It registers a scheduled job named <see cref="SweeperJobName"/> that removes expired sessions with <see cref="SessionSettings"/>' defaults; the job does not run in the build that
     /// writes the OpenAPI document. The context's model must call <see cref="SessionModelBuilderExtensions.HasSessions"/>,
     /// or the host fails to start with an <see cref="OptionsValidationException"/>.
     /// </para>
@@ -66,7 +67,7 @@ public static class SessionHostApplicationBuilderExtensions
         var check = new SettingsCheck("Sessions");
         settings.Check(check);
         SettingsCheck.ThrowIfAny(check);
-        if (builder.Services.Any(descriptor => descriptor.ServiceType == typeof(IPersonSessions)))
+        if (builder.Services.Any(descriptor => descriptor.ServiceType == typeof(SessionSettings)))
         {
             throw new InvalidOperationException($"Sessions are already kept in a context; {typeof(TContext).Name} cannot keep them too.");
         }
@@ -74,7 +75,8 @@ public static class SessionHostApplicationBuilderExtensions
         builder.Services.AddPostgresServices();
         builder.Services.AddDataProtection();
         builder.Services.AddSingleton<ContextTicketStore<TContext>>();
-        builder.Services.AddScoped<IPersonSessions, ContextPersonSessions<TContext>>();
+        // Replaced, as AddCookieSignIn, if called first, has registered its own record of sign-outs, and kept if called next.
+        builder.Services.Replace(ServiceDescriptor.Singleton<IPersonSignOuts, ContextPersonSignOuts<TContext>>());
         builder.Services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IValidateOptions<CookieAuthenticationOptions>, ContextSessionsValidation<TContext>>());
         builder.Services.AddOptions<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme)

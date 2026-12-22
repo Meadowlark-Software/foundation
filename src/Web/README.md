@@ -97,8 +97,8 @@ throw new ServiceUnavailableException { Code = "pricesUnavailable", RetryAfter =
 ## Sessions
 
 `AddCookieSignIn` keeps a session in a secure cookie and requires a signed-in person on every endpoint that does not
-allow anonymous requests. Signing out ends every session of the person on every instance that shares the
-`IDistributedCache`.
+allow anonymous requests. Signing out ends every session of the person: on every instance when
+`AddPostgresSessions` keeps the sessions, and otherwise on every instance that shares the `IDistributedCache`.
 
 ```csharp
 builder.AddCookieSignIn(signIn => signIn with { IdleTimeout = TimeSpan.FromMinutes(20) });

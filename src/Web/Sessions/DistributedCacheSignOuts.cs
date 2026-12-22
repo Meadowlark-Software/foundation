@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text;
 using Meadowlark.Foundation.Hosting;
 using Microsoft.Extensions.Caching.Distributed;
@@ -13,8 +12,7 @@ namespace Meadowlark.Foundation.Web.Sessions;
 /// </summary>
 /// <remarks>
 /// <para>
-/// When the cache is unreachable, a session is checked by its age alone, and signing out still clears the browser's
-/// cookie; both are logged. Each call times out after <see cref="CallTimeout"/>, and after a failed read, reads are
+/// When the cache is unreachable, a session is checked by its age alone, which is logged. Each call times out after <see cref="CallTimeout"/>, and after a failed read, reads are
 /// skipped for <see cref="SkipAfterFailure"/>, so an outage delays at most one request. The wait is abandoned rather than
 /// the call cancelled, since some clients, such as StackExchange.Redis, ignore cancellation.
 /// </para>
@@ -53,27 +51,6 @@ internal sealed class DistributedCacheSignOuts : IPersonSignOuts
     {
         ArgumentException.ThrowIfNullOrEmpty(person);
         return RecordAsync(person, cancellationToken);
-    }
-
-    /// <summary>
-    /// Records that <paramref name="signingOut"/> signed out of every session; does nothing when no one is signed in, such
-    /// as for a session refused during validation.
-    /// </summary>
-    internal async Task RecordSigningOutAsync(ClaimsPrincipal signingOut, CancellationToken cancellationToken)
-    {
-        if (signingOut.Identity?.IsAuthenticated is not true || signingOut.PersonKey() is not { } person)
-        {
-            return;
-        }
-
-        try
-        {
-            await RecordAsync(person, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
-        {
-            WebLog.SignOutNotRecorded(_logger, exception);
-        }
     }
 
     /// <summary>

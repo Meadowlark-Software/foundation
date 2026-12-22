@@ -1,6 +1,7 @@
 using Meadowlark.Foundation.DataProtection;
 using System.Globalization;
 using System.Security.Claims;
+using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.Persistence.Postgres.DataProtection;
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Meadowlark.Foundation.Persistence.Postgres.Migrations;
@@ -139,10 +140,7 @@ public sealed class MigrationJobTests
         await store.RemoveAsync(key, Token);
         Assert.Null(await store.RetrieveAsync(key, Token));
         var other = await store.StoreAsync(Ticket(), Token);
-        await using (var scope = host.Services.CreateAsyncScope())
-        {
-            await scope.ServiceProvider.GetRequiredService<IPersonSessions>().EndAllAsync(Ada, Token);
-        }
+        await host.Services.GetRequiredService<IPersonSignOuts>().SignOutEverywhereAsync(Ada, Token);
 
         Assert.Null(await store.RetrieveAsync(other, Token));
     }

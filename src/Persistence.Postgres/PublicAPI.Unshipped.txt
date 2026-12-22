@@ -1,1 +1,3 @@
 #nullable enable
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Sessions.IPersonSessions
+*REMOVED*Meadowlark.Foundation.Persistence.Postgres.Sessions.IPersonSessions.EndAllAsync(string! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!

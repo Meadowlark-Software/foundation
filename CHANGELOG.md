@@ -9,8 +9,13 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Every package
 
-- **Changed** Every package is at 0.21.0, because the session's OpenAPI tag is now `Session`, and jobs and the outbox
-  are traced; the additions and fixes are below.
+- **Changed** Every package is at 0.21.0, because `IPersonSignOuts` moved, `IPersonSessions` is gone, the session's
+  OpenAPI tag is now `Session`, and jobs and the outbox are traced; the additions and fixes are below.
+
+### Meadowlark.Foundation.Hosting
+
+- **Added** `IPersonSignOuts`, which was in `Meadowlark.Foundation.Web`, so the package that keeps the sessions can end
+  them.
 
 ### Meadowlark.Foundation.Jobs
 
@@ -21,10 +26,19 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Added** Each delivery of an outbox event is a span on the `Meadowlark.Foundation.Persistence.Postgres` activity
   source, within the span of the delivery job's pass.
+- **Changed** `AddPostgresSessions` registers `IPersonSignOuts`, which deletes the person's sessions. Signing out then
+  ends all of them on every instance, with no shared `IDistributedCache`, and no request reads one.
+- **Removed** `IPersonSessions`, whose work `IPersonSignOuts` now does.
+- **Upgrading** Replace `IPersonSessions.EndAllAsync` with `IPersonSignOuts.SignOutEverywhereAsync`, which returns no
+  count and does not join the caller's transaction: call it after saving what bars the person.
+- **Upgrading** Remove a shared `IDistributedCache` that was registered only for sign-outs, if the sessions are kept
+  with `AddPostgresSessions`. Empty the `sessions` table as you upgrade if you had one, which signs everyone out: a
+  session that only the cache refused, and that no browser has used since, would otherwise stand again until it lapses.
 
 ### Meadowlark.Foundation.ServiceDefaults
 
-- **Changed** `AddServiceDefaults` traces the Foundation packages' activity sources, as it already exported their meters.
+- **Changed** `AddServiceDefaults` traces the Foundation packages' activity sources, as it already exported their
+  meters.
 - **Upgrading** Remove a span of your own that only wraps a whole job pass, or keep it as a child of the new one.
 
 ### Meadowlark.Foundation.Templates
@@ -33,11 +47,17 @@ take the version. Changes waiting for a release are under **Unreleased**.
   generated clients.
 - **Changed** A new repository's `ApiDocumentTests` writes a changed document over the committed one as it fails, with
   `KeptOpenApiDocument.AssertBuiltAsync`.
+- **Fixed** A new repository signs a person out on every instance of the API, and no longer warns as it starts that it
+  does not.
 
 ### Meadowlark.Foundation.Web
 
 - **Fixed** The OpenAPI document tags the session's endpoints `Session`, not with the name of the app's assembly.
 - **Upgrading** Write a kept OpenAPI document again, and generate the client's types from it, if it has the session.
+- **Changed** Signing out calls the service's `IPersonSignOuts`, whichever is registered, and only the package's own
+  keeps a record in the `IDistributedCache`.
+- **Upgrading** Add `using Meadowlark.Foundation.Hosting;` where `IPersonSignOuts` is used. An implementation of your
+  own must itself end the person's sessions, as they are no longer also recorded in the cache.
 
 ### Meadowlark.Foundation.Web.Testing
 
