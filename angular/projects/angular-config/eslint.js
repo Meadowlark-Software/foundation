@@ -1,15 +1,15 @@
 // @ts-check
 const angular = require('angular-eslint');
 const typescriptConfig = require('@meadowlark-software/typescript-config');
-// an ES module; require loads it in the Node versions the client builds with
+// This is an ES module, which require can load in the Node versions the client builds with.
 const paraglide = require('@inlang/paraglide-js/eslint').default;
 
 /*
- * tsconfig's lib is ESNext, so TypeScript knows methods newer than the browsers the build targets. Angular targets
- * Baseline "widely available" and does not polyfill library methods, so these would type-check, build and then fail in
- * an older browser. Take one off this list once the target includes it. Iterator helpers cannot be caught here.
+ * Angular targets Baseline "widely available" browsers and does not polyfill library methods. The tsconfig's lib is
+ * ESNext, so these newer methods type-check and build, then fail in an older browser. Remove a method from this list
+ * once the target includes it. The list cannot cover iterator helpers.
  */
-const NOT_YET_IN_TARGET = 'is newer than the browsers the build targets (Baseline widely available)';
+const NOT_YET_IN_TARGET = 'is newer than the browsers the build targets (Baseline widely available).';
 const notYetInTarget = [
     ...[
         ['Object', 'groupBy'],
@@ -23,19 +23,19 @@ const notYetInTarget = [
     })),
 ];
 
-// Only the clock's own implementation reads the time, with a suppression saying so.
-const USE_CLOCK = 'Read the time from Clock in @meadowlark-software/angular; tests use provideFakeClock';
+// Only the implementation of Clock reads the time, and it suppresses this rule.
+const USE_CLOCK = 'Read the time from Clock in @meadowlark-software/angular. In tests, use provideFakeClock.';
 
 /**
- * Returns the ESLint configuration of an Angular client: `@meadowlark-software/typescript-config`'s, with Angular's
- * rules and templates and a ban on browser APIs newer than the build targets.
+ * Returns the ESLint configuration of an Angular client. It adds Angular's rules, for code and templates, and a ban on
+ * browser APIs newer than the build targets to the configuration of `@meadowlark-software/typescript-config`.
  *
  *     module.exports = require('@meadowlark-software/angular-config')({ tsconfigRootDir: __dirname });
  *
  * Add a ban with `restrictedProperties` or `restrictedSyntax`, never with a configuration block that sets
  * `no-restricted-properties` or `no-restricted-syntax`, which would replace the shared bans.
  *
- * @param {object} options
+ * @param {object} options The options.
  * @param {string} options.tsconfigRootDir The client's folder, which holds its `tsconfig.json`.
  * @param {string} [options.prefix] The selector prefix. The default is `app`.
  * @param {string[]} [options.ignores] Additional files to ignore. Generated code in `src/paraglide/` and `src/app/api/`
@@ -51,7 +51,7 @@ const USE_CLOCK = 'Read the time from Clock in @meadowlark-software/angular; tes
 function angularConfig({ tsconfigRootDir, prefix = 'app', ignores = [], restrictedProperties = [], restrictedSyntax = [], javascriptFiles, extensions = [] }) {
     return typescriptConfig({
         tsconfigRootDir,
-        // src/paraglide is compiled from messages/, and src/app/api is generated from the OpenAPI document
+        // src/paraglide is compiled from messages/, and src/app/api is generated from the OpenAPI document.
         ignores: ['.angular/**', 'src/paraglide/**', 'src/app/api/**', ...ignores],
         timeMessage: USE_CLOCK,
         restrictedProperties: [...restrictedProperties, ...notYetInTarget],
@@ -69,7 +69,7 @@ function angularConfig({ tsconfigRootDir, prefix = 'app', ignores = [], restrict
                     '@angular-eslint/prefer-inject': 'error',
                     '@angular-eslint/prefer-signals': 'error',
                     '@angular-eslint/prefer-on-push-component-change-detection': 'error',
-                    // m[key]() keeps every message in the bundle and loses the typing
+                    // Calling m[key]() keeps every message in the bundle and loses type checking.
                     'paraglide/no-dynamic-message-access': 'error',
                 },
             },

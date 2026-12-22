@@ -16,6 +16,6 @@ public sealed class JobSettingsValidatorTests
         var result = _validator.Validate(null, new JobSettings { Off = [Misspelt] });
 
         Assert.True(result.Failed);
-        Assert.Equal($"Jobs:Off names {Misspelt}, which no registered job has; expected one of: slow, test.", result.FailureMessage);
+        Assert.Equal($"Jobs:Off names jobs that are not registered: '{Misspelt}'. Use one of: slow, test.", result.FailureMessage);
     }
 }

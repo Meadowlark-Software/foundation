@@ -3,7 +3,7 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Outbox;
 /// <summary>Defines a method that handles an event delivered from an outbox.</summary>
 /// <typeparam name="TEvent">The type of the event.</typeparam>
 /// <remarks>
-/// Delivery is at least once and only roughly in order, so a handler must cope with receiving the same event twice.
+/// Delivery is at least once and only roughly in order, so a handler must accept the same event more than once.
 /// </remarks>
 public interface IOutboxHandler<in TEvent>
     where TEvent : class

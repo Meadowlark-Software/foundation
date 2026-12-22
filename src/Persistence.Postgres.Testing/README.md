@@ -1,7 +1,6 @@
 # Meadowlark.Foundation.Persistence.Postgres.Testing
 
-A Postgres server in a container for tests, so persistence tests run against the production engine, with an empty
-database for each test.
+A Postgres server in a container for persistence tests, with an empty database for each test.
 
 ```csharp
 [assembly: AssemblyFixture(typeof(PostgresServer))]
@@ -9,14 +8,12 @@ database for each test.
 public sealed class PostgresServer() : PostgresServerFixture("postgres:18.7");
 ```
 
-The server runs in Docker, or in Podman with its Docker socket. If it has not started within a few minutes, the
-fixture fails with a message naming the image; pass a start limit to its constructor to wait longer or less.
+The server runs in Docker, or in Podman with its Docker socket.
 
 ## xUnit v3
 
-`PostgresServerFixture` holds one server for a test assembly, from before its first test until after its last. A test
-takes the derived fixture through its constructor and calls `CreateDatabaseAsync` for a connection string to an empty
-database of its own.
+`PostgresServerFixture` runs one server for a test assembly. A test takes the derived fixture through its constructor
+and calls `CreateDatabaseAsync` for a connection string to its own empty database.
 
 ```csharp
 public sealed class NoteRepositoryTests(PostgresServer server)
@@ -35,10 +32,10 @@ Code that cannot take the fixture through a constructor, such as a field initial
 
 ## EF Core contexts
 
-`TestDatabase<TContext>` is a test's own database for a context, configured as `AddPostgresContext` configures it, with
-its tables created when the first context is asked for. `CreateContextAsync` also takes an `IInterceptor`, for a test
-that acts in the middle of the context's work. `TestSerializableWork.Instance` is the `ISerializableWork` that
-`AddPostgresServices` registers, for a store the test builds by hand.
+`TestDatabase<TContext>` is a test's own database for a context, with the context's tables, configured as
+`AddPostgresContext` configures it. Pass `CreateContextAsync` an `IInterceptor` to act in the middle of the context's
+work. For a store the test builds by hand, `TestSerializableWork.Instance` is the `ISerializableWork` that
+`AddPostgresServices` registers.
 
 ```csharp
 public sealed class NoteStoreTests
@@ -59,7 +56,7 @@ Set `SnakeCaseNames` as the context's `PostgresContext` sets it, so the test's t
 
 ## Other test frameworks
 
-`PostgresTestServer` is the same server without xUnit: start it once per run and dispose it when the run ends.
+`PostgresTestServer` is the same server without xUnit. Start it once per run and dispose it when the run ends.
 
 ```csharp
 var server = new PostgresTestServer("postgres:18.7");

@@ -3,8 +3,8 @@ namespace Meadowlark.Foundation.AppHost.Testing;
 // Static because it holds only pure functions.
 
 /// <summary>
-/// Provides a method that writes an environment as the command-line arguments that give a host the same configuration,
-/// without changing this process's environment variables for other tests.
+/// Provides a method that converts an environment to command-line arguments that give a host the same configuration,
+/// without changing this process's environment variables.
 /// </summary>
 internal static class HostArguments
 {

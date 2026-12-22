@@ -22,7 +22,7 @@ public sealed record SessionSettings : ICheckedSettings
 
     /// <inheritdoc/>
     public void Check(SettingsCheck check) => check
-        .Require(!string.IsNullOrWhiteSpace(SweeperJobName), nameof(SweeperJobName), "the name of the job that removes lapsed sessions; it is empty")
+        .Require(!string.IsNullOrWhiteSpace(SweeperJobName), nameof(SweeperJobName), "the name of the job that removes expired sessions; it is empty")
         .Require(SweepInterval > TimeSpan.Zero, nameof(SweepInterval), $"longer than zero; it is {SweepInterval}")
         .Require(RetryAfterFailure > TimeSpan.Zero, nameof(RetryAfterFailure), $"longer than zero; it is {RetryAfterFailure}");
 }

@@ -14,8 +14,8 @@ namespace Meadowlark.Foundation.DataProtection;
 /// <remarks>
 /// On Linux, ASP.NET cannot find the certificates in a certificate store. It keeps the certificates it decrypts with in
 /// options of an internal type that only <c>UnprotectKeysWithAnyCertificate</c> configures, and only with certificates
-/// already loaded. So that call is made on a separate collection: once with none, for the service type, and again when
-/// first resolved, with the loaded certificates.
+/// already loaded. This class makes that call on a separate collection: once with no certificates, to find the service
+/// type, and again with the loaded certificates when the service is first resolved.
 /// </remarks>
 internal static class CertificateDecryption
 {
@@ -25,7 +25,7 @@ internal static class CertificateDecryption
         return ServiceDescriptor.Singleton(serviceType, services =>
         {
             return Registration([.. services.GetRequiredService<ConfiguredCertificate>().All]).ImplementationInstance
-                ?? throw new InvalidOperationException("UnprotectKeysWithAnyCertificate no longer registers an instance; read its registration again.");
+                ?? throw new InvalidOperationException("UnprotectKeysWithAnyCertificate registered no options instance. Update CertificateDecryption to match what it registers.");
         });
     }
 
@@ -34,7 +34,7 @@ internal static class CertificateDecryption
         var services = new ServiceCollection();
         new CollectionBuilder(services).UnprotectKeysWithAnyCertificate(certificates);
 
-        // Besides it, the call registers the options services themselves, which are open generic.
+        // The call also registers the options services themselves, which are open generic.
         var configurations = services
             .Where(descriptor => descriptor.ServiceType.IsConstructedGenericType
                 && descriptor.ServiceType.GetGenericTypeDefinition() == typeof(IConfigureOptions<>))
@@ -42,7 +42,7 @@ internal static class CertificateDecryption
         return configurations.Count == 1
             ? configurations[0]
             : throw new InvalidOperationException(
-                $"UnprotectKeysWithAnyCertificate registered {configurations.Count} options configurations, not the one expected; read its registration again.");
+                $"UnprotectKeysWithAnyCertificate registered {configurations.Count} options configurations instead of 1. Update CertificateDecryption to match what it registers.");
     }
 
     private sealed record CollectionBuilder(IServiceCollection Services) : IDataProtectionBuilder;

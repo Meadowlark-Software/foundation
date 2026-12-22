@@ -7,9 +7,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- For the in-memory configuration and service collection a test database configures its contexts with. -->
+    <!-- For the in-memory configuration and service collection that TestDatabase configures contexts with. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <!-- For test databases configured as AddPostgresContext configures a context, and its serializable work. -->
+    <!-- For AddPostgresContext, which TestDatabase configures contexts with, and ISerializableWork. -->
     <ProjectReference Include="../Persistence.Postgres/Persistence.Postgres.csproj" />
     <PackageReference Include="Npgsql" />
     <PackageReference Include="Testcontainers.PostgreSql" />

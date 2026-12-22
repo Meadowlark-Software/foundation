@@ -40,7 +40,7 @@ public sealed class LogAnalyticsLimitsTests
     [Fact]
     public async Task PublishedWithAWorkspaceOfItsOwnTheEnvironmentIsRefused()
     {
-        // The limits would otherwise be dropped without a word, and the bill and the retention left as Azure's defaults.
+        // Otherwise, the limits would be ignored silently, leaving Azure's defaults for cost and retention.
         var refused = await Assert.ThrowsAnyAsync<Exception>(() => Model.PublishAsync(builder =>
         {
             var workspace = builder.AddAzureLogAnalyticsWorkspace("orders-logs");
@@ -49,7 +49,7 @@ public sealed class LogAnalyticsLimitsTests
                 .WithLogAnalyticsLimits(PolicyRetentionInDays, DailyCapInGb);
         }));
 
-        Assert.Contains($"The environment '{Environment}' makes no Log Analytics workspace of its own", Messages(refused), StringComparison.Ordinal);
+        Assert.Contains($"The environment '{Environment}' does not create its own Log Analytics workspace", Messages(refused), StringComparison.Ordinal);
     }
 
     [Theory]

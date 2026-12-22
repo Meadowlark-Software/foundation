@@ -3,13 +3,8 @@ using System.Buffers.Binary;
 namespace Meadowlark.Foundation.Processes.Tests;
 
 /// <summary>
-/// The generic half of the reader's searches: finding a needle, a value or a back-pointer span in a region read as
-/// overlapping chunks, and reporting each exactly once.
+/// Tests that the searches for a needle, a value, and a child find each match in overlapping chunks and report it once.
 /// </summary>
-/// <remarks>
-/// A match at a chunk boundary is found or lost by the chunking rule, and the live symptom is a search that reports
-/// "not there".
-/// </remarks>
 public sealed class ChunkedScanTests
 {
     private const long Parent = 0x000001F9C9425500;
@@ -17,7 +12,7 @@ public sealed class ChunkedScanTests
     [Fact]
     public void FindSequenceFindsANeedleThatStraddlesAChunkBoundary()
     {
-        // The needle at 62 straddles the first chunk's end at 64, so without overlap it is whole in neither.
+        // The needle at 62 crosses the first chunk's end at 64, so without overlap neither chunk would hold all of it.
         const int ChunkSize = 64;
         var region = new byte[256];
         var needle = new byte[] { 0xAA, 0xBB, 0xCC, 0xDD, 0xEE };
@@ -32,8 +27,7 @@ public sealed class ChunkedScanTests
     [Fact]
     public void FindSequenceReportsAMatchInTheOverlapOnlyOnce()
     {
-        // An overlap larger than the needle makes the same match visible to two chunks; ownership is what
-        // stops it being reported twice.
+        // The overlap is larger than the needle, so two chunks hold the match, and only the one that owns it reports it.
         var region = new byte[200];
         var needle = new byte[] { 1, 2, 3, 4 };
         needle.CopyTo(region, 50);
@@ -97,8 +91,7 @@ public sealed class ChunkedScanTests
     [Fact]
     public void FindSequenceRefusesAPlanWhoseOverlapCannotHoldTheNeedle()
     {
-        // A one-byte overlap cannot keep a four-byte needle whole across a boundary, so the plan is
-        // refused rather than silently missing matches.
+        // With a one-byte overlap, the search would miss a four-byte needle that crosses a boundary.
         var plan = ChunkPlan.For(256, 64, overlap: 1);
 
         Assert.Throws<ArgumentException>(() =>
@@ -108,7 +101,7 @@ public sealed class ChunkedScanTests
     [Fact]
     public void FindSequenceHandsTheReaderADestinationThatIsExactlyTheChunk()
     {
-        // The destination is the chunk's length: a short buffer would silently shrink the searched window.
+        // A shorter destination would leave part of the chunk unsearched without an error.
         var plan = ChunkPlan.For(256, chunkSize: 64, overlap: 8);
         var seen = new List<(long Offset, int Length)>();
 
@@ -126,8 +119,8 @@ public sealed class ChunkedScanTests
     [Fact]
     public void FindValuesFindsEveryAlignedPointerExactlyOnce()
     {
-        // The chunk starts are not eight-byte aligned here (the overlap makes the stride 57), so a scan
-        // stepping from the region's own offset zero would check addresses off every real pointer.
+        // The stride is 57, so most chunk starts are not 8-byte aligned, and a scan that stepped from them would miss
+        // aligned pointers.
         var region = new byte[512];
         BinaryPrimitives.WriteInt64LittleEndian(region.AsSpan(64, 8), Parent);
         BinaryPrimitives.WriteInt64LittleEndian(region.AsSpan(496, 8), Parent);
@@ -153,11 +146,10 @@ public sealed class ChunkedScanTests
     [Fact]
     public void FindValuesInRangeFindsPointersIntoTheBlockAndNotTheOnesOutsideIt()
     {
-        // Every qword pointing anywhere inside the half-open interval [start, start+length) is a hit; an
-        // inclusive end would report a pointer into the allocation that abuts this one as this block's owner.
+        // The interval [start, start+length) is half-open because its end can be the start of an adjacent allocation.
         var region = new byte[512];
         const long Start = Parent;
-        const long Length = 0x2000;   // big enough to hold the +0xF20 field, as the real block was
+        const long Length = 0x2000;   // holds the +0xF20 field
 
         BinaryPrimitives.WriteInt64LittleEndian(region.AsSpan(16, 8), Start);              // the block's base
         BinaryPrimitives.WriteInt64LittleEndian(region.AsSpan(64, 8), Start + 0xF20);      // a field inside it
@@ -174,8 +166,7 @@ public sealed class ChunkedScanTests
     [Fact]
     public void FindValuesInRangeRefusesAnEmptyBlock()
     {
-        // A zero-length block matches nothing, and a search that reads the whole address space to find nothing
-        // is worse than a refusal: it looks like evidence.
+        // A search for a zero-length block could only find nothing, which would look like evidence of absence.
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             ChunkedScan.FindValuesInRange(
                 ChunkPlan.ForNeedle(256, 64, sizeof(long)),
@@ -188,7 +179,6 @@ public sealed class ChunkedScanTests
     [Fact]
     public void FindValuesWithSeveralValuesFindsThemAllInOnePass()
     {
-        // One pass answers for every value in the set, not one pass per value.
         var region = new byte[512];
         long[] values = [Parent, Parent + 0x1000, Parent + 0x2000];
 
@@ -221,9 +211,8 @@ public sealed class ChunkedScanTests
     [Fact]
     public void FindChildrenFindsAChildWhoseBackPointerIsJustPastABoundary()
     {
-        // The pointer sits at 72, past the boundary at 64, while the child carrying it at +16 starts at 56:
-        // the chunk that owns the start is the one holding the pointer, which is only true because the
-        // overlap is the span.
+        // The child starts at 56, before the first chunk's end at 64, and its pointer is at 72, past it. Because the
+        // overlap is the span, one chunk holds both.
         const int Span = 16;
         var region = new byte[256];
         BinaryPrimitives.WriteInt64LittleEndian(region.AsSpan(72, 8), Parent);
@@ -243,8 +232,8 @@ public sealed class ChunkedScanTests
     [Fact]
     public void FindChildrenDoesNotReportTheSameChildTwice()
     {
-        // The pointer at 56 is inside chunk 0's overlap tail, so both chunks can see it; only the chunk that
-        // owns the start may report the child.
+        // The pointer at 56 is in the overlap, so both chunks hold it, and only the one that owns the start reports the
+        // child.
         const int Span = 16;
         var region = new byte[256];
         BinaryPrimitives.WriteInt64LittleEndian(region.AsSpan(56, 8), Parent);
@@ -265,8 +254,7 @@ public sealed class ChunkedScanTests
     [Fact]
     public void FindChildrenDoesNotInventAChildFromBytesItDoesNotHold()
     {
-        // The pointer is in the region's last eight bytes, so no child span can follow it: a start reported
-        // from partial data is a structure whose bytes were never read.
+        // The pointer is in the region's last eight bytes, so a child that starts there would extend past the region.
         const int Span = 16;
         var region = new byte[256];
         BinaryPrimitives.WriteInt64LittleEndian(region.AsSpan(248, 8), Parent);
@@ -292,12 +280,8 @@ public sealed class ChunkedScanTests
             ChunkedScan.FindChildren(plan, Reader(new byte[256]), Parent, 16, ChildSearch.Offsets(16), maximum: 8));
     }
 
-    /// <summary>A chunk reader over a synthetic region, with holes where asked.</summary>
-    /// <remarks>
-    /// A chunk that runs past the region's end is a hole rather than a throw, which is what the kernel does:
-    /// the last planned chunk is short and the overlap makes the next chunk start earlier still, so a double
-    /// that assumed every request fit would throw on the case a caller most often meets.
-    /// </remarks>
+    /// <summary>Creates a chunk reader over a region, which cannot read the chunks <paramref name="readable"/> rejects.</summary>
+    /// <remarks>A chunk that runs past the region's end is unreadable, as it is to the kernel.</remarks>
     private static ChunkReader Reader(byte[] region, Func<long, bool>? readable = null) =>
         (offset, destination) =>
         {

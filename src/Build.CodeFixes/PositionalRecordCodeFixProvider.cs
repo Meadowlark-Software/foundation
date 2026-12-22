@@ -18,15 +18,14 @@ public sealed class PositionalRecordCodeFixProvider : CodeFixProvider
 {
     private const string Title = "Name each argument";
 
-    // The width a named call wraps past when the repository sets no max_line_length, and the indentation it wraps to
-    // when it sets no indent_size.
+    // The defaults when the repository does not set max_line_length and indent_size.
     private const int StandardWidth = 120;
     private const int StandardIndent = 4;
 
     public override ImmutableArray<string> FixableDiagnosticIds => [PositionalRecordAnalyzer.DiagnosticId];
 
-    // One pass per document, so a call nested in another's argument is named along with it rather than dropped as a
-    // conflicting edit, as the batch fixer would.
+    // One pass per document, because the batch fixer drops a call nested in another call's argument as a conflicting
+    // edit.
     public override FixAllProvider GetFixAllProvider() =>
         FixAllProvider.Create(async (context, document, diagnostics) =>
             await NameArgumentsAsync(document, diagnostics, context.CancellationToken).ConfigureAwait(false) ?? document);
@@ -93,9 +92,9 @@ public sealed class PositionalRecordCodeFixProvider : CodeFixProvider
         return null;
     }
 
-    // Names make a call longer, so a named list that was on one line and now runs past the line's width is wrapped, one
-    // argument to a line, indented a level past the line the call starts on. The outermost list is wrapped first, since
-    // that moves the lists inside it onto lines of their own, which may then fit; a list wrapped by hand is left as it is.
+    // Wraps each named list that is on one line and exceeds the width, one argument per line, indented one level past
+    // the line the call starts on. The outermost list is wrapped first, because the lists inside it then move to lines
+    // of their own and may fit. A list that already spans lines does not change.
     private static async Task<Document> WrapAsync(
         Document document, IReadOnlyList<SyntaxAnnotation> annotations, CancellationToken cancellationToken)
     {
@@ -157,8 +156,8 @@ public sealed class PositionalRecordCodeFixProvider : CodeFixProvider
             ? value
             : null;
 
-    // The callback of ReplaceNodes gets each list with the lists nested in it already rewritten, which keeps its count of
-    // arguments, so the list's arguments are still those of the original call.
+    // ReplaceNodes passes each list with its nested lists already rewritten. That does not change the number of
+    // arguments, so they still match the original call's.
     private static ArgumentListSyntax NameArguments(ArgumentListSyntax list, Call call)
     {
         var parameters = call.Constructor.Parameters;
@@ -166,8 +165,8 @@ public sealed class PositionalRecordCodeFixProvider : CodeFixProvider
         var expanded = parameters.Length > 0 && parameters[parameters.Length - 1].IsParams ? parameters.Length - 1 : int.MaxValue;
         var named = new List<ArgumentSyntax>(arguments.Count);
 
-        // A positional argument after a named one is legal only where every argument before it is in its own position,
-        // so an argument passed by position is always the one at its index.
+        // A positional argument can follow a named one only if every argument before it is in its own position, so an
+        // argument passed by position always matches the parameter at its index.
         for (var index = 0; index < arguments.Count; index++)
         {
             var argument = arguments[index];
@@ -190,7 +189,8 @@ public sealed class PositionalRecordCodeFixProvider : CodeFixProvider
     }
 
     // A name can take only one argument, so the elements of an expanded params list become one collection. A collection
-    // expression comes first: an array creation of constants fails CA1861, which the Build package makes an error.
+    // expression is tried first, because an array creation of constants fails CA1861, which the Build package makes an
+    // error.
     private static ArgumentSyntax Collected(ArgumentListSyntax list, int first, TypeSyntax? arrayType)
     {
         var elements = list.Arguments.Skip(first).ToList();
@@ -244,7 +244,8 @@ public sealed class PositionalRecordCodeFixProvider : CodeFixProvider
                 ? SyntaxFactory.ParseTypeName(type.ToMinimalDisplayString(model, position))
                 : null;
 
-            // A collection expression can also bind another constructor, which takes the collection, or none, where two can.
+            // A collection expression can bind another constructor that takes the collection, or be ambiguous between
+            // two.
             if (model.SyntaxTree.Options is CSharpParseOptions { LanguageVersion: < LanguageVersion.CSharp12 })
             {
                 ArrayCreation = _paramsArrayType;
@@ -269,7 +270,7 @@ public sealed class PositionalRecordCodeFixProvider : CodeFixProvider
             return true;
         }
 
-        // Symbols of two compilations are never equal, so the constructors are compared by their full signatures.
+        // Symbols from two compilations are never equal, so this compares the constructors' full signatures.
         public bool BindsTheSame(SyntaxNode root, SemanticModel model, CancellationToken cancellationToken) =>
             root.GetAnnotatedNodes(Annotation).SingleOrDefault()?.Parent is BaseObjectCreationExpressionSyntax creation
             && model.GetSymbolInfo(creation, cancellationToken).Symbol is IMethodSymbol constructor

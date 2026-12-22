@@ -1,4 +1,4 @@
-// This type is the one place the banned environment APIs are allowed: it is the environment everything else injects.
+// Only this type may use the banned environment APIs, because everything else injects it.
 #pragma warning disable RS0030
 
 using System.Collections;

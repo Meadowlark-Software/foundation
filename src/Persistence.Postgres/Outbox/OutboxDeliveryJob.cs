@@ -9,8 +9,8 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Outbox;
 /// deletes each once handled.
 /// </summary>
 /// <remarks>
-/// A failed event is retried with a growing wait until it has failed <see cref="OutboxSettings.MaxAttempts"/> times; it
-/// is then kept as stuck and no longer retried.
+/// A failed event is retried with a growing wait. After it has failed <see cref="OutboxSettings.MaxAttempts"/> times, it is
+/// kept as stuck and no longer retried.
 /// </remarks>
 internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
     where TContext : DbContext
@@ -121,7 +121,7 @@ internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
     private IOutboxRoute<TContext> RouteFor(string type)
     {
         var eventType = _events.TypeNamed(type)
-            ?? throw new InvalidOperationException($"No event type of {typeof(TContext).Name}'s outbox is named {type}.");
+            ?? throw new InvalidOperationException($"No event type of {typeof(TContext).Name}'s outbox is named '{type}'.");
         return _routes.FirstOrDefault(route => route.EventType == eventType)
             ?? throw new InvalidOperationException($"No handler is added for {eventType.Name}.");
     }

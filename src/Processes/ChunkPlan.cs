@@ -113,9 +113,8 @@ public sealed record ChunkPlan
         if (Overlap < required)
         {
             throw new ArgumentException(
-                $"The chunk plan overlaps by {Overlap} byte(s), which is less than the {required} " +
-                $"byte(s) a {what} needs to survive a chunk boundary; a match straddling one would be " +
-                "reported as absent rather than found.");
+                $"The chunk plan overlaps by {Overlap} byte(s), which is less than the {required} byte(s) needed to find the " +
+                $"{what} across a chunk boundary.");
         }
     }
 
@@ -127,13 +126,12 @@ public sealed record ChunkPlan
 
         if (overlap >= chunkSize)
         {
-            // A stride of zero or less would never reach the region's end. Refusing names the two
-            // values rather than looping forever.
+            // A stride of zero or less would never reach the region's end.
             throw new ArgumentOutOfRangeException(
                 nameof(overlap),
                 overlap,
-                $"An overlap of {overlap} byte(s) for a {chunkSize}-byte chunk does not advance the scan, " +
-                $"so the {what} cannot be covered.");
+                $"The {what} is too large. The overlap of {overlap} byte(s) must be less than the chunk size of " +
+                $"{chunkSize} byte(s).");
         }
 
         return new ChunkPlan(length, chunkSize, overlap);

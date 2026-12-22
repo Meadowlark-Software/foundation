@@ -4,8 +4,9 @@ using Meadowlark.Foundation.Platform;
 namespace Meadowlark.Foundation.Architecture;
 
 /// <summary>
-/// Provides a reader for a repository's <c>*.csproj</c> files, excluding <c>bin</c>, <c>obj</c>, and <c>dotnet new</c>
-/// template content (a folder that contains <c>.template.config/template.json</c>).
+/// Provides a reader for a repository's <c>*.csproj</c> files, excluding those in <c>bin</c>, <c>obj</c>, a folder
+/// whose name starts with a dot, or <c>dotnet new</c> template content (a folder that contains
+/// <c>.template.config/template.json</c>).
 /// </summary>
 internal sealed class ProjectReader
 {
@@ -25,7 +26,7 @@ internal sealed class ProjectReader
         {
             var relative = Path.GetRelativePath(_repositoryRoot, path).Replace('\\', '/');
             var folders = relative.Split('/')[..^1];
-            // A folder whose name starts with a dot, such as .claude/worktrees or .git, holds copies or tools, not projects.
+            // A folder whose name starts with a dot, such as .claude or .git, contains copies or tools, not projects.
             if (folders.Any(folder => folder is "bin" or "obj" || folder.StartsWith('.', StringComparison.Ordinal)) || IsTemplateContent(folders))
             {
                 continue;

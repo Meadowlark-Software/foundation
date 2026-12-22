@@ -14,7 +14,7 @@ public sealed class OutboxRegistrationTests
         var exception = Assert.Throws<InvalidOperationException>(() =>
             services.AddOutboxEvent<ShopContext, ItemAdded, ItemAddedHandler>("item-added"));
 
-        Assert.Equal("ShopContext has no outbox; call AddOutbox<ShopContext> first.", exception.Message);
+        Assert.Equal("ShopContext has no outbox. Call AddOutbox<ShopContext> first.", exception.Message);
     }
 
     [Fact]
@@ -26,7 +26,7 @@ public sealed class OutboxRegistrationTests
         var exception = Assert.Throws<InvalidOperationException>(() =>
             services.AddOutboxEvent<ShopContext, ItemRemoved, ItemRemovedHandler>("item-changed"));
 
-        Assert.Equal("ItemAdded already has the name item-changed in ShopContext's outbox; give ItemRemoved another.", exception.Message);
+        Assert.Equal("ItemAdded already has the name 'item-changed' in ShopContext's outbox. Give ItemRemoved another name.", exception.Message);
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public sealed class OutboxRegistrationTests
         var exception = Assert.Throws<InvalidOperationException>(() =>
             services.AddOutboxEvent<ShopContext, ItemAdded, ItemAddedHandler>("item-added-again"));
 
-        Assert.Equal("ItemAdded is already an event of ShopContext's outbox, named item-added.", exception.Message);
+        Assert.Equal("ItemAdded is already an event of ShopContext's outbox, named 'item-added'.", exception.Message);
     }
 
     [Fact]

@@ -7,11 +7,11 @@ import { tap } from 'rxjs';
 import { SessionPages } from './session-pages';
 
 /**
- * Sends the person to the sign-in page, to return afterward, when a request to this site fails with 401.
+ * Sends the user to the sign-in page, which returns to the current page, when a request to this site fails with 401.
  *
  * @remarks
  * Add it with `provideHttpClient(withInterceptors([sessionInterceptor]))`, after any interceptor that rewrites the
- * address. A 401 from another site, or from the session endpoint or any address under it, is left to the caller.
+ * address. The caller handles a 401 from another site, or from the session endpoint or any address under it.
  * Relative addresses are resolved against the page's base address.
  */
 export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
@@ -29,7 +29,7 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
     );
 };
 
-/** Whether a request goes to the page's origin. */
+/** Determines whether a request goes to the page's origin. */
 function isThisSite(url: string, page: string): boolean {
     return URL.parse(url, page)?.origin === new URL(page).origin;
 }

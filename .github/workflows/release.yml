@@ -1,8 +1,8 @@
 name: Release
 
-# A tag named release/<name>, such as release/2026-12-05, releases every package whose version nuget.org or npmjs.com
-# does not list yet, all at the version they share, with one approval, and publishes a GitHub Release whose notes are
-# CHANGELOG.md's Unreleased section.
+# Every package shares one version. A tag named release/<name>, such as release/2026-12-05, releases the packages that
+# nuget.org or npmjs.com does not list at that version yet, with one approval. It then publishes a GitHub Release whose
+# notes are CHANGELOG.md's Unreleased section.
 on:
   push:
     tags: ['release/*']
@@ -22,7 +22,7 @@ jobs:
       - name: Check the tag is on main
         run: |
           if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "::error::$GITHUB_REF_NAME tags $GITHUB_SHA, which is not on main. Only a commit of main is released."
+            echo "::error::$GITHUB_REF_NAME tags $GITHUB_SHA, which is not on main. Tag a commit on main."
             exit 1
           fi
       - name: Check CHANGELOG.md has the release's notes
@@ -78,7 +78,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: angular/.nvmrc
-          # No cache: what is released is installed afresh, from nothing another run left behind.
+          # No cache, so nothing another run left behind reaches a release.
       - name: Find the unreleased packages
         id: packages
         run: ../scripts/find-unreleased-npm-packages.sh >> "$GITHUB_OUTPUT"
@@ -152,7 +152,7 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      # Trusted Publishing: npm exchanges the workflow's OIDC token for one that lasts each publish, and adds provenance.
+      # Trusted Publishing: npm exchanges the workflow's OIDC token for a short-lived one for each publish, and adds provenance.
       # npm refuses a version it already has, so a rerun skips what an earlier attempt published.
       - name: Publish to npmjs.com
         if: steps.found.outputs.npm != '0'
@@ -164,7 +164,7 @@ jobs:
               echo "$spec is already on npmjs.com."
               continue
             fi
-            # A path without ./ reads as a GitHub repository, such as artifacts/<name>.tgz for github.com/artifacts.
+            # npm takes a path without ./, such as artifacts/<name>.tgz, for a GitHub repository.
             npm publish "./$package" --access public
           done
 

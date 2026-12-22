@@ -13,15 +13,15 @@ export type SessionState =
     | { readonly state: 'signedIn'; readonly name: string | null; readonly roles: readonly string[]; readonly details: unknown }
     | { readonly state: 'signedOut' };
 
-/** The session's state, shared by `Session` and the interceptor. Internal. */
+/** Provides the session's state, shared by `Session` and the interceptor. Internal. */
 @Injectable({ providedIn: 'root' })
 export class SessionStore {
     private readonly current = signal<SessionState>({ state: 'unknown' });
 
-    /** The session's state, as last learned. */
+    /** The last known state of the session. */
     readonly state: Signal<SessionState> = this.current.asReadonly();
 
-    /** The number of local changes, so an older answer from the API is dropped. */
+    /** The number of local changes, used to ignore an API response older than the last change. */
     changes = 0;
 
     /** Records a local change, such as a sign-in or sign-out. */
@@ -30,7 +30,7 @@ export class SessionStore {
         this.current.set(state);
     }
 
-    /** Records the API's answer, unless a local change was made since `changes`. */
+    /** Records the state from the API, unless a local change was made after `changes` was read. */
     learn(state: SessionState, changes: number): void {
         if (changes === this.changes) {
             this.current.set(state);

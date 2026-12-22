@@ -24,7 +24,7 @@
 
   <!--
     Every project under src is a package, with a README beside it, except Build.Analyzers and Build.CodeFixes, which
-    ship inside the Build package. Every package, the npm packages under angular/projects too, shares this version.
+    ship inside the Build package. Every package shares this version, including the npm packages under angular/projects.
   -->
   <PropertyGroup Condition="$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src')) and '$(MSBuildProjectName)' != 'Build.Analyzers' and '$(MSBuildProjectName)' != 'Build.CodeFixes'">
     <IsPackable>true</IsPackable>
@@ -32,7 +32,7 @@
     <PackageValidationBaselineVersion>0.21.0</PackageValidationBaselineVersion>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
-    <!-- A symbol package beside each package, so a debugger can step into the source its commit names. -->
+    <!-- Symbol packages let a debugger step into the source at the commit each package was built from. -->
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
@@ -40,7 +40,7 @@
   <ItemGroup Condition="'$(IsPackable)' == 'true'">
     <None Include="$(MSBuildProjectDirectory)/README.md" Pack="true" PackagePath="/" />
     <None Include="$(MSBuildThisFileDirectory)CHANGELOG.md" Pack="true" PackagePath="/" Visible="false" />
-    <!-- The icon draws a Lucide icon, whose license asks that its notice go with every copy. -->
+    <!-- The icon draws a Lucide icon, whose license requires its notice in every copy. -->
     <None Include="$(MSBuildThisFileDirectory)assets/icon.png" Pack="true" PackagePath="/" Visible="false" />
     <None Include="$(MSBuildThisFileDirectory)THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="/" Visible="false" />
   </ItemGroup>
@@ -51,9 +51,9 @@
     <AdditionalFiles Include="PublicAPI.Shipped.txt;PublicAPI.Unshipped.txt" />
   </ItemGroup>
 
-  <!-- The analyzers the Build package carries are run here from source, from Directory.Build.targets. -->
+  <!-- Directory.Build.targets runs the Build package's analyzers from source. -->
 
-  <!-- The Build project references the analyzer itself, as a dependency its package passes on. -->
+  <!-- The Build project references this analyzer itself, as a dependency its package passes on. -->
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'Build'">
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
   </ItemGroup>

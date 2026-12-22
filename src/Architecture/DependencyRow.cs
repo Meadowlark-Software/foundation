@@ -11,7 +11,7 @@ internal sealed record DependencyRow
     public required bool Adds { get; init; }
 }
 
-/// <summary>Represents a project that a row allows; with <see cref="OwnSlice"/>, its placeholder means the row's own slice.</summary>
+/// <summary>Represents a project that a row allows. If <see cref="OwnSlice"/> is set, its placeholder is the row's own slice.</summary>
 internal sealed record AllowedReference
 {
     public required NamePattern Name { get; init; }

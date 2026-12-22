@@ -29,7 +29,7 @@ public static class PostgresDataProtectionHostApplicationBuilderExtensions
     /// <remarks>
     /// <para>
     /// The service creates no keys: the migration job stores them with
-    /// <see cref="AddPostgresDataProtectionKeys{TContext}(IHostApplicationBuilder, SharedDataProtection)"/>, and the
+    /// <see cref="AddPostgresDataProtectionKeys{TContext}(IHostApplicationBuilder, SharedDataProtection)"/>. The
     /// application role can only read them, so someone who can write as the service cannot add a known key and forge
     /// sessions. The context's model must call <see cref="DataProtectionModelBuilderExtensions.HasDataProtectionKeys"/>,
     /// or the host fails to start with an <see cref="OptionsValidationException"/>.

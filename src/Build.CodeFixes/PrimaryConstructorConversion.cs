@@ -6,10 +6,10 @@ using Microsoft.CodeAnalysis.Formatting;
 
 namespace Meadowlark.Foundation.Build.CodeFixes;
 
-// Turns a class's primary constructor into an ordinary one. A parameter the class's members use becomes a private field,
-// readonly unless something assigns it; an initializer that reads a parameter moves into the constructor, after the
-// base constructor's call rather than before it; arguments to the base stay its arguments. Every part of a partial class
-// is rewritten, and the class's <param> docs move to the constructor.
+// Converts a class's primary constructor to a regular one. A parameter the class's members use becomes a private field,
+// readonly unless something assigns it. An initializer that reads a parameter moves into the constructor, so it runs
+// after the base constructor instead of before it. Every part of a partial class is rewritten, and the class's <param>
+// docs move to the constructor.
 internal sealed class PrimaryConstructorConversion
 {
     private readonly ClassDeclarationSyntax _declaration;
@@ -34,7 +34,7 @@ internal sealed class PrimaryConstructorConversion
         _parts = parts;
     }
 
-    // Null when the class cannot be converted, such as when a field's name is already taken.
+    // Returns null if the class cannot be converted, such as when a field's name is already taken.
     public static async Task<Solution?> ConvertAsync(Document document, ClassDeclarationSyntax declaration, CancellationToken cancellationToken)
     {
         var model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
@@ -111,7 +111,7 @@ internal sealed class PrimaryConstructorConversion
             return;
         }
 
-        // A field initialized with a parameter as it is can stand for that parameter, rather than a second field.
+        // A field initialized with just a parameter replaces that parameter, so it needs no second field.
         var copyOf = initializer.Value is IdentifierNameSyntax value
             && initializer.Target is VariableDeclaratorSyntax { Parent.Parent: FieldDeclarationSyntax }
             && part.Model.GetDeclaredSymbol(initializer.Target, cancellationToken) is IFieldSymbol field
@@ -221,8 +221,8 @@ internal sealed class PrimaryConstructorConversion
         return part.Node == _declaration ? WithConstructor((ClassDeclarationSyntax)node) : node;
     }
 
-    // A name inferred from the parameter, as a tuple element's or an anonymous type's member, is written out, so the
-    // field's name does not replace it; nameof the parameter becomes the name it gave.
+    // Writes out a tuple element's or anonymous type member's name that was inferred from the parameter, so the field's
+    // name does not replace it, and replaces nameof of the parameter with the parameter's name as a string.
     private static (SyntaxNode Target, SyntaxNode Replacement) UseReplacement(
         SemanticModel model, IdentifierNameSyntax name, string field, CancellationToken cancellationToken)
     {
@@ -268,7 +268,7 @@ internal sealed class PrimaryConstructorConversion
         var fields = _newFields.Select(parameter => SyntaxFactory.ParseMemberDeclaration(
             $"private {(_written.Contains(parameter) ? "" : "readonly ")}{Syntax(parameter).Type} {_fields[parameter]};\n")!);
         var constructor = SyntaxFactory.ParseMemberDeclaration(Constructor(list, baseType, methodAttributes, docs))!; // As above.
-        // A blank line sets the constructor apart from the fields before it and the member after it.
+        // Puts a blank line between the constructor and the members around it.
         var at = type.Members.LastIndexOf(member => member is FieldDeclarationSyntax) + 1;
         var added = fields.ToList();
         if (at > 0 || added.Count > 0)
@@ -293,7 +293,7 @@ internal sealed class PrimaryConstructorConversion
         if (docs is not null)
         {
             var cref = _type.TypeParameters.IsEmpty ? _type.Name : $"{_type.Name}{{{string.Join(", ", _type.TypeParameters.Select(parameter => parameter.Name))}}}";
-            text.Append("/// <summary>Initializes a new instance of <see cref=\"").Append(cref).Append("\"/>.</summary>\n");
+            text.Append("/// <summary>Initializes a new instance of the <see cref=\"").Append(cref).Append("\"/> class.</summary>\n");
             text.Append(string.Concat(docs.Select(line => line + "\n")));
         }
 
@@ -314,8 +314,8 @@ internal sealed class PrimaryConstructorConversion
         return text.Append("}\n").ToString();
     }
 
-    // The leading trivia without the <param> elements of the constructor's parameters, and those elements' lines, or null
-    // when the class has no documentation comment, and so neither does its constructor.
+    // Returns the leading trivia without the <param> elements of the constructor's parameters, and those elements'
+    // lines, or null for the lines if the class has no documentation comment, so that its constructor gets none.
     private (string Leading, IReadOnlyList<string>? Docs) WithoutParameterDocs(string leading)
     {
         var lines = leading.Split('\n');
@@ -364,8 +364,8 @@ internal sealed class PrimaryConstructorConversion
         public TypeDeclarationSyntax Node { get; }
     }
 
-    // An initializer that reads a parameter, which moves into the constructor; CopyOf is the parameter when the value is
-    // that parameter as it is, and Field the field it initializes.
+    // An initializer that reads a parameter and moves into the constructor. If a field's value is just a parameter,
+    // CopyOf is that parameter and Field is the field.
     private sealed class Moved
     {
         public Moved(Part part, SyntaxNode target, SyntaxToken name, ExpressionSyntax value, IParameterSymbol? copyOf, IFieldSymbol? field)

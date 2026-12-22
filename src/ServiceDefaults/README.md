@@ -1,19 +1,19 @@
 # Meadowlark.Foundation.ServiceDefaults
 
-Telemetry, health probes and service discovery for every service, in place of an Aspire ServiceDefaults project.
+Use this package to add telemetry, health probes, and service discovery to every service, in place of an Aspire
+ServiceDefaults project.
 
 ```csharp
 builder.AddServiceDefaults();
 ```
 
-Call it in each host, API or worker. It adds no resilience handler to HTTP clients: each typed client adds the retries
-its source allows, as `AddSourceClient` in `Meadowlark.Foundation.Http` does.
+Call it in each API or worker host. It adds no resilience handler to HTTP clients; to register a typed client with
+retries, use `AddSourceClient` in `Meadowlark.Foundation.Http`.
 
 ## Telemetry
 
-`AddServiceDefaults` exports logs, metrics and traces over OTLP when Aspire gives the service an endpoint, including the
-Foundation packages' meters and spans, such as one for each pass of a scheduled job. `ServiceDefaultSettings` adds the
-service's own meters and activity sources:
+`AddServiceDefaults` exports logs, metrics, and traces over OTLP when an endpoint is set, as Aspire does, including
+those of the Foundation packages. Use `ServiceDefaultSettings` to add the service's own meters and activity sources:
 
 ```csharp
 builder.AddServiceDefaults(settings => settings with
@@ -25,9 +25,9 @@ builder.AddServiceDefaults(settings => settings with
 
 ## Health probes
 
-`AddServiceDefaults` binds `Health` to `HealthEndpointSettings`, whose port starts a health server apart from the
-service's own. It serves the liveness and readiness probes at the paths in `HealthEndpoints`, which
-`WithHealthProbes` in `Meadowlark.Foundation.AppHost` points the platform at.
+`AddServiceDefaults` binds `Health` to `HealthEndpointSettings`. Set its port to serve the liveness and readiness probes
+from a separate server, at the paths in `HealthEndpoints`. To configure the platform to call them, use
+`WithHealthProbes` in `Meadowlark.Foundation.AppHost`.
 
 ```shell
 Health__Port=8081
@@ -35,9 +35,9 @@ Health__Port=8081
 
 ## Readiness without a connection
 
-A service that can still do useful work while a connection is down, such as one that serves a static site beside its
-API, can keep that connection's check out of readiness, so an outage does not take it out of rotation. Tag a check you
-register with `HealthEndpoints.NotForReadinessTag`, or exclude one another package registers by name:
+If a service can work without a connection, exclude the connection's check from readiness, so that an outage does not
+take the service out of rotation. Tag a check you register with `HealthEndpoints.NotForReadinessTag`, or exclude one
+that another package registers by name:
 
 ```csharp
 builder.Services.AddHealthChecks()

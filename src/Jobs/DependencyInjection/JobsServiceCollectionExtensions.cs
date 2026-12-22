@@ -52,7 +52,7 @@ public static class JobsServiceCollectionExtensions
     /// </summary>
     /// <typeparam name="TJob">The job type.</typeparam>
     /// <param name="services">The service collection to add to.</param>
-    /// <param name="schedule">How the job runs.</param>
+    /// <param name="schedule">The job's name, description, and timings.</param>
     /// <returns>The same service collection, for chaining.</returns>
     /// <exception cref="InvalidOperationException"><typeparamref name="TJob"/>, or another job with the same name, is already registered.</exception>
     /// <remarks>While <see cref="ApiDocumentBuild"/> is running, the job is registered but never runs.</remarks>
@@ -65,23 +65,23 @@ public static class JobsServiceCollectionExtensions
     {
         if (services.Any(descriptor => descriptor.ServiceType == typeof(JobRegistration<TJob>)))
         {
-            throw new InvalidOperationException($"{typeof(TJob).Name} is already registered as a scheduled job; a job type runs on one schedule.");
+            throw new InvalidOperationException($"{typeof(TJob).Name} is already registered as a scheduled job. Register each job type once.");
         }
 
         if (services.Any(descriptor => descriptor.ImplementationInstance is JobSchedule other && other.Name == schedule.Name))
         {
-            throw new InvalidOperationException($"A scheduled job named {schedule.Name} is already registered; give {typeof(TJob).Name} another name.");
+            throw new InvalidOperationException($"A scheduled job named '{schedule.Name}' is already registered. Give {typeof(TJob).Name} another name.");
         }
 
         services.AddJobsServices();
         services.AddSingleton(schedule);
-        // The Jobs settings may change the schedule's timings; the board, the host and the runner all see the result.
+        // The Jobs settings can override the schedule's timings, so the host and the runner take the schedule from here.
         services.AddSingleton(provider => new JobRegistration<TJob>(provider.GetRequiredService<IOptions<JobSettings>>().Value.ScheduleOf(schedule)));
         services.AddScoped<TJob>();
         services.AddSingleton<JobRunner<TJob>>();
 
-        // That build starts the host only to read the endpoints, and a job would reach what it works on, such as a
-        // database, which the build has none of.
+        // The build that writes the API document starts the host only to read its endpoints, and has none of what a job
+        // works on, such as a database.
         if (!writingApiDocument)
         {
             services.AddHostedService<JobHost<TJob>>();
@@ -109,7 +109,7 @@ public static class JobsServiceCollectionExtensions
         if (existing is not null)
         {
             throw new InvalidOperationException(
-                $"{existing.ImplementationType?.GetGenericArguments()[0].Name} is already registered as the run-once job; a host has at most one, since the first to finish stops it.");
+                $"{existing.ImplementationType?.GetGenericArguments()[0].Name} is already registered as the run-once job. Register only one run-once job in a host.");
         }
 
         services.TryAddSingleton<JobTelemetry>();

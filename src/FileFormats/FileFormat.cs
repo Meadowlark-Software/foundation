@@ -8,17 +8,19 @@ namespace Meadowlark.Foundation.FileFormats;
 /// <typeparam name="T">The type the file is built into.</typeparam>
 /// <remarks>
 /// <para>
-/// The whole file is checked before anything is built, and every problem is reported together: each unknown, missing,
-/// null, blank, or mistyped member, then the format's own rules. Comments and trailing commas are allowed, and members
-/// and enum values are written by their camelCase names.
+/// The whole file is checked before anything is built. Every unknown, missing, null, blank, or mistyped member is
+/// reported together. If there are none, the format's own rules run, and every problem they add is reported together.
+/// </para>
+/// <para>
+/// Comments and trailing commas are allowed. Members and enum values are written by their camelCase names.
 /// </para>
 /// <para>
 /// A <see langword="required"/> member of <typeparamref name="TFile"/>, or a constructor parameter with no default, must
 /// be present, and only a nullable member can be <see langword="null"/>.
 /// </para>
 /// <para>
-/// The version member is not a member of <typeparamref name="TFile"/>; it is checked first, because another version's
-/// members can mean other things. A format has no dependencies, so a static property can hold it.
+/// The version member is checked first and is not a member of <typeparamref name="TFile"/>. A format has no
+/// dependencies, so a static property can hold it.
 /// </para>
 /// </remarks>
 public sealed class FileFormat<TFile, T> : IFileFormat<T>
@@ -34,8 +36,8 @@ public sealed class FileFormat<TFile, T> : IFileFormat<T>
     /// <param name="versionMember">The name of the member that states the file's version, such as <c>formatVersion</c>.</param>
     /// <param name="build">A function that builds the result from a valid file and its source.</param>
     /// <param name="rules">
-    /// An action that adds problems the type cannot express, run once the file's shape is valid; or <see langword="null"/>
-    /// for none.
+    /// An action that adds problems the type cannot express, run only if the file's shape is valid, or
+    /// <see langword="null"/> for none.
     /// </param>
     public FileFormat(
         FormatPolicy policy,
@@ -93,17 +95,18 @@ public sealed class FileFormat<TFile, T> : IFileFormat<T>
         }
         catch (JsonException exception)
         {
-            throw new InvalidDataException($"'{source}' is not JSON: {exception.Message}", exception);
+            throw new InvalidDataException($"'{source}' is not valid JSON: {exception.Message}", exception);
         }
 
         if (read is not JsonObject document)
         {
-            throw new InvalidDataException($"'{source}' holds no {_policy.Name}.");
+            throw new InvalidDataException($"'{source}' cannot be used as a {_policy.Name}: the root is not a JSON object.");
         }
 
         if (document[_versionMember] is not JsonValue stated || !stated.TryGetValue<string>(out var version) || string.IsNullOrWhiteSpace(version))
         {
-            throw new InvalidDataException($"'{source}' states no '{_versionMember}', and this build reads {_policy.Name} {_policy.CurrentVersion}.");
+            throw new InvalidDataException(
+                $"'{source}' does not state '{_versionMember}' as text. This build reads {_policy.Name} version '{_policy.CurrentVersion}'.");
         }
 
         _policy.EnsureSupported(source, version);

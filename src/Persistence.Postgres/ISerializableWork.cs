@@ -6,9 +6,9 @@ namespace Meadowlark.Foundation.Persistence.Postgres;
 /// Provides methods that run work in a Serializable transaction, retrying it after a serialization failure or deadlock.
 /// </summary>
 /// <remarks>
-/// Each attempt runs in its own transaction. The body commits with <c>context.Database.CommitTransactionAsync</c>; a
-/// body that returns or throws without committing leaves nothing behind. It retries as <see cref="ICollisionRetry"/>
-/// does, with the same <see cref="CollisionRetrySettings"/>.
+/// Each attempt runs in its own transaction. The body must commit it with
+/// <c>context.Database.CommitTransactionAsync</c>; if the body returns or throws without committing, the transaction is
+/// rolled back. Work is retried as <see cref="ICollisionRetry"/> does, with the same <see cref="CollisionRetrySettings"/>.
 /// </remarks>
 public interface ISerializableWork
 {

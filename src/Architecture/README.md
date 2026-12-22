@@ -10,8 +10,8 @@ Assert.True(result.Passed, string.Join(Environment.NewLine, result.Violations));
 
 Each check implements `IArchitectureCheck` and returns a `CheckResult`, which passes only if the check inspected
 something and found no `Violation`. With xUnit v3, `ArchitectureAssert.PassesAsync` in
-`Meadowlark.Foundation.Architecture.Xunit` runs a check and lists its violations. Rules a single file can show are
-analyzers in `Meadowlark.Foundation.Build` instead.
+`Meadowlark.Foundation.Architecture.Xunit` runs a check and lists its violations. For rules that a single file can
+break, use the analyzers in `Meadowlark.Foundation.Build`.
 
 ## Checks
 
@@ -23,9 +23,7 @@ analyzers in `Meadowlark.Foundation.Build` instead.
 | `MigrationCheck` | The migration job migrates the context of every persistence project, and no other. |
 | `RegistrationCheck` | A library's registration method registers each behavior type by type, not with a lambda. |
 
-Checks that take `exceptions` report an exception that no longer breaks the rule, so the list can only shrink. Checks
-that read the repository take an `IFileSystem`, so they can be tested against `InMemoryFileSystem` from
-`Meadowlark.Foundation.Platform.Testing`.
+Pass the known violations as `exceptions`; a check reports each one that no longer breaks the rule.
 
 ```csharp
 new RegistrationCheck(
@@ -35,8 +33,8 @@ new MigrationCheck(fileSystem, repositoryRoot, "Meadowlark.Orders.", migrationHo
 
 ## Dependency table
 
-`DependencyTableCheck` reads a table under a `Dependencies` heading. A row names projects, or many through `*` and the
-slice placeholder `X`, and the projects they may reference; its XML docs give the matching rules.
+`DependencyTableCheck` reads a table under a `Dependencies` heading. Each row names projects and the projects they may
+reference. A name can contain the wildcard `*` and the slice placeholder `X`; the XML docs give the matching rules.
 
 | Project | May reference |
 | --- | --- |

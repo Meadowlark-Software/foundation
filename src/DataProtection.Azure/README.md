@@ -9,8 +9,8 @@ builder.AddPostgresDataProtection<OrdersContext>(protection);
 ```
 
 Call `AzureKeyVaultProtection.FromConfiguration` with the same arguments in every process that shares the keys, such as
-the API and the migration job that stores them. A process that knows other ways too passes `AzureKeyVaultProtection.Way`
-to `SharedDataProtection.FromConfiguration` under `AzureKeyVaultProtection.Name`.
+the API and the migration job that stores them. To support other ways as well, pass `AzureKeyVaultProtection.Way` to
+`SharedDataProtection.FromConfiguration` under `AzureKeyVaultProtection.Name`.
 
 ## Settings
 

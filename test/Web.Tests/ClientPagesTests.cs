@@ -73,7 +73,7 @@ public sealed class ClientPagesTests : IAsyncLifetime
         Assert.Equal("br", Assert.Single(response.Content.Headers.ContentEncoding));
     }
 
-    // Web 0.3.0 compressed only what UseClientFiles served, so the page for a reload or a bookmark went out whole.
+    // UseClientFiles compresses only the files it serves, so MapClientPages must compress the page for any other path.
     [Theory]
     [InlineData("/")]
     [InlineData("/concerts/42")]
@@ -135,8 +135,7 @@ public sealed class ClientPagesTests : IAsyncLifetime
     [InlineData("/_astro/inter-latin.CqF8xz1a.woff2")]
     public void ANameWithAContentHashIsHashed(string path) => Assert.True(ClientPages.IsHashed(new PathString(path)));
 
-    // Astro names a file with a dot before its hash, which an ordinary name can have too, so a dot counts only in
-    // Astro's own folder.
+    // Astro puts a dot before the hash, as an ordinary name can have too, so a dot counts only in Astro's own folder.
     [Theory]
     [InlineData("/styles.css")]
     [InlineData("/vendor.licenses.js")]

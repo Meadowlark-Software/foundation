@@ -21,7 +21,7 @@ public sealed class FormatPolicyTests
     [InlineData(null)]
     public void AVersionThisBuildDoesNotWriteIsNotSupported(string? version)
     {
-        // A blank version answers false, so the caller can name the file.
+        // A blank version returns false instead of throwing, so the caller can report it with the file's name.
         Assert.False(Policy.IsSupported(version));
     }
 
@@ -57,7 +57,6 @@ public sealed class FormatPolicyTests
     [InlineData("\t")]
     public void ABlankVersionIsARefusalWithASource(string blank)
     {
-        // A blank version is refused naming the file.
         Assert.Throws<ArgumentException>(() => Policy.EnsureSupported("prices.json", blank));
     }
 

@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# Builds and tests what the templates create, against the packages packed into artifacts/: a repository whose first
-# slice is renamed, with the client @meadowlark-software/schematics makes for it, then the same repository with a second slice
-# added the way its next steps say. Between the two it publishes the app host to Docker Compose and checks the API's
-# settings, then builds the API's image, with the client's build in it, as the app host publishes it, runs it, and
-# checks what it serves. It is the end-to-end check for every package the templates use, and needs the network, for
-# packages from nuget.org and npmjs.com, Docker or Podman, and openssl.
+# Builds and tests what the templates create, against the packages in artifacts/. It is the end-to-end check for every
+# package the templates use:
+# 1. Creates a repository with a renamed first slice, and its client with @meadowlark-software/schematics, and checks
+#    both.
+# 2. Publishes the app host to Docker Compose and checks the API's settings.
+# 3. Builds the API's image, with the client's build in it, as the app host publishes it, runs it, and checks what it
+#    serves.
+# 4. Adds a second slice, as the template's next steps say, and checks the repository and client again.
+# It needs Docker or Podman, openssl, and the network, for packages from nuget.org and npmjs.com.
 # Usage: scripts/check-templates.sh, after dotnet pack -o artifacts and, in angular/, npm run pack.
 set -euo pipefail
 
@@ -45,7 +48,7 @@ EOF
 }
 
 # Replaces the first of each old text in a file with its new one: replace_in <path> <old> <new> [<old> <new>]...
-# Fails, naming the text, when the file no longer holds one, so a change to what it edits shows here.
+# Fails, naming the old text, when the file no longer holds it.
 replace_in() {
   python3 - "$@" <<'EOF'
 import sys
@@ -54,15 +57,15 @@ with open(path) as file:
     text = file.read()
 for old, new in zip(pairs[::2], pairs[1::2]):
     if old not in text:
-        raise SystemExit(f"{path} no longer holds {old!r}; update this script to match")
+        raise SystemExit(f"{path} no longer holds {old!r}. Update this script to match.")
     text = text.replace(old, new, 1)
 with open(path, "w") as file:
     file.write(text)
 EOF
 }
 
-# Packages are not versioned per change, so a cache of their own keeps an earlier pack of the same version out, and
-# the build servers are stopped because they keep a package's files by timestamp, which a deterministic pack repeats.
+# Packages are not versioned per change, so a separate cache keeps out an earlier pack of the same version. The build
+# servers are stopped because they cache a package's files by timestamp, which a deterministic pack repeats.
 export NUGET_PACKAGES="$work/packages"
 dotnet build-server shutdown >/dev/null
 
@@ -72,10 +75,10 @@ dotnet new meadowlark -n Wren --slice Orders --item Order -o "$repository" --deb
 cd "$repository"
 write_nuget_config
 
-echo "Checking a new repository, whose build, which writes the OpenAPI document, fails nothing and reaches no database"
+echo "Checking that a new repository passes its tests, and that its build logs no failure and reaches no database"
 dotnet build -tl:off > "$work/build.log" 2>&1 || { cat "$work/build.log"; exit 1; }
 if grep -E 'fail:|Npgsql' "$work/build.log"; then
-  echo "Building a new repository logged a failure or reached for Postgres."; exit 1
+  echo "Building a new repository logged a failure or tried to reach Postgres."; exit 1
 fi
 dotnet test
 
@@ -109,7 +112,7 @@ npx --yes -p "@angular/cli@$cli" -p "$schematics" ng new angular-app --collectio
   --product Wren --slice Orders --item Order --skip-install >/dev/null
 (
   cd angular-app
-  # Inside the client's folder, so the image the app host builds it in has them too.
+  # Inside the client's folder, so the image the app host builds the client in has them too.
   mkdir packages
   cp "$library" "$config" "$schematics" "$typescript_config" packages/
   npm pkg set "dependencies.@meadowlark-software/angular=file:packages/$(basename "$library")" \
@@ -122,15 +125,14 @@ npx --yes -p "@angular/cli@$cli" -p "$schematics" ng new angular-app --collectio
 )
 
 echo "Checking that the app host, published to Docker Compose, gives the API the settings it refuses to start without"
-# They once went to the client, which is not deployed: WithClient returned the client's builder, and the API's variable
-# was assigned from a chain that ended in it.
+# Settings given to the client instead would be lost without an error, because the client is not deployed.
 cp src/AppHost/Program.cs "$work/AppHostProgram.cs"
 replace_in src/AppHost/Program.cs 'await builder.Build().RunAsync();' \
   $'builder.AddDockerComposeEnvironment("wren-env").WithDashboard(false);\n\nawait builder.Build().RunAsync();'
 dotnet build src/AppHost -tl:off > "$work/compose.log" 2>&1 || { cat "$work/compose.log"; exit 1; }
 src/AppHost/bin/Debug/net11.0/Meadowlark.Wren.AppHost --operation publish --step publish --output-path "$work/compose" \
   > "$work/compose.log" 2>&1 || { cat "$work/compose.log"; echo "Publishing the app host to Docker Compose failed."; exit 1; }
-# The API's service alone, as the migration job has data protection settings too.
+# Only the API's service, because the migration job has data protection settings too.
 service="$(awk '/^(  )?[^ ]/ { inside = ($0 == "  wren-api:") } inside' "$work/compose/docker-compose.yaml")"
 for setting in AllowedHosts DataProtection__Protection DataProtection__CertificatePath DataProtection__CertificatePassword; do
   if ! grep -q "^ *$setting: ." <<< "$service"; then
@@ -139,9 +141,9 @@ for setting in AllowedHosts DataProtection__Protection DataProtection__Certifica
 done
 cp "$work/AppHostProgram.cs" src/AppHost/Program.cs
 
-echo "Checking that the API's image serves the client's build, and keeps the API's and the health paths from its pages"
+echo "Checking that the API's image serves the client's build, but not under the API and health paths"
 # Aspire's own Dockerfile installs the client's packages from package.json alone, before the rest is copied, so it
-# cannot reach the packages from artifacts/; a Dockerfile of the check's own copies them in first.
+# cannot reach the packages from artifacts/. This Dockerfile copies everything first.
 cat > angular-app/check.Dockerfile <<'EOF'
 FROM node:24-slim
 WORKDIR /app
@@ -151,15 +153,15 @@ EOF
 replace_in src/AppHost/Program.cs '"dist/wren-app/browser");' \
   '"dist/wren-app/browser", new ClientOptions { PublishDockerfile = "../../angular-app/check.Dockerfile" });'
 dotnet build src/AppHost -tl:off >/dev/null
-# Publishing asks for the hosts the API answers for; given here, the build never waits for an answer.
+# Publishing asks for the hosts the API answers for. Setting them here keeps the build from waiting for an answer.
 env Parameters__wren-allowed-hosts=localhost \
   src/AppHost/bin/Debug/net11.0/Meadowlark.Wren.AppHost --operation publish --step build-wren-api > "$work/image.log" 2>&1 \
   || { cat "$work/image.log"; echo "Building the API's image failed."; exit 1; }
 runtime="$(command -v docker || command -v podman)"
 container="wren-check-$$"
 trap '"$runtime" rm -f "$container" >/dev/null 2>&1; "$runtime" rmi wren-api:latest wren-client:latest >/dev/null 2>&1; rm -rf "$work"' EXIT
-# Outside development the API starts only with encrypted data protection keys, a sign-in provider and the hosts it
-# answers for; neither of the first two is reached here, nor is the database.
+# Outside development, the API starts only with encrypted data protection keys, a sign-in provider, and the hosts it
+# answers for. The check reaches neither the provider nor the database.
 openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/keys.key" -out "$work/keys.crt" -days 1 -subj "/CN=wren-check" 2>/dev/null
 openssl pkcs12 -export -out "$work/keys.pfx" -inkey "$work/keys.key" -in "$work/keys.crt" -passout pass:check
 chmod 644 "$work/keys.pfx"
@@ -172,13 +174,14 @@ chmod 644 "$work/keys.pfx"
 site="http://$("$runtime" port "$container" 8080 | head -n 1)"
 for _ in $(seq 1 90); do curl -sf -o /dev/null "$site/" && break; sleep 1; done
 
-# Fails, naming the path and what it was answered, unless the answer has the status and holds the header line given.
+# Usage: expect_answer <path> <status> <header line>
+# Fails, showing the answer, unless it has the status and the header line.
 expect_answer() {
   local headers
-  # A container that stopped answers nothing; its logs then say why.
+  # A stopped container answers nothing, and its logs say why.
   headers="$( (curl -s -o /dev/null -D - "$site$1" || true) | tr -d '\r')"
   if ! grep -q "^HTTP/1.1 $2 " <<< "$headers" || ! grep -qiF "$3" <<< "$headers"; then
-    "$runtime" logs "$container" 2>&1 | tail -n 40; echo "$1 was answered as below; expected $2 with $3."; echo "$headers"; exit 1
+    "$runtime" logs "$container" 2>&1 | tail -n 40; echo "$1 did not answer $2 with '$3'. Its answer was:"; echo "$headers"; exit 1
   fi
 }
 expect_answer / 200 'cache-control: no-cache'
@@ -194,9 +197,9 @@ expect_answer "/$bundle" 200 'cache-control: public, max-age=31536000, immutable
 "$runtime" rm -f "$container" >/dev/null
 
 echo "Checking a second slice, with a project file above the repository that it must leave alone"
-# What a developer does, as the slice template's instructions say: it adds the projects to the solution and the hosts.
-# The SDK's own add-reference step prefers any project file at or above the output folder to the one it is told, so
-# the template names its hosts in a command instead, and the stray project here checks that it still does.
+# Follows the slice template's instructions; the template adds the projects to the solution and the hosts. The SDK's own
+# add-reference action prefers any project file at or above the output folder to the one it is given, so the template
+# runs a command that names its hosts instead. The stray project checks that it still does.
 printf '<Project />\n' > "$work/Stray.proj"
 dotnet new meadowlark-slice -n Invoices --item Invoice --product Wren --allow-scripts yes --debug:custom-hive "$hive" >/dev/null
 if [ "$(cat "$work/Stray.proj")" != '<Project />' ]; then

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Injectable abstractions over the file system, environment, and console, with JSON defaults, paging types and service forwarding.</Description>
+    <Description>Injectable abstractions over the file system, environment, and console, with JSON defaults, paging types, and service forwarding.</Description>
     <PackageTags>filesystem;environment;testing;abstractions</PackageTags>
   </PropertyGroup>
 

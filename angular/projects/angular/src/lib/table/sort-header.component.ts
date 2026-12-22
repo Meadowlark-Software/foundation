@@ -2,16 +2,16 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import type { SortOrder } from './sort';
 
 /**
- * Provides a table heading that sorts the table by its column: a button with the heading's content, an arrow on the
- * column the table is sorted by, and `aria-sort` saying which way.
+ * Provides a table heading that sorts the table by its column. It wraps the heading's content in a button, and shows
+ * the sort direction with an arrow and `aria-sort`.
  *
  * @remarks
- * Put it on the `th` itself, as `<th mdlSortHeader column="total" [order]="order()" (sort)="sortBy($event)">`. The table
- * keeps the order and sets it from {@link nextOrder} when told. The heading gets `scope="col"` and the class
- * `mdl-sorted` while the table is sorted by its column; the button has the class `mdl-sort-button`.
+ * Put it on the `th` itself, as `<th mdlSortHeader column="total" [order]="order()" (sort)="sortBy($event)">`. It does
+ * not change the order: on `sort`, set the order from {@link nextOrder}. The heading has `scope="col"`, and the class
+ * `mdl-sorted` while the table is sorted by its column. The button has the class `mdl-sort-button`.
  */
 @Component({
-    // a heading must be the th itself, since a table allows no element of its own between tr and th
+    // The selector must match the th itself, because HTML allows no other element between tr and th.
     // eslint-disable-next-line @angular-eslint/component-selector
     selector: 'th[mdlSortHeader]',
     changeDetection: ChangeDetectionStrategy.OnPush,

@@ -23,7 +23,7 @@ internal sealed class BuildProperties : AnalyzerConfigOptionsProvider
 
     public static BuildProperties None { get; } = new(new Dictionary<string, string>());
 
-    /// <summary>Options an .editorconfig section sets for every file, such as a size limit.</summary>
+    /// <summary>Creates properties with the options an .editorconfig section sets for every file, such as a size limit.</summary>
     public static BuildProperties EditorConfig(IReadOnlyDictionary<string, string> settings) => new(new Dictionary<string, string>(), settings);
 
     public override AnalyzerConfigOptions GlobalOptions => _global;

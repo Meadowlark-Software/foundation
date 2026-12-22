@@ -27,7 +27,7 @@ internal readonly record struct WindowsPlatformRegion(nint BaseAddress, nuint Si
         IsReadable: IsReadable,
         Origin: Origin);
 
-    /// <summary>Describes the region's state, protection, and type, for a message.</summary>
+    /// <summary>Describes the region's state and protection, for a message.</summary>
     public string Describe() =>
         FormattableString.Invariant($"state 0x{State:X} protect 0x{Protect:X}");
 }

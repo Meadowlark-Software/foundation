@@ -1,13 +1,13 @@
 namespace Meadowlark.Foundation.Processes.Windows.Tests.Input;
 
-/// <summary>The collection the tests that patch this process's own <c>user32</c> belong to, which runs them alone.</summary>
+/// <summary>Defines the collection of tests that patch this process's own <c>user32</c>, which runs without parallel tests.</summary>
 /// <remarks>
-/// These tests write a stub over an export's head in the test host's own image, a process-wide resource; run beside
-/// each other, one fails on another's "already patched" guard.
+/// The patched image is shared by the whole process, so if these tests ran in parallel, one would fail because another had
+/// already patched an export.
 /// </remarks>
 [CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class PatchedUser32CollectionDefinition
 {
-    /// <summary>The collection's name, as the tests that belong to it spell it.</summary>
+    /// <summary>The collection's name.</summary>
     public const string Name = "patched-user32";
 }

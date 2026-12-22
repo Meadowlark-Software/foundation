@@ -5,8 +5,8 @@ namespace Meadowlark.Foundation.Processes.Input;
 /// <summary>Represents an input surface over one transport's pointer and keyboard.</summary>
 /// <remarks>
 /// <para>
-/// A modified click both holds the modifier keys and sets the modifier flags on the click, because the injected
-/// transport reads real key state and a posted click reads only the flags.
+/// A click with modifiers both holds the modifier keys and sets the modifier flags on the click. The injected transport
+/// reads real key state, and a posted click reads only the flags.
 /// </para>
 /// <para>
 /// Held keys are released in reverse order, even if the click or press fails.
@@ -61,7 +61,7 @@ public sealed class ChordedInput : IInputSurface
         }
         finally
         {
-            // Reverse order, as the modified click unwinds, so a failure never leaves a modifier down.
+            // Runs after a failure too, so no modifier key stays down.
             for (var index = held.Count - 1; index >= 0; index--)
             {
                 await _keyboard.KeyUp(held[index]).ConfigureAwait(false);
@@ -84,9 +84,8 @@ public sealed class ChordedInput : IInputSurface
         if (!_keyboard.CanPress)
         {
             throw new InvalidOperationException(
-                $"This click carries {modifiers}, and a modified click is the modifier held through the click as well " +
-                "as named in it: this session holds no keyboard, so sending the flag alone would be a different " +
-                "gesture to the target. Refuse it by name, or ask HoldsKeys before the gesture");
+                $"A click with {modifiers} held needs a keyboard, but this surface cannot press keys. Check HoldsKeys " +
+                "before the click.");
         }
 
         var held = new List<InputKey>(keys.Count);
@@ -103,8 +102,7 @@ public sealed class ChordedInput : IInputSurface
         }
         finally
         {
-            // Reverse order, so a chord built as Ctrl+Shift unwinds as Shift+Ctrl: the same discipline a person's
-            // fingers have, and the one that keeps a failure from leaving a modifier down.
+            // Runs after a failure too, so no modifier key stays down.
             for (var index = held.Count - 1; index >= 0; index--)
             {
                 await _keyboard.KeyUp(held[index]).ConfigureAwait(false);
@@ -117,8 +115,8 @@ public sealed class ChordedInput : IInputSurface
 
     /// <summary>Gets the keys a set of modifiers names, and throws for a flag that has no key.</summary>
     /// <remarks>
-    /// A flag without a key is refused, not dropped, because the posted transport could honor a flag the injected one
-    /// cannot, and the gesture would mean different things on the two.
+    /// Dropping a flag without a key would give the click a different meaning on the posted transport, which reads the
+    /// flags, than on the injected one, which reads the keys.
     /// </remarks>
     private static List<InputKey> KeysOf(PointerModifiers modifiers)
     {
@@ -138,7 +136,7 @@ public sealed class ChordedInput : IInputSurface
                 _ => throw new ArgumentOutOfRangeException(
                     nameof(modifiers),
                     flag,
-                    "no key is mapped to this modifier, so the chord cannot be held around the click"),
+                    "No key is mapped to this modifier."),
             });
         }
 

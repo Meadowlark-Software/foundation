@@ -8,11 +8,11 @@ export interface JobOnBoard {
     readonly enabled: boolean;
     /** Whether another process holds the job. */
     readonly heldElsewhere: boolean;
-    /** Whether this process cannot reach the job's lock, such as during a database outage. */
+    /** Whether the process that sent the board cannot reach the job's lock, such as during a database outage. */
     readonly lockUnreachable: boolean;
     /** Whether a pass is running. */
     readonly running: boolean;
-    /** The time the latest pass started, as an ISO 8601 string. */
+    /** The time the latest pass started, as an ISO 8601 string, or `null` if no pass has started. */
     readonly lastStarted: string | null;
     /** The duration of the latest finished pass, in milliseconds. */
     readonly lastTookMilliseconds: number | null;

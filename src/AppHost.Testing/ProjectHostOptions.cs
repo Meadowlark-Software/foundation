@@ -11,10 +11,10 @@ public sealed record ProjectHostOptions
     /// gives it. The default is <see cref="DistributedApplicationOperation.Publish"/>.
     /// </summary>
     /// <remarks>
-    /// Build the app host's model in the same operation, so its <c>IsPublishMode</c> branches match. When publishing, each
-    /// value a deployment resolves is an expression, such as <c>{orders-db.connectionString}</c>, so nothing needs to be
-    /// running. When running, every endpoint the values name must be allocated, so the app host must have started, and the
-    /// values are the real ones, including secrets such as generated passwords, read into the test process.
+    /// Build the app host's model in the same operation, so its <c>IsPublishMode</c> branches match. When publishing,
+    /// each value a deployment resolves is an expression, such as <c>{orders-db.connectionString}</c>, so nothing needs
+    /// to be running. When running, every endpoint the values name must be allocated, so the app host must have
+    /// started. The test process then reads the real values, including secrets such as generated passwords.
     /// </remarks>
     public DistributedApplicationOperation Operation { get; init; } = DistributedApplicationOperation.Publish;
 
@@ -23,8 +23,8 @@ public sealed record ProjectHostOptions
     /// <c>ConnectionStrings__orders-db</c>.
     /// </summary>
     /// <remarks>
-    /// Use it for a value the host reads while it is built and that is an expression until deployed. Only a variable the
-    /// app host gives can be named, matched case-insensitively, so the host is never given a key a deployment does not give.
+    /// Use it for a value that the host reads while it is built and that is an expression until deployed. Each key must
+    /// be a variable the app host gives, matched case-insensitively.
     /// </remarks>
     public IReadOnlyDictionary<string, string> Values { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
 

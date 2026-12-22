@@ -4,8 +4,8 @@ using System.Diagnostics.Metrics;
 namespace Meadowlark.Foundation.Jobs;
 
 /// <summary>
-/// What the jobs did, on the meter and the activity source named <see cref="Name"/>, which <c>AddServiceDefaults</c>
-/// exports: each scheduled pass and how long it took as metrics, and each run of any job as a span.
+/// Provides the meter and the activity source named <see cref="Name"/>, which record each scheduled pass as metrics and
+/// each run of any job as a span. <c>AddServiceDefaults</c> exports both.
 /// </summary>
 internal sealed class JobTelemetry : IDisposable
 {
@@ -15,19 +15,19 @@ internal sealed class JobTelemetry : IDisposable
     private readonly Counter<long> _passes;
     private readonly Histogram<double> _duration;
 
-    /// <param name="meters">The host's meters, which every generic host registers; without them, as in a bare container, a meter of its own.</param>
+    /// <param name="meters">The host's meter factory, or <see langword="null"/>, as in a bare container, to create a meter without one.</param>
     public JobTelemetry(IMeterFactory? meters = null)
     {
         var meter = meters?.Create(Name) ?? new Meter(Name);
-        _passes = meter.CreateCounter<long>("meadowlark.job.passes", "{pass}", "Passes of the scheduled jobs, by job and outcome: succeeded or failed.");
-        _duration = meter.CreateHistogram<double>("meadowlark.job.pass.duration", "s", "How long each pass of a scheduled job took.");
+        _passes = meter.CreateCounter<long>("meadowlark.job.passes", "{pass}", "Number of scheduled job passes, by job and outcome (succeeded or failed).");
+        _duration = meter.CreateHistogram<double>("meadowlark.job.pass.duration", "s", "Duration of scheduled job passes.");
     }
 
     public ActivitySource Source { get; } = new(Name);
 
     /// <summary>
-    /// Starts the span of a run of <paramref name="job"/>, which ends when it is disposed, so what the job does, such as
-    /// its database commands, shows under it rather than as traces of its own.
+    /// Starts the span of a run of <paramref name="job"/>, which ends when the result is disposed. Spans the job starts,
+    /// such as for its database commands, are its children.
     /// </summary>
     public JobTrace Start(string job)
     {

@@ -2,16 +2,11 @@ using Meadowlark.Foundation.Processes.Input;
 
 namespace Meadowlark.Foundation.Processes.Tests;
 
-/// <summary>
-/// The keyboard a session without one holds, so no member is ever null — and so every press it receives fails loudly.
-/// </summary>
-/// <remarks>
-/// Refuses rather than doing nothing: a silent press would report a gesture that never happened. A caller
-/// wanting its own message asks <see cref="IInputSurface.HoldsKeys"/> first.
-/// </remarks>
+/// <summary>Represents a keyboard that cannot press keys and throws from every key method.</summary>
+/// <remarks>It throws because doing nothing would report a press that never happened.</remarks>
 internal sealed class NoKeyboard : IKeyboard
 {
-    /// <summary>The one instance, because this keyboard holds no state.</summary>
+    /// <summary>Gets the only instance.</summary>
     public static NoKeyboard Instance { get; } = new();
 
     private NoKeyboard()
@@ -30,10 +25,8 @@ internal sealed class NoKeyboard : IKeyboard
     /// <inheritdoc />
     public ValueTask Press(InputKey key, TimeSpan? hold = null) => throw Refuse(key, "press");
 
-    /// <summary>The refusal, naming the key and what was asked of it.</summary>
+    /// <summary>Creates the exception that names the key and the action.</summary>
     private static InvalidOperationException Refuse(InputKey key, string action) =>
         new(
-            $"This session holds no keyboard, so it cannot {action} '{key}': a substitute that silently did nothing " +
-            "would report an action that never reached the target. Ask IInputSurface.HoldsKeys before the gesture and " +
-            "refuse by name");
+            $"This session has no keyboard, so it cannot {action} '{key}'. Check IInputSurface.HoldsKeys first.");
 }

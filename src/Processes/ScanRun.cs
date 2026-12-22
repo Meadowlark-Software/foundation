@@ -27,8 +27,8 @@ public static class ScanRun
         }
         else
         {
-            // Default options rather than a MaxDegreeOfParallelism: the share count *is* the worker count,
-            // so `Parallel.For` over one index per share cannot start more of them than were asked for.
+            // There is one index per share, so the share count already limits the workers without a
+            // MaxDegreeOfParallelism.
             Parallel.For(0, shares.Length, index => parts[index] = worker(index));
         }
 
@@ -54,7 +54,7 @@ public static class ScanRun
     /// <see langword="true"/> if the regions hold more than <paramref name="maximumBytes"/> bytes; otherwise,
     /// <see langword="false"/>.
     /// </returns>
-    /// <remarks>The result depends on the regions, not the bytes read, so a search that stopped early at its hit limit still reports it correctly.</remarks>
+    /// <remarks>The result does not depend on the bytes read, so it is the same if the search stopped early at its hit limit.</remarks>
     public static bool StoppedAtBudget(IReadOnlyList<long> regionLengths, long maximumBytes)
     {
         var total = 0L;

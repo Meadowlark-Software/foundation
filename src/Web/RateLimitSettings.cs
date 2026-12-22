@@ -42,7 +42,6 @@ public sealed record RateLimitSettings : ICheckedSettings
     public int FilePermitsPerMinute { get; init; } = 300;
 
     /// <summary>Gets the number of concurrent requests for each person or address. The default is 8.</summary>
-    /// <remarks>Without this limit, one client could hold every worker that slow requests wait on.</remarks>
     public int RequestsAtOnce { get; init; } = 8;
 
     /// <summary>

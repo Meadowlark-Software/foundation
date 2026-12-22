@@ -1,6 +1,6 @@
 # Meadowlark.Foundation.FileFormats
 
-Reads versioned JSON files that a person writes, such as a price list, a rule set or a calibration, and reports every
+Reads versioned JSON files that a person writes, such as a price list, a rule set, or a calibration, and reports every
 problem at once. It has no dependencies, so any project can use it.
 
 ```csharp
@@ -19,15 +19,15 @@ ignores an unknown member, `FileFormat` rejects the file with an `InvalidDataExc
 
 ```text
 'rates.json' cannot be used as a rate table:
-  - rates[0].curency is not a member here; the members are currency, perDollar
+  - rates[0].curency is not a known member; the members are currency, perDollar
   - rates[0].currency is missing
-  - rates[2].perDollar is "two", and it takes a number
+  - rates[2].perDollar is "two", but must be a number
 ```
 
 ## Rules
 
-The `rules` action adds what the type cannot express to a `FileProblems`, once the shape is valid. `FileWord.Of` gives
-an enum value as the file writes it, for a message.
+The `rules` action checks what the type cannot express and adds each problem to a `FileProblems`. In a message, use
+`FileWord.Of` to write an enum value as the file does.
 
 ```csharp
 rules: (file, problems) => problems.Distinct(file.Rates.Select(rate => rate.Currency), "rates", "currency")
@@ -42,5 +42,5 @@ A file states its version as `major.minor`, and `FormatPolicy` says which major 
 FormatPolicy.For("rate table", "2.0", "1"); // Also reads 1.x files.
 ```
 
-A service's settings, which environment variables can override, are read with `AddSettings` in
+To read a service's settings, which environment variables can override, use `AddSettings` in
 `Meadowlark.Foundation.Hosting` instead.

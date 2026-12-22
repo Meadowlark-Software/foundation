@@ -15,14 +15,11 @@ internal sealed class SendInputApi : ISendInputApi
     }
 
     public DiscretePoint CursorPosition => SendInputNativeApi.GetCursorPos(out var point) ? new DiscretePoint(point.X, point.Y) : throw new Win32Exception(
-        Marshal.GetLastWin32Error(), "GetCursorPos failed; the cursor's position is unknown.");
+        Marshal.GetLastWin32Error(), "GetCursorPos could not read the cursor's position.");
 
     public ValueTask MoveTo(DiscretePoint screen)
     {
-        // An injected move, not SetCursorPos, which generates no input event a program reading raw input would see.
-        //
-        // MOUSEEVENTF_ABSOLUTE uses 0-65535 of the virtual desktop, so the position rounds to about a pixel; callers read the
-        // round trip back rather than assuming it.
+        // MOUSEEVENTF_ABSOLUTE maps the virtual desktop to 0-65535, so the position is rounded to about a pixel.
         var origin = new Point(
             SendInputNativeApi.GetSystemMetrics(SendInputConstants.SmXVirtualScreen),
             SendInputNativeApi.GetSystemMetrics(SendInputConstants.SmYVirtualScreen));
@@ -32,7 +29,7 @@ internal sealed class SendInputApi : ISendInputApi
         if (width <= 0 || height <= 0)
         {
             throw new InvalidOperationException(
-                $"The virtual desktop reports {width}x{height}; there is nowhere to move the cursor.");
+                $"The cursor cannot be moved, because the virtual desktop reports a size of {width}x{height}.");
         }
 
         var normalizedX = (int)Math.Round((screen.X - origin.X) * 65535.0 / Math.Max(1, width - 1));
@@ -44,9 +41,7 @@ internal sealed class SendInputApi : ISendInputApi
         {
             X = normalizedX,
             Y = normalizedY,
-            // VIRTUALDESK is not optional on a multi-monitor machine: without it the absolute
-            // coordinates are mapped against the primary monitor only, so the fraction would mean
-            // the first screen rather than the whole desktop.
+            // Without VIRTUALDESK, Windows maps the coordinates to the primary monitor only.
             Flags = SendInputConstants.MouseEventMove | SendInputConstants.MouseEventAbsolute
                 | SendInputConstants.MouseEventVirtualDesk | SendInputConstants.MouseEventMoveNoCoalesce,
         };
@@ -91,17 +86,14 @@ internal sealed class SendInputApi : ISendInputApi
 
     private static ValueTask Send(SendInputNativeApi.Input[] inputs, string what)
     {
-        // SendInput returns how many events it inserted; anything but 1 means the input did not
-        // reach the OS, and silently continuing would report a move that was never issued.
         var injected = SendInputNativeApi.SendInput(1, inputs, Marshal.SizeOf<SendInputNativeApi.Input>());
 
         if (injected != 1)
         {
             throw new Win32Exception(
                 Marshal.GetLastWin32Error(),
-                $"SendInput inserted {injected} of 1 events for {what}; the input did not reach the OS. " +
-                "A blocked SendInput is usually UIPI: this process must not be at a lower integrity " +
-                "level than the target's window.");
+                $"SendInput inserted {injected} of 1 events for {what}. This usually means that the target's window runs " +
+                "at a higher integrity level than this process.");
         }
 
         return ValueTask.CompletedTask;

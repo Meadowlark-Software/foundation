@@ -56,7 +56,7 @@ public sealed class RecordedResponsesTests : IDisposable
 
         var problem = await Assert.ThrowsAsync<InvalidOperationException>(() => _client.GetAsync(new Uri(SecondPage), Token));
 
-        Assert.Equal($"No answer is recorded for {SecondPage}. Recorded: {FirstPage}.", problem.Message);
+        Assert.Equal($"No answer is recorded for '{SecondPage}'. Recorded addresses: {FirstPage}.", problem.Message);
         Assert.Equal(SecondPage, Assert.Single(_network.Requests).Address.AbsoluteUri);
     }
 

@@ -57,7 +57,7 @@ public sealed class DevelopmentDataTests
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => RunAsync(builder));
 
         Assert.Equal(
-            "StarterItems is development data for OrdersContext, which the migration job does not migrate; add AddPostgresMigration<OrdersContext>().",
+            "StarterItems is development data for OrdersContext, which the migration job does not migrate. Call AddPostgresMigration<OrdersContext>().",
             error.Message);
         Assert.Empty(await ScalarsAsync(database, "SELECT schema_name::text FROM information_schema.schemata WHERE schema_name = 'stock'"));
     }

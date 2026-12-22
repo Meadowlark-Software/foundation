@@ -8,8 +8,8 @@ using Microsoft.Extensions.Logging;
 namespace Meadowlark.Foundation.AppHost.Azure;
 
 /// <summary>
-/// Provides an <see cref="IContainerAppJobRunner"/> that uses the Azure Resource Manager REST API, as the identity Aspire
-/// deploys with.
+/// Provides an <see cref="IContainerAppJobRunner"/> that uses the Azure Resource Manager REST API with the identity
+/// that Aspire deploys with.
 /// </summary>
 internal sealed class ArmContainerAppJobRunner : IContainerAppJobRunner
 {
@@ -22,8 +22,8 @@ internal sealed class ArmContainerAppJobRunner : IContainerAppJobRunner
     internal static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(10);
 
     /// <summary>
-    /// The time an execution can take before the deployment stops waiting: Aspire gives a job's replica 30 minutes, plus a
-    /// few for the platform to start and stop it.
+    /// The maximum time to wait for an execution: the 30 minutes Aspire gives a job's replica, plus five for the
+    /// platform to start and stop it.
     /// </summary>
     internal static readonly TimeSpan Deadline = TimeSpan.FromMinutes(35);
 
@@ -59,25 +59,25 @@ internal sealed class ArmContainerAppJobRunner : IContainerAppJobRunner
                     return;
                 case "Failed" or "Stopped" or "Degraded":
                     throw new InvalidOperationException(
-                        $"The execution '{execution}' of '{jobId}' ended '{status}'; expected 'Succeeded'. Its logs are in the job's execution history.");
+                        $"The execution '{execution}' of '{jobId}' ended '{status}'; expected 'Succeeded'. See its logs in the job's execution history.");
                 case "Running" or "Processing" or "Unknown":
                     break;
                 default:
                     throw new InvalidOperationException(
-                        $"The execution '{execution}' of '{jobId}' is '{status}'; expected one of Running, Processing, Unknown, Succeeded, Failed, Stopped or Degraded.");
+                        $"The execution '{execution}' of '{jobId}' is '{status}'; expected Running, Processing, Unknown, Succeeded, Failed, Stopped, or Degraded.");
             }
 
             if (_time.GetUtcNow() - started >= Deadline)
             {
                 throw new InvalidOperationException(
-                    $"The execution '{execution}' of '{jobId}' is still '{status}' after {Deadline.TotalMinutes} minutes; expected it to have ended.");
+                    $"The execution '{execution}' of '{jobId}' is still '{status}' after {Deadline.TotalMinutes} minutes.");
             }
 
             await Task.Delay(PollInterval, _time, cancellationToken);
         }
     }
 
-    // Azure answers 200 with the execution, or 202 with a Location to ask until it does.
+    // Azure returns 200 with the execution, or 202 with a Location to poll until it returns 200.
     private async Task<string> StartAsync(string jobId, CancellationToken cancellationToken)
     {
         using var response = await SendAsync(HttpMethod.Post, new Uri(ResourceManager, $"{jobId}/start?api-version={ApiVersion}"), cancellationToken);
@@ -121,7 +121,7 @@ internal sealed class ArmContainerAppJobRunner : IContainerAppJobRunner
                && properties.TryGetProperty("status", out var status)
                && status.GetString() is { } value
             ? value
-            : throw new InvalidOperationException($"The execution '{execution}' of '{jobId}' has no properties.status; expected its running state.");
+            : throw new InvalidOperationException($"Azure returned no 'properties.status' for the execution '{execution}' of '{jobId}'.");
     }
 
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, Uri uri, CancellationToken cancellationToken)
@@ -137,10 +137,10 @@ internal sealed class ArmContainerAppJobRunner : IContainerAppJobRunner
         using var body = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
         return body.RootElement.TryGetProperty("name", out var name) && name.GetString() is { Length: > 0 } value
             ? value
-            : throw new InvalidOperationException($"Azure started '{jobId}' but named no execution; expected its name.");
+            : throw new InvalidOperationException($"Azure started '{jobId}' but returned no execution name.");
     }
 
     // Azure's error body names the cause, such as a missing role, and holds no secret.
     private static async Task<InvalidOperationException> RefusalAsync(HttpResponseMessage response, string what, CancellationToken cancellationToken) =>
-        new($"Azure answered {(int)response.StatusCode} when asked to {what}; expected 200. {await response.Content.ReadAsStringAsync(cancellationToken)}");
+        new($"Azure returned {(int)response.StatusCode} for a request to {what}; expected 200. {await response.Content.ReadAsStringAsync(cancellationToken)}");
 }

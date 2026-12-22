@@ -1,6 +1,6 @@
 /** Represents the options of {@link wordsOf}. */
 export interface WordsOptions {
-    /** A CSS selector of further elements whose text is left out, such as a label only screen readers read. */
+    /** A CSS selector of additional elements whose text to exclude, such as a label for screen readers. */
     readonly skip?: string;
 }
 
@@ -15,11 +15,11 @@ export function textOf(element: Element | null | undefined): string | undefined 
 }
 
 /**
- * Returns an element's text as a reader sees it: each piece of text on its own, joined by a space, so a row's cells or a
- * label and its value do not run together.
+ * Returns an element's text with a space between its text nodes, so the cells of a row, or a label and its value, do
+ * not run together.
  *
  * @remarks
- * The text of a closed popover is left out, as is that of any element {@link WordsOptions.skip} selects.
+ * Excludes the text of closed popovers and of elements that {@link WordsOptions.skip} selects.
  *
  * @param element - The element.
  * @param options - The options.
@@ -45,7 +45,7 @@ export function wordsOf(element: Element | null | undefined, options: WordsOptio
     return pieces.join(' ');
 }
 
-/** Provides queries of a rendered component's elements, read again on each call so a new render is seen. */
+/** Provides queries of a rendered component's elements. Each call reads the current elements. */
 export interface DomQueries {
     /**
      * Returns the first element a selector matches.
@@ -95,7 +95,8 @@ export interface DomQueries {
  * Returns queries of the elements under a host, such as `const { one, text } = domOf(() => fixture.nativeElement)`.
  *
  * @remarks
- * Prefer Testing Library's queries by role and text; use these where a selector says more, such as a table's cells.
+ * Prefer Testing Library's queries by role and text. Use these where a selector is more precise, such as for a table's
+ * cells.
  *
  * @param host - A function that returns the element the component rendered into.
  * @returns The queries.

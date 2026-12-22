@@ -3,7 +3,7 @@ using Microsoft.Extensions.FileProviders;
 
 namespace Meadowlark.Foundation.Web.Testing;
 
-/// <summary>Represents the registrations, pipeline and settings of a <see cref="LoopbackSite"/>.</summary>
+/// <summary>Represents the registrations, pipeline, and settings of a <see cref="LoopbackSite"/>.</summary>
 public sealed class LoopbackSiteOptions
 {
     /// <summary>Gets the action that sets up the request pipeline and endpoints, as the service's startup does.</summary>
@@ -15,7 +15,7 @@ public sealed class LoopbackSiteOptions
     /// </summary>
     public Action<WebApplicationBuilder>? Register { get; init; }
 
-    /// <summary>Gets the host environment's name. The default is <c>Production</c>, so tests see what users see.</summary>
+    /// <summary>Gets the host environment's name. The default is <c>Production</c>.</summary>
     public string Environment { get; init; } = "Production";
 
     /// <summary>
@@ -36,9 +36,9 @@ public sealed class LoopbackSiteOptions
     /// <see cref="LoopbackSite.ClientSignedInAsAsync"/>. The default is <see langword="false"/>.
     /// </summary>
     /// <remarks>
-    /// The sign-in signs in anyone who asks, through the app's default sign-in scheme, such as the session cookie
-    /// <c>AddCookieSignIn</c> registers, so the requests that follow run through the service's own authentication. It is
-    /// left out of the OpenAPI document.
+    /// The test sign-in accepts any person a request names and signs them in through the app's default sign-in scheme, such
+    /// as the session cookie <c>AddCookieSignIn</c> registers. Later requests use the service's own authentication. The
+    /// endpoint is excluded from the OpenAPI document.
     /// </remarks>
     public bool TestSignIn { get; init; }
 }

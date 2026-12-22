@@ -10,21 +10,20 @@ using Microsoft.Extensions.Logging.Testing;
 namespace Meadowlark.Foundation.Web.Testing;
 
 /// <summary>
-/// Represents a <see cref="LoopbackSite"/> that runs a service's endpoints behind <c>UseWebDefaults</c>, with a test
-/// sign-in in place of the session cookie, so a test sends requests as a person without signing them in.
+/// Represents a web site on its own loopback port that runs a service's endpoints behind <c>UseWebDefaults</c>, with a
+/// test sign-in in place of the session cookie.
 /// </summary>
 /// <remarks>
 /// <para>
-/// It registers <c>AddWebDefaults</c>, a sign-in that trusts the person a <see cref="ClientSignedInAs"/> client names,
-/// and the fallback policy <c>AddCookieSignIn</c> sets, then <see cref="ApiSiteOptions.Register"/>. It runs
-/// <c>UseWebDefaults</c> without the client's files, with <see cref="ApiSiteOptions.Prefix"/> as the API's prefix, and
-/// maps the endpoints under <see cref="ApiSiteOptions.Prefix"/>, rejecting a request that fails its type's data
-/// annotations as <c>MapApi</c> does. So the endpoints run behind the cross-site guard, the security headers, the
-/// problem responses and the rate limits, as in the service.
+/// The site calls <c>AddWebDefaults</c>, registers a sign-in that trusts the person a <see cref="ClientSignedInAs"/>
+/// client names and the fallback policy <c>AddCookieSignIn</c> sets, and then runs <see cref="ApiSiteOptions.Register"/>.
+/// The endpoints run under <see cref="ApiSiteOptions.Prefix"/> behind the cross-site guard, the security headers, the
+/// problem responses, and the rate limits, as in the service. A request that fails its type's data annotations is
+/// rejected, as <c>MapApi</c> does. The site serves no client files.
 /// </para>
 /// <para>
-/// Its clients send no <c>Sec-Fetch-Site</c> header, which the cross-site guard allows, as it does any caller that is
-/// not a browser. A test of a cross-site rejection sets the header on its request, such as
+/// Its clients send no <c>Sec-Fetch-Site</c> header, so the cross-site guard allows their requests, as it does those of
+/// any caller that is not a browser. To test a cross-site rejection, set the header on the request, such as
 /// <c>Sec-Fetch-Site: cross-site</c>.
 /// </para>
 /// </remarks>
@@ -35,11 +34,11 @@ public sealed class ApiSite : IAsyncDisposable
     private readonly RecordedSignOuts _signOuts = new();
 
     /// <summary>Initializes a new instance of the <see cref="ApiSite"/> class.</summary>
-    /// <param name="options">The registrations, endpoints and settings of the site.</param>
+    /// <param name="options">The registrations, endpoints, and settings of the site.</param>
     /// <exception cref="AggregateException">A registered service depends on one that is not registered.</exception>
     /// <remarks>
-    /// The constructor runs the registrations, the pipeline and the mapping. Nothing listens until
-    /// <see cref="StartAsync"/>.
+    /// The constructor runs the registrations, the pipeline, and the mapping. The site does not listen until
+    /// <see cref="StartAsync"/> is called.
     /// </remarks>
     public ApiSite(ApiSiteOptions options)
     {
@@ -61,7 +60,7 @@ public sealed class ApiSite : IAsyncDisposable
             },
             Pipeline = app =>
             {
-                // The prefix is the API's, as in the service, so its answers carry the API's policy and are not stored.
+                // The API's prefix is set as in the service, so that responses carry the API's policy and are not stored.
                 var prefix = options.Prefix.Trim('/');
                 var pipeline = new WebPipeline { ServesClientFiles = false, ApiPrefix = prefix.Length > 0 ? prefix : null };
                 app.UseWebDefaults(options.Pipeline?.Invoke(pipeline) ?? pipeline);
@@ -90,9 +89,8 @@ public sealed class ApiSite : IAsyncDisposable
 
     /// <summary>Gets the people the endpoints signed out everywhere through <see cref="IPersonSignOuts"/>, in order.</summary>
     /// <remarks>
-    /// The site registers <see cref="IPersonSignOuts"/> in place of the sessions a service ends, before
-    /// <see cref="ApiSiteOptions.Register"/>. Nothing is recorded here if that registers another, as
-    /// <c>AddPostgresSessions</c> does.
+    /// The site registers an <see cref="IPersonSignOuts"/> that only records each person. Nothing is recorded if
+    /// <see cref="ApiSiteOptions.Register"/> registers another, as <c>AddPostgresSessions</c> does.
     /// </remarks>
     public IReadOnlyList<string> SignedOutEverywhere => _signOuts.People;
 
@@ -102,7 +100,7 @@ public sealed class ApiSite : IAsyncDisposable
     public Task StartAsync(CancellationToken cancellationToken) => _site.StartAsync(cancellationToken);
 
     /// <summary>
-    /// Creates a client that sends relative requests to the site and keeps the cookies it sets, so a test can sign in
+    /// Creates a client that sends relative requests to the site and keeps the cookies it sets, for a test that signs in
     /// through a service's own sign-in.
     /// </summary>
     /// <returns>A client that keeps cookies, including Secure ones, as a browser does on <c>localhost</c>, and follows no redirects.</returns>
@@ -120,7 +118,8 @@ public sealed class ApiSite : IAsyncDisposable
     /// </param>
     /// <returns>A client signed in as the person.</returns>
     /// <exception cref="ArgumentException">
-    /// Neither <paramref name="key"/> nor <paramref name="name"/> is given. Use <see cref="Client"/> for requests from no one.
+    /// Neither <paramref name="key"/> nor <paramref name="name"/> is given. For requests with no one signed in, use
+    /// <see cref="Client"/>.
     /// </exception>
     /// <exception cref="InvalidOperationException">The site has not started.</exception>
     /// <remarks>The site disposes the client.</remarks>

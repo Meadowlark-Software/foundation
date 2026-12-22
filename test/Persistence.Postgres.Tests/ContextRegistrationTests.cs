@@ -41,7 +41,7 @@ public sealed class ContextRegistrationTests
         var error = Assert.Throws<InvalidOperationException>(
             () => builder.AddPostgresContext<OrdersContext>(new PostgresContext { ConnectionStringName = MissingConnection }));
 
-        Assert.Equal($"No connection string named {MissingConnection} is set for OrdersContext; expected ConnectionStrings:{MissingConnection}.", error.Message);
+        Assert.Equal($"No connection string named '{MissingConnection}' is set for OrdersContext. Set ConnectionStrings:{MissingConnection}.", error.Message);
     }
 
     [Theory]
@@ -151,7 +151,7 @@ public sealed class ContextRegistrationTests
         var error = Assert.Throws<InvalidOperationException>(
             () => builder.Services.AddPostgresContext<OrdersContext>(builder.Configuration, new PostgresContext { ConnectionStringName = MissingConnection }));
 
-        Assert.Equal($"No connection string named {MissingConnection} is set for OrdersContext; expected ConnectionStrings:{MissingConnection}.", error.Message);
+        Assert.Equal($"No connection string named '{MissingConnection}' is set for OrdersContext. Set ConnectionStrings:{MissingConnection}.", error.Message);
     }
 
     [Fact]

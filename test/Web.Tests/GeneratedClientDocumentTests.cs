@@ -79,8 +79,8 @@ public sealed class GeneratedClientDocumentTests : IAsyncLifetime
         Assert.Equal(System.Net.HttpStatusCode.BadRequest, answer.StatusCode);
     }
 
-    // ASP.NET requires each constructor parameter without a default, as the web defaults read them; the fit adds those
-    // with a default that cannot be null, which the API always writes, but not one it may leave out, such as Priority.
+    // ASP.NET marks each constructor parameter without a default as required. FitForGeneratedClients adds those with a
+    // default that cannot be null, which the API always writes, but not one it may omit, such as Priority.
     [Fact]
     public async Task APropertyThatCannotBeNullIsRequiredEvenWithADefaultAndANullableOneWithADefaultIsNot()
     {
@@ -95,7 +95,7 @@ public sealed class GeneratedClientDocumentTests : IAsyncLifetime
         var changed = await Assert.ThrowsAsync<OpenApiDocumentChangedException>(() => KeptOpenApiDocument.AssertServedAsync(_site.Client, KeptPath, Token));
 
         Assert.Equal(KeptPath, changed.Path);
-        Assert.Contains("No OpenAPI document was kept", changed.Message, StringComparison.Ordinal);
+        Assert.Contains("No OpenAPI document existed", changed.Message, StringComparison.Ordinal);
         Assert.Equal(Title, JsonElement.Parse(await File.ReadAllTextAsync(KeptPath, Token)).GetProperty("info").GetProperty("title").GetString());
     }
 
@@ -108,7 +108,7 @@ public sealed class GeneratedClientDocumentTests : IAsyncLifetime
         var changed = await Assert.ThrowsAsync<OpenApiDocumentChangedException>(() => KeptOpenApiDocument.AssertServedAsync(_site.Client, KeptPath, Token));
         await KeptOpenApiDocument.AssertServedAsync(_site.Client, KeptPath, Token);
 
-        Assert.Contains("written again", changed.Message, StringComparison.Ordinal);
+        Assert.Contains("was updated", changed.Message, StringComparison.Ordinal);
     }
 
     [Fact]

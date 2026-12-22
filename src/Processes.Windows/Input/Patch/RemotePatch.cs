@@ -35,7 +35,7 @@ public sealed class RemotePatch : IDisposable
     /// <summary>Gets the number of bytes the patch covers.</summary>
     public int Length => _original.Length;
 
-    /// <summary>Gets a value indicating whether the original bytes have been restored.</summary>
+    /// <summary>Gets a value indicating whether <see cref="Restore"/> has been called, even if it failed.</summary>
     public bool Restored => _restored;
 
     /// <summary>Writes different bytes over the patched range, keeping the saved original bytes.</summary>
@@ -52,24 +52,23 @@ public sealed class RemotePatch : IDisposable
         if (replacement.Length != Length)
         {
             throw new ArgumentException(
-                $"This patch owns {Length} byte(s) at 0x{Address:X} and the replacement is {replacement.Length}. " +
-                "The saved original is the range, so a different length has no original to come back to.",
+                $"The replacement is {replacement.Length} byte(s), but the patch at 0x{Address:X} is {Length} byte(s). The " +
+                "lengths must match.",
                 nameof(replacement));
         }
 
         if (_restored)
         {
             throw new InvalidOperationException(
-                $"The patch at 0x{Address:X} has already been restored, so replacing its bytes now would leave " +
-                "the target holding a stub that nothing will undo — the saved original has been written back and " +
-                "this object reports itself restored.");
+                $"The patch at 0x{Address:X} has already been restored. Apply a new patch instead.");
         }
 
         _target.Write(Address, replacement);
     }
 
     /// <summary>Writes the original bytes back.</summary>
-    /// <remarks>Calls after the first do nothing.</remarks>
+    /// <exception cref="System.ComponentModel.Win32Exception">The original bytes could not be written completely.</exception>
+    /// <remarks>Calls after the first do nothing, even if the first failed.</remarks>
     public void Restore()
     {
         if (_restored)
@@ -88,7 +87,7 @@ public sealed class RemotePatch : IDisposable
     /// <summary>Describes whether the target currently holds the original bytes or a stub.</summary>
     /// <returns>The description, read from the target.</returns>
     public string Describe() =>
-        $"{_what} holds {(_target.Read(Address, Length).AsSpan().SequenceEqual(_original) ? "the image's own bytes" : "a stub")}";
+        $"{_what} holds {(_target.Read(Address, Length).AsSpan().SequenceEqual(_original) ? "the original bytes" : "a stub")}";
 
     /// <summary>Returns a string that describes the patch.</summary>
     /// <returns>The patched range's name, address, length, and whether it is restored.</returns>

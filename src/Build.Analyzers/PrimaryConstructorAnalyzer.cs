@@ -13,20 +13,20 @@ public sealed class PrimaryConstructorAnalyzer : DiagnosticAnalyzer
 
     private static readonly DiagnosticDescriptor Rule = new(
         DiagnosticId,
-        title: "Take dependencies into private readonly fields",
-        messageFormat: "'{0}' uses its primary constructor parameter '{1}' as state; take it through a constructor into a private readonly field",
+        title: "Store dependencies in private readonly fields",
+        messageFormat: "'{0}' uses its primary constructor parameter '{1}' as state; store it in a private readonly field that a regular constructor sets",
         category: "Design",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A primary constructor parameter can be reassigned and is not a field, so it hides state. Primary "
-            + "constructors are for records and for constructors that only pass arguments to a base. Test code is not "
-            + "reported. The code fix moves each parameter the members use into a private readonly _camelCase field "
-            + "(not readonly if something assigns the parameter), reusing a field already initialized with it, and "
-            + "moves an initializer that reads one into the constructor, where it runs after the base constructor. "
-            + "It rewrites every part of a partial class, moves the class's <param> docs to the constructor, names "
-            + "tuple elements and anonymous type members the parameter named, and turns nameof the parameter into a "
-            + "string. A class that already has a member with a new field's name is left for a person to convert. "
-            + "dotnet format analyzers --diagnostics MF0008 converts every class.",
+        description: "A primary constructor parameter can be reassigned and is not a field, so it hides state. Use "
+            + "primary constructors only for records and to pass arguments to a base constructor. Test code is not "
+            + "reported. The code fix moves each parameter that members use into a private readonly _camelCase field, "
+            + "or reuses a field already initialized with it. The field is not readonly if something assigns the "
+            + "parameter. An initializer that reads a parameter moves into the constructor, where it runs after the "
+            + "base constructor instead of before it. The fix rewrites every part of a partial class, moves the class's "
+            + "<param> docs to the constructor, keeps the names of tuple elements and anonymous type members, and "
+            + "replaces nameof of a parameter with a string. It does not convert a class that already has a member "
+            + "with a new field's name. To convert every class, run dotnet format analyzers --diagnostics MF0008.",
         helpLinkUri: HelpLink.To("primary-constructors"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];

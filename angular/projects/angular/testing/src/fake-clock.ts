@@ -1,7 +1,7 @@
 import type { Provider } from '@angular/core';
 import { Clock } from '@meadowlark-software/angular';
 
-/** Represents a clock that stands still until a test moves it. */
+/** Represents a clock whose time changes only when a test sets it. */
 export class FakeClock extends Clock {
     private time: number;
 

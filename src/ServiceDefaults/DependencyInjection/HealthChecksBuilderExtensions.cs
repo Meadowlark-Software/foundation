@@ -20,9 +20,8 @@ public static class HealthChecksBuilderExtensions
     /// A name matches no registered check. The process then fails to start, and the message lists the registered checks.
     /// </exception>
     /// <remarks>
-    /// The checks are tagged with <see cref="HealthEndpoints.NotForReadinessTag"/> after every registration has run, so the
-    /// order of calls does not matter. An unmatched name fails so that a check renamed by an upgrade does not return to
-    /// readiness unnoticed.
+    /// The checks are tagged with <see cref="HealthEndpoints.NotForReadinessTag"/> after every registration has run, so you
+    /// can call this method before or after the checks are registered.
     /// </remarks>
     public static IHealthChecksBuilder ExcludeFromReadiness(this IHealthChecksBuilder checks, params string[] names)
     {
@@ -32,7 +31,7 @@ public static class HealthChecksBuilderExtensions
             {
                 var registration = options.Registrations.FirstOrDefault(check => string.Equals(check.Name, name, StringComparison.Ordinal))
                     ?? throw new InvalidOperationException(
-                        $"ExcludeFromReadiness names the health check '{name}', but no check has that name; the checks are {string.Join(", ", options.Registrations.Select(check => $"'{check.Name}'"))}.");
+                        $"ExcludeFromReadiness names the health check '{name}', which is not registered. The registered checks are {string.Join(", ", options.Registrations.Select(check => $"'{check.Name}'"))}.");
                 registration.Tags.Add(HealthEndpoints.NotForReadinessTag);
             }
         });

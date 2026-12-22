@@ -3,7 +3,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.Jobs;
 
-/// <summary>Runs one <see cref="IRunOnceJob"/> in a scope of its own, then stops the host.</summary>
+/// <summary>Represents the hosted service that runs an <see cref="IRunOnceJob"/> in its own scope, and then stops the host.</summary>
 internal sealed class RunOnceHost<TJob> : BackgroundService where TJob : IRunOnceJob
 {
     private readonly IServiceScopeFactory _scopes;
@@ -21,7 +21,7 @@ internal sealed class RunOnceHost<TJob> : BackgroundService where TJob : IRunOnc
     {
         await RunAsync(stoppingToken);
 
-        // Only after the work succeeded: a failure propagates instead, which the host logs before it stops and rethrows.
+        // Reached only if the job succeeds. If it fails, the exception propagates, and the host logs it, stops, and rethrows it.
         _lifetime.StopApplication();
     }
 

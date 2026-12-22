@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- Used only by tests, so the rules that skip tests skip it too. -->
+    <!-- Only tests use this project, so the rules that skip tests skip it too. -->
     <IsTestSupportProject>true</IsTestSupportProject>
-    <Description>Test helpers that run a service's pipeline or endpoints on a loopback port over real HTTP, with a test sign-in, kept logs, and an OpenAPI document check.</Description>
+    <Description>Provides test helpers that run a service's pipeline or endpoints over real HTTP on a loopback port, with a test sign-in, recorded logs, and an OpenAPI document check.</Description>
     <PackageTags>aspnetcore;testing;loopback;logging</PackageTags>
   </PropertyGroup>
 

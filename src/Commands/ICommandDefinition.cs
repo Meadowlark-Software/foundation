@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.Commands;
 
-/// <summary>Defines a command: its arguments, options, sub-commands, services, and the code that runs it.</summary>
+/// <summary>Defines a command: its arguments, options, subcommands, services, and the code that runs it.</summary>
 public interface ICommandDefinition
 {
     /// <summary>Gets the name that selects the command, such as <c>record</c>.</summary>
@@ -21,16 +21,16 @@ public interface ICommandDefinition
     IReadOnlyList<Option> GetOptions() => [];
 
     /// <summary>Gets the commands nested under this command.</summary>
-    /// <returns>The sub-commands. The default implementation returns none.</returns>
-    /// <remarks>A command with sub-commands only groups them, unless it is the root: naming it alone is a usage error.</remarks>
+    /// <returns>The subcommands. The default implementation returns none.</returns>
+    /// <remarks>A command with subcommands only groups them, unless it is the root: naming it alone is a usage error.</remarks>
     IReadOnlyList<ICommandDefinition> GetSubCommands() => [];
 
     /// <summary>Registers the services the command needs in the container it runs with.</summary>
     /// <param name="services">The service collection to add to.</param>
     /// <remarks>
-    /// This method is called only for the command that runs. The console the tool runs with is registered after it as
-    /// <see cref="Meadowlark.Foundation.Platform.IConsole"/>, so a service can take it, and it replaces any console the
-    /// command registers.
+    /// This method is called only for the command that runs. The tool's console is then registered as
+    /// <see cref="Meadowlark.Foundation.Platform.IConsole"/>, so services can depend on it. It replaces any console this
+    /// method registers.
     /// </remarks>
     void Register(IServiceCollection services)
     {
@@ -42,8 +42,7 @@ public interface ICommandDefinition
     /// <returns>A task whose result is the exit code.</returns>
     /// <exception cref="NotImplementedException">The definition does not override this method.</exception>
     /// <remarks>
-    /// A command with sub-commands that is not the root is never run, so it need not override this method. The default
-    /// throws rather than return 0, which would report a command that did nothing as a success.
+    /// A command with subcommands that is not the root never runs, so it does not need to override this method.
     /// </remarks>
     Task<int> Execute(CommandContext context, CancellationToken cancellationToken) =>
         throw new NotImplementedException($"Command '{Name}' ({GetType().FullName}) does not implement {nameof(Execute)}.");

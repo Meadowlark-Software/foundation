@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Processes.Tests;
 
-/// <summary>The chunk arithmetic that keeps a search from missing a match at a chunk boundary.</summary>
-/// <remarks>The failure guarded, a search reporting "not there" for something that is, is silent.</remarks>
+/// <summary>Tests the chunk arithmetic that keeps a search from missing a match at a chunk boundary.</summary>
+/// <remarks>A search that misses a match reports no error.</remarks>
 public sealed class ChunkPlanTests
 {
     [Theory]
@@ -10,8 +10,7 @@ public sealed class ChunkPlanTests
     [InlineData(16)]
     public void ForNeedleOverlapsByOneLessThanTheNeedle(int needleLength)
     {
-        // A needle of n bytes needs n-1 bytes of overlap: with less, a needle at the very end of one
-        // chunk is in neither that chunk nor the next one whole.
+        // With less overlap, a needle that crosses a boundary could be whole in neither chunk.
         var plan = ChunkPlan.ForNeedle(1024, 64, needleLength);
 
         Assert.Equal(needleLength - 1, plan.Overlap);
@@ -21,8 +20,7 @@ public sealed class ChunkPlanTests
     [Fact]
     public void ForSpanOverlapsByTheWholeSpan()
     {
-        // A child whose back-pointer sits just past a boundary can start before it, so the overlap is
-        // the span rather than one byte less than it.
+        // A child that starts just before a boundary can have its back-pointer at the end of the span, past the boundary.
         var plan = ChunkPlan.ForSpan(8192, 4096, 0x860);
 
         Assert.Equal(0x860, plan.Overlap);
@@ -38,8 +36,8 @@ public sealed class ChunkPlanTests
     [InlineData(0L, 64, 0)]
     public void AChunkPlanOwnsEveryByteOfTheRegionExactlyOnce(long length, int chunkSize, int overlap)
     {
-        // Ownership is the chunk's leading Stride bytes, the part no earlier chunk covers. Those parts
-        // must tile the region — no gap (a byte nobody reports) and no overlap (a byte reported twice).
+        // Each chunk owns its first Stride bytes. Those parts must cover the region with no gap, which would lose a match,
+        // and no overlap, which would report one twice.
         var plan = ChunkPlan.For(length, chunkSize, overlap);
         var cursor = 0L;
 
@@ -68,7 +66,7 @@ public sealed class ChunkPlanTests
             var whole = plan.Spans.Any(span =>
                 position >= span.Offset && position + needleLength <= span.Offset + span.Count);
 
-            Assert.True(whole, $"A {needleLength}-byte needle at {position} is in no chunk whole.");
+            Assert.True(whole, $"A {needleLength}-byte needle at {position} is not whole in any chunk.");
         }
     }
 
@@ -77,8 +75,7 @@ public sealed class ChunkPlanTests
     [InlineData(0x860)]
     public void AChildStartBeforeAChunkBoundaryIsVouchedForByAChunkThatHoldsItsPointer(int span)
     {
-        // A back-pointer just past a boundary belongs to a child that starts before it, so without overlap the chunk that
-        // owns the start never sees the pointer.
+        // Without overlap, the chunk that owns a child's start would not hold a back-pointer just past the boundary.
         const long Length = 8192;
         const int ChunkSize = 4096;
         var plan = ChunkPlan.ForSpan(Length, ChunkSize, span);
@@ -141,8 +138,7 @@ public sealed class ChunkPlanTests
     [InlineData(int.MaxValue)]
     public void AnOverlapThatDoesNotAdvanceTheScanIsRefused(int overlap)
     {
-        // A stride of zero or less would never reach the region's end; refusing names the values
-        // rather than looping forever.
+        // A stride of zero or less would never reach the region's end.
         Assert.Throws<ArgumentOutOfRangeException>(() => ChunkPlan.For(1024, 64, overlap));
     }
 

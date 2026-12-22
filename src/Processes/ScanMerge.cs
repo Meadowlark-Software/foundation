@@ -15,7 +15,7 @@ public static class ScanMerge
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximum);
 
-        // Copy every part before trimming: taking hits as they arrive would make the answer depend on worker order.
+        // Trimming before every part is copied would make the result depend on worker order.
         var merged = new List<TOffset>();
 
         foreach (var part in parts)
@@ -23,8 +23,6 @@ public static class ScanMerge
             merged.AddRange(part);
         }
 
-        // Sorting a list of hits is cheap beside the read that produced it — a scan yields tens of hits,
-        // not millions — and it is the only step that makes the answer independent of thread scheduling.
         merged.Sort();
 
         if (merged.Count > maximum)

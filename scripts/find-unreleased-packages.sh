@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Finds the packable projects under src whose version nuget.org does not list yet.
 # Usage: find-unreleased-packages.sh
-# Prints a GitHub Actions output "packages" with a line "<project> <id> <version>" for each package to release, empty
-# when every version is released, and each package to release on stderr.
+# Prints a GitHub Actions output named "packages", with a line "<project> <id> <version>" for each package to release.
+# It is empty when every version is released. Also prints each package to release on stderr.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

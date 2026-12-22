@@ -4,7 +4,7 @@ import { SchematicsException, apply, applyTemplates, chain, mergeWith, move, url
 
 /** Represents the options of `ng generate @meadowlark-software/schematics:slice`. */
 export interface SliceOptions {
-    /** The client's folder, relative to the workspace, or empty when run in the client. */
+    /** The client's folder, relative to the workspace, or an empty string when run in the client. */
     readonly path: string;
     /** The slice's name, as given to `dotnet new meadowlark-slice`, such as `Invoices`. */
     readonly slice: string;
@@ -12,12 +12,12 @@ export interface SliceOptions {
     readonly item: string;
 }
 
-/** The declaration in `src/app/slices.ts` that each slice's page is added to. */
+/** The declaration in `src/app/slices.ts` that the schematic adds each slice's page to. */
 const PAGES_DECLARATION = 'export const slicePages: readonly SlicePage[] = [';
 
 /**
- * Adds a slice's page to a client made by `ng-new`: its page, client service and tests in `src/app/<slice>/`, its
- * messages in `messages/en.json`, and its entry in `src/app/slices.ts`.
+ * Adds a slice's page to a client made by `ng-new`: the page, its client service, and its tests in `src/app/<slice>/`,
+ * its messages in `messages/en.json`, and its entry in `src/app/slices.ts`.
  *
  * @param options - The schematic's options.
  * @returns The rule that adds the page.
@@ -39,7 +39,7 @@ export function slice(options: SliceOptions): Rule {
                         ...strings,
                         slice: options.slice,
                         item: options.item,
-                        // The names dotnet new gives the API's document and the slice's path, which lower case each name.
+                        // dotnet new uses the names in lowercase in the API's document and the slice's path.
                         productLower: productLowerOf(tree, root),
                         sliceLower: options.slice.toLowerCase(),
                         sliceFile,
@@ -54,13 +54,13 @@ export function slice(options: SliceOptions): Rule {
     };
 }
 
-/** The product's name in lower case, from the client's package name, `<product>-app`. */
+/** Returns the product's name in lowercase, from the client's package name, `<product>-app`. */
 function productLowerOf(tree: Tree, root: string): string {
     const path = `${root}package.json`;
     const manifest = tree.readJson(path) as { readonly name?: unknown };
     const name = typeof manifest.name === 'string' ? manifest.name : '';
     if (!name.endsWith('-app')) {
-        throw new SchematicsException(`${path} names the client ${JSON.stringify(manifest.name)}; expected <product>-app, as ng-new names it.`);
+        throw new SchematicsException(`The name in ${path} is ${JSON.stringify(manifest.name)}. Set it to "<product>-app", as ng-new does.`);
     }
 
     return name.slice(0, -'-app'.length);
@@ -84,7 +84,7 @@ function addMessages(path: string, slice: string, key: string): Rule {
         };
         const taken = Object.keys(added).filter((name) => name in messages);
         if (taken.length > 0) {
-            throw new SchematicsException(`${path} already has ${taken.join(', ')}; expected no messages for the ${slice} slice yet.`);
+            throw new SchematicsException(`${path} already has messages for the ${slice} slice: ${taken.join(', ')}.`);
         }
 
         tree.overwrite(path, `${JSON.stringify({ ...messages, ...added }, null, 2)}\n`);

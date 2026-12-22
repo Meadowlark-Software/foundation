@@ -3,14 +3,11 @@ using System.Runtime.InteropServices;
 
 namespace Meadowlark.Foundation.Processes.Windows.Tests.Input;
 
-/// <summary>
-/// Pins the write half: a patch saves what it replaces, lands where it was aimed, and comes back, and which pages it
-/// can land in.
-/// </summary>
+/// <summary>Tests that a patch saves, replaces, and restores a target's bytes, and which pages it can be written to.</summary>
 /// <remarks>
-/// <c>WriteProcessMemory</c> takes a mapped image page as a private copy-on-write copy, with no
-/// <c>VirtualProtectEx</c>, and refuses a private <c>PAGE_READONLY</c> page; both halves are held so the first is not
-/// generalised. That a patched page is private rather than shared needs a second process and is not tested here.
+/// <c>WriteProcessMemory</c> writes to a private copy of a mapped image page without <c>VirtualProtectEx</c>, but refuses a
+/// private <c>PAGE_READONLY</c> page. Testing that a patched image page is private to its process would need a second
+/// process, so these tests do not cover it.
 /// </remarks>
 [Collection(PatchedUser32CollectionDefinition.Name)]
 public sealed partial class RemotePatchTests
@@ -21,18 +18,14 @@ public sealed partial class RemotePatchTests
     private const uint MemReserve = 0x2000;
     private const uint MemRelease = 0x8000;
 
-    /// <summary><c>PAGE_READONLY</c> and <c>PAGE_READWRITE</c>, so that no test changes a protection itself.</summary>
+    /// <summary><c>PAGE_READONLY</c> and <c>PAGE_READWRITE</c>.</summary>
     private const uint PageReadOnly = 0x02;
     private const uint PageReadWrite = 0x04;
 
-    /// <summary><c>mov eax, 1; ret</c>, the stub the write check applies to <c>SetCursorPos</c>.</summary>
+    /// <summary>The stub to write over <c>SetCursorPos</c>: <c>mov eax, 1; ret</c>.</summary>
     private static readonly byte[] NoOpStub = [0xB8, 0x01, 0x00, 0x00, 0x00, 0xC3];
 
-    /// <summary>A module's read-only code page accepts the write, which is what makes patching possible at all.</summary>
-    /// <remarks>
-    /// Nothing here declares <c>VirtualProtectEx</c>, so a refusal here would mean the mechanism needs a
-    /// protection call and a wider P/Invoke surface.
-    /// </remarks>
+    /// <remarks>If this write were refused, patching would need <c>VirtualProtectEx</c>.</remarks>
     [Fact]
     public void AModuleCodePageAcceptsAWriteWithNoProtectionCallFromUs()
     {
@@ -41,8 +34,7 @@ public sealed partial class RemotePatchTests
 
         var pristine = readOnly.Read(export.Address, NoOpStub.Length);
 
-        // A stub already in place would make the assertions vacuous and is what a tool killed mid-patch leaves, so it is
-        // refused loudly rather than restored silently.
+        // If the stub were already in place, the assertions below would prove nothing.
         Assert.NotEqual(NoOpStub, pristine);
 
         using var target = Inputs.Processes(TestProcesses.Manager).OpenForWrite(TestProcesses.SelfId);
@@ -57,7 +49,6 @@ public sealed partial class RemotePatchTests
         Assert.True(patch.Restored);
     }
 
-    /// <summary>A private read-only page is refused, and that is the boundary of what this mechanism can write.</summary>
     [Fact]
     public void APrivateReadOnlyPageIsRefused()
     {
@@ -77,12 +68,11 @@ public sealed partial class RemotePatchTests
         }
     }
 
-    /// <summary>A second restore is not an error, because a <c>using</c> plus an early restore is the shape callers want.</summary>
+    /// <summary>A second restore does nothing, so that a caller can restore early inside a <c>using</c> statement.</summary>
     [Fact]
     public void RestoringAPatchTwiceIsNotAnError()
     {
-        // A writable page rather than the module one: the property under test is the patch's bookkeeping, and
-        // patching a real code page twice in one run would test that instead.
+        // A writable page is enough, because this tests only the patch's own state.
         var page = VirtualAlloc(0, PageSize, MemCommit | MemReserve, PageReadWrite);
 
         Assert.NotEqual(0, page);
@@ -104,7 +94,6 @@ public sealed partial class RemotePatchTests
         }
     }
 
-    /// <summary>Writing where no memory is mapped is refused rather than reported as a success.</summary>
     /// <remarks>Address 1 is unmapped in every process.</remarks>
     [Fact]
     public void AWriteToAnUnmappedAddressIsRefused()
@@ -127,13 +116,10 @@ public sealed partial class RemotePatchTests
     [Fact]
     public void OpeningAProcessThatCannotExistIsRefused()
     {
-        // A process id of zero is not a process, and a refusal here keeps every later call's failure meaning
-        // what it says rather than being about a handle that was never valid.
         Assert.Throws<ArgumentOutOfRangeException>(() => Inputs.Processes(TestProcesses.Manager).Open(0));
         Assert.Throws<ArgumentOutOfRangeException>(() => Inputs.Processes(TestProcesses.Manager).OpenForWrite(0));
 
-        // The refusal happens at the open, not at the first read that would blame an address; the process manager answers
-        // "no process with that id" as an InvalidOperationException.
+        // The open itself must fail, rather than the first read.
         Assert.Throws<InvalidOperationException>(() => Inputs.Processes(TestProcesses.Manager).Open(int.MaxValue));
     }
 

@@ -22,7 +22,7 @@ public static class AddressValidation
 
     /// <summary>Describes why a value cannot be a readable address.</summary>
     /// <param name="address">The value to check.</param>
-    /// <returns>The reason the value cannot be a readable address, or <see langword="null"/> if it could be one.</returns>
+    /// <returns>The reason, as a clause with no final period, or <see langword="null"/> if the value could be a readable address.</returns>
     public static string? Describe(long address)
     {
         if (address == 0)
@@ -32,17 +32,17 @@ public static class AddressValidation
 
         if (address > 0 && address < MinimumPlausibleAddress)
         {
-            return FormattableString.Invariant($"0x{address:X} is below the lowest mappable address (0x{MinimumPlausibleAddress:X}), which is what a pointer looks like when an offset was applied twice");
+            return FormattableString.Invariant($"0x{address:X} is below the lowest mappable address (0x{MinimumPlausibleAddress:X})");
         }
 
         if (!IsCanonical(address))
         {
-            return FormattableString.Invariant($"0x{address:X} is not canonical for x64: bits 63..48 must all repeat bit 47, and a value in between is a truncated or widened pointer rather than one the processor will dereference");
+            return FormattableString.Invariant($"0x{address:X} is not a canonical x64 address (bits 63 to 48 must all equal bit 47)");
         }
 
         if ((ulong)address > MaximumUserAddress)
         {
-            return FormattableString.Invariant($"0x{address:X} is above the user-mode limit (0x{MaximumUserAddress:X}), which a user-mode read cannot reach — a pointer that high is a sign-extended or misread value rather than an address");
+            return FormattableString.Invariant($"0x{address:X} is above the user-mode limit (0x{MaximumUserAddress:X})");
         }
 
         return null;

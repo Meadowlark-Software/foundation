@@ -4,6 +4,6 @@ namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 /// <param name="Cursor">The <c>GetCursorPos</c> stub, rewritten on each move.</param>
 /// <param name="Recentring">The <c>SetCursorPos</c> stub, which stops the target from moving the user's mouse.</param>
 /// <param name="MouseLeave">
-/// The <c>TrackMouseEvent</c> patch, or <see langword="null"/> if the caller did not ask to patch it.
+/// The <c>TrackMouseEvent</c> patch, or <see langword="null"/> if it was not requested.
 /// </param>
 internal sealed record SessionPatches(RemotePatch Cursor, RemotePatch Recentring, RemotePatch? MouseLeave);

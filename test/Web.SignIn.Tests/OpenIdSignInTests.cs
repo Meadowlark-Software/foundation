@@ -23,7 +23,7 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
 
     private readonly FakeOpenIdProvider _provider = new(ClientId, FakeClientSecret, Subject, PersonName, TimeProvider.System);
 
-    // A browser follows no redirect by itself here, so each step of the flow is seen, and carries cookies by hand.
+    // Follows no redirects and keeps no cookies, so that the test checks each step of the flow and sends the cookies itself.
     private readonly HttpClient _browser = new(new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false });
     private LoopbackSite? _site;
 
@@ -55,7 +55,7 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
         // The client's page sends the browser to the sign-in endpoint, a same-origin navigation.
         using var signIn = await SendAsync(HttpMethod.Get, Site.Address, $"/api/session/sign-in?returnUrl={Uri.EscapeDataString(Place)}", "same-origin");
         Assert.Equal(HttpStatusCode.Redirect, signIn.StatusCode);
-        var toProvider = signIn.Headers.Location ?? throw new InvalidOperationException("The sign-in sent the browser nowhere.");
+        var toProvider = signIn.Headers.Location ?? throw new InvalidOperationException("The sign-in response has no Location header.");
         var flowCookies = SetCookies(signIn);
 
         // The correlation and nonce cookies must come back with the provider's cross-site navigation, so they are SameSite=None.
@@ -66,19 +66,19 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
         // The provider signs the person in and sends the browser back, a cross-site navigation by GET.
         using var atProvider = await _browser.GetAsync(toProvider, Token);
         Assert.Equal("code", _provider.LastAuthorizationQuery["response_type"]);
-        Assert.False(_provider.LastAuthorizationQuery.ContainsKey("response_mode"), "The code flow's own mode, the query, needs no response_mode.");
+        Assert.False(_provider.LastAuthorizationQuery.ContainsKey("response_mode"), "The request sets response_mode, but query is the code flow's default.");
         Assert.Equal("S256", _provider.LastAuthorizationQuery["code_challenge_method"]);
         Assert.Equal(new Uri(Site.Address, "/signin-oidc").ToString(), _provider.LastAuthorizationQuery["redirect_uri"]);
-        var back = atProvider.Headers.Location ?? throw new InvalidOperationException("The provider sent the browser nowhere.");
+        var back = atProvider.Headers.Location ?? throw new InvalidOperationException("The provider's response has no Location header.");
 
-        // The cross-site guard lets the callback through, as it is a GET; the session cookie, Strict, is not sent with it.
+        // The cross-site guard allows the callback because it is a GET. The browser does not send the Strict session cookie with it.
         using var callback = await SendAsync(HttpMethod.Get, Site.Address, back.PathAndQuery, "cross-site", Pairs(flowCookies));
         Assert.Equal(HttpStatusCode.Redirect, callback.StatusCode);
         Assert.Equal(Place, callback.Headers.Location?.OriginalString);
         var session = Assert.Single(SetCookies(callback), cookie => cookie.StartsWith("__Host-session=", StringComparison.Ordinal));
         Assert.Contains("samesite=strict", session, StringComparison.OrdinalIgnoreCase);
 
-        // The place it lands on is a page, which needs no session, so the redirect's hop without the Strict cookie is no loss.
+        // The redirect leads to a page, which needs no session, so it works without the Strict cookie.
         using var page = await SendAsync(HttpMethod.Get, Site.Address, Place, "cross-site");
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
 
@@ -95,8 +95,8 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
         Assert.Equal(["admin", "reader"], signedIn?.Roles);
     }
 
-    // The cookie handler would otherwise give the session the request carries to the new person, under the key a copy of the
-    // old cookie holds. A provider on the same site gets the Strict cookie sent with its answer.
+    // The cookie handler would otherwise reuse the request's session, and its key, for the new person, so a copy of the old
+    // cookie would hold their session. The browser sends the Strict cookie with the callback if the provider is on the same site.
     [Fact]
     public async Task SigningInOverASessionTheBrowserHeldEndsItAndGivesANewKey()
     {
@@ -112,7 +112,7 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
         using var callback = await SendAsync(
             HttpMethod.Get, site.Address, atProvider.Headers.Location?.PathAndQuery ?? "/", "same-site", $"{Pairs(SetCookies(signIn))}; {planted}");
 
-        // The last of the cookies by that name is the one a browser keeps.
+        // A browser keeps the last cookie set with a given name.
         var session = Pairs([SetCookies(callback).Last(cookie => cookie.StartsWith("__Host-session=", StringComparison.Ordinal))]);
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfWhoAsync(site, planted));
         using var who = await SendAsync(HttpMethod.Get, site.Address, "/api/who", "same-origin", session);
@@ -161,7 +161,7 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
         Assert.Equal("/", callback.Headers.Location?.OriginalString);
     }
 
-    // The package replaces the event, so it must call the handler it replaced, once the claims are the ones a session keeps.
+    // The package replaces the event, so it must call the service's handler, after reducing the claims to those a session keeps.
     [Fact]
     public async Task AServicesOwnTokenValidatedHandlerRunsAndSeesThePersonsKey()
     {

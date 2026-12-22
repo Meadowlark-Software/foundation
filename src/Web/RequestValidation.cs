@@ -96,7 +96,7 @@ internal static class RequestValidation
             var context = new ValidationContext(value) { MemberName = property.Name, DisplayName = property.Name };
             var rules = property.GetCustomAttributes<ValidationAttribute>(inherit: true).ToList();
 
-            // A missing value breaks only being required, not every rule about what it should have been.
+            // A missing required value is reported only as required, not for each other rule it breaks.
             var required = rules.OfType<RequiredAttribute>().FirstOrDefault(rule => rule.GetValidationResult(propertyValue, context) is not null);
             foreach (var rule in required is null ? rules : [required])
             {

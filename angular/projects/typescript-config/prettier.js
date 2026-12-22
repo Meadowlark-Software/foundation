@@ -10,7 +10,7 @@ const shared = require('./prettier.json');
  *
  * A project without plugins uses `@meadowlark-software/typescript-config/prettier` instead.
  *
- * @param {object} [options]
+ * @param {object} [options] The options.
  * @param {string[]} [options.plugins] The Prettier plugins to load, such as `prettier-plugin-astro`.
  * @returns {import('prettier').Config} The configuration.
  */

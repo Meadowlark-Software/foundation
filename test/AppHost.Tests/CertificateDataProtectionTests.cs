@@ -61,7 +61,7 @@ public sealed class CertificateDataProtectionTests
     [Fact]
     public async Task PublishedToContainerAppsTheDeployIsNotAskedForTheCertificate()
     {
-        // The deploy asks for every parameter in the model, so a service published elsewhere must add none.
+        // A deployment asks for every parameter in the model, so a service published elsewhere must add none.
         var builder = Model.CreatePublishBuilder();
         builder.AddDockerComposeEnvironment(Environment);
         var containerApps = builder.AddAzureContainerAppEnvironment("orders-aca");
@@ -75,7 +75,7 @@ public sealed class CertificateDataProtectionTests
     [Fact]
     public async Task PublishedToContainerAppsNothingChangesAndThePublishSucceeds()
     {
-        // A Compose customization on a service no Compose environment publishes stops the publish.
+        // A Compose customization on a service that is not published to Compose stops the publish.
         var files = await Model.PublishAsync(builder =>
         {
             builder.AddAzureContainerAppEnvironment(Environment);

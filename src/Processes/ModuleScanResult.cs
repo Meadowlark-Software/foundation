@@ -20,8 +20,8 @@ public sealed record ModuleScanResult(
     int SpansUnreadable)
 {
     /// <summary>
-    /// Gets a value indicating whether the result is conclusive: a match always is, and a miss is only if every readable
-    /// byte of the image was searched.
+    /// Gets a value indicating whether the result is conclusive: a match always is, and a miss is conclusive only if every
+    /// readable byte of the image was searched.
     /// </summary>
     public bool IsConclusive => Match is not null || BytesSearched >= BytesReadable;
 
@@ -44,6 +44,6 @@ public sealed record ModuleScanResult(
         }
 
         return FormattableString.Invariant(
-            $"{Pattern}: NOT LOOKED AT — {BytesSearched} of {BytesReadable} readable byte(s) searched in {SpansRead} span(s), {SpansUnreadable} span(s) lost to unreadable pages");
+            $"{Pattern}: inconclusive, {BytesSearched} of {BytesReadable} readable byte(s) searched in {SpansRead} span(s), {SpansUnreadable} span(s) incomplete");
     }
 }

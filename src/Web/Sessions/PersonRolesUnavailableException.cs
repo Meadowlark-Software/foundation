@@ -19,7 +19,7 @@ public sealed class PersonRolesUnavailableException : Exception
 
     /// <summary>Initializes a new instance of the <see cref="PersonRolesUnavailableException"/> class.</summary>
     public PersonRolesUnavailableException()
-        : base("The person's roles could not be found out for now.")
+        : base("The person's roles are temporarily unavailable.")
     {
     }
 

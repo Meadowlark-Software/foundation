@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.DataProtection.Repositories;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
-// Stands in for the store a service kept its keys in before Postgres.
+// Simulates the store a service kept its keys in before Postgres.
 internal sealed class MemoryXmlStore : IXmlRepository
 {
     private readonly List<XElement> _elements = [];

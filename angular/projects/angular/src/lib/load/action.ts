@@ -11,23 +11,24 @@ export interface ActionOptions<A, T> {
     /** A callback invoked after a run succeeds, such as to reload a list. */
     readonly done?: (value: T, argument: A) => void;
     /**
-     * A function that words a failed run's problem for the person, or returns `null` to show none.
+     * A function that returns the text to show for a failed run, or `null` to show none.
      *
      * @remarks
-     * When omitted, the words from {@link provideFailureWords} are used, if any. The last argument is the raw error.
+     * When omitted, the function from {@link provideFailureWords} is used, if any. The last argument is the original
+     * error.
      */
     readonly failed?: (failure: Failure, argument: A, error: unknown) => string | null;
 }
 
 /** Represents a server action, such as a save or delete, as signals. */
 export interface Action<A> {
-    /** The argument of the running run, or `null` if none is running, such as to tell which row's button started it. */
+    /** The argument of the run in progress, such as the ID of the row being deleted, or `null` if there is none. */
     readonly pending: Signal<A | null>;
     /** Whether a run is in progress. */
     readonly running: Signal<boolean>;
     /** The failure of the last run, or `null` if it did not fail. */
     readonly failure: Signal<Failure | null>;
-    /** The last run's problem, worded for the person, or `null` if there is none. */
+    /** The text to show for the last run's failure, or `null` if there is none. */
     readonly problem: Signal<string | null>;
     /**
      * Starts a run, unless one is already in progress.
@@ -44,9 +45,9 @@ export interface Action<A> {
  *
  * @remarks
  * Call it in an injection context. Only one run is in progress at a time; {@link Action.run} does nothing meanwhile.
- * Starting a run clears the last failure. A request that throws synchronously fails like any other, and one that
- * completes without a value ends the run without calling `done`. A run still in progress when the component is
- * destroyed is dropped.
+ * Starting a run clears the last failure. A request that throws synchronously fails like any other. A request that
+ * completes without a value ends the run without calling `done`. A run in progress is canceled when the component is
+ * destroyed.
  *
  * @param request - A function that returns the request for an argument.
  * @param options - The action's options.
@@ -54,7 +55,7 @@ export interface Action<A> {
  */
 export function action<A = void, T = unknown>(request: (argument: A) => Observable<T>, options: ActionOptions<A, T> = {}): Action<A> {
     const words = inject(FAILURE_WORDS, { optional: true });
-    // Wrapped, so that a run whose argument is null still counts as one.
+    // The argument is wrapped so a run whose argument is null still counts as one.
     const under = signal<{ readonly argument: A } | null>(null);
     const last = signal<{ readonly failure: Failure; readonly problem: string | null } | null>(null);
     let current: Subscription | null = null;
@@ -87,7 +88,7 @@ export function action<A = void, T = unknown>(request: (argument: A) => Observab
                     last.set({ failure, problem });
                 },
                 complete: () => {
-                    // Only a run that gave no value is still under way here; `done` may have started the next one.
+                    // Only a run that returned no value is in progress here. `done` may have started the next run.
                     if (under() === mine) {
                         under.set(null);
                     }

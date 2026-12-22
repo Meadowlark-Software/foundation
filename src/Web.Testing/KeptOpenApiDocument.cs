@@ -5,7 +5,7 @@ using Microsoft.OpenApi;
 
 namespace Meadowlark.Foundation.Web.Testing;
 
-// Static because it holds only checks, like an assertion library's.
+// Static because it holds only assertions, as an assertion library does.
 
 /// <summary>
 /// Provides assertions that the OpenAPI document an API serves matches the one kept in its repository, from which its
@@ -13,11 +13,11 @@ namespace Meadowlark.Foundation.Web.Testing;
 /// </summary>
 /// <remarks>
 /// <para>
-/// If they differ, the served document overwrites the kept one and the assertion fails, so a change to the API's requests
-/// or responses fails its test once and shows in review.
+/// If they differ, the served document overwrites the kept one and the assertion fails. A change to the API therefore
+/// fails its test once and shows in review.
 /// </para>
 /// <para>
-/// Line endings are compared as <c>\n</c>, with one at the end, so a checkout that writes <c>\r\n</c> still matches.
+/// Differences in line endings and in whitespace at the end of the document are ignored.
 /// </para>
 /// </remarks>
 public static class KeptOpenApiDocument
@@ -34,6 +34,7 @@ public static class KeptOpenApiDocument
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
     /// <exception cref="OpenApiDocumentChangedException">The served document differs from the kept one, or none was kept.</exception>
+    /// <exception cref="HttpRequestException">The response does not have a success status code.</exception>
     public static Task AssertServedAsync(HttpClient client, string keptPath, CancellationToken cancellationToken) =>
         AssertServedAsync(client, DefaultAddress, keptPath, cancellationToken);
 
@@ -67,9 +68,9 @@ public static class KeptOpenApiDocument
     /// <exception cref="OpenApiDocumentChangedException">The generated document differs from the kept one, or none was kept.</exception>
     /// <exception cref="InvalidOperationException">The app has no document named <paramref name="documentName"/>.</exception>
     /// <remarks>
-    /// Use it for an app whose host cannot start in a test, such as one that needs its message bus. The document is
-    /// generated in the OpenAPI version its options specify, as <c>MapOpenApi</c> would serve it. The app must have routed
-    /// its endpoints, as <c>app.UseEndpoints(_ =&gt; { })</c> does for minimal endpoints.
+    /// Use this method for an app whose host cannot start in a test, such as one that needs its message bus. The document
+    /// is generated in the OpenAPI version its options specify, as <c>MapOpenApi</c> would serve it. The app must have
+    /// routed its endpoints, as <c>app.UseEndpoints(_ =&gt; { })</c> does for minimal endpoints.
     /// </remarks>
     public static async Task AssertMadeAsync(IServiceProvider services, string keptPath, CancellationToken cancellationToken, string documentName = "v1")
     {
@@ -90,15 +91,15 @@ public static class KeptOpenApiDocument
     /// <exception cref="OpenApiDocumentChangedException">The built document differs from the kept one, or none was kept.</exception>
     /// <exception cref="FileNotFoundException">The build wrote no document at <paramref name="builtPath"/>.</exception>
     /// <remarks>
-    /// Use it for an API whose project writes its document as it builds, with the
-    /// <c>Microsoft.Extensions.ApiDescription.Server</c> package, so the test needs no host. The document is as old as the
-    /// API's last build.
+    /// Use this method for an API whose project writes its document at build time, with the
+    /// <c>Microsoft.Extensions.ApiDescription.Server</c> package. The test needs no host, but the document is only as recent
+    /// as the API's last build.
     /// </remarks>
     public static async Task AssertBuiltAsync(string builtPath, string keptPath, CancellationToken cancellationToken)
     {
         if (!File.Exists(builtPath))
         {
-            throw new FileNotFoundException($"No OpenAPI document was built at {builtPath}; build the API first.", builtPath);
+            throw new FileNotFoundException($"No OpenAPI document exists at '{builtPath}'. Build the API first.", builtPath);
         }
 
         await AssertKeptAsync(await File.ReadAllTextAsync(builtPath, cancellationToken), keptPath, cancellationToken);

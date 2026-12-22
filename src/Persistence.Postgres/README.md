@@ -1,7 +1,7 @@
 # Meadowlark.Foundation.Persistence.Postgres
 
-EF Core on Postgres, configured the same way in every service, with a migration job, a job lock, sessions, an outbox and
-keyset paging.
+EF Core on Postgres, with a migration job, a job lock, collision retries, data protection keys, sessions, an outbox,
+keyset paging, and optimistic concurrency.
 
 ```csharp
 var protection = SharedDataProtection.FromConfiguration(builder);
@@ -11,16 +11,16 @@ builder.AddPostgresSessions<OrdersContext>();
 builder.AddPostgresJobLock("orders-db");
 ```
 
-Registration is in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjection`, and each feature's types are in a
-namespace of its own, such as `Meadowlark.Foundation.Persistence.Postgres.Outbox`. `AddPostgresContext`,
-`AddPostgresMigration`, `AddPostgresServices`, `AddOutbox` and `AddOutboxEvent` also have `IServiceCollection`
-overloads, for libraries.
+The registration methods are in `Meadowlark.Foundation.Persistence.Postgres.DependencyInjection`. Most features have
+their own namespace, such as `Meadowlark.Foundation.Persistence.Postgres.Outbox`. For libraries, `AddPostgresContext`,
+`AddPostgresMigration`, `AddPostgresServices`, `AddOutbox`, and `AddOutboxEvent` also have `IServiceCollection`
+overloads.
 
 ## Settings
 
-`PostgresContext`, `PostgresMigration`, `OutboxSettings`, `SessionSettings` and `CollisionRetrySettings` hold each
-feature's settings, with the recommended defaults. Create them in code, or read them from a configuration section with
-Hosting's `SettingsReader`; `PostgresContext.FromConfiguration` reads the `Persistence` section, as Contexts shows.
+`PostgresContext`, `PostgresMigration`, `OutboxSettings`, `SessionSettings`, and `CollisionRetrySettings` hold each
+feature's settings. Create them in code, or read them from a configuration section with `SettingsReader` in
+`Meadowlark.Foundation.Hosting`.
 
 ```csharp
 var outbox = SettingsReader.Read<OutboxSettings>(builder.Configuration, "Orders:Outbox");
@@ -34,7 +34,7 @@ model's `HasDefaultSchema` sets, and a readiness check of its database. A databa
 them through `PostgresContext`'s `SnakeCaseNames` and `HistorySchema`.
 
 `PostgresContext.FromConfiguration` reads `ConnectionStringName` and `MigrationsAssembly` from the `Persistence`
-section, which also holds the migration job's `ApplicationRole`, and leaves the rest to code.
+section. Set the rest in code.
 
 ```csharp
 builder.AddPostgresContext<OrdersContext>(PostgresContext.FromConfiguration(builder.Configuration) with
@@ -46,8 +46,8 @@ builder.AddPostgresContext<OrdersContext>(PostgresContext.FromConfiguration(buil
 
 ## Migration job
 
-A separate host, run before the services start, migrates the database and stops. It also creates the application role
-the services connect as, from the `Persistence:ApplicationRole` section, with only the rights they need.
+Run a separate host before the services start to migrate the database. It also creates the application role the
+services connect as, from the `Persistence:ApplicationRole` section, with only the rights they need, and then stops.
 
 ```csharp
 var builder = Host.CreateApplicationBuilder(args);
@@ -57,8 +57,8 @@ builder.AddPostgresMigrationJob();
 await builder.Build().RunAsync();
 ```
 
-A context whose tables need fewer rights passes a `PostgresMigration`, with `ApplicationRoleRights` for every table or
-`ApplicationRoleRightsByEntity` for some.
+To give the role fewer rights on a context's tables, pass a `PostgresMigration` with `ApplicationRoleRights` for every
+table or `ApplicationRoleRightsByEntity` for some.
 
 ```csharp
 builder.AddPostgresMigration<PricesContext>(new PostgresMigration
@@ -67,9 +67,9 @@ builder.AddPostgresMigration<PricesContext>(new PostgresMigration
 });
 ```
 
-`AddPostgresDevelopmentData` has the job add rows from an `IDevelopmentData<TContext>` to a developer's database. In a
-test, `MigratedContexts` checks that no context was left out, and `ContextsWithPendingModelChanges` that none needs a
-migration.
+`AddPostgresDevelopmentData` makes the job add rows from an `IDevelopmentData<TContext>` to a developer's database. In a
+test, use `MigratedContexts` to check that no context was left out, and `ContextsWithPendingModelChanges` to check that
+none needs a migration.
 
 ```csharp
 builder.AddPostgresDevelopmentData<OrdersContext, StarterOrders>();
@@ -82,9 +82,9 @@ through a Postgres advisory lock. Add it when the service runs in more than one 
 
 ## Retrying collisions
 
-`ISerializableWork` runs work in a Serializable transaction and retries it after a serialization failure or deadlock;
-the body commits the transaction itself. `ICollisionRetry` is the same retry for a body that opens its own transaction,
-or none. `AddPostgresServices` changes their `CollisionRetrySettings`.
+`ISerializableWork` runs work in a Serializable transaction and retries it after a serialization failure or deadlock.
+The body must commit the transaction. `ICollisionRetry` is the same retry for a body that opens its own transaction, or
+none. Pass `CollisionRetrySettings` to `AddPostgresServices` to change how both retry.
 
 ```csharp
 await work.RunAsync(context, async token =>
@@ -98,10 +98,10 @@ await work.RunAsync(context, async token =>
 
 ## Data protection keys
 
-`AddPostgresDataProtection` reads ASP.NET's data protection keys from the context's table, and the migration job stores
-them with `AddPostgresDataProtectionKeys`, so the services can only read them. `Meadowlark.Foundation.DataProtection`
-says how the keys are shared and encrypted. Call `modelBuilder.HasDataProtectionKeys()` in the context and add a
-migration.
+`AddPostgresDataProtection` reads ASP.NET's data protection keys from the context's table. The migration job stores them
+with `AddPostgresDataProtectionKeys`, and the services can only read them. `SharedDataProtection` in
+`Meadowlark.Foundation.DataProtection` sets how the keys are shared and encrypted. Call
+`modelBuilder.HasDataProtectionKeys()` in the context and add a migration.
 
 ```csharp
 // On the migration host:
@@ -110,10 +110,12 @@ builder.AddPostgresDataProtectionKeys<OrdersContext>(protection);
 
 ## Sessions
 
-`AddPostgresSessions` stores the cookie sign-in's sessions, such as `AddCookieSignIn`'s in `Meadowlark.Foundation.Web`,
-in the context's table, so the cookie holds only a random key and ending a session ends every copy of it. Call
-`modelBuilder.HasSessions()` in the context and add a migration. Signing out then ends every session of the person, and
-`IPersonSignOuts`, in `Meadowlark.Foundation.Hosting`, does so for anyone, such as after a password change.
+`AddPostgresSessions` stores the sessions of a cookie sign-in, such as `AddCookieSignIn` in `Meadowlark.Foundation.Web`,
+in the context's table. The cookie holds only a random key, and ending a session ends every copy of it. Call
+`modelBuilder.HasSessions()` in the context and add a migration.
+
+Signing out with `AddCookieSignIn` then ends every session of the person. To end anyone's sessions, such as after a
+password change, use `IPersonSignOuts` in `Meadowlark.Foundation.Hosting`.
 
 ```csharp
 await signOuts.SignOutEverywhereAsync(user.RequiredPersonKey(), cancellationToken);
@@ -121,8 +123,8 @@ await signOuts.SignOutEverywhereAsync(user.RequiredPersonKey(), cancellationToke
 
 ## Outbox
 
-An outbox stores events in the same transaction as the data they describe, and a scheduled job delivers them to their
-`IOutboxHandler<TEvent>` after it commits, at least once. `IStuckOutboxMessages<TContext>` lists and retries the events
+An outbox stores events in the same transaction as the data they describe. After it commits, a scheduled job delivers
+each event to its `IOutboxHandler<TEvent>` at least once. `IStuckOutboxMessages<TContext>` lists and retries the events
 that kept failing.
 
 ```csharp
@@ -140,9 +142,9 @@ await context.SaveChangesAsync(cancellationToken);
 
 ## Paging
 
-`ToPageAsync` reads a query one page at a time by keyset, so a deep page costs the same as the first, and rows added
-or removed between pages do not make later rows repeat or be skipped. The page is `null` for a cursor that is not
-valid, which `OkOrBadCursor` in `Meadowlark.Foundation.Web` answers with a 400 problem.
+`ToPageAsync` reads a query one page at a time by keyset. A deep page costs the same as the first, and rows added or
+removed between pages do not make later rows repeat or be skipped. The page is `null` if the cursor is not valid;
+`OkOrBadCursor` in `Meadowlark.Foundation.Web` turns that into a 400 problem.
 
 ```csharp
 static readonly KeysetOrder<Order, DateTimeOffset, long> Newest =
@@ -155,9 +157,8 @@ return page?.Select(OrderSummary.Of);
 
 ## Optimistic concurrency
 
-`HasRowVersion` maps a `uint` property to the row's `xmin`, so no migration adds a column. An endpoint returns the
-version with what it reads, and `ExpectVersion` and `SaveUnlessChangedAsync` save an edit only if the row has not
-changed since.
+`HasRowVersion` maps a `uint` property to the row's `xmin`, so no migration adds a column. Return the version with what
+an endpoint reads. `ExpectVersion` and `SaveUnlessChangedAsync` then save an edit only if the row has not changed since.
 
 ```csharp
 modelBuilder.Entity<Note>().HasRowVersion(note => note.Version);

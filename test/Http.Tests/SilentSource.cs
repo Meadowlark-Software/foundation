@@ -1,6 +1,6 @@
 namespace Meadowlark.Foundation.Http.Tests;
 
-/// <summary>Accepts each request and never answers it.</summary>
+/// <summary>Represents a source that accepts each request and never answers it.</summary>
 internal sealed class SilentSource : HttpMessageHandler
 {
     private int _attempts;

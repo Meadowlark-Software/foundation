@@ -11,7 +11,7 @@ using OpenTelemetry;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Metrics;
 
-// The one client here asks a health probe on this machine once, so it has no connections worth pooling.
+// The only client here sends one request to a health probe on this machine, so it has no connections to pool.
 // ReSharper disable ShortLivedHttpClient
 
 namespace Meadowlark.Foundation.ServiceDefaults.Tests;
@@ -77,11 +77,11 @@ public sealed class ServiceDefaultsTests
         Assert.DoesNotContain(without.Services.GetServices<IConfigureOptions<OtlpExporterOptions>>(), _ => true);
     }
 
-    // Aspire's Npgsql integration subscribed to them, so services that moved off it lost their database spans and metrics.
+    // A service that does not use Aspire's Npgsql integration gets its database spans and metrics only from AddServiceDefaults.
     [Fact]
     public async Task NpgsqlsCommandsAndMetricsAreRecorded()
     {
-        // Metrics are only collected for a reader, which the OTLP exporter adds when an endpoint is set.
+        // Metrics are collected only for a reader, which the OTLP exporter adds only when an endpoint is set.
         using var host = Build([], builder => builder.Services.ConfigureOpenTelemetryMeterProvider(
             metrics => metrics.AddReader(new BaseExportingMetricReader(new DiscardingExporter()))));
         await host.StartAsync(Token);
@@ -97,7 +97,7 @@ public sealed class ServiceDefaultsTests
         Assert.True(measured);
     }
 
-    // The packages' meters were exported and their activity sources were not, so a package's spans would have been lost.
+    // Activity sources are subscribed to separately from meters; without a subscription, a package's spans are lost.
     [Theory]
     [InlineData("Meadowlark.Foundation.Jobs")]
     [InlineData("Meadowlark.Foundation.Persistence.Postgres")]

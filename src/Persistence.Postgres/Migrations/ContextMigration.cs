@@ -34,14 +34,14 @@ internal sealed class ContextMigration<TContext> : IContextMigration
         if (_migration.ApplicationRoleRightsByEntity.Keys.FirstOrDefault(type => model.FindEntityType(type) is null) is { } stray)
         {
             throw new InvalidOperationException(
-                $"PostgresMigration.ApplicationRoleRightsByEntity for {Name} names {stray.Name}, which is not an entity type of its model; "
-                + $"expected one of {string.Join(", ", model.GetEntityTypes().Select(type => type.ClrType.Name).Distinct(StringComparer.Ordinal))}.");
+                $"PostgresMigration.ApplicationRoleRightsByEntity for {Name} names {stray.Name}, which is not an entity type of its model. "
+                + $"Name one of {string.Join(", ", model.GetEntityTypes().Select(type => type.ClrType.Name).Distinct(StringComparer.Ordinal))}.");
         }
 
         var tables = new Dictionary<(string Schema, string Table), TableRights>();
         foreach (var type in model.GetEntityTypes())
         {
-            // A table with no schema of its own is in none the role is granted.
+            // The role gets no rights on a table without a schema, so there are none to narrow.
             if (type.GetTableName() is { } table && type.GetSchema() is { } schema)
             {
                 tables[(schema, table)] = tables.GetValueOrDefault((schema, table)) | RightsOf(type);
@@ -64,8 +64,8 @@ internal sealed class ContextMigration<TContext> : IContextMigration
     /// Throws if the history table records none of the context's migrations but tables its model maps already exist.
     /// </summary>
     /// <remarks>
-    /// The database was then migrated with the history elsewhere, and applying every migration again would fail or repeat
-    /// work.
+    /// The database was then migrated with its history in another table, and applying every migration again would fail or
+    /// repeat work.
     /// </remarks>
     private async Task ThrowIfMigratedElsewhereAsync(CancellationToken cancellationToken)
     {
@@ -88,8 +88,8 @@ internal sealed class ContextMigration<TContext> : IContextMigration
             return;
         }
 
-        // The array is only read, and it must stay a string[]: EF Core maps the parameter by its type, and has no mapping for
-        // an object[].
+        // This must stay a string[], because EF Core maps the parameter by its type and has no mapping for object[]. The
+        // covariant conversion is safe because the array is only read.
         // ReSharper disable once CoVariantArrayConversion
         var existing = await _context.Database
             .SqlQuery<string>($"SELECT t.name AS \"Value\" FROM unnest({tables}) AS t(name) WHERE to_regclass(t.name) IS NOT NULL")
@@ -98,15 +98,15 @@ internal sealed class ContextMigration<TContext> : IContextMigration
         {
             throw new InvalidOperationException(
                 $"{Name} has no migration recorded in its history table {HistoryTable}, but its tables {string.Join(", ", existing)} " +
-                "already exist, so its migrations would be applied again from the first. The database was migrated with the " +
-                "history somewhere else: set PostgresContext.HistorySchema and HistoryTable to where it is, such as " +
-                "HistorySchema = \"public\" for a database migrated before Persistence.Postgres 0.3.0 kept each context's " +
-                "history in its own schema.");
+                "already exist. The database was migrated with its history in another table. Set PostgresContext.HistorySchema " +
+                "and HistoryTable to that table, such as HistorySchema = \"public\" for a database migrated before " +
+                "Persistence.Postgres 0.3.0.");
         }
     }
 
-    // An owned or derived type's rows are its owner's or base type's, often in the same table, so it would otherwise widen
-    // what was narrowed there. The package's own stores, such as the outbox and the sessions, need every right they have.
+    // An owned or derived type is often in its owner's or base type's table. It takes that type's rights, because the
+    // context's rights would widen what was narrowed there. The package's own stores, such as the outbox and the sessions,
+    // need every right.
     private TableRights RightsOf(IEntityType type) =>
         _migration.ApplicationRoleRightsByEntity.TryGetValue(type.ClrType, out var rights) ? rights
         : type.FindOwnership() is { } ownership ? RightsOf(ownership.PrincipalEntityType)
@@ -122,7 +122,7 @@ internal sealed class ContextMigration<TContext> : IContextMigration
 /// <summary>Provides the limits of a migration of any context.</summary>
 file static class MigrationLimits
 {
-    /// <summary>The time one command of a migration may take.</summary>
-    /// <remarks>Building an index over a large table can take minutes, past the default 30 seconds.</remarks>
+    /// <summary>The maximum time for one command of a migration.</summary>
+    /// <remarks>Building an index on a large table can take minutes, longer than the default of 30 seconds.</remarks>
     public static readonly TimeSpan CommandTimeout = TimeSpan.FromMinutes(10);
 }

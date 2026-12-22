@@ -6,20 +6,20 @@ using Meadowlark.Foundation.Processes.Input;
 namespace Meadowlark.Foundation.Processes.Windows.Tests.Input;
 
 /// <summary>
-/// The patched pointer's two position channels: the stub the target polls, and the point its button messages carry.
+/// Tests the two positions of the patched pointer: the one the target reads, and the one its button messages carry.
 /// </summary>
 /// <remarks>
-/// A past bug: a patched move wrote the <c>GetCursorPos</c> stub and left the button transport's remembered
-/// point alone, so every button message carried where the user's mouse was when the session started.
+/// If a move changed only the patched position, button messages would carry the position the user's mouse had when the
+/// session started.
 /// </remarks>
 public sealed class PatchedPointerTests
 {
     private const int SomeWindow = 0x5B0880;
 
-    /// <summary>The window the posted transport addresses, with its client origin at the screen origin.</summary>
+    /// <summary>Represents the window that input is posted to, with its client origin at the screen origin.</summary>
     /// <remarks>
-    /// The origin is zero so the posted conversion is the identity and a failure names the channel rather than the
-    /// offset; hand-written so a new <see cref="IWindow"/> member fails the build.
+    /// With a zero origin, screen and client coordinates are equal. The class is hand-written so that a new
+    /// <see cref="IWindow"/> member fails the build.
     /// </remarks>
     private sealed class WindowAtScreenOrigin : IWindow
     {
@@ -63,15 +63,14 @@ public sealed class PatchedPointerTests
 
         Assert.Equal([Target], cursor.Aims);
 
-        // A posted button message has no position of its own, so it presses wherever its transport last moved.
+        // A button message carries the last point its pointer moved to.
         await buttons.Received(1).MoveTo(Target);
     }
 
     [Fact]
     public async Task AClickWithModifiersIsForwardedToTheComposedPointer()
     {
-        // The patch supplies the position and the posting pointer sends the click, so the modifier is forwarded here: a
-        // posted click carries it only in the message's own `wParam`.
+        // The posted pointer sends the click, and only the message's `wParam` can carry the modifier.
         var buttons = Substitute.For<IPointer>();
         var pointer = new PatchedPointer(buttons, new RecordingCursor());
 
@@ -85,7 +84,7 @@ public sealed class PatchedPointerTests
     [Fact]
     public async Task APointerWithoutTheHoverPairSendsNoMessageOfItsOwn()
     {
-        // Leaving the pair out is how a diagnostic measures the stub alone.
+        // A diagnostic leaves the pair out to measure the effect of the stub alone.
         var api = Substitute.For<IPostMessageApi>();
         var pointer = new PatchedPointer(Substitute.For<IPointer>(), new RecordingCursor());
 
@@ -111,8 +110,7 @@ public sealed class PatchedPointerTests
 
         await pointer.MoveTo(Target);
 
-        // The window is asked in the screen pixels WM_NCHITTEST documents and told to set its cursor for the answer, as
-        // the field does before every move.
+        // WM_NCHITTEST takes screen pixels.
         api.Received(1).Send(
             SomeWindow,
             PostMessageConstants.HitTest,
@@ -133,8 +131,7 @@ public sealed class PatchedPointerTests
     [Fact]
     public async Task ThePositionReadBackIsTheAimRatherThanTheOperatorsMouse()
     {
-        // A caller reading this back is checking what the target was told. Answering with the posted pointer's own
-        // cursor read would agree with the desktop and disagree with every click this pointer sends.
+        // The posted pointer reports the desktop cursor, which is not where this pointer clicks.
         var cursor = new RecordingCursor();
         var pointer = new PatchedPointer(Substitute.For<IPointer>(), cursor);
 
@@ -143,14 +140,14 @@ public sealed class PatchedPointerTests
         Assert.Equal(Target, await pointer.GetPosition());
     }
 
-    /// <summary>The patched read, as a recorder — the aim and every point it was re-aimed at.</summary>
+    /// <summary>Represents a patched cursor that records every point it is aimed at.</summary>
     /// <remarks>
-    /// Hand-written because NSubstitute refuses an <c>internal</c> interface unless the library grants the proxy
-    /// assembly access, and the assertion is the sequence of aims.
+    /// The class is hand-written because NSubstitute cannot substitute an <c>internal</c> interface unless the library
+    /// grants the proxy assembly access.
     /// </remarks>
     private sealed class RecordingCursor : IPatchedCursor
     {
-        /// <summary>Every point this cursor was re-aimed at, in order.</summary>
+        /// <summary>Gets every point this cursor was aimed at, in order.</summary>
         internal List<DiscretePoint> Aims { get; } = [];
 
         /// <inheritdoc />

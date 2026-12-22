@@ -1,13 +1,12 @@
 # Meadowlark.Foundation.Web.Testing
 
-Test helpers that send real HTTP through a service's whole pipeline: a web site on its own loopback port, an API site
-that runs a slice's endpoints behind the web defaults with a test sign-in, and a check of the kept OpenAPI document.
+Use this package to test a service's pipeline or endpoints over real HTTP on a loopback port, with a test sign-in, and
+to check the OpenAPI document kept in its repository.
 
 ## Loopback site
 
-`LoopbackSite` runs a service's registrations and pipeline on Kestrel, on a free loopback port, so the pipeline handles
-connections, addresses and headers as in production and tests can run in parallel. `LoopbackSiteOptions` sets the
-registrations, the pipeline, the environment and the settings. `Logs` holds everything the site logs.
+`LoopbackSite` runs a service's registrations and pipeline on Kestrel, on a free loopback port. Use it to test the whole
+pipeline as it runs in production. `LoopbackSiteOptions` sets what the site runs, and `Logs` holds what it logs.
 
 ```csharp
 await using var site = new LoopbackSite(new LoopbackSiteOptions
@@ -27,12 +26,11 @@ using var response = await site.Client.GetAsync("/api/orders", cancellationToken
 Assert.Contains(site.Logs.GetSnapshot(), logged => logged.Level == LogLevel.Warning);
 ```
 
-`Client` keeps no cookies, so each test sends the ones it means to. `ClientKeepingCookies` creates a client that keeps
-them as a browser does, including the session's Secure cookie over plain HTTP; `LoopbackCookies` is its handler, for a
-test's own client.
+`Client` keeps no cookies. `ClientKeepingCookies` creates a client that keeps them as a browser does, including the
+session's Secure cookie over plain HTTP. For a client of your own, use its handler, `LoopbackCookies`.
 
-With `TestSignIn` set, the site maps a test sign-in, and `ClientSignedInAsAsync` creates a client holding the service's
-own session for whoever the test says.
+Set `TestSignIn` to map a test sign-in. `ClientSignedInAsAsync` then creates a client that holds the service's own
+session for the person you name.
 
 ```csharp
 await using var site = new LoopbackSite(new LoopbackSiteOptions { TestSignIn = true, Register = ..., Pipeline = ... });
@@ -43,9 +41,8 @@ var ada = await site.ClientSignedInAsAsync(key: "5", name: "Ada", cancellationTo
 
 ## API site
 
-`ApiSite` runs a slice's endpoints behind `UseWebDefaults` from `Meadowlark.Foundation.Web`, as the service does, so
-they run behind the cross-site guard, the security headers, the problem responses and the rate limits.
-`ClientSignedInAs` creates a client signed in as whoever the test says, and `Client` sends requests from no one.
+`ApiSite` runs a slice's endpoints behind `UseWebDefaults` from `Meadowlark.Foundation.Web`, as the service does.
+`ClientSignedInAs` creates a client signed in as the person you name, and `Client` sends requests with no one signed in.
 
 ```csharp
 await using var site = new ApiSite(new ApiSiteOptions
@@ -60,20 +57,19 @@ using var created = await ada.PostAsJsonAsync("/api/notes", new NewNote { Text =
 using var refused = await site.Client.GetAsync("/api/notes", cancellationToken);
 ```
 
-`ApiSiteOptions.Controllers` hosts controllers under the prefix too, as `MapApi().MapControllers()` does in the service,
-and only those given.
+`ApiSiteOptions.Controllers` hosts the controllers you list, as `MapApi().MapControllers()` does in the service.
 
 ```csharp
 await using var site = new ApiSite(new ApiSiteOptions { Controllers = [typeof(NotesController)] });
 ```
 
-`ApiSiteOptions.Web` and `Pipeline` change the web defaults and the pipeline as the service's own `AddWebDefaults` and
-`UseWebDefaults` do. `ClientSignedInWithClaims` adds claims of the test's own, and `SignedOutEverywhere` records whom
-the endpoints signed out.
+`ApiSiteOptions.Web` and `ApiSiteOptions.Pipeline` change the web defaults and the pipeline, as the service's own calls
+to `AddWebDefaults` and `UseWebDefaults` do. `ClientSignedInWithClaims` adds other claims, and `SignedOutEverywhere`
+lists the people the endpoints signed out.
 
 ## Signed-in principals
 
-`TestPeople.SignedIn` builds a principal with the claims Foundation's sign-in gives, for a unit test that calls a
+`TestPeople.SignedIn` creates a principal with the claims Foundation's sign-in gives. Use it in a unit test that calls a
 controller or handler directly.
 
 ```csharp
@@ -88,9 +84,9 @@ var controller = new NotesController(notes)
 
 ## Kept OpenAPI document
 
-`KeptOpenApiDocument.AssertServedAsync` checks the document a service keeps for its client's generated types against
-the one the API serves. When they differ, it writes the served one over the kept one and throws
-`OpenApiDocumentChangedException`, so the test fails once and the change shows in review beside the code that caused it.
+`KeptOpenApiDocument.AssertServedAsync` checks that the OpenAPI document kept in the repository, from which the client's
+types are generated, matches the one the API serves. If they differ, it updates the kept document and fails the test, so
+the change shows in review.
 
 ```csharp
 [Fact]
@@ -99,5 +95,5 @@ public async Task TheKeptApiDocumentIsTheOneTheApiServes() =>
         site.Client, Path.Combine(repositoryRoot, "openapi", "orders-api.json"), cancellationToken);
 ```
 
-`AssertMadeAsync` does the same from an app that is built but not started, for a host that cannot start in a test, and
-`AssertBuiltAsync` from the file an API's build writes, for a test with no host.
+For a host that cannot start in a test, use `AssertMadeAsync`, which generates the document from an app that is built
+but not started. For an API whose build writes the document to a file, use `AssertBuiltAsync`.

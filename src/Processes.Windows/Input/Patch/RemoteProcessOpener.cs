@@ -18,15 +18,12 @@ internal sealed class RemoteProcessOpener : IRemoteProcessOpener
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(processId);
 
-        // `WindowsProcessManager.OpenById` is the one answer to what "the target" is; this type reaches
-        // it through `Target`.
         var process = _create(processId, writeHandle: 0);
 
         try
         {
-            // Its checks (64-bit host, existence, bitness, modules, access) all run inside this access, and
-            // `Target` caches what it returns. `OpenForWrite` deliberately does not do this: its callers may write
-            // without reading, and the read handle stays unopened for them.
+            // Reading `Target` opens the process, so its checks fail here rather than at the first read. `OpenForWrite` does
+            // not do this, because its callers may write without reading.
             _ = process.Target;
         }
         catch
@@ -43,19 +40,15 @@ internal sealed class RemoteProcessOpener : IRemoteProcessOpener
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(processId);
 
-        // Two handles on one process: the read handle, opened by `WindowsProcessManager`, and this one,
-        // which is the only handle that may pass to `WriteProcessMemory`. A refused open is the
-        // write path's own condition — it is the same refusal that would silently drop a posted message.
+        // Only this handle may be passed to `WriteProcessMemory`; reads use a separate handle from the process manager.
         var handle = PatchNativeApi.OpenProcess(PatchNativeApi.WriteAccess, false, (uint)processId);
 
         if (handle == 0)
         {
             throw new Win32Exception(
                 Marshal.GetLastWin32Error(),
-                $"OpenProcess could not open process {processId} for writing. A refused open is usually a " +
-                "process that has exited, or one running at a higher integrity level than this tool — which is " +
-                "the same refusal that would silently drop a posted message, so it is worth reading as a " +
-                "condition of the whole session rather than of one call.");
+                $"OpenProcess could not open process {processId} for writing. The process may have exited, or may be " +
+                "running at a higher integrity level than this one.");
         }
 
         return _create(processId, handle);

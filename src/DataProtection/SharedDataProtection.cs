@@ -38,9 +38,9 @@ public sealed record SharedDataProtection
     /// </summary>
     /// <remarks>
     /// Unencrypted keys let anyone who can read the store forge or read the values they protect. The action runs while
-    /// the host is built, so it should load nothing then, and a host built without the key material, such as in a test,
-    /// still builds. <see cref="FromConfiguration"/> sets an action that reads its settings only when the keys are first
-    /// used.
+    /// the host is built, so it should load nothing then. Otherwise, the host cannot be built without the key material,
+    /// such as in a test. <see cref="FromConfiguration"/> sets an action that reads its settings only when the keys are
+    /// first used.
     /// </remarks>
     public Action<IDataProtectionBuilder>? Protect { get; init; }
 
@@ -53,7 +53,7 @@ public sealed record SharedDataProtection
     /// <c>AzureKeyVault</c>; or <see langword="null"/> for none.
     /// </param>
     /// <returns>The data protection settings the section describes.</returns>
-    /// <exception cref="ArgumentException"><paramref name="ways"/> names <c>Certificate</c>, or one name twice.</exception>
+    /// <exception cref="ArgumentException"><paramref name="ways"/> names <c>Certificate</c>, or one name twice, ignoring case.</exception>
     /// <remarks>
     /// <para>
     /// <c>Protection</c> names the way the keys are encrypted, ignoring case, and <c>ApplicationName</c>, if set, is the
@@ -67,21 +67,25 @@ public sealed record SharedDataProtection
     /// </para>
     /// <para>
     /// The <c>Protection</c> settings are read and validated only when the keys are first used, such as when the host
-    /// starts, a value is first protected, or the key stock is filled; never while the host is built or options are
-    /// validated on start. So a host builds without them, such as in a test or the build that writes an API's OpenAPI
-    /// document, and settings added to the configuration after this call are used. Using the keys throws
-    /// <see cref="InvalidOperationException"/>, naming the setting and the known ways, if <c>Protection</c> is unset
-    /// outside development, names no known way, or its way lacks a required setting or cannot load what it names, such
-    /// as a missing PFX file or one with no private key. So a process that starts its host without the key material
-    /// must not register data protection from this configuration. A certificate that fails to load is loaded again on
-    /// its next use.
+    /// starts, a value is first protected, or the key stock is filled. They are never read while the host is built or
+    /// options are validated on start, so a host builds without them, such as in a test or the build that writes an API's
+    /// OpenAPI document. Settings added to the configuration after this call are used.
+    /// </para>
+    /// <para>
+    /// Using the keys throws <see cref="InvalidOperationException"/>, naming the setting, if <c>Protection</c> is unset
+    /// outside development or names no known way, or if its way lacks a required setting or cannot load what it names,
+    /// such as a PFX file that is missing or has no private key. When a value is being protected, ASP.NET wraps that
+    /// exception in a <see cref="System.Security.Cryptography.CryptographicException"/>. A process that starts its host
+    /// without the key material must not register data protection from this configuration. A certificate that fails to
+    /// load is loaded again on its next use.
     /// </para>
     /// <para>
     /// To rotate the certificate, set the new one in <c>CertificatePath</c> and keep the old one in
     /// <c>PreviousCertificates:0:Path</c> and <c>PreviousCertificates:0:Password</c>, such as
-    /// <c>DataProtection__PreviousCertificates__0__Path</c>, until every key it encrypted has expired, a year at most.
-    /// Previous certificates only decrypt. Without the old one, the keys it encrypted, and the values they protected,
-    /// are unreadable.
+    /// <c>DataProtection__PreviousCertificates__0__Path</c>, until every key it encrypted has expired. That takes up to 15
+    /// months with ASP.NET's default key lifetime of 90 days, because the stock reaches at least a year ahead. Previous
+    /// certificates only decrypt. Without the old one, the keys it encrypted, and the values they protected, are
+    /// unreadable.
     /// </para>
     /// <para>
     /// Every known way is registered, so keys encrypted one way stay readable after <c>Protection</c> names another, as
@@ -113,7 +117,7 @@ public sealed record SharedDataProtection
             if (!known.TryAdd(name, way))
             {
                 throw new ArgumentException(
-                    $"The way {name} is given twice, or is the built-in {CertificateWay}; give each way once under its own name.",
+                    $"The way '{name}' is given twice or is the built-in {CertificateWay} way. Give each way a unique name, ignoring case.",
                     nameof(ways));
             }
         }

@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Meadowlark.Foundation.Web.Sessions;
 
-/// <summary>Keeps the roles <typeparamref name="TRoles"/> answers, as <see cref="PersonRolesCaching"/> describes.</summary>
+/// <summary>Caches the roles that <typeparamref name="TRoles"/> returns, as <see cref="PersonRolesCaching"/> describes.</summary>
 /// <remarks>
 /// Each call to the source runs in a scope of its own, because requests share it and it may outlive the request that
 /// started it.
@@ -12,8 +12,8 @@ internal sealed class CachedPersonRoles<TRoles> : IPersonRoles
     where TRoles : IPersonRoles
 {
     /// <summary>
-    /// Once this many people are kept, those whose roles are neither fresh nor recent, and whose call to the source has
-    /// ended, are forgotten.
+    /// The number of people kept above which adding another removes those whose roles are neither fresh nor recent and whose
+    /// call to the source has ended.
     /// </summary>
     internal const int PruneThreshold = 256;
 
@@ -85,17 +85,17 @@ internal sealed class CachedPersonRoles<TRoles> : IPersonRoles
     }
 
     private PersonRolesUnavailableException Unavailable() =>
-        new("The source of people's roles did not answer, and no recent roles are known.") { RetryAfter = _caching.RetryAfter };
+        new("The roles source failed or did not answer in time, and no recent roles are known.") { RetryAfter = _caching.RetryAfter };
 
     /// <summary>
-    /// Asks the source and keeps a successful answer; a failure leaves the roles known as they were, and an exception
-    /// other than a failure goes on to the requests waiting.
+    /// Asks the source and keeps a successful answer. A failure leaves the known roles unchanged, and any other exception
+    /// propagates to the waiting requests.
     /// </summary>
     /// <returns>A task whose result is the roles, or <see langword="null"/> if the source failed or did not answer in time.</returns>
     private async Task<IReadOnlyCollection<string>?> RefreshAsync(string person, Entry entry)
     {
-        // The caller holds the lock and has yet to keep this task; the end of this method waits for the lock, so the entry
-        // is updated before the task completes and before anyone can see it completed.
+        // The caller holds the lock and has not stored this task yet. The finally block waits for the lock, so the entry is
+        // updated before anyone can see the task completed.
         await Task.Yield();
         IReadOnlyCollection<string>? roles = null;
         try
@@ -109,12 +109,12 @@ internal sealed class CachedPersonRoles<TRoles> : IPersonRoles
             {
                 if (roles is null)
                 {
-                    // Not kept, failed or thrown, so the next request asks again.
+                    // The call failed, so the next request asks again.
                     entry.FreshUntil = DateTimeOffset.MinValue;
                 }
                 else
                 {
-                    // Fresh from when it came, so a slow answer is still used for FreshFor.
+                    // Fresh from when the answer came, so a slow answer is still used for FreshFor.
                     entry.Known = roles;
                     entry.KnownAt = _time.GetUtcNow();
                     entry.FreshUntil = entry.KnownAt + _caching.FreshFor;

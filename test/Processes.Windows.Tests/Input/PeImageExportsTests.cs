@@ -4,11 +4,11 @@ using Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
 namespace Meadowlark.Foundation.Processes.Windows.Tests.Input;
 
-/// <summary>Pins the PE export parse, the half of patching where a wrong answer destroys something.</summary>
+/// <summary>Tests how exports are found in a PE image.</summary>
 /// <remarks>
-/// Fixture images give each branch a deterministic case, because a system DLL's export table changes with the
-/// Windows build. The real <c>user32.dll</c> tests open their own process through <see cref="RemoteProcess"/>, the
-/// path any target takes, and require the address the loader reports, since ASLR allows no other check.
+/// A wrong address would make a patch overwrite something else. Fixture images cover each branch, because a system DLL's
+/// export table changes with the Windows build. The <c>user32.dll</c> tests compare with the address the loader reports,
+/// because ASLR changes it at each restart.
 /// </remarks>
 public sealed class PeImageExportsTests
 {
@@ -16,9 +16,8 @@ public sealed class PeImageExportsTests
     private static readonly PeImageExports Exports = new(Reader);
     private static readonly PeImageSections Sections = new(Reader);
 
-    /// <summary>The four exports the patch set touches resolve to the addresses the loader reports.</summary>
     /// <remarks>
-    /// A wrong RVA base, a missed forwarder or a misread data-directory offset all produce an address that looks fine.
+    /// A wrong RVA base, a missed forwarder, or a misread data-directory offset produces an address that looks valid.
     /// </remarks>
     [Theory]
     [InlineData("GetCursorPos")]
@@ -31,16 +30,14 @@ public sealed class PeImageExportsTests
         var user32 = self.Module("user32.dll");
         var resolved = self.Resolve(user32, exportName);
 
-        // Loaded for the comparison and deliberately not freed: the loader has already mapped user32, so a free
-        // would only decrement a count this test did not create.
+        // The module is not freed, because user32 stays loaded for the life of the process anyway.
         var module = NativeLibrary.Load("user32.dll");
         var expected = NativeLibrary.GetExport(module, exportName);
 
         Assert.Equal(expected, resolved.Address);
     }
 
-    /// <summary>The resolved address is in a section the image marks executable, which is what a patch needs.</summary>
-    /// <remarks>A build that moved one of these exports into data fails here rather than at the first write.</remarks>
+    /// <remarks>A patch may be written only to an executable section.</remarks>
     [Theory]
     [InlineData("GetCursorPos")]
     [InlineData("SetCursorPos")]
@@ -56,14 +53,12 @@ public sealed class PeImageExportsTests
 
         Assert.True(
             Sections.ContainsExecutableCode(image, rva),
-            $"{resolved.Module.FileName}+0x{rva:X} resolved but is not executable code: " +
-            $"{Sections.Describe(image, rva)}");
+            $"{resolved.Module.FileName}+0x{rva:X} is not executable code: " +
+            $"{Sections.Describe(image, rva)}.");
     }
 
-    /// <summary>A module named without its extension resolves to the same module, which forwarders need.</summary>
     /// <remarks>
-    /// A forwarder spells its target module as <c>WIN32U</c> while the module list always has the extension, so a
-    /// comparison that required the extension could not follow a chain at all.
+    /// A forwarder names its target module without the extension, such as <c>WIN32U</c>, but the module list includes it.
     /// </remarks>
     [Fact]
     public void AModuleNamedWithoutItsExtensionNamesTheSameModule()
@@ -76,8 +71,7 @@ public sealed class PeImageExportsTests
     [Fact]
     public void AnExportedFunctionResolvesToItsOwnOffset()
     {
-        // A 0x40-byte directory means the function RVA at 0x400 falls outside it, which is what distinguishes
-        // code from a forwarder string.
+        // The function's RVA, 0x400, is outside the 0x40-byte directory, so it is code rather than a forwarder string.
         var image = PeImageFixture.Build(exportSize: 0x40, functionRva: PeImageFixture.FunctionRva);
 
         Assert.True(Exports.TryFind(image, "GetCursorPos", out var target));
@@ -86,11 +80,7 @@ public sealed class PeImageExportsTests
         Assert.Null(target.Forwarder);
     }
 
-    /// <summary>A forwarded export is reported as a name rather than as an address, which stops a write into the export table.</summary>
-    /// <remarks>
-    /// The forwarder's RVA is a number in the address table, so the assertion is on
-    /// <see cref="ExportTarget.IsForwarder"/> and the string, not on the RVA.
-    /// </remarks>
+    /// <remarks>A patch written to a forwarder's RVA would corrupt the export table.</remarks>
     [Fact]
     public void AForwardedExportIsReportedAsANameRatherThanAsAnAddress()
     {
@@ -112,7 +102,7 @@ public sealed class PeImageExportsTests
         Assert.False(Exports.TryFind(image, "SetCursorPos", out _));
     }
 
-    /// <summary>A module with no exports is a miss, because plenty of loaded modules have none.</summary>
+    /// <summary>An image with no exports is a miss, not an error, because many modules have none.</summary>
     [Fact]
     public void AnImageWithNoExportDirectoryIsAMiss()
     {
@@ -131,7 +121,7 @@ public sealed class PeImageExportsTests
         AssertRefuses(image);
     }
 
-    /// <summary>A 32-bit image is refused by name rather than parsed, because the stubs are x64.</summary>
+    /// <summary>A 32-bit image is refused, because the stubs are x64 code.</summary>
     /// <remarks>
     /// A PE32 image's <c>DataDirectory</c> starts 16 bytes earlier than a PE32+ one's, so the 64-bit offset would read
     /// unrelated bytes.
@@ -152,10 +142,7 @@ public sealed class PeImageExportsTests
         AssertRefuses(new byte[16]);
     }
 
-    /// <summary>A name whose terminator is missing is refused, because its length is unknown.</summary>
-    /// <remarks>
-    /// Without the check the read could return a name assembled from the export table's own bytes.
-    /// </remarks>
+    /// <remarks>Without the check, the name could include the bytes that follow it.</remarks>
     [Fact]
     public void AnUnterminatedExportNameIsRefused()
     {
@@ -166,7 +153,6 @@ public sealed class PeImageExportsTests
         AssertRefuses(image);
     }
 
-    /// <summary>An image whose export directory runs off the end is refused rather than read past.</summary>
     [Fact]
     public void AnExportDirectoryPastTheEndOfTheImageIsRefused()
     {

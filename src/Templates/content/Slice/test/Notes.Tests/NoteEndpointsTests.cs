@@ -38,7 +38,7 @@ public sealed class NoteEndpointsTests : IAsyncLifetime
 
     public ValueTask DisposeAsync() => _site.DisposeAsync();
 
-    // Notes were once kept under the person's name, so two people of the same name shared them.
+    // Two people can have the same name, so notes listed by name would be shared between them.
     [Fact]
     public async Task TheSignedInPersonsNotesAreListedByTheirKeyNotTheirName()
     {

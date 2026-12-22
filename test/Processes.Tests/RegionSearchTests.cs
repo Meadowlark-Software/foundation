@@ -4,7 +4,7 @@ using NSubstitute;
 
 namespace Meadowlark.Foundation.Processes.Tests;
 
-/// <summary>The searches every reader runs over its regions, against a reader that is nothing but byte arrays.</summary>
+/// <summary>Tests the searches over a reader whose regions are byte arrays.</summary>
 public sealed class RegionSearchTests
 {
     private const long Base = 0x10_0000;
@@ -37,8 +37,8 @@ public sealed class RegionSearchTests
     [Fact]
     public void ANeedleStraddlingAChunkBoundaryIsFound()
     {
-        // The needle spans bytes 14..17 of a region read in 16-byte chunks, so it lies whole in neither the first
-        // chunk nor the second unless the plan overlaps them.
+        // The needle is at bytes 14 to 17 of a region read in 16-byte chunks, so without overlap neither chunk would hold
+        // all of it.
         var reader = ReaderOver(parallelism: 1, chunkSize: 16, RegionsWithNeedleAt(1, offset: 14));
 
         var result = RegionSearch.FindBytes(reader, Needle, MemoryScope.Searchable, maximum: 8, maximumBytes: 1 << 20);
@@ -109,7 +109,7 @@ public sealed class RegionSearchTests
             return bytes;
         })];
 
-    /// <summary>A reader whose regions are the given arrays, one every <see cref="Stride"/> bytes from <see cref="Base"/>.</summary>
+    /// <summary>Creates a reader whose regions are the given arrays, one every <see cref="Stride"/> bytes from <see cref="Base"/>.</summary>
     private static IMemoryReader ReaderOver(int parallelism, int chunkSize, byte[][] contents)
     {
         var regions = contents

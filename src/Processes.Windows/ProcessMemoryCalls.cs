@@ -23,7 +23,8 @@ internal sealed class ProcessMemoryCalls
         new(Interlocked.Read(ref _reads), Interlocked.Read(ref _queries), Interlocked.Read(ref _bytes));
 
     /// <summary>Calls <c>ReadProcessMemory</c> to fill <paramref name="destination"/>.</summary>
-    /// <returns>Whether the kernel reported success; compare <paramref name="read"/> with the length as well.</returns>
+    /// <returns><see langword="true"/> if the kernel reported success; otherwise, <see langword="false"/>.</returns>
+    /// <remarks>Also compare <paramref name="read"/> with the length of <paramref name="destination"/>.</remarks>
     public bool TryRead(nint address, Span<byte> destination, out nuint read, out int error)
     {
         Interlocked.Increment(ref _reads);

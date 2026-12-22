@@ -81,7 +81,7 @@ public static class PostgresHostApplicationBuilderExtensions
         context.Check(check);
         SettingsCheck.ThrowIfAny(check);
 
-        // The build that writes the API's document reads only the model, and must not connect even where the developer's
+        // The build that writes the API's document reads only the model. It must not connect, even when the developer's
         // settings name a database.
         var connectionString = writingApiDocument ? null : configuration.GetConnectionString(context.ConnectionStringName);
         if (string.IsNullOrEmpty(connectionString) && !EF.IsDesignTime && !writingApiDocument)
@@ -245,8 +245,8 @@ public static class PostgresHostApplicationBuilderExtensions
             var assembly = RelationalOptionsExtension.Extract(migration.Database.GetService<IDbContextOptions>()).MigrationsAssembly
                 ?? migration.Context.Assembly.GetName().Name;
             throw new InvalidOperationException(
-                $"{migration.Name}'s migrations are in {assembly}, which cannot be loaded here; the project that checks the " +
-                $"migration host's contexts references the project {assembly} is built from, as the migration host does.",
+                $"{migration.Name}'s migrations are in {assembly}, which could not be loaded. Reference the project that builds " +
+                $"{assembly} from the project that calls ContextsWithPendingModelChanges.",
                 exception);
         }
     }
@@ -259,32 +259,32 @@ public static class PostgresHostApplicationBuilderExtensions
     /// <param name="builder">The host application builder.</param>
     /// <returns>The same builder, so calls can be chained.</returns>
     /// <exception cref="InvalidOperationException">
-    /// Only one of <c>Persistence:ApplicationRole:Name</c> and <c>Password</c> is set, or the password has a character
-    /// that is not printable ASCII.
+    /// Only one of <c>Persistence:ApplicationRole:Name</c> and <c>Password</c> is set, the section has another key, or the
+    /// password has a character that is not printable ASCII.
     /// </exception>
     /// <remarks>
     /// <para>
     /// The job migrates the contexts in the order they are added, then adds development data, then stores data
     /// protection keys, then updates the application role. If it fails, the process exits with a nonzero code. It fails
-    /// if no context is added, or if a context's history table records none of its migrations while tables its model
-    /// maps already exist: the history is elsewhere, so set <see cref="PostgresContext.HistorySchema"/> and
-    /// <see cref="PostgresContext.HistoryTable"/> to where it is.
+    /// if no context is added, or if a context's history table records none of its migrations but tables its model maps
+    /// already exist. In that case, set <see cref="PostgresContext.HistorySchema"/> and
+    /// <see cref="PostgresContext.HistoryTable"/> to the table that holds the history.
     /// </para>
     /// <para>
     /// The job connects as the database owner. When <c>Persistence:ApplicationRole:Name</c> and <c>Password</c> are
     /// set, it creates that role or resets its password, and grants it use of each migrated schema, the rights of
-    /// <see cref="PostgresMigration"/> on its tables, and use of its sequences. The migrations history and
-    /// <c>data_protection_keys</c> tables it can only read. Services connect as that role. Only the password's
-    /// SCRAM-SHA-256 hash reaches the server, so its statement log cannot hold the password. With neither setting, as
-    /// in tests, the job logs a warning and leaves roles alone.
+    /// <see cref="PostgresMigration"/> on its tables, and use of its sequences. The role can only read the migrations
+    /// history and <c>data_protection_keys</c> tables. Services connect as that role. Only the password's SCRAM-SHA-256
+    /// hash reaches the server, so its statement log cannot hold the password. With neither setting, as in tests, the
+    /// job logs a warning and changes no role.
     /// </para>
     /// <para>
-    /// The job fails, changing nothing, if the role already has more rights than that: if it is, or is a member of, the
-    /// role the job connects as; owns, or is a member of the owner of, a migrated schema or an object in one; is a
-    /// member of a predefined role such as <c>pg_read_all_data</c>, <c>pg_write_all_data</c> or <c>pg_monitor</c>; or
-    /// has <c>SUPERUSER</c>, <c>CREATEROLE</c>, <c>CREATEDB</c>, <c>BYPASSRLS</c> or <c>REPLICATION</c>. Last, it signs
-    /// in as the role, with the same host, database and SSL settings, and fails if it cannot, such as when the role
-    /// lacks <c>CONNECT</c> or the server's authentication rules reject it.
+    /// After migrating, the job fails without changing the role if the role already has more rights than that: if it is,
+    /// or is a member of, the role the job connects as; owns, or is a member of the owner of, a migrated schema or an
+    /// object in one; is a member of a predefined role such as <c>pg_read_all_data</c>, <c>pg_write_all_data</c>, or
+    /// <c>pg_monitor</c>; or has <c>SUPERUSER</c>, <c>CREATEROLE</c>, <c>CREATEDB</c>, <c>BYPASSRLS</c>, or
+    /// <c>REPLICATION</c>. Last, it signs in as the role, with the same host, database, and SSL settings, and fails if it
+    /// cannot, such as when the role lacks <c>CONNECT</c> or the server's authentication rules reject it.
     /// </para>
     /// </remarks>
     public static IHostApplicationBuilder AddPostgresMigrationJob(this IHostApplicationBuilder builder)
@@ -308,7 +308,7 @@ public static class PostgresHostApplicationBuilderExtensions
     /// <remarks>
     /// Every process of the service must name the same database. Advisory locks need no privileges, so the application
     /// role can hold them. Each lock is held on its own unpooled connection with keepalives, so it is freed when the
-    /// process stops, dies or is cut off, and another process takes the job over at its next try. While
+    /// process stops, dies, or is cut off, and another process takes the job over at its next try. While
     /// <see cref="ApiDocumentBuild"/> is running, it only calls <c>AddJobsServices</c> and needs no connection string.
     /// </remarks>
     public static IHostApplicationBuilder AddPostgresJobLock(this IHostApplicationBuilder builder, string connectionStringName) =>
@@ -369,12 +369,12 @@ public static class PostgresHostApplicationBuilderExtensions
             throw new ArgumentOutOfRangeException(
                 parameter,
                 rights,
-                $"PostgresMigration.{name} is {(int)rights}; expected a combination of Select, Insert, Update and Delete, or None.");
+                $"PostgresMigration.{name} is {(int)rights}, which is not None or a combination of Select, Insert, Update, and Delete.");
         }
     }
 
     private static InvalidOperationException NoConnectionString(string name, string user) =>
-        new($"No connection string named {name} is set for {user}; expected ConnectionStrings:{name}.");
+        new($"No connection string named '{name}' is set for {user}. Set ConnectionStrings:{name}.");
 
     private static void Configure(NpgsqlDbContextOptionsBuilder npgsql, PostgresContext context)
     {

@@ -34,7 +34,7 @@ public sealed class ConfigurationTests : IDisposable
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 
     // A test that builds a service's host, and the build that writes its OpenAPI document, have no key material. The
-    // cookie handler's options, checked on start, make the data protection provider and its key management options.
+    // cookie handler's options, checked on start, create the data protection provider and its key management options.
     [Fact]
     public async Task AHostBuildsStartsItsChecksAndMakesProtectorsWithNoneOfTheSettingsAWayNeeds()
     {
@@ -76,7 +76,7 @@ public sealed class ConfigurationTests : IDisposable
 
         var error = FirstUseFails(host);
 
-        Assert.Equal($"DataProtection:Protection is {UnknownWay}, which is none of: Certificate, AzureKeyVault.", error.Message);
+        Assert.Equal($"DataProtection:Protection is '{UnknownWay}', which is not a known way. Set it to one of: Certificate, AzureKeyVault.", error.Message);
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class ConfigurationTests : IDisposable
 
         var error = FirstUseFails(host);
 
-        Assert.Equal("DataProtection:CertificatePath is not set, and DataProtection:Protection Certificate needs it.", error.Message);
+        Assert.Equal("DataProtection:CertificatePath is not set, but DataProtection:Protection 'Certificate' requires it.", error.Message);
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public sealed class ConfigurationTests : IDisposable
 
         var error = Assert.Throws<InvalidOperationException>(() => StoreKeys(settings, new MemoryKeys(), []));
 
-        Assert.StartsWith($"DataProtection:CertificatePath is {path}, which could not be read as a PFX file", error.Message, StringComparison.Ordinal);
+        Assert.StartsWith($"DataProtection:CertificatePath is '{path}', which could not be read as a PFX file", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public sealed class ConfigurationTests : IDisposable
 
         var error = FirstUseFails(host);
 
-        Assert.Equal("DataProtection:KeyId is not set, and DataProtection:Protection AzureKeyVault needs it.", error.Message);
+        Assert.Equal("DataProtection:KeyId is not set, but DataProtection:Protection 'AzureKeyVault' requires it.", error.Message);
         Assert.False(made);
     }
 
@@ -194,8 +194,7 @@ public sealed class ConfigurationTests : IDisposable
         Assert.Equal(Token, api.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose).Unprotect(protectedBefore));
     }
 
-    // Rotating CertificatePath would otherwise leave every key the old certificate encrypted, up to a year of them,
-    // unreadable.
+    // Rotating CertificatePath would otherwise leave every key the old certificate encrypted unreadable.
     [Fact]
     public void KeysAPreviousCertificateEncryptedStayReadableAfterARotation()
     {
@@ -223,7 +222,7 @@ public sealed class ConfigurationTests : IDisposable
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => host.StartAsync(TestContext.Current.CancellationToken));
 
-        Assert.Equal("DataProtection:CertificatePath is not set, and DataProtection:Protection Certificate needs it.", error.Message);
+        Assert.Equal("DataProtection:CertificatePath is not set, but DataProtection:Protection 'Certificate' requires it.", error.Message);
     }
 
     [Fact]
@@ -236,7 +235,7 @@ public sealed class ConfigurationTests : IDisposable
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => host.StartAsync(TestContext.Current.CancellationToken));
 
-        Assert.StartsWith($"DataProtection:PreviousCertificates:0:Path is {missing}, which could not be read", error.Message, StringComparison.Ordinal);
+        Assert.StartsWith($"DataProtection:PreviousCertificates:0:Path is '{missing}', which could not be read", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -305,7 +304,7 @@ public sealed class ConfigurationTests : IDisposable
         Assert.Null(SharedDataProtection.FromConfiguration(builder).ApplicationName);
     }
 
-    // Encrypts with ASP.NET's encryptor that leaves the keys as they are, so no test needs a vault.
+    // Uses ASP.NET's encryptor that leaves the keys unencrypted, so no test needs a vault.
     private static Dictionary<string, KeyProtectionWay> KeyVault(Action<IConfigurationSection> encrypt) =>
         new(StringComparer.OrdinalIgnoreCase)
         {

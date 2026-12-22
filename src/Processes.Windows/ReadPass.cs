@@ -3,8 +3,7 @@ namespace Meadowlark.Foundation.Processes.Windows;
 /// <summary>Represents the readable regions and pages a reader reuses from <see cref="IReadPasses.BeginPass"/> until the pass ends.</summary>
 /// <remarks>
 /// A small read in a region already found readable fetches its whole page once, and later reads in that page are copied
-/// from it; a region is whole pages, so the whole page is readable. The reader's threads share it, so the pages are
-/// accessed under one lock.
+/// from it. A region consists of whole pages, so the whole page is readable. This class is thread-safe.
 /// </remarks>
 internal sealed class ReadPass
 {
@@ -56,6 +55,7 @@ internal sealed class ReadPass
     }
 
     /// <summary>Determines whether <c>[start, end)</c> is in one region found readable in this pass.</summary>
+    /// <returns><see langword="true"/> if one such region contains the range; otherwise, <see langword="false"/>.</returns>
     public bool Covers(ulong start, ulong end) => Volatile.Read(ref _ranges)?.Covers(start, end) == true;
 
     /// <summary>Remembers a readable region for the rest of the pass; outside a pass, does nothing.</summary>
@@ -75,7 +75,10 @@ internal sealed class ReadPass
     }
 
     /// <summary>Copies a read in one page of a readable region from that page, fetching the page once per pass.</summary>
-    /// <returns>Whether <paramref name="destination"/> was filled; if not, the caller reads directly.</returns>
+    /// <returns>
+    /// <see langword="true"/> if <paramref name="destination"/> was filled; otherwise, <see langword="false"/>, and the caller
+    /// must read directly.
+    /// </returns>
     public bool TryRead(nint address, Span<byte> destination)
     {
         var start = (ulong)address;
@@ -111,7 +114,7 @@ internal sealed class ReadPass
 
         lock (_lock)
         {
-            // A pass that ended or restarted during the fetch does not keep a page read before it began.
+            // If the pass ended or restarted during the fetch, the page may predate the current pass, so do not keep it.
             if (generation != _generation || !_pages.TryAdd(page, fetched))
             {
                 _spare.Push(fetched);
@@ -149,7 +152,7 @@ internal sealed class ReadPass
         }
     }
 
-    /// <summary>Represents one caller's part in a pass, which it leaves once, however often it is disposed.</summary>
+    /// <summary>Represents one caller's part in a pass. Disposing it more than once has no further effect.</summary>
     private sealed class Scope : IDisposable
     {
         private ReadPass? _pass;

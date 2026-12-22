@@ -9,7 +9,7 @@ public readonly record struct ScanShare(int FirstRegion, int RegionCount, long M
     /// <summary>Gets a value indicating whether the share has nothing to read.</summary>
     public bool IsEmpty => RegionCount == 0 || MaximumBytes <= 0;
 
-    /// <summary>Gets the number of regions in the share, which a worker that has found nothing may read.</summary>
+    /// <summary>Gets the number of regions in the share, the same as <see cref="RegionCount"/>.</summary>
     public int Whole => RegionCount;
 
     /// <summary>Gets the number of the share's regions a worker may read, given the hits it has found.</summary>
@@ -19,7 +19,7 @@ public readonly record struct ScanShare(int FirstRegion, int RegionCount, long M
     /// <returns>The number of regions the budget reaches, or 0 if <paramref name="found"/> has reached <paramref name="maximum"/>.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="found"/> is negative.</exception>
     /// <remarks>
-    /// A worker that has reached its maximum must stop, because <see cref="ChunkedScan"/> refuses a maximum of 0.
+    /// A worker that has reached its maximum must stop, because <see cref="ChunkedScan"/> throws for a maximum of 0.
     /// </remarks>
     public int Reachable(IReadOnlyList<long> regionLengths, int found, int maximum)
     {

@@ -6,9 +6,9 @@ namespace Meadowlark.Foundation.DataProtection;
 /// The process that stores the keys, such as a migration job, calls <see cref="Fill"/> once the store is ready.
 /// </para>
 /// <para>
-/// A revoked key no longer reads what it protected: cookies need only a new sign-in, but values stored for later, such
-/// as tokens, become unreadable. Revoke keys from the process that stores them, then call <see cref="Fill"/>; until it
-/// runs, no process can protect anything.
+/// Revoking a key makes the values it protected unreadable. Cookies need only a new sign-in, but stored values, such as
+/// tokens, stay unreadable. Revoke keys from the process that stores them, and then call <see cref="Fill"/>. Until it
+/// runs, no process can protect values.
 /// </para>
 /// </remarks>
 public interface IDataProtectionKeyStock

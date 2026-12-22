@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Typed HTTP clients for third-party sources, with a User-Agent that names a contact, bounded retries that never repeat a refused request, and timeouts.</Description>
+    <Description>Provides typed HTTP clients for third-party sources, with a User-Agent that names a contact, limited retries, and timeouts.</Description>
     <PackageTags>http;httpclient;retry;user-agent;resilience</PackageTags>
   </PropertyGroup>
 

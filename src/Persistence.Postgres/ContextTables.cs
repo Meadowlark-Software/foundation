@@ -23,8 +23,8 @@ internal static class ContextTables
         var context = typeof(TContext).Name;
         return scope.ServiceProvider.GetRequiredService<TContext>().Model.FindEntityType(row) is null
             ? ValidateOptionsResult.Fail(
-                $"{registration}<{context}>() keeps the {what} in {context}, but its model has no {table} table; "
-                + $"expected modelBuilder.{modelCall}() in {context}.OnModelCreating, and a migration that adds the table.")
+                $"{registration}<{context}>() keeps the {what} in {context}, but its model has no {table} table. "
+                + $"Call modelBuilder.{modelCall}() in {context}.OnModelCreating, and add a migration.")
             : ValidateOptionsResult.Success;
     }
 }

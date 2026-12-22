@@ -1,5 +1,5 @@
-# Weekly version updates, one pull request per ecosystem, each run by ci.yml. A version waits 7 days after its release
-# before it is offered, so a release withdrawn in its first days never lands; security updates do not wait.
+# Updates versions weekly, with one pull request per ecosystem. The 7-day cooldown skips a release withdrawn in its
+# first days. Security updates do not wait.
 version: 2
 updates:
   - package-ecosystem: nuget

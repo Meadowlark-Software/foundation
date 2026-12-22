@@ -1,14 +1,14 @@
 namespace Meadowlark.Foundation.Jobs;
 
-/// <summary>Why a process is not running a job it would run, as its board shows it.</summary>
+/// <summary>Specifies why a process is not running an enabled job.</summary>
 internal enum JobStandby
 {
-    /// <summary>It holds the job, or has not asked for it yet.</summary>
+    /// <summary>This process holds the job, or has not tried to take it yet.</summary>
     None,
 
     /// <summary>Another process holds the job.</summary>
     HeldElsewhere,
 
-    /// <summary>The lock could not be asked, so no process may hold the job.</summary>
+    /// <summary>The lock could not be reached, so it is possible that no process holds the job.</summary>
     LockUnreachable,
 }

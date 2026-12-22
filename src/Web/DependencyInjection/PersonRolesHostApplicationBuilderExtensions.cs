@@ -45,12 +45,11 @@ public static class PersonRolesHostApplicationBuilderExtensions
 
     /// <summary>
     /// Registers <typeparamref name="TRoles"/> as <see cref="AddPersonRoles{TRoles}(IHostApplicationBuilder)"/> does, and
-    /// keeps its answers as <paramref name="caching"/> says, for a source that costs more than a one-row read, such as
-    /// another process.
+    /// caches its answers, for a source that costs more than a one-row read, such as another process.
     /// </summary>
     /// <typeparam name="TRoles">The type of the roles source, resolved from a scope of its own for each call.</typeparam>
     /// <param name="builder">The host application builder.</param>
-    /// <param name="caching">How long answers are kept and waited for, such as <c>new PersonRolesCaching()</c> for the defaults.</param>
+    /// <param name="caching">The caching durations, such as <c>new PersonRolesCaching()</c> for the defaults.</param>
     /// <returns>The <paramref name="builder"/>, for chaining.</returns>
     /// <exception cref="InvalidOperationException">An <see cref="IPersonRoles"/> is already registered.</exception>
     /// <exception cref="ArgumentOutOfRangeException">
@@ -61,8 +60,7 @@ public static class PersonRolesHostApplicationBuilderExtensions
     /// The answers are kept in memory, one set per process, and read with the registered <see cref="TimeProvider"/>. A
     /// call to <typeparamref name="TRoles"/> is shared by the requests that ask for the same person at the same moment and
     /// may outlive the request that started it, so it is given its own scope and cancellation token. A source that cannot
-    /// answer throws <see cref="PersonRolesUnavailableException"/>; any other exception goes on to the requests waiting,
-    /// which fail with it.
+    /// answer throws <see cref="PersonRolesUnavailableException"/>; any other exception fails the waiting requests.
     /// </remarks>
     public static IHostApplicationBuilder AddPersonRoles<TRoles>(this IHostApplicationBuilder builder, PersonRolesCaching caching)
         where TRoles : class, IPersonRoles
@@ -80,7 +78,7 @@ public static class PersonRolesHostApplicationBuilderExtensions
     {
         if (services.Any(descriptor => descriptor.ServiceType == typeof(IPersonRoles)))
         {
-            throw new InvalidOperationException("AddPersonRoles was called twice; a person's roles come from one place.");
+            throw new InvalidOperationException("An IPersonRoles is already registered. Call AddPersonRoles only once.");
         }
     }
 

@@ -5,12 +5,12 @@ using Microsoft.Extensions.Hosting;
 namespace Meadowlark.Foundation.AppHost.Testing;
 
 /// <summary>
-/// Runs a host's entry point until it has built its host, and stops it before the host runs.
+/// Represents one run of a host's entry point, which stops after the host is built and before it runs.
 /// </summary>
 /// <remarks>
-/// The generic host announces that it is building a host, and then the host it built, to <see cref="DiagnosticListener"/>,
-/// as <c>WebApplicationFactory</c> and the EF Core tools rely on. The first announcement gives the registrations; throwing
-/// <see cref="HostAbortedException"/> from the second unwinds the entry point.
+/// The generic host writes a <c>HostBuilding</c> event and then a <c>HostBuilt</c> event to
+/// <see cref="DiagnosticListener"/>, which <c>WebApplicationFactory</c> and the EF Core tools also rely on. The first
+/// event gives the registrations; throwing <see cref="HostAbortedException"/> from the second unwinds the entry point.
 /// </remarks>
 internal sealed class EntryPointRun : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>
 {
@@ -18,8 +18,8 @@ internal sealed class EntryPointRun : IObserver<DiagnosticListener>, IObserver<K
     private const string HostBuildingEvent = "HostBuilding";
     private const string HostBuiltEvent = "HostBuilt";
 
-    // Every host built in this process is announced to every observer, so each run hears only the hosts its own entry
-    // point builds, wherever its awaits continue.
+    // Every observer receives the events of every host built in this process. This flag, which flows across awaits,
+    // limits a run to the hosts its own entry point builds.
     private readonly AsyncLocal<bool> _inEntryPoint = new();
     private readonly TaskCompletionSource<BuiltHost> _built = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Lock _subscriptionsLock = new();
@@ -29,9 +29,9 @@ internal sealed class EntryPointRun : IObserver<DiagnosticListener>, IObserver<K
     private bool _givenUp;
 
     /// <summary>
-    /// Runs <paramref name="entryPoint"/> with <paramref name="arguments"/> on its own thread and returns the host it builds,
-    /// with its registrations, or throws what the entry point throws before then. After this method returns or throws, a host the entry point builds
-    /// later is disposed before it runs.
+    /// Runs <paramref name="entryPoint"/> with <paramref name="arguments"/> on its own thread and returns the host it
+    /// builds, with its registrations, or throws what the entry point throws before then. If the entry point builds a
+    /// host after this method throws, the host is disposed before it runs.
     /// </summary>
     /// <exception cref="InvalidOperationException">The entry point returned without building a host.</exception>
     /// <exception cref="TimeoutException">The entry point built no host within <paramref name="timeout"/>.</exception>
@@ -47,14 +47,14 @@ internal sealed class EntryPointRun : IObserver<DiagnosticListener>, IObserver<K
             .StartNew(() => InvokeAsync(entryPoint, arguments), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)
             .Unwrap();
 
-        // Listened to for as long as the entry point runs, not only as long as this waits for it.
+        // Listens until the entry point ends, which can be after this method stops waiting for it.
         _ = main.ContinueWith(_ => StopListening(), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         try
         {
             var first = await Task.WhenAny(_built.Task, main).WaitAsync(timeout, timeProvider, cancellationToken).ConfigureAwait(false);
             if (first == main)
             {
-                // Throws what the entry point threw, such as a settings check's refusal.
+                // Throws what the entry point threw, such as a failed settings check.
                 await main.ConfigureAwait(false);
                 if (!_built.Task.IsCompleted)
                 {
@@ -63,7 +63,7 @@ internal sealed class EntryPointRun : IObserver<DiagnosticListener>, IObserver<K
             }
             else
             {
-                // The entry point unwinds from the announcement; what it throws then is ours.
+                // The HostBuilt handler throws to unwind the entry point, and InvokeAsync catches that exception.
                 await main.WaitAsync(timeout, timeProvider, cancellationToken).ConfigureAwait(false);
             }
 
@@ -101,7 +101,7 @@ internal sealed class EntryPointRun : IObserver<DiagnosticListener>, IObserver<K
 
         if (value is { Key: HostBuildingEvent, Value: IHostBuilder builder })
         {
-            // The collection the container is built from, so it holds every registration once the host is built.
+            // The container is built from this collection, so it holds every registration once the host is built.
             builder.ConfigureServices((_, services) => _services = services);
             return;
         }
@@ -136,7 +136,8 @@ internal sealed class EntryPointRun : IObserver<DiagnosticListener>, IObserver<K
     {
     }
 
-    // Whichever of this and the announcement comes second disposes the host; disposing it twice does no harm.
+    // This method and the HostBuilt handler can run in either order; the later one disposes the host. Disposing it twice
+    // is harmless.
     private void GiveUp()
     {
         Volatile.Write(ref _givenUp, true);
@@ -173,7 +174,7 @@ internal sealed class EntryPointRun : IObserver<DiagnosticListener>, IObserver<K
         }
         catch (HostAbortedException) when (_built.Task.IsCompleted || Volatile.Read(ref _givenUp))
         {
-            // Thrown from the announcement, to stop the entry point before it runs the host.
+            // Thrown from the HostBuilt handler to stop the entry point before it runs the host.
         }
     }
 }

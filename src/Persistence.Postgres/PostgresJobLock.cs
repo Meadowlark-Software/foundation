@@ -47,7 +47,7 @@ internal sealed class PostgresJobLock : IJobLock
         }
         finally
         {
-            // The lease holds the connection from here on; without one, nothing does.
+            // A lease owns the connection from here on. Without one, nothing else disposes it.
             if (lease is null)
             {
                 await connection.DisposeAsync();

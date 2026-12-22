@@ -5,8 +5,8 @@ namespace Meadowlark.Foundation.Processes;
 
 /// <summary>Represents a byte pattern with wildcards to scan a module image for.</summary>
 /// <remarks>
-/// Use a pattern instead of a literal address: an address goes stale silently after an update, while the instruction that
-/// uses it keeps its shape.
+/// Use a pattern instead of a literal address. An update to the module usually changes addresses, but not the instructions
+/// that use them.
 /// </remarks>
 public sealed record BytePattern
 {
@@ -34,7 +34,6 @@ public sealed record BytePattern
     /// <returns>The parsed pattern.</returns>
     /// <exception cref="ArgumentException"><paramref name="text"/> is <see langword="null"/>, empty, or whitespace.</exception>
     /// <exception cref="FormatException">A token is neither two hexadecimal digits nor a wildcard.</exception>
-    /// <remarks>Parsing is strict because a mistyped token would make a scan report "not found" as if the build had changed.</remarks>
     public static BytePattern Parse(string text)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
@@ -65,8 +64,7 @@ public sealed record BytePattern
                 !byte.TryParse(token, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out bytes[index]))
             {
                 throw new FormatException(
-                    $"'{token}' in the pattern '{text}' is not a wildcard or two hexadecimal digits, so the " +
-                    "pattern would either match nothing or match something the build does not contain.");
+                    $"'{token}' in the pattern '{text}' is not two hexadecimal digits or a wildcard ('?' or '??').");
             }
 
             known[index] = true;
@@ -91,7 +89,7 @@ public sealed record BytePattern
             throw new ArgumentOutOfRangeException(
                 nameof(offset),
                 offset,
-                $"A {Length}-byte pattern at {offset} runs past the {memory.Length}-byte buffer.");
+                $"A {Length}-byte pattern at offset {offset} runs past the {memory.Length}-byte buffer.");
         }
 
         for (var index = 0; index < Length; index++)
@@ -128,7 +126,7 @@ public sealed record BytePattern
 
         if (_anchor < 0)
         {
-            // Every byte is a wildcard, so the pattern matches at the first position (or nowhere).
+            // Every byte is a wildcard, so the pattern matches at offset 0.
             return 0;
         }
 

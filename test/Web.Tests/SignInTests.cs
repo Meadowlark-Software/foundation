@@ -57,8 +57,8 @@ public sealed class SignInTests : IAsyncLifetime
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    // Cookies are carried by hand, as the site's client keeps none: the session cookie is Secure, which a cookie
-    // container would keep from a plain loopback site anyway.
+    // The tests pass cookies by hand. The site's client keeps none, and a cookie container would not send the Secure
+    // session cookie to a loopback site over HTTP.
     private HttpClient Client => _site.Client;
 
     public async ValueTask InitializeAsync()

@@ -144,7 +144,7 @@ public sealed class SessionSignInControllerTests : IAsyncLifetime
         Assert.Throws<ArgumentException>(() => new SessionSignInAttribute("/"));
 }
 
-// As a service that keeps to controllers would write its provider's sign-in.
+// Stands in for a provider's sign-in written as a controller.
 [ApiController]
 [SessionSignIn("api/session")]
 public sealed class NameSignInController : ControllerBase
@@ -166,7 +166,7 @@ public sealed class NameSignInController : ControllerBase
     public IActionResult Elsewhere() => NoContent();
 }
 
-// Its own route goes under the session's.
+// The controller's own route goes under the session's path.
 [ApiController]
 [SessionSignIn("api/session")]
 [Route("name")]
@@ -176,7 +176,7 @@ public sealed class NameProviderController : ControllerBase
     public IActionResult Provider() => Content("names");
 }
 
-// Called through the document's types, as a sign-in that posts back a provider's code is.
+// Stands in for a sign-in that a generated client calls, such as one that posts back a provider's code.
 [ApiController]
 [SessionSignIn("api/session", Documented = true)]
 public sealed class CodeSignInController : ControllerBase

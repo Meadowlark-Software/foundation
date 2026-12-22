@@ -14,8 +14,8 @@ namespace Meadowlark.Foundation.Web.SignIn;
 /// scheme.
 /// </summary>
 /// <remarks>
-/// Options validation runs after every <c>Configure</c> and <c>PostConfigure</c>, so it sees the options the handler
-/// uses, whatever order the service set them in.
+/// Options validation runs after every <c>Configure</c> and <c>PostConfigure</c>, so it checks the options the handler
+/// uses, in whatever order the service set them.
 /// </remarks>
 internal sealed class OpenIdOptionsValidation : IValidateOptions<OpenIdConnectOptions>
 {
@@ -51,9 +51,9 @@ internal sealed class OpenIdOptionsValidation : IValidateOptions<OpenIdConnectOp
         return changed.Count == 0
             ? ValidateOptionsResult.Success
             : ValidateOptionsResult.Fail(
-                $"The OpenID Connect options were changed: {string.Join("; ", changed)}. They keep signing in to the code flow "
-                + "with PKCE, the provider's own signed and current ID token, and an answer the cross-site guard lets through, "
-                + "so AddOpenIdSignIn's configureOpenId may set its events and scopes but not these.");
+                $"Required OpenID Connect options were changed: {string.Join("; ", changed)}. "
+                + "Remove the code that changes them. "
+                + "AddOpenIdSignIn's configureOpenId can set events and scopes, but not these options.");
     }
 
     private static void Expect<T>(List<string> changed, string option, T actual, T expected)

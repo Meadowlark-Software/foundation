@@ -1,7 +1,7 @@
 # Meadowlark.Foundation.Processes
 
-Interfaces for reading another process's memory and sending it keyboard and mouse input, with the scans that need no
-operating system. `Meadowlark.Foundation.Processes.Windows` implements them.
+Interfaces for reading another process's memory and sending it keyboard and mouse input, with memory searches and
+byte-pattern scans. `Meadowlark.Foundation.Processes.Windows` implements the interfaces.
 
 ```csharp
 using var target = processes.Open("example");
@@ -10,8 +10,8 @@ using var reader = target.OpenReader(target.Executable);
 
 ## Reading memory
 
-`IMemoryReader` reads values and pointers, and a read either returns every byte it asked for or throws
-`MemoryReadException`. A reader may also implement `IReadPasses`, to reuse what it read within one pass, and
+`IMemoryReader` reads values and pointers. A read either returns every byte it asked for or throws
+`MemoryReadException`. A reader can also implement `IReadPasses`, to reuse what it read within one pass, and
 `IMemoryReadCounter`, to count its requests.
 
 ```csharp
@@ -22,9 +22,9 @@ var next = reader.ReadPointer(address + 8);
 ## Searching memory
 
 `IMemoryReader` searches readable regions for a byte sequence with `FindBytes`, for pointers with `FindPointersTo` and
-`FindPointersInto`, and for structures that point back to a parent with `FindChild`. Each result counts what it could
-not read and whether it stopped at its byte budget, so "not there" is not confused with "never read". `RegionSearch`
-implements these searches for a reader of your own.
+`FindPointersInto`, and for structures that point back to a parent with `FindChild`. Check a result's `ChunksUnreadable`
+and `StoppedAtBudget` before treating a miss as absence. `RegionSearch` implements these searches for a reader of your
+own.
 
 ```csharp
 var found = reader.FindBytes("ready"u8, MemoryScope.Searchable);
@@ -32,7 +32,7 @@ var found = reader.FindBytes("ready"u8, MemoryScope.Searchable);
 
 ## Scanning a module
 
-`BytePattern` and `ModuleScanner` find code by its shape instead of by an address that changes with each build. Check
+`BytePattern` and `ModuleScanner` find code by its bytes instead of by an address that changes with each build. Check
 `ModuleScanResult.IsConclusive` before treating a miss as a changed build.
 
 ```csharp
@@ -56,9 +56,10 @@ var layout = window.GetLayout();
 
 ## Input
 
-`IPointer` moves the cursor and clicks, and `IKeyboard` presses keys, at `DiscretePoint`s in virtual-screen pixels.
+`IPointer` moves the cursor to a `DiscretePoint` in virtual-screen pixels and clicks, and `IKeyboard` presses keys.
 `IInputSurface`, implemented by `ChordedInput`, combines them and holds modifier keys around a click or a press.
-`InputTransport` names the ways input is sent, and `InputTransportSpelling.TryParse` reads one from a command line.
+`InputTransport` names the ways to send input, and `InputTransportSpelling.TryParse` parses one, such as from a command
+line.
 
 ```csharp
 IInputSurface input = new ChordedInput(pointer, keyboard);

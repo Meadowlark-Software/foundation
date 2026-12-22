@@ -6,11 +6,11 @@ import { Clock } from './clock';
 export const NOW_PERIOD_MS = 30_000;
 
 /**
- * Returns the current time as a signal that updates at a fixed interval while the component lives.
+ * Returns the current time as a signal that updates at a fixed interval until the component is destroyed.
  *
  * @remarks
- * Call it in an injection context, such as a field initializer or the constructor. Set the signal from {@link Clock}
- * when new data arrives, so relative times count from then.
+ * Call it in an injection context, such as a field initializer or the constructor. When new data arrives, set the signal
+ * from {@link Clock} to update relative times at once.
  *
  * @param periodMs - The update interval, in milliseconds. The default is {@link NOW_PERIOD_MS}.
  * @returns A signal of the current time, in milliseconds since the epoch.

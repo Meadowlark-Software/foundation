@@ -22,7 +22,7 @@ public sealed class VersionTests
         foreach (var project in FileSystem.Directories.EnumerateFilesRecursively(Path.Combine(RepositoryRoot, "src"), "*.csproj"))
         {
             var own = (await ReadProjectAsync(project)).Descendants("Version").SingleOrDefault()?.Value;
-            Assert.True(own is null, $"{project} sets its own version, {own}; every package takes the one in Directory.Build.props.");
+            Assert.True(own is null, $"{project} sets its own version, {own}. Remove it; Directory.Build.props sets it for every package.");
         }
     }
 

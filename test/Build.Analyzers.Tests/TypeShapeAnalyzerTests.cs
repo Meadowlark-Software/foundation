@@ -12,7 +12,7 @@ public sealed class TypeShapeAnalyzerTests
         var diagnostic = Assert.Single(await Snippet.DiagnosticsAsync(Analyzer, WithMethods("Busy", TypeShapeAnalyzer.MaxMethods + 1)));
 
         Assert.Equal(TypeShapeAnalyzer.MethodsId, diagnostic.Id);
-        Assert.Equal("'Busy' has 21 methods; the limit is 20; split it by responsibility", MessageOf(diagnostic));
+        Assert.Equal("'Busy' has 21 methods, but the limit is 20; split it by responsibility", MessageOf(diagnostic));
         Assert.Empty(await Snippet.DiagnosticsAsync(Analyzer, WithMethods("Busy", TypeShapeAnalyzer.MaxMethods)));
     }
 
@@ -84,7 +84,7 @@ public sealed class TypeShapeAnalyzerTests
 
         Assert.Empty(await Snippet.DiagnosticsAsync(Analyzer, source, Limit(TypeShapeAnalyzer.MaxMethodsKey, "30")));
         var lowered = Assert.Single(await Snippet.DiagnosticsAsync(Analyzer, WithMethods("Few", 3), Limit(TypeShapeAnalyzer.MaxMethodsKey, "2")));
-        Assert.Equal("'Few' has 3 methods; the limit is 2; split it by responsibility", MessageOf(lowered));
+        Assert.Equal("'Few' has 3 methods, but the limit is 2; split it by responsibility", MessageOf(lowered));
         Assert.Single(await Snippet.DiagnosticsAsync(Analyzer, source, Limit(TypeShapeAnalyzer.MaxTypeLinesKey, "30")));
     }
 
@@ -98,7 +98,7 @@ public sealed class TypeShapeAnalyzerTests
         var diagnostics = await Snippet.DiagnosticsAsync(
             Analyzer, WithMethods("Busy", TypeShapeAnalyzer.MaxMethods + 1), Limit(TypeShapeAnalyzer.MaxMethodsKey, value));
 
-        Assert.Equal("'Busy' has 21 methods; the limit is 20; split it by responsibility", MessageOf(Assert.Single(diagnostics)));
+        Assert.Equal("'Busy' has 21 methods, but the limit is 20; split it by responsibility", MessageOf(Assert.Single(diagnostics)));
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public sealed class TypeShapeAnalyzerTests
 
         Assert.Empty(await Snippet.DiagnosticsAsync(Analyzer, WithMethods("Indebted", 25), ceiling));
         var past = Assert.Single(await Snippet.DiagnosticsAsync(Analyzer, WithMethods("Indebted", 26), ceiling));
-        Assert.Equal("'Indebted' has 26 methods; its ceiling is 25; split it by responsibility", MessageOf(past));
+        Assert.Equal("'Indebted' has 26 methods, but its ceiling is 25; split it by responsibility", MessageOf(past));
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public sealed class TypeShapeAnalyzerTests
 
         Assert.Equal(TypeShapeAnalyzer.LooseCeilingId, loose.Id);
         Assert.Equal(
-            "This file's meadowlark_methods_ceiling is 25, but its busiest type has 23 methods; lower it to 23",
+            "This file's meadowlark_methods_ceiling is 25, but no type has more than 23 methods; lower it to 23",
             MessageOf(loose));
     }
 
@@ -131,7 +131,7 @@ public sealed class TypeShapeAnalyzerTests
             Analyzer, WithMethods("Repaid", 4), Limit(TypeShapeAnalyzer.MethodsCeilingKey, "25")));
 
         Assert.Equal(
-            "This file's meadowlark_methods_ceiling is 25, but its busiest type has 4 methods; remove it, since the code is "
+            "This file's meadowlark_methods_ceiling is 25, but no type has more than 4 methods; remove it, because the code is "
                 + "within the limit of 20",
             MessageOf(loose));
     }

@@ -7,8 +7,9 @@ namespace Meadowlark.Foundation.Architecture;
 /// <para>
 /// The table is under a heading named <c>Dependencies</c>. Each row names one or more projects in backticks in its first
 /// cell, and the projects they may reference in backticks in its second. Other backticked words, such as package names,
-/// are ignored; a second cell that names no project must say "none" or "no project". A project is a <c>*.csproj</c> file
-/// outside <c>bin</c> and <c>obj</c>, named by its file name.
+/// are ignored; a second cell that names no project must say "none" or "no project". A project is a <c>*.csproj</c>
+/// file, named by its file name. Files in <c>bin</c>, <c>obj</c>, a folder whose name starts with a dot, or
+/// <c>dotnet new</c> template content are ignored.
 /// </para>
 /// <para>
 /// In a name, <c>*</c> matches any characters, dots included, and a part that is exactly <c>X</c> is a slice: the one
@@ -19,9 +20,9 @@ namespace Meadowlark.Foundation.Architecture;
 /// </para>
 /// <para>
 /// Every project must match a row, test projects and tools included. The check also reports a pattern that matches no
-/// project, an exact row for a project that does not exist, and a slice row, such as <c>X.Services</c>, that names a
-/// project it covers, since every slice could then reference it; give that exception its own row. A wildcard row, such
-/// as <c>*</c>, may name a project it covers.
+/// project, an exact row for a project that does not exist, and a slice row, such as <c>X.Services</c>, that allows a
+/// project it covers, because every slice could then reference it. Give such an exception its own row. A wildcard row,
+/// such as <c>*</c>, can allow a project it covers.
 /// </para>
 /// </remarks>
 public sealed class DependencyTableCheck : IArchitectureCheck
@@ -112,25 +113,25 @@ public sealed class DependencyTableCheck : IArchitectureCheck
             }
         }
 
-        // A slice row naming a project it covers lets every slice's project reference that one, as when Factor meant an
-        // exception for one slice; a wildcard row such as "*" (the rest) may name a project it covers, such as Shared.
+        // A slice row that allows a project it covers lets every slice's project reference that one. A wildcard row,
+        // such as "*", can allow a project it covers, such as Shared.
         foreach (var row in table.Where(row => row.Project.HasSlice))
         {
             foreach (var covered in row.Allowed.Where(allowed => allowed.Name.IsExact && RowMatches(row, slices, allowed.Name.Text)))
             {
-                yield return Violation.Of(row.Project.Text, $"allows {covered.Name.Text} in {_instructionsFile}, which this row also covers, so every project it covers may reference it; give an exception its own row");
+                yield return Violation.Of(row.Project.Text, $"allows {covered.Name.Text} in {_instructionsFile}, but the row also covers it; give the exception its own row");
             }
         }
 
         foreach (var row in table.Where(row => !matched.Contains(row) && !projects.Keys.Any(project => RowMatches(row, slices, project))))
         {
             yield return row.Project.IsExact
-                ? Violation.Of(row.Project.Text, $"is in the dependency table in {_instructionsFile} but no such project exists")
+                ? Violation.Of(row.Project.Text, $"is in the dependency table in {_instructionsFile}, but no such project exists")
                 : Violation.Of(row.Project.Text, $"is a pattern in the dependency table in {_instructionsFile} that matches no project");
         }
     }
 
-    // A slice is a name that a pattern such as X.Services binds; X alone matches only those, not every one-part name.
+    // A slice is a name that a pattern such as X.Services binds. X alone matches only slices, not every one-part name.
     private static HashSet<string> Slices(IReadOnlyList<DependencyRow> table, IEnumerable<string> projects) =>
         table.Where(row => row.Project.HasSlice && !row.Project.IsSliceAlone)
             .SelectMany(row => projects.Select(row.Project.Match))

@@ -11,7 +11,7 @@ const ORDERS = '/api/orders';
 
 describe('problemDetails', () => {
     it('reads as the API answers an expected failure, field for field and in order', () => {
-        // As Meadowlark.Foundation.Web answers Problems.Failed(409, "orderShipped").
+        // This is the response of Problems.Failed(409, "orderShipped") in Meadowlark.Foundation.Web.
         expect(JSON.stringify(problemDetails(409, { code: 'orderShipped' }))).toBe(
             JSON.stringify({
                 type: 'https://tools.ietf.org/html/rfc9110#section-15.5.10',

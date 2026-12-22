@@ -33,7 +33,7 @@ internal sealed partial class Changelog
     public IEnumerable<string> Entries => UnreleasedLines
         .Where(line => !line.StartsWith(' ', StringComparison.Ordinal) && !line.StartsWith(PackageHeading, StringComparison.Ordinal));
 
-    // Whether an entry comes before the first package's heading, which leaves it belonging to no package.
+    // Whether an entry comes before the first package's heading, and so belongs to no package.
     public bool HasEntryOutsideAPackage => UnreleasedLines
         .TakeWhile(line => !line.StartsWith(PackageHeading, StringComparison.Ordinal))
         .Any();

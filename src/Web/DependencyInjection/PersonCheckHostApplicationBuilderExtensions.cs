@@ -31,7 +31,7 @@ public static class PersonCheckHostApplicationBuilderExtensions
     {
         if (builder.Services.Any(descriptor => descriptor.ServiceType == typeof(IPersonCheck)))
         {
-            throw new InvalidOperationException("AddPersonCheck was called twice; whether a person keeps a session is decided in one place.");
+            throw new InvalidOperationException("An IPersonCheck is already registered. Call AddPersonCheck only once.");
         }
 
         builder.Services.AddScoped<IPersonCheck, TCheck>();

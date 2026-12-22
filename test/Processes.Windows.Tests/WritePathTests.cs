@@ -3,13 +3,13 @@ using System.Runtime.InteropServices;
 
 namespace Meadowlark.Foundation.Processes.Windows.Tests;
 
-/// <summary>Holds the line between reading a process and changing it, over the native functions the package declares.</summary>
-/// <remarks>Code can change another process only through a native function, so the declarations are all there is to check.</remarks>
+/// <summary>Tests that only input code declares native functions that can change another process.</summary>
+/// <remarks>Code can change another process only through a native function, so checking the declarations is enough.</remarks>
 public sealed class WritePathTests
 {
     private const string InputNamespace = "Meadowlark.Foundation.Processes.Windows.Input";
 
-    /// <summary>Functions that change a process or send it something, without the A or W an export may end in.</summary>
+    /// <summary>The functions that change a process or send it something, without the A or W suffix an export may have.</summary>
     private static readonly string[] Changing =
     [
         "WriteProcessMemory", "NtWriteVirtualMemory", "VirtualProtectEx", "VirtualAllocEx", "VirtualFreeEx",
@@ -24,7 +24,7 @@ public sealed class WritePathTests
     [Fact]
     public void OnlyThePatchFolderDeclaresAFunctionThatWritesMemory()
     {
-        // Also the check that the scan sees the declarations at all: one that found none would pass the test above.
+        // This also checks that the scan finds declarations; if it found none, the test above would pass.
         var writer = Assert.Single(Imports(), import => import.Function == "WriteProcessMemory");
 
         Assert.Equal($"{InputNamespace}.Patch", writer.Type.Namespace);

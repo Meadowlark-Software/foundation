@@ -9,9 +9,7 @@ namespace Meadowlark.Foundation.DataProtection;
 /// Represents the certificates the <c>DataProtection</c> section names: <c>CertificatePath</c>, which encrypts new keys,
 /// and <c>PreviousCertificates</c>, each a <c>Path</c> and <c>Password</c>, which only decrypt. They are loaded on first use.
 /// </summary>
-/// <remarks>
-/// A failed load is not cached, so a secret mounted a moment late does not fail the process permanently.
-/// </remarks>
+/// <remarks>A failed load is not cached, so a secret that is mounted late does not fail the process permanently.</remarks>
 internal sealed class ConfiguredCertificate : IDisposable
 {
     private const string Section = SharedDataProtection.SectionName;
@@ -68,7 +66,7 @@ internal sealed class ConfiguredCertificate : IDisposable
             if (string.IsNullOrEmpty(path))
             {
                 throw new InvalidOperationException(
-                    $"{setting}:{SharedDataProtection.PreviousPathKey} is not set, and {setting} needs it to name the PFX file of a previous certificate.");
+                    $"{setting}:{SharedDataProtection.PreviousPathKey} is not set. Set it to the path of the previous certificate's PFX file.");
             }
 
             certificates.Add(Load(
@@ -90,18 +88,18 @@ internal sealed class ConfiguredCertificate : IDisposable
         }
         catch (Exception exception) when (exception is CryptographicException or IOException or UnauthorizedAccessException)
         {
-            // The loader's message names neither the password nor anything derived from it.
+            // The loader's message contains neither the password nor anything derived from it.
             throw new InvalidOperationException(
                 string.Create(
                     CultureInfo.InvariantCulture,
-                    $"{pathSetting} is {path}, which could not be read as a PFX file with the password {passwordSetting} gives: {exception.Message}"),
+                    $"{pathSetting} is '{path}', which could not be read as a PFX file with the password in {passwordSetting}: {exception.Message}"),
                 exception);
         }
 
         if (!certificate.HasPrivateKey)
         {
             certificate.Dispose();
-            throw new InvalidOperationException($"{pathSetting} is {path}, whose certificate has no private key; decrypting the keys needs it.");
+            throw new InvalidOperationException($"{pathSetting} is '{path}', whose certificate has no private key. Use a PFX file that contains the private key.");
         }
 
         return certificate;

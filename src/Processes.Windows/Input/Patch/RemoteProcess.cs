@@ -78,7 +78,7 @@ public sealed class RemoteProcess : IDisposable
         {
             throw new ArgumentOutOfRangeException(
                 nameof(window),
-                "A window handle of zero names no window, so it names no process either.");
+                "The window handle must not be zero.");
         }
 
         var thread = PatchNativeApi.GetWindowThreadProcessId(window, out var processId);
@@ -94,7 +94,7 @@ public sealed class RemoteProcess : IDisposable
     }
 
     /// <summary>Gets the modules the target has loaded.</summary>
-    /// <returns>The modules, in the order Windows reports them, each with its base address in the target.</returns>
+    /// <returns>The modules, main module first, each with its base address in the target.</returns>
     /// <exception cref="ObjectDisposedException">The process is disposed.</exception>
     public IReadOnlyList<RemoteModule> Modules()
     {
@@ -130,9 +130,7 @@ public sealed class RemoteProcess : IDisposable
         }
 
         throw new InvalidOperationException(
-            $"Process {ProcessId} has no loaded module named '{wanted}'. A forwarder naming a module that is not " +
-            "loaded cannot be followed, and patching the forwarder string's own address would corrupt the export " +
-            "table instead of a function.");
+            $"Process {ProcessId} has no loaded module named '{wanted}'.");
     }
 
     /// <summary>Reads bytes from the target.</summary>
@@ -146,8 +144,7 @@ public sealed class RemoteProcess : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
 
-        // The reader refuses a short read itself, naming the address and both counts. Addresses are
-        // absolute in this process's view of the target, which is what the patch path works in.
+        // The reader throws if it cannot read every byte.
         return Reader.ReadBytes(address, count);
     }
 
@@ -165,9 +162,8 @@ public sealed class RemoteProcess : IDisposable
         if (_writeHandle == 0)
         {
             throw new InvalidOperationException(
-                $"This target was opened with {nameof(IRemoteProcessOpener.Open)}, which reads and does not write. A caller that " +
-                $"means to patch opens it with {nameof(IRemoteProcessOpener.OpenForWrite)}, and the difference is visible at the " +
-                "call site rather than in an argument a reader has to follow.");
+                $"Process {ProcessId} was opened with {nameof(IRemoteProcessOpener.Open)}, which only reads. Open it with " +
+                $"{nameof(IRemoteProcessOpener.OpenForWrite)} to write to it.");
         }
 
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(bytes.Length, nameof(bytes));
@@ -184,8 +180,7 @@ public sealed class RemoteProcess : IDisposable
         {
             throw new Win32Exception(
                 $"WriteProcessMemory wrote {written} of {bytes.Length} byte(s) at 0x{address:X} of process " +
-                $"{ProcessId}. A short write leaves the target executing a mixture of what it had and what was " +
-                "written, which is worse than either.");
+                $"{ProcessId}. The target may now execute a mixture of old and new code.");
         }
 
         if (!PatchNativeApi.FlushInstructionCache(_writeHandle, address, (nuint)bytes.Length))
@@ -193,8 +188,7 @@ public sealed class RemoteProcess : IDisposable
             throw new Win32Exception(
                 Marshal.GetLastWin32Error(),
                 $"FlushInstructionCache failed for {bytes.Length} byte(s) at 0x{address:X} of process " +
-                $"{ProcessId}. The bytes are written but the target may execute what it had already cached, so " +
-                "this is refused rather than reported as a success.");
+                $"{ProcessId}. The bytes were written, but the target may still execute the old code.");
         }
     }
 
@@ -223,9 +217,8 @@ public sealed class RemoteProcess : IDisposable
             if (!_exports.TryFind(image, exportName, out var target))
             {
                 throw new InvalidOperationException(
-                    $"{current.FileName} (base 0x{current.BaseAddress:X}, {current.ImageSize} byte(s)) exports no " +
-                    $"'{exportName}'. An export that is not there cannot be patched, and a build that renamed or " +
-                    "removed it must be refused rather than guessed at.");
+                    $"{current.FileName} (base 0x{current.BaseAddress:X}, {current.ImageSize} byte(s)) does not " +
+                    $"export '{exportName}'.");
             }
 
             if (!target.IsForwarder)
@@ -245,9 +238,8 @@ public sealed class RemoteProcess : IDisposable
             if (separator <= 0 || separator == forwarder.Length - 1)
             {
                 throw new InvalidOperationException(
-                    $"{current.FileName}'s '{exportName}' forwards to '{forwarder}', which is not " +
-                    "MODULE.Function. The chain cannot be followed, and the address of the string itself is not " +
-                    "a function to patch.");
+                    $"{current.FileName}'s '{exportName}' forwards to '{forwarder}', which is not in " +
+                    "the form MODULE.Function.");
             }
 
             chain.Add($"{current.FileName}!{exportName} -> {forwarder}");
@@ -257,8 +249,8 @@ public sealed class RemoteProcess : IDisposable
         }
 
         throw new InvalidOperationException(
-            $"Following '{module.FileName}'s export through more than {MaxForwarderHops} forwarder hops did not " +
-            $"reach a function: {string.Join(", ", chain)}. A chain that long is a cycle or a malformed image.");
+            $"The export of {module.FileName} was not resolved within {MaxForwarderHops} forwarders: " +
+            $"{string.Join(", ", chain)}. The forwarders form a cycle, or the image is malformed.");
     }
 
     /// <summary>Closes the process's handles.</summary>
@@ -272,8 +264,7 @@ public sealed class RemoteProcess : IDisposable
 
         _disposed = true;
 
-        // The reader shares the target's handle, so disposing the target releases both; only the write path's
-        // separate handle needs closing here, and only when it was opened.
+        // Disposing the target also closes the reader, which shares its handle. The write handle is separate.
         _target?.Dispose();
 
         if (_writeHandle != 0)

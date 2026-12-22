@@ -1,6 +1,6 @@
 # Meadowlark.Foundation.AppHost
 
-Adds a service's Postgres database, migration job, health probes and client to an Aspire app host.
+Adds a service's Postgres database, migration job, health probes, and client to an Aspire app host.
 
 ```csharp
 var builder = DistributedApplication.CreateBuilder(args);
@@ -19,20 +19,20 @@ await builder.Build().RunAsync();
 
 ## Service database
 
-`AddServiceDatabase` adds a Postgres server, its database and a migration job that runs the given project. Services
+`AddServiceDatabase` adds a Postgres server, its database, and a migration job that runs the given project. Services
 connect as an application role that can change rows but not tables, with a generated password kept in the app host's
 user secrets. `WithServiceDatabase` gives a service the role's connection string and starts it after the migrations.
 
-`ServiceDatabaseOptions` changes the role or turns off the data volume; change anything else through the builders
-`ServiceDatabase` returns.
+`ServiceDatabaseOptions` changes the role or turns off the data volume. Change anything else through the builders on the
+returned `ServiceDatabase`:
 
 ```csharp
 database.Server.WithImageTag("17.6");
 database.Migrations.WithEnvironment("DataProtection__Protection", "Certificate");
 ```
 
-A package that adds the database on another server, as `Meadowlark.Foundation.AppHost.Azure` does, follows the same
-conventions through `ServiceDatabaseConventions` and `PublishTarget`.
+A package that puts the database on another server, such as `Meadowlark.Foundation.AppHost.Azure`, uses
+`ServiceDatabaseConventions` and `PublishTarget` to follow the same conventions.
 
 ## Health probes
 
@@ -48,11 +48,10 @@ builder
 
 ## Client
 
-`WithClient` gives a service its JavaScript client from the same origin. When the app host runs, the client's
-development server runs beside the service; when it publishes, the client is built and copied into the service's image,
-which `Meadowlark.Foundation.Web` serves. `ClientOptions` changes the run script, the port, the publish Dockerfile and
-whether the server waits for the service. `configureClient` adds any other setting to the client; settings chained after
-`WithClient` go to the service.
+`WithClient` adds a JavaScript client that the service serves from its own origin. When the app host runs, it starts the
+client's development server; when it publishes, it builds the client and copies it into the service's image, where
+`Meadowlark.Foundation.Web` serves it. `ClientOptions` overrides the defaults, and `configureClient` adds any other
+setting to the client. Settings chained after `WithClient` go to the service.
 
 ```csharp
 api.WithClient(
@@ -74,9 +73,9 @@ if (builder.ExecutionContext.IsPublishMode || !builder.Configuration.GetValue<bo
 ## Publishing
 
 `WithAllowedHosts` sets the host names a published service answers for, which `Meadowlark.Foundation.Web` requires
-outside Development. `PublishBehindComposeProxy` has a service published to Docker Compose trust the forwarded headers
-of a proxy, such as Caddy, in the given network. `WithCertificateDataProtection` has it encrypt its data protection keys
-with a certificate file on the Docker host. Each does nothing when the app host runs.
+outside Development. For a service published to Docker Compose, `PublishBehindComposeProxy` trusts the forwarded headers
+of a proxy in the given network, and `WithCertificateDataProtection` encrypts the data protection keys with a
+certificate file on the Docker host. Each method does nothing when the app host runs.
 
 ```csharp
 var siteHost = builder.AddParameter("orders-allowed-hosts");
@@ -87,16 +86,15 @@ api
     .WithCertificateDataProtection();
 ```
 
-On Azure Container Apps, `Meadowlark.Foundation.AppHost.Azure` has `WithAzureAllowedHosts`,
-`PublishBehindContainerAppsIngress` and `WithKeyVaultDataProtection` instead.
+On Azure Container Apps, use `WithAzureAllowedHosts`, `PublishBehindContainerAppsIngress`, and
+`WithKeyVaultDataProtection` in `Meadowlark.Foundation.AppHost.Azure` instead.
 
 ## Docker Compose server
 
-`AddCaddyProxy` adds Caddy to a Compose environment when the app host publishes: it serves the site's name on ports 80
-and 443, gets and renews the name's certificate itself, waits for the service to be healthy when it has a healthcheck,
-and passes requests to the service, which it configures with `PublishBehindComposeProxy`.
-`WithServicesRestartedUnlessStopped` restarts every service but one-off jobs, such as the migrations, after a crash or
-the server's restart, and `WithJournaldLogging` sends every service's logs to the server's journal.
+`AddCaddyProxy` adds a Caddy reverse proxy to a Compose environment when the app host publishes. The proxy serves the
+site over HTTPS, gets and renews its certificate, and forwards requests to the service, which `AddCaddyProxy` configures
+with `PublishBehindComposeProxy`. `WithServicesRestartedUnlessStopped` restarts long-running services after a crash or a
+server restart, and `WithJournaldLogging` sends every service's logs to the server's systemd journal.
 
 ```csharp
 var compose = builder

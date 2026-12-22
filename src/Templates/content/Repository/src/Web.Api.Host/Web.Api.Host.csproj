@@ -4,8 +4,8 @@
     <OpenApiDocumentsDirectory>$(BaseIntermediateOutputPath)</OpenApiDocumentsDirectory>
     <OpenApiGenerateDocumentsOptions>--file-name starling-api</OpenApiGenerateDocumentsOptions>
     <!--
-      Only a build for this machine writes it: a container's build is for another system, whose assembly the tool cannot
-      load here.
+      Only a build for this machine writes the document. A container's build targets another system, whose assembly the
+      tool cannot load here.
     -->
     <OpenApiGenerateDocuments Condition="'$(RuntimeIdentifier)' != ''">false</OpenApiGenerateDocuments>
   </PropertyGroup>
@@ -23,7 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- A developer's own settings, read only in Development: never in a published build. -->
+    <!-- Settings for one machine, which only Development reads, so they are never published. -->
     <Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
   </ItemGroup>
 </Project>

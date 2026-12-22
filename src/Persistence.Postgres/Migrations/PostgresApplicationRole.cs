@@ -14,7 +14,7 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
 /// </summary>
 internal sealed class PostgresApplicationRole : IApplicationRole
 {
-    // The values are read from settings made with bound parameters and quoted by format, so none is pasted into SQL.
+    // The values come from settings set with bound parameters and are quoted by format, so none is concatenated into SQL.
     // Granting again on every run covers the tables the latest migrations added.
     private const string Grant = """
         DO $$
@@ -83,8 +83,8 @@ internal sealed class PostgresApplicationRole : IApplicationRole
         $$;
         """;
 
-    // Read before the grants, in their transaction, so a role that would keep more than the grants give is refused rather
-    // than given a new password; its rights cannot be stripped safely, since it may be the administrator itself.
+    // Read before the grants, in their transaction, so a role that would keep more rights than the grants give is refused
+    // rather than given a new password. Its rights cannot be revoked safely, because it may be the administrator itself.
     private const string Excess = """
         SELECT reason AS "Value"
         FROM pg_roles AS role
@@ -125,7 +125,7 @@ internal sealed class PostgresApplicationRole : IApplicationRole
         WHERE role.rolname = current_setting('meadowlark.role_name') AND reason IS NOT NULL
         """;
 
-    // As Postgres makes them by default.
+    // The values Postgres uses by default.
     private const int Iterations = 4096;
     private const int SaltLength = 16;
     private const int KeyLength = 32;
@@ -165,8 +165,8 @@ internal sealed class PostgresApplicationRole : IApplicationRole
         if (excess.Count > 0)
         {
             throw new InvalidOperationException(
-                $"{ApplicationRoleSettings.SectionName}:{nameof(ApplicationRoleSettings.Name)} names the role {_settings.Name}, but "
-                + $"{string.Join("; ", excess)}; expected a role made for the application alone, which the migration job makes when it "
+                $"{ApplicationRoleSettings.SectionName}:{nameof(ApplicationRoleSettings.Name)} names the role '{_settings.Name}', but "
+                + $"{string.Join("; ", excess)}. Name a role that only the application uses. The migration job creates it if it "
                 + "does not exist.");
         }
 
@@ -176,8 +176,8 @@ internal sealed class PostgresApplicationRole : IApplicationRole
 
     public async Task SignInAsync(DatabaseFacade database, CancellationToken cancellationToken)
     {
-        // The administrator's connection string with the role's name and password, so the host, database, port and SSL
-        // settings are the ones the services are given beside the role's login. Pooling is off so nothing stays signed in.
+        // The administrator's connection string with the role's name and password, so the host, database, port, and SSL
+        // settings are the ones the services use. Pooling is off so nothing stays signed in.
         var asRole = new NpgsqlConnectionStringBuilder(database.GetConnectionString())
         {
             Username = _settings.Name,
@@ -194,9 +194,9 @@ internal sealed class PostgresApplicationRole : IApplicationRole
         catch (NpgsqlException exception)
         {
             throw new InvalidOperationException(
-                $"The application role {_settings.Name}, named by {ApplicationRoleSettings.SectionName}:{nameof(ApplicationRoleSettings.Name)}, "
-                + $"cannot sign in to the database {asRole.Database} on {asRole.Host} with the password the migration job gave it: "
-                + $"{exception.Message}. Expected the services to be able to; check that the role has CONNECT on the database, and "
+                $"The application role '{_settings.Name}', named by {ApplicationRoleSettings.SectionName}:{nameof(ApplicationRoleSettings.Name)}, "
+                + $"cannot sign in to the database '{asRole.Database}' on {asRole.Host} with the password the migration job gave it: "
+                + $"{exception.Message}. Check that the role has CONNECT on the database, and "
                 + "that the server's authentication rules and TLS settings let it sign in.",
                 exception);
         }

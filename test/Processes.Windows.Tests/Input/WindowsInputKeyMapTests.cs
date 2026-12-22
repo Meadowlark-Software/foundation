@@ -2,10 +2,9 @@ using Meadowlark.Foundation.Processes.Input;
 using Meadowlark.Foundation.Processes.Windows.Input;
 namespace Meadowlark.Foundation.Processes.Windows.Tests.Input;
 
-/// <summary>The one table from an <see cref="InputKey"/> to a Windows virtual-key code.</summary>
+/// <summary>Tests the map from an <see cref="InputKey"/> to a Windows virtual-key code.</summary>
 /// <remarks>
-/// The iteration over every member is in <see cref="PostMessageTransportTests"/>; this holds that each letter decodes
-/// to its own code rather than merely to some code.
+/// <see cref="PostMessageTransportTests"/> checks that every key has a code; these tests check that a letter has its own.
 /// </remarks>
 public sealed class WindowsInputKeyMapTests
 {
@@ -19,10 +18,8 @@ public sealed class WindowsInputKeyMapTests
     [Fact]
     public void AnUnknownKeyIsRefusedByNameRatherThanDecodingToTheDefault()
     {
-        // The table is a lookup rather than a switch with a default, so a member this build never mapped throws on the
-        // first press and names itself instead of pressing code zero.
         var exception = Assert.Throws<ArgumentException>(() => WindowsInputKeyMap.Decode((InputKey)int.MaxValue));
 
-        Assert.Contains("Unknown key", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("has no virtual-key code", exception.Message, StringComparison.Ordinal);
     }
 }

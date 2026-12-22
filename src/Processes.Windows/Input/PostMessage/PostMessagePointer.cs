@@ -37,24 +37,20 @@ internal sealed class PostMessagePointer : IPointer
     {
         var (window, hold, synchronousButtons, buttonUpWParam) = args;
 
-        // A zero handle is not a window that refused a message, and posting to it would fail with a
-        // Win32 error that says nothing about the actual mistake.
         if (window.Handle == 0)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(args),
-                "A posted message needs a window; this handle is zero.");
+                "The window handle must not be zero.");
         }
 
-        // SendInputPointer's guard, for the same reason: a hold of zero or less puts the button's down
-        // and up events inside one poll of the target, which it may see as neither.
+        // With no time between them, the target may miss both the down and the up.
         if (hold is { } requested)
         {
             ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(requested, TimeSpan.Zero, nameof(hold));
         }
 
-        // A button-state word is a set of bits, so a negative one is not a state the message can carry and
-        // would be truncated to the low 32 bits by the Win32 call rather than refused by it.
+        // The value is a set of button bits. Windows would truncate a negative value rather than refuse it.
         ArgumentOutOfRangeException.ThrowIfNegative(buttonUpWParam);
 
         _window = window;
@@ -87,7 +83,7 @@ internal sealed class PostMessagePointer : IPointer
 
     /// <summary>Presses the left button, with the modifier bits in the message's <c>wParam</c>.</summary>
     /// <param name="modifiers">The modifiers the message carries.</param>
-    /// <exception cref="ArgumentOutOfRangeException">A modifier has no bit in a mouse message.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="modifiers"/> is not None, Ctrl, or Shift.</exception>
     private ValueTask LeftDown(PointerModifiers modifiers)
     {
         var client = _api.ToClient(_clientOrigin, _requested);
@@ -101,7 +97,7 @@ internal sealed class PostMessagePointer : IPointer
 
     /// <summary>Releases the left button, with the modifier bits in the message's <c>wParam</c>.</summary>
     /// <param name="modifiers">The modifiers the message carries.</param>
-    /// <exception cref="ArgumentOutOfRangeException">A modifier has no bit in a mouse message.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="modifiers"/> is not None, Ctrl, or Shift.</exception>
     /// <remarks>The <c>wParam</c> also includes <see cref="_buttonUpWParam"/>.</remarks>
     private ValueTask LeftUp(PointerModifiers modifiers)
     {
@@ -117,7 +113,7 @@ internal sealed class PostMessagePointer : IPointer
     /// <summary>Gets the <c>MK_*</c> bits for a set of modifiers.</summary>
     /// <param name="modifiers">The modifiers of a click.</param>
     /// <returns>The bits to include in the message's <c>wParam</c>.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">A modifier has no bit in a mouse message.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="modifiers"/> is not None, Ctrl, or Shift.</exception>
     private static nint Bits(PointerModifiers modifiers) => modifiers switch
     {
         PointerModifiers.None => 0,
@@ -126,9 +122,7 @@ internal sealed class PostMessagePointer : IPointer
         _ => throw new ArgumentOutOfRangeException(
             nameof(modifiers),
             modifiers,
-            "this transport carries a click's modifiers in the message's own button-state word, which has a bit for " +
-            "Control and for Shift and none for Alt — so a flag outside the set is refused rather than posted as an " +
-            "unmodified click"),
+            "A posted click can carry Ctrl or Shift, but not both, and no other modifier."),
     };
 
     /// <summary>Describes the modifiers a message carries, for an exception message.</summary>
@@ -195,9 +189,8 @@ internal sealed class PostMessagePointer : IPointer
         if (!answered)
         {
             throw new TimeoutException(
-                $"The window did not answer a sent {what} within {PostMessageConstants.SendTimeoutMilliseconds} " +
-                "ms. A sent button is answered before the call returns, so no answer means no click — and a move " +
-                "recorded from it would be a move the target was never told to make.");
+                $"The window did not answer the message for {what} within " +
+                $"{PostMessageConstants.SendTimeoutMilliseconds} ms, so the click may not have happened.");
         }
 
         return ValueTask.CompletedTask;

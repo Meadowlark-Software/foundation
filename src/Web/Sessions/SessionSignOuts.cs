@@ -8,8 +8,8 @@ namespace Meadowlark.Foundation.Web.Sessions;
 /// Signs people out everywhere for the session cookie's events, through the app's <see cref="IPersonSignOuts"/>.
 /// </summary>
 /// <remarks>
-/// Only the package's own record of sign-outs has to be asked about each session: any other implementation, such as the one
-/// that deletes stored sessions, has ended them already.
+/// Only the package's own record of sign-outs is checked for each session. Any other implementation, such as the one that
+/// deletes stored sessions, has already ended them.
 /// </remarks>
 internal sealed class SessionSignOuts
 {
@@ -43,7 +43,7 @@ internal sealed class SessionSignOuts
         }
     }
 
-    /// <summary>Determines whether a session of <paramref name="person"/> is refused, as they signed out after it began.</summary>
+    /// <summary>Determines whether a session of <paramref name="person"/> is refused because they signed out after it began.</summary>
     public async Task<bool> SignedOutSinceAsync(string person, DateTimeOffset signedInAt, CancellationToken cancellationToken) =>
         _signOuts is DistributedCacheSignOuts recorded
         && await recorded.SignedOutSinceAsync(person, signedInAt, cancellationToken).ConfigureAwait(false);

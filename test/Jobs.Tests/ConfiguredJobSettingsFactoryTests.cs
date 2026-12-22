@@ -60,7 +60,7 @@ public sealed class ConfiguredJobSettingsFactoryTests
     {
         var error = Assert.Throws<OptionsValidationException>(() => Create(new() { [$"Jobs:{Misspelt}:Enabled"] = "false" }));
 
-        Assert.Equal($"Jobs:{Misspelt}:Enabled names {Misspelt}, which no registered job has; expected one of: slow, test.", error.Message);
+        Assert.Equal($"Jobs:{Misspelt}:Enabled names '{Misspelt}', which is not a registered job. Use one of: slow, test.", error.Message);
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed class ConfiguredJobSettingsFactoryTests
     {
         var error = Assert.Throws<OptionsValidationException>(() => Create(new() { [$"Jobs:{TestJob.JobName}:Enabled"] = Nonsense }));
 
-        Assert.Equal($"Jobs:{TestJob.JobName}:Enabled is \"{Nonsense}\"; expected true or false.", error.Message);
+        Assert.Equal($"Jobs:{TestJob.JobName}:Enabled is '{Nonsense}'; it must be true or false.", error.Message);
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public sealed class ConfiguredJobSettingsFactoryTests
     {
         var error = Assert.Throws<OptionsValidationException>(() => Create(new() { ["Jobs:Off:0"] = Misspelt }));
 
-        Assert.Equal($"Jobs:Off names {Misspelt}, which no registered job has; expected one of: slow, test.", error.Message);
+        Assert.Equal($"Jobs:Off names jobs that are not registered: '{Misspelt}'. Use one of: slow, test.", error.Message);
     }
 
     private static JobSettings Create(Dictionary<string, string?> values) =>

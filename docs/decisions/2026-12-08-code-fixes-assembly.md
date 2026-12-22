@@ -1,8 +1,8 @@
 # Code fixes live in Build.CodeFixes
 
 **Question.** Taking a stricter `MF0006` meant naming about 1,800 calls in one repository with a one-off script. A code
-fix lets the next one do it with "Fix all". Code fixes need `Microsoft.CodeAnalysis.Workspaces`. Should they live in
-`Build.Analyzers` or in an assembly of their own?
+fix lets the next repository do it with "Fix all". Code fixes need `Microsoft.CodeAnalysis.Workspaces`. Should they live
+in `Build.Analyzers` or in an assembly of their own?
 
 **Choice.** An assembly of their own, `Meadowlark.Foundation.Build.CodeFixes`, which references `Build.Analyzers` for
 its rules' IDs and is packed beside it in the Build package's `analyzers/dotnet/cs/` folder. Like `Build.Analyzers`, it

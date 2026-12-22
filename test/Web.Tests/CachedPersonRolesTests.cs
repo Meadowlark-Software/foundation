@@ -225,7 +225,7 @@ public sealed class CachedPersonRolesTests : IAsyncDisposable
         Assert.Equal([Reader], await roles.RolesOfAsync(Ada, Token));
         Assert.Equal(2, _script.Asked);
 
-        // Kept, so it serves past where the first answer's limit would have ended.
+        // The new answer was kept, so it is used past the first answer's limit.
         _script.Unavailable();
         _clock.Advance(slow.LastKnownLimit - TimeSpan.FromMilliseconds(500));
         Assert.Equal([Reader], await roles.RolesOfAsync(Ada, Token));
@@ -273,7 +273,7 @@ public sealed class CachedPersonRolesTests : IAsyncDisposable
             new(_script.AskAsync(cancellationToken));
     }
 
-    // What the source answers next, as a remote source would: at once, late, never, or with a failure.
+    // Sets how the source answers next: at once, late, never, or with a failure.
     internal sealed class RolesScript
     {
         private readonly Channel<CancellationToken> _calls = Channel.CreateUnbounded<CancellationToken>();
@@ -319,7 +319,7 @@ public sealed class CachedPersonRolesTests : IAsyncDisposable
                 _next = next;
             }
 
-            // Calls made before, whose tests awaited them, are not the call CalledAsync waits for.
+            // Discards earlier calls, so CalledAsync waits for the next one.
             while (_calls.Reader.TryRead(out _))
             {
             }

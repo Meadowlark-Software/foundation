@@ -3,7 +3,7 @@ using BenchmarkDotNet.Jobs;
 using BenchmarkDotNet.Running;
 using Meadowlark.Foundation.Processes.Benchmarks;
 
-// Relative to the working directory, the repository root as docs/map.md runs it; Git ignores artifacts/.
+// Relative to the working directory; run the benchmarks from the repository root, where Git ignores artifacts/.
 const string ArtifactsPath = "artifacts/benchmarks";
 
 var config = DefaultConfig.Instance

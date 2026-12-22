@@ -23,6 +23,6 @@ internal sealed class CertificateEncryption : IConfigureOptions<KeyManagementOpt
     public void Configure(KeyManagementOptions options) =>
         options.XmlEncryptor = new CertificateXmlEncryptor(
             _certificate.Current
-                ?? throw new InvalidOperationException("The certificate way ran with no certificate path; the check that runs first should have refused."),
+                ?? throw new InvalidOperationException($"{SharedDataProtection.SectionName}:{SharedDataProtection.CertificatePathKey} is not set, but the {SharedDataProtection.CertificateWay} way requires it."),
             _loggers);
 }

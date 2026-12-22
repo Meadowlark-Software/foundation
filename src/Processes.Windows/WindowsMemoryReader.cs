@@ -62,8 +62,7 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
         if (process.IsInvalid || process.IsClosed)
         {
             throw new ArgumentException(
-                "The process handle is closed, so every read through this reader would fail with a " +
-                "misleading error. Open the process first.", nameof(process));
+                "The process handle is closed or invalid. Open the process first.", nameof(process));
         }
 
         _process = process;
@@ -73,8 +72,7 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
         ChunkSize = chunkSize;
         Parallelism = parallelism;
 
-        // One buffer per worker: a share is scanned by one worker and the buffer is held for the
-        // whole of one region, so a bucket larger than that would hold memory a search cannot use.
+        // Each worker holds one buffer at a time, so a larger bucket would hold memory that a search cannot use.
         BufferPool = ArrayPool<byte>.Create(chunkSize, maxArraysPerBucket: Parallelism);
     }
 
@@ -141,9 +139,7 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
         if (reason is not null)
         {
             throw new MemoryReadException(
-                $"Refusing to use {what}, because {reason}. A pointer read through a stale offset lands " +
-                "somewhere plausible rather than nowhere, so an implausible value is refused before " +
-                "anything is read through it.",
+                $"Cannot use {what}, because {reason}.",
                 value,
                 0,
                 0);
@@ -159,7 +155,7 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
 
         if (destination.Length == 0)
         {
-            throw new ArgumentException("A read of zero bytes would report success without reading anything.", nameof(destination));
+            throw new ArgumentException("The destination must not be empty.", nameof(destination));
         }
 
         EnsurePlausible(address, destination.Length);
@@ -176,7 +172,7 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
         {
             EnsureReadable(address, (nuint)destination.Length);
 
-            // The check just remembered the region, so the page can serve this read and the next.
+            // The check remembered the region, so its page can now be cached.
             if (_pass.TryRead(address, destination))
             {
                 return;
@@ -185,7 +181,7 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
 
         if (!_calls.TryRead(address, destination, out var read, out var error))
         {
-            // A region trusted from earlier in the pass may have changed since: the fresh check names why.
+            // The region may have changed since it was checked. If so, checking it again throws an exception that says why.
             if (trusted)
             {
                 EnsureReadable(address, (nuint)destination.Length);
@@ -193,8 +189,7 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
 
             throw new MemoryReadException(
                 $"Reading {destination.Length} byte(s) at {Module.Describe(address)} failed with " +
-                $"{NativeMethods.DescribeError(error)}. The kernel verifies the whole range before transferring " +
-                "anything, so this is a failure to read all of it rather than a partial result.",
+                $"{NativeMethods.DescribeError(error)}.",
                 address,
                 destination.Length,
                 error);
@@ -202,11 +197,9 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
 
         if (read != (nuint)destination.Length)
         {
-            // Belt and braces: the documented contract is all-or-nothing, and a short count that
-            // looked like success is the failure this library exists to refuse.
+            // Windows documents that a read copies all or nothing, but a short read must never pass as a success.
             throw new MemoryReadException(
-                $"Reading {destination.Length} byte(s) at {Module.Describe(address)} reported " +
-                $"{read} byte(s) transferred, which is a partial struct rather than a reading.",
+                $"Reading {destination.Length} byte(s) at {Module.Describe(address)} returned only {read} byte(s).",
                 address,
                 destination.Length,
                 0);
@@ -234,8 +227,7 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
             throw new MemoryReadException(
                 $"VirtualQueryEx at {Module.Describe(address)} returned {written} of {size} bytes" +
                 (written == 0 ? $" ({NativeMethods.DescribeError(error)})" : string.Empty) +
-                ", so nothing is mapped there. A partial fill returns a smaller non-zero number, which " +
-                "is why the size is compared rather than the result being checked for non-zero.",
+                ". The address is not in a mapped region.",
                 address,
                 0,
                 error);
@@ -270,8 +262,6 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
 
         for (var visited = 0; visited < maximum && address <= AddressValidation.MaximumUserAddress; visited++)
         {
-            // The platform's own form: this walk filters on what it decodes to and never returns
-            // the raw words.
             WindowsPlatformRegion windowsPlatform;
 
             try
@@ -280,8 +270,7 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
             }
             catch (MemoryReadException)
             {
-                // Nothing is mapped at this address at all, so a page at a time is the only way to
-                // step past it; the region cap bounds the walk.
+                // No region has this address, so its size is unknown. Step one page; `maximum` bounds the walk.
                 address += 0x1000;
                 continue;
             }
@@ -375,7 +364,7 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
         if (reason is not null)
         {
             throw new MemoryReadException(
-                $"Refusing to read {size} byte(s) at {Module.Describe(address)}, because {reason}.",
+                $"Cannot read {size} byte(s) at {Module.Describe(address)}, because {reason}.",
                 address,
                 size,
                 0);
@@ -394,18 +383,15 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
 
         for (var visited = 0; remaining > 0 && visited < MaximumRegionsPerCheck; visited++)
         {
-            // The raw form as well as the portable one: the refusal below quotes the kernel's own state
-            // and protection, because "that page is a guard page" is evidence and "it cannot be read" is
-            // not.
+            // The exception message needs the Windows state and protection, which `MemoryRegion` does not carry.
             var platform = QueryPlatform((nint)(long)current);
             var region = platform.ToPortable();
 
             if (!region.IsReadable)
             {
                 throw new MemoryReadException(
-                    $"The range starting at {Module.Describe((nint)(long)current)} is in a region that is " +
-                    $"{platform.Describe()}, which cannot be read: " +
-                    "only committed memory without PAGE_NOACCESS or PAGE_GUARD can be.",
+                    $"The range starting at {Module.Describe((nint)(long)current)} is in an unreadable region " +
+                    $"({platform.Describe()}). Only committed memory without PAGE_NOACCESS or PAGE_GUARD can be read.",
                     (nint)(long)current,
                     checked((int)remaining),
                     0);
@@ -429,8 +415,8 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
         if (remaining > 0)
         {
             throw new MemoryReadException(
-                $"{remaining} byte(s) of the read starting at {Module.Describe(address)} are not covered by " +
-                $"a readable region after {MaximumRegionsPerCheck} of them, so the range is not mapped.",
+                $"{remaining} byte(s) of the read starting at {Module.Describe(address)} are not covered by its first " +
+                $"{MaximumRegionsPerCheck} readable regions.",
                 address,
                 checked((int)length),
                 0);

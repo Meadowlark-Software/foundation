@@ -14,15 +14,15 @@ public static class ComposeEnvironmentBuilderExtensions
     internal const string JournaldDriver = "journald";
 
     /// <summary>
-    /// Has Docker start every long-running service of the Compose file again after it exits or the server restarts, until
-    /// it is stopped by hand.
+    /// Configures Docker to restart every long-running service of the Compose file after it exits or the server
+    /// restarts, unless it was stopped manually.
     /// </summary>
     /// <param name="compose">The Compose environment.</param>
     /// <returns>The resource builder, for chaining.</returns>
     /// <remarks>
-    /// Sets <c>restart: unless-stopped</c> on every service that sets no restart policy of its own, except one another
-    /// service waits for with <c>service_completed_successfully</c>, such as a migration job, which is meant to exit. A
-    /// service Docker marks unhealthy is not restarted.
+    /// Sets <c>restart: unless-stopped</c> on every service that has no restart policy, except one that another service
+    /// waits for with <c>service_completed_successfully</c>, such as a migration job. Docker does not restart a service
+    /// that it marks unhealthy.
     /// </remarks>
     public static IResourceBuilder<DockerComposeEnvironmentResource> WithServicesRestartedUnlessStopped(
         this IResourceBuilder<DockerComposeEnvironmentResource> compose) =>
@@ -43,13 +43,16 @@ public static class ComposeEnvironmentBuilderExtensions
             }
         });
 
-    /// <summary>Has every service of the Compose file log to the server's systemd journal, tagged with its container's name.</summary>
+    /// <summary>
+    /// Configures every service of the Compose file to log to the server's systemd journal, tagged with its container's
+    /// name.
+    /// </summary>
     /// <param name="compose">The Compose environment.</param>
     /// <returns>The resource builder, for chaining.</returns>
     /// <remarks>
-    /// Sets the <c>journald</c> logging driver on every service that sets no logging of its own. The journal keeps logs as
-    /// long as its <c>MaxRetentionSec</c> says, where Docker's default log files are trimmed by size, not age; read them
-    /// with <c>docker compose logs</c> or <c>journalctl CONTAINER_TAG=&lt;container&gt;</c>.
+    /// Sets the <c>journald</c> logging driver on every service that has no logging configuration. The journal's
+    /// <c>MaxRetentionSec</c> setting limits how long logs are kept. Read them with <c>docker compose logs</c> or
+    /// <c>journalctl CONTAINER_TAG=&lt;container&gt;</c>.
     /// </remarks>
     public static IResourceBuilder<DockerComposeEnvironmentResource> WithJournaldLogging(
         this IResourceBuilder<DockerComposeEnvironmentResource> compose) =>

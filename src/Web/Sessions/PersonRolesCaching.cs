@@ -1,8 +1,8 @@
 namespace Meadowlark.Foundation.Web.Sessions;
 
 /// <summary>
-/// Represents how <c>AddPersonRoles(caching)</c> keeps the roles an <see cref="IPersonRoles"/> answers, for a source that
-/// costs more than a one-row read, such as another process.
+/// Represents how <c>AddPersonRoles</c> caches the roles from an <see cref="IPersonRoles"/>, for a source that costs more
+/// than a one-row read, such as another process.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -15,8 +15,8 @@ namespace Meadowlark.Foundation.Web.Sessions;
 /// answer is not kept, so the next request asks again.
 /// </para>
 /// <para>
-/// A role that is revoked therefore stops counting within <see cref="FreshFor"/> while the source answers promptly, and
-/// within <see cref="LastKnownLimit"/> at worst. Each process keeps its own roles, in memory.
+/// A revoked role therefore stops applying within <see cref="FreshFor"/> while the source answers promptly, and within
+/// <see cref="LastKnownLimit"/> at worst. Each process keeps its own roles, in memory.
 /// </para>
 /// </remarks>
 public sealed record PersonRolesCaching
@@ -37,13 +37,14 @@ public sealed record PersonRolesCaching
     public TimeSpan LastKnownLimit { get; init; } = TimeSpan.FromMinutes(5);
 
     /// <summary>
-    /// Gets how long the source has to answer before its call is cancelled and counted as failed. The default is 5
+    /// Gets how long the source has to answer before its call is canceled and counted as failed. The default is 5
     /// seconds.
     /// </summary>
     public TimeSpan SourceTimeout { get; init; } = TimeSpan.FromSeconds(5);
 
     /// <summary>
-    /// Gets how long the client is told to wait when a request is answered 503 for want of roles. The default is 5 seconds.
+    /// Gets how long the client is told to wait when a request is answered 503 because no recent roles are known. The
+    /// default is 5 seconds.
     /// </summary>
     public TimeSpan RetryAfter { get; init; } = TimeSpan.FromSeconds(5);
 

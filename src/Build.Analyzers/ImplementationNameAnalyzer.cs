@@ -15,14 +15,14 @@ public sealed class ImplementationNameAnalyzer : DiagnosticAnalyzer
 
     private static readonly DiagnosticDescriptor Rule = new(
         DiagnosticId,
-        title: "Name an implementation for its mechanism",
-        messageFormat: "'{0}' is named for being an implementation; name it for how it works, as in HttpPriceSource",
+        title: "Name implementations for how they work",
+        messageFormat: "The name '{0}' says only that the class is an implementation; name it for how it works, such as HttpPriceSource",
         category: "Naming",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "An implementation's name says what sets it apart from the others its interface could have, as "
-            + "HttpPriceSource or CachedPriceSource does. A class ending in Impl or Implementation, or a DefaultX that "
-            + "implements IX, is reported; records, test code, and a Default class with no such interface are not.",
+        description: "Name an implementation for what distinguishes it from other implementations of its interface, such "
+            + "as HttpPriceSource or CachedPriceSource. A class whose name ends in Impl or Implementation, or a DefaultX "
+            + "that implements IX, is reported. Records, test code, and a DefaultX that does not implement IX are not.",
         helpLinkUri: HelpLink.To("implementation-names"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
@@ -56,7 +56,7 @@ public sealed class ImplementationNameAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    // Only DefaultX implementing IX is named for being the implementation; a DefaultX on its own may name a concept.
+    // A DefaultX that does not implement IX may name a concept.
     private static bool IsDefaultOfItsInterface(INamedTypeSymbol type)
     {
         var name = type.Name;

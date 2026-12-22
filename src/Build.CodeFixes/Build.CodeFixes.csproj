@@ -7,14 +7,14 @@
 
   <ItemGroup>
     <!--
-      Private: the IDE or dotnet format that loads the fix provides Roslyn. Workspaces is why the fixes are not in
-      Build.Analyzers: the compiler loads that assembly, and has no Workspaces to give it.
+      Private, because the IDE or dotnet format that loads the fix provides Roslyn. The fixes are not in
+      Build.Analyzers, because the compiler loads that assembly and does not provide Workspaces.
     -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- For each rule's ID; both assemblies are packed side by side, so the reference resolves where the fix loads. -->
+    <!-- For the rule IDs. Both assemblies are packed in the same folder, so the reference resolves when the fix loads. -->
     <ProjectReference Include="../Build.Analyzers/Build.Analyzers.csproj" PrivateAssets="all" />
   </ItemGroup>
 </Project>

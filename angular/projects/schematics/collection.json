@@ -2,7 +2,7 @@
   "$schema": "../../node_modules/@angular-devkit/schematics/collection-schema.json",
   "schematics": {
     "ng-new": {
-      "description": "Makes a Meadowlark client: its first slice's page, sign-in, messages, the shared settings and the finish commands.",
+      "description": "Creates a Meadowlark client with its first slice's page, sign-in, messages, shared settings, and check scripts.",
       "factory": "./ng-new/index#ngNew",
       "schema": "./ng-new/schema.json"
     },

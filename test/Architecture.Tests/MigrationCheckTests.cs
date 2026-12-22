@@ -4,7 +4,7 @@ namespace Meadowlark.Foundation.Architecture.Tests;
 
 public sealed class MigrationCheckTests
 {
-    // The test assembly stands in for a persistence project: Meadowlark.Foundation. + Architecture.Tests is its name.
+    // The test assembly, Meadowlark.Foundation.Architecture.Tests, stands in for a persistence project's.
     private const string Prefix = "Meadowlark.Foundation.";
     private const string Project = "src/Architecture.Tests/Architecture.Tests.csproj";
     private const string Suffix = ".Tests";

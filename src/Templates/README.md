@@ -9,9 +9,9 @@ dotnet new meadowlark -n Wren --slice Orders --item Order
 
 ## Repository
 
-`meadowlark` creates a repository named for the product, with its first slice: `--slice` is the slice's plural name
-and `--item` the name of one item. It holds an API host, a migration job, an Aspire app host, the slice's projects and
-tests, architecture tests, CI, and an `AGENTS.md` that maps it. Its `README.md` says how to create the Angular client
+`meadowlark` creates a repository named for the product, with its first slice: `--slice` is the slice's plural name, and
+`--item` is the name of one item. It holds an API host, a migration job, an Aspire app host, the slice's projects and
+tests, architecture tests, CI, and an `AGENTS.md` that maps it. Its `README.md` shows how to create the Angular client
 with `@meadowlark-software/schematics` and run everything.
 
 ## Slice
@@ -28,5 +28,5 @@ changes the solution; pass `--allow-scripts yes` to skip the question.
 
 ## Package versions
 
-A new repository uses the package versions this release of the templates was tested with, all set by
-`MeadowlarkFoundationVersion` in `Directory.Packages.props`.
+A new repository uses the package versions this release of the templates was tested with. To upgrade every Foundation
+package at once, change `MeadowlarkFoundationVersion` in `Directory.Packages.props`.

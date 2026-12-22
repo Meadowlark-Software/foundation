@@ -43,8 +43,8 @@ internal sealed class PeImageExports : IPeImageExports
         var namesRva = _pe.ReadUInt32(image, directory + 32, "the export name table's RVA");
         var ordinalsRva = _pe.ReadUInt32(image, directory + 36, "the export ordinal table's RVA");
 
-        // The directory's own extent, as a 64-bit bound: a forwarded entry is one whose address-table RVA falls
-        // inside it. Widened because exportRva + exportSize is not overflow-free.
+        // An export is a forwarder if its RVA is inside the export directory. The end is 64-bit because the sum can
+        // overflow 32 bits.
         var directoryEnd = (ulong)exportRva + exportSize;
 
         for (uint index = 0; index < numberOfNames; index++)
@@ -67,7 +67,7 @@ internal sealed class PeImageExports : IPeImageExports
             var functionRva = _pe.ReadUInt32(
                 image,
                 _pe.Slice(image, functionsRva + (ordinal * 4UL), 4, "the export address table"),
-                "a forwarded-or-function RVA");
+                "an export's RVA");
 
             var forwarded = functionRva >= exportRva && functionRva < directoryEnd;
 
@@ -90,9 +90,7 @@ internal sealed class PeImageExports : IPeImageExports
         if (terminator < 0)
         {
             throw new PeImageException(
-                $"{what} at RVA 0x{rva:X} is not NUL-terminated within the {image.Length - start}-byte remainder " +
-                "of the image, so its length is unknown and any string read from it would run into whatever " +
-                "follows.");
+                $"The image has no NUL terminator for {what} at RVA 0x{rva:X} in its remaining {image.Length - start} byte(s).");
         }
 
         return Encoding.ASCII.GetString(image.Slice(start, terminator));

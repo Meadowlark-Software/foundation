@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Host settings checked at startup, a local developer settings file, the signed-in person's key, and OpenAPI document build detection.</Description>
+    <Description>Provides host settings checked at startup, a developer's local settings file, the signed-in person's key, and OpenAPI document build detection.</Description>
     <PackageTags>hosting;configuration;settings;validation</PackageTags>
   </PropertyGroup>
 

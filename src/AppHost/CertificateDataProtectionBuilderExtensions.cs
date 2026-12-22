@@ -60,9 +60,9 @@ public static class CertificateDataProtectionBuilderExtensions
             return service;
         }
 
-        // Decided as the app starts, once the service's environment is known, and before the publisher reads the model or
-        // the deploy asks for its parameters, so a deploy to anywhere else is never asked for the certificate. A Compose
-        // customization added for a service that is not published to Compose stops the publish too.
+        // Decided when the app starts: the service's environment is known by then, and the publisher has not yet read
+        // the model or asked for its parameters, so a deployment elsewhere is never asked for the certificate. A
+        // Compose customization on a service that is not published to Compose also stops the publish.
         IResourceBuilder<ParameterResource>? password = null;
         builder.Eventing.Subscribe<BeforeStartEvent>((started, _) =>
         {

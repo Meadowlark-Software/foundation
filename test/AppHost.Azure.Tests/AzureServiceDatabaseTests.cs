@@ -19,7 +19,7 @@ public sealed class AzureServiceDatabaseTests
     private const string MigrationsVaultRolesBicep = "orders-migrations-roles-orders-postgres-kv/orders-migrations-roles-orders-postgres-kv.bicep";
 
     // A service database deployed before it used AddAzureServiceDatabase, under the names its app host gave it with
-    // Aspire's own calls; its database on the server is called by the service's name.
+    // Aspire's own calls. Its database on the server is named for the service.
     private const string ExistingService = "quartermaster";
     private const string ExistingEnvironment = "quartermaster-env";
     private static readonly AzureServiceDatabaseNames ExistingNames = new() { Server = "postgres", Vault = "postgres-vault", Migrations = "migrations" };
@@ -103,7 +103,7 @@ public sealed class AzureServiceDatabaseTests
             builder.AddDockerComposeEnvironment(Environment);
         }));
 
-        Assert.Contains("add the environments before AddAzureServiceDatabase", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Add the environments before AddAzureServiceDatabase.", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -173,8 +173,7 @@ public sealed class AzureServiceDatabaseTests
         Assert.DoesNotContain("keyVaultUrl", api, StringComparison.Ordinal);
         Assert.DoesNotContain("orders_postgres_password", api, StringComparison.Ordinal);
 
-        // Aspire takes the host in the connection string as using the server, and so writes a role file for the vault; it
-        // must grant nothing.
+        // The host in the connection string makes Aspire write a role file for the vault, which must grant nothing.
         var roles = files[ApiVaultRolesBicep];
         Assert.Contains("existing", roles, StringComparison.Ordinal);
         Assert.DoesNotContain("roleAssignments", roles, StringComparison.Ordinal);
@@ -240,7 +239,7 @@ public sealed class AzureServiceDatabaseTests
         var refusal = Assert.Throws<ArgumentException>(() => builder.AddAzureServiceDatabase(name, Model.MigrationsProject));
 
         Assert.Contains($"'{name}'", refusal.Message, StringComparison.Ordinal);
-        Assert.Contains("expected lowercase letters, digits and hyphens", refusal.Message, StringComparison.Ordinal);
+        Assert.Contains("expected lowercase letters, digits, and hyphens", refusal.Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -252,7 +251,7 @@ public sealed class AzureServiceDatabaseTests
             () => Model.CreatePublishBuilder().AddAzureServiceDatabase(Service, Model.MigrationsProject, new ServiceDatabaseOptions { ApplicationRole = role }));
 
         Assert.Contains($"'{role}'", refusal.Message, StringComparison.Ordinal);
-        Assert.Contains("expected lowercase letters, digits and underscores", refusal.Message, StringComparison.Ordinal);
+        Assert.Contains("expected lowercase letters, digits, and underscores", refusal.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -264,8 +263,8 @@ public sealed class AzureServiceDatabaseTests
             builder.AddAzureServiceDatabase(ExistingService, Model.MigrationsProject, names: ExistingNames);
         });
 
-        // Each expected line is as the existing deployment's own app host, written with Aspire's AddAzurePostgresFlexibleServer,
-        // AddAzureKeyVault and PublishAsAzureContainerAppJob under these names, publishes it.
+        // The expected lines are what an app host that uses Aspire's AddAzurePostgresFlexibleServer, AddAzureKeyVault,
+        // and PublishAsAzureContainerAppJob with these names publishes.
         Assert.Contains(
             "resourcepostgres'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01'={name:take('postgres-${uniqueString(resourceGroup().id)}',63)",
             Squeezed(files["postgres/postgres.bicep"]),
@@ -283,8 +282,8 @@ public sealed class AzureServiceDatabaseTests
             Squeezed(files["migrations/migrations.bicep"]),
             StringComparison.Ordinal);
 
-        // The administrator's login and password keep the parameters the deployment saved them under, as a flexible
-        // server's login cannot change and a new password would lock the migration job out until it was set by hand.
+        // The administrator's login and password must keep their saved parameters: a flexible server's login cannot
+        // change, and a new password would lock out the migration job until it was set manually.
         var main = Squeezed(files["main.bicep"]);
         Assert.Contains("parampostgres_usernamestring", main, StringComparison.Ordinal);
         Assert.Contains("@secure()parampostgres_passwordstring", main, StringComparison.Ordinal);
@@ -304,7 +303,7 @@ public sealed class AzureServiceDatabaseTests
         Assert.Equal(Shape(plain), Shape(named));
     }
 
-    // Each resource by its name and type, so a resource added, left out or made differently changes it.
+    // Lists each resource by name and type, so that an added, missing, or different resource changes the result.
     private static IReadOnlyList<string> Shape(IDistributedApplicationBuilder builder) =>
         [.. builder.Resources.Select(resource => $"{resource.Name}:{resource.GetType().Name}").Order(StringComparer.Ordinal)];
 }

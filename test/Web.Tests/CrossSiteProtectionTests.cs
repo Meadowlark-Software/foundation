@@ -29,7 +29,7 @@ public sealed class CrossSiteProtectionTests : IAsyncLifetime
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    // The site's own meter factory, so a test running at the same time on a meter of the same name is not counted.
+    // Uses the site's own meter factory, so a concurrent test's meter of the same name is not counted.
     public async ValueTask InitializeAsync()
     {
         await _site.StartAsync(Token);

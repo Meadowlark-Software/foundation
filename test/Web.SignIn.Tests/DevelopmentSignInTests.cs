@@ -30,7 +30,7 @@ public sealed class DevelopmentSignInTests
         var answered = await signIn.Content.ReadFromJsonAsync<SignInEndpoints.SignedIn>(Token);
         Assert.Equal("Ada", answered?.Name);
 
-        // The roles come with the sign-in's own answer, as the request that signs in carries no session yet.
+        // The sign-in's response includes the roles, although its request has no session yet.
         Assert.Equal(["admin"], answered?.Roles);
         var cookie = Assert.Single(signIn.Headers.GetValues("Set-Cookie"), set => set.StartsWith("__Host-session=", StringComparison.Ordinal)).Split(';')[0];
 

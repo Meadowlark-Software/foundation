@@ -72,7 +72,7 @@ public sealed class EdgeDefaultsTests
 
         var failure = await Assert.ThrowsAsync<OptionsValidationException>(() => site.StartAsync(Token));
 
-        Assert.Contains("AllowedHosts is '*', '0.0.0.0' or '[::]', or not set, in the Production environment", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("AllowedHosts is '*', '0.0.0.0', or '[::]', or is not set, in the Production environment", failure.Message, StringComparison.Ordinal);
     }
 
     [Fact]

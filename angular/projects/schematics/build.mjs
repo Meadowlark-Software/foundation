@@ -1,6 +1,6 @@
-// Builds @meadowlark-software/schematics into dist/schematics: the factory, compiled to CommonJS as the schematics engine
-// loads it, beside the collection, the schema and the client's files, which are copied as they are, and the repository's
-// license and changelog.
+// Builds @meadowlark-software/schematics into dist/schematics. It compiles the factories to CommonJS, which the
+// schematics engine loads, and copies the collection, the schemas, the client's files, and the repository's license and
+// changelog.
 import { execFileSync } from 'node:child_process';
 import { cpSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 
@@ -16,8 +16,8 @@ for (const file of ['LICENSE', 'CHANGELOG.md']) {
     cpSync(new URL(`../../../${file}`, source), new URL(file, output));
 }
 
-// The client's package.json names no versions, only "$workspace": it installs what this workspace builds and tests
-// with, and the library and config at the versions being released, so updating the workspace updates the client.
+// The client's package.json has "$workspace" for every version. Replace it with the version this workspace builds and
+// tests with or, for the packages built here, the version being released.
 const readJson = (url) => JSON.parse(readFileSync(url, 'utf8'));
 const workspace = new URL('../../', import.meta.url);
 const versions = { ...readJson(new URL('package.json', workspace)).devDependencies };
@@ -30,10 +30,10 @@ const client = readJson(clientManifest);
 for (const section of ['dependencies', 'devDependencies']) {
     for (const [name, version] of Object.entries(client[section])) {
         if (version !== '$workspace') {
-            throw new Error(`The client's ${name} is ${version}; expected "$workspace", so the workspace sets it.`);
+            throw new Error(`The version of ${name} in the client's package.json is '${version}'. Set it to '$workspace'.`);
         }
         if (!(name in versions)) {
-            throw new Error(`The client's ${name} is not in the workspace's devDependencies; add it there.`);
+            throw new Error(`The client's dependency ${name} is not in the workspace's devDependencies. Add it there.`);
         }
         client[section][name] = versions[name];
     }

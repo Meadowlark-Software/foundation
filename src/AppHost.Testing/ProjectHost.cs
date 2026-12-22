@@ -13,10 +13,11 @@ namespace Meadowlark.Foundation.AppHost.Testing;
 // Static because it holds only one call: each build keeps its state in a run of its own.
 
 /// <summary>
-/// Provides a method that builds a service's host in a test with the environment its app host's model gives it, so a
-/// setting the app host gives and the host does not read, or a service the host cannot make, fails the test, not the
-/// deployment.
+/// Provides a method that builds a service's host in a test with the environment its app host's model gives it.
 /// </summary>
+/// <remarks>
+/// Use it to find settings that the host does not read, and services that it cannot create, before a deployment does.
+/// </remarks>
 public static partial class ProjectHost
 {
     // WebApplication's assembly: a host whose own code uses it is a web host.
@@ -32,28 +33,34 @@ public static partial class ProjectHost
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task whose result is the built host, which the caller disposes.</returns>
     /// <exception cref="ArgumentException">
-    /// <paramref name="entryPoint"/> has no entry point, or one that takes no arguments; or
+    /// <paramref name="entryPoint"/> has no entry point, or its entry point takes no arguments; or
     /// <see cref="ProjectHostOptions.Values"/> names a variable the app host does not give.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// The environment could not be read within <see cref="ProjectHostOptions.Timeout"/>, such as when it is read for
-    /// <see cref="DistributedApplicationOperation.Run"/> before the app host has started; or the entry point threw, in which
-    /// case the inner exception is what it threw; or the entry point returned without building a host or took longer than
-    /// <see cref="ProjectHostOptions.Timeout"/>; or an option validated at startup failed; or the host registers a service
-    /// it cannot make, in which case the message names each.
+    /// <para>
+    /// The environment could not be read, or was not read within <see cref="ProjectHostOptions.Timeout"/>, such as when
+    /// it is read for <see cref="DistributedApplicationOperation.Run"/> before the app host has started.
+    /// </para>
+    /// <para>-or-</para>
+    /// <para>The entry point threw an exception, which is the inner exception.</para>
+    /// <para>-or-</para>
+    /// <para>The entry point did not build a host, or did not build one within <see cref="ProjectHostOptions.Timeout"/>.</para>
+    /// <para>-or-</para>
+    /// <para>An option validated at startup is not valid.</para>
+    /// <para>-or-</para>
+    /// <para>The host registers services it cannot create. The message names each one.</para>
     /// </exception>
     /// <remarks>
     /// <para>
-    /// The environment is read with Aspire's <c>ExecutionConfigurationBuilder</c>. Everything the host's composition reads
-    /// and checks runs, such as <c>AddSettings</c> and <c>AddWebDefaults</c>, and so do options validated at startup
-    /// (<c>ValidateOnStart</c>). The host is not run, so no hosted service starts and nothing is migrated or connected to,
-    /// even when the entry point builds its host after this method has given up on it.
+    /// The entry point's own checks run, such as those of <c>AddSettings</c> and <c>AddWebDefaults</c>, and options
+    /// validated at startup (<c>ValidateOnStart</c>) are checked. The host is not run, so no hosted service starts and
+    /// nothing is migrated or connected to, even if the entry point builds its host after this method has timed out.
     /// </para>
     /// <para>
-    /// Each registered service is checked, without being made: that everything its constructor needs is registered, and
-    /// that no singleton depends on a scoped service. .NET checks this itself only in Development, so elsewhere such a
-    /// service fails when it is first needed. A service made by a factory, an open generic one, and what an endpoint or a
-    /// controller asks for are not checked.
+    /// Each registered service is checked without being created: everything its constructor needs must be registered,
+    /// and no singleton can depend on a scoped service. By default, .NET checks this only in Development; elsewhere,
+    /// such a service fails when it is first needed. Services created by a factory, open generic services, and the
+    /// services that an endpoint or a controller requests are not checked.
     /// </para>
     /// <para>
     /// Variables are passed as command-line arguments in the form of configuration keys: <c>__</c> as <c>:</c>, a
@@ -79,10 +86,10 @@ public static partial class ProjectHost
     {
         var name = entryPoint.GetName().Name ?? "The assembly";
         var main = entryPoint.EntryPoint
-            ?? throw new ArgumentException($"{name} has no entry point; pass the host's assembly, not a library's.", nameof(entryPoint));
+            ?? throw new ArgumentException($"{name} has no entry point. Pass the host's assembly, not a library's.", nameof(entryPoint));
         if (main.GetParameters().Length == 0)
         {
-            throw new ArgumentException($"{name}'s entry point takes no arguments, so it cannot be given the environment; give Main its args.", nameof(entryPoint));
+            throw new ArgumentException($"{name}'s entry point takes no arguments. Declare Main with a string[] parameter.", nameof(entryPoint));
         }
 
         var webHost = entryPoint.GetReferencedAssemblies().Any(reference => reference.Name == WebHostAssembly);
@@ -113,7 +120,7 @@ public static partial class ProjectHost
             .Order(StringComparer.Ordinal).ToList();
         var hint = unresolved.Count == 0
             ? string.Empty
-            : $" Published, {string.Join(", ", unresolved)} hold the expressions a deployment resolves; give one the host reads as it is built in ProjectHostOptions.Values.";
+            : $" The values of {string.Join(", ", unresolved)} are expressions that a deployment resolves. Set any that the host reads while it is built in ProjectHostOptions.Values.";
 
         BuiltHost built;
         try
@@ -130,7 +137,7 @@ public static partial class ProjectHost
         }
 
         var host = built.Host;
-        // Before the options, whose validation may need what is missing.
+        // Checked before the options, whose validation may need a missing service.
         if (built.UnmakeableServices() is { Count: > 0 } unmakeable)
         {
             host.Dispose();
@@ -162,7 +169,7 @@ public static partial class ProjectHost
     private static async Task<IReadOnlyDictionary<string, string>> EnvironmentAsync(
         IResourceWithEnvironment resource, ProjectHostOptions options, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
-        // Read as run, a value waits for its endpoint to be allocated, which it never is until the app host starts.
+        // For Run, reading a value waits for its endpoint to be allocated, which happens only once the app host starts.
         using var timeout = new CancellationTokenSource(options.Timeout, timeProvider);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
         Exception? failure;
@@ -180,12 +187,12 @@ public static partial class ProjectHost
             failure = cancelled;
         }
 
-        // Aspire reports a cancelled read as the result's exception as often as it throws it.
+        // Aspire either throws when a read is canceled or reports it as the result's exception.
         if (failure is not null && timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
             throw new InvalidOperationException(
-                $"The environment the app host gives {resource.Name} was not read within {options.Timeout}. Read as run, each endpoint it names "
-                + "must be allocated, so start the app host first, or read it as published.",
+                $"The environment the app host gives {resource.Name} was not read within {options.Timeout}. To read it for "
+                + "DistributedApplicationOperation.Run, start the app host first; otherwise, use DistributedApplicationOperation.Publish.",
                 failure);
         }
 
@@ -200,8 +207,8 @@ public static partial class ProjectHost
         if (unknown.Count > 0)
         {
             throw new ArgumentException(
-                $"The app host gives {resource.Name} no {string.Join(", ", unknown)}, so the host would be given a key a deployment does not give it; "
-                + $"it gives {string.Join(", ", given.Keys.Order(StringComparer.Ordinal))}.",
+                $"The app host gives {resource.Name} no {string.Join(", ", unknown)}. In ProjectHostOptions.Values, name only variables it gives: "
+                + $"{string.Join(", ", given.Keys.Order(StringComparer.Ordinal))}.",
                 nameof(options));
         }
 
@@ -218,8 +225,8 @@ public static partial class ProjectHost
         return given;
     }
 
-    // A port of the resource's own endpoint is the one a deployment gives its container: the endpoint's target port, or
-    // one the deployment picks, for which any free port stands in.
+    // Replaces a reference to a port of the resource's own endpoint with the endpoint's target port. If the app host
+    // sets none, the deployment picks the port, so 0, which means any free port, stands in for it.
     private static void FillOwnPorts(IResource resource, Dictionary<string, string> environment)
     {
         var endpoints = resource.Annotations.OfType<EndpointAnnotation>().ToDictionary(endpoint => endpoint.Name, StringComparer.OrdinalIgnoreCase);

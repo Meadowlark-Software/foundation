@@ -68,8 +68,8 @@ public sealed class JobHostLockTests
         Assert.True(Assert.Single(_firstBoard.Snapshot()).HeldElsewhere);
     }
 
-    // A lock that failed was taken for one held by another process: the log said another process ran the job and the
-    // board showed it held elsewhere, so during a database outage a service of one process seemed to have a twin.
+    // Reporting a failed lock as one that another process holds would mislead during a database outage, by suggesting that
+    // a second process exists.
     [Fact]
     public async Task ALockThatFailsIsTriedAgainAndTheJobWaitsMeanwhileShownAsUnreachableNotHeldElsewhere()
     {
@@ -84,7 +84,7 @@ public sealed class JobHostLockTests
         var standingBy = Assert.Single(_firstBoard.Snapshot());
         Assert.True(standingBy.LockUnreachable);
         Assert.False(standingBy.HeldElsewhere);
-        Assert.Contains(log.Entries, entry => entry.Message == $"The lock for the {TestJob.JobName} job failed");
+        Assert.Contains(log.Entries, entry => entry.Message == $"The lock for the {TestJob.JobName} job failed.");
         Assert.DoesNotContain(log.Entries, entry => entry.Message.StartsWith("Another process runs", StringComparison.Ordinal));
 
         _lock.Failing = false;
@@ -116,7 +116,7 @@ public sealed class JobHostLockTests
         var standingBy = Assert.Single(_secondBoard.Snapshot());
         Assert.True(standingBy.HeldElsewhere);
         Assert.False(standingBy.LockUnreachable);
-        Assert.Contains(log.Entries, entry => entry.Message == $"Another process runs the {TestJob.JobName} job; this one stands by");
+        Assert.Contains(log.Entries, entry => entry.Message == $"Another process runs the {TestJob.JobName} job; this one stands by.");
     }
 
     [Fact]
@@ -132,7 +132,7 @@ public sealed class JobHostLockTests
         Assert.Equal((1, 1), (job.Stops, _lock.Released));
     }
 
-    // The host waits on the fake clock from the thread pool, so the clock moves on in steps until the work is done.
+    // The host waits on the fake clock from the thread pool, so the clock advances in steps until the work is done.
     private async Task AdvanceUntil(Task done, TimeSpan step)
     {
         var deadline = TimeProvider.System.GetTimestamp();

@@ -3,14 +3,13 @@ using System.Text;
 
 namespace Meadowlark.Foundation.Processes.Windows.Tests.Input;
 
-/// <summary>A minimal PE32+ image, so both readers can be driven from a fixture rather than from a system DLL.</summary>
-/// <remarks>One builder because both readers need an image whose headers, section table and export table agree.</remarks>
+/// <summary>Provides a minimal PE32+ image, so that tests do not depend on a system DLL.</summary>
 internal static class PeImageFixture
 {
-    /// <summary>The whole image, in bytes. Large enough that the data section is inside the buffer.</summary>
+    /// <summary>The size of the image, in bytes, which is large enough to contain the data section.</summary>
     public const int ImageSize = 0x2000;
 
-    /// <summary>Where the export directory sits, and the tables and strings it points at.</summary>
+    /// <summary>The locations of the export directory and of the tables and strings it refers to.</summary>
     public const uint ExportDirectoryRva = 0x200;
     public const int FunctionsTableRva = 0x230;
     public const int NamesTableRva = 0x234;
@@ -18,16 +17,16 @@ internal static class PeImageFixture
     public const int NameRva = 0x240;
     public const int ForwarderRva = 0x280;
 
-    /// <summary>An RVA inside the code section, for an export that is real code rather than a forwarder.</summary>
+    /// <summary>An RVA in the code section, for an export that is not a forwarder.</summary>
     public const uint FunctionRva = 0x400;
 
-    /// <summary>The executable section, and the non-executable one the check must refuse.</summary>
+    /// <summary>The locations and sizes of the executable section and the non-executable section.</summary>
     public const uint CodeRva = 0x100;
     public const uint CodeSize = 0xF00;
     public const uint DataRva = 0x1000;
     public const uint DataSize = 0x400;
 
-    /// <summary>An RVA inside the data section, which no patch may be aimed at.</summary>
+    /// <summary>An RVA in the data section, which no patch may be written to.</summary>
     public const uint AddressInData = DataRva + 0x40;
 
     /// <summary><c>IMAGE_SCN_CNT_CODE | IMAGE_SCN_MEM_EXECUTE</c>.</summary>
@@ -36,17 +35,18 @@ internal static class PeImageFixture
     /// <summary><c>IMAGE_SCN_CNT_INITIALIZED_DATA | IMAGE_SCN_MEM_READ</c>.</summary>
     private const uint DataCharacteristics = 0x00000040 | 0x40000000;
 
-    /// <summary>The optional header's size, which is where the section table begins.</summary>
+    /// <summary>The size of the optional header, which the section table follows.</summary>
     private const int OptionalHeaderSize = 0xF0;
 
     private const int NumberOfSections = 2;
 
-    /// <summary>Builds an image exporting one name, whose export table may be absent or forwarded.</summary>
-    /// <param name="exportName">The single name the export table holds.</param>
-    /// <param name="functionRva">What the address table holds for it — code, or an offset into the directory.</param>
-    /// <param name="exportSize">The export directory's declared size, which is what decides forwarder-ness.</param>
-    /// <param name="forwarder">The forwarder string to place, when the RVA is meant to name one.</param>
-    /// <param name="exportTable">Whether to declare an export directory at all.</param>
+    /// <summary>Builds an image that exports one name.</summary>
+    /// <param name="exportName">The exported name.</param>
+    /// <param name="functionRva">The export's RVA, which is in the export directory for a forwarder.</param>
+    /// <param name="exportSize">The declared size of the export directory. An export whose RVA is inside it is a forwarder.</param>
+    /// <param name="forwarder">The forwarder string to write, or <see langword="null"/> for none.</param>
+    /// <param name="exportTable"><see langword="true"/> to declare an export directory; otherwise, <see langword="false"/>.</param>
+    /// <returns>The image's bytes.</returns>
     public static byte[] Build(
         string exportName = "GetCursorPos",
         uint functionRva = FunctionRva,
@@ -56,7 +56,7 @@ internal static class PeImageFixture
     {
         var image = new byte[ImageSize];
 
-        // The DOS header only matters for e_lfanew, which is all either reader takes out of it.
+        // The readers use only e_lfanew from the DOS header.
         BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(0x3C), 0x80);
 
         image[0x80] = (byte)'P';
@@ -66,7 +66,7 @@ internal static class PeImageFixture
 
         BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(optional), 0x20B);
 
-        // The file header's section count and optional-header size, which is how the section table is found.
+        // The file header's section count and optional header size, which locate the section table.
         BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(0x80 + 4 + 2), NumberOfSections);
         BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(0x80 + 4 + 16), OptionalHeaderSize);
 
@@ -105,9 +105,9 @@ internal static class PeImageFixture
         return image;
     }
 
-    /// <summary>Writes the two section headers the executable-address check reads.</summary>
+    /// <summary>Writes the two section headers.</summary>
     /// <remarks>
-    /// <c>IMAGE_SECTION_HEADER</c> is 40 bytes: an 8-byte name, <c>VirtualSize</c> at 8,
+    /// <c>IMAGE_SECTION_HEADER</c> is 40 bytes, with an 8-byte name at 0, <c>VirtualSize</c> at 8,
     /// <c>VirtualAddress</c> at 12, <c>SizeOfRawData</c> at 16, and <c>Characteristics</c> at 36.
     /// </remarks>
     private static void WriteSections(byte[] image, int table)

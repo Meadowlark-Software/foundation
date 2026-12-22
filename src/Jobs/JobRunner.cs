@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Meadowlark.Foundation.Jobs;
 
-/// <summary>Runs one step or pass of a <see cref="IScheduledJob"/> in a scope of its own, and records it on the board.</summary>
+/// <summary>Provides methods that run the passes and steps of an <see cref="IScheduledJob"/>, each in its own scope, and record the passes.</summary>
 internal sealed class JobRunner<TJob>
     where TJob : IScheduledJob
 {
@@ -30,18 +30,18 @@ internal sealed class JobRunner<TJob>
         _logger = logger;
     }
 
-    /// <summary>Puts the job on the board.</summary>
+    /// <summary>Adds the job to the board.</summary>
     public void Register(bool enabled) => _recorder.Register(_schedule, enabled);
 
-    /// <summary>Shows on the board why the job is not running here, if it is not.</summary>
+    /// <summary>Shows on the board why this process is not running the job, if it is not.</summary>
     public void StandsBy(JobStandby standby) => _recorder.StandsBy(_schedule.Name, standby);
 
-    /// <summary>Runs one pass and says how long to wait for the next.</summary>
+    /// <summary>Runs one pass and returns the delay before the next.</summary>
     public async Task<TimeSpan> Pass(CancellationToken cancellationToken)
     {
         var started = _time.GetUtcNow();
         var clock = _time.GetTimestamp();
-        // Started only once the job is not holding off, and still current while a failure is logged.
+        // The trace starts only if the job does not delay the pass, and is still current while a failure is logged.
         JobTrace? trace = null;
 
         try
@@ -66,7 +66,7 @@ internal sealed class JobRunner<TJob>
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
-            // One bad pass must not stop the job for good.
+            // A failed pass must not stop the job.
             JobHostLog.PassFailed(_logger, exception, _schedule.Name);
             var took = _time.GetElapsedTime(clock);
             _recorder.Failed(_schedule.Name, started, took, $"{exception.GetType().Name}: {exception.Message}");

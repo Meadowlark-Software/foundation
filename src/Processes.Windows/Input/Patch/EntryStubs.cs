@@ -61,8 +61,7 @@ public static class EntryStubs
             throw new ArgumentOutOfRangeException(
                 nameof(virtualKey),
                 virtualKey,
-                "A virtual-key code is a byte in a key message, so one above 0xFF cannot be " +
-                "expressed in the stub's comparison and would silently report the wrong key.");
+                "The virtual-key code must be from 0 to 0xFF.");
         }
 
         return new byte[]
@@ -74,20 +73,22 @@ public static class EntryStubs
         };
     }
 
-    /// <summary>How many keys <see cref="HoldKeyState(IReadOnlyList{int})"/> can report held at once.</summary>
-    /// <remarks>Shift, Control and Alt around a fourth key.</remarks>
+    /// <summary>The maximum number of keys <see cref="HoldKeyState(IReadOnlyList{int})"/> can report as down at once.</summary>
+    /// <remarks>Four keys allow Shift, Ctrl, and Alt to be held around one other key.</remarks>
     public const int MaxHeldKeys = 4;
 
-    /// <summary>
-    /// An entry point that reports every key in a set held and every other key released, so a modifier stays down
-    /// through the key it modifies.
-    /// </summary>
-    /// <param name="virtualKeys">The virtual-key codes to report as held: one to <see cref="MaxHeldKeys"/>.</param>
-    /// <returns>
-    /// <see cref="MaxHeldKeys"/> comparisons, each but the last followed by a <c>je</c> to the shared tail of
+    /// <summary>Builds a key-state stub that reports each key in a set as down and every other key as up.</summary>
+    /// <param name="virtualKeys">The virtual-key codes to report as down, from one to <see cref="MaxHeldKeys"/> of them.</param>
+    /// <returns>The stub's machine code, which has the same length for every set.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="virtualKeys"/> is empty, has more than <see cref="MaxHeldKeys"/> keys, or contains a key that is
+    /// negative or greater than 0xFF.
+    /// </exception>
+    /// <remarks>
+    /// The stub makes <see cref="MaxHeldKeys"/> comparisons. Each but the last is followed by a <c>je</c> to the tail of
     /// <see cref="HoldKeyState(int)"/>, which sets the result from the zero flag. A shorter set repeats its last key, so
-    /// every set is the same length and a patch holding one can be replaced by another in place.
-    /// </returns>
+    /// that the stub for one set can replace the stub for another in place.
+    /// </remarks>
     public static ReadOnlyMemory<byte> HoldKeyState(IReadOnlyList<int> virtualKeys)
     {
         if (virtualKeys.Count is 0 or > MaxHeldKeys)
@@ -95,7 +96,7 @@ public static class EntryStubs
             throw new ArgumentOutOfRangeException(
                 nameof(virtualKeys),
                 virtualKeys.Count,
-                $"A held set is one to {MaxHeldKeys} key(s), which is the room the stub has for its comparisons.");
+                $"The number of held keys must be from 1 to {MaxHeldKeys}.");
         }
 
         const int Compare = 3;
@@ -110,7 +111,7 @@ public static class EntryStubs
 
             if (slot < MaxHeldKeys - 1)
             {
-                // je to the tail: past the comparisons still to come, each a cmp and a je but the last.
+                // je to the tail, past the remaining comparisons. Each is a cmp and a je, except the last, which has no je.
                 var ahead = ((MaxHeldKeys - slot - 2) * (Compare + Jump)) + Compare;
 
                 stub.Add(0x74);
@@ -138,23 +139,20 @@ public static class EntryStubs
         if (displaced.Length < RelocatedLength)
         {
             throw new PeImageException(
-                $"The entry point's head is {displaced.Length} byte(s), and this patch has to carry the first " +
-                $"{RelocatedLength} of them over. A head shorter than that is not code this patch can prefix.");
+                $"The function's head is {displaced.Length} byte(s), but the patch must relocate its first {RelocatedLength}.");
         }
 
         if (displaced[0] != 0xFF || displaced[1] != 0x25)
         {
             throw new PeImageException(
-                $"The entry point begins {displaced[0]:X2} {displaced[1]:X2} where FF 25 was expected — a " +
-                "rip-relative indirect jump, which is what a forwarded export's head is and what this patch's " +
-                "correction of -7 is arithmetic for. Relocating any other form would move its jump somewhere " +
-                "else, so this is refused rather than guessed at.");
+                $"The function begins with {displaced[0]:X2} {displaced[1]:X2}, but the patch can relocate only an " +
+                "FF 25 indirect jump.");
         }
 
         var patch = new byte[7 + RelocatedLength];
 
-        // and dword ptr [rcx+4], 0xFFFFFFFD — clears bit 1 (TME_LEAVE) in the caller's dwFlags. The register is
-        // the first argument, which is where the TRACKMOUSEEVENT* arrives.
+        // and dword ptr [rcx+4], 0xFFFFFFFD: clears bit 1 (TME_LEAVE) in the caller's dwFlags. The first argument,
+        // the TRACKMOUSEEVENT*, is in rcx.
         patch[0] = 0x81;
         patch[1] = 0x61;
         patch[2] = MouseLeaveFlagsDisplacement;
@@ -162,7 +160,7 @@ public static class EntryStubs
 
         displaced[..RelocatedLength].CopyTo(patch.AsSpan(7));
 
-        // The displaced thunk's displacement, moved with it.
+        // The thunk runs seven bytes later, so its rip-relative displacement is seven less.
         var displacement = BinaryPrimitives.ReadInt32LittleEndian(patch.AsSpan(9));
 
         BinaryPrimitives.WriteInt32LittleEndian(patch.AsSpan(9), displacement - 7);
@@ -170,11 +168,11 @@ public static class EntryStubs
         return patch;
     }
 
-    /// <summary>The number of bytes of a function's head that <see cref="IsStubbed"/> reads: the length of the longest stub.</summary>
+    /// <summary>The number of bytes of a function's head that <see cref="IsStubbed"/> needs to recognize any stub.</summary>
     public const int SignatureLength = 21;
 
     /// <summary>Determines whether a function's head already holds one of these stubs.</summary>
-    /// <param name="head">The bytes at the function's head.</param>
+    /// <param name="head">The first <see cref="SignatureLength"/> bytes at the function's head.</param>
     /// <returns>
     /// <see langword="true"/> if <paramref name="head"/> begins with one of these stubs; otherwise, <see langword="false"/>,
     /// including when it is shorter than the stub.
@@ -182,14 +180,14 @@ public static class EntryStubs
     /// <remarks>A session that did not restore its patches leaves its stubs behind.</remarks>
     public static bool IsStubbed(ReadOnlySpan<byte> head)
     {
-        // `mov eax, 1; ret`, whole.
+        // The no-op stub.
         if (head.Length >= ReturnTrue.Length && head[..ReturnTrue.Length].SequenceEqual(ReturnTrue.Span))
         {
             return true;
         }
 
-        // The position stub: the coordinates are baked in, so its fixed head and tail identify it while the two
-        // immediates between them are expected to differ from any canonical build.
+        // The position stub. Its coordinates are part of the instructions, so only the bytes before and after them are
+        // compared.
         var position = ReturnPoint(0, 0).Span;
 
         if (head.Length >= position.Length &&
@@ -199,7 +197,7 @@ public static class EntryStubs
             return true;
         }
 
-        // The key-state stub: the key byte at index 2 is what varies, so the head either side of it identifies it.
+        // The one-key stub. The byte at index 2 is the key, so it is not compared.
         var keyState = HoldKeyState(0).Span;
 
         if (head.Length >= keyState.Length &&
@@ -209,7 +207,7 @@ public static class EntryStubs
             return true;
         }
 
-        // The held set's stub: a comparison, a short je, and the next comparison, whatever the keys.
+        // The held-set stub: a comparison, a short je, and the next comparison, for any keys.
         if (head.Length >= 7 &&
             head[..2].SequenceEqual(keyState[..2]) &&
             head[3] == 0x74 &&
@@ -218,9 +216,8 @@ public static class EntryStubs
             return true;
         }
 
-        // The mouse-leave patch: seven bytes of `and` followed by the six-byte thunk it displaced. The `and` is the
-        // same for every head, so it is asked for rather than spelled; what follows must still be a thunk, because
-        // that is the only form this patch ever carries over.
+        // The mouse-leave patch: a seven-byte `and`, the same in every patch, followed by the FF 25 thunk it displaced,
+        // whose displacement varies.
         var mouseLeave = ShiftMouseLeavePatch([0xFF, 0x25, 0x00, 0x00, 0x00, 0x00]).Span;
 
         return head.Length >= mouseLeave.Length &&

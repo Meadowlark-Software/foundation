@@ -37,8 +37,7 @@ public sealed class ControllerAnswerCacheTests : IAsyncLifetime
         Assert.Equal(await first.Content.ReadAsStringAsync(Token), await second.Content.ReadAsStringAsync(Token));
     }
 
-    // Before, any controller result that said no status, as a file's does, was taken for a failure: the browser was told
-    // not to keep a file the server kept.
+    // A file result has no status of its own, which must count as a 200.
     [Fact]
     public async Task AControllersFileIsKeptAndTheBrowserToldItMayKeepIt()
     {
@@ -66,7 +65,7 @@ public sealed class ControllerAnswerCacheTests : IAsyncLifetime
     }
 }
 
-// A kept answer shows as the same count.
+// A cached response repeats the same count.
 [ApiController]
 [Route("api/counted")]
 public sealed class CountedController : ControllerBase

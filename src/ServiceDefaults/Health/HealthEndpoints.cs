@@ -4,8 +4,8 @@ namespace Meadowlark.Foundation.ServiceDefaults.Health;
 
 /// <summary>Provides the paths and tags of the liveness and readiness probes.</summary>
 /// <remarks>
-/// Each probe answers with a status code and a single word, never what failed. Any other path on the health server is
-/// answered 404.
+/// Each probe answers with a status code and the word Healthy, Degraded, or Unhealthy, never with what failed. The health
+/// server answers any other path with 404.
 /// </remarks>
 public static class HealthEndpoints
 {
@@ -19,12 +19,15 @@ public static class HealthEndpoints
     public const string ReadyPath = "/health/ready";
 
     /// <summary>The tag of the checks <see cref="LivePath"/> runs.</summary>
-    /// <remarks>Do not tag a connection's check with it, so an outage elsewhere does not restart the process.</remarks>
+    /// <remarks>Do not use it for a check of a connection, or an outage elsewhere restarts the process.</remarks>
     public const string LiveTag = "live";
 
     /// <summary>
-    /// The tag of the checks <see cref="ReadyPath"/> excludes, for connections the service can work without. Tag a check
-    /// another package registers with <see cref="DependencyInjection.HealthChecksBuilderExtensions.ExcludeFromReadiness"/>.
+    /// The tag of the checks <see cref="ReadyPath"/> excludes, for connections the service can work without.
     /// </summary>
+    /// <remarks>
+    /// To tag a check that another package registers, use
+    /// <see cref="DependencyInjection.HealthChecksBuilderExtensions.ExcludeFromReadiness"/>.
+    /// </remarks>
     public const string NotForReadinessTag = "not-for-readiness";
 }

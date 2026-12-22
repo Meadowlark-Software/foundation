@@ -1,8 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The portable half: the interfaces another process is read and driven through, the records a reading is described in,
-    and the scans over its memory. It references nothing, so code written against it builds and is tested on any system;
-    Processes.Windows implements it.
+    This project references nothing, so code written against it builds and is tested on any system. Processes.Windows
+    implements its interfaces.
   -->
   <PropertyGroup>
     <Description>Interfaces for reading another process's memory and sending it keyboard and mouse input, with memory searches and byte-pattern scans.</Description>

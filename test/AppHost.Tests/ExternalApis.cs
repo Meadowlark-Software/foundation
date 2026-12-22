@@ -8,7 +8,7 @@ namespace Meadowlark.Foundation.AppHost.Tests;
 // Static because it holds only a helper the probe tests share.
 internal static class ExternalApis
 {
-    // The template's API with external endpoints and health probes, added in either order, which must not matter.
+    // The template's API with external endpoints and health probes. The order in which they are added must not matter.
     public static IResourceBuilder<DotnetProjectResource> Create(IDistributedApplicationBuilder builder, string name, bool externalFirst)
     {
         var api = builder.AddDotnetProject(name, Model.ApiProject);

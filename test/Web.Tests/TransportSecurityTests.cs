@@ -22,7 +22,7 @@ public sealed class TransportSecurityTests
     [Fact]
     public async Task AListedProxySaysTheRequestCameOverHttpsAndBrowsersAreToldToStayOnIt()
     {
-        // ASP.NET always trusts the machine itself, which is where the test's requests come from.
+        // The requests come from the local machine, which ASP.NET always trusts.
         await using var site = await StartAsync("Production");
 
         using var response = await SendAsync(site, forwardedProto: "https");
@@ -169,7 +169,7 @@ public sealed class TransportSecurityTests
         var site = WebSite.Create(
             app =>
             {
-                // the requests come from the machine itself, which is always listed; this stands in for a proxy elsewhere
+                // The requests come from the local machine, which is always trusted. This stands in for a proxy elsewhere.
                 if (fromAddress is not null)
                 {
                     app.Use((context, next) =>

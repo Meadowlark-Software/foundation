@@ -1,9 +1,6 @@
 namespace Meadowlark.Foundation.Processes.Tests;
 
-/// <summary>
-/// The byte-pattern matcher a module image is scanned with, tested as arithmetic over a
-/// buffer: a scanner that matched the wrong byte would resolve a plausible wrong address.
-/// </summary>
+/// <summary>Tests the byte-pattern matcher over buffers.</summary>
 public sealed class BytePatternTests
 {
     [Fact]
@@ -30,8 +27,8 @@ public sealed class BytePatternTests
     [Fact]
     public void FindFirstFindsTheOffsetOfAMatchBeyondTheFirstByte()
     {
-        // The buffer deliberately starts with a byte the pattern also contains, so an implementation
-        // that returned the first anchor hit rather than the first full match would return 0 here.
+        // The buffer starts with the pattern's first byte, so returning the first anchor hit instead of the first full
+        // match would return 0.
         var pattern = BytePattern.Parse("48 8B 8C C6");
 
         var buffer = new byte[] { 0x48, 0x00, 0x48, 0x03, 0x48, 0x8B, 0x8C, 0xC6, 0x00 };
@@ -53,8 +50,7 @@ public sealed class BytePatternTests
     [Fact]
     public void APatternThatIsAllWildcardsMatchesAtTheStart()
     {
-        // Degenerate but real: a scanner given "?? ??" must match rather than loop forever or report
-        // nothing, because "not found" is read as "this build changed".
+        // Reporting no match would suggest that the build changed.
         var pattern = BytePattern.Parse("?? ??");
 
         Assert.Equal(0, pattern.FindFirst([0x01, 0x02, 0x03]));
@@ -64,8 +60,7 @@ public sealed class BytePatternTests
     [Fact]
     public void MatchesAtRefusesAMatchThatWouldRunPastTheBuffer()
     {
-        // Silently returning false would read as "the build changed", which is the one conclusion a
-        // scanner must not reach by accident.
+        // Returning false would suggest that the build changed.
         var pattern = BytePattern.Parse("AA BB CC");
 
         Assert.Throws<ArgumentOutOfRangeException>(() => pattern.MatchesAt([0x00, 0xAA, 0xBB], 1));
@@ -75,7 +70,7 @@ public sealed class BytePatternTests
     [Fact]
     public void APatternRoundTripsThroughItsOwnText()
     {
-        // A caller prints and saves the pattern it scanned with, so the text form has to be the canonical one.
+        // A caller can save the text and parse it again.
         Assert.Equal("48 03 ?? C6", BytePattern.Parse("48 03 ?? C6").ToString());
         Assert.Equal("48 03 ?? C6", BytePattern.Parse("48  03\t??\nC6").ToString());
     }

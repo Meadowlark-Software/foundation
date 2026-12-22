@@ -21,7 +21,7 @@ public static class NoteEndpoints
         return notes;
     }
 
-    // The client passes each page's next as after for the page that follows.
+    // To get the page after another, the client passes that page's `next` as `after`.
     private static async Task<Results<Ok<Page<Note>>, ProblemHttpResult>> ListNotes(
         ClaimsPrincipal user, string? after, INoteService notes, CancellationToken cancellationToken) =>
         (await notes.ListAsync(AuthorOf(user), new PageRequest(after), cancellationToken)).OkOrBadCursor();
@@ -34,7 +34,7 @@ public static class NoteEndpoints
             WriteNoteOutcome.Refused refused => Problems.Invalid(("text", refused.Code)),
         };
 
-    // Every endpoint needs a signed-in person, known by the key their sessions and rate limits are, so two people of the
-    // same name never share notes, and a renamed one keeps theirs.
+    // Every endpoint requires a signed-in person. Notes are kept under the person's key, not their name, so two people with
+    // the same name never share notes, and a renamed person keeps theirs.
     private static string AuthorOf(ClaimsPrincipal user) => user.RequiredPersonKey();
 }

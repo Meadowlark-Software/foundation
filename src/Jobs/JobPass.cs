@@ -43,7 +43,7 @@ public sealed record JobPass
     /// <returns>The result.</returns>
     public static JobPass Again(string? summary = null) => new(Cadence.Again, TimeSpan.Zero, summary);
 
-    /// <summary>How long to wait before the next pass, given how long this one took.</summary>
+    /// <summary>Gets the delay before the next pass, given how long this one took.</summary>
     internal TimeSpan WaitAfter(TimeSpan took) => Timing switch
     {
         Cadence.After => Wait,

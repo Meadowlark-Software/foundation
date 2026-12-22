@@ -232,7 +232,7 @@ public sealed class PersonRolesTests : IAsyncLifetime
         return await _site.Client.SendAsync(request, Token);
     }
 
-    // As a service's own table would hold them.
+    // Stands in for a service's own table of roles.
     internal sealed class RoleTable
     {
         private readonly Dictionary<string, string[]> _roles = new(StringComparer.Ordinal);
@@ -274,7 +274,7 @@ public sealed class PersonRolesTests : IAsyncLifetime
         }
     }
 
-    // As a service's own IPersonRoles would read them from its database.
+    // Stands in for a service's IPersonRoles that reads its database.
     internal sealed class TableRoles : IPersonRoles
     {
         private readonly RoleTable _table;
@@ -288,7 +288,7 @@ public sealed class PersonRolesTests : IAsyncLifetime
             ValueTask.FromResult(_table.Of(person));
     }
 
-    // A service's own, which must stay the one ASP.NET uses.
+    // Stands in for a service's own handler, which ASP.NET must keep using.
     internal sealed class OwnResultHandler : IAuthorizationMiddlewareResultHandler
     {
         private readonly AuthorizationMiddlewareResultHandler _aspNet = new();

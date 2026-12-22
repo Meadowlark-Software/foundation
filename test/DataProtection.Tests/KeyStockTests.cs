@@ -72,7 +72,7 @@ public sealed class KeyStockTests
         Assert.True(usable[^1].ExpirationDate >= time.GetUtcNow() + YearAheadKeyStock.Ahead);
     }
 
-    // Whoever could write as a process could otherwise add a key they knew, and forge with it.
+    // A process that could write to the store could add a key it knows and forge values with it.
     [Fact]
     public void AProcessThatReadsTheKeysMakesNone()
     {
@@ -182,7 +182,7 @@ public sealed class KeyStockTests
         return store;
     }
 
-    // As a service protected its tokens before the move.
+    // Protects a token as a service did before the move.
     private static string ProtectedBefore(MemoryKeys old, SharedDataProtection protection)
     {
         var builder = Builder("Api");

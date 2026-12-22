@@ -10,7 +10,7 @@ internal static partial class SignInLog
     [LoggerMessage(
         EventId = 1,
         Level = LogLevel.Warning,
-        Message = "Anyone may sign in as anyone, by name alone, at {Path}, as SignIn:OpenId:Authority is not set; set it and SignIn:OpenId:ClientId to sign people in through an OpenID Connect provider")]
+        Message = "Anyone may sign in as anyone, by name alone, at {Path}, because SignIn:OpenId:Authority is not set. To use an OpenID Connect provider, set it and SignIn:OpenId:ClientId.")]
     public static partial void DevelopmentSignIn(ILogger logger, string path);
 
     [LoggerMessage(

@@ -18,8 +18,8 @@ internal sealed class GeneratedClientSchemas : IOpenApiSchemaTransformer
         if (context.JsonTypeInfo.Kind == JsonTypeInfoKind.Object && schema.Properties is { Count: > 0 } properties)
         {
             var nullability = new NullabilityInfoContext();
-            // A property with ShouldSerialize, as [JsonIgnore(Condition = WhenWritingNull)] or WhenWritingDefault gives it,
-            // may be left out of what the API writes, so it is never required here.
+            // ShouldSerialize is set on a property that may be omitted when writing, such as by
+            // [JsonIgnore(Condition = WhenWritingNull)] or WhenWritingDefault.
             foreach (var property in context.JsonTypeInfo.Properties.Where(property =>
                 property.Get is not null && property.ShouldSerialize is null && properties.ContainsKey(property.Name)))
             {
