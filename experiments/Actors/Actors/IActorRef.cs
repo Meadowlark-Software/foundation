@@ -30,12 +30,18 @@ public interface IActorRef<TMessage>
     /// <returns>Whether the actor handled it, now or before.</returns>
     ValueTask<DeliveryOutcome> DeliverAsync(TMessage message, TimeSpan? timeout, CommandId? command, CancellationToken cancellationToken);
 
-    /// <summary>Sends a request that carries a reply channel, waiting for room and then for the reply.</summary>
+    /// <summary>Sends a request, waiting for room and then for the reply.</summary>
     /// <typeparam name="TReply">The reply's type.</typeparam>
-    /// <param name="request">Builds the request around the channel the actor replies to.</param>
+    /// <param name="request">The request, which must be an <see cref="IRequest{TReply}"/> of that reply. The generated methods ensure it is.</param>
     /// <param name="timeout">How long to wait, for room and the reply together, or <see langword="null"/> for the actor's default.</param>
     /// <param name="cancellationToken">Stops the wait.</param>
     /// <returns>The reply, or why there is none.</returns>
-    ValueTask<AskOutcome<TReply>> Ask<TReply>(
-        Func<IReplyTo<TReply>, TMessage> request, TimeSpan? timeout, CancellationToken cancellationToken);
+    ValueTask<AskOutcome<TReply>> Ask<TReply>(TMessage request, TimeSpan? timeout, CancellationToken cancellationToken);
+
+    /// <summary>Sends a request for this actor to answer in place of the one that was asked, as <see cref="Tell"/> does.</summary>
+    /// <typeparam name="TReply">The reply's type.</typeparam>
+    /// <param name="request">The request, which must be an <see cref="IRequest{TReply}"/> of that reply. The generated methods ensure it is.</param>
+    /// <param name="replyTo">Where the first asker waits.</param>
+    /// <returns>Whether it was accepted. If not, the caller must still reply.</returns>
+    TellOutcome Forward<TReply>(TMessage request, IReplyTo<TReply> replyTo);
 }

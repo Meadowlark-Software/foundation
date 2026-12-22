@@ -2,17 +2,17 @@ namespace Meadowlark.Foundation.Actors.Tests;
 
 public sealed record Deposit(decimal Amount);
 
-public sealed record Withdraw(decimal Amount, IReplyTo<Withdrawal> ReplyTo);
+public sealed record Withdraw(decimal Amount) : IRequest<Withdrawal>;
 
-public sealed record GetHistory(IReplyTo<IReadOnlyList<decimal>> ReplyTo);
+public sealed record GetHistory : IRequest<IReadOnlyList<decimal>>;
 
 /// <summary>Has the account pass the question on to another, which replies to the asker itself.</summary>
-public sealed record WithdrawFrom(string Other, decimal Amount, IReplyTo<Withdrawal> ReplyTo);
+public sealed record WithdrawFrom(string Other, decimal Amount) : IRequest<Withdrawal>;
 
 public sealed record Break(string Reason);
 
 /// <summary>Never answered.</summary>
-public sealed record Ignore(IReplyTo<int> ReplyTo);
+public sealed record Ignore : IRequest<int>;
 
 [WireProtocol("accounts")]
 public union AccountMessage(Deposit, Withdraw, GetHistory, WithdrawFrom, Break, Ignore);

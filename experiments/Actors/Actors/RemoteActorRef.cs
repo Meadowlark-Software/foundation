@@ -24,15 +24,14 @@ internal sealed class RemoteActorRef<TMessage> : IActorRef<TMessage>, IKeyedRef<
 
     private TimeSpan ReplyTimeout => _link.Options.ReplyTimeout;
 
-    public TellOutcome Tell(TMessage message)
-    {
-        _link.Send(_owner, Frame(message, new Sending(WireConfirm.None, TimeSpan.Zero, null)));
-        return TellOutcomes.Accepted;
-    }
+    public TellOutcome Tell(TMessage message) => Tell(message, null);
 
-    public async ValueTask<TellOutcome> TellAsync(TMessage message, CancellationToken cancellationToken)
+    public ValueTask<TellOutcome> TellAsync(TMessage message, CancellationToken cancellationToken) =>
+        TellAsync(message, null, cancellationToken);
+
+    private async ValueTask<TellOutcome> TellAsync(TMessage message, object? replyTo, CancellationToken cancellationToken)
     {
-        var frame = Frame(message, new Sending(WireConfirm.Taken, ReplyTimeout, null));
+        var frame = Frame(message, new Sending(WireConfirm.Taken, ReplyTimeout) { ReplyTo = Address(message, replyTo) });
         while (true)
         {
             // The owner answers within the wait it was given, full mailbox or not, so twice that means it is gone.
@@ -64,7 +63,7 @@ internal sealed class RemoteActorRef<TMessage> : IActorRef<TMessage>, IKeyedRef<
         using var wait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
         try
         {
-            var frame = Frame(message, new Sending(WireConfirm.Handled, limit, command));
+            var frame = Frame(message, new Sending(WireConfirm.Handled, limit) { Command = command });
             var answer = await _link.RequestAsync(_owner, frame, wait.Token).ConfigureAwait(false);
             if (answer is null)
             {
@@ -85,9 +84,23 @@ internal sealed class RemoteActorRef<TMessage> : IActorRef<TMessage>, IKeyedRef<
         }
     }
 
-    public ValueTask<AskOutcome<TReply>> Ask<TReply>(
-        Func<IReplyTo<TReply>, TMessage> request, TimeSpan? timeout, CancellationToken cancellationToken) =>
-        AskExchange.RunAsync(this, request, timeout ?? ReplyTimeout, _link.Time, cancellationToken);
+    public ValueTask<AskOutcome<TReply>> Ask<TReply>(TMessage request, TimeSpan? timeout, CancellationToken cancellationToken) =>
+        AskExchange.RunAsync<TMessage, TReply>(request, (reply, wait) => TellAsync(request, reply, wait), timeout ?? ReplyTimeout, _link.Time, cancellationToken);
+
+    public TellOutcome Forward<TReply>(TMessage request, IReplyTo<TReply> replyTo)
+    {
+        Request.Expect<TMessage, TReply>(request);
+        return Tell(request, replyTo);
+    }
+
+    private TellOutcome Tell(TMessage message, object? replyTo)
+    {
+        _link.Send(_owner, Frame(message, new Sending(WireConfirm.None, TimeSpan.Zero) { ReplyTo = Address(message, replyTo) }));
+        return TellOutcomes.Accepted;
+    }
+
+    private string? Address(TMessage message, object? replyTo) =>
+        replyTo is null ? null : Kind.Replies.Of(message).Export(replyTo, _replies);
 
     private static TellOutcome Told(byte[] bytes)
     {
@@ -103,5 +116,5 @@ internal sealed class RemoteActorRef<TMessage> : IActorRef<TMessage>, IKeyedRef<
     }
 
     private byte[] Frame(TMessage message, Sending sending) => WireFrame.WriteMessage(
-        (Kind.Name, _key), sending, json => Kind.Wire.Write(new WireWriter(json, _replies), message));
+        (Kind.Name, _key), sending, json => Kind.Wire.Write(new WireWriter(json), message));
 }

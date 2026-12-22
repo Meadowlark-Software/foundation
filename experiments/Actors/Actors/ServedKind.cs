@@ -26,32 +26,34 @@ internal sealed class ServedKind<TMessage> : IServedKind
 
     public TimeSpan ReplyTimeout => _options.ReplyTimeout;
 
-    public IActorRef<TMessage>? Find(string key) => _actors.FindOrSpawn(key, () => _factory(key), _options);
+    public MailboxActorCell<TMessage>? Find(string key) => _actors.FindOrSpawn(key, () => _factory(key), _options);
 
     public void Start(string key) => Find(key);
 
     public Task<bool> ForgetSentAsync(string key, CommandId command) =>
-        (Find(key) as IActorCell)?.ForgetSentAsync(command) ?? Task.FromResult(false);
+        Find(key)?.ForgetSentAsync(command) ?? Task.FromResult(false);
 
     public KeyedActorRef<TMessage> Get(string key) => new(this, key, ActorPath.TopLevel(_kind.Name).Child(key));
 
     public Task StopAsync() => _actors.StopAllAsync(close: true);
 
-    public async ValueTask<byte[]> ReceiveAsync(string key, JsonElement message, Sending sending, IReplyDirectory replies)
+    public async ValueTask<byte[]> ReceiveAsync(string key, JsonElement message, Sending sending, NodeReplies replies)
     {
         // Until the message is in the mailbox nothing here awaits, unless the mailbox is full, so messages keep their order.
-        return _kind.Decode(message, replies) switch
+        return _kind.Decode(message) switch
         {
             DecodeOutcome<TMessage>.Malformed malformed => WireFrame.WriteAnswer(WireAnswer.Refused, malformed.Reason),
-            DecodeOutcome<TMessage>.Decoded decoded => await GiveAsync(Get(key), decoded.Message, sending).ConfigureAwait(false),
+            DecodeOutcome<TMessage>.Decoded decoded => await GiveAsync(Get(key), decoded.Message, sending, replies).ConfigureAwait(false),
         };
     }
 
-    private async ValueTask<byte[]> GiveAsync(KeyedActorRef<TMessage> actor, TMessage message, Sending sending) =>
-        sending.Confirm switch
+    private async ValueTask<byte[]> GiveAsync(KeyedActorRef<TMessage> actor, TMessage message, Sending sending, NodeReplies replies)
+    {
+        var replyTo = sending.ReplyTo is null ? null : _kind.Replies.Of(message).Import(sending.ReplyTo, replies);
+        return sending.Confirm switch
         {
-            WireConfirm.None => WireFrame.WriteAnswer(actor.Tell(message)),
-            WireConfirm.Taken => await TakeAsync(actor, message, sending.Wait).ConfigureAwait(false),
+            WireConfirm.None => WireFrame.WriteAnswer(actor.Tell(message, replyTo)),
+            WireConfirm.Taken => await TakeAsync(actor, message, replyTo, sending.Wait).ConfigureAwait(false),
             WireConfirm.Handled => await actor.DeliverAsync(message, sending.Wait, sending.Command, CancellationToken.None).ConfigureAwait(false) switch
             {
                 DeliveryOutcome.Handled => WireFrame.WriteAnswer(WireAnswer.Handled),
@@ -61,13 +63,14 @@ internal sealed class ServedKind<TMessage> : IServedKind
             },
             _ => throw new ArgumentOutOfRangeException(nameof(sending), sending.Confirm, "Expected None, Taken or Handled."),
         };
+    }
 
-    private async ValueTask<byte[]> TakeAsync(KeyedActorRef<TMessage> actor, TMessage message, TimeSpan wait)
+    private async ValueTask<byte[]> TakeAsync(KeyedActorRef<TMessage> actor, TMessage message, object? replyTo, TimeSpan wait)
     {
         using var deadline = new CancellationTokenSource(wait, Time);
         try
         {
-            return WireFrame.WriteAnswer(await actor.TellAsync(message, deadline.Token).ConfigureAwait(false));
+            return WireFrame.WriteAnswer(await actor.TellAsync(message, replyTo, deadline.Token).ConfigureAwait(false));
         }
         catch (OperationCanceledException)
         {

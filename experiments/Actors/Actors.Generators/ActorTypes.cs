@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 
@@ -17,6 +18,10 @@ internal static class ActorTypes
 
     public static bool Is(ITypeSymbol type, string name) =>
         type is INamedTypeSymbol { Arity: 1 } named && named.Name == name && named.ContainingNamespace.ToDisplayString() == Namespace;
+
+    /// <summary>Finds the replies a message says it has, of which there should be one at most.</summary>
+    public static IReadOnlyList<ITypeSymbol> RepliesOf(ITypeSymbol message) =>
+        [.. message.AllInterfaces.Where(face => Is(face, "IRequest")).Select(face => face.TypeArguments[0])];
 
     public static bool IsWireProtocol(INamedTypeSymbol type) =>
         type.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == WireProtocolAttribute);

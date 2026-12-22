@@ -33,5 +33,5 @@ internal sealed partial class Napper : IActor<NapperMessage>, IStateful<NapperSt
     private void Handle(StartChild start, IActorContext<NapperMessage> context) =>
         context.Spawn("child", () => new Counter(_log));
 
-    private void Handle(GetNudges request) => request.ReplyTo.Reply(State.Nudges);
+    private int Handle(GetNudges request) => State.Nudges;
 }

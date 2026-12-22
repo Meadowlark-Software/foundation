@@ -15,28 +15,27 @@ internal sealed partial class Account : IActor<AccountMessage>, IStateful<Accoun
 
     private void Handle(Deposit deposit) => State = new AccountState(State.Balance + deposit.Amount);
 
-    private void Handle(GetBalance request) => request.ReplyTo.Reply(new Balance(State.Balance, _name));
+    private Balance Handle(GetBalance request) => new(State.Balance, _name);
 
-    private void Handle(Withdraw withdraw) => TryWithdraw(withdraw.Amount, withdraw.ReplyTo);
-
-    private void Handle(Transfer transfer, IActorContext<AccountMessage> context)
+    private Withdrawal Handle(Withdraw withdraw)
     {
-        if (TryWithdraw(transfer.Amount, transfer.ReplyTo))
+        if (withdraw.Amount > State.Balance)
+        {
+            return new InsufficientFunds(withdraw.Amount - State.Balance);
+        }
+
+        State = new AccountState(State.Balance - withdraw.Amount);
+        return new Withdrawn(State.Balance);
+    }
+
+    private Withdrawal Handle(Transfer transfer, IActorContext<AccountMessage> context)
+    {
+        var withdrawal = Handle(new Withdraw(transfer.Amount));
+        if (withdrawal is Withdrawn)
         {
             context.Send(_node.Get(AccountMessage.Kind, transfer.To), new Deposit(transfer.Amount));
         }
-    }
 
-    private bool TryWithdraw(decimal amount, IReplyTo<Withdrawal> replyTo)
-    {
-        if (amount > State.Balance)
-        {
-            replyTo.Reply(new InsufficientFunds(amount - State.Balance));
-            return false;
-        }
-
-        State = new AccountState(State.Balance - amount);
-        replyTo.Reply(new Withdrawn(State.Balance));
-        return true;
+        return withdrawal;
     }
 }

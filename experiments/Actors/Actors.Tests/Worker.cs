@@ -17,5 +17,5 @@ internal sealed partial class Worker : IActor<WorkerMessage>, IStateful<WorkerSt
 
     private void Handle(WorkFailed failed) => State = new WorkerState([.. State.Results, $"failed: {failed.Problem}"]);
 
-    private void Handle(GetResults request) => request.ReplyTo.Reply(State.Results);
+    private IReadOnlyList<string> Handle(GetResults request) => State.Results;
 }

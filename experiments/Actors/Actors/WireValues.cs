@@ -90,15 +90,7 @@ public static class WireValues
 
             writer.Json.WriteEndArray();
         },
-        reader => [.. reader.Json.EnumerateArray().Select(each => item.Read(reader.At(each)))]);
-
-    /// <summary>Makes how a reply channel is written: as an address the actor's process sends the reply to.</summary>
-    /// <typeparam name="TReply">The reply's type.</typeparam>
-    /// <param name="reply">How the reply is written.</param>
-    /// <returns>The wire value.</returns>
-    public static IWireValue<IReplyTo<TReply>> ReplyTo<TReply>(IWireValue<TReply> reply) => new WireValue<IReplyTo<TReply>>(
-        (writer, value) => writer.Json.WriteStringValue(writer.Replies.Export(value, reply)),
-        reader => reader.Replies.Import(OfString.Read(reader), reply));
+        reader => [.. reader.Json.EnumerateArray().Select(each => item.Read(new WireReader(each)))]);
 
     private static void WriteOptional(WireWriter writer, bool hasValue, Action write)
     {

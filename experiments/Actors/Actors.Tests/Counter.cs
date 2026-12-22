@@ -18,7 +18,7 @@ internal sealed partial class Counter : IActor<CounterMessage>
 
     private void Handle(Increment increment) => _count++;
 
-    private void Handle(GetCount request) => request.ReplyTo.Reply(_count);
+    private int Handle(GetCount request) => _count;
 
     private static void Handle(Fail fail) => throw new InvalidOperationException(fail.Reason);
 

@@ -23,5 +23,5 @@ internal sealed partial class Vault : IActor<VaultMessage>, IStateful<VaultState
         }
     }
 
-    private void Handle(GetReceived request) => request.ReplyTo.Reply(State.Received);
+    private IReadOnlyList<int> Handle(GetReceived request) => State.Received;
 }

@@ -30,7 +30,7 @@ internal sealed class RemoteReplyTo<TReply> : IReplyTo<TReply>
         var frame = WireFrame.Write(json =>
         {
             json.WriteString(WireFrame.Reply, _id);
-            new WireWriter(json, new NoReplies()).Field(WireFrame.Value, reply, _wire);
+            new WireWriter(json).Field(WireFrame.Value, reply, _wire);
         });
         HeldReplies.Send(() => _link.Send(_node, frame));
     }

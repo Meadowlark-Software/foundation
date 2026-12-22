@@ -2,7 +2,7 @@ namespace Meadowlark.Foundation.Actors.Tests;
 
 public sealed record Increment;
 
-public sealed record GetCount(IReplyTo<int> ReplyTo);
+public sealed record GetCount : IRequest<int>;
 
 public sealed record Fail(string Reason);
 

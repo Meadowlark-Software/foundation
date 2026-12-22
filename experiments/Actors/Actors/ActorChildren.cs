@@ -66,14 +66,14 @@ internal sealed class ActorChildren
 
     /// <summary>Finds the actor of a name, starting it if none is running.</summary>
     /// <returns>The actor, or <see langword="null"/> once closed.</returns>
-    public IActorRef<TMessage>? FindOrSpawn<TMessage>(string name, Func<IActor<TMessage>> factory, SpawnOptions options)
+    public MailboxActorCell<TMessage>? FindOrSpawn<TMessage>(string name, Func<IActor<TMessage>> factory, SpawnOptions options)
     {
         lock (_gate)
         {
             if (_cells.TryGetValue(name, out var running) && !running.IsEnding)
             {
                 // Every name here is of one kind, so of one protocol.
-                return (IActorRef<TMessage>)running;
+                return (MailboxActorCell<TMessage>)running;
             }
 
             if (_closed)

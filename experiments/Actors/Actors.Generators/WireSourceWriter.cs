@@ -16,7 +16,8 @@ internal static class WireSourceWriter
         var source = SourceText.Begin(protocol.Namespace)
             .AppendLine((protocol.IsPublic ? "public" : "internal") + " static class " + protocol.Name + "Wire")
             .AppendLine("{")
-            .AppendLine("    private static readonly " + kind + " kind = new(\"" + model.Kind + "\", new " + model.Codecs.First().Name + "());")
+            .AppendLine("    private static readonly " + kind + " kind = new(\"" + model.Kind + "\", new " + model.Codecs.First().Name + "(), new " + Runtime + "WireReplies()"
+                + string.Concat(model.Requests.Select(request => ".With<" + request.Type + ", " + request.Reply + ">(" + request.Wire + ")")) + ");")
             .AppendLine()
             .AppendLine("    extension(" + protocol.Protocol + ")")
             .AppendLine("    {")

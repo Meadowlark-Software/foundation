@@ -13,6 +13,7 @@ internal static class WireFrame
     public const string Wait = "waitMs";
     public const string Source = "source";
     public const string Number = "number";
+    public const string ReplyTo = "replyTo";
     public const string Message = "message";
     public const string Reply = "reply";
     public const string Value = "value";
@@ -49,6 +50,11 @@ internal static class WireFrame
             json.WriteNumber(Number, command.Number);
         }
 
+        if (sending.ReplyTo is not null)
+        {
+            json.WriteString(ReplyTo, sending.ReplyTo);
+        }
+
         json.WritePropertyName(Message);
         message(json);
     });
@@ -65,7 +71,7 @@ internal static class WireFrame
     public static (WireAnswer Answer, string Reason) ReadAnswer(byte[] bytes)
     {
         using var document = JsonDocument.Parse(bytes, Strict);
-        return (WireValues.Enum<WireAnswer>().Read(new WireReader(document.RootElement.GetProperty(Answer), new NoReplies())),
+        return (WireValues.Enum<WireAnswer>().Read(new WireReader(document.RootElement.GetProperty(Answer))),
             document.RootElement.TryGetProperty(Reason, out var reason) ? reason.GetString() ?? string.Empty : string.Empty);
     }
 

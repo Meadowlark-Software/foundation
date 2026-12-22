@@ -8,15 +8,15 @@ namespace Meadowlark.Foundation.Actors;
 /// <remarks>The generator makes one for each union marked with <see cref="WireProtocolAttribute"/>, as its static <c>Kind</c>.</remarks>
 public sealed class ActorKind<TMessage>
 {
-    private static readonly NoReplies Outside = new();
-
     /// <summary>Initializes a new instance of the <see cref="ActorKind{TMessage}"/> class.</summary>
     /// <param name="name">The kind's name.</param>
     /// <param name="wire">How its messages are written.</param>
-    public ActorKind(string name, IWireValue<TMessage> wire)
+    /// <param name="replies">How the replies to its requests are written.</param>
+    public ActorKind(string name, IWireValue<TMessage> wire, WireReplies replies)
     {
         Name = name;
         Wire = wire;
+        Replies = replies;
     }
 
     /// <summary>Gets the kind's name.</summary>
@@ -24,15 +24,17 @@ public sealed class ActorKind<TMessage>
 
     internal IWireValue<TMessage> Wire { get; }
 
+    internal WireReplies Replies { get; }
+
     /// <summary>Writes a message as JSON for a broker, such as a command another service publishes.</summary>
-    /// <param name="message">The message, which must not expect a reply.</param>
+    /// <param name="message">The message. If it is a request, its reply goes nowhere.</param>
     /// <returns>The JSON, in UTF-8.</returns>
     public byte[] Encode(TMessage message)
     {
         var buffer = new ArrayBufferWriter<byte>();
         using (var json = new Utf8JsonWriter(buffer))
         {
-            Wire.Write(new WireWriter(json, Outside), message);
+            Wire.Write(new WireWriter(json), message);
         }
 
         return buffer.WrittenSpan.ToArray();
@@ -46,7 +48,7 @@ public sealed class ActorKind<TMessage>
         try
         {
             using var document = JsonDocument.Parse(json, WireFrame.Strict);
-            return Decode(document.RootElement, Outside);
+            return Decode(document.RootElement);
         }
         catch (JsonException error)
         {
@@ -54,11 +56,11 @@ public sealed class ActorKind<TMessage>
         }
     }
 
-    internal DecodeOutcome<TMessage> Decode(JsonElement json, IReplyDirectory replies)
+    internal DecodeOutcome<TMessage> Decode(JsonElement json)
     {
         try
         {
-            return new DecodeOutcome<TMessage>.Decoded(Wire.Read(new WireReader(json, replies)));
+            return new DecodeOutcome<TMessage>.Decoded(Wire.Read(new WireReader(json)));
         }
 #pragma warning disable CA1031 // The JSON is another process's, and a record's own constructor may refuse it with any exception.
         catch (Exception error)

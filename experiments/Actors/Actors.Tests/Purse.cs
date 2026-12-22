@@ -6,17 +6,17 @@ internal sealed partial class Purse : IActor<PurseMessage>, IStateful<PurseState
 
     private void Handle(Put put) => State = State with { Coins = State.Coins + put.Coins };
 
-    private void Handle(Take take)
+    private void Handle(Take take, IReplyTo<int> replyTo)
     {
         State = State with { Coins = State.Coins - take.Coins };
-        take.ReplyTo.Reply(State.Coins);
+        replyTo.Reply(State.Coins);
         if (take.ThenFail)
         {
             throw new InvalidOperationException("Failed after replying.");
         }
     }
 
-    private void Handle(Look look) => look.ReplyTo.Reply(State.Coins);
+    private int Handle(Look look) => State.Coins;
 
     private static void Handle(SpawnThenFail spawn, IActorContext<PurseMessage> context)
     {

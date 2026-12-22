@@ -13,7 +13,7 @@ public interface IStateful
 }
 
 /// <summary>An actor whose state is loaded before its first message and saved after each message that changes it.</summary>
-/// <typeparam name="TState">The state: an immutable positional record of what a message can hold, other than a reply channel.</typeparam>
+/// <typeparam name="TState">The state: an immutable positional record of what a message can hold.</typeparam>
 /// <remarks>
 /// The property needs a setter too, which can be private; a partial class then has the rest generated. Replies made while
 /// handling a message are sent once the state is saved. When a handler throws or the state cannot be saved, they are

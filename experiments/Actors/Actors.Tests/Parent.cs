@@ -16,22 +16,22 @@ internal sealed partial class Parent : IActor<ParentMessage>
         return ValueTask.CompletedTask;
     }
 
-    private void Handle(SpawnCounter spawn, IActorContext<ParentMessage> context) =>
-        spawn.ReplyTo.Reply(context.Spawn(spawn.Name, () => new Counter(_log), spawn.Options));
+    private IActorRef<CounterMessage> Handle(SpawnCounter spawn, IActorContext<ParentMessage> context) =>
+        context.Spawn(spawn.Name, () => new Counter(_log), spawn.Options);
 
-    private static void Handle(WatchCounter watch, IActorContext<ParentMessage> context)
+    private static Done Handle(WatchCounter watch, IActorContext<ParentMessage> context)
     {
         context.Watch(watch.Counter);
-        watch.ReplyTo.Reply(new Done());
+        return new Done();
     }
 
-    private static void Handle(StartTicking start, IActorContext<ParentMessage> context)
+    private static Done Handle(StartTicking start, IActorContext<ParentMessage> context)
     {
         context.Schedule(new Tick(), start.Every, start.Every);
-        start.ReplyTo.Reply(new Done());
+        return new Done();
     }
 
     private void Handle(Tick tick) => _ticks++;
 
-    private void Handle(GetTicks request) => request.ReplyTo.Reply(_ticks);
+    private int Handle(GetTicks request) => _ticks;
 }

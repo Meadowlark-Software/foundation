@@ -2,12 +2,12 @@ namespace Meadowlark.Foundation.Actors.Sample;
 
 internal sealed record Deposit(decimal Amount);
 
-internal sealed record Withdraw(decimal Amount, IReplyTo<Withdrawal> ReplyTo);
+internal sealed record Withdraw(decimal Amount) : IRequest<Withdrawal>;
 
 /// <summary>Withdraws, and has the other account handle a deposit exactly once, whatever crashes.</summary>
-internal sealed record Transfer(string To, decimal Amount, IReplyTo<Withdrawal> ReplyTo);
+internal sealed record Transfer(string To, decimal Amount) : IRequest<Withdrawal>;
 
-internal sealed record GetBalance(IReplyTo<Balance> ReplyTo);
+internal sealed record GetBalance : IRequest<Balance>;
 
 internal sealed record AccountState(decimal Balance);
 

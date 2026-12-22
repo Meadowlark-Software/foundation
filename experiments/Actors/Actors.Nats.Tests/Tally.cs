@@ -19,5 +19,5 @@ internal sealed partial class Tally : IActor<TallyMessage>, IStateful<TallyState
         State = new TallyState(State.Total + add.Amount);
     }
 
-    private void Handle(GetTotal request) => request.ReplyTo.Reply(State.Total);
+    private int Handle(GetTotal request) => State.Total;
 }

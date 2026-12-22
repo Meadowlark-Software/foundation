@@ -25,6 +25,9 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
 
     public CancellationToken Stopping => _cell.Stopping;
 
+    /// <summary>Gets or sets where the reply to the message being handled goes, if it was asked.</summary>
+    public object? Asker { get; set; }
+
     /// <summary>Gets a value indicating whether the actor started or watches nothing that a stop would end.</summary>
     public bool IsFree
     {
@@ -41,6 +44,8 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
         _children.Spawn(name, factory, options);
 
     public void Send<TOther>(IActorRef<TOther> actor, TOther message) => _state.Send(actor, message);
+
+    public IReplyTo<TReply> ReplyTo<TReply>(IRequest<TReply> request) => Asker is null ? new NoAsker<TReply>() : (IReplyTo<TReply>)Asker;
 
     public void Watch<TOther>(IActorRef<TOther> other) => _watches.Watch(_cell, WatchList.CellOf(other));
 

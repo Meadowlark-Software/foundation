@@ -115,7 +115,7 @@ public sealed class StateTests : IAsyncDisposable
     public async Task ACommandWhoseHandlerFailsIsNotCountedAsHandled()
     {
         var purse = Spawn();
-        var failing = new Take(1, true, new NoOne());
+        var failing = new Take(1, true);
         var first = new CommandId("bank", 1);
 
         Assert.IsType<DeliveryOutcome.Failed>(await purse.DeliverAsync(failing, null, first, Cancellation));
@@ -170,12 +170,4 @@ public sealed class StateTests : IAsyncDisposable
     private static async Task<int> CoinsAsync(IActorRef<PurseMessage> purse) => (await purse.LookAsync(Cancellation)).Require();
 
     private IActorRef<PurseMessage> Spawn(SpawnOptions? options = null) => _system.Spawn("purse", () => new Purse(), options);
-
-    private sealed class NoOne : IReplyTo<int>
-    {
-        public void Reply(int reply)
-        {
-            // Nobody asked.
-        }
-    }
 }

@@ -54,10 +54,15 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         _ = Task.Run(() => RunAsync(after));
     }
 
-    public TellOutcome Tell(TMessage message) => _mailbox.Tell(message);
+    public TellOutcome Tell(TMessage message) => Tell(message, null);
+
+    public TellOutcome Tell(TMessage message, object? replyTo) => _mailbox.Tell(message, replyTo);
 
     public ValueTask<TellOutcome> TellAsync(TMessage message, CancellationToken cancellationToken) =>
-        _mailbox.TellAsync(new Envelope<TMessage>.Message(message, null, null), cancellationToken);
+        TellAsync(message, null, cancellationToken);
+
+    public ValueTask<TellOutcome> TellAsync(TMessage message, object? replyTo, CancellationToken cancellationToken) =>
+        _mailbox.TellAsync(new Envelope<TMessage>.Message(message) { ReplyTo = replyTo }, cancellationToken);
 
     public async ValueTask<DeliveryOutcome> DeliverAsync(
         TMessage message, TimeSpan? timeout, CommandId? command, CancellationToken cancellationToken)
@@ -67,7 +72,8 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         var handled = new TaskCompletionSource<DeliveryOutcome>(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
-            var told = await _mailbox.TellAsync(new Envelope<TMessage>.Message(message, handled, command), wait.Token).ConfigureAwait(false);
+            var envelope = new Envelope<TMessage>.Message(message) { Handled = handled, Command = command };
+            var told = await _mailbox.TellAsync(envelope, wait.Token).ConfigureAwait(false);
             return told is TellOutcome.Accepted
                 ? await handled.Task.WaitAsync(wait.Token).ConfigureAwait(false)
                 : new DeliveryOutcome.NotAccepted(told);
@@ -78,9 +84,14 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         }
     }
 
-    public ValueTask<AskOutcome<TReply>> Ask<TReply>(
-        Func<IReplyTo<TReply>, TMessage> request, TimeSpan? timeout, CancellationToken cancellationToken) =>
-        AskExchange.RunAsync(this, request, timeout ?? _options.ReplyTimeout, Time, cancellationToken);
+    public ValueTask<AskOutcome<TReply>> Ask<TReply>(TMessage request, TimeSpan? timeout, CancellationToken cancellationToken) =>
+        AskExchange.RunAsync<TMessage, TReply>(request, (reply, wait) => TellAsync(request, reply, wait), timeout ?? _options.ReplyTimeout, Time, cancellationToken);
+
+    public TellOutcome Forward<TReply>(TMessage request, IReplyTo<TReply> replyTo)
+    {
+        Request.Expect<TMessage, TReply>(request);
+        return Tell(request, replyTo);
+    }
 
     public void RequestStop() => _mailbox.RequestStop();
 
@@ -166,6 +177,7 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
                 case Envelope<TMessage>.Message message:
                     if (!_state.HasHandled(message.Command))
                     {
+                        _context.Asker = message.ReplyTo;
                         await _state.HandleAsync(_actor, () => _actor.Receive(message.Value, _context), message.Command).ConfigureAwait(false);
                     }
 

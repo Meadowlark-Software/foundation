@@ -7,7 +7,7 @@ methods, a method per message on its address, and the JSON its messages cross be
 
 ```csharp
 public sealed record Deposit(decimal Amount);
-public sealed record GetBalance(IReplyTo<decimal> ReplyTo);
+public sealed record GetBalance : IRequest<decimal>;
 
 [WireProtocol("accounts")] // Only for actors that other processes use.
 public union AccountMessage(Deposit, GetBalance);
@@ -18,7 +18,7 @@ public sealed partial class Account : IActor<AccountMessage>
 
     private void Handle(Deposit deposit) => _balance += deposit.Amount;
 
-    private void Handle(GetBalance request) => request.ReplyTo.Reply(_balance);
+    private decimal Handle(GetBalance request) => _balance;
 }
 ```
 
@@ -42,8 +42,9 @@ await node.StartAsync(cancellationToken);
 node.Get(AccountMessage.Kind, "42").Deposit(10m);
 ```
 
-A case with no handler, a handler for a type that is not a case, and a message that cannot cross between processes all
-fail the build (`ACT001` to `ACT006`). A class that writes its own `Receive` is left alone.
+A case with no handler, a request whose handler does not return its reply, a handler for a type that is not a case, and
+a message that cannot cross between processes all fail the build (`ACT001` to `ACT006`). A class that writes its own
+`Receive` is left alone.
 
 ## In and out of process
 
@@ -56,7 +57,7 @@ does not change when the actor moves:
 - **How a message gets there.** To its own node it is passed by reference, with no JSON. To another it goes through the
   generated codec and `IActorTransport`.
 - **When an actor starts.** At the first message to its key, on the node that owns it.
-- **What a reply channel is.** An object in one process, and an address such as `bank-1/17` between them, so an actor
+- **Where a reply goes.** To an object in one process, and to an address such as `bank-1/17` between them, so an actor
   can pass a request on and a third process answers the first asker.
 
 | Send | In process | To another node |
@@ -69,7 +70,7 @@ does not change when the actor moves:
 Messages from one sender to one actor keep their order. A remote `TellAsync` retries only when told the mailbox was
 full, so it does not send twice. `Unreachable` after a node stops answering can still mean the message arrived.
 
-Only primitives, enums, positional records, unions, `IReadOnlyList<T>` and `IReplyTo<T>` cross. An unknown, missing or
+Only primitives, enums, positional records, unions and `IReadOnlyList<T>` cross. An unknown, missing or
 repeated property is refused, except that a missing one that may be null is null, so both sides must otherwise have the
 same protocol. A union is an object named for its case:
 `{"Deposit":{"amount":10}}`.
@@ -121,8 +122,8 @@ its own actors for messages a crash left.
 
 - Messages from one actor to another are handled in the order they were sent, and once each if the receiver keeps its
   state. Any other receiver may be given one twice.
-- The sender must keep its state and be served by a node; the receiver must be found by kind and key. The message cannot
-  expect a reply.
+- The sender must keep its state and be served by a node; the receiver must be found by kind and key.
+  If the message is a request, its reply goes nowhere.
 - A receiver that always fails a message holds up later ones from that sender, but no others. `actors.sends.retried`
   counts the attempts that must be repeated.
 
@@ -167,8 +168,18 @@ total. Kill and restart the banks while it runs.
 ## Messages
 
 An actor handles one message at a time, in the order they arrived; while a handler awaits, the next message waits. A
-mailbox holds `SpawnOptions.MailboxCapacity` messages. A message with an `IReplyTo<T>` gets an `Async` method, which
-waits `ReplyTimeout`, five seconds unless set, or the `timeout` it is given.
+mailbox holds `SpawnOptions.MailboxCapacity` messages.
+
+A message that has a reply says so by being an `IRequest<TReply>`, and its handler must return one, so no path can
+forget to. It gets an `Async` method, which waits `ReplyTimeout`, five seconds unless set, or the `timeout` it is given.
+The request itself is plain data: told, sent or saved, it is handled the same, and its reply goes nowhere.
+
+A handler that cannot reply yet takes an `IReplyTo<TReply>` after the message instead, to keep until it can, or to pass
+on with the request:
+
+```csharp
+private void Handle(Withdraw withdraw, IReplyTo<Withdrawal> replyTo) => _vault.ForwardWithdraw(withdraw.Amount, replyTo);
+```
 
 A handler that awaits something slow holds up the actor's other messages. `Run` does the work beside the actor instead,
 and tells it the result as a message:
@@ -207,6 +218,8 @@ not idle.
   making remote sends look local, would hide the losses.
 - Replying before saving is the easy mistake: the asker acts on a change that a crash then undoes. Holding replies needs
   to follow the handler through its awaits (an `AsyncLocal`), and to be cut where a handler starts another actor.
+- A reply channel inside the request looked natural, but let a handler forget it, and kept requests from being saved.
+  Returning the reply is checked by the compiler, and is less to write.
 - Saving a command's number with the state is all that handling it once takes, given a store that checks revisions.
 - Sending reliably needs no broker: the sender's saved state is the queue, and the receiver's is the record of what it
   has handled. What it does need is something to wake an actor that crashed with messages unsent.

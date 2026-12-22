@@ -33,6 +33,7 @@ internal sealed class WireReader
         }
 
         var reader = new WireReader(ActorDiagnostics.CannotCross, protocol.Locations[0]);
+        List<WireRequest> requests = [];
         if (!protocol.IsUnion)
         {
             reader.Refuse($"{protocol.Name} must be a union to be a wire protocol");
@@ -41,12 +42,14 @@ internal sealed class WireReader
         {
             reader.CheckKind(kind);
             reader.Codec(protocol, protocol.Name);
+            requests = reader.Requests(protocol);
         }
 
         return new WireModel(
             Helpers: HelpersReader.Read(protocol),
             Kind: kind,
             Codecs: new EquatableArray<WireCodec>(reader._diagnostics.Count == 0 ? [.. reader._codecs.Values] : []),
+            Requests: new EquatableArray<WireRequest>([.. requests]),
             Diagnostics: new EquatableArray<DiagnosticInfo>(reader._diagnostics.ToImmutable()));
     }
 
@@ -124,7 +127,8 @@ internal sealed class WireReader
 
         if (ActorTypes.Is(named, "IReplyTo") && !IsState)
         {
-            return Values + "ReplyTo(" + Value(named.TypeArguments[0], where) + ")";
+            Refuse($"{where} is a reply channel, which a message does not carry; implement IRequest<{named.TypeArguments[0].Name}>, and return the reply from the handler");
+            return string.Empty;
         }
 
         if (named.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IReadOnlyList_T)
@@ -152,6 +156,24 @@ internal sealed class WireReader
         }
 
         return "new " + name + "()";
+    }
+
+    private List<WireRequest> Requests(INamedTypeSymbol protocol)
+    {
+        var requests = new List<WireRequest>();
+        foreach (var each in protocol.UnionCaseTypes)
+        {
+            var replies = ActorTypes.RepliesOf(each);
+            if (replies.Count > 1)
+            {
+                Refuse($"{each.Name} must have one reply, but implements IRequest<TReply> {replies.Count} times");
+            }
+
+            requests.AddRange(replies.Take(1).Select(reply => new WireRequest(
+                each.ToDisplayString(ActorTypes.Qualified), reply.ToDisplayString(ActorTypes.Qualified), Value(reply, $"{each.Name}'s reply"))));
+        }
+
+        return requests;
     }
 
     private List<WireMember> Cases(INamedTypeSymbol union)
@@ -222,7 +244,7 @@ internal sealed class WireReader
     private string Refuse(ITypeSymbol type, string where)
     {
         Refuse($"{where} is {type.ToDisplayString()}, which cannot {(IsState ? "be saved" : "cross between processes")}; use primitives, enums, "
-            + $"positional records, unions{(IsState ? " or IReadOnlyList<T>" : ", IReadOnlyList<T> or IReplyTo<T>")}, and an actor's key rather than its address");
+            + $"positional records, unions or IReadOnlyList<T>, and an actor's key rather than its address");
         return string.Empty;
     }
 

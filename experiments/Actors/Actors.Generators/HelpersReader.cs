@@ -10,7 +10,7 @@ namespace Meadowlark.Foundation.Actors.Generators;
 /// <remarks>Static: pure functions of the symbol.</remarks>
 internal static class HelpersReader
 {
-    private static readonly ImmutableHashSet<string> Taken = ["actor", "cancellationToken", "timeout", "reply"];
+    private static readonly ImmutableHashSet<string> Taken = ["actor", "cancellationToken", "timeout", "replyTo"];
 
     public static ActorHelpers Read(INamedTypeSymbol protocol) => new(
         Namespace: protocol.ContainingNamespace.IsGlobalNamespace ? string.Empty : protocol.ContainingNamespace.ToDisplayString(),
@@ -19,7 +19,7 @@ internal static class HelpersReader
         IsPublic: ActorTypes.IsPublic(protocol),
         Cases: new EquatableArray<HelperCase>([.. Cases(protocol)]));
 
-    // A case with no single constructor, or with two reply channels, is still sent with Tell or Ask.
+    // A case with no single constructor is still sent with Tell or Ask.
     private static IEnumerable<HelperCase> Cases(INamedTypeSymbol protocol)
     {
         if (!protocol.IsUnion)
@@ -30,22 +30,19 @@ internal static class HelpersReader
         foreach (var each in protocol.UnionCaseTypes.OfType<INamedTypeSymbol>())
         {
             var parameters = ActorTypes.OnlyConstructor(each)?.Parameters;
-            if (parameters is not { } known || known.Count(IsReply) > 1)
+            if (parameters is not { } known)
             {
                 continue;
             }
 
-            var reply = known.FirstOrDefault(IsReply)?.Type as INamedTypeSymbol;
             yield return new HelperCase(
                 Name: each.Name,
                 Type: each.ToDisplayString(ActorTypes.Qualified),
-                Reply: reply?.TypeArguments[0].ToDisplayString(ActorTypes.Qualified),
+                Reply: ActorTypes.RepliesOf(each).Select(reply => reply.ToDisplayString(ActorTypes.Qualified)).FirstOrDefault(),
                 Parameters: new EquatableArray<HelperParameter>([.. known.Select(parameter => new HelperParameter(
-                    ParameterName(parameter.Name), parameter.Type.ToDisplayString(ActorTypes.Qualified), IsReply(parameter)))]));
+                    ParameterName(parameter.Name), parameter.Type.ToDisplayString(ActorTypes.Qualified)))]));
         }
     }
-
-    private static bool IsReply(IParameterSymbol parameter) => ActorTypes.Is(parameter.Type, "IReplyTo");
 
     private static string ParameterName(string name)
     {

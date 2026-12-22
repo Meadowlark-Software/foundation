@@ -3,9 +3,17 @@ namespace Meadowlark.Foundation.Actors;
 /// <summary>What an actor's mailbox holds.</summary>
 internal closed record Envelope<TMessage>
 {
-    /// <param name="Handled">Told what became of the message, when its sender waits for that.</param>
-    /// <param name="Command">Which durable command it is, if one.</param>
-    public sealed record Message(TMessage Value, TaskCompletionSource<DeliveryOutcome>? Handled, CommandId? Command) : Envelope<TMessage>;
+    public sealed record Message(TMessage Value) : Envelope<TMessage>
+    {
+        /// <summary>Gets what is told what became of the message, when its sender waits for that.</summary>
+        public TaskCompletionSource<DeliveryOutcome>? Handled { get; init; }
+
+        /// <summary>Gets which durable command it is, if one.</summary>
+        public CommandId? Command { get; init; }
+
+        /// <summary>Gets the <see cref="IReplyTo{TReply}"/> of a request that was asked.</summary>
+        public object? ReplyTo { get; init; }
+    }
 
     public sealed record SystemSignal(Signal Signal) : Envelope<TMessage>;
 

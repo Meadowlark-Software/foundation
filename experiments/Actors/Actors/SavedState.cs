@@ -147,7 +147,7 @@ internal sealed class SavedState
     private byte[] Write(IStateful actor) => WireFrame.Write(json =>
     {
         json.WritePropertyName(State);
-        actor.WriteState(new WireWriter(json, new NoReplies()));
+        actor.WriteState(new WireWriter(json));
         json.WriteStartObject(Commands);
         foreach (var (source, number) in _commands)
         {
@@ -161,7 +161,7 @@ internal sealed class SavedState
     private void Read(IStateful actor, byte[] json)
     {
         using var document = JsonDocument.Parse(json, WireFrame.Strict);
-        actor.ReadState(new WireReader(document.RootElement.GetProperty(State), new NoReplies()));
+        actor.ReadState(new WireReader(document.RootElement.GetProperty(State)));
         _commands.Clear();
         foreach (var command in document.RootElement.GetProperty(Commands).EnumerateObject())
         {

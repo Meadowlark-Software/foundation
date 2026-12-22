@@ -94,12 +94,12 @@ internal sealed class Outbox
             return;
         }
 
-        var reader = new WireReader(sends, new NoReplies());
+        var reader = new WireReader(sends);
         _source = reader.Field(Source, WireValues.OfString);
         _last = sends.GetProperty(Last).GetUInt64();
         foreach (var each in sends.GetProperty(Unsent).EnumerateArray())
         {
-            var message = reader.At(each);
+            var message = new WireReader(each);
             _unsent.Add(new UnsentMessage(
                 Number: each.GetProperty(WireFrame.Number).GetUInt64(),
                 Kind: message.Field(WireFrame.Kind, WireValues.OfString),

@@ -5,12 +5,13 @@ namespace Meadowlark.Foundation.Actors;
 internal static class AskExchange
 {
     public static async ValueTask<AskOutcome<TReply>> RunAsync<TMessage, TReply>(
-        IActorRef<TMessage> actor,
-        Func<IReplyTo<TReply>, TMessage> request,
+        TMessage request,
+        Func<TaskReply<TReply>, CancellationToken, ValueTask<TellOutcome>> tell,
         TimeSpan timeout,
         TimeProvider time,
         CancellationToken cancellationToken)
     {
+        Request.Expect<TMessage, TReply>(request);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(timeout, TimeSpan.Zero);
 
         using var deadline = new CancellationTokenSource(timeout, time);
@@ -18,7 +19,7 @@ internal static class AskExchange
         var reply = new TaskReply<TReply>();
         try
         {
-            var told = await actor.TellAsync(request(reply), wait.Token).ConfigureAwait(false);
+            var told = await tell(reply, wait.Token).ConfigureAwait(false);
             return told is TellOutcome.Accepted
                 ? new AskOutcome<TReply>.Replied(await reply.Task.WaitAsync(wait.Token).ConfigureAwait(false))
                 : new AskOutcome<TReply>.NotAccepted(told);

@@ -5,16 +5,13 @@ namespace Meadowlark.Foundation.Actors;
 /// <summary>Reads a message from JSON for generated codecs, refusing what it does not know.</summary>
 public sealed class WireReader
 {
-    internal WireReader(JsonElement json, IReplyDirectory replies)
+    internal WireReader(JsonElement json)
     {
         Json = json;
-        Replies = replies;
     }
 
     /// <summary>Gets the JSON being read.</summary>
     public JsonElement Json { get; }
-
-    internal IReplyDirectory Replies { get; }
 
     /// <summary>Gets the name of the union case this holds.</summary>
     public string CaseName => SingleProperty().Name;
@@ -23,7 +20,7 @@ public sealed class WireReader
     /// <typeparam name="T">The case's type.</typeparam>
     /// <param name="wire">How it is read.</param>
     /// <returns>The case.</returns>
-    public T CaseValue<T>(IWireValue<T> wire) => wire.Read(At(SingleProperty().Value));
+    public T CaseValue<T>(IWireValue<T> wire) => wire.Read(new WireReader(SingleProperty().Value));
 
     /// <summary>Refuses an object with a property not named here.</summary>
     /// <param name="names">The properties the type has.</param>
@@ -47,7 +44,7 @@ public sealed class WireReader
     {
         if (Json.TryGetProperty(name, out var value))
         {
-            return wire.Read(At(value));
+            return wire.Read(new WireReader(value));
         }
 
         return wire is WireValue<T> { IsOptional: true }
@@ -60,8 +57,6 @@ public sealed class WireReader
     /// <returns>The error.</returns>
     public FormatException UnknownCase(params ReadOnlySpan<string> known) =>
         new($"Expected one of the cases [{string.Join(", ", known)}], but was given '{CaseName}'.");
-
-    internal WireReader At(JsonElement json) => new(json, Replies);
 
     private JsonProperty SingleProperty()
     {

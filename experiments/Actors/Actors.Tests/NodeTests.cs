@@ -150,7 +150,7 @@ public sealed class NodeTests : IAsyncDisposable
     [InlineData("""{"Deposit":{"amount":1,"extra":2}}""", "'extra'")]
     [InlineData("""{"Deposit":{"amount":1,"amount":2}}""", "amount")]
     [InlineData("""{"Donate":{"amount":1}}""", "'Donate'")]
-    [InlineData("""{"Ignore":{"replyTo":"x/1"}}""", "cannot expect a reply")]
+    [InlineData("""{"Ignore":{"replyTo":"x/1"}}""", "but found 'replyTo'")]
     [InlineData("nonsense", "invalid")]
     public void AMalformedMessageIsRefusedWithWhatIsWrong(string json, string expected)
     {

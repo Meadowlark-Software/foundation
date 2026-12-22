@@ -10,7 +10,7 @@ public sealed record NudgeAfterWork(int Milliseconds);
 
 public sealed record StartChild;
 
-public sealed record GetNudges(IReplyTo<int> ReplyTo);
+public sealed record GetNudges : IRequest<int>;
 
 [WireProtocol("nappers")]
 public union NapperMessage(Nudge, NudgeLater, NudgeAfterWork, StartChild, GetNudges);

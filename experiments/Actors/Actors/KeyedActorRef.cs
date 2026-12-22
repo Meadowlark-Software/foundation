@@ -18,15 +18,21 @@ internal sealed class KeyedActorRef<TMessage> : IActorRef<TMessage>, IKeyedRef<T
 
     public ActorKind<TMessage> Kind => _served.Kind;
 
-    public TellOutcome Tell(TMessage message) => TellOnce(message) is var told and not TellOutcome.Stopped ? told : TellOnce(message);
+    public TellOutcome Tell(TMessage message) => Tell(message, null);
 
-    public async ValueTask<TellOutcome> TellAsync(TMessage message, CancellationToken cancellationToken)
+    public TellOutcome Tell(TMessage message, object? replyTo) =>
+        TellOnce(message, replyTo) is var told and not TellOutcome.Stopped ? told : TellOnce(message, replyTo);
+
+    public ValueTask<TellOutcome> TellAsync(TMessage message, CancellationToken cancellationToken) =>
+        TellAsync(message, null, cancellationToken);
+
+    public async ValueTask<TellOutcome> TellAsync(TMessage message, object? replyTo, CancellationToken cancellationToken)
     {
         var told = await SendAsync().ConfigureAwait(false);
         return told is TellOutcome.Stopped ? await SendAsync().ConfigureAwait(false) : told;
 
         ValueTask<TellOutcome> SendAsync() =>
-            _served.Find(_key)?.TellAsync(message, cancellationToken) ?? ValueTask.FromResult<TellOutcome>(TellOutcomes.Stopped);
+            _served.Find(_key)?.TellAsync(message, replyTo, cancellationToken) ?? ValueTask.FromResult<TellOutcome>(TellOutcomes.Stopped);
     }
 
     public async ValueTask<DeliveryOutcome> DeliverAsync(
@@ -40,9 +46,14 @@ internal sealed class KeyedActorRef<TMessage> : IActorRef<TMessage>, IKeyedRef<T
             ?? ValueTask.FromResult<DeliveryOutcome>(new DeliveryOutcome.NotAccepted(TellOutcomes.Stopped));
     }
 
-    public ValueTask<AskOutcome<TReply>> Ask<TReply>(
-        Func<IReplyTo<TReply>, TMessage> request, TimeSpan? timeout, CancellationToken cancellationToken) =>
-        AskExchange.RunAsync(this, request, timeout ?? _served.ReplyTimeout, _served.Time, cancellationToken);
+    public ValueTask<AskOutcome<TReply>> Ask<TReply>(TMessage request, TimeSpan? timeout, CancellationToken cancellationToken) =>
+        AskExchange.RunAsync<TMessage, TReply>(request, (reply, wait) => TellAsync(request, reply, wait), timeout ?? _served.ReplyTimeout, _served.Time, cancellationToken);
 
-    private TellOutcome TellOnce(TMessage message) => _served.Find(_key)?.Tell(message) ?? TellOutcomes.Stopped;
+    public TellOutcome Forward<TReply>(TMessage request, IReplyTo<TReply> replyTo)
+    {
+        Request.Expect<TMessage, TReply>(request);
+        return Tell(request, replyTo);
+    }
+
+    private TellOutcome TellOnce(TMessage message, object? replyTo) => _served.Find(_key)?.Tell(message, replyTo) ?? TellOutcomes.Stopped;
 }

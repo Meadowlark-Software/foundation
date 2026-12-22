@@ -28,14 +28,14 @@ internal sealed class Mailbox<TMessage>
     /// <summary>Gets a value indicating whether nothing more is taken, though the actor may still be finishing.</summary>
     public bool IsEnding => Volatile.Read(ref _retired) || _stopping.IsCancellationRequested;
 
-    public TellOutcome Tell(TMessage message)
+    public TellOutcome Tell(TMessage message, object? replyTo)
     {
         if (_stopping.IsCancellationRequested)
         {
             return TellOutcomes.Stopped;
         }
 
-        return _room.Wait(0) ? Enqueue(new Envelope<TMessage>.Message(message, null, null)) : TellOutcomes.MailboxFull;
+        return _room.Wait(0) ? Enqueue(new Envelope<TMessage>.Message(message) { ReplyTo = replyTo }) : TellOutcomes.MailboxFull;
     }
 
     public async ValueTask<TellOutcome> TellAsync(

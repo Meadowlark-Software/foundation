@@ -97,7 +97,7 @@ public sealed class ActorNode : IActorNode, INodeActors
 
     async Task<string?> INodeActors.DeliverAsync(UnsentMessage message, CommandId command, CancellationToken cancellationToken)
     {
-        var sending = new Sending(WireConfirm.Handled, _link.Options.ReplyTimeout, command);
+        var sending = new Sending(WireConfirm.Handled, _link.Options.ReplyTimeout) { Command = command };
         var frame = WireFrame.WriteMessage((message.Kind, message.Key), sending, json => json.WriteRawValue(message.Json));
         var owner = _placement.OwnerOf(message.Kind, message.Key);
 
@@ -162,7 +162,7 @@ public sealed class ActorNode : IActorNode, INodeActors
                 return WireFrame.WriteAnswer(WireAnswer.Accepted);
             }
 
-            var reader = new WireReader(frame, _replies);
+            var reader = new WireReader(frame);
             if (frame.TryGetProperty(WireFrame.Reply, out _))
             {
                 _replies.Complete(reader.Field(WireFrame.Reply, WireValues.OfString), frame.GetProperty(WireFrame.Value));
@@ -186,10 +186,13 @@ public sealed class ActorNode : IActorNode, INodeActors
         var key = frame.Field(WireFrame.Key, WireValues.OfString);
         var sending = new Sending(
             frame.Field(WireFrame.Confirm, WireValues.Enum<WireConfirm>()),
-            TimeSpan.FromMilliseconds(frame.Field(WireFrame.Wait, WireValues.OfInt64)),
-            frame.Json.TryGetProperty(WireFrame.Source, out var source)
-                ? new CommandId(WireValues.OfString.Read(frame.At(source)), frame.Json.GetProperty(WireFrame.Number).GetUInt64())
-                : null);
+            TimeSpan.FromMilliseconds(frame.Field(WireFrame.Wait, WireValues.OfInt64)))
+        {
+            Command = frame.Json.TryGetProperty(WireFrame.Source, out var source)
+                ? new CommandId(WireValues.OfString.Read(new WireReader(source)), frame.Json.GetProperty(WireFrame.Number).GetUInt64())
+                : null,
+            ReplyTo = frame.Json.TryGetProperty(WireFrame.ReplyTo, out var replyTo) ? WireValues.OfString.Read(new WireReader(replyTo)) : null,
+        };
 
         // A sender with another placement would otherwise start a second copy of an actor here.
         var owner = _placement.OwnerOf(kind, key);

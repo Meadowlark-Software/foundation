@@ -1,14 +1,14 @@
 namespace Meadowlark.Foundation.Actors.Tests;
 
-public sealed record SpawnCounter(string Name, SpawnOptions Options, IReplyTo<IActorRef<CounterMessage>> ReplyTo);
+public sealed record SpawnCounter(string Name, SpawnOptions Options) : IRequest<IActorRef<CounterMessage>>;
 
-public sealed record WatchCounter(IActorRef<CounterMessage> Counter, IReplyTo<Done> ReplyTo);
+public sealed record WatchCounter(IActorRef<CounterMessage> Counter) : IRequest<Done>;
 
-public sealed record StartTicking(TimeSpan Every, IReplyTo<Done> ReplyTo);
+public sealed record StartTicking(TimeSpan Every) : IRequest<Done>;
 
 public sealed record Tick;
 
-public sealed record GetTicks(IReplyTo<int> ReplyTo);
+public sealed record GetTicks : IRequest<int>;
 
 public sealed record Done;
 

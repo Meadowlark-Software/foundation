@@ -15,7 +15,7 @@ public sealed class WireProtocolTests
             public sealed record Paid(System.Guid Id);
             public sealed record Rejected(string Why);
             public union Payment(Paid, Rejected);
-            public sealed record Pay(System.Collections.Generic.IReadOnlyList<Line> Lines, Currency Currency, IReplyTo<Payment> ReplyTo);
+            public sealed record Pay(System.Collections.Generic.IReadOnlyList<Line> Lines, Currency Currency) : IRequest<Payment>;
             public sealed record Close(System.DateTimeOffset At, System.TimeSpan Grace, bool Force, int Tries, long Version, double Rate);
 
             [WireProtocol("accounts")]
@@ -35,6 +35,9 @@ public sealed class WireProtocolTests
     [InlineData("public sealed record Go(System.Action Then);", "Go.Then is System.Action")]
     [InlineData("public sealed record Go(IActorRef<Message> Other);", "an actor's key rather than its address")]
     [InlineData("public sealed record Go(int X) { public int Y { get; init; } }", "Go.Y is not a constructor parameter")]
+    [InlineData("public sealed record Go(IReplyTo<int> ReplyTo);", "implement IRequest<Int32>")]
+    [InlineData("public sealed record Go : IRequest<System.Action>;", "Go's reply is System.Action")]
+    [InlineData("public sealed record Go : IRequest<int>, IRequest<string>;", "must have one reply")]
     [InlineData("public sealed class Go;", "Message's case Go is Go")]
     [InlineData("public sealed record Go { public required int X { get; init; } }", "not a positional record")]
     public void WhatCannotCrossIsReportedByWhereItIs(string go, string expected)

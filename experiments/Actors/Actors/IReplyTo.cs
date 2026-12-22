@@ -1,7 +1,12 @@
 namespace Meadowlark.Foundation.Actors;
 
-/// <summary>The channel a request carries for its one reply.</summary>
+/// <summary>Where the one reply to a request goes, for a handler that does not return it.</summary>
 /// <typeparam name="TReply">The reply's type.</typeparam>
+/// <remarks>
+/// A handler that takes one can keep it and reply while handling a later message, or pass the request on with
+/// <see cref="IActorRef{TMessage}.Forward"/>. One that forgets to do either leaves the asker to time out, so return the
+/// reply where you can.
+/// </remarks>
 public interface IReplyTo<in TReply>
 {
     /// <summary>Sends the reply. A second reply to the same request throws <see cref="InvalidOperationException"/>.</summary>

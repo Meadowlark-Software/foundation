@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace Meadowlark.Foundation.Actors;
 
 /// <summary>The asks of one node awaiting replies from others, each under an ID its address carries.</summary>
-internal sealed class NodeReplies : IReplyDirectory
+internal sealed class NodeReplies
 {
     private readonly ConcurrentDictionary<string, Action<JsonElement>> _waiting = new(StringComparer.Ordinal);
     private readonly NodeLink _link;
@@ -15,8 +15,14 @@ internal sealed class NodeReplies : IReplyDirectory
         _link = link;
     }
 
-    public string Export<TReply>(IReplyTo<TReply> reply, IWireValue<TReply> wire)
+    /// <returns>The address, or <see langword="null"/> when nobody waits for the reply.</returns>
+    public string? Export<TReply>(IReplyTo<TReply> reply, IWireValue<TReply> wire)
     {
+        if (reply is NoAsker<TReply>)
+        {
+            return null;
+        }
+
         // A request passed on to a third process keeps the first asker's address.
         if (reply is RemoteReplyTo<TReply> remote)
         {
@@ -54,11 +60,11 @@ internal sealed class NodeReplies : IReplyDirectory
         }
     }
 
-    private void Complete<TReply>(TaskReply<TReply> asked, IWireValue<TReply> wire, JsonElement json)
+    private static void Complete<TReply>(TaskReply<TReply> asked, IWireValue<TReply> wire, JsonElement json)
     {
         try
         {
-            asked.Complete(wire.Read(new WireReader(json, this)));
+            asked.Complete(wire.Read(new WireReader(json)));
         }
 #pragma warning disable CA1031 // Whatever is wrong with the reply is the asker's to see.
         catch (Exception error)

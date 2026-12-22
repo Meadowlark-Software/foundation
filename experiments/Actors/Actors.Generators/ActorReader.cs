@@ -115,7 +115,11 @@ internal static class ActorReader
             return;
         }
 
-        handlers.Add(message, new Handler(message.ToDisplayString(Qualified), method.Parameters.Length == 2, !method.ReturnsVoid));
+        handlers.Add(message, new Handler(
+            Case: message.ToDisplayString(Qualified),
+            Extras: new EquatableArray<bool>([.. method.Parameters.Skip(1).Select(parameter => ActorTypes.Is(parameter.Type, "IReplyTo"))]),
+            IsAsync: IsValueTask(method.ReturnType),
+            ReturnsReply: Returned(method) is not null));
     }
 
     private static string? SignatureProblem(IMethodSymbol method, INamedTypeSymbol protocol)
@@ -125,30 +129,72 @@ internal static class ActorReader
             return "must not be generic";
         }
 
-        if (!method.ReturnsVoid && !IsValueTask(method.ReturnType))
+        if (method.Parameters.Length == 0 || method.Parameters.Any(parameter => parameter.RefKind != RefKind.None))
         {
-            return $"must return void or ValueTask, but returns {method.ReturnType.ToDisplayString()}";
+            return "must take the message first, and everything by value";
         }
 
-        if (method.Parameters.Length is not (1 or 2) || method.Parameters.Any(parameter => parameter.RefKind != RefKind.None))
-        {
-            return "must take the message, and may take the actor's context after it, both by value";
-        }
-
-        if (method.Parameters.Length == 2
-            && !(method.Parameters[1].Type is INamedTypeSymbol context
-                 && ActorTypes.Is(context, "IActorContext")
-                 && SymbolEqualityComparer.Default.Equals(context.TypeArguments[0], protocol)))
-        {
-            return $"must take IActorContext<{protocol.Name}> after the message, but takes {method.Parameters[1].Type.ToDisplayString()}";
-        }
-
-        return null;
+        return ExtrasProblem(method, protocol) ?? ReplyProblem(method);
     }
 
+    private static string? ExtrasProblem(IMethodSymbol method, INamedTypeSymbol protocol)
+    {
+        var extras = method.Parameters.Skip(1).Select(parameter => parameter.Type).ToList();
+        var wrong = extras.FirstOrDefault(type => !ActorTypes.Is(type, "IReplyTo") && !IsContextOf(type, protocol));
+        if (wrong is not null)
+        {
+            return $"may take an IReplyTo<TReply> and IActorContext<{protocol.Name}> after the message, but takes {wrong.ToDisplayString()}";
+        }
+
+        return extras.Select(type => type.Name).Distinct().Count() == extras.Count ? null : "must not take the same thing twice";
+    }
+
+    // A request is replied to by returning the reply, or by taking the channel to reply to later, and nothing else is.
+    private static string? ReplyProblem(IMethodSymbol method)
+    {
+        var message = method.Parameters[0].Type;
+        var replies = ActorTypes.RepliesOf(message);
+        var returned = Returned(method);
+        var channel = method.Parameters.Skip(1).Select(parameter => parameter.Type).FirstOrDefault(type => ActorTypes.Is(type, "IReplyTo"));
+        var given = returned ?? (channel as INamedTypeSymbol)?.TypeArguments[0];
+        if (replies.Count == 0)
+        {
+            return given is null
+                ? null
+                : $"replies with {given.ToDisplayString()}, but {message.Name} has no reply; it must implement IRequest<{given.Name}>, or the handler return void or ValueTask";
+        }
+
+        if (replies.Count > 1)
+        {
+            return $"is for {message.Name}, which must have one reply, but implements IRequest<TReply> {replies.Count} times";
+        }
+
+        if (returned is not null && channel is not null)
+        {
+            return "must return the reply or take where to send it, but does both";
+        }
+
+        var reply = replies[0].ToDisplayString();
+        return SymbolEqualityComparer.Default.Equals(given, replies[0])
+            ? null
+            : $"must return {message.Name}'s reply, as {reply} or ValueTask<{reply}>, or take an IReplyTo<{reply}> to reply later";
+    }
+
+    /// <summary>Finds what a handler returns, itself or in a task, if anything.</summary>
+    private static ITypeSymbol? Returned(IMethodSymbol method) => method switch
+    {
+        { ReturnsVoid: true } => null,
+        { ReturnType: INamedTypeSymbol { Arity: 1 } task } when IsValueTask(task) => task.TypeArguments[0],
+        _ => IsValueTask(method.ReturnType) ? null : method.ReturnType,
+    };
+
+    private static bool IsContextOf(ITypeSymbol type, INamedTypeSymbol protocol) =>
+        type is INamedTypeSymbol context
+        && ActorTypes.Is(context, "IActorContext")
+        && SymbolEqualityComparer.Default.Equals(context.TypeArguments[0], protocol);
+
     private static bool IsValueTask(ITypeSymbol type) =>
-        type is INamedTypeSymbol { Name: "ValueTask", Arity: 0 } named
-        && named.ContainingNamespace.ToDisplayString() == "System.Threading.Tasks";
+        type.Name == "ValueTask" && type.ContainingNamespace?.ToDisplayString() == "System.Threading.Tasks";
 
     private static ActorModel Refused(Location location, string problem) =>
         new(null, null, new EquatableArray<DiagnosticInfo>([DiagnosticInfo.At(ActorDiagnostics.CannotGenerate, location, problem)]));
