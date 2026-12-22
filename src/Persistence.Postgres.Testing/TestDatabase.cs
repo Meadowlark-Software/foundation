@@ -16,7 +16,7 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Testing;
 /// <remarks>
 /// <para>
 /// Derive one sealed class for each context, such as
-/// <c>public sealed class OrdersDatabase() : TestDatabase&lt;OrdersContext&gt;((builder, database) => builder.AddOrdersPersistence(database));</c>,
+/// <c>internal sealed class OrdersDatabase() : TestDatabase&lt;OrdersContext&gt;((builder, database) => builder.AddOrdersPersistence(database));</c>,
 /// and create it in a field initializer. xUnit creates the test class for each test, so each test gets an empty database.
 /// The database needs no disposal: it is removed with the server's container.
 /// </para>

@@ -124,7 +124,7 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 - **Added** `TestDatabase<TContext>.CreateScopeAsync` creates a scope of the services the registration adds.
 - **Removed** `TestDatabase<TContext>.SnakeCaseNames`. The registration sets the names.
 - **Upgrading** Derive a class for each context, such as
-  `public sealed class OrdersDatabase() : TestDatabase<OrdersContext>((builder, database) => builder.AddOrdersPersistence(database));`,
+  `internal sealed class OrdersDatabase() : TestDatabase<OrdersContext>((builder, database) => builder.AddOrdersPersistence(database));`,
   and use it in place of `TestDatabase<OrdersContext>`. If the registration names a `MigrationsAssembly`, reference the
   project that builds it from the test project.
 - **Changed** The XML docs, README, and exception messages are shorter and clearer.

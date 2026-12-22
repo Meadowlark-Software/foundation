@@ -36,7 +36,7 @@ Derive one class from `TestDatabase<TContext>` for each context, and give it the
 instance is then a test's own database, with the tables and services the service has.
 
 ```csharp
-public sealed class NotesDatabase() : TestDatabase<NotesContext>(
+internal sealed class NotesDatabase() : TestDatabase<NotesContext>(
     (builder, database) => builder.AddNotesPersistence(database));
 
 public sealed class NoteRepositoryTests
