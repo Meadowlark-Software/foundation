@@ -46,6 +46,8 @@ the MIT license, but expect no support, and expect breaking changes before versi
 | [`@meadowlark-software/angular`](angular/projects/angular/README.md) | A clock, loads and paged loads as signals, problem details, server errors on form fields, a sign-in guard, a reload after a deploy, page titles, the theme, and table sorting, with test helpers |
 | [`@meadowlark-software/schematics`](angular/projects/schematics/README.md) | `ng new --collection @meadowlark-software/schematics`, which creates the Angular client of a repository made from the templates |
 
+[`docs/finding.md`](docs/finding.md) lists what to use instead of writing it yourself.
+
 ## How it is made
 
 AI coding agents write most of the code here. They follow written rules, and their work is reviewed before it is merged:

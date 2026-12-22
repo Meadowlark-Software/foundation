@@ -32,6 +32,9 @@ Angular → Web.Api.Host (endpoints from X.WebApi) → X.Services → X.Persiste
 | `scripts/` | `add-slice.sh`, `add-migration.sh`, and `update-api.sh` |
 | `docs/agents/` | Temporary copies of the shared agent rules |
 
+Before writing a helper, a background job, or a test host, look for it in the Foundation packages:
+[what to use for each task](https://github.com/Meadowlark-Software/foundation/blob/main/docs/finding.md).
+
 ## Dependencies
 
 | Project | May reference |
