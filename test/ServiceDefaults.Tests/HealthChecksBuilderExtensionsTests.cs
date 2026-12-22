@@ -38,6 +38,6 @@ public sealed class HealthChecksBuilderExtensionsTests
         var error = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value);
 
         Assert.Contains($"'{MisspelledCheck}'", error.Message, StringComparison.Ordinal);
-        Assert.Contains($"the checks are '{IntegrationCheck}'", error.Message, StringComparison.Ordinal);
+        Assert.Contains($"The registered checks are '{IntegrationCheck}'", error.Message, StringComparison.Ordinal);
     }
 }

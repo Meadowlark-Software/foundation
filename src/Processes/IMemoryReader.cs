@@ -7,10 +7,7 @@ namespace Meadowlark.Foundation.Processes;
 public interface IMemoryReader
 {
     /// <summary>Represents the default number of bytes one search may read before it stops, 16 GiB.</summary>
-    /// <remarks>
-    /// The limit is above any practical process's private memory, so it stops only a runaway search. A search result's
-    /// <c>StoppedAtBudget</c> says when it did.
-    /// </remarks>
+    /// <remarks>A search result's <c>StoppedAtBudget</c> indicates whether the regions held more than the limit.</remarks>
     const long DefaultMaximumSearchBytes = 16L << 30;
 
     /// <summary>Gets the module image that addresses in exception messages are named relative to.</summary>
@@ -40,6 +37,7 @@ public interface IMemoryReader
     /// <summary>Reads bytes to fill a buffer.</summary>
     /// <param name="address">The address to read from.</param>
     /// <param name="destination">The buffer to fill.</param>
+    /// <exception cref="ArgumentException"><paramref name="destination"/> is empty.</exception>
     /// <exception cref="MemoryReadException">The range is not readable, or was not read completely.</exception>
     void Read(nint address, Span<byte> destination);
 
@@ -47,11 +45,12 @@ public interface IMemoryReader
     /// <param name="address">The address to read from.</param>
     /// <param name="count">The number of bytes to read.</param>
     /// <returns>Exactly <paramref name="count"/> bytes.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="count"/> is not positive.</exception>
     /// <exception cref="MemoryReadException">Part of the range could not be read.</exception>
     byte[] ReadBytes(nint address, int count);
 
-    // Defaults over Read<T> and EnsurePointer, so a recording logs what was read and replay matches on that, not on the
-    // name the caller used.
+    // These members call Read<T> and EnsurePointer so that a recording and its replay match on what was read, not on the
+    // member the caller used.
     /// <summary>Reads a byte.</summary>
     /// <param name="address">The address to read from.</param>
     /// <returns>The byte read.</returns>
@@ -119,6 +118,7 @@ public interface IMemoryReader
     /// <param name="scope">The kinds of region to return.</param>
     /// <param name="maximum">The number of regions to walk before stopping.</param>
     /// <returns>The regions.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximum"/> is not positive.</exception>
     /// <remarks>Free and unreadable regions are skipped and do not end the walk.</remarks>
     IEnumerable<MemoryRegion> Regions(MemoryScope scope, int maximum = 200_000);
 
@@ -128,6 +128,8 @@ public interface IMemoryReader
     /// <param name="maximum">The number of hits to collect before stopping.</param>
     /// <param name="maximumBytes">The number of bytes to read before stopping.</param>
     /// <returns>The addresses, in address order, and the counts of the search.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximum"/> or <paramref name="maximumBytes"/> is not positive.</exception>
+    /// <exception cref="ArgumentException"><paramref name="needle"/> is empty.</exception>
     MemorySearchResult FindBytes(
         ReadOnlySpan<byte> needle,
         MemoryScope scope,
@@ -140,6 +142,8 @@ public interface IMemoryReader
     /// <param name="maximum">The number of hits to collect before stopping.</param>
     /// <param name="maximumBytes">The number of bytes to read before stopping.</param>
     /// <returns>The pointers, in address order, and the counts of the search.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximum"/> or <paramref name="maximumBytes"/> is not positive.</exception>
+    /// <exception cref="ArgumentException"><paramref name="values"/> is empty.</exception>
     PointerSearchResult FindPointersTo(
         IReadOnlyCollection<nint> values,
         MemoryScope scope,
@@ -153,6 +157,9 @@ public interface IMemoryReader
     /// <param name="maximum">The number of hits to collect before stopping.</param>
     /// <param name="maximumBytes">The number of bytes to read before stopping.</param>
     /// <returns>The pointers, in address order, and the counts of the search.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="length"/>, <paramref name="maximum"/>, or <paramref name="maximumBytes"/> is not positive.
+    /// </exception>
     /// <remarks>Each hit's <see cref="PointerHit.Target"/> is the byte of the block it points to.</remarks>
     PointerSearchResult FindPointersInto(
         nint start,
@@ -170,8 +177,10 @@ public interface IMemoryReader
     /// <param name="maximumBytes">The number of bytes to read before stopping.</param>
     /// <returns>The candidate children, in address order, and the counts of the search.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// <paramref name="span"/> is negative, or is not less than <see cref="ChunkSize"/>.
+    /// <paramref name="span"/> is negative or not less than <see cref="ChunkSize"/>, or <paramref name="maximum"/> or
+    /// <paramref name="maximumBytes"/> is not positive.
     /// </exception>
+    /// <exception cref="ArgumentException"><paramref name="parent"/> cannot be an address.</exception>
     /// <remarks>Use it to find a structure's children when the offset of the pointer to them is unknown.</remarks>
     ChildSearchResult FindChild(
         nint parent,
@@ -194,8 +203,8 @@ public interface IMemoryReader
     /// <param name="region">The region to read.</param>
     /// <returns>A method that reads one chunk of <paramref name="region"/> and returns <see langword="false"/> if it cannot.</returns>
     /// <remarks>
-    /// A committed region can hold unreadable pages; <see cref="ChunkedScan"/> counts them so "not found" can be told from
-    /// "never read".
+    /// A committed region can hold unreadable pages. <see cref="ChunkedScan"/> skips and counts the chunks that contain
+    /// them.
     /// </remarks>
     ChunkReader ChunksOf(MemoryRegion region);
 }

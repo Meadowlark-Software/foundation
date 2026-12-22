@@ -14,11 +14,11 @@ How should code more than one project needs be shared?
   `test/Directory.Build.props` stays the copy the templates carry.
 
 **Reason.** A linked file looks like the referencing project's own code but changes with another project, and no
-solution view, dependency table or reference says one depends on the other. A project reference shows both.
+solution view, dependency table, or reference says one depends on the other. A project reference shows both.
 `ServiceDatabaseConventions` and `PublishTarget` were linked so that neither package would depend on the other's
-internals. Making them public keeps that, at the cost of two small types consumers can now see. The other ways had
-worse costs: a third package to release only for them; or `InternalsVisibleTo`, which fails at run time once the two
-packages' versions drift apart.
+internals. Making them public keeps that, at the cost of two small types consumers can now see. The other ways had worse
+costs: a third package to release only for them; or `InternalsVisibleTo`, which fails at run time once the two packages'
+versions drift apart.
 
 **Revisit** if `AppHost`'s public surface should shrink back. In that case, a shared package is the next choice, never
 the linked source again.

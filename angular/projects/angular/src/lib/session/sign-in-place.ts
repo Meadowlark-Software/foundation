@@ -14,12 +14,12 @@ export function placeAfterSignIn(next: string | null): string {
     return next !== null && isOwnPlace(next) ? next : '/';
 }
 
-/** Stores `place` in the tab's session storage; if storage is blocked, the sign-in returns home. */
+/** Stores `place` in the tab's session storage. If storage is blocked, the sign-in returns to `/`. */
 export function keepPlaceAfterSignIn(window: Window | null, place: string): void {
     writeStored(() => window?.sessionStorage, NEXT_KEY, place);
 }
 
-/** Returns and removes the stored place, or `/` if there is none, it is on another site, or storage is blocked. */
+/** Returns and removes the stored place. Returns `/` if there is none, it is on another site, or storage is blocked. */
 export function takePlaceAfterSignIn(window: Window | null): string {
     const next = readStored(() => window?.sessionStorage, NEXT_KEY);
     writeStored(() => window?.sessionStorage, NEXT_KEY, null);
@@ -27,8 +27,8 @@ export function takePlaceAfterSignIn(window: Window | null): string {
 }
 
 /**
- * The place a sign-in started at returns to: the place itself, or, for the sign-in page, the place that page was asked to
- * return to, so signing in from the sign-in page does not come back to it.
+ * Returns the place to return to after a sign-in that started at `place`: `place` itself or, for the sign-in page, that
+ * page's own `next`.
  */
 export function placeToReturnTo(place: string | null, signInPath: string): string {
     const kept = placeAfterSignIn(place);
@@ -40,12 +40,12 @@ export function placeToReturnTo(place: string | null, signInPath: string): strin
     return placeAfterSignIn(query === undefined ? null : new URLSearchParams(query).get('next'));
 }
 
-/** The path of a place, without its query or fragment. */
+/** Returns the path of a place, without its query or fragment. */
 export function pathOf(place: string): string {
     return place.split(/[?#]/u, 1)[0] ?? place;
 }
 
-/** Whether `url` is `endpoint` or under it, both resolved against `base`. */
+/** Determines whether `url` is `endpoint` or under it, both resolved against `base`. */
 export function isUnder(url: string, endpoint: string, base: string): boolean {
     const asked = URL.parse(url, base);
     const under = URL.parse(endpoint, base);

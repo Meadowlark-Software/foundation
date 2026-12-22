@@ -3,9 +3,9 @@
 ## Allowed hosts
 
 **Question.** `Meadowlark.Foundation.Web` refuses to start outside Development without `AllowedHosts`, so every app
-published to Azure Container Apps hand-writes the host name Azure gives its API. Where does `WithAzureAllowedHosts`
-take that name from: the host of the service's endpoint, or the environment's `AZURE_CONTAINER_APPS_ENVIRONMENT_DEFAULT_DOMAIN`
-output with the service's name before it?
+published to Azure Container Apps hand-writes the host name Azure gives its API. Where does `WithAzureAllowedHosts` take
+that name from: the host of the service's endpoint, or the environment's
+`AZURE_CONTAINER_APPS_ENVIRONMENT_DEFAULT_DOMAIN` output with the service's name before it?
 
 **Choice.** The host of the service's `http` endpoint, `EndpointProperty.Host`. The method takes other names as
 `ReferenceExpression`s, appended after it with `;`, and applies only to a service published to Container Apps.
@@ -21,8 +21,8 @@ The alternatives were the domain output, as Quartermaster writes it, which is wr
 method to the environment's output names; and taking an endpoint as a parameter, which every caller would pass as
 `api.GetEndpoint("http")`, the one Aspire publishes as the container app's ingress.
 
-**Reason.** One source that is right for both kinds of ingress, the same one Aspire uses for references, with the least
-for a caller to pass.
+**Reason.** The endpoint's host is right for both kinds of ingress, is what Aspire uses for references, and gives the
+caller the least to pass.
 
 **Revisit** if a service needs its ingress on an endpoint not named `http`, or Aspire writes the endpoint's host as
 anything other than the app's name under the environment's domain.
@@ -43,16 +43,16 @@ that publishes to Container Apps adds the package for `AddAzureServiceDatabase` 
 out and leaves whatever the keys protected unreadable. Should the vault have purge protection by default, given that
 Azure never turns it off and keeps a deleted vault's name for its retention period?
 
-**Choice.** On by default, published, for the vault given to `WithKeyVaultDataProtection`. An app opts out with
-`KeyVaultDataProtectionOptions { PurgeProtection = false }`, an options record rather than a `bool` parameter, so a
-later option needs no new break. Purge protection belongs to the vault, so every service given the same vault must ask
-for the same; the first call decides and a later one that differs stops the app host, rather than one silently
-overruling the other. Turned off, the property is left out of the Bicep, as Azure refuses `false`. A vault published
-as existing is left as it is.
+**Choice.** On by default when published, for the vault given to `WithKeyVaultDataProtection`. An app opts out with
+`KeyVaultDataProtectionOptions { PurgeProtection = false }`, an options record rather than a `bool` parameter, so adding
+an option later is not a breaking change. Purge protection belongs to the vault, so every service given the same vault
+must ask for the same; the first call decides and a later one that differs stops the app host, rather than one silently
+overruling the other. Turned off, the property is left out of the Bicep, as Azure refuses `false`. A vault published as
+existing is left as it is.
 
-The alternatives were leaving it to each app's `ConfigureInfrastructure`, as Factor does, which an app forgets until
-the day it loses the key; and turning it on whenever any service asks, which would make an explicit opt-out mean
-nothing when another call is left at the default.
+The alternatives were leaving it to each app's `ConfigureInfrastructure`, as Factor does, which an app may forget until
+it loses the key; and turning it on whenever any service asks, which would make an explicit opt-out mean nothing when
+another call is left at the default.
 
 **Reason.** The maintainer's decision: the loss is permanent and the cost, a reserved name for 90 days after a
 teardown, is small and documented.

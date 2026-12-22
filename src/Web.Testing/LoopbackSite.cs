@@ -12,25 +12,22 @@ using Microsoft.Extensions.Logging.Testing;
 namespace Meadowlark.Foundation.Web.Testing;
 
 /// <summary>
-/// Represents a web site on its own loopback port, so a test sends real HTTP through the service's whole pipeline, with
-/// every log kept in <see cref="Logs"/>.
+/// Represents a web site on its own loopback port that runs a service's whole pipeline, for tests that send real HTTP.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Unlike an in-memory test server, it runs Kestrel, so the pipeline handles connections, addresses and headers as in
-/// production. Each site takes a free port, so tests can run in parallel.
+/// Unlike an in-memory test server, the site runs Kestrel, so the pipeline handles connections, addresses, and headers as
+/// in production. Each site takes a free port, so tests can run in parallel.
 /// </para>
 /// <para>
-/// It validates every registration on build, and rejects a scoped service resolved from the root, in every environment.
-/// ASP.NET does both only in <c>Development</c>, which an IDE sets and the command line does not, so a missing service
-/// would otherwise fail a test on one machine and pass on another. A <c>UseDefaultServiceProvider</c> call in
-/// <c>Register</c> replaces these options.
+/// In every environment, not only <c>Development</c>, the site validates every registration on build and rejects a scoped
+/// service resolved from the root. A <c>UseDefaultServiceProvider</c> call in <see cref="LoopbackSiteOptions.Register"/>
+/// replaces these options.
 /// </para>
 /// <para>
-/// Its data protection keys are kept in memory for the site's lifetime, not in the home directory of whoever runs the
-/// tests, unless <c>Register</c> stores them elsewhere, such as with <c>AddPostgresDataProtection</c>. Two sites read
-/// each other's sessions only if a test gives them the same keys, such as one <c>EphemeralDataProtectionProvider</c>
-/// registered in both as <c>IDataProtectionProvider</c>.
+/// The site keeps its data protection keys in memory unless <see cref="LoopbackSiteOptions.Register"/> stores them
+/// elsewhere, such as with <c>AddPostgresDataProtection</c>. For two sites to read each other's sessions, give them the
+/// same keys, such as one <c>EphemeralDataProtectionProvider</c> registered in both as <c>IDataProtectionProvider</c>.
 /// </para>
 /// </remarks>
 public sealed class LoopbackSite : IAsyncDisposable
@@ -45,29 +42,31 @@ public sealed class LoopbackSite : IAsyncDisposable
     private Uri? _address;
 
     /// <summary>Initializes a new instance of the <see cref="LoopbackSite"/> class.</summary>
-    /// <param name="options">The registrations, pipeline and settings of the site.</param>
+    /// <param name="options">The registrations, pipeline, and settings of the site.</param>
     /// <exception cref="AggregateException">A registered service depends on one that is not registered.</exception>
     /// <remarks>
-    /// The constructor runs the registrations and the pipeline. Nothing listens until <see cref="StartAsync"/>.
+    /// The constructor runs the registrations and the pipeline. The site does not listen until <see cref="StartAsync"/> is
+    /// called.
     /// </remarks>
     public LoopbackSite(LoopbackSiteOptions options)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = options.Environment });
         builder.WebHost.UseUrls(Loopback);
-        // The loopback names its clients reach it by, which AddWebDefaults requires of a site outside Development.
+        // AddWebDefaults requires AllowedHosts outside Development; these are the names the site's clients use.
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { [AllowedHosts] = LoopbackHosts });
         builder.Configuration.AddInMemoryCollection(options.Settings);
         builder.Logging.ClearProviders().AddFakeLogging();
 
-        // Before Register, so a site that sets its own service provider options replaces these.
+        // Before Register, so that a site can replace these options. ASP.NET sets them only in Development, which an IDE sets and
+        // the command line does not, so a missing service would fail a test on one machine and pass on another.
         builder.Host.UseDefaultServiceProvider(provider =>
         {
             provider.ValidateOnBuild = true;
             provider.ValidateScopes = true;
         });
 
-        // Before Register too, so a site that keeps its keys somewhere else does; AddCookieSignIn refuses to start outside
-        // Development with no place named.
+        // Before Register, so that a site can keep its keys elsewhere. Outside Development, AddCookieSignIn fails to start
+        // unless a key repository is configured, and the default one is the user's home directory.
         builder.Services.Configure<KeyManagementOptions>(keys => keys.XmlRepository = new MemoryKeys());
         options.Register?.Invoke(builder);
 
@@ -91,7 +90,7 @@ public sealed class LoopbackSite : IAsyncDisposable
     public const string TestSignInPath = "/test-sign-in";
 
     /// <summary>Gets the logs the site writes, from <see cref="LogLevel.Information"/> up unless the settings say otherwise.</summary>
-    /// <remarks>Nothing the site logs is written out.</remarks>
+    /// <remarks>The site does not write its logs to the console.</remarks>
     public FakeLogCollector Logs { get; }
 
     /// <summary>Gets the site's services, as the pipeline sees them.</summary>
@@ -110,7 +109,7 @@ public sealed class LoopbackSite : IAsyncDisposable
     /// </summary>
     /// <returns>A client that keeps cookies, including Secure ones, as a browser does on <c>localhost</c>, and follows no redirects.</returns>
     /// <exception cref="InvalidOperationException">The site has not started.</exception>
-    /// <remarks>Each call creates a new client, for a different person. The site disposes the clients.</remarks>
+    /// <remarks>Each call creates a client with its own cookies, for a different person. The site disposes the clients.</remarks>
     public HttpClient ClientKeepingCookies()
     {
         var client = new HttpClient(new LoopbackCookies()) { BaseAddress = Address };
@@ -124,13 +123,13 @@ public sealed class LoopbackSite : IAsyncDisposable
 
     /// <summary>
     /// Creates a client that keeps cookies, as <see cref="ClientKeepingCookies"/> does, and signs it in as the given person
-    /// through the site's test sign-in, so its requests carry the service's own session.
+    /// through the site's test sign-in. Its requests carry the service's own session.
     /// </summary>
     /// <param name="key">The person's <c>NameIdentifier</c> claim, or <see langword="null"/> to omit it.</param>
     /// <param name="name">The person's <c>Name</c> claim, which need not be ASCII, or <see langword="null"/> to omit it.</param>
     /// <param name="roles">
-    /// The person's <c>Role</c> claims, kept in the session as a provider's are, in addition to any that
-    /// <c>AddPersonRoles</c> gives them; or <see langword="null"/>.
+    /// The person's <c>Role</c> claims, kept in the session, in addition to any that <c>AddPersonRoles</c> gives them; or
+    /// <see langword="null"/>.
     /// </param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task whose result is the client, signed in as the person.</returns>
@@ -145,7 +144,7 @@ public sealed class LoopbackSite : IAsyncDisposable
     {
         if (!_signsIn)
         {
-            throw new InvalidOperationException("The site maps no test sign-in; set LoopbackSiteOptions.TestSignIn.");
+            throw new InvalidOperationException("The site has no test sign-in. Set LoopbackSiteOptions.TestSignIn to true.");
         }
 
         var client = ClientKeepingCookies();

@@ -22,7 +22,7 @@ public static class JobsHostApplicationBuilderExtensions
     /// <summary>Registers a scheduled job.</summary>
     /// <typeparam name="TJob">The job type.</typeparam>
     /// <param name="builder">The host builder to add to.</param>
-    /// <param name="schedule">How the job runs.</param>
+    /// <param name="schedule">The job's name, description, and timings.</param>
     /// <returns>The same host builder, for chaining.</returns>
     /// <exception cref="InvalidOperationException"><typeparamref name="TJob"/>, or another job with the same name, is already registered.</exception>
     /// <remarks>

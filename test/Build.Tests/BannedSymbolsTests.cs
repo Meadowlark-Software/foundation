@@ -22,7 +22,7 @@ public sealed class BannedSymbolsTests
         var ids = ReadDocumentationIds();
 
         Assert.NotEmpty(ids);
-        Assert.All(ids, id => Assert.True(Exists(id), $"'{id}' names no API in the runtime."));
+        Assert.All(ids, id => Assert.True(Exists(id), $"'{id}' does not name an API in the runtime."));
     }
 
     [Theory]
@@ -76,7 +76,7 @@ public sealed class BannedSymbolsTests
     [InlineData("M:System.IO.FileStream.#ctor(Microsoft.Win32.SafeHandles.SafeFileHandle,System.IO.FileAccess)")]
     public void PureOverloadsOfBannedMembersStayAllowed(string id)
     {
-        Assert.True(Exists(id), $"'{id}' names no API in the runtime.");
+        Assert.True(Exists(id), $"'{id}' does not name an API in the runtime.");
         Assert.DoesNotContain(id, ReadDocumentationIds());
     }
 
@@ -90,7 +90,7 @@ public sealed class BannedSymbolsTests
             id.StartsWith("T:System.IO.", StringComparison.Ordinal)
                 || id.StartsWith("M:System.IO.FileStream.#ctor(", StringComparison.Ordinal)
                 || id.StartsWith("M:System.IO.Path.GetTemp", StringComparison.Ordinal),
-            $"'{id}' is not a file system API, so tests should not be allowed it."));
+            $"'{id}' is not a file system API. Move it to {BannedSymbols}."));
         Assert.Empty(ids.Intersect(ReadDocumentationIds(BannedSymbols)));
     }
 
@@ -98,7 +98,7 @@ public sealed class BannedSymbolsTests
     public void TheFileSystemListIsLeftOutOfTestsAndLibrariesOnlyTestsUse()
     {
         using var stream = typeof(BannedSymbolsTests).Assembly.GetManifestResourceStream("Meadowlark.Foundation.Build.props")
-            ?? throw new InvalidOperationException("No embedded package file named 'Meadowlark.Foundation.Build.props'.");
+            ?? throw new InvalidOperationException("There is no embedded package file named 'Meadowlark.Foundation.Build.props'.");
         var lists = System.Xml.Linq.XDocument.Load(stream).Descendants("AdditionalFiles")
             .ToDictionary(
                 item => ((string?)item.Attribute("Include") ?? string.Empty).Replace("$(MSBuildThisFileDirectory)", string.Empty, StringComparison.Ordinal),

@@ -4,8 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 /** Represents the options of {@link keepInAddress}. */
 export interface KeepInAddressOptions {
     /**
-     * Whether the parameters are the address's whole query, so a parameter not given is removed; otherwise, the address's
-     * other parameters are kept.
+     * Whether the parameters replace the address's whole query. Otherwise, the address's other parameters are kept.
      *
      * @defaultValue `false`
      */
@@ -13,11 +12,11 @@ export interface KeepInAddressOptions {
 }
 
 /**
- * Writes a page's choices to the address's query whenever they change, so a reload, a bookmark or Back shows them again.
+ * Writes a page's choices to the address's query whenever they change, so a reload, a bookmark, or Back restores them.
  *
  * @remarks
- * Call it in an injection context, such as a field initializer. It replaces the history entry rather than adding one. A
- * parameter that is `null` is removed, as for a choice left where the page starts, such as from {@link sortParamOf}.
+ * Call it in an injection context, such as a field initializer. It replaces the history entry instead of adding one. A
+ * parameter that is `null` is removed; use `null` for the page's starting choice, as {@link sortParamOf} does.
  *
  * @param params - A function that returns the query parameters, read in an effect.
  * @param options - The options.
@@ -38,7 +37,7 @@ export function keepInAddress(params: () => Readonly<Record<string, string | num
 }
 
 /**
- * Returns a query parameter of the address the page opened at, for a choice to start from.
+ * Returns a query parameter of the address the page opened with, such as to restore a choice.
  *
  * @remarks
  * Call it in an injection context.
@@ -54,7 +53,7 @@ export function openedWith(name: string): string | null {
  * Returns the whole number a query parameter holds.
  *
  * @param text - The parameter's value.
- * @returns The number, or `null` if `text` is missing or is not only digits.
+ * @returns The number, or `null` if `text` is `null` or contains anything but digits.
  */
 export function wholeNumberOf(text: string | null): number | null {
     return text !== null && /^\d+$/.test(text) ? Number(text) : null;

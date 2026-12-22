@@ -11,7 +11,7 @@ interface Run {
     readonly output: string;
 }
 
-// A client of its own in a temporary folder, the bin run in it as a client's scripts run it.
+// The path of a temporary client, where each test runs the command as a client's scripts do.
 let client = '';
 
 beforeEach(() => {
@@ -43,7 +43,7 @@ function component(file: string, template: string, field = 'protected readonly m
     );
 }
 
-/** An inlang project with the locales given, and its message files: one per locale, or one per name and locale. */
+/** Writes an inlang project with the given locales, and its message files: one per locale, or one per name and locale. */
 function project(locales: readonly string[], files: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>>): void {
     const names = Object.keys(files);
     const pathPattern = names.length === 1 && names[0] === '' ? './messages/{locale}.json' : names.map((name) => `./messages/{locale}/${name}.json`);
@@ -76,7 +76,7 @@ describe('meadowlark-messages text', { timeout: 30_000 }, () => {
             'src/app/page.ts:8: "Written" is not a message',
             'src/app/page.ts:11: "Loading" is not a message',
             'src/app/page.ts:14: "A chart" is not a message',
-            '4 problem(s): template text that is not a message, or a template that does not parse.',
+            'Found 4 problem(s) in the templates.',
             '',
         ]);
     });
@@ -88,7 +88,7 @@ describe('meadowlark-messages text', { timeout: 30_000 }, () => {
 
         expect(run(['text'])).toEqual({
             status: 1,
-            output: 'src/app/page.html:2: "Hello" is not a message\n1 problem(s): template text that is not a message, or a template that does not parse.\n',
+            output: 'src/app/page.html:2: "Hello" is not a message\nFound 1 problem(s) in the templates.\n',
         });
     });
 
@@ -96,7 +96,7 @@ describe('meadowlark-messages text', { timeout: 30_000 }, () => {
         component('src/app/page.ts', '<h1>Wren</h1><p>12 ISK</p><p>Welcome to Wren</p>');
 
         expect(run(['text', '--allow', '^Wren$', '--allow', 'ISK']).output).toBe(
-            'src/app/page.ts:6: "Welcome to Wren" is not a message\n1 problem(s): template text that is not a message, or a template that does not parse.\n',
+            'src/app/page.ts:6: "Welcome to Wren" is not a message\nFound 1 problem(s) in the templates.\n',
         );
         expect(run(['text', '--allow', 'Wren', '--allow', 'ISK', '--allow', 'Welcome to']).status).toBe(0);
     });
@@ -110,7 +110,7 @@ describe('meadowlark-messages text', { timeout: 30_000 }, () => {
         expect(run(['text']).output.split('\n')).toEqual([
             'src/app/page.ts:1: "Single" is not a message',
             'src/app/page.ts:6: "Double" is not a message',
-            '2 problem(s): template text that is not a message, or a template that does not parse.',
+            'Found 2 problem(s) in the templates.',
             '',
         ]);
     });
@@ -119,7 +119,7 @@ describe('meadowlark-messages text', { timeout: 30_000 }, () => {
         write('src/app/page.ts', "@Component({ selector: 'app-page', templateUrl: './missing.html' })\nexport class Page {}\n");
         write('src/app/other.ts', "@Component({ selector: 'app-other', template: someTemplate })\nexport class Other {}\n");
 
-        expect(run(['text'])).toEqual({ status: 1, output: 'src/app/other.ts:1: the component has no template or templateUrl this can read.\n' });
+        expect(run(['text'])).toEqual({ status: 1, output: 'src/app/other.ts:1: the component must set template or templateUrl to a string literal.\n' });
         rmSync(join(client, 'src/app/other.ts'));
         expect(run(['text'])).toEqual({ status: 1, output: 'src/app/page.ts:1: the template src/app/missing.html does not exist.\n' });
     });
@@ -170,7 +170,7 @@ describe('meadowlark-messages templates', { timeout: 30_000 }, () => {
 
         expect(run(['templates', '--check'])).toEqual({
             status: 1,
-            output: 'The messages these components give their templates are out of date; run meadowlark-messages templates:\n  src/app/page.ts\n',
+            output: 'The m objects of these components do not match their templates. To update them, run meadowlark-messages templates:\n  src/app/page.ts\n',
         });
         expect(read('src/app/page.ts')).toBe(before);
     });
@@ -185,7 +185,7 @@ describe('meadowlark-messages keys', { timeout: 30_000 }, () => {
 
         expect(run(['keys'])).toEqual({
             status: 1,
-            output: "messages/en/orders.json: order_lines_title does not start with orders_\nA key starts with its file's name, so the file a key is in follows from it.\n",
+            output: "messages/en/orders.json: order_lines_title does not belong in this file.\nEach key must start with its file's name and an underscore. If several file names match, use the longest.\n",
         });
     });
 
@@ -215,7 +215,10 @@ describe('meadowlark-messages set and remove', { timeout: 30_000 }, () => {
         project(['en', 'de'], { orders: { en: {}, de: {} }, app: { en: {}, de: {} } });
         write('given.json', JSON.stringify({ orders_title: { en: 'Orders' }, orders_none: { en: 'None', de: 'Keine', fr: 'Aucun' } }));
 
-        expect(run(['set', 'given.json'])).toEqual({ status: 1, output: 'Nothing written:\n  orders_title: no de\n  orders_none: unknown fr\n' });
+        expect(run(['set', 'given.json'])).toEqual({
+            status: 1,
+            output: 'No messages were set, because these have missing or unknown languages:\n  orders_title: missing de\n  orders_none: unknown fr\n',
+        });
         expect(run(['set', '-'], JSON.stringify({ title: { en: 'Orders', de: 'Aufträge' } }))).toEqual({
             status: 1,
             output: "title does not start with a message file's name (orders, app).\n",
@@ -227,7 +230,7 @@ describe('meadowlark-messages set and remove', { timeout: 30_000 }, () => {
         project(['en', 'de'], { '': { en: { title: 'Orders', none: 'None' }, de: { title: 'Aufträge' } } });
         const before = [read('messages/en.json'), read('messages/de.json')];
 
-        expect(run(['remove', 'title', 'none'])).toEqual({ status: 1, output: 'none is not in messages/de.json; nothing removed.\n' });
+        expect(run(['remove', 'title', 'none'])).toEqual({ status: 1, output: 'none is not in messages/de.json. No messages were removed.\n' });
         expect([read('messages/en.json'), read('messages/de.json')]).toEqual(before);
     });
 
@@ -236,7 +239,7 @@ describe('meadowlark-messages set and remove', { timeout: 30_000 }, () => {
 
         expect(run(['remove', 'title'])).toEqual({ status: 0, output: '1 message(s) removed from 2 language(s).\n' });
         expect(JSON.parse(read('messages/de.json'))).toEqual({});
-        expect(run(['remove', 'none'])).toEqual({ status: 1, output: 'none is not in messages/de.json; nothing removed.\n' });
+        expect(run(['remove', 'none'])).toEqual({ status: 1, output: 'none is not in messages/de.json. No messages were removed.\n' });
     });
 });
 
@@ -260,10 +263,10 @@ describe('meadowlark-messages', { timeout: 30_000 }, () => {
 
         expect(run(['check', '--project', 'i18n/project.inlang'])).toEqual({
             status: 0,
-            output: 'Every template shows its text through messages.\nEvery component gives its template the messages it uses.\nEvery key is in the file its name starts with.\n',
+            output: "Every template shows its text through messages.\nEvery component's m object matches its template.\nEvery key is in the file its name starts with.\n",
         });
         expect(run(['check']).output).toBe(
-            'Every template shows its text through messages.\nEvery component gives its template the messages it uses.\nproject.inlang/settings.json does not exist; give the inlang project with --project.\n',
+            "Every template shows its text through messages.\nEvery component's m object matches its template.\nproject.inlang/settings.json does not exist. Specify the inlang project with --project.\n",
         );
     });
 

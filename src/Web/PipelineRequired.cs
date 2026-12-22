@@ -26,8 +26,8 @@ internal sealed class PipelineRequired : IStartupFilter
         if (!_steps.Taken)
         {
             throw new InvalidOperationException(
-                "AddWebDefaults was called but none of its steps were, so no request would get the cross-site guard, the security headers "
-                + "or the rate limits; call app.UseWebDefaults() after builder.Build(), before mapping the endpoints.");
+                "AddWebDefaults was called, but the app uses none of its pipeline steps. "
+                + "Call app.UseWebDefaults() after builder.Build() and before mapping the endpoints.");
         }
     };
 }

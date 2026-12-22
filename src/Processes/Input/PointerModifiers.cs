@@ -1,9 +1,7 @@
 namespace Meadowlark.Foundation.Processes.Input;
 
 /// <summary>Specifies the modifier keys a click carries.</summary>
-/// <remarks>
-/// There is no <c>Alt</c>, because a posted click learns its modifiers from the mouse message, which cannot carry Alt.
-/// </remarks>
+/// <remarks>There is no <c>Alt</c>, because a posted mouse message cannot carry it.</remarks>
 [Flags]
 public enum PointerModifiers
 {

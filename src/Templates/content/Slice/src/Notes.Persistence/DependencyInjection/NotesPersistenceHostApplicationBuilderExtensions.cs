@@ -10,7 +10,7 @@ namespace Meadowlark.Starling.Notes.Persistence.DependencyInjection;
 // Static because extension methods must be.
 public static class NotesPersistenceHostApplicationBuilderExtensions
 {
-    // The API host's one call for the slice, so adding a slice adds one line there.
+    // The API host's only registration call for the slice.
     public static IHostApplicationBuilder AddNotes(this IHostApplicationBuilder builder, string connectionStringName)
     {
         builder.Services.AddNotesServices();

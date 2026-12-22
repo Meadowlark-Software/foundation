@@ -15,7 +15,7 @@ import { keepPlaceAfterSignIn, pathOf, placeToReturnTo, takePlaceAfterSignIn } f
 
 export type { SessionState } from './session-store';
 
-/** Who is signed in, as the API's session endpoint answers. */
+/** Represents the response of the API's session endpoint. */
 interface SessionAnswer {
     readonly name?: string | null;
     readonly roles?: readonly string[] | null;
@@ -23,8 +23,8 @@ interface SessionAnswer {
 }
 
 /**
- * Provides the session, its guards and its interceptor with their settings, and loads the session when the app starts
- * in the browser unless {@link SessionSettings.loadOnStart} is `false`.
+ * Provides the settings of the session, its guards, and its interceptor. Loads the session when the app starts in the
+ * browser, unless {@link SessionSettings.loadOnStart} is `false`.
  *
  * @param settings - The session settings.
  * @returns The providers to add to the app's configuration.
@@ -35,7 +35,7 @@ export function provideSession(settings: SessionSettings = {}): (Provider | Envi
         { provide: SESSION_SETTINGS, useValue: resolved },
         provideEnvironmentInitializer(() => {
             if (resolved.loadOnStart && !isPlatformServer(inject(PLATFORM_ID))) {
-                // A failure leaves the state unknown, and the first guard asks again.
+                // After a failure, the state stays unknown, and the first guard tries again.
                 inject(Session)
                     .refresh()
                     .catch(() => undefined);
@@ -44,7 +44,7 @@ export function provideSession(settings: SessionSettings = {}): (Provider | Envi
     ];
 }
 
-/** Provides the person's session with the API, which an HTTP-only `__Host-session` cookie carries. */
+/** Provides the user's session with the API, which is held in an HTTP-only `__Host-session` cookie. */
 @Injectable({ providedIn: 'root' })
 export class Session {
     private readonly http = inject(HttpClient);
@@ -57,10 +57,10 @@ export class Session {
 
     private asking: { readonly changes: number; readonly answer: Promise<SessionState> } | null = null;
     private leaving: Promise<void> | null = null;
-    /** The paths `finishSignIn` ran on, never returned to, since their query holds a used code. */
+    /** The paths `finishSignIn` ran on. Sign-in never returns to them, because their query holds a used code. */
     private readonly finishedOn = new Set<string>();
 
-    /** The session's state, as last learned. */
+    /** The last known state of the session. */
     readonly state: Signal<SessionState> = this.store.state;
 
     /** Whether {@link Session.finishSignIn} is in progress. */
@@ -70,7 +70,7 @@ export class Session {
      * Loads the session's state from the API.
      *
      * @remarks
-     * Concurrent calls share one request. An answer to a request made before a local sign-in or sign-out is dropped.
+     * Concurrent calls share one request. The response to a request made before a local sign-in or sign-out is ignored.
      *
      * @returns A promise of the session's state.
      * @throws The HTTP error if the request fails with a status other than 401; the state is unchanged.
@@ -94,6 +94,7 @@ export class Session {
      * Returns the session's state once it is known, waiting for any sign-in in progress and loading it if needed.
      *
      * @returns A promise of the known session state.
+     * @throws The HTTP error if the state must be loaded and the request fails with a status other than 401.
      */
     async known(): Promise<SessionState> {
         for (;;) {
@@ -106,15 +107,15 @@ export class Session {
                 return now;
             }
 
-            // An answer dropped for a sign-in that began meanwhile leaves the state unknown: wait for that, and look again.
+            // If a sign-in began meanwhile, the state is still unknown, and the loop waits for that sign-in.
             await this.refresh();
         }
     }
 
     /**
-     * Navigates to the sign-in of the API's OpenID Connect provider, from `AddOpenIdSignIn`, which returns to `next`.
+     * Navigates to sign-in with the OpenID Connect provider from the API's `AddOpenIdSignIn`, then returns to `next`.
      *
-     * @param next - The address to return to; a missing or off-site address returns home, and the sign-in page its own `next`.
+     * @param next - The address to return to. A `null` or off-site address returns to `/`, and the sign-in page to its own `next`.
      */
     signInThroughProvider(next: string | null): void {
         this.navigation.goTo(`${this.settings.url}/sign-in?returnUrl=${encodeURIComponent(placeToReturnTo(next, this.settings.signInPath))}`);
@@ -124,13 +125,13 @@ export class Session {
      * Navigates to the app's own sign-in on another site, such as an OAuth provider, at the address `start` returns.
      *
      * @remarks
-     * Stores `next` for this tab, for {@link Session.takePlaceAfterSignIn}. A call while another is in progress returns
-     * the same promise and ignores its `next`; a page restored from the back-forward cache may start again.
+     * Stores `next` for this tab, for {@link Session.takePlaceAfterSignIn}. A concurrent call returns the same promise
+     * and ignores its own `next`. A page restored from the back-forward cache can start again.
      *
      * @param start - A call to the app's sign-in that returns the address to navigate to.
-     * @param next - The address to return to after signing in; the sign-in page returns to its own `next`.
+     * @param next - The address to return to after signing in. The sign-in page returns to its own `next`.
      * @returns A promise that resolves once navigation starts.
-     * @throws The error `start` fails with; the browser stays on the page, and the call may be retried.
+     * @throws The error `start` fails with. The browser stays on the page, and the call can be retried.
      */
     leaveToSignIn(start: SignInCall<string>, next: string | null): Promise<void> {
         if (this.leaving !== null) {
@@ -141,7 +142,7 @@ export class Session {
         const leaving = (async () => {
             const address = await settle(start);
             keepPlaceAfterSignIn(window, this.placeToKeep(next));
-            // Left set while the page unloads, so a second click starts nothing; a page the back button brings back may.
+            // `leaving` stays set during the unload, so a second click does nothing, until Back restores the page.
             const back = (): void => {
                 if (this.leaving === leaving) {
                     this.leaving = null;
@@ -170,10 +171,10 @@ export class Session {
      * Finishes the app's own sign-in by calling `finish`, then reloads the session, even if `finish` fails.
      *
      * @remarks
-     * {@link Session.signingIn} is `true` and the guards wait until it completes. An earlier answer from the API is
-     * dropped. The current page is never stored as the address to return to.
+     * Until it completes, {@link Session.signingIn} is `true` and the guards wait. The response to an earlier session
+     * request is ignored. The current page is never used as the address to return to.
      *
-     * @param finish - A call to the app's sign-in, such as with the code the provider returned.
+     * @param finish - A call to the app's sign-in, such as one that sends the code the provider returned.
      * @returns A promise of the result of `finish`.
      * @throws The error `finish` fails with.
      */
@@ -199,7 +200,7 @@ export class Session {
     }
 
     /**
-     * Determines whether the API signs people in by name, as it does in development with no provider.
+     * Determines whether the API signs users in by name, as it does in development with no provider.
      *
      * @returns A promise of `true` if the API signs in by name; otherwise, `false`.
      * @throws The HTTP error if the request fails with a status other than 404.
@@ -231,11 +232,10 @@ export class Session {
     }
 
     /**
-     * Returns the signed-in person's details from the API's `ISessionDetails`, such as
-     * `session.details(isPersonDetails)?.personId`.
+     * Returns the details from the API's `ISessionDetails`, such as `session.details(isPersonDetails)?.personId`.
      *
      * @remarks
-     * It reads the state signal, so a template or `computed` that calls it updates with the session.
+     * Reads the state signal, so a template or `computed` that calls it updates with the session.
      *
      * @param is - A type guard for the app's details type.
      * @returns The details, or `null` if no one is signed in, there are none, or `is` rejects them.
@@ -246,14 +246,13 @@ export class Session {
     }
 
     /**
-     * Determines whether the signed-in person has a role.
+     * Determines whether the signed-in user has a role.
      *
      * @remarks
-     * It reads the state signal, so a template or `computed` that calls it updates with the session. The API still checks
-     * every request.
+     * Reads the state signal, as {@link Session.details} does. The API must still check every request.
      *
      * @param role - The role to check.
-     * @returns `true` if a person is signed in with `role`; otherwise, `false`.
+     * @returns `true` if a user is signed in with `role`; otherwise, `false`.
      */
     hasRole(role: string): boolean {
         const known = this.store.state();
@@ -264,6 +263,7 @@ export class Session {
      * Ends the session with the API, then navigates to the sign-in page.
      *
      * @returns A promise that resolves after the navigation.
+     * @throws The HTTP error if the request to end the session fails; the state is unchanged.
      */
     async signOut(): Promise<void> {
         await firstValueFrom(this.http.delete(this.settings.url));
@@ -284,7 +284,7 @@ export class Session {
             learned = { state: 'signedOut' };
         }
 
-        // A sign-in or sign-out here since the request went out is newer than its answer.
+        // A local sign-in or sign-out made after the request was sent is newer than its response.
         this.store.learn(learned, changes);
         return this.store.state();
     }

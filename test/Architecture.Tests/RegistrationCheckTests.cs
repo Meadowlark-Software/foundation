@@ -34,7 +34,7 @@ public sealed class RegistrationCheckTests
         var result = await new RegistrationCheck(SampleTypes, services => Samples.AddSampleServices(services), []).RunAsync(Token);
 
         Assert.Equal(
-            $"{typeof(Samples.UnregisteredBehavior).FullName}: is a behavior type but the registration method does not register it",
+            $"{typeof(Samples.UnregisteredBehavior).FullName}: is a behavior type, but the registration method does not register it",
             Assert.Single(result.Violations).ToString());
     }
 
@@ -126,7 +126,8 @@ public sealed class RegistrationCheckTests
         Assert.Equal(typeof(Samples.TwoPortBehavior).FullName, Assert.Single(result.Inspected));
     }
 
-    // DistributedCacheSignOuts was registered so, and the instance behind its interface did not share the other's state.
+    // DistributedCacheSignOuts was once registered this way, so its two services resolved instances that did not share
+    // state.
     [Theory]
     [InlineData(ServiceLifetime.Singleton)]
     [InlineData(ServiceLifetime.Scoped)]

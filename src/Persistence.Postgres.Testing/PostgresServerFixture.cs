@@ -9,15 +9,15 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Testing;
 /// <remarks>
 /// Derive a sealed class that names the image, such as
 /// <c>public sealed class PostgresServer() : PostgresServerFixture("postgres:18.7");</c>, and declare it with
-/// <c>[assembly: AssemblyFixture(typeof(PostgresServer))]</c>. A test class, class fixture, or collection fixture then
-/// takes it through its constructor, or, where nothing can take it, such as a field initializer, reads
-/// <see cref="Current"/>. It needs Docker, or Podman with its Docker socket.
+/// <c>[assembly: AssemblyFixture(typeof(PostgresServer))]</c>. A test class, class fixture, or collection fixture takes
+/// it through its constructor. Code that cannot, such as a field initializer, reads <see cref="Current"/>. The server
+/// requires Docker, or Podman with its Docker socket.
 /// </remarks>
 // Abstract because xUnit needs a parameterless constructor, and only the consumer's subclass can name the image.
 public abstract class PostgresServerFixture : IAsyncLifetime
 {
-    // Mutable static state, against the rule for other code, because a field initializer has no other way to reach the
-    // assembly's fixture. Only InitializeAsync and DisposeAsync write it.
+    // Static and mutable because a field initializer has no other way to reach the assembly's fixture. Only
+    // InitializeAsync and DisposeAsync write it.
     private static PostgresServerFixture? _current;
 
     private readonly PostgresTestServer _server;
@@ -35,10 +35,12 @@ public abstract class PostgresServerFixture : IAsyncLifetime
     /// <summary>Initializes a new instance of the <see cref="PostgresServerFixture"/> class.</summary>
     /// <param name="image">The container image the server runs, such as <c>postgres:18.7</c>.</param>
     /// <param name="startLimit">
-    /// How long <see cref="InitializeAsync"/> waits for the server, or <see cref="Timeout.InfiniteTimeSpan"/> to wait as
-    /// long as it takes.
+    /// The time <see cref="InitializeAsync"/> waits for the server, or <see cref="Timeout.InfiniteTimeSpan"/> to wait
+    /// indefinitely.
     /// </param>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="startLimit"/> is zero or negative, and not infinite.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="startLimit"/> is zero or negative, and not <see cref="Timeout.InfiniteTimeSpan"/>.
+    /// </exception>
     protected PostgresServerFixture(string image, TimeSpan startLimit)
     {
         _server = new PostgresTestServer(image, startLimit);
@@ -47,17 +49,17 @@ public abstract class PostgresServerFixture : IAsyncLifetime
     /// <summary>Gets the first fixture started in this process that has not been disposed.</summary>
     /// <exception cref="InvalidOperationException">No fixture is running.</exception>
     /// <remarks>
-    /// It is for tests that cannot take the fixture through a constructor, such as a <see cref="TestDatabase{TContext}"/>
-    /// made in a field initializer. An assembly fixture starts before the assembly's first test, so it is the one found;
-    /// another fixture a test starts itself does not replace it.
+    /// Use it where a constructor cannot take the fixture, such as for a <see cref="TestDatabase{TContext}"/> created in a
+    /// field initializer. An assembly fixture starts before the assembly's first test, so a fixture that a test starts
+    /// does not replace it.
     /// </remarks>
     public static PostgresServerFixture Current => Volatile.Read(ref _current) ?? throw new InvalidOperationException(
-        "No Postgres server is running; declare [assembly: AssemblyFixture(typeof(PostgresServer))] with a class derived from PostgresServerFixture.");
+        "No Postgres server is running. Declare [assembly: AssemblyFixture(typeof(PostgresServer))] with a class derived from PostgresServerFixture.");
 
     /// <summary>Starts the server and waits until it accepts connections.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     /// <exception cref="TimeoutException">
-    /// The server had not started within its start limit. The message names the image and says to check that Docker or
+    /// The server did not start within its start limit. The message names the image and says to check that Docker or
     /// Podman is running.
     /// </exception>
     /// <remarks>xUnit calls it before the assembly's first test.</remarks>

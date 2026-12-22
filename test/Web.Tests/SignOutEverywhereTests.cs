@@ -108,7 +108,7 @@ public sealed class SignOutEverywhereTests : IAsyncLifetime
         Assert.Same(own, provider.GetRequiredService<IPersonSignOuts>());
     }
 
-    // Whatever ends the sessions itself, such as Postgres, has no need of the cache.
+    // An IPersonSignOuts that ends the sessions itself, such as the Postgres one, does not need the cache.
     [Fact]
     public async Task APersonSigningOutIsSignedOutThroughTheAppsOwnSignOutsAndTheCacheIsLeftAlone()
     {

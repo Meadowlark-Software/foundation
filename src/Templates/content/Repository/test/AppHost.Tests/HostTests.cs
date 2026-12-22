@@ -7,15 +7,15 @@ using Meadowlark.Foundation.AppHost.Testing;
 namespace Meadowlark.Starling.AppHost.Tests;
 
 /// <summary>
-/// Builds each host with what the app host gives it when published, so a setting it refuses, or a service it cannot make,
+/// Builds each host with the settings the app host publishes, so an invalid setting, or a service that cannot be created,
 /// fails here and not in the deployment. No host runs, so nothing is migrated or connected to.
 /// </summary>
 public sealed class HostTests
 {
     private const string AssemblyPrefix = "Meadowlark.Starling.";
 
-    // What the app host leaves to the deployment: the sign-in provider, and the network of the proxy in front of the API.
-    // Remove one here once src/AppHost/Program.cs gives it.
+    // The settings the app host leaves to the deployment: the sign-in provider and the network of the proxy in front of the
+    // API. Remove a setting here once src/AppHost/Program.cs sets it.
     private static readonly IReadOnlyDictionary<string, string> SetByTheDeployment = new Dictionary<string, string>
     {
         ["SignIn__OpenId__Authority"] = "https://sign-in.example.test",
@@ -49,7 +49,7 @@ public sealed class HostTests
 
     private static Task<IDistributedApplicationTestingBuilder> PublishedAppHostAsync()
     {
-        // Loaded by name, as every host's class is called Program.
+        // Loaded by name because every host's class is called Program.
         var entryPoint = Assembly.Load($"{AssemblyPrefix}AppHost").EntryPoint?.DeclaringType
             ?? throw new InvalidOperationException("The app host has no entry point.");
         return DistributedApplicationTestingBuilder.CreateAsync(entryPoint, ["--operation", "publish"], Token);

@@ -20,13 +20,13 @@ internal static class ApiCompression
     {
         var options = new ResponseCompressionOptions
         {
-            // Over HTTPS too, which ASP.NET leaves off because of BREACH: the service asked, having no secret in an
-            // answer beside what a request put in it.
+            // ASP.NET disables compression over HTTPS because of BREACH. A service opts in only if no response holds a
+            // secret beside data from the request.
             EnableForHttps = true,
             MimeTypes = CompressedTypes,
             Providers =
             {
-                // Fastest, as every answer is compressed as it is sent, at the service's cost.
+                // Fastest, because each response is compressed as it is sent.
                 new BrotliCompressionProvider(Options.Create(new BrotliCompressionProviderOptions { Level = CompressionLevel.Fastest })),
                 new GzipCompressionProvider(Options.Create(new GzipCompressionProviderOptions { Level = CompressionLevel.Fastest })),
             },

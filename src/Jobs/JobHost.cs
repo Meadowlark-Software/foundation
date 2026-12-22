@@ -5,10 +5,10 @@ using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.Jobs;
 
-/// <summary>Runs one <see cref="IScheduledJob"/> in the host on its <see cref="JobSchedule"/>, the same way for every job.</summary>
+/// <summary>Represents the hosted service that runs one <see cref="IScheduledJob"/> on its <see cref="JobSchedule"/>.</summary>
 /// <remarks>
-/// The job runs only while this process holds it through the <see cref="IJobLock"/>. Another process that holds it
-/// keeps this one standing by, trying again every <see cref="JobSchedule.RetryWhileHeldElsewhere"/>.
+/// The job runs only while this process holds it through the <see cref="IJobLock"/>. Otherwise, this process stands by
+/// and tries to take the job every <see cref="JobSchedule.RetryWhileHeldElsewhere"/>.
 /// </remarks>
 internal sealed class JobHost<TJob> : BackgroundService
     where TJob : IScheduledJob
@@ -20,7 +20,7 @@ internal sealed class JobHost<TJob> : BackgroundService
     private readonly ILogger<JobHost<TJob>> _logger;
     private readonly bool _switchedOff;
 
-    // Set while this process holds the job; read by StopAsync once ExecuteAsync has returned.
+    // Set while this process holds the job. StopAsync reads it after ExecuteAsync returns.
     private IJobLease? _lease;
 
     public JobHost(JobRegistration<TJob> registration, JobRunner<TJob> runner, IJobLock jobLock, TimeProvider time, ILogger<JobHost<TJob>> logger, IOptions<JobSettings> settings)
@@ -54,7 +54,7 @@ internal sealed class JobHost<TJob> : BackgroundService
 
         try
         {
-            // Spread, not secret: the generator only spares the host a Random to inject.
+            // The jitter does not need to be secure. This generator only avoids injecting a Random.
             var startWait = StartWait(_schedule, RandomNumberGenerator.GetInt32(int.MaxValue) / (double)int.MaxValue);
             if (startWait > TimeSpan.Zero)
             {
@@ -80,15 +80,15 @@ internal sealed class JobHost<TJob> : BackgroundService
 
         if (_lease is not null)
         {
-            // After the last pass, and with the host's shutdown token rather than the stopping token, which is already
-            // cancelled: the step can finish its work, but is cut short when the host's shutdown timeout runs out.
+            // The stopping token is already canceled, so the step gets the host's shutdown token, which lets it finish its
+            // work within the host's shutdown timeout.
             await _runner.Step("stop", (job, token) => job.StopAsync(token), cancellationToken);
             await ReleaseAsync();
         }
     }
 
     /// <summary>
-    /// Waits until this process holds the job, showing on the board while another does or while the lock cannot be
+    /// Waits until this process holds the job, showing on the board whether another process holds it or the lock cannot be
     /// reached.
     /// </summary>
     private async Task<IJobLease> TakeAsync(CancellationToken stoppingToken)
@@ -109,7 +109,7 @@ internal sealed class JobHost<TJob> : BackgroundService
                 case TakeAttempt.Refused refused:
                     if (refused.Standby != shown)
                     {
-                        // A lock that failed has logged why; saying another process runs the job would mislead.
+                        // A failure of the lock is already logged, and does not mean that another process runs the job.
                         if (refused.Standby == JobStandby.HeldElsewhere)
                         {
                             JobHostLog.HeldElsewhere(_logger, _schedule.Name);
@@ -156,8 +156,8 @@ internal sealed class JobHost<TJob> : BackgroundService
         AskLockAsync(lease.IsHeldAsync, false, stoppingToken);
 
     /// <summary>
-    /// Asks the lock something, answering <paramref name="failed"/> when it fails so the job stands by rather than the
-    /// host stopping; only the host's stopping is let through.
+    /// Calls the lock and returns <paramref name="failed"/> if the call fails, so the job stands by instead of stopping the
+    /// host. Only cancellation by the host's stopping is rethrown.
     /// </summary>
     private async Task<T> AskLockAsync<T>(Func<CancellationToken, Task<T>> ask, T failed, CancellationToken stoppingToken)
     {
@@ -194,11 +194,11 @@ internal sealed class JobHost<TJob> : BackgroundService
         }
         catch (Exception exception)
         {
-            // Letting go is best effort: a lock that cannot be released is lost with its connection.
+            // Releasing is best effort. A lock that cannot be released is lost with its connection.
             JobHostLog.LockFailed(_logger, exception, _schedule.Name);
         }
     }
 
-    /// <summary>The wait before the job starts: its start delay and <paramref name="sample"/>, from 0 to 1, of its jitter.</summary>
+    /// <summary>Gets the delay before the job starts: its start delay plus <paramref name="sample"/>, from 0 to 1, of its jitter.</summary>
     internal static TimeSpan StartWait(JobSchedule schedule, double sample) => schedule.StartDelay + (schedule.StartJitter * sample);
 }

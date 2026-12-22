@@ -22,7 +22,7 @@ public sealed class SetCursorPosCursorMover : ICursorMover
             ? new DiscretePoint(point.X, point.Y)
             : throw new Win32Exception(
                 Marshal.GetLastWin32Error(),
-                "GetCursorPos failed; the cursor's position is unknown.");
+                "GetCursorPos could not read the cursor's position.");
 
     /// <inheritdoc />
     public ValueTask MoveTo(DiscretePoint screen)
@@ -31,7 +31,7 @@ public sealed class SetCursorPosCursorMover : ICursorMover
         {
             throw new Win32Exception(
                 Marshal.GetLastWin32Error(),
-                $"SetCursorPos refused ({screen.X},{screen.Y}); the cursor is not where the move asked for it.");
+                $"SetCursorPos could not move the cursor to ({screen.X},{screen.Y}).");
         }
 
         return ValueTask.CompletedTask;

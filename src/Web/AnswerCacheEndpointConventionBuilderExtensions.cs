@@ -17,17 +17,16 @@ public static class AnswerCacheEndpointConventionBuilderExtensions
     /// </summary>
     /// <typeparam name="TBuilder">The type of the endpoint convention builder.</typeparam>
     /// <param name="builder">The endpoints to cache.</param>
-    /// <param name="duration">How long to cache each response.</param>
+    /// <param name="duration">The time for which each response is cached.</param>
     /// <returns>The <paramref name="builder"/>, for chaining.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="duration"/> is less than one second.</exception>
     /// <remarks>
     /// <para>
     /// A request from a signed-in person, or a response that sets a cookie or is not a 200, is never cached. An endpoint
     /// that sets <c>Cache-Control</c> itself keeps its value, though the server may still cache its 200. The cache is limited
-    /// by <c>OutputCache:SizeLimitMegabytes</c>, compares paths case-sensitively, and is kept by each process on its own. A
-    /// cached response still counts toward the rate limits.
-    /// Each origin that <c>AllowCrossOrigin</c> allows has its own copy, so one site's CORS headers are never replayed to
-    /// another.
+    /// by <c>OutputCache:SizeLimitMegabytes</c>, compares paths case-sensitively, and is separate in each process. A cached
+    /// response still counts toward the rate limits. Each origin that <c>AllowCrossOrigin</c> allows has its own copy, so
+    /// one site's CORS headers are never replayed to another.
     /// </para>
     /// <para>
     /// <c>Cache-Control</c> is set when the endpoint returns, because the server copies the headers before the response

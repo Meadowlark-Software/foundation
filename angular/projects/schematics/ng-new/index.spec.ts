@@ -11,7 +11,7 @@ import library from '../../angular/package.json' with { type: 'json' };
 import config from '../../angular-config/package.json' with { type: 'json' };
 import schematics from '../package.json' with { type: 'json' };
 
-// The built collection, as a consumer loads it.
+// Runs the built collection, as a consumer loads it.
 const runner = new SchematicTestRunner('@meadowlark-software/schematics', new URL('../../../dist/schematics/collection.json', import.meta.url).pathname);
 
 interface Manifest {
@@ -49,8 +49,8 @@ describe('ng-new', () => {
     });
 
     it("keeps this machine's packages and builds out of the image the app host builds it in", async () => {
-        // The image copies the client over the packages it installed, so this machine's, built for another system,
-        // replaced them and the build failed.
+        // The image copies the client over the packages it installed. Packages from this machine, built for another
+        // system, would replace them and fail the build.
         const ignored = (await client()).readContent('/angular-app/.dockerignore').split('\n');
 
         expect(ignored).toContain('node_modules/');

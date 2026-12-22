@@ -27,5 +27,5 @@ public static class RepositoryRoot
     /// <exception cref="InvalidOperationException">No directory above the test's binaries contains <paramref name="fileName"/>.</exception>
     public static string Containing(string fileName) =>
         new PhysicalFileSystem().FindAncestorContaining(AppContext.BaseDirectory, fileName)
-        ?? throw new InvalidOperationException($"No folder above {AppContext.BaseDirectory} holds {fileName}.");
+        ?? throw new InvalidOperationException($"No directory above '{AppContext.BaseDirectory}' contains '{fileName}'.");
 }

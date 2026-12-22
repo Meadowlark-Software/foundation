@@ -7,12 +7,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Private: the compiler that loads the analyzer provides Roslyn. -->
+    <!-- Private, because the compiler that loads the analyzer provides Roslyn. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Each rule is listed here when added, and moved to Shipped when the Build package is released. -->
+    <!-- Add each new rule to Unshipped, and move it to Shipped when the Build package is released. -->
     <AdditionalFiles Include="AnalyzerReleases.Shipped.md;AnalyzerReleases.Unshipped.md" />
   </ItemGroup>
 </Project>

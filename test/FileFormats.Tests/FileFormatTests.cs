@@ -52,14 +52,14 @@ public sealed class FileFormatTests
 
         Assert.Equal(
             [
-                "titel is not a member here; the members are title, dishes, note",
+                "titel is not a known member; the members are title, dishes, note",
                 "dishes[0].name is blank",
-                "dishes[0].heat is \"tepid\", and it takes one of cold, hot, luke-warm",
-                "dishes[0].slices is not a member here; the members are heat, name",
-                "dishes[1].kind is \"stew\", and it is one of soup, bread",
-                "dishes[2].kind is missing, and it is one of soup, bread",
+                "dishes[0].heat is \"tepid\", but must be one of cold, hot, luke-warm",
+                "dishes[0].slices is not a known member; the members are heat, name",
+                "dishes[1].kind is \"stew\", but must be one of soup, bread",
+                "dishes[2].kind is missing, but must be one of soup, bread",
                 "dishes[3].name is null",
-                "dishes[3].slices is \"two\", and it takes a whole number",
+                "dishes[3].slices is \"two\", but must be a whole number",
                 "dishes[4] is null",
                 "title is missing",
             ],
@@ -104,11 +104,11 @@ public sealed class FileFormatTests
     }
 
     [Theory]
-    [InlineData("{ not json", "is not JSON")]
-    [InlineData("[]", "holds no menu")]
-    [InlineData("""{ "title": "Lunch" }""", "states no 'menuFormatVersion'")]
+    [InlineData("{ not json", "is not valid JSON")]
+    [InlineData("[]", "cannot be used as a menu: the root is not a JSON object")]
+    [InlineData("""{ "title": "Lunch" }""", "does not state 'menuFormatVersion'")]
     [InlineData("""{ "menuFormatVersion": "3.0", "anything": 1 }""", "version '3.0'")]
-    [InlineData("""{ "menuFormatVersion": "2.1", "title": "a", "title": "b", "dishes": [] }""", "is not JSON")]
+    [InlineData("""{ "menuFormatVersion": "2.1", "title": "a", "title": "b", "dishes": [] }""", "is not valid JSON")]
     public void AFileThatIsNotOneOfTheseIsRefusedBeforeItsMembersAreJudged(string text, string said)
     {
         var refused = Assert.Throws<InvalidDataException>(() => Format.Parse(text, "lunch.json"));
@@ -137,8 +137,8 @@ public sealed class FileFormatTests
         var refused = Assert.Throws<InvalidDataException>(() => format.Parse(
             """{ "version": "1.0", "amount": 2, "size": { "kind": 3 }, "at": { "x": 1 }, "note": 1 }""", "order.json"));
 
-        Assert.Contains("amount is 2, and it takes a value of the type Amount", refused.Message, StringComparison.Ordinal);
-        Assert.Contains("size.kind is 3, and it is one of 2", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("amount is 2, but must be a value of the type Amount", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("size.kind is 3, but must be one of 2", refused.Message, StringComparison.Ordinal);
         Assert.Contains("at.y is missing", refused.Message, StringComparison.Ordinal);
     }
 

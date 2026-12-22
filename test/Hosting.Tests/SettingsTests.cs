@@ -45,7 +45,7 @@ public sealed class SettingsTests
         Assert.Contains("Market:ScanIntervalMinutes must be at least 5", refused.Message, StringComparison.Ordinal);
     }
 
-    // Binding ignores a key no property reads, so a misspelling would change nothing without a word.
+    // Binding silently ignores a key no property reads, so a misspelled setting would have no effect.
     [Fact]
     public void AKeyNoSettingReadsAtAnyDepthStopsTheStartNamingIt()
     {
@@ -63,7 +63,7 @@ public sealed class SettingsTests
         Assert.Contains("Market:ScanIntervalMinute is not a setting", refused.Message, StringComparison.Ordinal);
         Assert.Contains("Market:Sweep:Pages is not a setting", refused.Message, StringComparison.Ordinal);
 
-        // A dictionary's keys are the service's own.
+        // A dictionary accepts any key.
         Assert.DoesNotContain("jita", refused.Message, StringComparison.Ordinal);
     }
 
@@ -81,7 +81,7 @@ public sealed class SettingsTests
 
         var refused = Assert.Throws<InvalidOperationException>(() => builder.AddSettings<MarketSettings>("Market"));
 
-        Assert.StartsWith("The Market settings are wrong, so the host does not start: ", refused.Message, StringComparison.Ordinal);
+        Assert.StartsWith("The Market settings are invalid: ", refused.Message, StringComparison.Ordinal);
         Assert.Contains("Market:ScanIntervalMinutes must be at least 5, because the source keeps orders for five minutes", refused.Message, StringComparison.Ordinal);
         Assert.Contains("Market:RequestsPerMinute: The field RequestsPerMinute must be between 1 and 60.", refused.Message, StringComparison.Ordinal);
         Assert.Contains("Market:Locations:1:Name must be set", refused.Message, StringComparison.Ordinal);
@@ -123,7 +123,7 @@ public sealed class SettingsTests
 
         var refused = Assert.Throws<InvalidOperationException>(() => SettingsReader.Read<MarketSettings>(configuration, "Market"));
 
-        Assert.StartsWith("The Market settings are wrong, so the host does not start: ", refused.Message, StringComparison.Ordinal);
+        Assert.StartsWith("The Market settings are invalid: ", refused.Message, StringComparison.Ordinal);
         Assert.Contains("Market:ScanIntervalMinute is not a setting MarketSettings reads", refused.Message, StringComparison.Ordinal);
         Assert.Contains("Market:Sweep:MaxPages must be at least 1", refused.Message, StringComparison.Ordinal);
     }
@@ -158,7 +158,7 @@ public sealed class SettingsTests
         var refused = Assert.Throws<InvalidOperationException>(() => SettingsCheck.ThrowIfAny(market, orders, new SettingsCheck("Quiet")));
 
         Assert.Equal(
-            "The Market and Orders settings are wrong, so the host does not start: Market:Sweap is not a setting MarketSettings reads; "
+            "The Market and Orders settings are invalid: Market:Sweap is not a setting MarketSettings reads; "
             + "Market:ScanIntervalMinutes must be at least 5, because the source keeps orders for five minutes; "
             + "Orders:Unread is not a setting SweepSettings reads.",
             refused.Message);

@@ -7,8 +7,8 @@ using Microsoft.Extensions.Options;
 namespace Meadowlark.Foundation.DataProtection;
 
 /// <summary>
-/// Represents a key stock that stores a year of keys ahead, each activated two days before the previous one expires, so processes that create no
-/// keys keep rotating them between runs.
+/// Represents a key stock that stores a year of keys ahead, each activated two days before the previous one expires, so
+/// processes that create no keys keep rotating them between runs.
 /// </summary>
 /// <remarks>
 /// A process whose keys have all expired cannot protect new values, though it can still read old ones, so the stock must
@@ -21,7 +21,8 @@ internal sealed partial class YearAheadKeyStock : IDataProtectionKeyStock
     public static readonly TimeSpan Ahead = TimeSpan.FromDays(365);
 
     /// <summary>
-    /// Represents how long before a key expires the next one is activated, so a process that read the keys a day ago already has it.
+    /// Represents how long before a key expires the next one is activated, so a process that read the keys a day ago
+    /// already has it.
     /// </summary>
     public static readonly TimeSpan Overlap = TimeSpan.FromDays(2);
 
@@ -57,7 +58,7 @@ internal sealed partial class YearAheadKeyStock : IDataProtectionKeyStock
         var usable = _keys.GetAllKeys().Where(key => !key.IsRevoked && key.ExpirationDate > now).ToList();
         var made = 0;
 
-        // With no usable key, one is made to start now; a revoked or expired key protects nothing new.
+        // With no usable key, the first new key is activated now. A revoked or expired key protects nothing new.
         var end = usable.Count > 0 ? usable.Max(key => key.ExpirationDate) : now;
         while (end < now + Ahead)
         {
@@ -70,7 +71,7 @@ internal sealed partial class YearAheadKeyStock : IDataProtectionKeyStock
         LogStocked(_logger, made, end);
     }
 
-    // Every element, a revocation as much as a key, so a key revoked in the old store stays revoked in the new one.
+    // Copies revocations as well as keys, so a key revoked in the old store stays revoked in the new one.
     private void Copy(IXmlRepository source)
     {
         var target = _options.Value.XmlRepository
@@ -91,13 +92,13 @@ internal sealed partial class YearAheadKeyStock : IDataProtectionKeyStock
 
     private static string Text(XElement element) => element.ToString(SaveOptions.DisableFormatting);
 
-    // As ASP.NET names them: key- and the key's ID; a revocation has no name of its own.
+    // ASP.NET names a key element key- and its ID. A revocation has no ID attribute, so its element name is used.
     private static string FriendlyName(XElement element) =>
         element.Attribute("id")?.Value is { } id ? $"key-{id}" : element.Name.LocalName;
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Copied {Copied} data protection elements from the store the keys were kept in before")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Copied {Copied} data protection elements from the previous store.")]
     private static partial void LogCopied(ILogger logger, int copied);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Stored {Made} new data protection keys; the keys reach to {End:u}")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Stored {Made} new data protection keys; the last key expires at {End:u}.")]
     private static partial void LogStocked(ILogger logger, int made, DateTimeOffset end);
 }

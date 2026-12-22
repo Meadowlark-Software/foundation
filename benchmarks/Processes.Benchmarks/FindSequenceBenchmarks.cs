@@ -2,7 +2,7 @@ using BenchmarkDotNet.Attributes;
 
 namespace Meadowlark.Foundation.Processes.Benchmarks;
 
-/// <summary>The search for a run of bytes, such as a name, at any offset.</summary>
+/// <summary>Measures the search for a byte sequence, such as a name, at any offset.</summary>
 [MemoryDiagnoser]
 public class FindSequenceBenchmarks : ScanBenchmarkBase
 {

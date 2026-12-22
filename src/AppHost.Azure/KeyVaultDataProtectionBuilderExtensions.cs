@@ -14,7 +14,8 @@ namespace Meadowlark.Foundation.AppHost.Azure;
 /// <summary>Provides extension methods that encrypt a service's data protection keys with an Azure Key Vault key.</summary>
 public static class KeyVaultDataProtectionBuilderExtensions
 {
-    // The names Meadowlark.Foundation.DataProtection reads from its section, and its Azure package's way.
+    // The settings Meadowlark.Foundation.DataProtection and its Azure package read, and the value that selects Key
+    // Vault.
     internal const string ProtectionVariable = "DataProtection__Protection";
     internal const string ProtectionWay = "AzureKeyVault";
     internal const string KeyIdVariable = "DataProtection__KeyVaultKeyId";
@@ -57,7 +58,8 @@ public static class KeyVaultDataProtectionBuilderExtensions
 
     /// <summary>
     /// Configures the service, when it is published to Azure Container Apps, to encrypt its data protection keys with the
-    /// RSA key <c>data-protection</c> in <paramref name="vault"/>. Otherwise, only adds the key to the published model.
+    /// RSA key <c>data-protection</c> in <paramref name="vault"/>. When the service is published elsewhere, only adds
+    /// the key and the vault's purge protection. When the app host runs, does nothing.
     /// </summary>
     /// <typeparam name="T">The service's resource type, such as a .NET project.</typeparam>
     /// <param name="service">The service, which reads its keys' protection with <c>SharedDataProtection.FromConfiguration</c>.</param>
@@ -70,19 +72,19 @@ public static class KeyVaultDataProtectionBuilderExtensions
     /// </exception>
     /// <remarks>
     /// <para>
-    /// Provisions the key, which can only wrap and unwrap, once per vault, so every service given the same vault shares it.
-    /// Gives the service's managed identity the Key Vault Crypto User role on the vault, in addition to any role it already
-    /// has there. Sets <c>DataProtection__Protection</c> to <c>AzureKeyVault</c>, <c>DataProtection__KeyVaultKeyId</c> to
-    /// the key's URI without a version, and <c>DataProtection__ManagedIdentityClientId</c> to the client ID of the
-    /// service's user-assigned identity. Turns off the platform's <c>autoConfigureDataProtection</c>, which Aspire turns on,
-    /// because the service configures its own data protection.
+    /// Provisions one key per vault, which can only wrap and unwrap; every service given the same vault shares it.
+    /// Gives the service's managed identity the Key Vault Crypto User role on the vault, in addition to any role it
+    /// already has there. Sets <c>DataProtection__Protection</c> to <c>AzureKeyVault</c>,
+    /// <c>DataProtection__KeyVaultKeyId</c> to the key's URI without a version, and
+    /// <c>DataProtection__ManagedIdentityClientId</c> to the client ID of the service's user-assigned identity. Turns
+    /// off the platform's <c>autoConfigureDataProtection</c>, which Aspire turns on.
     /// </para>
     /// <para>
     /// A Container Apps job published with <c>PublishAsAzureContainerAppJob</c>, such as the migration job that
     /// <c>AddAzureServiceDatabase</c> adds, gets the same role and settings. A service given the database with
     /// <c>WithServiceDatabase</c> gets only Crypto User on that database's vault; the migration job can still read the
-    /// administrator's connection string. The vault can be one the service already uses, such as the database's; a
-    /// separate vault keeps the services' rights on the two apart, and its purge protection apart from the database's.
+    /// administrator's connection string. The vault can be one the service already uses, such as the database's. A
+    /// separate vault has its own role assignments and purge protection.
     /// </para>
     /// <para>
     /// Losing the key signs everyone out and leaves the protected data unreadable, so the vault gets purge protection
@@ -109,9 +111,9 @@ public static class KeyVaultDataProtectionBuilderExtensions
         var key = KeyOf(builder, vault);
         var resources = builder.Resources;
 
-        // Decided as the app starts, once the service's environment is known, and before Aspire gives the service its
-        // identity from the role assignments it finds then. A Container Apps customization on a service published
-        // elsewhere would be misread, so it is added only for one that is.
+        // Decided when the app starts, once the service's environment is known and before Aspire creates the service's
+        // identity from its role assignments. A Container Apps customization on a service published elsewhere would be
+        // misread.
         builder.Eventing.Subscribe<BeforeStartEvent>(async (started, cancellationToken) =>
         {
             if (PublishTarget.EnvironmentOf(service.Resource, started.Model.Resources) is not AzureContainerAppEnvironmentResource)
@@ -146,10 +148,10 @@ public static class KeyVaultDataProtectionBuilderExtensions
         });
     }
 
-    // Aspire gives a service that references the vault, such as through one of its secrets, the vault's default roles,
-    // but only while the service has no role assignment of its own on it; the Crypto User assignment would replace them.
-    // So they are made the service's own first, found as Aspire finds them, from the service's direct dependencies. A
-    // service that already has an assignment on the vault, even an empty one, has no defaults to lose.
+    // Aspire gives a service that references the vault, such as through one of its secrets, the vault's default roles
+    // only if the service has no role assignment on the vault. The Crypto User assignment would therefore replace those
+    // roles, so this assigns them explicitly first, for the same direct dependencies that Aspire checks. A service that
+    // already has an assignment on the vault, even an empty one, has no default roles to lose.
     private static async Task KeepDefaultRolesAsync(
         IResource service, AzureKeyVaultResource vault, DistributedApplicationExecutionContext executionContext, CancellationToken cancellationToken)
     {
@@ -179,8 +181,8 @@ public static class KeyVaultDataProtectionBuilderExtensions
         configuration.ProvisionableProperties[AutoConfigureProperty] = value;
     }
 
-    // Purge protection belongs to the vault, which several services share, so each must ask for the same; the first
-    // decides, and a later one that differs is refused rather than silently overruled.
+    // Purge protection belongs to the vault, which several services can share. The first service decides, and a later
+    // one that differs is refused instead of silently ignored.
     private static void ProtectFromPurge(IResource service, IResourceBuilder<AzureKeyVaultResource> vault, bool purgeProtection)
     {
         if (vault.Resource.Annotations.OfType<PurgeProtectionAnnotation>().SingleOrDefault() is { } decided)
@@ -188,8 +190,8 @@ public static class KeyVaultDataProtectionBuilderExtensions
             if (decided.On != purgeProtection)
             {
                 throw new InvalidOperationException(
-                    $"'{service.Name}' asks for purge protection {OnOrOff(purgeProtection)} on the vault '{vault.Resource.Name}', which '{decided.Service}' "
-                    + $"asked for {OnOrOff(decided.On)}; expected every service given the vault to ask for the same.");
+                    $"'{service.Name}' turns purge protection {OnOrOff(purgeProtection)} for the vault '{vault.Resource.Name}', but '{decided.Service}' "
+                    + $"turned it {OnOrOff(decided.On)}. Set PurgeProtection to the same value for every service given the vault.");
             }
 
             return;
@@ -201,7 +203,8 @@ public static class KeyVaultDataProtectionBuilderExtensions
             return;
         }
 
-        // Azure refuses enablePurgeProtection false, even on a vault that never had it, so turned off it is left unset.
+        // Azure rejects enablePurgeProtection false, even on a vault that never had it, so turning it off leaves it
+        // unset.
         vault.ConfigureInfrastructure(infrastructure =>
         {
             foreach (var keyVault in infrastructure.GetProvisionableResources().OfType<KeyVaultService>().Where(keyVault => !keyVault.IsExistingResource))

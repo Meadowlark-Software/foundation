@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Finds the npm packages under angular/projects whose version npmjs.com does not list yet.
 # Usage: find-unreleased-npm-packages.sh
-# Prints a GitHub Actions output "packages" with a line "<project> <name> <version> <tarball>" for each package to
-# release, empty when every version is released: the project relative to angular/, and the file name npm pack gives
-# its tarball. Prints each package to release on stderr.
+# Prints a GitHub Actions output named "packages", with a line "<project> <name> <version> <tarball>" for each package
+# to release. It is empty when every version is released. <project> is relative to angular/, and <tarball> is the file
+# name npm pack gives the package. Also prints each package to release on stderr.
 set -euo pipefail
 
 cd "$(dirname "$0")/../angular"

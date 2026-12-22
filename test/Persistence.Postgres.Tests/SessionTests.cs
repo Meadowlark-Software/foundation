@@ -252,7 +252,7 @@ public sealed class SessionTests : IAsyncLifetime
         var sweeper = ActivatorUtilities.CreateInstance<SessionSweeperJob<DoorContext>>(scope.ServiceProvider);
         var pass = await sweeper.RunPassAsync(Token);
 
-        Assert.Equal("1 lapsed sessions removed", pass.Summary);
+        Assert.Equal("1 expired sessions removed", pass.Summary);
         Assert.Equal(Grace, Assert.Single(await RowsAsync()).Person);
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(Orders, lapsing));
         Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(Orders, live));
@@ -300,7 +300,7 @@ public sealed class SessionTests : IAsyncLifetime
     private LoopbackSite Instance(string database) =>
         new(new LoopbackSiteOptions
         {
-            // The sweeper is left off, so a test runs its passes itself rather than whenever the clock moves.
+            // The sweeper is off so that tests run its passes themselves, not whenever the clock moves.
             Settings = new Dictionary<string, string?>
             {
                 [$"ConnectionStrings:{TestHosts.OrdersConnection}"] = database,

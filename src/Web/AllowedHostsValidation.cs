@@ -33,9 +33,8 @@ internal sealed class AllowedHostsValidation : IValidateOptions<HostFilteringOpt
 
         return options.AllowedHosts.Count == 0 || options.AllowedHosts.Any(AnyHost.Contains)
             ? ValidateOptionsResult.Fail(
-                $"{Key} is '*', '0.0.0.0' or '[::]', or not set, in the {_environment.EnvironmentName} environment, so the service would answer a request "
-                + $"for any host. Set {Key} to the host names it is reached by, separated by ';', such as 'app.example.com;www.example.com'; "
-                + "only Development may leave it out.")
+                $"{Key} is '*', '0.0.0.0', or '[::]', or is not set, in the {_environment.EnvironmentName} environment, which allows requests for any host. "
+                + $"Set {Key} to the service's host names, separated by ';', such as 'app.example.com;www.example.com'.")
             : ValidateOptionsResult.Success;
     }
 }

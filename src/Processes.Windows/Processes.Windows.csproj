@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     Only Input/ may change the target: WriteProcessMemory is declared in Input/Patch/, and everything outside Input/ only
-    reads. WritePathTests holds that line.
+    reads. WritePathTests enforces this.
   -->
   <PropertyGroup>
     <TargetFramework>net11.0-windows</TargetFramework>

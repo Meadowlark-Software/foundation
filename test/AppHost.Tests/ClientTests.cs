@@ -18,7 +18,7 @@ public sealed class ClientTests
     private const string ServiceSetting = "ORDERS_SERVICE_SETTING";
     private const string ClientSetting = "ORDERS_CLIENT_SETTING";
 
-    // A client of its own, with a package.json, as the template's app host directory has none beside it.
+    // A separate client with a package.json, because the template's app host directory has none beside it.
     private static readonly string ClientDirectory = Path.Combine(RepositoryRoot, "test", "AppHost.Tests", "TestClient");
 
     public static TheoryData<string> OutsideBuildDirectories => ["", "/", "/app/dist", "../dist", "dist/../../secrets", "./dist"];
@@ -150,7 +150,7 @@ public sealed class ClientTests
 
         var refusal = Assert.Throws<ArgumentException>(() => api.WithClient(Client, ClientDirectory, buildDirectory));
 
-        Assert.Contains($"not \"{buildDirectory}\"", refusal.Message, StringComparison.Ordinal);
+        Assert.Contains($"'{buildDirectory}' is not a directory inside the client's directory", refusal.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -167,8 +167,7 @@ public sealed class ClientTests
         Assert.DoesNotContain(Client, compose, StringComparison.Ordinal);
     }
 
-    // WithClient once returned the client's builder, so a setting chained after it went to the client, which is not
-    // deployed, and the published service started without it or refused to start.
+    // A setting that went to the client would be lost, because the client is not deployed.
     [Fact]
     public async Task PublishedASettingChainedAfterTheClientReachesTheService()
     {
@@ -202,7 +201,8 @@ public sealed class ClientTests
     private static JavaScriptAppResource ClientOf(IDistributedApplicationBuilder builder) =>
         Assert.Single(builder.Resources.OfType<JavaScriptAppResource>());
 
-    // Published, Aspire puts a container in the client's place in the model, so the client is read from what the service copies.
+    // When publishing, Aspire replaces the client in the model with a container, so this reads the client from what the
+    // service copies.
     private static IResource PublishedClientOf(IResourceBuilder<DotnetProjectResource> service) =>
         Assert.Single(service.Resource.Annotations.OfType<ContainerFilesDestinationAnnotation>()).Source;
 }

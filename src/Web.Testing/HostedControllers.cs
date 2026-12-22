@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc.Controllers;
 
 namespace Meadowlark.Foundation.Web.Testing;
 
-/// <summary>Limits the controllers MVC finds to those an <see cref="ApiSite"/> was given, whatever else their assemblies hold.</summary>
+/// <summary>Limits the controllers MVC finds to those given to an <see cref="ApiSite"/>, not all those in their assemblies.</summary>
 internal sealed class HostedControllers : IApplicationFeatureProvider<ControllerFeature>
 {
     private readonly IReadOnlyList<Type> _controllers;

@@ -5,23 +5,23 @@ using Meadowlark.Foundation.Processes.Input;
 
 namespace Meadowlark.Foundation.Processes.Windows.Tests.Input;
 
-/// <summary>Pins what a posted click and a posted keypress are made of, the part checkable without a target.</summary>
+/// <summary>Tests the messages of a posted click and a posted key press.</summary>
 /// <remarks>
-/// The OS cannot be asked whether a posted message arrived, so the message itself is the contract. The fake records
-/// the window each message went to, because "the same window for keys and clicks" is a property no live run can show.
+/// Windows cannot report whether a posted message arrived, so the tests check the message itself and the window it is
+/// posted to.
 /// </remarks>
 public sealed class PostMessageTransportTests
 {
     private const int SomeWindow = 0x5B0880;
 
-    /// <summary>Where the client area starts on screen.</summary>
+    /// <summary>The position of the client area on the screen.</summary>
     private static readonly DiscretePoint ClientOrigin = new(320, 156);
 
     private static readonly TimeProvider Tasks = TimeProvider.System;
 
-    /// <summary>The window the transports address, at that client origin.</summary>
+    /// <summary>Represents the window that input is posted to, with its client area at <see cref="ClientOrigin"/>.</summary>
     /// <remarks>
-    /// Hand-written so a member added to <see cref="IWindow"/> fails the build rather than going unexercised.
+    /// The class is hand-written so that a new <see cref="IWindow"/> member fails the build.
     /// </remarks>
     private sealed class WindowAtClientOrigin : IWindow
     {
@@ -46,7 +46,7 @@ public sealed class PostMessageTransportTests
 
     private static readonly IWindow Window = new WindowAtClientOrigin();
 
-    /// <summary>A window that is not one, for the guard every constructor makes.</summary>
+    /// <summary>Represents a window with a zero handle, which every constructor refuses.</summary>
     private sealed class WindowWithoutAHandle : IWindow
     {
         public nint Handle => 0;
@@ -77,13 +77,10 @@ public sealed class PostMessageTransportTests
 
     private static readonly IWindow ZeroWindow = new WindowWithoutAHandle();
 
-    /// <summary>The hover sequence asks the window first, in the coordinate space each message documents.</summary>
     /// <remarks>
-    /// Two sends and a post, in that order: <c>WM_NCHITTEST</c>'s <c>lParam</c> is documented in screen pixels
-    /// and <c>WM_MOUSEMOVE</c>'s in client pixels, so the same point appears twice with different values.
-    /// <c>WM_SETCURSOR</c>'s <c>wParam</c> is the target's window handle and its <c>lParam</c> packs the
-    /// hit-test code in the low word with the mouse message that would follow in the high one, which is the
-    /// layout a reader cannot check by eye.
+    /// The <c>lParam</c> of <c>WM_NCHITTEST</c> is in screen pixels and that of <c>WM_MOUSEMOVE</c> in client pixels, so the
+    /// same point has two values. The <c>wParam</c> of <c>WM_SETCURSOR</c> is the window handle, and its <c>lParam</c> has
+    /// the hit-test code in the low word and the mouse message in the high word.
     /// </remarks>
     [Fact]
     public void HoveringAsksTheWindowInScreenPixelsThenPostsTheMoveInClientPixels()
@@ -114,15 +111,12 @@ public sealed class PostMessageTransportTests
             unchecked((nint)((PostMessageConstants.MouseMove << 16) | PostMessageConstants.HtClient)),
             setCursor.LParam);
 
-        // The move goes last and carries the client point, which is where this differs from the send above it.
+        // The move is posted last, with the client point.
         Assert.Equal(PostMessageConstants.MouseMove, api.Posted[0].Message);
         Assert.Equal(PostMessageParameters.Point(new DiscretePoint(680, 244)), api.Posted[0].LParam);
     }
 
-    /// <summary>A window that does not answer is reported rather than treated as a delivery.</summary>
-    /// <remarks>
-    /// A synchronous send to a window that is not pumping its queue never returns; the bound turns that into an answer.
-    /// </remarks>
+    /// <remarks>Without a timeout, a send to a window that is not processing messages would never return.</remarks>
     [Fact]
     public void AHoverWhoseWindowDoesNotAnswerIsReportedRatherThanThrown()
     {
@@ -141,8 +135,7 @@ public sealed class PostMessageTransportTests
     [Fact]
     public async Task ClickingWithAModifierCarriesTheBitInBothButtonMessages()
     {
-        // The one channel a posted click has for a modifier: a posted message updates no key state, but a mouse message's
-        // `wParam` is the state of the buttons and the modifier keys. Both halves carry it.
+        // A posted message updates no key state, so only the `wParam` of the button messages can carry a modifier.
         var api = new RecordingPostMessageApi();
         var pointer = new PostMessagePointer(new PostMessagePointerArgs(Window: Window), api, Tasks);
 
@@ -168,8 +161,8 @@ public sealed class PostMessageTransportTests
     [Fact]
     public async Task AFlagThisTransportCannotCarryIsRefusedRatherThanPostedUnmodified()
     {
-        // A modifier silently dropped is a click the target reads as a different gesture, so a flag with no bit in a mouse
-        // message is refused. The value below is not an enum member, the shape a member added without a bit would take.
+        // The target would treat a click whose modifier was dropped as a different gesture. The value is not an enum member,
+        // like a member added later that has no bit in a mouse message.
         var pointer = new PostMessagePointer(new PostMessagePointerArgs(Window: Window), new RecordingPostMessageApi(), Tasks);
 
         var refusal = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
@@ -190,7 +183,7 @@ public sealed class PostMessageTransportTests
         Assert.Equal(PostMessageConstants.MouseMove, message.Message);
         Assert.Equal(SomeWindow, message.Window);
 
-        // A posted mouse message is defined in client pixels: (1000,400) on screen is (680,244) in this window.
+        // A posted mouse message is in client pixels: (1000,400) on the screen is (680,244) in this window.
         Assert.Equal(new DiscretePoint(680, 244), UnpackPoint(message.LParam));
     }
 
@@ -210,10 +203,10 @@ public sealed class PostMessageTransportTests
         Assert.Equal(PostMessageConstants.MkLeftButton, api.Posted[0].WParam);
         Assert.Equal(PostMessageConstants.LeftButtonUp, api.Posted[1].Message);
 
-        // wParam is the current button state, so the release carries none; keeping the flag would read as a held button.
+        // wParam is the current button state, and no button is down after the release.
         Assert.Equal(0, api.Posted[1].WParam);
 
-        // A button message has no position of its own, so both carry the last one asked for.
+        // Both button messages carry the last point moved to.
         Assert.Equal(new DiscretePoint(680, 244), UnpackPoint(api.Posted[0].LParam));
         Assert.Equal(new DiscretePoint(680, 244), UnpackPoint(api.Posted[1].LParam));
     }
@@ -227,7 +220,7 @@ public sealed class PostMessageTransportTests
         await pointer.MoveTo(new DiscretePoint(1000, 400));
         var reported = await pointer.GetPosition();
 
-        // A posted move moves no cursor, so a read-back of the requested point would agree by construction and prove nothing.
+        // A posted move does not move the cursor, so the requested point must not be reported.
         Assert.Equal(new DiscretePoint(960, 540), reported);
     }
 
@@ -236,7 +229,7 @@ public sealed class PostMessageTransportTests
     {
         var api = Substitute.For<IPostMessageApi>();
 
-        // A substitute, because the assertion includes that nothing else was posted.
+        // The scan code that the messages must carry.
         api.ScanCode(0x09).Returns((ushort)0x09);
 
         var holds = Substitute.For<IKeyboard>();
@@ -244,8 +237,7 @@ public sealed class PostMessageTransportTests
 
         await keyboard.Press(InputKey.Tab);
 
-        // The scan code reaches lParam's bits 16-23, and the two transition bits are the top two — so the
-        // message is judged on the word it actually carries rather than on the call having happened.
+        // The scan code is in bits 16-23 of lParam, and the previous-state and transition bits are the top two.
         api.Received(1).Post(
             SomeWindow,
             PostMessageConstants.KeyDown,
@@ -253,8 +245,7 @@ public sealed class PostMessageTransportTests
             Arg.Is<nint>(lParam => UnpackScanCode(lParam) == 0x09 && !IsKeyUp(lParam)),
             Arg.Any<string>());
 
-        // The transition and previous-state bits are set together ("was down, now is not"); nothing fills them in for a
-        // posted message.
+        // Windows does not set the previous-state and transition bits of a posted message, so the sender must set both.
         api.Received(1).Post(
             SomeWindow,
             PostMessageConstants.KeyUp,
@@ -262,7 +253,7 @@ public sealed class PostMessageTransportTests
             Arg.Is<nint>(lParam => UnpackScanCode(lParam) == 0x09 && IsKeyUp(lParam) && WasKeyDown(lParam)),
             Arg.Any<string>());
 
-        // Exactly two: a third post carrying a plausible message would leave every assertion above passing.
+        // Nothing else was posted.
         api.Received(2).Post(
             Arg.Any<nint>(),
             Arg.Any<uint>(),
@@ -270,8 +261,7 @@ public sealed class PostMessageTransportTests
             Arg.Any<nint>(),
             Arg.Any<string>());
 
-        // And the press did not go near the injecting half: a press is posted to the window the caller
-        // named, where routing it through the injecting pair would send it to whatever window has focus.
+        // Nothing was injected; injected input would go to the focused window instead of this one.
         await holds.DidNotReceiveWithAnyArgs().KeyDown(default);
         await holds.DidNotReceiveWithAnyArgs().KeyUp(default);
     }
@@ -279,8 +269,7 @@ public sealed class PostMessageTransportTests
     [Fact]
     public async Task AHeldKeyIsInjectedRatherThanPosted()
     {
-        // A held modifier is state the target asks the OS for, and a posted `WM_KEYDOWN` updates none, so a hold injects
-        // while a press keeps posting.
+        // A posted `WM_KEYDOWN` does not update the key state that a target reads, so a hold must inject.
         var api = Substitute.For<IPostMessageApi>();
         var holds = Substitute.For<IKeyboard>();
         var keyboard = new PostMessageKeyboard(new PostMessageKeyboardArgs(SomeWindow, holds), api, Tasks);
@@ -300,15 +289,14 @@ public sealed class PostMessageTransportTests
         var api = new RecordingPostMessageApi();
         var keyboard = new PostMessageKeyboard(new PostMessageKeyboardArgs(SomeWindow, Substitute.For<IKeyboard>()), api, Tasks);
 
-        // A member added to InputKey and not to WindowsInputKeyMap compiles and fails on the first live press, so the iteration is
-        // the assertion.
+        // A member added to InputKey but not to WindowsInputKeyMap compiles, but throws here.
         foreach (var key in Enum.GetValues<InputKey>())
         {
-            // A press, because that is what this transport posts, held one tick so the loop is cheap.
+            // One tick keeps the loop fast.
             await keyboard.Press(key, TimeSpan.FromTicks(1));
         }
 
-        // Two per key, because a count of one per key would also be satisfied by downs alone.
+        // A down and an up for each key.
         Assert.Equal(Enum.GetValues<InputKey>().Length * 2, api.Posted.Count);
 
         var keyboardMessages = api.Posted.Where(post => post.Message is PostMessageConstants.KeyDown or PostMessageConstants.KeyUp).ToList();
@@ -328,7 +316,7 @@ public sealed class PostMessageTransportTests
     {
         var api = new RecordingPostMessageApi();
 
-        // The message documents zero, but a target may expect another value, so both ends are pinned.
+        // Windows documents zero, but a target may expect another value.
         var pointer = new PostMessagePointer(new PostMessagePointerArgs(Window: Window, ButtonUpWParam: 1), api, Tasks);
 
         await pointer.MoveTo(new DiscretePoint(1000, 400));
@@ -338,7 +326,7 @@ public sealed class PostMessageTransportTests
 
         Assert.Equal(PostMessageConstants.LeftButtonUp, api.Posted[1].Message);
 
-        // The down still carries the documented button state: the flag is the up message's only.
+        // The value applies only to the up message.
         Assert.Equal(PostMessageConstants.MkLeftButton, api.Posted[0].WParam);
         Assert.Equal(1, api.Posted[1].WParam);
     }
@@ -348,8 +336,7 @@ public sealed class PostMessageTransportTests
     {
         var api = new RecordingPostMessageApi();
 
-        // wParam is a set of button-state bits, so a negative value is not a state the message can carry: the
-        // Win32 call would truncate it to the low 32 bits and report success.
+        // The value is a set of button bits. Windows would truncate a negative value rather than refuse it.
         Assert.Throws<ArgumentOutOfRangeException>(
             () => new PostMessagePointer(new PostMessagePointerArgs(Window: Window, ButtonUpWParam: -1), api, Tasks));
     }
@@ -382,8 +369,7 @@ public sealed class PostMessageTransportTests
     [Fact]
     public void ATransportWithNoWindowIsRejected()
     {
-        // The window is validated before anything is posted; posting to a zero handle would fail with a Win32 error that
-        // says nothing about the mistake.
+        // PostMessage does not fail for a zero handle: it posts to the calling thread's own queue.
         var api = Substitute.For<IPostMessageApi>();
 
         Assert.Throws<ArgumentOutOfRangeException>(() => new PostMessagePointer(new PostMessagePointerArgs(Window: ZeroWindow), api, Tasks));
@@ -413,11 +399,7 @@ public sealed class PostMessageTransportTests
 
     private static bool WasKeyDown(nint lParam) => ((int)lParam & (1 << 30)) != 0;
 
-    /// <summary>A window at that client origin, recording every message it is given.</summary>
-    /// <remarks>
-    /// The coordinate conversion is a subtract; the real call on a moving window or a scaled desktop is the live
-    /// check's.
-    /// </remarks>
+    /// <summary>Represents an API that records every message instead of posting or sending it.</summary>
     private sealed class RecordingPostMessageApi : IPostMessageApi
     {
         public List<(nint Window, uint Message, nint WParam, nint LParam, string What)> Posted { get; } = [];
@@ -432,7 +414,7 @@ public sealed class PostMessageTransportTests
         public void Post(nint window, uint message, nint wParam, nint lParam, string what) =>
             Posted.Add((window, message, wParam, lParam, what));
 
-        /// <summary>Sends are recorded beside posts, because a sequence is what a test reads.</summary>
+        /// <summary>Gets the messages sent, in order, separately from those posted.</summary>
         public List<(nint Window, uint Message, nint WParam, nint LParam, string What)> Sent { get; } = [];
 
         public bool Answer { get; set; } = true;

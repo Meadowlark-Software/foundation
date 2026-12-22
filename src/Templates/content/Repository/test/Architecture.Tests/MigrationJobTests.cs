@@ -14,15 +14,15 @@ public sealed class MigrationJobTests
 
     private static readonly PhysicalFileSystem FileSystem = new();
 
-    // A slice's own tests migrate its context themselves, so they pass when the migration host leaves the slice out,
-    // and its schema is then never made where the service runs.
+    // A slice's own tests migrate its context themselves, so they pass even when the migration host leaves the slice out
+    // and its schema is never created where the service runs.
     [Fact]
     public Task TheMigrationJobMigratesTheContextOfEveryPersistenceProject() => ArchitectureAssert.PassesAsync(
         new MigrationCheck(FileSystem, RepositoryRoot.Path, AssemblyPrefix, MigrationHost().Services.MigratedContexts()),
         TestContext.Current.CancellationToken);
 
-    // A context the job builds differently from how its migrations were made, such as after a Foundation default
-    // changes, would have its next migration rename its tables, and the job refuses to migrate it until then.
+    // The job refuses to migrate a context whose model differs from its migrations, such as after a Foundation default
+    // changes. The next migration would then include that difference, such as renamed tables.
     [Fact]
     public void EveryContextTheJobMigratesMatchesItsMigrations()
     {
@@ -33,7 +33,7 @@ public sealed class MigrationJobTests
 
     private static HostApplicationBuilder MigrationHost()
     {
-        // In development, as the job then stores its keys unencrypted and needs no settings for how to encrypt them.
+        // In development, the job stores its keys unencrypted, so it needs no encryption settings.
         var builder = GenericHost.CreateEmptyApplicationBuilder(
             new HostApplicationBuilderSettings { EnvironmentName = Environments.Development });
         // Registering a context needs a connection string; nothing here connects to it.

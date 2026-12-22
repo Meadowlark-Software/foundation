@@ -5,7 +5,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Meadowlark.Foundation.Processes.Windows.Tests;
 
-/// <summary>What a read pass reuses, and what it must not, read through this test process's own pages.</summary>
+/// <summary>Tests what a read pass reuses and what it must not, by reading this test process's own pages.</summary>
 [SuppressMessage(
     "ApiDesign",
     "RS0030:Do not use banned APIs",
@@ -183,7 +183,7 @@ public sealed partial class ReadPassTests : IDisposable
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    // Only Dispose calls it, and can do nothing about a page that will not free.
+    // Only Dispose calls it, and it can do nothing about a failure.
     // ReSharper disable once UnusedMethodReturnValue.Local
     private static partial bool VirtualFree(nint address, nuint size, uint freeType);
 

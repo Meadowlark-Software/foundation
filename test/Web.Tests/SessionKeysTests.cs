@@ -18,7 +18,7 @@ public sealed class SessionKeysTests
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => site.StartAsync(Token));
 
-        Assert.Contains("Nothing says where the data protection keys", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("No data protection key repository is configured", refused.Message, StringComparison.Ordinal);
         Assert.Contains("Staging", refused.Message, StringComparison.Ordinal);
     }
 
@@ -77,7 +77,7 @@ public sealed class SessionKeysTests
             register(builder);
         });
 
-    // The test site names a place of its own; a service that names none has none.
+    // Removes the key repository that the test site configures.
     private static void NameNoPlace(WebApplicationBuilder builder) =>
         builder.Services.Configure<KeyManagementOptions>(keys => keys.XmlRepository = null);
 }

@@ -29,7 +29,7 @@ public sealed class StaticSiteTests
         Assert.True(response.Headers.CacheControl?.NoCache);
     }
 
-    // A single-page app answers every path with its index, which a static site has no router to take over.
+    // A static site has no router to handle an unknown path, so it cannot answer with its index as a single-page app does.
     [Theory]
     [InlineData("/missing")]
     [InlineData("/guides")]

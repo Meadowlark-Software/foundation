@@ -1,8 +1,9 @@
 # Documentation style
 
-How a package's text is written: its XML docs, its `README.md` and its `<Description>`. The XML docs follow
-Microsoft's conventions for .NET APIs, so a consumer reads the same kind of text for Foundation types as for the
-BCL's. `csharp 21` still binds: `<summary>` says what, and `<remarks>` says why the code is not obvious.
+How this repository's text is written: a package's XML docs, messages, `README.md`, and `<Description>`, and the code
+comments and documents around them. It follows Microsoft's conventions for .NET, so a consumer reads the same kind of
+text for Foundation types as for the BCL's. `csharp 21` still binds: `<summary>` says what, and `<remarks>` says why
+the code is not obvious.
 
 ## All text
 
@@ -11,6 +12,12 @@ BCL's. `csharp 21` still binds: `<summary>` says what, and `<remarks>` says why 
 - Keep every caveat that changes how a consumer calls the API: a default, a limit, an exception, a thread-safety or
   ordering guarantee.
 - Name each thing once, by its type or member, rather than describing it.
+- Use the active voice, and address the reader as "you" or with an imperative. Reference text, such as XML docs and
+  messages, does neither: it describes the member or the failure.
+- Put the main point first. Split a sentence that needs more than one "which", "so", or "because".
+- Use one term for one thing, and the term .NET uses where it has one.
+- Write American English, with a comma before the "and" or "or" of a list of three or more, sentence-style
+  capitalization in headings, and no contractions.
 
 ## XML docs
 
@@ -29,7 +36,7 @@ BCL's. `csharp 21` still binds: `<summary>` says what, and `<remarks>` says why 
 | Event | `Occurs when` | `Occurs when a pass finishes.` |
 
 - A default follows in the summary as its own sentence: `The default is 30 seconds.`
-- Every type parameter, parameter and non-`void` return has `<typeparam>`, `<param>` and `<returns>`. A parameter's
+- Every type parameter, parameter, and non-`void` return has `<typeparam>`, `<param>`, and `<returns>`. A parameter's
   text is a noun phrase: `<param name="path">The path of the file to read.</param>`.
 - A `bool` return reads `<see langword="true"/> if …; otherwise, <see langword="false"/>.`
 - A task's return describes its result: `<returns>A task whose result is the file's text.</returns>`. A `Task` or
@@ -41,6 +48,21 @@ BCL's. `csharp 21` still binds: `<summary>` says what, and `<remarks>` says why 
   parameters with `<paramref name="…"/>`, type parameters with `<typeparamref name="…"/>`, and other code with
   `<see cref="…"/>`, or `<c>…</c>` when it cannot be referenced.
 - An implementation of a documented interface member uses `<inheritdoc/>` unless it adds something.
+
+## Exception and log messages
+
+- An exception message is one or more complete sentences, each ending in a period. The first says what is wrong, naming
+  the actual and expected values. A second, if the reader can act, says how to fix it with an imperative.
+- Leave out why the rule exists and what would have happened without the check, unless the reader needs it to choose
+  the fix.
+- Put a value taken from input in single quotes: `'orders' is not a registered job.`
+- A log message is one or more complete sentences that state what happened, each ending in a period, with values as
+  named placeholders.
+
+## Code comments
+
+- A comment gives only what the code cannot say, in as few complete sentences as that takes, starting with a capital
+  and ending in a period.
 
 ## TSDoc
 

@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
 # Marks the shared version as released, for the pull request that follows the release.
-# Usage: mark-released.sh [date], the release's date as yyyy-mm-dd, today in UTC by default.
-# Once nuget.org and npmjs.com list every package at the version, it gives CHANGELOG.md's Unreleased entries a heading
-# of their own, "## <version> (<date>)", moves each package's PublicAPI.Unshipped.txt to the end of its
-# PublicAPI.Shipped.txt and the Build package's analyzer releases to their shipped file, and sets
-# PackageValidationBaselineVersion in Directory.Build.props to the version. A version already marked is left as it is,
-# so running it twice changes nothing more. It names each package not listed at the version yet, such as one nuget.org
-# is still validating, and then fails.
+# Usage: mark-released.sh [date], the release's date as yyyy-mm-dd; the default is today in UTC.
+# Once nuget.org and npmjs.com list every package at the version, it:
+# - moves CHANGELOG.md's Unreleased entries under a heading of their own, "## <version> (<date>)";
+# - moves each package's PublicAPI.Unshipped.txt to the end of its PublicAPI.Shipped.txt;
+# - moves the Build package's analyzer releases to their shipped file;
+# - sets PackageValidationBaselineVersion in Directory.Build.props to the version.
+# If a package is not listed yet, such as one nuget.org is still validating, it changes nothing, names each such
+# package, and fails. It also changes nothing for a version already marked.
 set -euo pipefail
 
 date="${1:-$(date -u +%F)}"
-# a tag name such as release/2026-12-08.2 would otherwise become every changelog heading's date
+# Without this check, a tag name such as release/2026-12-08.2 would become the changelog heading's date.
 if [[ ! "$date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || [[ "$(date -u -j -f %F "$date" +%F 2>/dev/null || date -u -d "$date" +%F 2>/dev/null)" != "$date" ]]; then
-  echo "mark-released.sh takes the release's date as yyyy-mm-dd, such as 2026-12-08, not '$date'." >&2
+  echo "'$date' is not a date in the form yyyy-mm-dd. Pass the release's date, such as 2026-12-08." >&2
   exit 2
 fi
 cd "$(dirname "$0")/.."
@@ -80,8 +81,8 @@ for manifest in angular/projects/*/package.json; do
   fi
 done
 if ((waiting > 0)); then
-  echo "$waiting packages are not listed at $version. nuget.org lists a version a few minutes after it is pushed: once" \
-    "the release's publish job has passed, run this again." >&2
+  echo "$waiting packages are not listed at $version. nuget.org lists a version a few minutes after it is pushed." \
+    "Run this again after the release's publish job passes." >&2
   exit 1
 fi
 
@@ -97,7 +98,7 @@ done
 if grep -q '<PackageValidationBaselineVersion>' Directory.Build.props; then
   sed -i.bak "s|<PackageValidationBaselineVersion>.*</PackageValidationBaselineVersion>|<PackageValidationBaselineVersion>$version</PackageValidationBaselineVersion>|" Directory.Build.props
 else
-  # the first release at the shared version: from now on every package is compared with it
+  # This is the first release at the shared version, which every package is compared with from now on.
   sed -i.bak "s|^\( *\)<Version>\(.*\)</Version>|&\n\1<PackageValidationBaselineVersion>$version</PackageValidationBaselineVersion>|" Directory.Build.props
 fi
 rm Directory.Build.props.bak

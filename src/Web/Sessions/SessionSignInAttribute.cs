@@ -31,7 +31,7 @@ public sealed class SessionSignInAttribute : Attribute, IControllerModelConventi
         var trimmed = session.Trim('/');
         if (trimmed.Length == 0)
         {
-            throw new ArgumentException($"A sign-in goes under the session's path, such as \"api/session\", not \"{session}\".", nameof(session));
+            throw new ArgumentException($"The session path '{session}' does not name a segment. Use a path such as 'api/session'.", nameof(session));
         }
 
         Session = trimmed;
@@ -62,8 +62,8 @@ public sealed class SessionSignInAttribute : Attribute, IControllerModelConventi
     /// </remarks>
     public void Apply(ControllerModel controller)
     {
-        // Left out by default, as the ISessionSignIn endpoints are: the client navigates to a sign-in, and calls none
-        // through the document's types. On each action, as [ApiController] has already made each visible.
+        // Omitted by default, as the ISessionSignIn endpoints are, because the client navigates to a sign-in rather than
+        // calling it. Set on each action because [ApiController] has already made each one visible.
         if (!Documented)
         {
             controller.ApiExplorer.IsVisible = false;

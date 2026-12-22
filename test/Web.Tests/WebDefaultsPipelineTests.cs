@@ -147,7 +147,7 @@ public sealed class WebDefaultsPipelineTests
             await site.StartAsync(Token);
         });
 
-        Assert.StartsWith("UseWebDefaults needs the services builder.AddWebDefaults() registers", refused.Message, StringComparison.Ordinal);
+        Assert.StartsWith("UseWebDefaults needs the services that builder.AddWebDefaults() registers", refused.Message, StringComparison.Ordinal);
     }
 
     private static async Task<LoopbackSite> StartAsync(bool signIn = true, IReadOnlyDictionary<string, string?>? settings = null)

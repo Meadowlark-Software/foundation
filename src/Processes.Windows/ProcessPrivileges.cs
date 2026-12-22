@@ -15,6 +15,7 @@ internal static class ProcessPrivileges
 
     /// <summary>Tries to enable the debug privilege for this process's token.</summary>
     /// <param name="note">A sentence that says what happened, whether or not the privilege was granted.</param>
+    /// <returns><see langword="true"/> if Windows reported the privilege as enabled; otherwise, <see langword="false"/>.</returns>
     public static bool TryEnableDebugPrivilege(out string note)
     {
         var process = NativeMethods.GetCurrentProcess();
@@ -22,7 +23,7 @@ internal static class ProcessPrivileges
         if (!NativeMethods.OpenProcessToken(process, TokenAdjustPrivileges | TokenQuery, out var token))
         {
             var error = Marshal.GetLastPInvokeError();
-            note = $"Opening this process's own token failed ({new Win32Exception(error).Message}), so " +
+            note = $"Opening this process's token failed ({new Win32Exception(error).Message}), so " +
                    $"{DebugPrivilege} could not be requested.";
             return false;
         }
@@ -38,7 +39,7 @@ internal static class ProcessPrivileges
 
             var state = new NativeMethods.TokenPrivileges { PrivilegeCount = 1, Privileges = luid };
 
-            // No previous state is asked for, which is why the buffer length is zero.
+            // The buffer length is zero because the previous state is not requested.
             if (!NativeMethods.AdjustTokenPrivileges(token, false, ref state, 0, 0, 0))
             {
                 var error = Marshal.GetLastPInvokeError();
@@ -47,14 +48,13 @@ internal static class ProcessPrivileges
                 return false;
             }
 
-            // AdjustTokenPrivileges reports success when it grants nothing and puts the reason in the
-            // last error, so that error is what the check below reads.
+            // AdjustTokenPrivileges reports success even if it grants nothing; only the last error says so.
             var lastError = Marshal.GetLastPInvokeError();
 
             if (lastError == NativeMethods.ErrorNotAllAssigned)
             {
-                note = $"{DebugPrivilege} exists but was not granted, which means this process is not " +
-                       "elevated. Run from an elevated shell to read a target that is.";
+                note = $"{DebugPrivilege} was not granted, because this process is not elevated. Run it elevated to " +
+                       "read an elevated target.";
                 return false;
             }
 

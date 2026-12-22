@@ -4,14 +4,14 @@ import { BrowserNavigation } from './browser-navigation';
 import { isOwnPlace } from './own-place';
 import { readStored, writeStored } from '../storage/stored';
 
-/** What browsers say when a lazy page's file cannot be fetched: Chromium, Firefox, then Safari. */
+/** Matches the error message when a lazy-loaded file cannot be fetched, in Chromium, Firefox, and Safari. */
 const staleChunkMessage = /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed/;
 
-/** The address last reloaded for this, so a file missing even after a fresh load does not reload forever. */
+/** The session storage key of the last address reloaded, which prevents a reload loop when a file is still missing. */
 const reloadedKey = 'meadowlark.staleChunkReload';
 
 /**
- * Determines whether a navigation failed because a lazy-loaded file no longer exists, as after a deploy.
+ * Determines whether a navigation failed because a lazy-loaded file no longer exists, such as after a deploy.
  *
  * @param error - The navigation's error.
  * @returns `true` if the error is a failed dynamic import; otherwise, `false`.
@@ -22,16 +22,17 @@ export function isStaleChunkError(error: unknown): boolean {
 }
 
 /**
- * Reloads the page when a navigation fails because a lazy-loaded file no longer exists, as after a deploy.
+ * Reloads the page when a navigation fails because a lazy-loaded file no longer exists, such as after a deploy.
  *
  * @remarks
- * Pass it to the router: `provideRouter(routes, withNavigationErrorHandler(reloadOnStaleChunk))`. Each address is
- * reloaded at most once, and never one on another site. Other navigation errors are left to the router.
+ * Pass it to the router: `provideRouter(routes, withNavigationErrorHandler(reloadOnStaleChunk))`. The same address
+ * is not reloaded twice in a row, and an address on another site is never loaded. The router handles other navigation
+ * errors.
  *
  * @param error - The navigation error.
  */
 export function reloadOnStaleChunk(error: NavigationError): void {
-    // the router's address could name another host, which a full load would go to
+    // The router's address could name another host, which a full load would open.
     if (!isStaleChunkError(error.error) || !isOwnPlace(error.url)) {
         return;
     }
@@ -46,7 +47,7 @@ function readReloaded(): string | null {
     return readStored(() => sessionStorage, reloadedKey);
 }
 
-/** False if storage cannot be written, so the reload is skipped to avoid a loop. */
+/** Returns `false` if storage cannot be written; the reload is then skipped to avoid a loop. */
 function writeReloaded(url: string): boolean {
     return writeStored(() => sessionStorage, reloadedKey, url);
 }

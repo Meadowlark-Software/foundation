@@ -3,10 +3,8 @@ using BenchmarkDotNet.Attributes;
 
 namespace Meadowlark.Foundation.Processes.Benchmarks;
 
-/// <summary>The search for structures that hold a given address in a field.</summary>
-/// <remarks>
-/// The plain loop misses a structure that crosses two chunks, so compare the two for time and not for hits.
-/// </remarks>
+/// <summary>Measures the search for structures that hold a given address in a field.</summary>
+/// <remarks>The plain loop misses a structure that crosses two chunks, so compare times, not hits.</remarks>
 [MemoryDiagnoser]
 public class FindChildrenBenchmarks : ScanBenchmarkBase
 {

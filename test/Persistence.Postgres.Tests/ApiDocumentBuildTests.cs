@@ -30,8 +30,8 @@ public sealed class ApiDocumentBuildTests
     {
         var protectCalled = false;
 
-        // In the build no scheduled job has a host, which the Hosting package's tests check; here, where that build
-        // cannot be faked for the sweeper's registration, the settings switch it off instead.
+        // In that build, scheduled jobs have no host, which the Hosting package's tests check. This test cannot simulate
+        // the build for the sweeper's registration, so the settings switch the sweeper off instead.
         var builder = Api(new Dictionary<string, string?> { [$"Jobs:{SessionHostApplicationBuilderExtensions.SweeperJobName}:Enabled"] = "false" });
         builder.AddPostgresDataProtection<KeyringContext>(new SharedDataProtection { Protect = _ => protectCalled = true }, writingApiDocument: true);
         builder.AddPostgresSessions<KeyringContext>();

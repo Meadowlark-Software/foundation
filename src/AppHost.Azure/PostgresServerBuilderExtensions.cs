@@ -20,7 +20,7 @@ public static class PostgresServerBuilderExtensions
     internal const int StorageSizeInGb = 32;
 
     /// <summary>
-    /// Configures the flexible server, when the app host publishes, as the lowest-cost configuration Azure offers: the
+    /// Configures the flexible server, when the app host publishes, with the lowest-cost settings Azure offers: the
     /// Burstable tier's <c>Standard_B1ms</c> (one vCore, 2 GiB of memory), 32 GB of storage, locally redundant backups,
     /// and no high availability.
     /// </summary>
@@ -38,8 +38,8 @@ public static class PostgresServerBuilderExtensions
     /// <c>database.Server?.WithLowestCost()</c>.
     /// </para>
     /// <para>
-    /// This suits a small database that is seldom busy: a Burstable server earns credits while idle and runs slowly once
-    /// they are spent. Without high availability, the server is down while Azure patches or replaces it; without
+    /// These settings suit a small, mostly idle database: a Burstable server earns credits while idle and runs slowly
+    /// once they are spent. Without high availability, the server is down while Azure patches or replaces it; without
     /// geo-redundant backups, losing the region loses the data.
     /// </para>
     /// <para>

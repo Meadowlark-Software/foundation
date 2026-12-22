@@ -85,7 +85,7 @@ public sealed class ApiCompressionTests
     {
         await using var site = WebSite.Create(app =>
         {
-            // as the forwarded headers say of a request that reached the proxy over HTTPS
+            // Stands in for forwarded headers that say the request reached the proxy over HTTPS.
             app.Use((context, next) =>
             {
                 context.Request.Scheme = "https";
@@ -117,7 +117,7 @@ public sealed class ApiCompressionTests
             app.UseApiCompression("api");
         }));
 
-        Assert.Contains("before UseRouting", refusal.Message, StringComparison.Ordinal);
+        Assert.Contains("must precede UseRouting", refusal.Message, StringComparison.Ordinal);
     }
 
     [Fact]

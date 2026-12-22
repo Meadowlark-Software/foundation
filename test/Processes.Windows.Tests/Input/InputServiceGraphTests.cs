@@ -10,7 +10,7 @@ using Meadowlark.Foundation.Processes.Input;
 
 namespace Meadowlark.Foundation.Processes.Windows.Tests.Input;
 
-/// <summary>Keeps the input graph resolvable from a container.</summary>
+/// <summary>Tests that a container can resolve the input services.</summary>
 /// <remarks>
 /// A registration whose own dependency is missing throws only when it is resolved, and here only on Windows.
 /// </remarks>
@@ -34,16 +34,14 @@ public sealed class InputServiceGraphTests
         Assert.NotNull(provider.GetRequiredService<IPostMessageApi>());
         Assert.NotNull(provider.GetRequiredService<PostMessageInputComposer>());
 
-        // The concrete cursor mover is registered as itself rather than as the interface, so nothing else would fail if its
-        // registration were dropped.
+        // The concrete cursor mover is registered as itself, so nothing else would fail without its registration.
         Assert.NotNull(provider.GetRequiredService<ICursorMover>());
         Assert.NotNull(provider.GetRequiredService<SetCursorPosCursorMover>());
 
-        // The opener's delegate resolves its services when it is first resolved, which `ValidateOnBuild` does not run.
+        // `ValidateOnBuild` does not run the factory of the opener's delegate, which resolves services.
         Assert.NotNull(provider.GetRequiredService<IRemoteProcessOpener>());
 
-        // The patched transport is resolved and never bound to `IPointer`, so a consumer that wants a pointer
-        // cannot accidentally acquire the write path.
+        // The patched transport is not registered as `IPointer`, so that a consumer cannot get the write path by accident.
         Assert.NotNull(provider.GetRequiredService<PatchedInputComposer>());
     }
 }

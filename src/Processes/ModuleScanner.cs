@@ -43,7 +43,6 @@ public sealed class ModuleScanner
 
         foreach (var span in spans)
         {
-            // The overlap makes a match straddling a chunk boundary findable; spans are merged before the plan is built.
             var plan = ChunkPlan.ForNeedle(span.Length, ChunkSize, pattern.Length);
             var lost = false;
 
@@ -58,9 +57,7 @@ public sealed class ModuleScanner
                 }
                 catch (MemoryReadException)
                 {
-                    // The kernel called this span readable and then the read failed — a protection that
-                    // changed under us, or a page the region walk was not told about. Either way the span
-                    // is no longer evidence, so it is not credited.
+                    // A page's protection can change after the region walk. The whole span then counts as unsearched.
                     lost = true;
                     continue;
                 }
@@ -135,7 +132,7 @@ public sealed class ModuleScanner
             }
             catch (MemoryReadException)
             {
-                // Nothing is mapped here at all, so a page is all there is to step past.
+                // No region describes this address, so step past one page.
                 regionStart = address;
                 regionSize = PageSize;
                 readable = false;
@@ -150,8 +147,7 @@ public sealed class ModuleScanner
 
             var regionEnd = regionStart + (nint)regionSize;
 
-            // Only the part of the region that lies inside the image: a region can start before the image
-            // base or run past its end, and either would otherwise be searched as though it were the module.
+            // A region can start before the image or end after it, so keep only the part inside.
             var from = regionStart < module.BaseAddress ? module.BaseAddress : regionStart;
             var to = regionEnd > module.End ? (nint)module.End : regionEnd;
             var length = (long)(to - from);

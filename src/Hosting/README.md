@@ -1,7 +1,7 @@
 # Meadowlark.Foundation.Hosting
 
-Settings checked when the host starts, a developer's local settings file, the key that identifies a signed-in person,
-and detection of the OpenAPI document build.
+Use this package to check settings when a host starts, read a developer's local settings file, identify a signed-in
+person, and detect the OpenAPI document build.
 
 ```csharp
 builder.AddLocalSettings();
@@ -12,9 +12,8 @@ The builder extensions are in `Meadowlark.Foundation.Hosting.DependencyInjection
 
 ## Settings
 
-`AddSettings` binds a section to a record, checks it, registers it as a singleton and returns it for the composition
-root. The host fails to start, with one message naming every problem by its configuration key, when the section has a
-key no property reads, a value fails a data annotation, or the record's `ICheckedSettings.Check` records a problem:
+`AddSettings` binds a section to a record, checks it, registers it as a singleton, and returns it. Declare what is valid
+with data annotations, and implement `ICheckedSettings` for what they cannot express:
 
 ```csharp
 public sealed record MarketSettings : ICheckedSettings
@@ -30,13 +29,13 @@ public sealed record MarketSettings : ICheckedSettings
 }
 ```
 
-`SettingsReader` reads and checks a section without registering it, and lists the problems with settings made in code,
-for tests. A package that binds sections itself checks them with `SettingsCheck`.
+`SettingsReader` reads and checks a section without registering it and, for tests, lists the problems with settings
+created in code. If you bind sections yourself, check them with `SettingsCheck`.
 
 ## Local settings
 
-`AddLocalSettings` reads `appsettings.Local.json` in Development only, so a developer can change settings for their own
-machine. Call it before `AddSettings`, keep the file out of source control, and keep it out of publishing:
+`AddLocalSettings` reads `appsettings.Local.json` in Development only, so that a developer can change settings on their
+own machine. Call it before `AddSettings`, and exclude the file from source control and from publishing:
 
 ```xml
 <Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
@@ -52,9 +51,9 @@ var owner = user.RequiredPersonKey();
 ```
 
 `IPersonSignOuts.SignOutEverywhereAsync` ends every session of the person with a key. The package that keeps the
-sessions registers it: `Meadowlark.Foundation.Web` or `Meadowlark.Foundation.Persistence.Postgres`.
+sessions, `Meadowlark.Foundation.Web` or `Meadowlark.Foundation.Persistence.Postgres`, registers it.
 
 ## API document build
 
-`ApiDocumentBuild.IsRunning` is `true` in the process that writes an API's OpenAPI document at build time, which has no
-server, database or secrets. Code that would reach outside the process at startup checks it first.
+`ApiDocumentBuild.IsRunning` is `true` in the process that writes an API's OpenAPI document at build time. That process
+has no server, database, or secrets, so check it before code that reaches outside the process at startup.

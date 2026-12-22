@@ -13,9 +13,10 @@ Web keep the sign-outs, what should happen when they cannot be read or written, 
   being ended, means refusing a stale session on its way in records nothing, so the person's next sign-in stands.
   `IPersonSignOuts` lets a service sign someone else out, as `IPersonSessions` does for sessions kept in Postgres.
 - It is kept in the app's `IDistributedCache`, which the app chooses. With none registered, `AddCookieSignIn` registers
-  the in-process one rather than refusing to start: a service run as one instance then gets the whole guarantee, and one
-  run as several gets it per instance, which is still more than before, and a warning as it starts outside Development. Refusing to start was the alternative, but it
-  would make every service add a shared cache to take this version, whether it needs one or not.
+  the in-process one rather than refusing to start: a service run as one instance then gets the whole guarantee. One run
+  as several gets it per instance, which is still more than before, and logs a warning as it starts outside Development.
+  Refusing to start was the alternative, but it would make every service add a shared cache to take this version,
+  whether it needs one or not.
 - With the cache out of reach, a session stands by its age alone, as Factor's did, rather than every request being
   refused or answered 503: the outage would otherwise sign everyone out or take the site down with the cache. Signing
   out still clears the browser's cookie and answers 204, as a person leaving a shared computer must not be kept signed

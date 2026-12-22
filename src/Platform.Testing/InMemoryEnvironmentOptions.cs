@@ -10,10 +10,16 @@ public sealed record InMemoryEnvironmentOptions
     /// <summary>Gets the current directory. The default is the file system root.</summary>
     public string CurrentDirectory { get; init; } = OperatingSystem.IsWindows() ? @"C:\" : "/";
 
-    /// <summary>Gets the application's base directory. The environment adds a trailing directory separator.</summary>
+    /// <summary>
+    /// Gets the application's base directory. The default is <c>C:\App\</c> on Windows and <c>/app/</c> elsewhere.
+    /// </summary>
+    /// <remarks>The environment adds a trailing directory separator if there is none.</remarks>
     public string BaseDirectory { get; init; } = OperatingSystem.IsWindows() ? @"C:\App\" : "/app/";
 
-    /// <summary>Gets the temporary directory. The environment adds a trailing directory separator.</summary>
+    /// <summary>
+    /// Gets the temporary directory. The default is <c>C:\Temp\</c> on Windows and <c>/tmp/</c> elsewhere.
+    /// </summary>
+    /// <remarks>The environment adds a trailing directory separator if there is none.</remarks>
     public string TempDirectory { get; init; } = OperatingSystem.IsWindows() ? @"C:\Temp\" : "/tmp/";
 
     /// <summary>Gets the special folder paths. A folder not in the dictionary is reported as an empty string.</summary>

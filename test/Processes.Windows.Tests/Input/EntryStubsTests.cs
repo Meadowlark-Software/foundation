@@ -3,22 +3,15 @@ using Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
 namespace Meadowlark.Foundation.Processes.Windows.Tests.Input;
 
-/// <summary>Pins the four stubs: what their bytes are, and that a patched entry point answers as the stub says.</summary>
+/// <summary>Tests the bytes of the entry stubs, and what a patched function returns when it is called.</summary>
 /// <remarks>
-/// The bytes are pinned as bytes, because a mistake in them is a jump into nonsense rather than an exception, and
-/// the patched functions are also called, because a stub whose bytes match and whose behaviour does not is what a
-/// byte comparison cannot see. Nothing here moves or consults the real cursor: it belongs to whoever is at the
-/// machine.
+/// A wrong byte would execute arbitrary code rather than throw, so the tests compare the bytes. They also call the patched
+/// functions, because a comparison cannot show that the code works. No test moves the user's cursor.
 /// </remarks>
 [Collection(PatchedUser32CollectionDefinition.Name)]
 public sealed partial class EntryStubsTests
 {
-    /// <summary>The four heads this build of <c>user32.dll</c> has.</summary>
-    /// <remarks>
-    /// Recorded because they decide which patches are shape-checked rather than replaced: <c>SetCursorPos</c> and
-    /// <c>TrackMouseEvent</c> are <c>FF 25</c> thunks, <c>GetKeyState</c> is real code, and <c>GetCursorPos</c>
-    /// is a <c>mov edx, 1</c> followed by a seven-byte rip-relative jump.
-    /// </remarks>
+    /// <summary>The displacement of the <c>FF 25</c> thunk that the tests relocate.</summary>
     private const uint ThunkDisp32 = 0x0004_A962;
 
     [Fact]
@@ -27,11 +20,9 @@ public sealed partial class EntryStubsTests
         Assert.Equal(new byte[] { 0xB8, 0x01, 0x00, 0x00, 0x00, 0xC3 }, EntryStubs.ReturnTrue.ToArray());
     }
 
-    /// <summary>The point is baked into the instruction stream at the two displacements the encoding uses.</summary>
     /// <remarks>
-    /// The stub writes the caller's <c>POINT</c> through <c>rax</c>, so the x is the immediate of a
-    /// <c>mov dword ptr [rax]</c> at byte offset 6 and the y the immediate of a <c>mov dword ptr [rax+4]</c> at
-    /// 13. An assertion on anything but the offsets would not notice the two being swapped.
+    /// The x-coordinate is the immediate at offset 6 and the y-coordinate the immediate at offset 13. Only a check of the
+    /// offsets detects that the two are swapped.
     /// </remarks>
     [Fact]
     public void TheCursorStubCarriesItsPointAtTheEncodingsOwnDisplacements()
@@ -40,7 +31,7 @@ public sealed partial class EntryStubsTests
 
         Assert.Equal(21, stub.Length);
 
-        // push rax; mov rax, rcx — the argument is the POINT*, and it arrives in rcx.
+        // push rax; mov rax, rcx. The argument, the POINT*, is in rcx.
         Assert.Equal(new byte[] { 0x50, 0x48, 0x89, 0xC8 }, stub[..4]);
 
         // mov dword ptr [rax], x
@@ -51,7 +42,7 @@ public sealed partial class EntryStubsTests
         Assert.Equal(new byte[] { 0xC7, 0x40, 0x04 }, stub[10..13]);
         Assert.Equal(0x55667788, BitConverter.ToInt32(stub, 13));
 
-        // pop rax; mov al, 1; ret — the caller's rax is preserved and the call reports success.
+        // pop rax; mov al, 1; ret. The call reports success.
         Assert.Equal(new byte[] { 0x58, 0xB0, 0x01, 0xC3 }, stub[17..]);
     }
 
@@ -65,7 +56,7 @@ public sealed partial class EntryStubsTests
         Assert.Equal(new byte[] { 0x0F, 0x94, 0xC0, 0x66, 0xC1, 0xE0, 0x0F, 0xC3 }, stub[3..]);
     }
 
-    /// <summary>A virtual-key code above a byte cannot be encoded, so it is refused rather than truncated.</summary>
+    /// <summary>A virtual-key code that does not fit in a byte is refused, not truncated.</summary>
     [Fact]
     public void AKeyStateStubForAnUnencodableKeyIsRefused()
     {
@@ -73,12 +64,9 @@ public sealed partial class EntryStubsTests
         Assert.Throws<ArgumentOutOfRangeException>(() => EntryStubs.HoldKeyState(0x100));
     }
 
-    /// <summary>The relocating patch clears the flag and moves the displaced thunk with it.</summary>
     /// <remarks>
-    /// Inserting seven bytes in front of a <c>rip</c>-relative jump moves the instruction pointer by seven at
-    /// execution, so the displacement must come down by seven to reach the same place. The expected value is
-    /// computed by hand from the encoding, so a change to the arithmetic cannot update the test and the code
-    /// together.
+    /// The patch puts seven bytes before a <c>rip</c>-relative jump, so the displacement must be seven less to reach the
+    /// same target. The expected value is written by hand, independently of the code's arithmetic.
     /// </remarks>
     [Fact]
     public void TheMouseLeavePatchClearsTheFlagAndCorrectsTheDisplacedJump()
@@ -89,19 +77,16 @@ public sealed partial class EntryStubsTests
 
         Assert.Equal(13, patch.Length);
 
-        // and dword ptr [rcx+4], 0xFFFFFFFD — the second field of TRACKMOUSEEVENT, with TME_LEAVE cleared.
+        // and dword ptr [rcx+4], 0xFFFFFFFD: clears TME_LEAVE in the second field of TRACKMOUSEEVENT.
         Assert.Equal(new byte[] { 0x81, 0x61, 0x04, 0xFD, 0xFF, 0xFF, 0xFF }, patch[..7]);
 
-        // The displaced thunk, unchanged but for its displacement.
+        // The displaced thunk, unchanged except for its displacement.
         Assert.Equal(new byte[] { 0xFF, 0x25 }, patch[7..9]);
         Assert.Equal((int)ThunkDisp32 - 7, BitConverter.ToInt32(patch, 9));
     }
 
-    /// <summary>A head that already holds one of the stubs is recognized, and every real image head is not.</summary>
     /// <remarks>
-    /// The true cases are the builders' own output, with a point no real build would use because the coordinates are
-    /// baked in. The false cases are this build's four real heads; a recognizer that accepted any of them would refuse
-    /// every session on a clean machine.
+    /// If an original head were recognized as a stub, every session on an unpatched target would try to repair it.
     /// </remarks>
     [Fact]
     public void AHeadHoldingOneOfThisArtifactsStubsIsRecognizedAndTheImagesOwnIsNot()
@@ -109,17 +94,16 @@ public sealed partial class EntryStubsTests
         Assert.True(EntryStubs.IsStubbed(EntryStubs.ReturnTrue.Span));
         Assert.True(EntryStubs.IsStubbed(EntryStubs.ReturnPoint(0x0BADF00D, 0x0BADF00D).Span));
 
-        // The mouse-leave patch, built from the thunk this build really has and read back the way the target holds
-        // it: thirteen bytes, the `and` then the displaced jump.
+        // The mouse-leave patch, built from a real thunk: thirteen bytes, the `and` and then the displaced jump.
         byte[] thunk = [0xFF, 0x25, 0x62, 0xA9, 0x04, 0x00, 0xCC, 0xCC];
         Assert.True(EntryStubs.IsStubbed(EntryStubs.ShiftMouseLeavePatch(thunk).Span));
 
-        // The image's own heads, as Windows ships them.
+        // The original heads in one build of user32.dll.
         byte[][] image =
         [
             [0xBA, 0x01, 0x00, 0x00, 0x00, 0x48, 0xFF, 0x25],   // GetCursorPos
-            [0xFF, 0x25, 0x62, 0xA9, 0x04, 0x00, 0xCC, 0xCC],   // SetCursorPos — a thunk, and not a stub
-            [0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x65, 0x48],   // GetKeyState — real code
+            [0xFF, 0x25, 0x62, 0xA9, 0x04, 0x00, 0xCC, 0xCC],   // SetCursorPos: a thunk, not a stub
+            [0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x65, 0x48],   // GetKeyState: real code
             [0xFF, 0x25, 0xAA, 0xA3, 0x04, 0x00, 0xCC, 0xCC],   // TrackMouseEvent
         ];
 
@@ -128,16 +112,15 @@ public sealed partial class EntryStubsTests
             Assert.False(EntryStubs.IsStubbed(head));
         }
 
-        // And a head too short to hold a signature answers rather than reading past its end.
+        // A head shorter than any stub is not read past its end.
         Assert.False(EntryStubs.IsStubbed([0xB8, 0x01]));
         Assert.False(EntryStubs.IsStubbed([]));
     }
 
-    /// <summary>A head this patch cannot relocate is refused by name rather than guessed at.</summary>
+    /// <summary>A head that the patch cannot relocate is refused.</summary>
     /// <remarks>
-    /// <c>GetKeyState</c>'s head is real code with a <c>sub rsp</c> prologue and no rip-relative jump to correct.
-    /// Relocating it with the same arithmetic would leave the stack unbalanced and the return address wrong, so
-    /// the refusal is the whole safety property of this one stub.
+    /// The head of <c>GetKeyState</c> is real code: a <c>sub rsp</c> prologue with no <c>rip</c>-relative jump to correct.
+    /// Relocating it would corrupt the target's stack, so only this check makes the patch safe.
     /// </remarks>
     [Fact]
     public void AHeadThatIsNotARelocatableThunkIsRefused()
@@ -151,10 +134,7 @@ public sealed partial class EntryStubsTests
         Assert.Throws<PeImageException>(() => EntryStubs.ShiftMouseLeavePatch([0xFF, 0x25, 0x00]));
     }
 
-    /// <summary>A patched <c>GetCursorPos</c> reports the injected point, the position half of a background click.</summary>
-    /// <remarks>
-    /// Needs no other process: the stub is written over this process's own export and then called.
-    /// </remarks>
+    /// <remarks>The test patches this process's own export and then calls it, so it needs no other process.</remarks>
     [Fact]
     public void APatchedGetCursorPosReportsTheInjectedPoint()
     {
@@ -171,17 +151,12 @@ public sealed partial class EntryStubsTests
 
         patch.Restore();
 
-        // Asserted as bytes: the real position is wherever the user's mouse is.
+        // Compare the bytes, because the real position depends on the user's mouse.
         Assert.Equal(patch.Original.ToArray(), readOnly.Read(export.Address, patch.Length));
         Assert.True(GetCursorPos(out _));
     }
 
-    /// <summary>A patched <c>GetKeyState</c> reports the named key held and every other key released.</summary>
-    /// <remarks>
-    /// The high bit is what <c>GetKeyState</c> sets for a key that is down, so <c>0x8000</c> is the reading and
-    /// <c>0</c> for another key is the other half of the claim: a stub that reported <i>every</i> key held would
-    /// be as wrong as one that reported none.
-    /// </remarks>
+    /// <remarks><c>GetKeyState</c> sets the high bit, <c>0x8000</c>, for a key that is down.</remarks>
     [Fact]
     public void APatchedGetKeyStateReportsTheNamedKeyHeldAndOthersReleased()
     {
@@ -203,10 +178,9 @@ public sealed partial class EntryStubsTests
         Assert.Equal(patch.Original.ToArray(), readOnly.Read(export.Address, patch.Length));
     }
 
-    /// <summary>A held set's stub compares each key, jumping to the one-key stub's tail on a match.</summary>
     /// <remarks>
-    /// The jumps are computed by hand from the encoding: five bytes a slot, so the first <c>je</c> skips two slots and
-    /// the last comparison, thirteen bytes, and the third skips only the last comparison.
+    /// The expected jumps are written by hand. A slot is five bytes and the last comparison three, so the first <c>je</c>
+    /// skips two slots and the last comparison, thirteen bytes, and the third skips only the last comparison.
     /// </remarks>
     [Fact]
     public void AHeldSetsStubComparesEveryKeyAndSharesTheOneKeyTail()
@@ -223,7 +197,7 @@ public sealed partial class EntryStubsTests
         Assert.Equal(stub.Length, EntryStubs.HoldKeyState([0x10]).Length);
     }
 
-    /// <summary>A held set is one key to the stub's room, never none and never more.</summary>
+    /// <summary>A held set must have from one to <see cref="EntryStubs.MaxHeldKeys"/> keys.</summary>
     [Fact]
     public void AHeldSetTheStubHasNoRoomForIsRefused()
     {
@@ -231,7 +205,7 @@ public sealed partial class EntryStubsTests
         Assert.Throws<ArgumentOutOfRangeException>(() => EntryStubs.HoldKeyState([1, 2, 3, 4, 5]));
     }
 
-    /// <summary>Both key-state stubs are recognized in a head read at the signature's length, as a repair reads it.</summary>
+    /// <summary>Both key-state stubs are recognized in a head of the length that a repair reads.</summary>
     [Fact]
     public void AKeyStateStubIsRecognizedInAHeadReadAtTheSignaturesLength()
     {
@@ -248,13 +222,7 @@ public sealed partial class EntryStubsTests
         Assert.True(EntryStubs.IsStubbed(Head(EntryStubs.HoldKeyState([0x10, 0x34]))));
     }
 
-    /// <summary>
-    /// A modifier held around a pressed key stays down through it, and releasing the key leaves the modifier held.
-    /// </summary>
-    /// <remarks>
-    /// The case that failed in a game: Shift held for a chord, then the digit pressed, read as the bare digit because the
-    /// stub reported one key at a time.
-    /// </remarks>
+    /// <remarks>If the stub reported only one key, a target would read Shift and a digit as the digit alone.</remarks>
     [Fact]
     public void APatchedGetKeyStateReportsEveryHeldKeyUntilTheLastIsReleased()
     {
@@ -287,10 +255,8 @@ public sealed partial class EntryStubsTests
         Assert.Equal(original, readOnly.Read(export.Address, 32));
     }
 
-    /// <summary>A patched <c>SetCursorPos</c> is the no-op stub, reports success, and restores.</summary>
     /// <remarks>
-    /// "Moves nothing" is asserted on the code, not the machine: comparing cursor positions before and after fails
-    /// whenever the user touches the mouse, as it did while the patch worked.
+    /// The test compares the code rather than the cursor's position, which changes whenever the user moves the mouse.
     /// </remarks>
     [Fact]
     public void APatchedSetCursorPosReportsSuccessAndCarriesTheNoOpStub()
@@ -298,19 +264,18 @@ public sealed partial class EntryStubsTests
         using var readOnly = Inputs.Processes(TestProcesses.Manager).Open(TestProcesses.SelfId);
         var export = readOnly.Resolve(readOnly.Module("user32.dll"), "SetCursorPos");
 
-        // The position asked for is the one the cursor already has, so the test never moves the user's mouse.
+        // Request the cursor's current position, so that the test never moves the user's mouse.
         Assert.True(GetCursorPos(out var before));
 
         using var target = Inputs.Processes(TestProcesses.Manager).OpenForWrite(TestProcesses.SelfId);
         using var patch = Inputs.Patcher().Apply(
             target, export.Address, EntryStubs.ReturnTrue.Span, "user32!SetCursorPos");
 
-        // The bytes at the head are the stub, which is the whole of "this export now moves nothing".
         Assert.Equal(
             EntryStubs.ReturnTrue.ToArray(),
             readOnly.Read(export.Address, patch.Length));
 
-        // And calling through it returns, reporting success rather than faulting in a stub written wrong.
+        // The stub also runs and reports success.
         Assert.True(SetCursorPos(before.X, before.Y));
 
         patch.Restore();

@@ -1,5 +1,4 @@
-// This type and PhysicalDirectoryManipulation are the only places the banned file APIs are allowed: they are the file
-// system everything else injects.
+// Only this type and PhysicalDirectoryManipulation may use the banned file APIs, because everything else injects them.
 #pragma warning disable RS0030
 
 namespace Meadowlark.Foundation.Platform;
@@ -42,11 +41,11 @@ internal sealed class PhysicalFileManipulation : IFileManipulation
     public Task WriteBytesAsync(string path, ReadOnlyMemory<byte> content, CancellationToken cancellationToken) =>
         File.WriteAllBytesAsync(path, content, cancellationToken);
 
-    // Shares everything, where File.OpenRead refuses a file that is open for writing.
+    // Shares everything, unlike File.OpenRead, so it can open a file that is open for writing.
     public Stream OpenRead(string path) =>
         new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 
-    // Shares reading, where File.Create shares nothing, so a reader can follow a file as it grows.
+    // Shares reading, unlike File.Create, so a reader can follow a file as it grows.
     public Stream OpenWrite(string path) =>
         new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read, BufferSize, useAsync: true);
 
@@ -60,7 +59,7 @@ internal sealed class PhysicalFileManipulation : IFileManipulation
         }
         catch (DirectoryNotFoundException)
         {
-            // With no directory there is no file, which is what the caller asked for.
+            // If the directory is missing, so is the file.
         }
     }
 }

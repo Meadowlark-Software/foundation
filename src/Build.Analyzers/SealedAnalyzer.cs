@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Meadowlark.Foundation.Build.Analyzers;
 
-// The class the compiler makes for top-level statements is skipped: no source declares it, so none can seal it.
+// Skips the class the compiler generates for top-level statements, because no source declares it.
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SealedAnalyzer : DiagnosticAnalyzer
 {
@@ -20,9 +20,9 @@ public sealed class SealedAnalyzer : DiagnosticAnalyzer
         category: "Design",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A class or record class is sealed unless it is abstract or static, so inheritance is a decision, "
-            + "not a default. Unlike CA1852, it covers public types. The class for top-level statements, xUnit's "
-            + "generated entry point, and a class with a BenchmarkDotNet [Benchmark] method are not reported.",
+        description: "Seal a class or record class unless it is abstract or static. Unlike CA1852, this rule covers "
+            + "public types. The class for top-level statements, xUnit's generated entry point, and a class with a "
+            + "BenchmarkDotNet [Benchmark] method are not reported.",
         helpLinkUri: HelpLink.To("sealed-classes"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
@@ -52,7 +52,7 @@ public sealed class SealedAnalyzer : DiagnosticAnalyzer
         context.ReportDiagnostic(Diagnostic.Create(Rule, type.Locations[0], type.Name));
     }
 
-    // BenchmarkDotNet runs a benchmark class through a class it generates to derive from it, so it cannot be sealed.
+    // BenchmarkDotNet generates a class that derives from the benchmark class, so the benchmark class cannot be sealed.
     private static bool IsBenchmark(INamedTypeSymbol type) =>
         type.GetMembers().OfType<IMethodSymbol>().Any(method => method.GetAttributes().Any(attribute =>
             attribute.AttributeClass is { Name: "BenchmarkAttribute", ContainingNamespace: { Name: "Attributes", ContainingNamespace: { Name: "BenchmarkDotNet", ContainingNamespace.IsGlobalNamespace: true } } }));

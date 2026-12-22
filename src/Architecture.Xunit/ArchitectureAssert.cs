@@ -17,7 +17,7 @@ public static class ArchitectureAssert
         var result = await check.RunAsync(cancellationToken).ConfigureAwait(false);
         if (result.Inspected.Count == 0)
         {
-            Assert.Fail($"{result.Check}: inspected nothing, so it proves nothing. Check its inputs: paths, types or the table heading.");
+            Assert.Fail($"{result.Check}: the check inspected nothing. Check its inputs, such as the paths, types, or table heading.");
         }
 
         if (result.Violations.Count > 0)

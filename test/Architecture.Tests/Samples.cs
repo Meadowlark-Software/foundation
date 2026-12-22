@@ -104,7 +104,8 @@ public static class Samples
 
         public ReaderSession(bool loud)
         {
-            // The switch, the lambda and the two-byte comparison are for the instructions they compile to.
+            // The switch, the lambda, and the comparison are here for the IL instructions they compile to, some of two
+            // bytes.
             _open = path => path.Length switch
             {
                 0 => new ReaderSettings("none"),

@@ -10,8 +10,7 @@ namespace Meadowlark.Foundation.Processes;
 /// report a hit twice.
 /// </para>
 /// <para>
-/// Each call rents one buffer. Pass a pool for chunks of a mebibyte or more, which <see cref="ArrayPool{T}.Shared"/> is
-/// not sized for.
+/// Each call rents one buffer of the plan's <see cref="ChunkPlan.ChunkSize"/>.
 /// </para>
 /// </remarks>
 public static class ChunkedScan
@@ -108,13 +107,12 @@ public static class ChunkedScan
 
         if (needle.Length == 0)
         {
-            throw new ArgumentException("A search for nothing would match everything.", nameof(needle));
+            throw new ArgumentException("The byte sequence to search for is empty.", nameof(needle));
         }
 
         plan.RequireOverlap(needle.Length - 1, "needle");
 
-        // A span cannot be captured by the visitor, and the needle is a few bytes; the copy is once per scan while
-        // the scan itself reads gigabytes.
+        // Copied because the visitor cannot capture a span.
         var pattern = needle.ToArray();
         var stride = plan.Stride;
         var hits = new List<long>();
@@ -123,7 +121,7 @@ public static class ChunkedScan
         {
             var from = 0;
 
-            // IndexOf is the vectorised span search.
+            // IndexOf is vectorized.
             while (from + pattern.Length <= window.Length)
             {
                 var index = window[from..].IndexOf(pattern);
@@ -137,8 +135,7 @@ public static class ChunkedScan
 
                 if (at >= stride)
                 {
-                    // Later matches are further into the overlap, so they belong to the next chunk
-                    // too; stopping here is what keeps one match from being reported twice.
+                    // The next chunk owns this match and any later one.
                     break;
                 }
 
@@ -207,7 +204,7 @@ public static class ChunkedScan
 
         if (values.Count == 0)
         {
-            throw new ArgumentException("A search for pointers to nothing would find nothing.", nameof(values));
+            throw new ArgumentException("The set of values to search for is empty.", nameof(values));
         }
 
         if (values.Count == 1)
@@ -268,8 +265,7 @@ public static class ChunkedScan
 
         var walk = Walk(plan, read, maximumBytes, pool, (offset, window) =>
         {
-            // One bound for both the ownership rule and the window: a word is looked at only when it is
-            // owned and wholly inside the chunk. Expressing it once keeps the branch out of the per-word path.
+            // One bound for both ownership and the window's end keeps a branch out of the per-word loop.
             var lastOwned = Math.Min(stride - 1, window.Length - sizeof(long));
 
             for (var at = FirstAlignedOffset(offset, sizeof(long)); at <= lastOwned; at += sizeof(long))
@@ -319,9 +315,7 @@ public static class ChunkedScan
     }
 
     /// <summary>Represents a matcher for any value in the half-open interval <c>[start, start + length)</c>.</summary>
-    /// <remarks>
-    /// Half-open, because an inclusive end would match a pointer to the next allocation when a heap block abuts another.
-    /// </remarks>
+    /// <remarks>An inclusive end would match a pointer to an adjacent heap block.</remarks>
     private readonly struct ValueRange(long start, long length) : IValueMatcher
     {
         private readonly long _end = start + length;
@@ -377,8 +371,7 @@ public static class ChunkedScan
                 {
                     if (start >= stride)
                     {
-                        // The start is in this chunk's overlap tail, so the chunk that owns it is
-                        // the next one; reporting it here would double it.
+                        // The next chunk owns this start.
                         continue;
                     }
 

@@ -60,7 +60,7 @@ public sealed class PipelineOrderTests
                 app.UseAuthorization();
                 app.UseRateLimits();
             }),
-            "UseRateLimits goes before UseAuthorization");
+            "UseRateLimits must precede UseAuthorization");
 
     [Fact]
     public Task RateLimitsBeforeAuthenticationAreRefused() =>
@@ -72,7 +72,7 @@ public sealed class PipelineOrderTests
                 app.UseAuthentication();
                 app.UseAuthorization();
             }),
-            "UseRateLimits goes after UseAuthentication");
+            "UseRateLimits must follow UseAuthentication");
 
     [Fact]
     public Task RateLimitsBeforeRoutingAreRefused() =>
@@ -83,7 +83,7 @@ public sealed class PipelineOrderTests
                 app.UseRouting();
                 app.MapGet("/api/things", () => TypedResults.NoContent());
             }),
-            "UseRateLimits goes after UseRouting");
+            "UseRateLimits must follow UseRouting");
 
     [Fact]
     public Task ClientFilesAfterRoutingAreRefused() =>
@@ -94,7 +94,7 @@ public sealed class PipelineOrderTests
                 app.UseClientFiles();
                 app.MapClientPages("api");
             }),
-            "UseClientFiles goes before UseRouting");
+            "UseClientFiles must precede UseRouting");
 
     [Fact]
     public Task ClientFilesWithoutExplicitRoutingAreRefused() =>
@@ -104,13 +104,13 @@ public sealed class PipelineOrderTests
                 app.UseClientFiles();
                 app.MapClientPages("api");
             }),
-            "UseClientFiles needs an explicit UseRouting after it");
+            "UseClientFiles must be followed by an explicit UseRouting");
 
     [Fact]
     public Task AStepWithoutTheWebDefaultsSaysWhatIsMissing() =>
         AssertRefusedAsync(
             () => new LoopbackSite(new LoopbackSiteOptions { Pipeline = app => app.UseProblemAnswers() }),
-            "UseProblemAnswers needs the services builder.AddWebDefaults() registers");
+            "UseProblemAnswers needs the services that builder.AddWebDefaults() registers");
 
     [Theory]
     [InlineData("Development")]
@@ -118,7 +118,7 @@ public sealed class PipelineOrderTests
     public Task TheWebDefaultsWithoutAStepAreRefused(string environment) =>
         AssertRefusedAsync(
             () => WebSite.Create(app => app.MapGet("/api/things", () => TypedResults.NoContent()), environment),
-            "AddWebDefaults was called but none of its steps were");
+            "AddWebDefaults was called, but the app uses none of its pipeline steps");
 
     [Fact]
     public async Task AnyOneStepStarts()
@@ -144,12 +144,12 @@ public sealed class PipelineOrderTests
     public Task TheSessionEndpointsWithoutSignInSayWhatIsMissing() =>
         AssertRefusedAsync(
             () => WebSite.Create(app => app.MapSession("api/session")),
-            "MapSession needs the sign-in builder.AddCookieSignIn() registers");
+            "MapSession needs the services that builder.AddCookieSignIn() registers");
 
     private static LoopbackSite SignInSite(Action<WebApplication> pipeline) =>
         WebSite.Create(pipeline, register: builder => builder.AddCookieSignIn());
 
-    // Refused as the step is added, which creating the site does, or as the app is built.
+    // A pipeline is refused when the step is added, as the site is created, or when the app is built.
     private static async Task AssertRefusedAsync(Func<LoopbackSite> create, string message)
     {
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(async () =>

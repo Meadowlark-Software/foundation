@@ -1,7 +1,6 @@
 # Meadowlark.Foundation.Platform.Testing
 
-In-memory test doubles for the `Meadowlark.Foundation.Platform` abstractions, and for the network. The file
-system and the environment pass the same contract tests as the physical implementations.
+In-memory test doubles for the `Meadowlark.Foundation.Platform` abstractions, and recorded responses for HTTP clients.
 
 ```csharp
 var fileSystem = new InMemoryFileSystem(new FakeTimeProvider());
@@ -19,13 +18,13 @@ using var console = new InMemoryConsole(input: "yes\n");
 
 ## Environment
 
-`InMemoryEnvironment` reports the variables, directories and process values in `InMemoryEnvironmentOptions`.
+`InMemoryEnvironment` reports the variables, directories, and process values in `InMemoryEnvironmentOptions`.
 
 ## Console
 
-`InMemoryConsole` reads the input it is given and records output in `Written`, errors in `ErrorWritten`, and both, in
-the order they were written, in `Transcript`. Its `IsOutputRedirected` and related properties test a tool that behaves
-differently in a pipe.
+`InMemoryConsole` reads the input you give it. It records output in `Written`, errors in `ErrorWritten`, and both, in
+the order they were written, in `Transcript`. To test a tool that behaves differently in a pipe, set
+`IsOutputRedirected` and its related properties.
 
 ```csharp
 Assert.Equal("Hello, Ada" + Environment.NewLine, console.Written);
@@ -33,8 +32,8 @@ Assert.Equal("Hello, Ada" + Environment.NewLine, console.Written);
 
 ## Recorded responses
 
-`RecordedResponses` is an `HttpMessageHandler` that answers each address with the response a test gives it, and keeps
-the requests in `Requests`. An address given several answers gives them in order.
+`RecordedResponses` is an `HttpMessageHandler` that answers each address with the responses you give it, in order, and
+records the requests in `Requests`.
 
 ```csharp
 using var network = new RecordedResponses()
@@ -43,7 +42,7 @@ using var network = new RecordedResponses()
 var prices = new HttpPriceSource(new HttpClient(network) { BaseAddress = new Uri("https://api.example.com/") });
 ```
 
-To test the client as it is registered, with its retries, give it to the client's builder:
+To test a registered client with its retries, make it the client's primary handler:
 
 ```csharp
 services.AddSourceClient<IPriceSource, HttpPriceSource>(options).ConfigurePrimaryHttpMessageHandler(() => network);
@@ -51,8 +50,8 @@ services.AddSourceClient<IPriceSource, HttpPriceSource>(options).ConfigurePrimar
 
 ## Repository root
 
-`RepositoryRoot.Path` is the repository that holds the test's binaries, for a test that reads a file kept in it.
-`RepositoryRoot.Combine` returns a path below it, and `RepositoryRoot.Containing` finds a directory by another marker.
+`RepositoryRoot.Path` is the root of the repository that contains the test's binaries. `RepositoryRoot.Combine` returns
+a path below it, and `RepositoryRoot.Containing` finds a directory by another marker file.
 
 ```csharp
 var seed = await File.ReadAllTextAsync(RepositoryRoot.Combine("data", "seed.json"), cancellationToken);

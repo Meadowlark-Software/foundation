@@ -18,7 +18,7 @@ import { placeAfterSignIn } from './sign-in-place';
 const SESSION = '/api/session';
 const DEVELOPMENT = '/api/session/development';
 
-/** Where the session sent the browser, in place of leaving the test's page. */
+/** Records where the session navigates, instead of leaving the test's page. */
 const navigation = {
     visited: [] as string[],
     goTo(url: string): void {
@@ -47,7 +47,7 @@ function setUp(platform = 'browser', loadOnStart = false, whenUnavailable: Sessi
     });
 }
 
-/** Lets a pending promise reach its next request. */
+/** Waits for a pending promise to reach its next request. */
 function settle(): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve));
 }

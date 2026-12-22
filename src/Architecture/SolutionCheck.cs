@@ -6,7 +6,8 @@ namespace Meadowlark.Foundation.Architecture;
 /// <summary>Represents a check that every project is in the solution, and that every project the solution lists exists.</summary>
 /// <remarks>
 /// A project missing from the solution is not built or tested by <c>dotnet build</c> and <c>dotnet test</c> at the root.
-/// The solution is an <c>.slnx</c> file; a project is a <c>*.csproj</c> file outside <c>bin</c> and <c>obj</c>.
+/// The solution is an <c>.slnx</c> file, and a project is a <c>*.csproj</c> file. Files in <c>bin</c>, <c>obj</c>, a
+/// folder whose name starts with a dot, or <c>dotnet new</c> template content are ignored.
 /// </remarks>
 public sealed class SolutionCheck : IArchitectureCheck
 {
@@ -42,9 +43,9 @@ public sealed class SolutionCheck : IArchitectureCheck
         var found = projects.Select(project => project.RelativePath).ToHashSet(StringComparer.Ordinal);
 
         var missing = found.Where(path => !listed.Contains(path))
-            .Select(path => Violation.Of(path, $"is not in {_solutionFile}, so building and testing the solution skips it"));
+            .Select(path => Violation.Of(path, $"is not in {_solutionFile}; add it to the solution"));
         var stale = listed.Where(path => !found.Contains(path))
-            .Select(path => Violation.Of(path, $"is in {_solutionFile} but no such project exists"));
+            .Select(path => Violation.Of(path, $"is in {_solutionFile}, but no such project exists"));
 
         return new CheckResult
         {

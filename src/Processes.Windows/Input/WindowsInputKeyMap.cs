@@ -11,19 +11,18 @@ public static class WindowsInputKeyMap
         [InputKey.Tab] = 0x09,
         [InputKey.Alt] = 0x12,
 
-        // VK_CONTROL rather than VK_LCONTROL: the generic code
-        // puts the machine into the "ctrl is down" state a program reads.
+        // VK_CONTROL, not VK_LCONTROL: the generic code sets the Ctrl state that programs read.
         [InputKey.Ctrl] = 0x11,
         [InputKey.Shift] = 0x10,
         [InputKey.Escape] = 0x1B,
         [InputKey.I] = 0x49,
 
-        // VK_HOME, VK_DOWN and VK_RETURN; VK_DOWN rather than the numpad's VK_NUMPAD2 (0x62).
+        // VK_HOME, VK_DOWN, and VK_RETURN. VK_DOWN is not the numpad's VK_NUMPAD2 (0x62).
         [InputKey.Home] = 0x24,
         [InputKey.Down] = 0x28,
         [InputKey.Enter] = 0x0D,
 
-        // VK_1..VK_4, the ASCII digits on the top row rather than the numpad's (VK_NUMPAD1 is 0x61).
+        // The ASCII digits of the top row, not the numpad's (VK_NUMPAD1 is 0x61).
         [InputKey.Digit1] = 0x31,
         [InputKey.Digit2] = 0x32,
         [InputKey.Digit3] = 0x33,
@@ -58,6 +57,6 @@ public static class WindowsInputKeyMap
             return code;
         }
 
-        throw new ArgumentException($"Unknown key: {key}", nameof(key));
+        throw new ArgumentException($"The key '{key}' has no virtual-key code.", nameof(key));
     }
 }

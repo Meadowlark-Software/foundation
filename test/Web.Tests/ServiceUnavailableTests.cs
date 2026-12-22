@@ -91,10 +91,10 @@ public sealed class ServiceUnavailableTests : IAsyncLifetime
         var error = Assert.Throws<InvalidOperationException>(() =>
             builder.AddWebDefaults(web => web with { ServiceUnavailableExceptions = [typeof(string)] }));
 
-        Assert.Contains("System.String is not one", error.Message, StringComparison.Ordinal);
+        Assert.Contains("'System.String', which is not an exception type", error.Message, StringComparison.Ordinal);
     }
 
-    // Before, AddWebDefaults and AddPersonRoles each added the handler, so it ran twice for an exception it did not answer.
+    // Registered twice, the handler would run twice for an exception it does not answer.
     [Fact]
     public void TheHandlerIsRegisteredOnceWithPersonRolesToo()
     {

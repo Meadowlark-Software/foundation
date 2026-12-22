@@ -33,9 +33,8 @@ internal sealed class SessionCookieValidation : IValidateOptions<CookieAuthentic
         return changed.Count == 0
             ? ValidateOptionsResult.Success
             : ValidateOptionsResult.Fail(
-                $"The session cookie's options were changed: {string.Join("; ", changed)}. They keep the cookie to this host, "
-                + "over HTTPS, from the site's own pages and away from scripts, so AddCookieSignIn's configure may set its "
-                + "events but not these.");
+                $"The session cookie's options were changed: {string.Join("; ", changed)}. "
+                + "Remove the code that changes them. AddCookieSignIn's configure action can set the cookie's events, but not these options.");
     }
 
     private static void Expect<T>(List<string> changed, string option, T actual, T expected)

@@ -11,13 +11,17 @@ namespace Meadowlark.Foundation.Persistence.Postgres;
 /// </remarks>
 public sealed record PostgresContext : ICheckedSettings
 {
-    /// <summary>Represents the configuration section <see cref="FromConfiguration"/> reads, which also holds the application role.</summary>
+    /// <summary>The name of the configuration section <see cref="FromConfiguration"/> reads, which also holds the application role.</summary>
     internal const string SectionName = "Persistence";
 
     /// <summary>Gets the name of the connection string, read from <c>ConnectionStrings:&lt;name&gt;</c>. It is required.</summary>
     public string ConnectionStringName { get; init; } = "";
 
-    /// <summary>Gets the name of the assembly that holds the migrations, if not the context's own. Only the migration host uses it.</summary>
+    /// <summary>
+    /// Gets the name of the assembly that holds the migrations. The default, <see langword="null"/>, uses the context's own
+    /// assembly.
+    /// </summary>
+    /// <remarks>Only the migration host uses it.</remarks>
     public string? MigrationsAssembly { get; init; }
 
     /// <summary>
@@ -25,8 +29,9 @@ public sealed record PostgresContext : ICheckedSettings
     /// <c>HasDefaultSchema</c>, or the first schema of the search path if the model has none.
     /// </summary>
     /// <remarks>
-    /// Moving the table on a database already migrated makes EF apply every migration again. A database migrated with the
-    /// history in <c>public</c>, where EF puts it, keeps it there with <c>"public"</c>.
+    /// Changing it for a database already migrated, without moving the table, makes EF look for the history in the wrong
+    /// place and apply every migration again. For a database whose history is in <c>public</c>, where EF puts it by
+    /// default, set it to <c>"public"</c>.
     /// </remarks>
     public string? HistorySchema { get; init; }
 
@@ -38,8 +43,8 @@ public sealed record PostgresContext : ICheckedSettings
     /// <see langword="true"/>.
     /// </summary>
     /// <remarks>
-    /// When <see langword="false"/>, they get EF's names, such as <c>OrderLines</c>. Changing it for a database already
-    /// migrated renames everything in the next migration.
+    /// When <see langword="false"/>, they get EF's names, such as <c>OrderLines</c>. If you change it for a database already
+    /// migrated, the next migration renames everything.
     /// </remarks>
     public bool SnakeCaseNames { get; init; } = true;
 
@@ -61,12 +66,12 @@ public sealed record PostgresContext : ICheckedSettings
     /// </returns>
     /// <exception cref="InvalidOperationException">
     /// <c>ConnectionStringName</c> is missing or empty, or the section has a key other than <c>ConnectionStringName</c>,
-    /// <c>MigrationsAssembly</c>, <c>ApplicationRole:Name</c> and <c>ApplicationRole:Password</c>. The message names each
+    /// <c>MigrationsAssembly</c>, <c>ApplicationRole:Name</c>, and <c>ApplicationRole:Password</c>. The message names each
     /// problem by its configuration key.
     /// </exception>
     /// <remarks>
-    /// An empty <c>MigrationsAssembly</c> is unset. The application role is the migration job's, which reads it itself; it
-    /// is accepted here so the section's other keys can still be checked.
+    /// An empty <c>MigrationsAssembly</c> counts as not set. The <c>ApplicationRole</c> keys are accepted but not read,
+    /// because only the migration job uses them.
     /// </remarks>
     public static PostgresContext FromConfiguration(IConfiguration configuration)
     {
@@ -86,7 +91,7 @@ public sealed record PostgresContext : ICheckedSettings
         nameof(ConnectionStringName),
         "the name of a connection string, such as \"app\"; it is empty");
 
-    /// <summary>Represents the keys of the <c>Persistence</c> section, for the check of unknown keys; it is never created.</summary>
+    /// <summary>Represents the keys of the <c>Persistence</c> section, for the check of unknown keys. It is never created.</summary>
     /// <remarks>The values are read one by one instead of bound, so the role's password is never copied into the settings.</remarks>
     private sealed class PersistenceSection
     {

@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
 
-/// <summary>Defines methods that keep the application role's rights in step with its schemas.</summary>
+/// <summary>Defines methods that create the application role, set its rights, and check that it can sign in.</summary>
 internal interface IApplicationRole
 {
     /// <summary>
@@ -11,7 +11,8 @@ internal interface IApplicationRole
     /// </summary>
     /// <remarks>
     /// It runs on <paramref name="database"/>'s administrator connection. It throws <see cref="InvalidOperationException"/>,
-    /// changing nothing, if the role already has more rights: the administrator's, a schema's ownership, or a role attribute.
+    /// changing nothing, if the role already has more rights: the administrator's, ownership of a schema or an object in one,
+    /// membership of a predefined role, or a role attribute such as <c>SUPERUSER</c>.
     /// </remarks>
     Task EnsureAsync(
         DatabaseFacade database,

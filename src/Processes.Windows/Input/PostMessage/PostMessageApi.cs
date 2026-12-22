@@ -12,7 +12,7 @@ internal sealed class PostMessageApi : IPostMessageApi
             ? new DiscretePoint(point.X, point.Y)
             : throw new Win32Exception(
                 Marshal.GetLastWin32Error(),
-                "GetCursorPos failed; the cursor's position is unknown.");
+                "GetCursorPos could not read the cursor's position.");
 
     /// <inheritdoc />
     public ushort ScanCode(int virtualKey) =>
@@ -25,13 +25,12 @@ internal sealed class PostMessageApi : IPostMessageApi
     /// <inheritdoc />
     public void Post(nint window, uint message, nint wParam, nint lParam, string what)
     {
-        // A zero handle is not a window that refused the message, it is no window at all; failing here
-        // keeps the Win32Exception below meaning what it says.
+        // PostMessage does not fail for a zero handle: it posts to this thread's own queue.
         if (window == 0)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(window),
-                "A posted message needs a window; this handle is zero.");
+                "The window handle must not be zero.");
         }
 
         if (PostMessageNativeApi.PostMessage(window, message, wParam, lParam))
@@ -41,8 +40,7 @@ internal sealed class PostMessageApi : IPostMessageApi
 
         throw new Win32Exception(
             Marshal.GetLastWin32Error(),
-            $"PostMessage(0x{message:X4}) for {what} was refused; the message never entered the window's queue. " +
-            "Note that the opposite is not evidence: a message UIPI drops is reported as delivered.");
+            $"Windows refused to post message 0x{message:X4} for {what}.");
     }
 
     /// <inheritdoc />
@@ -57,7 +55,7 @@ internal sealed class PostMessageApi : IPostMessageApi
         {
             throw new ArgumentOutOfRangeException(
                 nameof(window),
-                "A sent message needs a window; this handle is zero.");
+                "The window handle must not be zero.");
         }
 
         var sent = PostMessageNativeApi.SendMessageTimeout(
@@ -69,9 +67,8 @@ internal sealed class PostMessageApi : IPostMessageApi
             PostMessageConstants.SendTimeoutMilliseconds,
             out var result);
 
-        // A zero return means the window did not answer inside the bound, and it is reported rather than thrown:
-        // a hung target is a reading the caller reports. GetLastError is not consulted because
-        // SendMessageTimeout's own contract makes the zero return the answer.
+        // Zero means a timeout or a failure. Both are reported as unanswered, so that the caller can report a hung
+        // target.
         return (result, sent != 0);
     }
 }

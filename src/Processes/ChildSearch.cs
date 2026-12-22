@@ -2,8 +2,8 @@ namespace Meadowlark.Foundation.Processes;
 
 /// <summary>Provides the offset arithmetic of a search for structures that hold a pointer to a parent.</summary>
 /// <remarks>
-/// A candidate is reported only when its whole span lies inside the bytes read, so a chunk edge cannot invent a structure
-/// or report one twice.
+/// A candidate is reported only when its whole span lies inside the bytes read. Two overlapping chunks can both report the
+/// same candidate; <see cref="ChunkedScan"/> reports it once.
 /// </remarks>
 public static class ChildSearch
 {
@@ -37,7 +37,7 @@ public static class ChildSearch
     /// <param name="offsets">The offsets to try, from <see cref="Offsets"/> or already known.</param>
     /// <returns>The offsets in the buffer of the candidate starts, in the order of <paramref name="offsets"/>.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// <paramref name="chunkLength"/>, <paramref name="span"/> or <paramref name="matchOffset"/> is negative, or
+    /// <paramref name="chunkLength"/>, <paramref name="span"/>, or <paramref name="matchOffset"/> is negative, or
     /// <paramref name="matchOffset"/> is not inside the buffer.
     /// </exception>
     public static IEnumerable<int> StartsWithin(
@@ -55,8 +55,8 @@ public static class ChildSearch
         {
             if (offset < 0 || offset > matchOffset)
             {
-                // The back-pointer would sit before the structure it belongs to, which is not a layout any
-                // compiler emits; a match near the start of a chunk otherwise reports exactly that.
+                // A negative offset would put the pointer before its structure, and one past the match would start the
+                // structure before the chunk.
                 continue;
             }
 

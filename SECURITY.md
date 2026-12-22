@@ -6,9 +6,9 @@ Report it privately, not in a public issue or pull request: on this repository's
 [**Report a vulnerability**](https://github.com/Meadowlark-Software/foundation/security/advisories/new). Only you and the
 maintainers see the report.
 
-Say which package and version it is in, what someone could do with it, and the steps or code that show it.
+Include the package and version, what an attacker could do, and the steps or code that reproduce it.
 
-## Versions that get fixes
+## Supported versions
 
-Only the latest release. Every package, on nuget.org and npmjs.com, shares one version, so a fix comes in the next
-release of them all, and [`CHANGELOG.md`](CHANGELOG.md) says what it changes and what to do to take it.
+Only the latest release gets fixes. Every package shares one version, so a fix ships in the next release of all of them.
+[`CHANGELOG.md`](CHANGELOG.md) says what the fix changes and how to upgrade.

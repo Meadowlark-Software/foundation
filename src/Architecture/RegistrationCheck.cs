@@ -24,16 +24,15 @@ namespace Meadowlark.Foundation.Architecture;
 /// service type.
 /// </description></item>
 /// <item><description>
-/// An implementation of one of the library's interfaces that a public method of a registered type returns, directly or
-/// as a task, and a behavior type such a method returns by its own class. The factory itself is checked like any other
-/// type.
+/// A behavior type that a public method of a registered type returns, directly or as a task, by its own class or by one
+/// of the library's interfaces. The type that declares the method is checked like any other.
 /// </description></item>
 /// <item><description>
-/// A delegate, which may be registered with a lambda; what it returns counts as made by a factory.
+/// A delegate, which can be registered with a lambda, and the behavior types it returns.
 /// </description></item>
 /// <item><description>
-/// A behavior type that one of the given composers constructs, in its own code or its lambdas. A composer that constructs
-/// no behavior type is reported.
+/// A behavior type that one of the given composers constructs, including in its lambdas. A composer that constructs no
+/// behavior type is reported.
 /// </description></item>
 /// </list>
 /// <para>
@@ -108,7 +107,7 @@ public sealed class RegistrationCheck : IArchitectureCheck
 
         var unregistered = behaviors
             .Where(type => !registered.Contains(type))
-            .Select(type => Violation.Of(Named(type), "is a behavior type but the registration method does not register it"));
+            .Select(type => Violation.Of(Named(type), "is a behavior type, but the registration method does not register it"));
         var idle = composed
             .Where(pair => pair.Value.Count == 0)
             .Select(pair => Violation.Of(Named(pair.Key), "is listed as a composer but constructs none of these behavior types; remove it from the list"));
@@ -144,8 +143,8 @@ public sealed class RegistrationCheck : IArchitectureCheck
 
     private static bool IsDelegate(Type type) => type.IsSubclassOf(typeof(Delegate));
 
-    // Adds the behaviors that a registered type's public method returns, by an interface of theirs or by their own class,
-    // and again for what those make in turn, until nothing new is found. A delegate's only method of its own is Invoke.
+    // Adds the behaviors that a registered type's public methods return, by interface or by class, and repeats for the
+    // types it adds until it finds nothing new. A delegate's only method of its own is Invoke.
     private static void AddMade(HashSet<Type> registered, IReadOnlyList<Type> behaviors, HashSet<Type> interfaces)
     {
         var searched = new HashSet<Type>();
@@ -171,13 +170,12 @@ public sealed class RegistrationCheck : IArchitectureCheck
             ? type.GetInterfaces().Any(implemented => implemented.IsGenericType && implemented.GetGenericTypeDefinition() == made)
             : made.IsAssignableFrom(type);
 
-    // AddHttpClient registers a typed client with a factory declared in Microsoft.Extensions.Http, which this package
-    // does not reference, so the assembly is known by its name.
+    // AddHttpClient registers a typed client with a factory declared in Microsoft.Extensions.Http. This package does
+    // not reference that assembly, so it compares the name.
     private static bool IsTypedClient(ServiceDescriptor descriptor) =>
         !descriptor.IsKeyedService
         && descriptor.ImplementationFactory?.Method.DeclaringType?.Assembly.GetName().Name == "Microsoft.Extensions.Http";
 
-    // A record is data, as MF0007 treats it, even when it implements an interface; the compiler gives every record class
-    // this clone method.
+    // A record is data, even when it implements an interface. The compiler gives every record class this clone method.
     private static bool IsRecord(Type type) => type.GetMethod("<Clone>$") is not null;
 }

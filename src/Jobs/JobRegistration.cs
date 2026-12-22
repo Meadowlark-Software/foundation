@@ -1,8 +1,8 @@
 namespace Meadowlark.Foundation.Jobs;
 
-/// <summary>The schedule one job type was registered with, for its host.</summary>
-// No member uses TJob: it makes each job's registration a service type of its own, so the container gives a job's host
-// and runner that job's schedule and not another's.
+/// <summary>Represents the schedule a job type is registered with.</summary>
+// No member uses TJob. It makes each job's registration a separate service type, so the container gives a job's host and
+// runner that job's schedule.
 // ReSharper disable once UnusedTypeParameter
 internal sealed record JobRegistration<TJob>(JobSchedule Schedule)
     where TJob : IScheduledJob;

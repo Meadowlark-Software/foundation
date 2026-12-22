@@ -138,7 +138,7 @@ public sealed class OutboxTests : ContextHostTests<ShopContext>
     {
         var source = Host.Services.GetRequiredService<OutboxTelemetry>().Source;
         var spans = new List<Activity>();
-        // This host's own source, so a test running at the same time on one of the same name is not recorded.
+        // Listens to this host's own source, so spans from a concurrent test's source of the same name are not recorded.
         using var listener = new ActivityListener();
         listener.ShouldListenTo = other => ReferenceEquals(other, source);
         listener.Sample = (ref _) => ActivitySamplingResult.AllDataAndRecorded;
@@ -165,7 +165,7 @@ public sealed class OutboxTests : ContextHostTests<ShopContext>
 
         Assert.Equal(JobPass.After(PollInterval, "0 delivered, 1 failed"), await PassAsync());
         var kept = Assert.Single(await WaitingAsync());
-        Assert.Equal("InvalidOperationException: No event type of ShopContext's outbox is named item-sold.", kept.LastError);
+        Assert.Equal("InvalidOperationException: No event type of ShopContext's outbox is named 'item-sold'.", kept.LastError);
     }
 
     [Fact]
@@ -187,7 +187,7 @@ public sealed class OutboxTests : ContextHostTests<ShopContext>
             return Task.FromResult(true);
         }));
 
-        Assert.Equal("Item is not an event of ShopContext's outbox; add it with AddOutboxEvent.", exception.Message);
+        Assert.Equal("Item is not an event of ShopContext's outbox. Add it with AddOutboxEvent.", exception.Message);
     }
 
     [Theory]

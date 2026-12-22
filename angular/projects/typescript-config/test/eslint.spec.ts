@@ -8,7 +8,7 @@ import typescriptConfig from '../eslint.js';
 
 type Options = Omit<Parameters<typeof typescriptConfig>[0], 'tsconfigRootDir'>;
 
-// A project of its own in a temporary folder, linted as a consumer lints it.
+// The path of a temporary project, linted as a consumer lints it.
 let project = '';
 
 beforeAll(() => {
@@ -41,8 +41,8 @@ describe('the lint settings', { timeout: 60_000 }, () => {
         const messages = await messagesOf('inline.ts', "import { answer, type Answer } from './values';\nexport { answer, type Answer };\n");
 
         expect(messages).toEqual([
-            'no-restricted-syntax: Import types in a statement of their own: import type { X }',
-            'no-restricted-syntax: Export types in a statement of their own: export type { X }',
+            'no-restricted-syntax: Import types in a separate statement: import type { X }.',
+            'no-restricted-syntax: Export types in a separate statement: export type { X }.',
         ]);
     });
 

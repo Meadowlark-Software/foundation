@@ -17,10 +17,11 @@ The alternatives were:
 - Add an option for environment variables. The one app that uses the client's builder, Quartermaster, also gives its
   endpoint to another resource, which such an option would not serve.
 - Run the callback only when the app host runs. Settings that change the client's build, such as its package manager,
-  would then differ between a run and a publish without a word.
+  would then differ silently between a run and a publish.
 
 **Reason.** An Aspire `With…` method returns the builder it extends, and those that add a companion resource, such as
-`WithPgAdmin`, take a `configureContainer` callback for it. A chain then means what it reads as.
+`WithPgAdmin`, take a `configureContainer` callback for it. A setting chained after `WithClient` then goes to the
+service, as a reader expects.
 
 **Revisit** if callers mostly need the client's builder outside the callback, which would favor an `Add…` method that
 returns the client.

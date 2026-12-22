@@ -88,7 +88,7 @@ describe('assertAccessible', () => {
 
         await expect(assertAccessible(element)).rejects.toThrow(
             [
-                '2 accessibility rule(s) broken:',
+                '2 accessibility rule(s) are broken:',
                 '- button-name (critical): Buttons must have discernible text, at #close',
                 '- label (critical): Form elements must have labels, at #email',
             ].join('\n'),

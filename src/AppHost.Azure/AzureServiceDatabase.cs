@@ -5,8 +5,8 @@ using Aspire.Hosting.Dotnet;
 namespace Meadowlark.Foundation.AppHost.Azure;
 
 /// <summary>
-/// Represents the resources <c>AddAzureServiceDatabase</c> adds: the server, the database, the migration job and the role
-/// the services connect as.
+/// Represents the resources <c>AddAzureServiceDatabase</c> adds: the server, the database, the migration job, and the
+/// role the services connect as.
 /// </summary>
 /// <remarks>
 /// When the database is published to Azure Container Apps, the server is an Azure Database for PostgreSQL flexible server
@@ -50,9 +50,10 @@ public sealed record AzureServiceDatabase
     internal string? MigrationStep { get; }
 
     /// <summary>
-    /// Gets the resources <c>AddServiceDatabase</c> added, such as for <c>Local.Server.WithPgWeb()</c>, when the app host runs
-    /// or publishes anywhere but Azure Container Apps; otherwise, <see langword="null"/>.
+    /// Gets the resources <c>AddServiceDatabase</c> added when the app host runs or publishes anywhere but Azure
+    /// Container Apps; otherwise, <see langword="null"/>.
     /// </summary>
+    /// <remarks>Use it to configure the Postgres container, such as with <c>Local?.Server.WithPgWeb()</c>.</remarks>
     public ServiceDatabase? Local { get; }
 
     /// <summary>

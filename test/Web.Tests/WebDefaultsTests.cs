@@ -91,8 +91,6 @@ public sealed class WebDefaultsTests
         Assert.Null(error);
     }
 
-    // Factor kept its own limits in the RateLimits section, under keys the package ignored, and its own limiter
-    // replaced the package's only because it was registered after it.
     [Theory]
     [InlineData("RateLimits:Everything:Burst", "RateLimits:Everything is not a setting")]
     [InlineData("Hsts:MaxAge", "Hsts:MaxAge is not a setting")]
@@ -121,7 +119,7 @@ public sealed class WebDefaultsTests
 
         var error = Assert.Throws<InvalidOperationException>(() => builder.AddWebDefaults());
 
-        Assert.StartsWith("The ForwardedHeaders, Cors and RateLimits settings are wrong, so the host does not start: ", error.Message, StringComparison.Ordinal);
+        Assert.StartsWith("The ForwardedHeaders, Cors and RateLimits settings are invalid: ", error.Message, StringComparison.Ordinal);
         Assert.Contains("ForwardedHeaders:KnownProxies:0 must be an IP address; it is 'not-an-address'", error.Message, StringComparison.Ordinal);
         Assert.Contains("Cors:AllowedOrigins:0 must be an origin as a browser sends it", error.Message, StringComparison.Ordinal);
         Assert.Contains("RateLimits:RequestsAtOnce must be at least 1; it is 0", error.Message, StringComparison.Ordinal);
@@ -174,8 +172,7 @@ public sealed class WebDefaultsTests
         Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
     }
 
-    // Factor's own limits sit beside the package's in the RateLimits section; naming their type keeps a misspelling of
-    // either from being ignored.
+    // A service's own limits may share the RateLimits section. Naming their type keeps a misspelled key from being ignored.
     [Theory]
     [InlineData("RateLimits:Everything:Burst", null)]
     [InlineData("RateLimits:PermitsPerMinute", null)]

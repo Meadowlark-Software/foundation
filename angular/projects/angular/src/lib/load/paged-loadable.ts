@@ -20,7 +20,7 @@ export type PageState = { readonly state: 'loading' } | { readonly state: 'ready
 export interface PagedLoadable<T, A> {
     /** The state of the latest page's load. */
     readonly state: Signal<PageState>;
-    /** The rows loaded so far, in the API's order. They are kept while more load and after a failed load. */
+    /** The rows loaded so far, in the API's order. They are kept while the next page loads and after it fails. */
     readonly items: Signal<readonly T[]>;
     /** Whether the API has more rows. */
     readonly hasMore: Signal<boolean>;
@@ -48,12 +48,12 @@ interface PageRequest<A> {
 }
 
 /**
- * Creates a {@link PagedLoadable} that loads rows a page at a time from an API that pages by cursor, as `ToPageAsync`
- * in Meadowlark.Foundation.Persistence.Postgres does.
+ * Creates a {@link PagedLoadable} that loads rows a page at a time from an API that pages by cursor, such as with
+ * `ToPageAsync` in `Meadowlark.Foundation.Persistence.Postgres`.
  *
  * @remarks
  * Call it in an injection context; loading stops when the component is destroyed. Nothing loads until the first
- * {@link PagedLoadable.reload}. The API orders the rows, so pass the order as the argument, such as from
+ * {@link PagedLoadable.reload}. The API orders the rows: pass the order as the argument, such as from
  * {@link sortOrderFrom}, and reload when it changes.
  *
  * @param request - A function that returns the request for an argument and the cursor of the page to load, or `null` for the first page.

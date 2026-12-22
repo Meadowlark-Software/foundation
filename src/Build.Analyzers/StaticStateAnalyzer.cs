@@ -11,14 +11,15 @@ public sealed class StaticStateAnalyzer : DiagnosticAnalyzer
 
     private static readonly DiagnosticDescriptor Rule = new(
         DiagnosticId,
-        title: "Hold no mutable static state",
-        messageFormat: "'{0}' is static state that can change; make it readonly, or move it into an instance the container owns",
+        title: "Avoid mutable static state",
+        messageFormat: "'{0}' is mutable static state; make it read-only, or move it to an instance the container owns",
         category: "Design",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A static member is a pure function, a registration extension method or a readonly lookup table, "
-            + "so no test or request sees another's changes. A static field that is neither const nor readonly, and a "
-            + "static property with a setter, are reported, outside test code.",
+        description: "Tests and requests share mutable static state, so each can see another's changes. Use static "
+            + "members only for pure functions, registration extension methods, and read-only lookup tables. A static "
+            + "field that is neither const nor readonly, and a static property with a setter, are reported, except in "
+            + "test code.",
         helpLinkUri: HelpLink.To("static-state"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];

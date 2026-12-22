@@ -5,7 +5,6 @@ namespace Meadowlark.Foundation.Processes;
 /// <param name="destination">The buffer for the chunk's bytes, exactly as long as the chunk; fill all of it on success.</param>
 /// <returns><see langword="true"/> if the whole chunk was read; otherwise, <see langword="false"/>.</returns>
 /// <remarks>
-/// Return <see langword="false"/> for an unreadable chunk instead of throwing, so the caller can tell "not there" from
-/// "never read".
+/// Return <see langword="false"/> for an unreadable chunk instead of throwing, so the scan can count it and continue.
 /// </remarks>
 public delegate bool ChunkReader(long offset, Span<byte> destination);

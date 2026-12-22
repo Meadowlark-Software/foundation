@@ -1,15 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- The package carries only MSBuild files, so the framework only labels its dependency group. -->
+    <!-- The package has no lib folder, so the framework only labels its dependency group. -->
     <TargetFramework>netstandard2.0</TargetFramework>
     <PackageTags>msbuild;analyzers;build;banned-api;naming</PackageTags>
     <Description>Shared build settings, analyzer severities, design analyzers, and banned APIs for Meadowlark .NET repositories.</Description>
     <DevelopmentDependency>true</DevelopmentDependency>
     <IncludeBuildOutput>false</IncludeBuildOutput>
-    <!-- It ships no assembly of its own, so it has no symbols. -->
+    <!-- The project's own assembly is not packed, so neither are its symbols. -->
     <IncludeSymbols>false</IncludeSymbols>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <!-- NU5128: the package has a dependency group but no lib folder, which is intended for a build-only package. -->
+    <!-- NU5128: the package has a dependency group but no lib folder, as intended for a build-only package. -->
     <NoWarn>$(NoWarn);NU5128</NoWarn>
   </PropertyGroup>
 
@@ -23,8 +23,8 @@
   </ItemGroup>
 
   <!--
-    Meadowlark's own analyzers and their code fixes, carried in the package rather than published as one of their own.
-    The compiler loads every assembly in the folder but runs only analyzers, so it never needs the fixes' Workspaces.
+    Meadowlark's analyzers and code fixes ship in this package, not in one of their own. The compiler loads every
+    assembly in the folder but runs only analyzers, so it never needs the Workspaces assembly that the fixes reference.
   -->
   <ItemGroup>
     <ProjectReference Include="../Build.Analyzers/Build.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />

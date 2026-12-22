@@ -17,8 +17,7 @@ internal static partial class SendInputNativeApi
     [LibraryImport("user32.dll")]
     internal static partial int GetSystemMetrics(int index);
 
-    // The generator's default name mangling does not cover this one: user32 exports
-    // MapVirtualKeyW and MapVirtualKeyA, and LibraryImport looks for the literal name.
+    // LibraryImport looks for the exact name, and user32 exports only MapVirtualKeyW and MapVirtualKeyA.
     [LibraryImport("user32.dll", EntryPoint = "MapVirtualKeyW", SetLastError = true)]
     public static partial uint MapVirtualKey(uint code, uint mapType);
 

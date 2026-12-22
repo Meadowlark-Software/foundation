@@ -6,8 +6,7 @@ namespace Meadowlark.Foundation.Architecture;
 /// <summary>Represents a check that the migration job migrates the context of every persistence project, and no other.</summary>
 /// <remarks>
 /// <para>
-/// A slice's own tests migrate its context themselves, so they still pass when the migration job leaves the slice out;
-/// this check catches that.
+/// A slice's own tests migrate its context, so they pass even if the migration job omits the slice.
 /// </para>
 /// <para>
 /// A persistence project is one whose name ends with the project suffix, <c>.Persistence</c> by default. Its contexts are
@@ -67,7 +66,7 @@ public sealed class MigrationCheck : IArchitectureCheck
             {
                 violations.Add(Violation.Of(
                     project.Name,
-                    $"is a persistence project, but its assembly {_assemblyPrefix}{project.Name} did not load; reference the project from the test's",
+                    $"is a persistence project, but its assembly {_assemblyPrefix}{project.Name} did not load; reference the project from the test project",
                     project.RelativePath));
                 continue;
             }

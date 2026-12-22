@@ -45,7 +45,7 @@ internal sealed class NamePattern
     /// <summary>Gets a value indicating whether the name has no wildcard or placeholder.</summary>
     public bool IsExact { get; }
 
-    /// <summary>Gets a value indicating whether the name is the placeholder alone, a slice's contracts project.</summary>
+    /// <summary>Gets a value indicating whether the name is only the placeholder, which names a slice's contracts project.</summary>
     public bool IsSliceAlone => Text == Slice;
 
     public static NamePattern Parse(string text) => new(text);

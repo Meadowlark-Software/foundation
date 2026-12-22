@@ -58,7 +58,7 @@ public sealed class ApiMappingTests
     {
         var exception = Assert.Throws<ArgumentException>(() => ApiSite(prefix));
 
-        Assert.Contains("must name a segment", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("does not name a segment", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public sealed class ApiMappingTests
             app.MapApi();
         }));
 
-        Assert.Contains("set it to a segment", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Set it to a segment", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class ApiMappingTests
     {
         var exception = Assert.Throws<InvalidOperationException>(() => WebSite.Create(app => app.MapApi()));
 
-        Assert.Contains("call app.UseWebDefaults() before it", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Call app.UseWebDefaults() before MapApi", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

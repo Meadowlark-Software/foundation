@@ -1,7 +1,7 @@
 <Project>
   <!--
-    Imported after the consuming repository's Directory.Build.props, so these values win over it.
-    A project file can still override one, which the shared rules require it to justify.
+    These values override the consuming repository's Directory.Build.props, which is imported first. A project file can
+    still override one, but the shared rules require it to say why.
   -->
   <PropertyGroup>
     <LangVersion>latest</LangVersion>
@@ -14,7 +14,7 @@
     <AnalysisMode>Recommended</AnalysisMode>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- Vulnerability advisories appear without any change to the repository, so they warn instead of failing. -->
+    <!-- A vulnerability advisory can appear without any change to the repository, so it warns instead of failing. -->
     <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
   </PropertyGroup>
 
@@ -22,7 +22,7 @@
     <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)Meadowlark.Foundation.Build.globalconfig" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
     <!--
-      Tests and libraries only tests use may read and write files directly, such as fixtures kept in the repository.
+      Tests, and libraries that only tests use, can read and write files directly, such as fixtures in the repository.
       Item conditions see every property, including the IsTestProject that the targets set for xUnit v3.
     -->
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.Files.txt"
@@ -30,8 +30,8 @@
   </ItemGroup>
 
   <!--
-    Some of Meadowlark's analyzers skip tests and libraries only tests use. A test framework, or for xUnit v3 this
-    package's targets, sets IsTestProject; such a library sets IsTestSupportProject to true in its project file.
+    Some of Meadowlark's analyzers skip tests and libraries that only tests use. The test framework sets IsTestProject,
+    or this package's targets do for xUnit v3. A library that only tests use sets IsTestSupportProject to true.
   -->
   <ItemGroup>
     <CompilerVisibleProperty Include="IsTestProject" />

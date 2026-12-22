@@ -3,18 +3,18 @@ using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.AppHost.Testing;
 
-/// <summary>Represents a host an entry point built, before it ran.</summary>
+/// <summary>Represents a host that an entry point built and has not run.</summary>
 /// <param name="Host">The host.</param>
 /// <param name="Services">The registrations its container was built from.</param>
 internal sealed record BuiltHost(IHost Host, IServiceCollection Services)
 {
     /// <summary>
-    /// Gets a message for each registered service the container could not make: one whose dependency is not registered, or
-    /// a singleton that depends on a scoped service.
+    /// Gets a message for each registered service the container cannot create, because a dependency is not registered
+    /// or a singleton depends on a scoped service.
     /// </summary>
     /// <remarks>
-    /// A second container is built from the registrations and makes no service, so the host's own keeps the options the
-    /// host gave it.
+    /// Checks a second container built from the same registrations, without creating any service, so the host's own
+    /// container is unchanged.
     /// </remarks>
     public IReadOnlyList<string> UnmakeableServices()
     {

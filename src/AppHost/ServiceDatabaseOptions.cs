@@ -9,8 +9,8 @@ public sealed record ServiceDatabaseOptions
     /// <c>_app</c>, such as <c>orders_app</c>.
     /// </summary>
     /// <remarks>
-    /// The role contains lowercase letters, digits and underscores, and starts with a letter. Renaming it on a database
-    /// already migrated leaves the old role behind, with its grants.
+    /// The role contains lowercase letters, digits, and underscores, and starts with a letter. Changing it on a
+    /// database that is already migrated leaves the old role and its grants in place.
     /// </remarks>
     public string? ApplicationRole { get; init; }
 

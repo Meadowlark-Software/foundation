@@ -1,5 +1,5 @@
 // @ts-check
-// Foundation lints with the settings it publishes, straight from source, the messages bin among them.
+// Foundation lints itself, including the messages command, with the source of the settings it publishes.
 module.exports = require('./projects/angular-config/eslint.js')({
     tsconfigRootDir: __dirname,
     prefix: 'mdl',

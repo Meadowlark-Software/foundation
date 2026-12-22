@@ -3,7 +3,7 @@ using BenchmarkDotNet.Attributes;
 
 namespace Meadowlark.Foundation.Processes.Benchmarks;
 
-/// <summary>The search for any of a set of pointers, at each eight-byte step.</summary>
+/// <summary>Measures the search for any of a set of pointers at 8-byte-aligned offsets.</summary>
 [MemoryDiagnoser]
 public class FindValuesBenchmarks : ScanBenchmarkBase
 {

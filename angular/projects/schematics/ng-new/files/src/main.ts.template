@@ -3,7 +3,7 @@ import { applyStoredTheme } from '@meadowlark-software/angular';
 import { App } from './app/app';
 import { appConfig } from './app/app.config';
 
-// Before the first paint, so the page is never drawn in the wrong theme.
+// Call this before the first paint, so the page never appears in the wrong theme.
 applyStoredTheme();
 
 bootstrapApplication(App, appConfig).catch((error: unknown) => {

@@ -6,20 +6,20 @@
   "properties": {
     "path": {
       "type": "string",
-      "description": "The client's folder, relative to where it runs: empty when run in the client, as ng generate is.",
+      "description": "The client's folder, relative to the workspace. Leave it empty when you run ng generate in the client.",
       "default": ""
     },
     "slice": {
       "type": "string",
-      "description": "The slice, as named to dotnet new meadowlark-slice, such as Invoices.",
+      "description": "The slice's name, as given to dotnet new meadowlark-slice, such as Invoices.",
       "pattern": "^[A-Z][A-Za-z0-9]*$",
-      "x-prompt": "What is the slice called, as named to dotnet new meadowlark-slice?"
+      "x-prompt": "What slice name did you give dotnet new meadowlark-slice?"
     },
     "item": {
       "type": "string",
-      "description": "One of the slice's items, as named to dotnet new meadowlark-slice, such as Invoice.",
+      "description": "The name of one of the slice's items, as given to dotnet new meadowlark-slice, such as Invoice.",
       "pattern": "^[A-Z][A-Za-z0-9]*$",
-      "x-prompt": "What is one of the slice's items called?"
+      "x-prompt": "What item name did you give dotnet new meadowlark-slice?"
     }
   },
   "required": ["slice", "item"]

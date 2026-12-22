@@ -5,7 +5,7 @@
 
   <ItemGroup>
     <PackageReference Include="Meadowlark.Foundation.ServiceDefaults" />
-    <!-- For scripts/add-migration.sh, which runs dotnet ef with this as the startup project. -->
+    <!-- Required by scripts/add-migration.sh, which runs dotnet ef with this as the startup project. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <ProjectReference Include="../Host.Persistence/Host.Persistence.csproj" />
     <ProjectReference Include="../Notes.Persistence/Notes.Persistence.csproj" />

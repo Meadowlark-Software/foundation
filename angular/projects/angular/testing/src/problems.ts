@@ -4,15 +4,15 @@ import type { TestRequest } from '@angular/common/http/testing';
 export interface ProblemDetails {
     /** The URI of the problem type. */
     readonly type?: string;
-    /** The status's title, such as `Conflict`. */
+    /** The problem's title, such as `Conflict`. */
     readonly title: string;
     /** The HTTP status code. */
     readonly status: number;
     /** The trace ID of the request. */
     readonly traceId: string;
-    /** The code of an expected failure, as `Problems.Failed` writes it. */
+    /** The code of an expected failure, as `Problems.Failed` returns it. */
     readonly code?: string;
-    /** The error codes of each invalid field, keyed by its path in the request's JSON, as `Problems.Invalid` writes them. */
+    /** The error codes of each invalid field, keyed by its path in the request's JSON, as `Problems.Invalid` returns them. */
     readonly errors?: Readonly<Record<string, readonly string[]>>;
     /** The number of seconds to wait before retrying. */
     readonly retryAfterSeconds?: number;
@@ -39,8 +39,7 @@ export const FAKE_TRACE_ID = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b71692033
 
 const RFC9110 = 'https://tools.ietf.org/html/rfc9110#section-';
 
-// The type and title ASP.NET gives each status, so a fake reads as a real answer does. A status it gives no type,
-// such as 429, has none.
+// The type and title that ASP.NET Core returns for each status. A null type means it returns none, as for 429.
 const KNOWN: Readonly<Record<number, readonly [type: string | null, title: string]>> = {
     400: [`${RFC9110}15.5.1`, 'Bad Request'],
     401: [`${RFC9110}15.5.2`, 'Unauthorized'],
@@ -86,7 +85,7 @@ export function problemDetails(status: number, options: ProblemOptions = {}): Pr
 export function flushProblem(request: TestRequest, status: number, options: ProblemOptions = {}): void {
     const problem = problemDetails(status, options);
 
-    // The testing backend requires a status text with any status but 200; the title is what a server would send.
+    // The testing backend requires a status text for any status but 200.
     request.flush(problem, {
         status,
         statusText: problem.title,

@@ -14,7 +14,7 @@ public sealed class RegistrationTests
             new RegistrationCheck(
                 typeof(WindowsProcessManager).Assembly.GetTypes(),
                 services => services.AddWindowsProcessServices().AddWindowsInputServices(),
-                // It makes the two that hold one session's state, and the caller disposes the session.
+                // It creates the two types that hold one session's state, and the caller disposes the session.
                 composers: [typeof(InputPatcher)],
                 exceptions: []),
             TestContext.Current.CancellationToken);

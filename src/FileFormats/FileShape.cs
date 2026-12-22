@@ -48,7 +48,7 @@ internal static class FileShape
                 break;
 
             default:
-                problems.Add(path, $"is {node.ToJsonString()}, and it takes {Wanted(shape)}");
+                problems.Add(path, $"is {node.ToJsonString()}, but must be {Wanted(shape)}");
                 break;
         }
     }
@@ -80,7 +80,7 @@ internal static class FileShape
             {
                 problems.Add(
                     Under(path, chooser),
-                    $"is {(kind is null ? "missing" : kind.ToJsonString())}, and it is one of {string.Join(", ", family.DerivedTypes.Select(derived => derived.TypeDiscriminator))}");
+                    $"is {(kind is null ? "missing" : kind.ToJsonString())}, but must be one of {string.Join(", ", family.DerivedTypes.Select(derived => derived.TypeDiscriminator))}");
 
                 return;
             }
@@ -88,7 +88,7 @@ internal static class FileShape
             shape = options.GetTypeInfo(chosen);
         }
 
-        // A member with no setter and no constructor parameter is worked out from the others, so a file cannot state it.
+        // A member with no setter and no constructor parameter is computed from the others, so a file cannot set it.
         var members = shape.Properties
             .Where(member => member.Set is not null || member.AssociatedParameter is not null)
             .ToDictionary(member => member.Name, StringComparer.Ordinal);
@@ -102,7 +102,7 @@ internal static class FileShape
 
             if (!members.TryGetValue(name, out var member))
             {
-                problems.Add(Under(path, name), $"is not a member here; the members are {string.Join(", ", members.Keys)}");
+                problems.Add(Under(path, name), $"is not a known member; the members are {string.Join(", ", members.Keys)}");
             }
             else if (value is not null)
             {
@@ -120,7 +120,7 @@ internal static class FileShape
         }
     }
 
-    // A family tells its shapes apart by text or by whole numbers.
+    // A type discriminator is a string or an integer.
     private static bool Chooses(JsonNode? kind, object? discriminator) => kind is JsonValue value && discriminator switch
     {
         string word => value.TryGetValue<string>(out var stated) && string.Equals(stated, word, StringComparison.Ordinal),
@@ -132,7 +132,7 @@ internal static class FileShape
         member.IsRequired || member.AssociatedParameter is { HasDefaultValue: false, IsMemberInitializer: false } || StructStates(member);
 
     /// <summary>Determines whether a struct's constructor requires this member.</summary>
-    /// <remarks>The serializer creates a struct empty and sets its members, so a missing member would read as its default.</remarks>
+    /// <remarks>The serializer creates a struct empty and sets its members, so a missing member would silently get its default value.</remarks>
     private static bool StructStates(JsonPropertyInfo member) =>
         member is { DeclaringType.IsValueType: true, AttributeProvider: PropertyInfo property } &&
         member.DeclaringType.GetConstructors().SelectMany(constructor => constructor.GetParameters()).Any(parameter =>
@@ -154,7 +154,7 @@ internal static class FileShape
         }
         catch (InvalidOperationException)
         {
-            // A converter that asks for a number where the file states text throws this one.
+            // A converter that reads a number where the file has text throws this exception.
             return false;
         }
     }

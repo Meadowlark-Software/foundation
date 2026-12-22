@@ -8,8 +8,9 @@ namespace Meadowlark.Foundation.Web;
 public static class SecurityHeaders
 {
     /// <summary>
-    /// A policy that allows scripts, fonts, images, and requests only from the site itself, and inline styles, which
-    /// component frameworks add at run time. Nothing may frame the site, and forms and the base URL stay on it.
+    /// A policy that allows scripts, fonts, images, and requests only from the site itself, except <c>data:</c> images and
+    /// inline styles, which component frameworks add at run time. Nothing may frame the site, and forms and the base URL
+    /// stay on it.
     /// </summary>
     public const string SameOriginPolicy =
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; " +

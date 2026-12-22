@@ -32,8 +32,8 @@ public sealed class SettingsCheck
     /// <param name="readers">The settings types that read the section.</param>
     /// <returns>This check.</returns>
     /// <remarks>
-    /// Binding ignores such keys silently, such as a misspelled limit. A list's items and a dictionary's values are checked
-    /// by their type; a property of type <see cref="IConfiguration"/> accepts any keys.
+    /// Binding silently ignores such keys, such as a misspelled one. A list's items and a dictionary's values are checked
+    /// against their type; a property of type <see cref="IConfiguration"/> accepts any keys.
     /// </remarks>
     [RequiresUnreferencedCode("Reads the public properties of the settings' types and of the types they hold.")]
     public SettingsCheck RejectUnknownKeys(IConfiguration configuration, params Type[] readers)
@@ -74,7 +74,7 @@ public sealed class SettingsCheck
         string[] sections = [.. wrong.Select(check => check._prefix).Distinct(StringComparer.Ordinal)];
         var named = sections.Length == 1 ? sections[0] : $"{string.Join(", ", sections[..^1])} and {sections[^1]}";
         throw new InvalidOperationException(
-            $"The {named} settings are wrong, so the host does not start: {string.Join("; ", wrong.SelectMany(check => check._problems).Distinct(StringComparer.Ordinal))}.");
+            $"The {named} settings are invalid: {string.Join("; ", wrong.SelectMany(check => check._problems).Distinct(StringComparer.Ordinal))}.");
     }
 
     /// <summary>Records a problem with a setting if a condition is not met.</summary>
@@ -96,7 +96,7 @@ public sealed class SettingsCheck
     /// <param name="setting">The property's name, such as <c>nameof(Sweep)</c>.</param>
     /// <param name="settings">The nested settings, or <see langword="null"/> to check nothing.</param>
     /// <returns>This check.</returns>
-    /// <remarks>Problems are named such as <c>Market:Sweep:IntervalMinutes</c>.</remarks>
+    /// <remarks>A problem names its key in full, such as <c>Market:Sweep:IntervalMinutes</c>.</remarks>
     public SettingsCheck Within(string setting, ICheckedSettings? settings)
     {
         settings?.Check(new SettingsCheck($"{_prefix}:{setting}", _problems));
@@ -108,7 +108,7 @@ public sealed class SettingsCheck
     /// <param name="setting">The list property's name, such as <c>nameof(Locations)</c>.</param>
     /// <param name="items">The items to check.</param>
     /// <returns>This check.</returns>
-    /// <remarks>Problems are named such as <c>Market:Locations:0:Name</c>.</remarks>
+    /// <remarks>A problem names its key in full, such as <c>Market:Locations:0:Name</c>.</remarks>
     public SettingsCheck Each<TItem>(string setting, IEnumerable<TItem> items)
         where TItem : ICheckedSettings
     {

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Aspire app host extensions for Meadowlark services: a Postgres database with a migration job and least-privilege role, internal health probes, and a client served from the service's origin.</Description>
+    <Description>Provides Aspire app host extensions that add a service's Postgres database with a migration job and least-privilege role, health probes, and a JavaScript client served from the service's origin.</Description>
     <PackageTags>aspire;apphost;postgres;angular;spa;health-checks;docker-compose</PackageTags>
   </PropertyGroup>
 
@@ -11,9 +11,9 @@
     <PackageReference Include="Aspire.Hosting.JavaScript" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
     <!--
-      A security pin, not a package the code uses: Aspire.Hosting asks for YamlDotNet 18.1.0, which has a high-severity
-      advisory (GHSA-r5w3-c3gf-w53h, fixed in 18.1.2), and every app host using this package would warn NU1903. Remove
-      it once Aspire.Hosting brings a fixed version.
+      A security pin; the code does not use this package. Aspire.Hosting references YamlDotNet 18.1.0, whose
+      high-severity advisory (GHSA-r5w3-c3gf-w53h, fixed in 18.1.2) makes every app host that uses this package warn
+      NU1903. Remove the pin once Aspire.Hosting references a fixed version.
     -->
     <PackageReference Include="YamlDotNet" />
     <InternalsVisibleTo Include="$(OrganizationName).$(ProductName).AppHost.Tests" />

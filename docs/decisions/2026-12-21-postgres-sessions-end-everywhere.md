@@ -17,7 +17,7 @@ ended the person's other sessions on one instance only, and warned of it as it s
 Keeping the times of sign-outs in a Postgres table was the alternative. It needs a migration in every service and
 another read on every request, to refuse sessions whose rows could be deleted instead.
 
-**Reason.** A session that is a row ends when the row is gone, on every instance, with nothing more to keep, to read or
+**Reason.** A session that is a row ends when the row is gone, on every instance, with nothing more to keep, to read, or
 to fail.
 
 **Revisit** if a service needs a person barred and signed out in one transaction.

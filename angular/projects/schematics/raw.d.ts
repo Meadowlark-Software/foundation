@@ -1,4 +1,4 @@
-// A file imported with ?raw is its text, as Vite reads it.
+// Vite imports a file with ?raw as its text.
 declare module '*?raw' {
     const text: string;
     export default text;

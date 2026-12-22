@@ -1,5 +1,4 @@
-// This type and PhysicalFileManipulation are the only places the banned file APIs are allowed: they are the file system
-// everything else injects.
+// Only this type and PhysicalFileManipulation may use the banned file APIs, because everything else injects them.
 #pragma warning disable RS0030
 
 namespace Meadowlark.Foundation.Platform;
@@ -24,8 +23,8 @@ internal sealed class PhysicalDirectoryManipulation : IDirectoryManipulation
 
     public string? GetParent(string path) => Directory.GetParent(path)?.FullName;
 
-    // Simple matching makes * and ? mean the same on every platform, without Win32's three-letter extension quirk. By
-    // default, EnumerationOptions leaves out hidden and system entries without a word.
+    // Simple matching makes * and ? match the same way on every platform, without Win32's special case for three-letter
+    // extensions. By default, EnumerationOptions skips hidden and system entries.
     private static EnumerationOptions Options(bool recursive) => new()
     {
         MatchType = MatchType.Simple,

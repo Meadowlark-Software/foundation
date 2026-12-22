@@ -6,10 +6,10 @@ import { m } from '../../paraglide/messages.js';
 import type { <%= classify(item) %> } from '../api/<%= productLower %>-api';
 import { <%= classify(slice) %>Client } from './<%= sliceFile %>-client.service';
 
-/** The most characters the API takes, as its service says. */
+/** The maximum length of the text that the API accepts. */
 const MAX_LENGTH = 2000;
 
-/** The signed-in person's <%= sliceLower %>, newest first, and a form that writes another. */
+/** Provides a page that lists the signed-in user's <%= sliceLower %>, newest first, and a form that writes another. */
 @Component({
     selector: 'app-<%= sliceFile %>-page',
     imports: [AgoPipe, FormField],
@@ -101,7 +101,7 @@ export class <%= classify(slice) %>Page {
         });
     }
 
-    /** Words an error on the text: the form's own checks, or a code the API gave the field. */
+    /** Returns the text for an error on the field, from the form's own checks or the API. */
     protected errorText(kind: string): string {
         switch (kind) {
             case 'required':

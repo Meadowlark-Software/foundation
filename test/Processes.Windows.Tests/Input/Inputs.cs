@@ -5,7 +5,7 @@ using Meadowlark.Foundation.Processes.Windows.Input.SendInput;
 
 namespace Meadowlark.Foundation.Processes.Windows.Tests.Input;
 
-/// <summary>The input openers, patchers and composers, wired as the container wires them.</summary>
+/// <summary>Provides the input openers, patchers, and composers, wired as the container wires them.</summary>
 internal static class Inputs
 {
     public static RemoteProcessOpener Processes(IProcessManager processes) =>

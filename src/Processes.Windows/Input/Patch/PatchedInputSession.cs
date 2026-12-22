@@ -5,14 +5,14 @@ using Meadowlark.Foundation.Processes.Input;
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
 /// <summary>
-/// Represents a set of patches in a target process that make it read the cursor position and held key that posted
+/// Represents a set of patches in a target process that make it read the cursor position and held keys that posted
 /// messages mean.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <c>GetCursorPos</c> returns <see cref="Aim"/>; <c>SetCursorPos</c> does nothing, so the target cannot move the user's
-/// mouse; <c>TrackMouseEvent</c> no longer requests a mouse-leave message; and <c>GetKeyState</c> is patched during each
-/// key press.
+/// mouse; <c>TrackMouseEvent</c> no longer requests a mouse-leave message; and <c>GetKeyState</c> is patched while a
+/// key is pressed or held.
 /// </para>
 /// <para>
 /// <see cref="Dispose"/> restores every patch in reverse order. Dispose the session before the process that wrote it.
@@ -111,6 +111,9 @@ public sealed class PatchedInputSession : IPatchedCursor, IDisposable
     }
 
     /// <summary>Restores every patch this session applied, in reverse order.</summary>
+    /// <exception cref="System.ComponentModel.Win32Exception">
+    /// A patch could not be restored. The patches after it are not restored either.
+    /// </exception>
     public void Dispose()
     {
         if (_disposed)
@@ -120,8 +123,8 @@ public sealed class PatchedInputSession : IPatchedCursor, IDisposable
 
         _disposed = true;
 
-        // The reverse order, so that a failure part-way through leaves the target closer to its own code rather
-        // than further from it. The key state goes first because it is the most recently applied.
+        // Restore in reverse order, so that a failure partway leaves the target closer to its original code. The key state
+        // was patched last.
         _keyState.Dispose();
 
         _patches.MouseLeave?.Restore();

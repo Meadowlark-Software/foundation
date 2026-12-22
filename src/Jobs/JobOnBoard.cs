@@ -1,13 +1,13 @@
 namespace Meadowlark.Foundation.Jobs;
 
 /// <summary>
-/// Represents a job on the board as <c>MapJobBoard</c> returns it, with durations in milliseconds, for a process that
-/// serves the board of another, such as an API showing its worker's jobs.
+/// Represents a job on the board as <c>MapJobBoard</c> returns it, with durations in milliseconds. Use it when one
+/// process serves the board of another, such as an API that shows its worker's jobs.
 /// </summary>
 /// <remarks>
-/// Its JSON, with the web defaults' camel case, is <c>JobOnBoard</c> in <c>@meadowlark-software/angular</c>. Build it
-/// with <see cref="Of"/> where the jobs run, send it over the app's own transport, and return the list from an endpoint
-/// that requires a role, since <see cref="LastError"/> holds an exception's message.
+/// Its JSON, with the web defaults' camel case, matches <c>JobOnBoard</c> in <c>@meadowlark-software/angular</c>. Create
+/// each entry with <see cref="Of"/> where the jobs run, send the entries over the app's own transport, and return the list
+/// from an endpoint that requires a role, because <see cref="LastError"/> contains an exception's message.
 /// </remarks>
 public sealed record JobOnBoard
 {

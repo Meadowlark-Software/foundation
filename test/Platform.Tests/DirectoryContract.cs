@@ -149,7 +149,8 @@ public abstract class DirectoryContract<TSubject> : IDisposable
         Assert.Equal([InRoot("alpha"), InRoot("beta")], FileSystem.Directories.EnumerateDirectories(_subject.Root));
     }
 
-    // Listings on disk once left these out, while those in memory did not, so a test passed on files the disk never listed.
+    // Physical listings once omitted hidden entries that in-memory ones included, so tests passed on files never listed
+    // on disk.
     [Fact]
     public void HiddenEntriesAreListed()
     {

@@ -48,7 +48,7 @@ public sealed class PackageFreeCheckTests
 
         var result = await RunAsync(repository);
 
-        Assert.Equal("Shared: is to be checked, but no such project exists", Assert.Single(result.Violations).ToString());
+        Assert.Equal("Shared: is listed to be checked, but no such project exists", Assert.Single(result.Violations).ToString());
     }
 
     private static Task<CheckResult> RunAsync(InMemoryRepository repository) =>

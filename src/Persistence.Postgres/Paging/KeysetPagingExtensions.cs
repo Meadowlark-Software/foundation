@@ -7,7 +7,7 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Paging;
 
 // Static because extension methods must be.
 
-/// <summary>Provides extension methods that read a query a page at a time, by keyset rather than offset.</summary>
+/// <summary>Provides extension methods that read a query one page at a time, by keyset rather than offset.</summary>
 public static class KeysetPagingExtensions
 {
     private static readonly Expression Functions = Expression.Property(null, typeof(EF), nameof(EF.Functions));
@@ -58,8 +58,8 @@ public static class KeysetPagingExtensions
         }
         catch (InvalidCastException exception) when (request.After is not null && exception.InnerException is ArgumentException)
         {
-            // Npgsql refuses to send a DateTime whose Kind does not fit its column, such as one a cursor changed by hand
-            // gives no zone. Only the column says which fits, so the cursor cannot be checked before.
+            // Npgsql rejects a DateTime whose Kind does not match its column, such as one without a zone from a cursor
+            // changed by hand. Only the column determines the Kind, so the cursor cannot be checked earlier.
             return null;
         }
 

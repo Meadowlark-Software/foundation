@@ -84,10 +84,10 @@ public sealed class JobLockTests
 
         var error = Assert.Throws<InvalidOperationException>(() => builder.AddPostgresJobLock(JobsConnection));
 
-        Assert.Equal($"No connection string named {JobsConnection} is set for the job lock; expected ConnectionStrings:{JobsConnection}.", error.Message);
+        Assert.Equal($"No connection string named '{JobsConnection}' is set for the job lock. Set ConnectionStrings:{JobsConnection}.", error.Message);
     }
 
-    // Stands in for a process that dies or is cut off: Postgres ends its session, and the session's locks go with it.
+    // Simulates a process that dies or is cut off: Postgres ends its session, which releases the session's locks.
     private static async Task EndSessionsHoldingAdvisoryLocksAsync(string connectionString)
     {
         await using var connection = new NpgsqlConnection(connectionString);

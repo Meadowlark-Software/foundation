@@ -14,16 +14,16 @@ builder.AddLocalSettings();
 builder.AddServiceDefaults();
 builder.AddWebDefaults();
 builder.AddOpenIdSignIn();
-// The client's types are generated from the document, so it is the same on every machine and requires each property the
-// API always writes.
+// The client's types are generated from the document, so it must be the same on every machine and require each property
+// the API always writes.
 builder.Services.AddOpenApi(options => options.FitForGeneratedClients("Starling API"));
 builder.AddHostPersistence(Database);
 builder.AddNotes(Database);
 
 var app = builder.Build();
 
-// The API's answers, under api, carry the API's content security policy and are not stored, as an ApiSite's are in the
-// slices' tests.
+// Responses under /api carry the API's content security policy and are not stored. ApiSite does the same in the slices'
+// tests.
 app.UseWebDefaults();
 
 var api = app.MapApi();

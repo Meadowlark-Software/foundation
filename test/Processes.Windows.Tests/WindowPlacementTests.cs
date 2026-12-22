@@ -2,10 +2,10 @@ using System.Runtime.InteropServices;
 
 namespace Meadowlark.Foundation.Processes.Windows.Tests;
 
-/// <summary>Placing and minimizing, on a window of this test process.</summary>
+/// <summary>Tests placing and minimizing a window of this test process.</summary>
 /// <remarks>
-/// Each test makes and uses its window in one synchronous method: Windows calls a window on the thread that made it, so a
-/// call from another thread would wait for messages nothing here reads.
+/// Each test creates and uses its window in one synchronous method. Windows calls a window on the thread that created it,
+/// so a call from another thread would wait for messages that nothing here reads.
 /// </remarks>
 public sealed partial class WindowPlacementTests
 {
@@ -71,7 +71,7 @@ public sealed partial class WindowPlacementTests
     private static (int Left, int Top, int Width, int Height) Bounds(WindowLayout layout) =>
         (layout.WindowLeft, layout.WindowTop, layout.WindowWidth, layout.WindowHeight);
 
-    /// <summary>A window with a title bar and a frame that can be resized, which is what limits its size.</summary>
+    /// <summary>Represents a window whose title bar and resizable frame make it limit its size.</summary>
     private sealed class OwnWindow : IDisposable
     {
         private const uint OverlappedWindow = 0x00CF0000;

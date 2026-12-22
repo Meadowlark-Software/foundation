@@ -9,8 +9,7 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace Meadowlark.Foundation.Build.Analyzers.Tests;
 
-// Applies a code fix as the IDE does.
-// Static because it holds only helpers.
+// Applies a code fix as the IDE does. Static because it contains only helpers.
 internal static class CodeFix
 {
     private static readonly MetadataReference CoreLibrary = MetadataReference.CreateFromFile(typeof(object).Assembly.Location);

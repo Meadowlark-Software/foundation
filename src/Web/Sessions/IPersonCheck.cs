@@ -9,7 +9,7 @@ namespace Meadowlark.Foundation.Web.Sessions;
 /// <remarks>
 /// <para>
 /// <c>AddPersonCheck</c> registers it. It is called from the request's scope on every request that carries a session and
-/// is routed to an endpoint that does not allow anonymous requests, so cache in it if a call costs more than a one-row
+/// is routed to an endpoint that does not allow anonymous requests, so cache the answer if a call costs more than a one-row
 /// read. A refused session ends immediately and the request is answered 401.
 /// </para>
 /// <para>

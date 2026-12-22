@@ -30,7 +30,7 @@ internal sealed class PostMessageKeyboard : IKeyboard
         {
             throw new ArgumentOutOfRangeException(
                 nameof(args),
-                "A posted message needs a window; this handle is zero.");
+                "The window handle must not be zero.");
         }
 
         _window = window;
@@ -56,8 +56,7 @@ internal sealed class PostMessageKeyboard : IKeyboard
     /// </remarks>
     public async ValueTask Press(InputKey key, TimeSpan? hold = null)
     {
-        // SendInputKeyboard's guard: a posted down and up inside one poll of the target is a pair it
-        // may see as neither, and posting does not change that.
+        // With no time between them, the target may miss both the down and the up.
         if (hold is { } requested)
         {
             ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(requested, TimeSpan.Zero, nameof(hold));
@@ -72,8 +71,7 @@ internal sealed class PostMessageKeyboard : IKeyboard
 
     private ValueTask Post(InputKey key, bool keyUp)
     {
-        // Decoded before anything is posted, so an unknown key is one failure with the key's name in
-        // it rather than a message that reaches the target as some other key.
+        // Decode first, so that an unknown key throws before anything is posted.
         var virtualKey = WindowsInputKeyMap.Decode(key);
         var scanCode = _api.ScanCode(virtualKey);
 

@@ -94,7 +94,7 @@ public static class SignInHostApplicationBuilderExtensions
         if (builder.Services.Any(descriptor => descriptor.ServiceType == typeof(SignInSettings)))
         {
             throw new InvalidOperationException(
-                "AddCookieSignIn was called twice; call it once, with every setting, and before AddOpenIdSignIn, which calls it when nothing has.");
+                "Cookie sign-in is already registered. Call AddCookieSignIn once, with every setting, and before AddOpenIdSignIn, which calls it if nothing has.");
         }
 
         var settings = configure(builder.Configuration.GetSection(SignInSettings.SectionName).Get<SignInSettings>() ?? new SignInSettings());
@@ -111,10 +111,10 @@ public static class SignInHostApplicationBuilderExtensions
             .ValidateOnStart();
         builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<CookieAuthenticationOptions>, SessionCookieValidation>());
 
-        // In this process only, unless the app registers a cache every instance shares, before or after this call.
+        // In this process only, unless the app registers a shared cache, before or after this call.
         builder.Services.AddDistributedMemoryCache();
         builder.Services.TryAddSingleton<IPersonSignOuts, DistributedCacheSignOuts>();
-        // Scoped, as a service's own IPersonSignOuts may be.
+        // Scoped because a service's own IPersonSignOuts may be.
         builder.Services.AddScoped<SessionSignOuts>();
 
         if (!ApiDocumentBuild.IsRunning)

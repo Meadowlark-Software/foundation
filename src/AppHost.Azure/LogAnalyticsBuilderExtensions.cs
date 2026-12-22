@@ -48,7 +48,7 @@ public static class LogAnalyticsBuilderExtensions
     {
         if (!(dailyCapInGb > 0))
         {
-            throw new ArgumentOutOfRangeException(nameof(dailyCapInGb), dailyCapInGb, "The daily cap is in GB; expected more than 0.");
+            throw new ArgumentOutOfRangeException(nameof(dailyCapInGb), dailyCapInGb, "The daily cap must be greater than 0 GB.");
         }
 
         return environment.WithLogAnalyticsLimits(new LogAnalyticsLimits { RetentionInDays = retentionInDays, DailyCapInGb = dailyCapInGb });
@@ -83,12 +83,12 @@ public static class LogAnalyticsBuilderExtensions
             throw new ArgumentOutOfRangeException(
                 nameof(limits),
                 retentionInDays,
-                $"LogAnalyticsLimits.RetentionInDays is in days; expected from {MinRetentionInDays} to {MaxRetentionInDays}.");
+                $"LogAnalyticsLimits.RetentionInDays must be from {MinRetentionInDays} to {MaxRetentionInDays} days.");
         }
 
         if (dailyCapInGb is { } cap && !(cap > 0))
         {
-            throw new ArgumentOutOfRangeException(nameof(limits), cap, "LogAnalyticsLimits.DailyCapInGb is in GB; expected more than 0, or none for no cap.");
+            throw new ArgumentOutOfRangeException(nameof(limits), cap, "LogAnalyticsLimits.DailyCapInGb must be greater than 0 GB, or null for no cap.");
         }
 
         return environment.ConfigureInfrastructure(infrastructure =>
@@ -100,14 +100,14 @@ public static class LogAnalyticsBuilderExtensions
             if (workspaces.Count == 0)
             {
                 throw new InvalidOperationException(
-                    $"The environment '{environment.Resource.Name}' makes no Log Analytics workspace of its own, as it was given one; "
-                    + "expected the limits to be set on that workspace instead.");
+                    $"The environment '{environment.Resource.Name}' does not create its own Log Analytics workspace. "
+                    + "Set the limits on the workspace it was given instead.");
             }
 
             foreach (var workspace in workspaces)
             {
                 workspace.RetentionInDays = retentionInDays;
-                // Set either way, so a later call with no cap takes away an earlier call's: -1 is Log Analytics' "no cap".
+                // Set even with no cap, so that a later call removes the cap an earlier one set.
                 workspace.WorkspaceCapping = new OperationalInsightsWorkspaceCapping { DailyQuotaInGB = dailyCapInGb ?? NoDailyCap };
             }
         });

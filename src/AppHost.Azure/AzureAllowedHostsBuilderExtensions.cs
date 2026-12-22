@@ -30,9 +30,9 @@ public static class AzureAllowedHostsBuilderExtensions
     /// <remarks>
     /// <para>
     /// <c>Meadowlark.Foundation.Web</c> refuses to start outside Development when <c>AllowedHosts</c> is <c>*</c>,
-    /// <c>0.0.0.0</c> or <c>[::]</c>, or is unset.
-    /// The host name is the host of the service's <c>http</c> endpoint: <c>&lt;app&gt;.&lt;domain&gt;</c> when the
-    /// endpoint is external, and <c>&lt;app&gt;.internal.&lt;domain&gt;</c> when it is not.
+    /// <c>0.0.0.0</c>, or <c>[::]</c>, or is unset. The host name is the host of the service's <c>http</c> endpoint:
+    /// <c>&lt;app&gt;.&lt;domain&gt;</c> when the endpoint is external, and <c>&lt;app&gt;.internal.&lt;domain&gt;</c>
+    /// when it is not.
     /// </para>
     /// <para>
     /// A service is published to Container Apps when it is bound to a Container Apps environment with
@@ -48,7 +48,8 @@ public static class AzureAllowedHostsBuilderExtensions
             return service;
         }
 
-        // Read as the environment is, once every resource, binding and endpoint is in the model, not as this is called.
+        // Decided when the environment is read, because resources, bindings, and endpoints can be added after this
+        // call.
         var resources = service.ApplicationBuilder.Resources;
         return service.WithEnvironment(context =>
         {
@@ -61,7 +62,7 @@ public static class AzureAllowedHostsBuilderExtensions
             {
                 var names = string.Join(", ", service.Resource.Annotations.OfType<EndpointAnnotation>().Select(endpoint => $"'{endpoint.Name}'"));
                 throw new InvalidOperationException(
-                    $"'{service.Resource.Name}' has the endpoints [{names}]; expected an '{EndpointName}' endpoint, whose host Azure gives the container app, for WithAzureAllowedHosts.");
+                    $"'{service.Resource.Name}' has the endpoints [{names}]; expected an '{EndpointName}' endpoint for WithAzureAllowedHosts.");
             }
 
             var hosts = new ReferenceExpressionBuilder();

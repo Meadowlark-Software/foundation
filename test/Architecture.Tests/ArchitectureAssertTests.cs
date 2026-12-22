@@ -37,7 +37,7 @@ public sealed class ArchitectureAssertTests
                 Token));
 
         Assert.Contains(
-            $"  {typeof(Samples.UnregisteredBehavior).FullName}: is a behavior type but the registration method does not register it",
+            $"  {typeof(Samples.UnregisteredBehavior).FullName}: is a behavior type, but the registration method does not register it",
             failure.Message,
             StringComparison.Ordinal);
     }

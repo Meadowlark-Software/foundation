@@ -4,8 +4,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Time.Testing;
 
-// Each test makes a few requests to this machine, and each client needs cookies of its own, which a factory's pooled
-// handlers would share.
+// Each client needs its own cookies, which a factory's pooled handlers would share.
 // ReSharper disable ShortLivedHttpClient
 
 namespace Meadowlark.Foundation.Web.Tests;
@@ -114,7 +113,6 @@ public sealed class LoopbackCookiesTests : IAsyncLifetime
         Assert.Null(cookies[Session]);
     }
 
-    // Before, every kept cookie, the session's included, went to whatever host a request named.
     [Fact]
     public async Task NoCookieIsSentToNorKeptFromAnAddressThatIsNotLoopback()
     {

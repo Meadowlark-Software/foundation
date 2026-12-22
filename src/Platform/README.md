@@ -1,6 +1,6 @@
 # Meadowlark.Foundation.Platform
 
-Injectable abstractions over the file system, environment and console, so tests can replace them with the in-memory
+Injectable abstractions over the file system, environment, and console, so tests can replace them with the in-memory
 doubles in `Meadowlark.Foundation.Platform.Testing`.
 
 ```csharp
@@ -9,9 +9,8 @@ services.AddPlatformServices();
 
 ## File system
 
-`IFileSystem` groups file operations in `Files` and directory operations in `Directories`, and `PhysicalFileSystem`
-implements it with the `System.IO` exceptions. Listings are sorted and include hidden entries, and text is UTF-8
-without a byte order mark. `FindAncestorContaining` finds the nearest directory that holds a marker file.
+`IFileSystem` provides file operations in `Files` and directory operations in `Directories`. `PhysicalFileSystem`
+implements it over `System.IO`. `FindAncestorContaining` finds the nearest directory that contains a marker file.
 
 ```csharp
 foreach (var path in fileSystem.Directories.EnumerateFiles(folder, "*.json"))
@@ -22,8 +21,8 @@ foreach (var path in fileSystem.Directories.EnumerateFiles(folder, "*.json"))
 
 ## Environment and console
 
-`IEnvironment` gives the environment variables, well-known directories and process properties, and `ProcessEnvironment`
-implements it. `IConsole` is for what a command-line tool tells its user, and `ProcessConsole` writes it as UTF-8.
+`IEnvironment` provides environment variables, well-known directories, and process properties; `ProcessEnvironment`
+implements it. `IConsole` is for what a command-line tool tells its user; `ProcessConsole` implements it.
 
 ```csharp
 var home = environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -41,9 +40,9 @@ var order = JsonSerializer.Deserialize<Order>(text, JsonDefaults.Options);
 
 ## Paging
 
-`PageRequest` asks for a page of a list and `Page` holds its rows and the cursor to the next, so a service can page
-without knowing where the rows are kept. `ToPageAsync` in `Meadowlark.Foundation.Persistence.Postgres` reads a page, and
-`OkOrBadCursor` in `Meadowlark.Foundation.Web` answers with one.
+`PageRequest` asks for one page of a list, and `Page` contains its rows and the cursor to the next page. To read a page
+from a database, use `ToPageAsync` in `Meadowlark.Foundation.Persistence.Postgres`. To return one from an API, use
+`OkOrBadCursor` in `Meadowlark.Foundation.Web`.
 
 ```csharp
 Task<Page<Order>?> ListAsync(string customer, PageRequest page, CancellationToken cancellationToken);

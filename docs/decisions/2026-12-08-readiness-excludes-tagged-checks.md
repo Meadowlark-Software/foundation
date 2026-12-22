@@ -15,7 +15,8 @@ found and tagged on upgrade; and a `Health:ReadyExcludeTags` or check-name setti
 the code needs into configuration, where a misspelled name is found only by an outage.
 
 **Reason.** Excluding keeps every existing check in readiness, so an upgrade changes nothing until a service opts out,
-and the version is a patch. The safe default for a connection is to count; leaving one out is the deliberate, rarer
-choice, so it is the one that is written down.
+and the version is a patch. The safe default is that a connection counts toward readiness. Leaving one out is the rarer,
+deliberate choice, so that is the one a service states.
 
-**Revisit** if most services end up excluding most of their checks; then requiring a tag would say less.
+**Revisit** if most services end up excluding most of their checks; then a required `ready` tag would take fewer
+declarations.

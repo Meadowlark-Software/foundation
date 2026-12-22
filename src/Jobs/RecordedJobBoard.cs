@@ -1,6 +1,6 @@
 namespace Meadowlark.Foundation.Jobs;
 
-/// <summary>Reads the board from what the job hosts recorded, so a reader cannot write to it.</summary>
+/// <summary>Represents a read-only view of what the job hosts recorded.</summary>
 internal sealed class RecordedJobBoard : IJobBoard
 {
     private readonly IJobRecorder _recorder;

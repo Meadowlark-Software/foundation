@@ -1,7 +1,7 @@
 import type { Provider } from '@angular/core';
 import { DOCUMENT, Injectable, InjectionToken, computed, effect, inject, signal } from '@angular/core';
 
-/** Specifies the person's theme choice: the system's, light, or dark. */
+/** Specifies the user's theme choice: the system's, light, or dark. */
 export type ThemeChoice = 'system' | 'light' | 'dark';
 
 /** Specifies the color scheme the page is shown in. */
@@ -20,13 +20,13 @@ export interface ThemeSettings {
 const defaultStorageKey = 'meadowlark.theme';
 const systemDark = '(prefers-color-scheme: dark)';
 
-const THEME_SETTINGS = new InjectionToken<ThemeSettings>('How the theme is kept');
+const THEME_SETTINGS = new InjectionToken<ThemeSettings>('THEME_SETTINGS');
 
 /**
  * Provides the settings of {@link ThemeService}.
  *
  * @remarks
- * Pass the same settings to {@link applyStoredTheme}, which runs before the app has providers.
+ * Pass the same settings to {@link applyStoredTheme}, which cannot read the providers.
  *
  * @param settings - The theme settings.
  * @returns The providers to add to the app's configuration.
@@ -35,7 +35,7 @@ export function provideTheme(settings: ThemeSettings): Provider[] {
     return [{ provide: THEME_SETTINGS, useValue: settings }];
 }
 
-/** The stored choice, or the system's if there is none or storage cannot be read. */
+/** Returns the stored choice, or `system` if there is none or storage cannot be read. */
 function storedTheme(storageKey: string): ThemeChoice {
     try {
         const chosen = localStorage.getItem(storageKey);
@@ -53,42 +53,43 @@ function storeTheme(storageKey: string, choice: ThemeChoice): void {
             localStorage.setItem(storageKey, choice);
         }
     } catch {
-        // storage blocked, as in some private windows: the choice lasts for the page only
+        // Storage can be blocked, as in some private windows. The choice then lasts only as long as the page.
     }
 }
 
-/** Sets `theme-light` or `theme-dark` on the root element, or neither for the system's. */
+/** Sets the class `theme-light` or `theme-dark` on the root element, or neither for `system`. */
 function markTheme(document: Document, choice: ThemeChoice): void {
     const classes = document.documentElement.classList;
     classes.toggle('theme-light', choice === 'light');
     classes.toggle('theme-dark', choice === 'dark');
 }
 
-/** The system's dark-theme media query, or undefined where there is none, as in a server render or jsdom. */
+/** Returns the system's dark-theme media query, or `undefined` where there is none, as in server rendering or jsdom. */
 function systemQuery(document: Document): MediaQueryList | undefined {
     const view = document.defaultView;
     return view !== null && typeof view.matchMedia === 'function' ? view.matchMedia(systemDark) : undefined;
 }
 
 /**
- * Applies the stored theme before the app starts, so the page is not first shown in the wrong theme.
+ * Applies the stored theme before the app starts, so the page does not first appear in the wrong theme.
  *
  * @remarks
  * Call it first in `main.ts`.
  *
- * @param settings - The theme settings, the same as given to {@link provideTheme}.
+ * @param settings - The theme settings, which must match those given to {@link provideTheme}.
  */
 export function applyStoredTheme(settings: ThemeSettings = {}): void {
     markTheme(document, storedTheme(settings.storageKey ?? defaultStorageKey));
 }
 
 /**
- * Provides the page's theme, which follows the system's until the person chooses one, stored in this browser.
+ * Provides the page's theme, which follows the system's until the user chooses one. The choice is stored in the
+ * browser.
  *
  * @remarks
- * Sets `theme-light` or `theme-dark` on the root element for the styles, and sets each `theme-color` meta element to the
- * page's background color. Code that cannot use the classes, such as a chart on a canvas, reads
- * {@link ThemeService.scheme}.
+ * Sets the class `theme-light` or `theme-dark` on the root element, or neither while the system's theme is followed,
+ * and sets each `theme-color` meta element to the page's background color. In code that cannot use the classes, such as
+ * a chart on a canvas, read {@link ThemeService.scheme}.
  */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
@@ -98,7 +99,7 @@ export class ThemeService {
     private readonly chosen = signal<ThemeChoice>(storedTheme(this.storageKey));
     private readonly systemIsDark = signal(this.query?.matches ?? false);
 
-    /** The person's theme choice. */
+    /** The user's theme choice. */
     readonly choice = this.chosen.asReadonly();
 
     /** The color scheme the page is shown in. */
@@ -108,7 +109,7 @@ export class ThemeService {
     });
 
     constructor() {
-        // the service lasts as long as the page, so the listener does too
+        // The listener is never removed, because the service lasts as long as the page.
         this.query?.addEventListener('change', (event) => {
             this.systemIsDark.set(event.matches);
         });
@@ -121,7 +122,7 @@ export class ThemeService {
     }
 
     /**
-     * Sets and stores the person's theme choice.
+     * Sets and stores the user's theme choice.
      *
      * @param choice - The theme choice.
      */
@@ -130,15 +131,15 @@ export class ThemeService {
         storeTheme(this.storageKey, choice);
     }
 
-    /** Bound once, so a wait added again while one is pending is the same listener, and the browser adds it once. */
+    /** Sets each `theme-color` to the page's background color. It is one function, so the browser adds it as a `load` listener only once. */
     private readonly matchBrowserBar = (): void => {
         const view = this.document.defaultView;
         if (view === null) {
             return;
         }
 
-        // read once the page has loaded: asked earlier, Firefox lays the page out before it has all of it, and warns of a
-        // flash of unstyled content. Read then, the color is the theme's chosen by then
+        // Reading the color before the page has loaded makes Firefox lay it out early and warn of a flash of unstyled
+        // content.
         if (this.document.readyState !== 'complete') {
             view.addEventListener('load', this.matchBrowserBar, { once: true });
             return;

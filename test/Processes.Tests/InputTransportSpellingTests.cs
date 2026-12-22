@@ -2,7 +2,7 @@ using Meadowlark.Foundation.Processes.Input;
 
 namespace Meadowlark.Foundation.Processes.Tests;
 
-/// <summary>Every transport has one word, and anything else is refused.</summary>
+/// <summary>Tests that each transport has one name and that any other text is rejected.</summary>
 public sealed class InputTransportSpellingTests
 {
     [Theory]

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.Jobs.Tests;
 
-// A host built as a service's composition root builds one, registering a job and nothing else for its settings.
+// Each test builds a host as a service's composition root would, registering a job and nothing else for its settings.
 public sealed class JobSettingsHostTests
 {
     private const string Misspelt = "tset";
@@ -86,10 +86,10 @@ public sealed class JobSettingsHostTests
     }
 
     [Theory]
-    [InlineData("Jobs:" + Misspelt + ":StartDelay", "00:00:10", "names tset, which no registered job has")]
-    [InlineData("Jobs:" + TestJob.JobName + ":RetryAfterFailure", "soon", "Jobs:test:RetryAfterFailure is \"soon\"; expected a time longer than zero")]
-    [InlineData("Jobs:" + TestJob.JobName + ":RetryWhileHeldElsewhere", "00:00:00", "expected a time longer than zero")]
-    [InlineData("Jobs:" + TestJob.JobName + ":StartDelay", "-00:00:01", "expected a time zero or longer")]
+    [InlineData("Jobs:" + Misspelt + ":StartDelay", "00:00:10", "names 'tset', which is not a registered job")]
+    [InlineData("Jobs:" + TestJob.JobName + ":RetryAfterFailure", "soon", "Jobs:test:RetryAfterFailure is 'soon'; it must be a time longer than zero")]
+    [InlineData("Jobs:" + TestJob.JobName + ":RetryWhileHeldElsewhere", "00:00:00", "must be a time longer than zero")]
+    [InlineData("Jobs:" + TestJob.JobName + ":StartDelay", "-00:00:01", "must be a time zero or longer")]
     public async Task ATimingThatIsNotOneOrNamesNoRegisteredJobStopsTheHostAtStartupNamingIt(string key, string value, string named)
     {
         using var host = Build(new() { [key] = value });

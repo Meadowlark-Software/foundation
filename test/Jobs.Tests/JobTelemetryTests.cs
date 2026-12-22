@@ -39,7 +39,7 @@ public sealed class JobTelemetryTests : IDisposable
         Assert.Equal(ActivityStatusCode.Unset, span.Status);
     }
 
-    // Without a span around the pass, each database command it ran was a trace of its own.
+    // Without a span around the pass, each database command it runs would be a separate trace.
     [Fact]
     public async Task WhatThePassTracesIsWithinItsSpan()
     {

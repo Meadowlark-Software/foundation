@@ -57,8 +57,8 @@ internal sealed class ContextTicketStore<TContext> : ITicketStore
 
     public Task RenewAsync(string key, AuthenticationTicket ticket) => RenewAsync(key, ticket, CancellationToken.None);
 
-    // An update, never an insert: renewing a session that has been ended must not bring it back. The person is set again
-    // too, since the cookie handler renews the session a request already carries when someone else signs in on it.
+    // An update, never an insert: renewing a session that has ended must not restore it. The person is updated too, because
+    // the cookie handler renews the session a request already carries when someone else signs in on it.
     public async Task RenewAsync(string key, AuthenticationTicket ticket, CancellationToken cancellationToken)
     {
         var person = PersonOf(ticket.Principal);
@@ -101,5 +101,5 @@ internal sealed class ContextTicketStore<TContext> : ITicketStore
 
     private static DateTimeOffset ExpiryOf(AuthenticationTicket ticket) =>
         ticket.Properties.ExpiresUtc
-        ?? throw new InvalidOperationException("A session to keep has no expiry; the cookie handler gives each one, from SignIn:IdleTimeout.");
+        ?? throw new InvalidOperationException("The session's ticket has no expiry. The cookie handler sets it from SignIn:IdleTimeout.");
 }

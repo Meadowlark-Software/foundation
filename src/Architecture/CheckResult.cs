@@ -2,8 +2,8 @@ namespace Meadowlark.Foundation.Architecture;
 
 /// <summary>Represents what an architecture check inspected and the violations it found.</summary>
 /// <remarks>
-/// A check that inspects nothing proves nothing, such as after a rename, so <see cref="Passed"/> requires
-/// <see cref="Inspected"/> to be non-empty as well as <see cref="Violations"/> to be empty.
+/// A check that inspects nothing, such as after a rename, proves nothing, so <see cref="Passed"/> is
+/// <see langword="false"/> if <see cref="Inspected"/> is empty.
 /// </remarks>
 public sealed record CheckResult
 {

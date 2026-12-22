@@ -19,7 +19,7 @@ public sealed class ChangelogTests
 
         Assert.All(changelog.Entries, line => Assert.True(
             Changelog.IsEntry(line),
-            $"'{line}' in {Changelog.FileName} is not '- **Added**', '**Changed**', '**Fixed**', '**Removed**' or '**Upgrading**' followed by text."));
+            $"'{line}' in {Changelog.FileName} does not start with '- **Added**', '- **Changed**', '- **Fixed**', '- **Removed**', or '- **Upgrading**', followed by text."));
     }
 
     [Fact]
@@ -31,7 +31,7 @@ public sealed class ChangelogTests
         Assert.False(changelog.HasEntryOutsideAPackage, $"{Changelog.FileName} has Unreleased entries before the first '### <package>' heading.");
         Assert.All(changelog.UnreleasedPackages, heading => Assert.True(
             heading == Changelog.EveryPackage || packages.Contains(heading),
-            $"'### {heading}' in {Changelog.FileName} names no package; use a package's ID or '{Changelog.EveryPackage}'."));
+            $"'### {heading}' in {Changelog.FileName} names no package. Use a package's ID or '{Changelog.EveryPackage}'."));
     }
 
     [Fact]
@@ -42,11 +42,11 @@ public sealed class ChangelogTests
 
         if (changelog.UnreleasedLines.Count > 0)
         {
-            Assert.True(version != changelog.LastReleased, $"{Changelog.FileName} has Unreleased entries but the version is still the released {version}; raise it.");
+            Assert.True(version != changelog.LastReleased, $"{Changelog.FileName} has Unreleased entries, but {version} is already released. Raise the version.");
         }
         else
         {
-            Assert.True(version == changelog.LastReleased, $"The version is {version}, past the last release {changelog.LastReleased}, but {Changelog.FileName} has no Unreleased entries.");
+            Assert.True(version == changelog.LastReleased, $"The version is {version} and the last release is {changelog.LastReleased}, but {Changelog.FileName} has no Unreleased entries.");
         }
     }
 
@@ -61,12 +61,12 @@ public sealed class ChangelogTests
 
         var shared = (await ReadProjectAsync(Path.Combine(RepositoryRoot, "Directory.Build.props")))
             .Descendants("PackageValidationBaselineVersion").SingleOrDefault()?.Value;
-        Assert.True(shared == changelog.LastReleased, $"Directory.Build.props compares with {shared}, but {Changelog.FileName} last released {changelog.LastReleased}.");
+        Assert.True(shared == changelog.LastReleased, $"The baseline version in Directory.Build.props is {shared}, but the last release in {Changelog.FileName} is {changelog.LastReleased}.");
 
         foreach (var project in FileSystem.Directories.EnumerateFilesRecursively(Path.Combine(RepositoryRoot, "src"), "*.csproj"))
         {
             var own = (await ReadProjectAsync(project)).Descendants("PackageValidationBaselineVersion").SingleOrDefault()?.Value;
-            Assert.True(own is null, $"{project} compares with {own} of its own; Directory.Build.props sets it for every package.");
+            Assert.True(own is null, $"{project} sets its own baseline version, {own}. Remove it; Directory.Build.props sets it for every package.");
         }
     }
 

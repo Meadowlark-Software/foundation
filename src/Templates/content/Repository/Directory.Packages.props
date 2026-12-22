@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <!-- Every Meadowlark package is released at one version, so they are upgraded together. -->
+    <!-- Meadowlark packages share one version, so upgrade them together. -->
     <MeadowlarkFoundationVersion>0.21.1</MeadowlarkFoundationVersion>
   </PropertyGroup>
 

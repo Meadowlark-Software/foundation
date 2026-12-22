@@ -76,7 +76,7 @@ public sealed class KeysetPagingTests : ContextHostTests<LedgerContext>
         Assert.Null(await PageAsync(Oldest, new PageRequest("e30", 2)));
     }
 
-    // Postgres refuses a null character in text, which would fail the request rather than refuse the cursor.
+    // Postgres rejects a null character in text, so an unchecked cursor would fail the request instead of being refused.
     [Fact]
     public async Task ACursorChangedToTextPostgresCannotHoldIsNotRead()
     {
@@ -85,7 +85,7 @@ public sealed class KeysetPagingTests : ContextHostTests<LedgerContext>
         Assert.Null(await PageAsync(ByCustomer, new PageRequest(changed, 2)));
     }
 
-    // Npgsql refuses a DateTime whose kind does not fit its column, which only the column tells.
+    // Npgsql rejects a DateTime whose Kind does not match its column, and only the column determines the Kind.
     [Fact]
     public async Task ACursorWhoseDateTimeDoesNotFitItsColumnIsNotRead()
     {

@@ -7,7 +7,7 @@ using NSubstitute;
 
 namespace Meadowlark.Foundation.Processes.Windows.Tests.Input;
 
-/// <summary>A target a killed session left stubbed is restored as the next session opens.</summary>
+/// <summary>Tests that opening a session restores a target that a terminated session left patched.</summary>
 [Collection(PatchedUser32CollectionDefinition.Name)]
 [SuppressMessage(
     "ApiDesign",
@@ -18,7 +18,6 @@ public sealed class StaleStubRepairTests
     [Fact]
     public async Task AStubAKilledSessionLeftIsRestoredFromThisProcessesImageAndTheNewSessionPatchesOverIt()
     {
-        // A killed session leaves its target patched; the next one repairs it rather than asking the user to.
         using var child = await StartChildAsync();
         using var self = Inputs.Processes(TestProcesses.Manager).Open(TestProcesses.SelfId);
         var pristine = self.Read(self.Resolve(self.Module("user32.dll"), "SetCursorPos").Address, OwnImageStubRepair.RestoreWindow);
@@ -70,7 +69,7 @@ public sealed class StaleStubRepairTests
         Assert.Empty(repair.Repair(target, new Dictionary<string, ExportAddress> { ["SetCursorPos"] = setCursorPos }));
     }
 
-    /// <summary>A hidden child that has <c>user32.dll</c> mapped, killed when disposed.</summary>
+    /// <summary>Starts a hidden child process and waits until it has loaded <c>user32.dll</c>.</summary>
     private static async Task<ChildProcess> StartChildAsync()
     {
         var process = Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -Command Start-Sleep 60")
@@ -94,10 +93,10 @@ public sealed class StaleStubRepairTests
         }
 
         child.Dispose();
-        throw new InvalidOperationException("The child never mapped user32.dll.");
+        throw new InvalidOperationException("The child process did not load user32.dll within 100 attempts.");
     }
 
-    /// <summary>Kills its process on dispose, so a failed assertion leaves no child behind.</summary>
+    /// <summary>Represents a child process that is killed on disposal, even if an assertion fails.</summary>
     private sealed class ChildProcess(Process process) : IDisposable
     {
         public int Id => process.Id;

@@ -5,8 +5,8 @@ using Microsoft.Extensions.Options;
 namespace Meadowlark.Foundation.DataProtection;
 
 /// <summary>
-/// Represents the options configuration that makes the key store check the settings before the key ring is read or
-/// written, and encrypts new keys the way the settings choose, without reading the settings when the options are created.
+/// Represents the options configuration that checks the settings before the key ring is read or written, and encrypts new
+/// keys the way the settings choose. Creating the options does not validate the settings.
 /// </summary>
 internal sealed class KeyProtectionOptions : IPostConfigureOptions<KeyManagementOptions>
 {
@@ -34,7 +34,7 @@ internal sealed class KeyProtectionOptions : IPostConfigureOptions<KeyManagement
             null => null,
         };
 
-        // Unencrypted, ASP.NET stores the keys as they are only when no encryptor is set at all.
+        // ASP.NET stores the keys unencrypted only when no encryptor is set.
         if (!_check.Unencrypted)
         {
             options.XmlEncryptor = _encryptor;

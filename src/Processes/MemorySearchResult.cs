@@ -5,10 +5,10 @@ namespace Meadowlark.Foundation.Processes;
 /// <param name="BytesScanned">The number of bytes read and searched.</param>
 /// <param name="RegionsScanned">The number of regions walked.</param>
 /// <param name="ChunksUnreadable">The number of chunks that could not be read and were skipped.</param>
-/// <param name="StoppedAtBudget">A value indicating whether the search reached its byte budget before the end of memory.</param>
+/// <param name="StoppedAtBudget">A value indicating whether the regions held more bytes than the search's byte budget.</param>
 /// <remarks>
-/// The counts tell "not there" from "never read", and <see cref="StoppedAtBudget"/> tells "ran out of budget" from "read
-/// everything".
+/// A search that found nothing is evidence that the bytes are absent only if <see cref="ChunksUnreadable"/> is 0 and
+/// <see cref="StoppedAtBudget"/> is <see langword="false"/>.
 /// </remarks>
 public sealed record MemorySearchResult(
     IReadOnlyList<nint> Hits,

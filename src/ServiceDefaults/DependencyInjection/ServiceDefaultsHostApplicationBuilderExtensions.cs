@@ -44,8 +44,7 @@ public static class ServiceDefaultsHostApplicationBuilderExtensions
     /// Requests to the probes are not traced.
     /// </para>
     /// <para>
-    /// No resilience handler is added to HTTP clients, because retries that suit one source can break another; each typed
-    /// client adds its own.
+    /// No resilience handler is added to HTTP clients. Add one to each typed client, with the retries its source allows.
     /// </para>
     /// </remarks>
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder)
@@ -122,7 +121,7 @@ public static class ServiceDefaultsHostApplicationBuilderExtensions
         builder.Services.AddHostedService<HealthEndpointServer>();
     }
 
-    // Probes come every few seconds; tracing them would bury the requests that matter.
+    // Probes arrive every few seconds, so their traces would hide those of other requests.
     private static bool IsProbe(PathString path) =>
         path.StartsWithSegments(HealthEndpoints.LivePath, StringComparison.Ordinal) || path.StartsWithSegments(HealthEndpoints.ReadyPath, StringComparison.Ordinal);
 }

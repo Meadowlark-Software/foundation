@@ -23,7 +23,7 @@ public static class SessionDetailsHostApplicationBuilderExtensions
     {
         if (builder.Services.Any(descriptor => descriptor.ServiceType == typeof(ISessionDetails)))
         {
-            throw new InvalidOperationException("AddSessionDetails was called twice; the session's details come from one place.");
+            throw new InvalidOperationException("An ISessionDetails is already registered. Call AddSessionDetails only once.");
         }
 
         builder.Services.AddScoped<ISessionDetails, TDetails>();

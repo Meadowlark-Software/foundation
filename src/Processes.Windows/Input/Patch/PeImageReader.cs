@@ -41,9 +41,8 @@ internal sealed class PeImageReader : IPeImageReader
         if (signature != NtSignature)
         {
             throw new PeImageException(
-                $"The image does not begin with a PE signature at its own e_lfanew: read 0x{signature:X8} where " +
-                $"0x{NtSignature:X8} (\"PE\\0\\0\") was expected. The bytes are not a PE image, or e_lfanew is " +
-                "not where this parser thinks it is.");
+                $"The image has no PE signature at the offset in e_lfanew: read 0x{signature:X8}, but expected " +
+                $"0x{NtSignature:X8} (\"PE\\0\\0\").");
         }
 
         var optional = nt + 4 + FileHeaderSize;
@@ -53,15 +52,12 @@ internal sealed class PeImageReader : IPeImageReader
         {
             Pe32PlusMagic => optional + DataDirectoriesOffset64,
             Pe32Magic => throw new PeImageException(
-                "The image is PE32, not PE32+ (magic 0x10B). The stubs are x64 encodings, so a " +
-                "32-bit target is refused rather than patched with bytes it cannot execute."),
+                "The image is PE32 (magic 0x10B), not PE32+. Only a 64-bit image can be patched."),
             _ => throw new PeImageException(
-                $"The optional header's magic is 0x{magic:X4}, which is neither PE32 (0x10B) nor PE32+ (0x20B). " +
-                "The image cannot be parsed, so no address in it can be trusted."),
+                $"The optional header's magic is 0x{magic:X4}, which is neither PE32 (0x10B) nor PE32+ (0x20B)."),
         };
 
-        // NumberOfSections and SizeOfOptionalHeader are the last two words of the file header, and the section
-        // table follows the optional header — whose length the image declares rather than this parser assuming.
+        // The section table follows the optional header, whose size the file header declares.
         var sections = ReadUInt16(image, nt + 4 + 2, "the file header's section count");
         var optionalSize = ReadUInt16(image, nt + 4 + 16, "the file header's optional header size");
         var table = optional + optionalSize;
@@ -77,8 +73,8 @@ internal sealed class PeImageReader : IPeImageReader
         if (rva + (ulong)size > (ulong)image.Length)
         {
             throw new PeImageException(
-                $"{what} is at RVA 0x{rva:X}, {size} byte(s) long, which runs past the {image.Length}-byte image " +
-                "supplied. Either the image is truncated or an RVA in it is not the one this parser expects.");
+                $"The image is {image.Length} byte(s), but {what} needs {size} byte(s) at RVA 0x{rva:X}. The image is " +
+                "truncated or malformed.");
         }
 
         return (int)rva;

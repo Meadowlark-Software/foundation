@@ -15,7 +15,7 @@ public sealed class PostgresLowestCostTests
     [Fact]
     public async Task PublishedTheServerIsTheSmallestBurstableWithoutHighAvailabilityOrGeoRedundantBackups()
     {
-        // Aspire's defaults are the same today, so the server starts as a costlier one to show each setting is made.
+        // Aspire's defaults match these settings, so the server starts with costlier ones to show that each is set.
         var files = await Model.PublishAsync(builder =>
         {
             builder.AddAzureContainerAppEnvironment(Environment);

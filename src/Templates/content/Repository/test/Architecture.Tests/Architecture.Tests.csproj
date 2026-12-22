@@ -4,7 +4,7 @@
     <PackageReference Include="Meadowlark.Foundation.Platform" />
     <PackageReference Include="Meadowlark.Foundation.Platform.Testing" />
     <PackageReference Include="Meadowlark.Foundation.Web.Testing" />
-    <!-- For MigrationJobTests, which reads the contexts the migration job migrates. -->
+    <!-- MigrationJobTests reads the contexts the migration job migrates. -->
     <ProjectReference Include="../../src/Persistence.Migrations.Host/Persistence.Migrations.Host.csproj" />
   </ItemGroup>
 </Project>

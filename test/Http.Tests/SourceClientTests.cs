@@ -16,7 +16,7 @@ public sealed class SourceClientTests : IDisposable
     private static readonly TimeSpan ShortWait = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan LongWait = TimeSpan.FromMinutes(10);
 
-    // The clock is moved while a request is in flight, so only the test of the attempt's timeout uses a short one.
+    // The tests advance the clock during a request, so only the test of the attempt's timeout uses a short timeout.
     private static readonly SourceClientOptions Options = new()
     {
         Product = "Orders",
@@ -230,7 +230,7 @@ public sealed class SourceClientTests : IDisposable
         return services.BuildServiceProvider();
     }
 
-    // Moves the clock on until the request ends, however many waits it makes.
+    // Advances the clock until the request ends, however many times it waits.
     private async Task<HttpResponseMessage> SendAsync(
         SourceClientOptions options, HttpMethod? method = null, HttpMessageHandler? network = null, DelegatingHandler? added = null)
     {

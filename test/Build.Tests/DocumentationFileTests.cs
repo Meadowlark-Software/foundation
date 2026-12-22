@@ -31,7 +31,7 @@ public sealed class DocumentationFileTests
     private static List<XElement> ReadProperties(string name)
     {
         using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(name)
-            ?? throw new InvalidOperationException($"No embedded package file named '{name}'.");
+            ?? throw new InvalidOperationException($"There is no embedded package file named '{name}'.");
         return XDocument.Load(stream)
             .Descendants("PropertyGroup")
             .SelectMany(group => group.Elements())
