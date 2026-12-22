@@ -15,13 +15,19 @@ changed="$(git diff --name-only "$base...HEAD")"
 
 # Prints "<package ID> <path>" for each changed path that changes what a package ships.
 shipped_paths() {
-  local path
+  local path project
   while IFS= read -r path; do
     case "$path" in
       # A package's own CHANGELOG.md is a copy of the root's, made when it is packed.
       "" | */README.md | */CHANGELOG.md | */PublicAPI.*.txt | */AnalyzerReleases.*.md | *.spec.ts | angular/projects/angular/api/*) ;;
       src/Build.Analyzers/* | src/Build.CodeFixes/*) echo "Meadowlark.Foundation.Build $path" ;;
-      src/*/*) echo "Meadowlark.Foundation.$(cut -d/ -f2 <<< "$path") $path" ;;
+      src/*/*)
+        project="$(cut -d/ -f2 <<< "$path")"
+        # A package that is no longer built has no heading of its own; its removal is an entry of the package that
+        # replaces it.
+        if [[ -f "src/$project/$project.csproj" ]]; then
+          echo "Meadowlark.Foundation.$project $path"
+        fi ;;
       angular/projects/*/*)
         echo "$(node -p 'require(require("path").resolve(process.argv[1])).name' "$(cut -d/ -f1-3 <<< "$path")/package.json") $path" ;;
     esac
