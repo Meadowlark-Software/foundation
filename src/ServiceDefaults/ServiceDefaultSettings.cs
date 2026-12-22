@@ -15,7 +15,8 @@ public sealed record ServiceDefaultSettings
 
     /// <summary>Gets the names of additional activity sources to trace, each of which can end with a <c>*</c> wildcard.</summary>
     /// <remarks>
-    /// The source named after the application, Npgsql, and ASP.NET Core and HttpClient requests are always traced.
+    /// The source named after the application, the Foundation packages' sources, Npgsql, and ASP.NET Core and HttpClient
+    /// requests are always traced.
     /// </remarks>
     public IReadOnlyList<string> ActivitySources { get; init; } = [];
 }

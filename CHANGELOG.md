@@ -7,6 +7,25 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.21.0, because jobs and the outbox are now traced; the additions are below.
+
+### Meadowlark.Foundation.Jobs
+
+- **Added** Each pass of a scheduled job, and the run of a run-once job, is a span on the `Meadowlark.Foundation.Jobs`
+  activity source, so what the job does, such as its database commands, is one trace. A failure is on the span.
+
+### Meadowlark.Foundation.Persistence.Postgres
+
+- **Added** Each delivery of an outbox event is a span on the `Meadowlark.Foundation.Persistence.Postgres` activity
+  source, within the span of the delivery job's pass.
+
+### Meadowlark.Foundation.ServiceDefaults
+
+- **Changed** `AddServiceDefaults` traces the Foundation packages' activity sources, as it already exported their meters.
+- **Upgrading** Remove a span of your own that only wraps a whole job pass, or keep it as a child of the new one.
+
 ## 0.20.0 (2026-12-21)
 
 ### Every package
