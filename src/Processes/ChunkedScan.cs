@@ -358,9 +358,10 @@ public static class ChunkedScan
 
         var walk = Walk(plan, read, maximumBytes, pool, (offset, window) =>
         {
-            var lastOwned = Math.Min(stride - 1, window.Length - sizeof(long));
+            // The whole window is read, because a child this chunk owns can hold its pointer in the overlap.
+            var last = window.Length - sizeof(long);
 
-            for (var at = FirstAlignedOffset(offset, sizeof(long)); at <= lastOwned; at += sizeof(long))
+            for (var at = FirstAlignedOffset(offset, sizeof(long)); at <= last; at += sizeof(long))
             {
                 if (BinaryPrimitives.ReadInt64LittleEndian(window[at..]) != parent)
                 {

@@ -230,6 +230,20 @@ public sealed class ChunkedScanTests
     }
 
     [Fact]
+    public void FindChildrenFindsAChildThatAChunkOwnsWhosePointerIsInTheOverlap()
+    {
+        // The first chunk owns the 48 bytes before its overlap: the child starts at 40, and its pointer is at 48.
+        const int Span = 16;
+        var region = new byte[256];
+        BinaryPrimitives.WriteInt64LittleEndian(region.AsSpan(48, 8), Parent);
+
+        var plan = ChunkPlan.ForSpan(region.Length, 64, Span);
+        var result = ChunkedScan.FindChildren(plan, Reader(region), Parent, Span, [8], maximum: 32);
+
+        Assert.Equal([new ChildOffset(40, 8)], result.Hits);
+    }
+
+    [Fact]
     public void FindChildrenDoesNotReportTheSameChildTwice()
     {
         // The pointer at 56 is in the overlap, so both chunks hold it, and only the one that owns the start reports the
