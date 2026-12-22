@@ -23,7 +23,7 @@ public sealed class SharedWithWorkAnalyzer : DiagnosticAnalyzer
             static found =>
             {
                 var call = (IInvocationOperation)found.Operation;
-                if (call.TargetMethod.Name != "Run" || !ActorTypes.Is(call.TargetMethod.ContainingType, "IActorContext"))
+                if (!ActorTypes.IsRun(call.TargetMethod))
                 {
                     return;
                 }

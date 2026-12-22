@@ -29,6 +29,11 @@ internal static class ActorTypes
     /// <summary>Tells whether a class is an actor that keeps its state.</summary>
     public static bool IsStateful(INamedTypeSymbol? type) => type is not null && type.AllInterfaces.Any(face => Is(face, "IStateful"));
 
+    public static bool IsActor(INamedTypeSymbol? type) => type is not null && type.AllInterfaces.Any(face => Is(face, "IActor"));
+
+    /// <summary>Tells whether a method runs work beside an actor.</summary>
+    public static bool IsRun(IMethodSymbol method) => method.Name == "Run" && Is(method.ContainingType, "IActorContext");
+
     public static bool IsNamed(ITypeSymbol? type, string name) =>
         type is not null && type.Name == name && type.ContainingNamespace?.ToDisplayString() == Namespace;
 

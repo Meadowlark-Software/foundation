@@ -120,6 +120,65 @@ public sealed class PitfallTests
         Assert.Empty(await AnalyzerRun.OfAsync(Running(work)));
     }
 
+    [Theory]
+    [InlineData("await _other.GetBalanceAsync();", "GetBalanceAsync")]
+    [InlineData("await _other.Ask<decimal>(new GetBalance(), null, default);", "Ask")]
+    [InlineData("await _other.DeliverAsync(new Deposit(1m), null, null, default);", "DeliverAsync")]
+    [InlineData("await _other.TellAsync(new Deposit(1m), default);", "TellAsync")]
+    [InlineData("await context.Self.GetBalanceAsync();", "GetBalanceAsync")]
+    [InlineData("var asked = _other.GetBalanceAsync(); await asked;", "GetBalanceAsync")]
+    [InlineData("await InAsync(); async Task InAsync() => await _other.GetBalanceAsync();", "GetBalanceAsync")]
+    [InlineData("await Task.WhenAll(new[] { _other }.Select(async each => await each.GetBalanceAsync()));", "GetBalanceAsync")]
+    public async Task AnActorThatWaitsForAnotherIsReported(string statements, string name)
+    {
+        var reported = await AnalyzerRun.OfAsync(Waiting(statements));
+
+        Assert.StartsWith($"ACT012 '{name}' holds up this actor", Assert.Single(reported), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("await Task.Yield(); _other.Deposit(1m); _other.Tell(new Deposit(1m));")]
+    [InlineData("await Task.Yield(); context.Run(async stopping => await _other.GetBalanceAsync(stopping), balance => new Deposit(balance.Require()));")]
+    [InlineData("await Task.Yield(); context.Run(async stopping => { var all = await Task.WhenAll(new[] { _other }.Select(async each => await each.GetBalanceAsync(stopping))); return all.Length; }, count => new Deposit(count));")]
+    public async Task AnActorThatDoesNotWaitForAnotherIsLeftAlone(string statements)
+    {
+        Assert.Empty(await AnalyzerRun.OfAsync(Waiting(statements)));
+    }
+
+    [Fact]
+    public async Task AMethodMarkedMayWaitIsLeftAloneAndOnlyThatOne()
+    {
+        var reported = await AnalyzerRun.OfAsync(Waiting(
+            "await MarkedAsync(); await UnmarkedAsync();",
+            "[MayWait] private async Task MarkedAsync() => await _other.GetBalanceAsync(); private async Task UnmarkedAsync() => await _other.TellAsync(new Deposit(1m), default);"));
+
+        Assert.StartsWith("ACT012 'TellAsync'", Assert.Single(reported), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task OnlyActorsAreReportedForWaiting()
+    {
+        Assert.Empty(await AnalyzerRun.OfAsync(Protocol + """
+            public sealed class Teller
+            {
+                public static async Task<decimal> AskAsync(IActorRef<AccountMessage> account) => (await account.Ask<decimal>(new GetBalance(), null, default)).Require();
+            }
+            """));
+    }
+
+    private static string Waiting(string statements, string members = "") => "using System.Linq;" + Protocol + $$"""
+        public sealed partial class Account(IActorRef<AccountMessage> other) : IActor<AccountMessage>
+        {
+            private readonly IActorRef<AccountMessage> _other = other;
+            private async ValueTask Handle(Deposit deposit, IActorContext<AccountMessage> context)
+            {
+                {{statements}}
+            }
+            private static void Handle(GetBalance request, IReplyTo<decimal> replyTo) => replyTo.Reply(0m);
+            {{members}}
+        }
+        """;
+
     private const string Handlers = """
         private void Handle(Deposit deposit) => State = new(State.Balance + deposit.Amount);
         private decimal Handle(GetBalance request) => State.Balance;

@@ -94,6 +94,14 @@ internal static class ActorDiagnostics
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    public static readonly DiagnosticDescriptor Waiting = new(
+        "ACT012",
+        "An actor waits for another",
+        "'{0}' holds up this actor until another is ready, and both stall if that one waits for this; call it in work given to the context's Run, forward the request, or mark the method [MayWait] if the other never waits for this actor",
+        "Actors",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     /// <summary>Finds a rule the generator reports from a model; the others are reported where they are found.</summary>
     public static DiagnosticDescriptor ById(string id) => id switch
     {

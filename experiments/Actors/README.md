@@ -52,13 +52,14 @@ A case with no handler, a request whose handler does not return its reply, a han
 a message that cannot cross between processes all fail the build (`ACT001` to `ACT006`). A class that writes its own
 `Receive` is left alone.
 
-Some mistakes compile, and lose data only when something crashes. These fail the build too:
+Some mistakes compile, and lose data or stall only when something crashes or is busy. These fail the build too:
 
 | Rule | Mistake | Instead |
 |---|---|---|
 | `ACT007` | `other.Deposit(10m)` in an actor that keeps its state: the message can be lost, or sent though the save fails | `context.Send`, or `other.Tell(new Deposit(10m))` where a loss is fine |
 | `ACT008` | A field or property of such an actor that can change, but is not in its `State` | Move it into `State`, or mark it `[NotSaved]` |
 | `ACT009` | Work given to `context.Run` that uses the actor, whose handlers run at the same time | Copy what it needs to a local first. Fields that never change, such as a client, are fine |
+| `ACT012` | An actor that waits for another, by an ask, `DeliverAsync` or `TellAsync`: if that one waits for it too, both stall until a timeout | Ask in work given to `context.Run`, or forward the request. Mark the method `[MayWait]` if the other never waits for this one, such as a child that waits for nobody |
 
 ## In and out of process
 
@@ -257,6 +258,15 @@ private void Handle(Refresh refresh, IActorContext<AccountMessage> context) =>
     context.Run(stopping => _http.GetRatesAsync(stopping), rates => new RatesLoaded(rates));
 ```
 
+That is also how an actor asks another, as the two may then ask each other at once. If the answer is part of a reply, the
+message the result makes carries the `IReplyTo<TReply>` along, or the actor keeps it in a field where the message must
+cross between processes:
+
+```csharp
+private static void Handle(AddScoreOf add, IReplyTo<int> replyTo, IActorContext<PeerMessage> context) =>
+    context.Run(async stopping => await add.Other.GetScoreAsync(stopping), score => new ScoreCame(score, replyTo));
+```
+
 Work that throws is dealt with by the actor's supervision, or told as a message if `Run` is given one to make. For an
 actor that keeps its state, the work starts once the message being handled is saved, and not at all if its handler fails.
 It is cancelled when the actor stops, and lost if the process ends, so what must happen goes through `Send`.
@@ -289,8 +299,8 @@ not idle.
 - A reply channel inside the request looked natural, but let a handler forget it, and kept requests from being saved.
   Returning the reply is checked by the compiler, and is less to write.
 - The analyzers judge what a line says, not what it means. `ACT008` cannot see a change inside an object of the actor's
-  own, nor `ACT009` a list handed to work through a local. An explicit way out (`Tell`, `[NotSaved]`) keeps them strict
-  without being fought.
+  own, nor `ACT009` a list handed to work through a local, nor `ACT012` a wait inside another class the actor calls. An
+  explicit way out (`Tell`, `[NotSaved]`, `[MayWait]`) keeps them strict without being fought.
 - A key's type belongs to the kind, not to each address, so an actor that is only told things stays an `IActorRef<T>`.
   Moving a message's `string` to a key record does change its JSON, which `ACT010` caught in this very project.
 - A generator may not write files, but the build can take what it generated and do so. Recording safe changes without
