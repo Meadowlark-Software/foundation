@@ -16,13 +16,13 @@ public static class AzureAllowedHostsBuilderExtensions
 
     /// <summary>
     /// Sets <c>AllowedHosts</c> to the host name Azure gives the service's container app, followed by
-    /// <paramref name="otherHosts"/>, separated by <c>;</c>, when the service is published to Azure Container Apps.
-    /// Otherwise, does nothing.
+    /// <paramref name="otherHosts"/> and the names given to <c>WithCustomDomain</c>, separated by <c>;</c>, when the service
+    /// is published to Azure Container Apps. Otherwise, does nothing.
     /// </summary>
     /// <typeparam name="T">The service's resource type, such as a .NET project.</typeparam>
     /// <param name="service">The service, which calls <c>AddWebDefaults</c>.</param>
     /// <param name="otherHosts">
-    /// Other host names the service is reached by, such as a custom domain, each a single name, such as
+    /// Other host names the service is reached by, such as one that another proxy serves, each a single name, such as
     /// <c>ReferenceExpression.Create($"{siteHost}")</c> for a parameter or <c>ReferenceExpression.Create($"orders.example.com")</c>.
     /// </param>
     /// <returns>The resource builder, for chaining.</returns>
@@ -70,6 +70,12 @@ public static class AzureAllowedHostsBuilderExtensions
             foreach (var host in otherHosts)
             {
                 hosts.Append($";{host}");
+            }
+
+            var given = otherHosts.Select(host => host.ValueExpression).ToHashSet(StringComparer.Ordinal);
+            foreach (var domain in service.Resource.Annotations.OfType<CustomDomainAnnotation>().Where(domain => given.Add(domain.Host.ValueExpression)))
+            {
+                hosts.Append($";{domain.Host}");
             }
 
             context.EnvironmentVariables[AllowedHostsVariable] = hosts.Build();

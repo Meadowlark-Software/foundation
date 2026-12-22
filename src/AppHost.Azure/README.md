@@ -95,11 +95,11 @@ api.PublishBehindContainerAppsIngress(ContainerAppsBuilderExtensions.IngressNetw
 ## Allowed hosts
 
 `WithAzureAllowedHosts` sets `AllowedHosts` to the host name Azure gives the service's container app, which
-`Meadowlark.Foundation.Web` requires outside Development, followed by any other names, such as a custom domain:
+`Meadowlark.Foundation.Web` requires outside Development, followed by each name given to `WithCustomDomain`. Pass any
+other name, such as one that another proxy serves:
 
 ```csharp
-var siteHost = builder.AddParameter("site-host");
-api.WithAzureAllowedHosts(ReferenceExpression.Create($"{siteHost}"));
+api.WithAzureAllowedHosts(ReferenceExpression.Create($"orders.example.com"));
 ```
 
 ## Custom domain
@@ -109,13 +109,14 @@ name without a certificate, and the second serves it over HTTPS with the managed
 method's remarks list the steps. Read the certificate's name from a setting, and pass a parameter only once it is set:
 
 ```csharp
+var siteHost = builder.AddParameter("site-host");
 var certificate = builder.Configuration["Deploy:SiteCertificateName"] is { Length: > 0 } name
     ? builder.AddParameter("site-certificate-name", name)
     : null;
 
 api
     .WithCustomDomain(siteHost, certificate)
-    .WithAzureAllowedHosts(ReferenceExpression.Create($"{siteHost}"));
+    .WithAzureAllowedHosts();
 ```
 
 Except `AddAzureServiceDatabase` and `WithServiceDatabase`, these methods do nothing when the app host runs.

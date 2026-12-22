@@ -60,7 +60,8 @@ public static class ComposeProxyBuilderExtensions
     /// <para>
     /// The service is configured with
     /// <see cref="PublishBehindComposeProxy(IResourceBuilder{DotnetProjectResource}, IResourceBuilder{ParameterResource})"/>.
-    /// This method does not set <c>AllowedHosts</c>; pass <paramref name="siteHost"/> to <c>WithAllowedHosts</c>.
+    /// Published to Compose, it answers for <paramref name="siteHost"/>, unless <c>AllowedHosts</c> is set for it, such as
+    /// with <c>WithAllowedHosts</c> to add another name.
     /// </para>
     /// </remarks>
     public static IResourceBuilder<ContainerResource> AddCaddyProxy(
@@ -78,6 +79,14 @@ public static class ComposeProxyBuilderExtensions
         }
 
         service.PublishBehindComposeProxy(proxyNetwork);
+        var resources = builder.Resources;
+        service.WithEnvironment(context =>
+        {
+            if (PublishTarget.EnvironmentOf(service.Resource, resources) is DockerComposeEnvironmentResource)
+            {
+                context.EnvironmentVariables.TryAdd(AllowedHostsBuilderExtensions.AllowedHostsVariable, ReferenceExpression.Create($"{siteHost}"));
+            }
+        });
 
         // A Compose command is plain text, so the target port must be set before the command is written.
         var endpoint = service.Resource.Annotations.OfType<EndpointAnnotation>().FirstOrDefault(endpoint => endpoint.Name == ServiceEndpoint)

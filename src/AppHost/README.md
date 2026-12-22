@@ -93,7 +93,7 @@ On Azure Container Apps, use `WithAzureAllowedHosts`, `PublishBehindContainerApp
 
 `AddCaddyProxy` adds a Caddy reverse proxy to a Compose environment when the app host publishes. The proxy serves the
 site over HTTPS, gets and renews its certificate, and forwards requests to the service, which `AddCaddyProxy` configures
-with `PublishBehindComposeProxy`. `WithServicesRestartedUnlessStopped` restarts long-running services after a crash or a
+with `PublishBehindComposeProxy` and allows to answer for the site's host name. `WithServicesRestartedUnlessStopped` restarts long-running services after a crash or a
 server restart, and `WithJournaldLogging` sends every service's logs to the server's systemd journal.
 
 ```csharp
@@ -105,7 +105,6 @@ var compose = builder
 var proxyNetwork = builder.AddParameter(
     "proxy-network", ComposeProxyBuilderExtensions.DockerNetworks, publishValueAsDefault: true);
 compose.AddCaddyProxy("orders-proxy", siteHost, api, proxyNetwork);
-api.WithAllowedHosts(ReferenceExpression.Create($"{siteHost}"));
 ```
 
 ## Testing
