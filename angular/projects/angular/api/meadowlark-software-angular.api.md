@@ -8,7 +8,6 @@ import { CanActivateFn } from '@angular/router';
 import { EnvironmentProviders } from '@angular/core';
 import { HttpInterceptorFn } from '@angular/common/http';
 import * as i0 from '@angular/core';
-import { InjectionToken } from '@angular/core';
 import { InputSignal } from '@angular/core';
 import { NavigationError } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -32,12 +31,13 @@ export interface Action<A> {
 }
 
 // @public
-export function action<A = void, T = unknown>(request: (argument: A) => Observable<T>, options?: ActionOptions<A, T>): Action<A>;
+export function action<A = void, T = unknown>(request: (argument: A) => Observable<T>, options?: ActionOptions<NoInfer<A>, T>): Action<A>;
 
 // @public
 export interface ActionOptions<A, T> {
-    readonly done?: (value: T, argument: A) => void;
-    readonly failed?: (failure: Failure, argument: A, error: unknown) => string | null;
+    readonly onDone?: (value: T, argument: A) => void;
+    readonly onFailed?: (failure: Failure, argument: A, error: unknown) => void;
+    readonly words?: OwnFailureWords<[A]>;
 }
 
 // @public
@@ -85,12 +85,6 @@ export interface DebouncedRequest<T> {
 export function debouncedRequest<I, T>(input: Signal<I | undefined>, send: (input: I) => Observable<T>, debounceMs?: number): DebouncedRequest<T>;
 
 // @public
-export function describeFailure(failure: Failure, words: LoadFailureWords): string;
-
-// @public
-export function describeLoadFailure(load: LoadState<unknown>, words: LoadFailureWords): string;
-
-// @public
 export interface Failure {
     readonly body: object | null;
     readonly reason: FailureReason;
@@ -99,16 +93,16 @@ export interface Failure {
 }
 
 // @public
-export const FAILURE_WORDS: InjectionToken<FailureWords>;
-
-// @public
 export function failureOf(error: unknown): Failure;
 
 // @public
 export type FailureReason = 'unreachable' | 'signIn' | 'noAccess' | 'gone' | 'conflict' | 'rateLimited' | 'unavailable' | 'failed';
 
 // @public
-export type FailureWords = (failure: Failure) => string | null;
+export type FailureWords = OwnFailureWords & Required<Pick<OwnFailureWords, 'failed'>>;
+
+// @public
+export function injectFailureWords(own?: OwnFailureWords): (failure: Failure) => string;
 
 // @public
 export function injectNow(periodMs?: number): WritableSignal<number>;
@@ -169,18 +163,6 @@ export interface LoadablePolling<T> {
 }
 
 // @public
-export interface LoadFailureWords {
-    readonly conflict?: (failure: Failure) => string;
-    readonly failed: (failure: Failure) => string;
-    readonly gone?: (failure: Failure) => string;
-    readonly noAccess?: (failure: Failure) => string;
-    readonly rateLimited?: (failure: Failure) => string;
-    readonly signIn?: (failure: Failure) => string;
-    readonly unavailable?: (failure: Failure) => string;
-    readonly unreachable?: (failure: Failure) => string;
-}
-
-// @public
 export type LoadState<T> = {
     readonly state: 'loading';
 } | {
@@ -204,6 +186,9 @@ export const NOW_PERIOD_MS = 30000;
 export function openedWith(name: string): string | null;
 
 // @public
+export type OwnFailureWords<A extends readonly unknown[] = []> = Readonly<Partial<Record<FailureReason, (failure: Failure, ...argument: A) => string>>>;
+
+// @public
 export interface Page<T> {
     readonly items: readonly T[];
     readonly next: string | null;
@@ -215,8 +200,9 @@ export interface PagedLoadable<T, A> {
     readonly items: Signal<readonly T[]>;
     readonly loadingMore: Signal<boolean>;
     loadMore(): void;
+    readonly moreFailure: Signal<Failure | null>;
     reload(argument: A): void;
-    readonly state: Signal<PageState>;
+    readonly state: Signal<LoadState<readonly T[]>>;
 }
 
 // @public
@@ -224,26 +210,18 @@ export function pagedLoadable<T, A = void>(request: (argument: A, after: string 
 
 // @public
 export interface PageLoad<T> {
-    readonly failure: Signal<string>;
+    readonly problem: Signal<string | null>;
     readonly ready: Signal<T | null>;
     readonly state: Signal<PageLoadState>;
 }
 
 // @public
-export function pageLoad<T>(load: Pick<Loadable<T, never>, 'state' | 'value'>, words: LoadFailureWords): PageLoad<T>;
+export function pageLoad<T>(load: {
+    readonly state: Signal<LoadState<T>>;
+}, words?: OwnFailureWords): PageLoad<T>;
 
 // @public
 export type PageLoadState = 'loading' | 'ready' | PageStop;
-
-// @public
-export type PageState = {
-    readonly state: 'loading';
-} | {
-    readonly state: 'ready';
-} | {
-    readonly state: 'failed';
-    readonly failure: Failure;
-};
 
 // @public
 export function pageStateOf(load: LoadState<unknown>): PageLoadState;
@@ -316,15 +294,7 @@ export const REQUEST_DEBOUNCE_MS = 300;
 // @public
 export type RequestState<T> = {
     readonly state: 'idle';
-} | {
-    readonly state: 'working';
-} | {
-    readonly state: 'ready';
-    readonly value: T;
-} | {
-    readonly state: 'failed';
-    readonly failure: Failure;
-};
+} | LoadState<T>;
 
 // @public
 export function roleGuard(...roles: readonly string[]): CanActivateFn;
@@ -333,7 +303,7 @@ export function roleGuard(...roles: readonly string[]): CanActivateFn;
 export type Scheme = 'light' | 'dark';
 
 // @public
-export function serverErrorsOf(form: ReadonlyFieldTree<unknown>, error: unknown): ValidationError.WithOptionalFieldTree[];
+export function serverErrorsOf(form: ReadonlyFieldTree<unknown>, error: unknown, words?: (failure: Failure) => string): ValidationError.WithOptionalFieldTree[];
 
 // @public
 export class Session {

@@ -14,6 +14,23 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ### @meadowlark-software/angular
 
+- **Changed** A failure is worded one way everywhere, by reason: `provideFailureWords`, `pageLoad`, and the new `words`
+  option of `action` take the same table. The app's words now apply to loads too, so a page words only what it says
+  differently.
+- **Changed** `action` and `pageLoad` throw when they are created if a failure would show nothing. A failed action with no
+  words used to show no message.
+- **Changed** `PagedLoadable.state` is a `LoadState` that stays ready with the rows while a later page loads or fails, so
+  `pageLoad` works with it. `moreFailure` holds a later page's failure.
+- **Changed** `RequestState` is a `LoadState` or `idle`; its `working` is now `loading`.
+- **Added** `injectFailureWords` returns the words as a function, which `serverErrorsOf` takes to word a failure that names
+  no field.
+- **Removed** `PageState`, `LoadFailureWords`, `describeFailure`, `describeLoadFailure`, and `FAILURE_WORDS`.
+- **Upgrading** In `action`, rename `done` to `onDone`, and replace `failed: (failure) => text` with
+  `words: { failed: () => text }`, or with `onFailed` if it returned `null`. Pass `provideFailureWords` a table with a
+  `failed` entry instead of a function. Read `problem()` instead of `failure()` from `pageLoad`; it is `null`, not an empty
+  string, when there is none. Replace a debounced request's `'working'` with `'loading'`. For a paged load, read
+  `moreFailure()` for a failure after the first page. Each of these fails to compile until it is changed, except a paged
+  load's.
 - **Added** `Session.signInFailed` is `true` when the browser has just come back from the provider without signing in, so
   the sign-in page can say so. It needs `Meadowlark.Foundation.Web.SignIn` 0.22.0.
 - **Fixed** `pagedLoadable` loads the first page again when the API refuses a cursor as `badCursor`. It used to send the
@@ -27,6 +44,8 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ### @meadowlark-software/schematics
 
+- **Changed** A new client words failures with `provideFailureWords`, and a slice's page keeps its list when the next page
+  fails to load.
 - **Added** A new client shows the signed-in user's name and a button that signs them out, and its sign-in page says when
   signing in through the provider failed.
 - **Changed** The README, error messages, and comments in the generated files are shorter and clearer.

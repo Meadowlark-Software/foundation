@@ -49,7 +49,7 @@ describe('debouncedRequest', () => {
         const request = TestBed.runInInjectionContext(() => debouncedRequest(input, send));
 
         settle(REQUEST_DEBOUNCE_MS - 1);
-        expect(request.state()).toEqual({ state: 'working' });
+        expect(request.state()).toEqual({ state: 'loading' });
         input.set('ab');
         settle();
 
@@ -85,7 +85,7 @@ describe('debouncedRequest', () => {
         input.set('second');
         TestBed.tick();
         answers.get('first')!.next('stale');
-        expect(request.state()).toEqual({ state: 'working' });
+        expect(request.state()).toEqual({ state: 'loading' });
 
         vi.advanceTimersByTime(REQUEST_DEBOUNCE_MS);
         answers.get('second')!.next('fresh');

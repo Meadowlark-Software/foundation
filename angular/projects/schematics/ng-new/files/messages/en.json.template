@@ -2,6 +2,8 @@
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "app_name": "<%= product %>",
   "nav_label": "Main",
+  "request_failed": "Something went wrong. Try again in a moment.",
+  "request_rate_limited": "Too many requests at once. Try again in a moment.",
   "sign_in_title": "Sign in",
   "sign_in_submit": "Sign in",
   "sign_in_loading": "Loading…",

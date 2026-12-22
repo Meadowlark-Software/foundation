@@ -3,18 +3,14 @@ import { computed, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import type { Observable } from 'rxjs';
 import { catchError, defer, distinctUntilChanged, map, of, startWith, switchMap, timer } from 'rxjs';
-import type { Failure } from './failure';
 import { failureOf } from './failure';
+import type { LoadState } from './loadable';
 
 /** The default time, in milliseconds, a {@link debouncedRequest}'s input must stay unchanged before it is sent. */
 export const REQUEST_DEBOUNCE_MS = 300;
 
-/** Represents the state of a {@link debouncedRequest}: no input to send, waiting or in progress, ready with a value, or failed. */
-export type RequestState<T> =
-    | { readonly state: 'idle' }
-    | { readonly state: 'working' }
-    | { readonly state: 'ready'; readonly value: T }
-    | { readonly state: 'failed'; readonly failure: Failure };
+/** Represents the state of a {@link debouncedRequest}: no input to send, or the {@link LoadState} of the latest input. */
+export type RequestState<T> = { readonly state: 'idle' } | LoadState<T>;
 
 /** Represents a request that is sent when its input changes, as signals. */
 export interface DebouncedRequest<T> {
@@ -31,7 +27,7 @@ export interface DebouncedRequest<T> {
  * settings.
  *
  * @remarks
- * Call it in an injection context; it stops when the component is destroyed. The state is `working` as soon as the
+ * Call it in an injection context; it stops when the component is destroyed. The state is `loading` as soon as the
  * input changes, and the request is sent when the input has stayed unchanged for `debounceMs`. A new input cancels a
  * request in progress. Inputs are compared as JSON, and an input equal to the previous one is not sent again unless
  * retried.
@@ -67,7 +63,7 @@ export function debouncedRequest<I, T>(
                           switchMap(() => defer(() => send(next))),
                           map((answer): RequestState<T> => ({ state: 'ready', value: answer })),
                           catchError((error: unknown) => of<RequestState<T>>({ state: 'failed', failure: failureOf(error) })),
-                          startWith<RequestState<T>>({ state: 'working' }),
+                          startWith<RequestState<T>>({ state: 'loading' }),
                       ),
             ),
             takeUntilDestroyed(),
