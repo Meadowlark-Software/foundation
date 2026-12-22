@@ -11,9 +11,8 @@ var database = builder.AddServiceDatabase(
 var api = builder
     .AddDotnetProject("orders-api", "../Web.Api.Host/Web.Api.Host.csproj")
     .WithServiceDatabase(database)
-    .WithHealthProbes();
-
-api.WithClient("orders-client", "../../angular-app", "dist/orders-app/browser");
+    .WithHealthProbes()
+    .WithClient("orders-client", "../../angular-app", "dist/orders-app/browser");
 
 await builder.Build().RunAsync();
 ```
@@ -52,7 +51,16 @@ builder
 `WithClient` gives a service its JavaScript client from the same origin. When the app host runs, the client's
 development server runs beside the service; when it publishes, the client is built and copied into the service's image,
 which `Meadowlark.Foundation.Web` serves. `ClientOptions` changes the run script, the port, the publish Dockerfile and
-whether the server waits for the service.
+whether the server waits for the service. `configureClient` adds any other setting to the client; settings chained after
+`WithClient` go to the service.
+
+```csharp
+api.WithClient(
+    "orders-site",
+    "../../frontend/web",
+    "dist",
+    configureClient: site => site.WithEnvironment("API_URL", api.GetEndpoint("http")));
+```
 
 An app host whose tests run without the development server must still call `WithClient` when it publishes:
 
