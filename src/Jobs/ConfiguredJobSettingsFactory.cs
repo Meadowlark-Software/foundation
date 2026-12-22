@@ -16,6 +16,7 @@ namespace Meadowlark.Foundation.Jobs;
 internal sealed class ConfiguredJobSettingsFactory : OptionsFactory<JobSettings>
 {
     private const string EnabledKey = "Enabled";
+    private const string RetiredOffKey = "Off";
 
     private readonly IConfiguration? _configuration;
 
@@ -37,10 +38,10 @@ internal sealed class ConfiguredJobSettingsFactory : OptionsFactory<JobSettings>
         }
 
         var section = _configuration.GetSection(JobSettings.SectionName);
-        var off = section.GetSection(nameof(JobSettings.Off)).GetChildren().Select(entry => entry.Value).OfType<string>().ToList();
+        var off = section.GetSection(RetiredOffKey).GetChildren().Select(entry => entry.Value).OfType<string>().ToList();
         var enabled = new Dictionary<string, string>(StringComparer.Ordinal);
         var timings = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal);
-        foreach (var job in section.GetChildren().Where(job => !string.Equals(job.Key, nameof(JobSettings.Off), StringComparison.Ordinal)))
+        foreach (var job in section.GetChildren())
         {
             if (job[EnabledKey] is { } value)
             {
@@ -62,6 +63,6 @@ internal sealed class ConfiguredJobSettingsFactory : OptionsFactory<JobSettings>
             }
         }
 
-        return new JobSettings { Off = off, EnabledByJob = enabled, TimingsByJob = timings };
+        return new JobSettings { RetiredOff = off, EnabledByJob = enabled, TimingsByJob = timings };
     }
 }

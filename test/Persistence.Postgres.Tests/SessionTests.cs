@@ -304,7 +304,7 @@ public sealed class SessionTests : IAsyncLifetime
             Settings = new Dictionary<string, string?>
             {
                 [$"ConnectionStrings:{TestHosts.OrdersConnection}"] = database,
-                ["Jobs:Off:0"] = SessionHostApplicationBuilderExtensions.SweeperJobName,
+                [$"Jobs:{SessionHostApplicationBuilderExtensions.SweeperJobName}:Enabled"] = "false",
             },
             Register = builder =>
             {
