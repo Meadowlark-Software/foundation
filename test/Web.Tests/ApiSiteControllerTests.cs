@@ -84,6 +84,46 @@ public sealed class ApiSiteControllerTests : IAsyncLifetime
         Assert.Equal("text/html", unprefixed.Content.Headers.ContentType?.MediaType);
     }
 
+    // The document once left out the group's prefix, so a client generated from it called paths that do not exist.
+    [Theory]
+    [InlineData("", "/v1/shelf/open")]
+    [InlineData("admin", "/v1/admin/shelf/open")]
+    public async Task TheDocumentGivesAControllerThePathItAnswersOn(string group, string path)
+    {
+        await using var site = WebSite.Create(
+            app =>
+            {
+                app.UseWebDefaults(new WebPipeline { ApiPrefix = "v1", ServesClientFiles = false });
+                app.MapOpenApi().AllowAnonymous();
+                app.MapApi().MapGroup(group).MapControllers();
+            },
+            register: AddShelfAndDocument);
+        await site.StartAsync(Token);
+
+        using var answer = await site.Client.GetAsync(path, Token);
+        var paths = await DocumentedPathsAsync(site);
+
+        Assert.Equal("open", await answer.Content.ReadAsStringAsync(Token));
+        Assert.Contains(path, paths);
+        Assert.DoesNotContain("/shelf/open", paths);
+    }
+
+    [Fact]
+    public async Task TheDocumentKeepsThePathOfAControllerMappedOnNoGroup()
+    {
+        await using var site = WebSite.Create(
+            app =>
+            {
+                app.UseWebDefaults(new WebPipeline { ServesClientFiles = false });
+                app.MapOpenApi().AllowAnonymous();
+                app.MapControllers();
+            },
+            register: AddShelfAndDocument);
+        await site.StartAsync(Token);
+
+        Assert.Contains("/shelf/open", await DocumentedPathsAsync(site));
+    }
+
     [Fact]
     public void AControllerUnitTestCanRunAsASignedInPerson()
     {
@@ -93,6 +133,18 @@ public sealed class ApiSiteControllerTests : IAsyncLifetime
         };
 
         Assert.Equal("7 Ada", controller.Mine());
+    }
+
+    private static void AddShelfAndDocument(WebApplicationBuilder builder)
+    {
+        builder.Services.AddControllers().AddApplicationPart(typeof(ShelfController).Assembly);
+        builder.Services.AddOpenApi();
+    }
+
+    private static async Task<List<string>> DocumentedPathsAsync(LoopbackSite site)
+    {
+        var document = await site.Client.GetFromJsonAsync<JsonElement>("/openapi/v1.json", Token);
+        return [.. document.GetProperty("paths").EnumerateObject().Select(path => path.Name)];
     }
 }
 
