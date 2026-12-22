@@ -1,3 +1,1 @@
 #nullable enable
-Meadowlark.Foundation.Hosting.IPersonSignOuts
-Meadowlark.Foundation.Hosting.IPersonSignOuts.SignOutEverywhereAsync(string! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!

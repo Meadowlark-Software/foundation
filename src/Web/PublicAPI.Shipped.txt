@@ -222,8 +222,6 @@ Meadowlark.Foundation.Web.Sessions.SessionSignInAttribute.Session.get -> string!
 Meadowlark.Foundation.Web.Sessions.SessionSignInAttribute.SessionSignInAttribute(string! session) -> void
 Meadowlark.Foundation.Web.Sessions.SessionSignInAttribute.Documented.get -> bool
 Meadowlark.Foundation.Web.Sessions.SessionSignInAttribute.Documented.set -> void
-Meadowlark.Foundation.Web.Sessions.IPersonSignOuts
-Meadowlark.Foundation.Web.Sessions.IPersonSignOuts.SignOutEverywhereAsync(string! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Meadowlark.Foundation.Web.Sessions.IPersonCheck
 Meadowlark.Foundation.Web.Sessions.IPersonCheck.MayKeepSessionAsync(System.Security.Claims.ClaimsPrincipal! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
 Meadowlark.Foundation.Web.Sessions.ISessionDetails
@@ -248,3 +246,7 @@ override Meadowlark.Foundation.Web.Sessions.PersonRolesCaching.ToString() -> str
 static Meadowlark.Foundation.Web.Sessions.PersonRolesCaching.operator !=(Meadowlark.Foundation.Web.Sessions.PersonRolesCaching? left, Meadowlark.Foundation.Web.Sessions.PersonRolesCaching? right) -> bool
 static Meadowlark.Foundation.Web.Sessions.PersonRolesCaching.operator ==(Meadowlark.Foundation.Web.Sessions.PersonRolesCaching? left, Meadowlark.Foundation.Web.Sessions.PersonRolesCaching? right) -> bool
 static Meadowlark.Foundation.Web.DependencyInjection.PersonRolesHostApplicationBuilderExtensions.AddPersonRoles<TRoles>(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, Meadowlark.Foundation.Web.Sessions.PersonRolesCaching! caching) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+Meadowlark.Foundation.Web.PageAnswerExtensions
+const Meadowlark.Foundation.Web.PageAnswerExtensions.BadCursorCode = "badCursor" -> string!
+static Meadowlark.Foundation.Web.PageAnswerExtensions.OkOrBadCursor<T, TResult>(this Meadowlark.Foundation.Platform.Page<T>? page, System.Func<T, TResult>! selector) -> Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Ok<Meadowlark.Foundation.Platform.Page<TResult>!>!, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult!>!
+static Meadowlark.Foundation.Web.PageAnswerExtensions.OkOrBadCursor<T>(this Meadowlark.Foundation.Platform.Page<T>? page) -> Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Ok<Meadowlark.Foundation.Platform.Page<T>!>!, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult!>!
