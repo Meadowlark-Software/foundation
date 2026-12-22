@@ -131,7 +131,7 @@ public sealed class ActorTestTests : IAsyncDisposable
 
         await Get("a").DeliverAsync(new Put(1), null, null, Cancellation);
 
-        Assert.Equal("/jars/a", Assert.Single(_test.TakeFailures()).Actor.ToString());
+        Assert.Equal("/jars/a", Assert.Single(await _test.TakeFailuresAsync(Cancellation)).Actor.ToString());
         await _test.SettleAsync(Cancellation);
     }
 

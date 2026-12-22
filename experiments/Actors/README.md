@@ -181,7 +181,7 @@ Assert.Equal(10m, (await test.Get(AccountMessage.Kind, b).GetBalanceAsync(cancel
   answer is lost, and arrives once more when it is done. A handler that charges a card then charges it twice.
 
 This happens the same way each time. `SettleAsync` waits until every message is handled, and throws what any handler
-threw; a test that expects a failure takes it with `TakeFailures`. `FailNextSave` has one save fail. A message that is
+threw; a test that expects a failure takes it with `TakeFailuresAsync`. `FailNextSave` has one save fail. A message that is
 only told or asked is not lost or repeated, and an actor's supervision is not asked about the failures the kit causes.
 
 ## Message broker

@@ -84,10 +84,6 @@ public sealed class ActorTest : IAsyncDisposable
     public void FailNextSave<TMessage, TKey>(ActorKind<TMessage, TKey> kind, TKey key) =>
         _store.FailNextSave(ActorPath.TopLevel(kind.Name).Child(kind.EncodeKey(key)));
 
-    /// <summary>Takes the failures so far, for a test that expects one. Those it takes no longer fail <see cref="SettleAsync"/>.</summary>
-    /// <returns>The failures.</returns>
-    public IReadOnlyList<ActorFailure> TakeFailures() => _failures.Take();
-
     /// <summary>
     /// Waits until every message sent has been handled, and those its handler sent, and so on. It does not wait for a timer,
     /// for work given to <c>Run</c>, or for what an actor tells itself.
@@ -96,6 +92,21 @@ public sealed class ActorTest : IAsyncDisposable
     /// <returns>A task that completes when all is handled.</returns>
     /// <exception cref="AggregateException">A handler threw, or a message was lost.</exception>
     public async Task SettleAsync(CancellationToken cancellationToken)
+    {
+        if (await TakeFailuresAsync(cancellationToken).ConfigureAwait(false) is { Count: > 0 } failures)
+        {
+            throw new AggregateException(
+                $"Failed: {string.Join(", ", failures.Select(failure => $"'{failure.Actor}'"))}.", failures.Select(failure => failure.Error));
+        }
+    }
+
+    /// <summary>
+    /// Waits as <see cref="SettleAsync"/> does, or until something fails, for a test that expects a failure. Those it takes
+    /// no longer fail <see cref="SettleAsync"/>.
+    /// </summary>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    /// <returns>The failures, of which there are none if all was handled.</returns>
+    public async Task<IReadOnlyList<ActorFailure>> TakeFailuresAsync(CancellationToken cancellationToken)
     {
         while (true)
         {
@@ -110,15 +121,10 @@ public sealed class ActorTest : IAsyncDisposable
                 }
             }
 
-            if (_failures.Take() is { Count: > 0 } failures)
+            if (_failures.Take() is var failures
+                && (failures.Count > 0 || (_network.IsQuiet && _network.Carried == carried && !_store.HasUnsent)))
             {
-                throw new AggregateException(
-                    $"Failed: {string.Join(", ", failures.Select(failure => $"'{failure.Actor}'"))}.", failures.Select(failure => failure.Error));
-            }
-
-            if (_network.IsQuiet && _network.Carried == carried && !_store.HasUnsent)
-            {
-                return;
+                return failures;
             }
 
             // On the real clock, as a test's own may stand still.
