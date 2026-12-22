@@ -26,10 +26,10 @@ Angular → Web.Api.Host (endpoints from X.WebApi) → X.Services → X.Persiste
 | `src/X.WebApi/` | Slice X's endpoints, mapped by `MapX`, such as `/api/notes` |
 | `test/X.Tests/` | Slice X's tests: its service, its repository against a real Postgres, and its endpoints |
 | `test/AppHost.Tests/` | Builds the API and the migration job with the settings the app host publishes, and checks that every service can be created |
-| `test/Architecture.Tests/` | Checks that the projects follow the dependency table below, the committed API document matches the API, and the migration job migrates every context |
+| `test/Architecture.Tests/` | Checks that the projects follow the dependency table below, the committed API document matches the API, the API maps every slice, and the migration job migrates every context |
 | `openapi/` | The API's committed OpenAPI document, from which the client's types are generated |
 | `angular-app/` | The Angular client, created with `@meadowlark-software/schematics` |
-| `scripts/` | `add-migration.sh` and `update-api.sh` |
+| `scripts/` | `add-slice.sh`, `add-migration.sh`, and `update-api.sh` |
 | `docs/agents/` | Temporary copies of the shared agent rules |
 
 ## Dependencies
@@ -50,7 +50,7 @@ Angular → Web.Api.Host (endpoints from X.WebApi) → X.Services → X.Persiste
 
 `test/Architecture.Tests` enforces this table, where `X` is any slice: a slice's projects reference only the slice's own
 projects, the hosts reference every slice, and slices never reference each other. A slice made by
-`dotnet new meadowlark-slice` matches these rows without changes.
+`scripts/add-slice.sh` matches these rows without changes.
 
 ## Finish commands
 

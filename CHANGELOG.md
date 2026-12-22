@@ -37,6 +37,8 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ### Meadowlark.Foundation.AppHost
 
+- **Changed** `AddCaddyProxy` sets the service's `AllowedHosts` to the site's host name, unless `WithAllowedHosts` sets
+  others. The published service used to refuse to start until the name was given twice.
 - **Fixed** An app host no longer gets warning NU1903. The package brings in `YamlDotNet` 18.1.2 instead of the 18.1.0
   that `Aspire.Hosting` requires, which has a high-severity advisory (GHSA-r5w3-c3gf-w53h).
   `Meadowlark.Foundation.AppHost.Azure`, which depends on this package, gets the fix too.
@@ -44,6 +46,7 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ### Meadowlark.Foundation.AppHost.Azure
 
+- **Changed** `WithAzureAllowedHosts` includes each name given to `WithCustomDomain`, so it need not be repeated.
 - **Changed** The XML docs, README, and exception messages are shorter and clearer.
 
 ### Meadowlark.Foundation.AppHost.Testing
@@ -118,6 +121,8 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ### Meadowlark.Foundation.Persistence.Postgres.Testing
 
+- **Added** `MigratedDatabase` runs a service's own migration job on a test's database, and says what the application
+  role may do there.
 - **Changed** `TestDatabase<TContext>` is now an abstract class that takes the service's own registration, so a test's
   tables have the service's names. The tables come from the context's migrations, or from its model if it has none, and
   are created once for each derived class.
@@ -153,6 +158,10 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ### Meadowlark.Foundation.Processes.Windows
 
+- **Changed** `PatchedInputComposer.Open` returns only the session, which closes the target process once it has restored
+  every patch.
+- **Upgrading** Replace `var (writable, session) = composer.Open(...)` with `using var session = composer.Open(...)`, and
+  remove the code that disposes the process.
 - **Changed** The XML docs, README, and exception messages are shorter and clearer.
 - **Fixed** An elevated process now enables `SeDebugPrivilege` when Windows denies it access to a target. The request
   left out the flag that enables the privilege, so the privilege could stay disabled while the note said it was enabled.
@@ -170,6 +179,9 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ### Meadowlark.Foundation.Templates
 
+- **Added** `scripts/add-slice.sh` in a new repository adds a slice, with its calls in the hosts, its endpoints in the
+  API document, and its page in the client.
+- **Added** A new repository's architecture tests fail when the API does not map a slice's endpoints.
 - **Changed** A new repository's host tests and a new slice's repository tests use `ProjectHost.BuildPublishedAsync` and
   `TestDatabase`, in place of code of their own.
 - **Changed** The README, and the comments and documentation in the generated files, are shorter and clearer.

@@ -129,15 +129,19 @@ development server.
 
 ## Day to day
 
-- **A new slice.** Use the slice's plural and singular names, such as `Invoices` and `Invoice`:
-  1. Run `dotnet new meadowlark-slice -n <Slices> --item <Slice> --product Starling`. It adds `src/<Slices>`,
-     `src/<Slices>.Services`, `src/<Slices>.Persistence`, `src/<Slices>.WebApi`, and `test/<Slices>.Tests` to the
-     solution, and references them from the hosts.
-  2. Call `builder.Add<Slices>(Database)` and `api.Map<Slices>()` in `src/Web.Api.Host/Program.cs`, and
+- **A new slice.** Run `scripts/add-slice.sh` with the slice's plural and singular names, such as
+  `scripts/add-slice.sh Invoices Invoice`. It needs the templates, which
+  `dotnet new install Meadowlark.Foundation.Templates` installs. The script:
+  1. Runs `dotnet new meadowlark-slice`, which adds `src/<Slices>`, `src/<Slices>.Services`,
+     `src/<Slices>.Persistence`, `src/<Slices>.WebApi`, and `test/<Slices>.Tests` to the solution, and references them
+     from the hosts.
+  2. Calls `builder.Add<Slices>(Database)` and `api.Map<Slices>()` in `src/Web.Api.Host/Program.cs`, and
      `builder.Add<Slices>Migration(Database)` in `src/Persistence.Migrations.Host/Program.cs`, with the `using` lines
      they need.
-  3. Run `scripts/update-api.sh`.
-  4. Add the client's page: in `angular-app/`, run `npx ng generate slice --slice <Slices> --item <Slice>`.
+  3. Runs `scripts/update-api.sh`.
+  4. Adds the client's page: in `angular-app/`, it runs `npx ng generate slice --slice <Slices> --item <Slice>`.
+
+  If it cannot find where to add the calls, it changes nothing; take these steps by hand.
 - **A migration.** Run `scripts/add-migration.sh Notes AddTags`. The migration job applies it on the next start.
 - **An API change.** Run `scripts/update-api.sh`, which rebuilds the API, copies its new OpenAPI document to `openapi/`,
   and regenerates the client's types. Commit them with the change. If you did not run it, `ApiDocumentTests` writes the

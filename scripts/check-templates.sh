@@ -6,7 +6,7 @@
 # 2. Publishes the app host to Docker Compose and checks the API's settings.
 # 3. Builds the API's image, with the client's build in it, as the app host publishes it, runs it, and checks what it
 #    serves.
-# 4. Adds a second slice, as the template's next steps say, and checks the repository and client again.
+# 4. Adds a second slice with the repository's own script, and checks the repository and client again.
 # It needs Docker or Podman, openssl, and the network, for packages from nuget.org and npmjs.com.
 # Usage: scripts/check-templates.sh, after dotnet pack -o artifacts and, in angular/, npm run pack.
 set -euo pipefail
@@ -82,16 +82,22 @@ if grep -E 'fail:|Npgsql' "$work/build.log"; then
 fi
 dotnet test
 
-echo "Checking that the architecture tests fail when the migration job leaves a slice out"
+echo "Checking that the architecture tests fail when the migration job and the API leave a slice out"
 cp src/Persistence.Migrations.Host/Program.cs "$work/MigrationsProgram.cs"
+cp src/Web.Api.Host/Program.cs "$work/ApiProgram.cs"
+cp openapi/wren-api.json "$work/wren-api.json"
 replace_in src/Persistence.Migrations.Host/Program.cs \
   $'using Meadowlark.Wren.Orders.Persistence.DependencyInjection;\n' '' \
   $'        builder.AddOrdersMigration(Database);\n' ''
-if dotnet test test/Architecture.Tests > "$work/migrations.log" 2>&1 \
-  || ! grep -q 'TheMigrationJobMigratesTheContextOfEveryPersistenceProject' "$work/migrations.log"; then
-  cat "$work/migrations.log"; echo "The architecture tests passed, or failed in another test, with no AddOrdersMigration."; exit 1
+replace_in src/Web.Api.Host/Program.cs $'using Meadowlark.Wren.Orders.WebApi;\n' '' $'api.MapOrders();\n' ''
+if dotnet test test/Architecture.Tests > "$work/omitted.log" 2>&1 \
+  || ! grep -q 'TheMigrationJobMigratesTheContextOfEveryPersistenceProject' "$work/omitted.log" \
+  || ! grep -q 'does not call api.MapOrders()' "$work/omitted.log"; then
+  cat "$work/omitted.log"; echo "The architecture tests did not name both the missing AddOrdersMigration and MapOrders."; exit 1
 fi
 cp "$work/MigrationsProgram.cs" src/Persistence.Migrations.Host/Program.cs
+cp "$work/ApiProgram.cs" src/Web.Api.Host/Program.cs
+cp "$work/wren-api.json" openapi/wren-api.json
 
 echo "Checking that the Build package counts xUnit v3 projects as tests"
 test "$(dotnet msbuild test/Architecture.Tests/Architecture.Tests.csproj -getProperty:IsTestProject)" = true
@@ -197,27 +203,18 @@ expect_answer "/$bundle" 200 'cache-control: public, max-age=31536000, immutable
 "$runtime" rm -f "$container" >/dev/null
 
 echo "Checking a second slice, with a project file above the repository that it must leave alone"
-# Follows the slice template's instructions; the template adds the projects to the solution and the hosts. The SDK's own
-# add-reference action prefers any project file at or above the output folder to the one it is given, so the template
-# runs a command that names its hosts instead. The stray project checks that it still does.
+# The SDK's own add-reference action prefers any project file at or above the output folder to the one it is given, so
+# the slice template runs a command that names its hosts instead. The stray project checks that it still does.
 printf '<Project />\n' > "$work/Stray.proj"
-dotnet new meadowlark-slice -n Invoices --item Invoice --product Wren --allow-scripts yes --debug:custom-hive "$hive" >/dev/null
+scripts/add-slice.sh Invoices Invoice --debug:custom-hive "$hive"
 if [ "$(cat "$work/Stray.proj")" != '<Project />' ]; then
   cat "$work/Stray.proj"; echo "The slice template added references to a project outside the repository."; exit 1
 fi
 rm "$work/Stray.proj"
-replace_in src/Web.Api.Host/Program.cs \
-  $'using Meadowlark.Wren.Orders.WebApi;\n' \
-  $'using Meadowlark.Wren.Orders.WebApi;\nusing Meadowlark.Wren.Invoices.Persistence.DependencyInjection;\nusing Meadowlark.Wren.Invoices.WebApi;\n' \
-  $'builder.AddOrders(Database);\n' $'builder.AddOrders(Database);\nbuilder.AddInvoices(Database);\n' \
-  $'api.MapOrders();\n' $'api.MapOrders();\napi.MapInvoices();\n'
-replace_in src/Persistence.Migrations.Host/Program.cs \
-  $'using Meadowlark.Wren.Orders.Persistence.DependencyInjection;\n' \
-  $'using Meadowlark.Wren.Invoices.Persistence.DependencyInjection;\nusing Meadowlark.Wren.Orders.Persistence.DependencyInjection;\n' \
-  $'        builder.AddOrdersMigration(Database);\n' \
-  $'        builder.AddOrdersMigration(Database);\n        builder.AddInvoicesMigration(Database);\n'
-scripts/update-api.sh
+for call in 'builder.AddInvoices(Database);' 'api.MapInvoices();'; do
+  grep -qxF "$call" src/Web.Api.Host/Program.cs || { cat src/Web.Api.Host/Program.cs; echo "The script did not add $call"; exit 1; }
+done
 dotnet test
-(cd angular-app && npx ng generate slice --slice Invoices --item Invoice && npm run check)
+(cd angular-app && npm run check)
 
 echo "The templates' repository, client and slice build and pass their checks."
