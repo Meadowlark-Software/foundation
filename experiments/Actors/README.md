@@ -223,6 +223,8 @@ dotnet run --project Actors.Sample client
 `dotnet run --project Actors.Sample transfers` moves money between accounts at random for 20 seconds, then checks the
 total. Kill and restart the banks while it runs.
 
+[`Actors.Shop`](Actors.Shop/README.md) is a larger sample, an order system, and says what was hard about writing it.
+
 `dotnet publish Actors.Sample -c Release` makes one native executable of it, with no trimming or AOT warnings.
 
 ## Messages
@@ -322,7 +324,8 @@ not idle.
 ## Not done
 
 - Only replies and `Send` wait for the save. What a handler tells another actor goes at once, even if the save then fails.
-- An actor's state grows by one number for each actor that ever sent to it, and nothing removes them.
+- An actor's state grows by one number for each actor that ever sent to it, and nothing removes them. In `Actors.Shop`,
+  that is 82 KB on each item after 1,000 orders.
 - A node that starts reads the state of every actor it owns to find unsent messages, which many actors would make slow.
 - A second copy of an actor cannot save over the first, but answers questions from its old state until it tries to.
 - Each change is a round trip to the store before the next message, and a state is saved whole. Nothing deletes one.
