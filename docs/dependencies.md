@@ -4,9 +4,9 @@ Which project may reference which.
 
 | Project | May reference |
 | --- | --- |
-| `AppHost` | No project; the `Aspire.Hosting`, `Aspire.Hosting.Docker`, `Aspire.Hosting.Dotnet`, `Aspire.Hosting.JavaScript` and `Aspire.Hosting.PostgreSQL` packages |
+| `AppHost` | No project; the `Aspire.Hosting`, `Aspire.Hosting.Docker`, `Aspire.Hosting.Dotnet`, `Aspire.Hosting.JavaScript` and `Aspire.Hosting.PostgreSQL` packages, and `YamlDotNet`, a security pin |
 | `AppHost.Azure` | `AppHost`; the `Aspire.Hosting.Azure.AppContainers`, `Aspire.Hosting.Azure.KeyVault` and `Aspire.Hosting.Azure.PostgreSQL` packages |
-| `AppHost.Testing` | No project; the `Aspire.Hosting` package |
+| `AppHost.Testing` | No project; the `Aspire.Hosting` package, and `YamlDotNet`, a security pin |
 | `Architecture` | `Platform` |
 | `Architecture.Xunit` | `Architecture`; the `xunit.v3.assert` package |
 | `Build` | `Build.Analyzers` and `Build.CodeFixes`, packed as analyzers; the `Microsoft.CodeAnalysis.BannedApiAnalyzers` package, passed on to consumers |
