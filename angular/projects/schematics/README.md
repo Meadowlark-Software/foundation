@@ -17,8 +17,8 @@ Run `ng new` once, from the repository's root, with the names you gave `dotnet n
 generate the API's types from the repository's `openapi/` document.
 
 The client uses `@meadowlark-software/angular` and `@meadowlark-software/angular-config`, and pins the tools they need.
-It has a shell that links to each slice's page, a sign-in page, and the first slice's page with its tests. The text it
-shows is in `messages/en.json`.
+It has a shell that links to each slice's page and signs the user out, a sign-in page, and the first slice's page with
+its tests. The text it shows is in `messages/en.json`.
 
 - `npm start` serves the client, and recompiles the messages when they change. Under Aspire, it runs beside the API.
 - `npm run check` lints, checks the formatting, the messages, and the API's types, runs the tests, and builds.
