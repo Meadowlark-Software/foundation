@@ -5,6 +5,8 @@ import { Injectable, PLATFORM_ID, computed, inject, provideEnvironmentInitialize
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { BrowserNavigation } from '../navigation/browser-navigation';
+import type { SessionAnswer } from './session-answer';
+import { signedInAs } from './session-answer';
 import type { SessionSettings } from './session-settings';
 import { SESSION_SETTINGS, resolveSessionSettings } from './session-settings';
 import type { SignInCall } from './sign-in-call';
@@ -14,13 +16,6 @@ import { SessionStore } from './session-store';
 import { keepPlaceAfterSignIn, pathOf, placeToReturnTo, takePlaceAfterSignIn } from './sign-in-place';
 
 export type { SessionState } from './session-store';
-
-/** Represents the response of the API's session endpoint. */
-interface SessionAnswer {
-    readonly name?: string | null;
-    readonly roles?: readonly string[] | null;
-    readonly details?: unknown;
-}
 
 /**
  * Provides the settings of the session, its guards, and its interceptor. Loads the session when the app starts in the
@@ -65,6 +60,9 @@ export class Session {
 
     /** Whether {@link Session.finishSignIn} is in progress. */
     readonly signingIn: Signal<boolean> = computed(() => this.finishing().length > 0);
+
+    /** Whether this page load returned from a failed or canceled {@link Session.signInThroughProvider} and no one has signed in since. */
+    readonly signInFailed: Signal<boolean> = this.store.signInFailed;
 
     /**
      * Loads the session's state from the API.
@@ -227,7 +225,7 @@ export class Session {
      */
     async signInByName(name: string): Promise<SessionState> {
         const answer = await firstValueFrom(this.http.post<SessionAnswer>(this.developmentUrl(), { name }));
-        this.store.change({ state: 'signedIn', name: answer.name ?? null, roles: answer.roles ?? [], details: answer.details ?? null });
+        this.store.change(signedInAs(answer));
         return this.store.state();
     }
 
@@ -275,7 +273,7 @@ export class Session {
         let learned: SessionState;
         try {
             const answer = await firstValueFrom(this.http.get<SessionAnswer>(this.settings.url));
-            learned = { state: 'signedIn', name: answer.name ?? null, roles: answer.roles ?? [], details: answer.details ?? null };
+            learned = signedInAs(answer);
         } catch (error) {
             if (!(error instanceof HttpErrorResponse && error.status === 401)) {
                 throw error;

@@ -141,7 +141,8 @@ public sealed record OpenIdSignInSettings
     /// <summary>
     /// Wraps the service's own events with the package's. Before the service's <c>OnTokenValidated</c>, the principal is
     /// reduced as <see cref="KeepKeyAndName"/> describes. After the service's <c>OnRemoteFailure</c>, a failed sign-in it
-    /// did not handle is logged and the browser is redirected back to where it started, signed out.
+    /// did not handle is logged and the browser is redirected back to where it started, signed out, with the cookie of
+    /// <see cref="SignInFailure"/>.
     /// </summary>
     /// <exception cref="InvalidOperationException">The service set <c>EventsType</c>, which would replace these events.</exception>
     internal void ApplyEventsTo(OpenIdConnectOptions options, ILogger logger)
@@ -173,6 +174,7 @@ public sealed record OpenIdSignInSettings
             }
 
             SignInLog.OpenIdSignInFailed(logger, context.Failure?.Message ?? "no reason given");
+            SignInFailure.Mark(context.HttpContext);
             context.Response.Redirect(context.Properties?.RedirectUri is { } place && OwnPlace.Is(place) ? place : "/");
             context.HandleResponse();
         };

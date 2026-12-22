@@ -274,6 +274,24 @@ describe('Session signing in', () => {
         expect(navigation.visited).toEqual(['/api/session/sign-in?returnUrl=%2Forders%2F17%3Ftab%3Dlines']);
     });
 
+    // A failed sign-in once looked the same as never having tried, because the browser comes back signed out either way.
+    it('says once that the sign-in the browser came back from failed, until someone signs in', async () => {
+        document.cookie = 'sign-in-failed=1; Path=/';
+        const session = TestBed.inject(Session);
+
+        expect(session.signInFailed()).toBe(true);
+        expect(document.cookie).not.toContain('sign-in-failed');
+
+        const signingIn = session.signInByName('Ada');
+        TestBed.inject(HttpTestingController).expectOne({ method: 'POST', url: DEVELOPMENT }).flush({ name: 'Ada' });
+        await signingIn;
+        expect(session.signInFailed()).toBe(false);
+    });
+
+    it('says no sign-in failed when the browser did not come back from one', () => {
+        expect(TestBed.inject(Session).signInFailed()).toBe(false);
+    });
+
     it('comes back from the sign-in page to where that page was to return to', () => {
         TestBed.inject(Session).signInThroughProvider('/sign-in?next=%2Forders');
 

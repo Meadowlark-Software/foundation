@@ -159,6 +159,7 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
         using var callback = await SendAsync(HttpMethod.Get, Site.Address, atProvider.Headers.Location?.PathAndQuery ?? "/", "cross-site", Pairs(SetCookies(signIn)));
 
         Assert.Equal("/", callback.Headers.Location?.OriginalString);
+        Assert.DoesNotContain(SetCookies(callback), cookie => cookie.StartsWith("sign-in-failed=", StringComparison.Ordinal));
     }
 
     // The package replaces the event, so it must call the service's handler, after reducing the claims to those a session keeps.
@@ -191,7 +192,30 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Redirect, callback.StatusCode);
         Assert.DoesNotContain(SetCookies(callback), cookie => cookie.StartsWith("__Host-session=", StringComparison.Ordinal));
+
+        // The client's script reads the marker, so it is not HttpOnly, and it lapses if no client does.
+        var marker = Assert.Single(SetCookies(callback), cookie => cookie.StartsWith("sign-in-failed=1;", StringComparison.Ordinal));
+        Assert.DoesNotContain("httponly", marker, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("max-age=60", marker, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("path=/", marker, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(Site.Logs.GetSnapshot(), logged => logged.Message.Contains("sent back signed out", StringComparison.Ordinal));
+    }
+
+    // What a provider sends when the person cancels, or it refuses them.
+    [Fact]
+    public async Task APersonWhoCancelsAtTheProviderComesBackToTheirPlaceWithTheFailureMarked()
+    {
+        using var signIn = await SendAsync(HttpMethod.Get, Site.Address, $"/api/session/sign-in?returnUrl={Uri.EscapeDataString(Place)}", "same-origin");
+        using var atProvider = await _browser.GetAsync(signIn.Headers.Location, Token);
+        var state = _provider.LastAuthorizationQuery["state"];
+
+        using var callback = await SendAsync(
+            HttpMethod.Get, Site.Address, $"/signin-oidc?error=access_denied&state={Uri.EscapeDataString(state)}", "cross-site", Pairs(SetCookies(signIn)));
+
+        Assert.Equal(HttpStatusCode.Redirect, callback.StatusCode);
+        Assert.Equal(Place, callback.Headers.Location?.OriginalString);
+        Assert.Contains(SetCookies(callback), cookie => cookie.StartsWith("sign-in-failed=1;", StringComparison.Ordinal));
+        Assert.DoesNotContain(SetCookies(callback), cookie => cookie.StartsWith("__Host-session=", StringComparison.Ordinal));
     }
 
     [Theory]

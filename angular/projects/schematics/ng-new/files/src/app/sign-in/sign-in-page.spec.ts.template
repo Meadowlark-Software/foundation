@@ -51,6 +51,16 @@ describe('SignInPage', () => {
         await assertAccessible(container);
     });
 
+    it('says so when the user comes back from the provider without signing in', async () => {
+        document.cookie = 'sign-in-failed=1; Path=/';
+
+        const { container } = await renderPage(false);
+
+        expect((await screen.findByRole('alert')).textContent).toContain('Signing in failed. Try again.');
+        expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
+        await assertAccessible(container);
+    });
+
     it('signs in by name in development, then goes where it was going', async () => {
         const { container, http } = await renderPage(true);
         await assertAccessible(container);

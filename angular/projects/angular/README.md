@@ -80,7 +80,8 @@ the pages.
 The sign-in page calls `signInThroughProvider(next)` for `AddOpenIdSignIn` in the .NET Web package, or `signInByName` in
 development. If the app has its own sign-in through another site, call `leaveToSignIn`, then `finishSignIn` and
 `takePlaceAfterSignIn` on the page the user returns to. `Session.details` returns what the API's `AddSessionDetails`
-adds.
+adds. `Session.signInFailed` is `true` when the browser has just come back from `AddOpenIdSignIn`'s provider without
+signing in, so that the page can say so.
 
 ```ts
 await this.session.finishSignIn(() => this.client.finish(code, state));

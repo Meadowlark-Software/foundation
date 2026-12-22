@@ -344,6 +344,7 @@ export class Session {
     leaveToSignIn(start: SignInCall<string>, next: string | null): Promise<void>;
     refresh(): Promise<SessionState>;
     signInByName(name: string): Promise<SessionState>;
+    readonly signInFailed: Signal<boolean>;
     readonly signingIn: Signal<boolean>;
     signInThroughProvider(next: string | null): void;
     signOut(): Promise<void>;
