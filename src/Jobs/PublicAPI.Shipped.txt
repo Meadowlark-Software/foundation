@@ -41,8 +41,6 @@ Meadowlark.Foundation.Jobs.JobSettings
 Meadowlark.Foundation.Jobs.JobSettings.<Clone>$() -> Meadowlark.Foundation.Jobs.JobSettings!
 Meadowlark.Foundation.Jobs.JobSettings.Equals(Meadowlark.Foundation.Jobs.JobSettings? other) -> bool
 Meadowlark.Foundation.Jobs.JobSettings.JobSettings() -> void
-Meadowlark.Foundation.Jobs.JobSettings.Off.get -> System.Collections.Generic.IReadOnlyList<string!>!
-Meadowlark.Foundation.Jobs.JobSettings.Off.init -> void
 Meadowlark.Foundation.Jobs.JobStatus
 Meadowlark.Foundation.Jobs.JobStatus.<Clone>$() -> Meadowlark.Foundation.Jobs.JobStatus!
 Meadowlark.Foundation.Jobs.JobStatus.Description.get -> string!

@@ -7,6 +7,8 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+## 0.22.0 (2026-12-22)
+
 ### Every package
 
 - **Changed** Every package is at 0.22.0, because the OpenAPI document has new paths for controllers mapped on a route

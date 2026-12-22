@@ -98,3 +98,21 @@ override Meadowlark.Foundation.Platform.Testing.RecordedRequest.GetHashCode() ->
 override Meadowlark.Foundation.Platform.Testing.RecordedRequest.ToString() -> string!
 static Meadowlark.Foundation.Platform.Testing.RecordedRequest.operator !=(Meadowlark.Foundation.Platform.Testing.RecordedRequest? left, Meadowlark.Foundation.Platform.Testing.RecordedRequest? right) -> bool
 static Meadowlark.Foundation.Platform.Testing.RecordedRequest.operator ==(Meadowlark.Foundation.Platform.Testing.RecordedRequest? left, Meadowlark.Foundation.Platform.Testing.RecordedRequest? right) -> bool
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironment.Is64BitOperatingSystem.get -> bool
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironment.MachineName.get -> string!
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironment.OsVersion.get -> System.OperatingSystem!
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironment.ProcessPath.get -> string?
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironment.UserDomainName.get -> string!
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironment.UserName.get -> string!
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.Is64BitOperatingSystem.get -> bool
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.Is64BitOperatingSystem.init -> void
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.MachineName.get -> string!
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.MachineName.init -> void
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.OsVersion.get -> System.OperatingSystem!
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.OsVersion.init -> void
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.ProcessPath.get -> string?
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.ProcessPath.init -> void
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.UserDomainName.get -> string!
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.UserDomainName.init -> void
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.UserName.get -> string!
+Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.UserName.init -> void
