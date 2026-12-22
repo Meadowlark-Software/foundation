@@ -36,9 +36,9 @@ public sealed class PatchedInputComposer
     /// <param name="sendHoverPair">
     /// <see langword="true"/> to send hit-test and set-cursor messages before each move; otherwise, <see langword="false"/>.
     /// </param>
-    /// <returns>The process opened for writing and the session. The caller must dispose both, the session first.</returns>
+    /// <returns>A session that, when it is disposed, restores every patch and then closes the process.</returns>
     /// <remarks>If the patches cannot be applied, the process is closed before the exception propagates.</remarks>
-    public (RemoteProcess Writable, PatchedInputSession Session) Open(
+    public PatchedInputSession Open(
         IRemoteProcessOpener processes,
         IWindow window,
         DiscretePoint aim,
@@ -50,7 +50,10 @@ public sealed class PatchedInputComposer
 
         try
         {
-            return (writable, For(writable, window, aim, hold, patchMouseLeave, sendHoverPair));
+            var session = For(writable, window, aim, hold, patchMouseLeave, sendHoverPair);
+            session.CloseWhenRestored(writable);
+
+            return session;
         }
         catch
         {
@@ -74,7 +77,9 @@ public sealed class PatchedInputComposer
     /// <param name="sendHoverPair">
     /// <see langword="true"/> to send hit-test and set-cursor messages before each move; otherwise, <see langword="false"/>.
     /// </param>
-    /// <returns>A session that restores every patch when it is disposed.</returns>
+    /// <returns>
+    /// A session that restores every patch when it is disposed. The caller disposes <paramref name="target"/> after it.
+    /// </returns>
     public PatchedInputSession For(
         RemoteProcess target,
         IWindow window,
