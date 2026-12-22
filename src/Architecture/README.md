@@ -3,15 +3,15 @@
 Checks that a codebase follows its architecture rules, for use in tests with any test framework.
 
 ```csharp
-var result = await new SolutionCheck(new PhysicalFileSystem(), repositoryRoot, "Concerts.slnx", exceptions: [])
-    .RunAsync(cancellationToken);
-Assert.True(result.Passed, string.Join(Environment.NewLine, result.Violations));
+[Fact]
+public Task EveryProjectIsInTheSolution() => ArchitectureAssert.PassesAsync(
+    new SolutionCheck(RepositoryRoot.Path, "Concerts.slnx"), TestContext.Current.CancellationToken);
 ```
 
-Each check implements `IArchitectureCheck` and returns a `CheckResult`, which passes only if the check inspected
-something and found no `Violation`. With xUnit v3, `ArchitectureAssert.PassesAsync` in
-`Meadowlark.Foundation.Architecture.Xunit` runs a check and lists its violations. For rules that a single file can
-break, use the analyzers in `Meadowlark.Foundation.Build`.
+`ArchitectureAssert.PassesAsync` throws an exception when the check inspected nothing or found any violation, and lists
+every violation. To read the result yourself, call the check's `RunAsync`. `RepositoryRoot` is in
+`Meadowlark.Foundation.Platform.Testing`. For rules that a single file can break, use the analyzers in
+`Meadowlark.Foundation.Build`.
 
 ## Checks
 
@@ -27,8 +27,9 @@ Pass the known violations as `exceptions`; a check reports each one that no long
 
 ```csharp
 new RegistrationCheck(
-    typeof(IPriceSource).Assembly.GetTypes(), services => services.AddPricingServices(), exceptions: []);
-new MigrationCheck(fileSystem, repositoryRoot, "Meadowlark.Orders.", migrationHost.Services.MigratedContexts());
+    typeof(IPriceSource).Assembly.GetTypes(), services => services.AddPricingServices(),
+    exceptions: ["Meadowlark.Pricing.PriceImport"]);
+new MigrationCheck(repositoryRoot, "Meadowlark.Orders.", migrationHost.Services.MigratedContexts());
 ```
 
 ## Dependency table
@@ -47,5 +48,5 @@ reference. A name can contain the wildcard `*` and the slice placeholder `X`; th
 | `*` | none |
 
 ```csharp
-new DependencyTableCheck(fileSystem, repositoryRoot, "AGENTS.md", exceptions: []);
+new DependencyTableCheck(repositoryRoot, "AGENTS.md");
 ```

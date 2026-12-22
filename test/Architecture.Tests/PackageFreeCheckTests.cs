@@ -52,5 +52,5 @@ public sealed class PackageFreeCheckTests
     }
 
     private static Task<CheckResult> RunAsync(InMemoryRepository repository) =>
-        new PackageFreeCheck(repository.FileSystem, repository.Root, ["Shared"]).RunAsync(Token);
+        new PackageFreeCheck(repository.Root, ["Shared"], repository.FileSystem).RunAsync(Token);
 }

@@ -72,6 +72,10 @@ public abstract class PostgresServerFixture : IAsyncLifetime
     /// <inheritdoc cref="PostgresTestServer.CreateDatabaseAsync(CancellationToken)"/>
     public Task<string> CreateDatabaseAsync(CancellationToken cancellationToken) => _server.CreateDatabaseAsync(cancellationToken);
 
+    /// <inheritdoc cref="PostgresTestServer.CreateDatabaseAsync(string, CancellationToken)"/>
+    internal Task<string> CreateDatabaseAsync(string template, CancellationToken cancellationToken) =>
+        _server.CreateDatabaseAsync(template, cancellationToken);
+
     /// <summary>Stops and removes the server and every database in it.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     /// <remarks>xUnit calls it after the assembly's last test.</remarks>

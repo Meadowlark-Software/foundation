@@ -191,7 +191,7 @@ public sealed class RegistrationCheckTests
     [InlineData(typeof(Samples.AsyncReaderSession))]
     public async Task ATypeAComposerConstructsCountsAsRegistered(Type composer)
     {
-        var result = await new RegistrationCheck([typeof(Samples.IReader), typeof(Samples.FileReader)], _ => { }, [composer], []).RunAsync(Token);
+        var result = await new RegistrationCheck([typeof(Samples.IReader), typeof(Samples.FileReader)], _ => { }, composers: [composer]).RunAsync(Token);
 
         Assert.True(result.Passed, string.Join("; ", result.Violations));
     }
@@ -213,8 +213,7 @@ public sealed class RegistrationCheckTests
         var result = await new RegistrationCheck(
             [typeof(Samples.IBehavior), typeof(Samples.RegisteredBehavior)],
             services => Samples.AddSampleServices(services),
-            [typeof(Samples.ReaderSession)],
-            []).RunAsync(Token);
+            composers: [typeof(Samples.ReaderSession)]).RunAsync(Token);
 
         Assert.Equal(typeof(Samples.ReaderSession).FullName, Assert.Single(result.Violations).Subject);
     }

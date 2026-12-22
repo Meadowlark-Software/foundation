@@ -44,7 +44,7 @@ public sealed class MigrationCheckTests
     {
         var repository = await new InMemoryRepository().WithFileAsync("src/Orders.Persistence/Orders.Persistence.csproj", Csproj);
 
-        var result = await new MigrationCheck(repository.FileSystem, repository.Root, "Nowhere.", []).RunAsync(Token);
+        var result = await new MigrationCheck(repository.Root, "Nowhere.", [], fileSystem: repository.FileSystem).RunAsync(Token);
 
         Assert.False(result.Passed);
         Assert.Contains("its assembly Nowhere.Orders.Persistence did not load", Assert.Single(result.Violations).Message, StringComparison.Ordinal);
@@ -53,7 +53,7 @@ public sealed class MigrationCheckTests
     private static async Task<CheckResult> RunAsync(IReadOnlyCollection<Type> migrated)
     {
         var repository = await new InMemoryRepository().WithFileAsync(Project, Csproj);
-        return await new MigrationCheck(repository.FileSystem, repository.Root, Prefix, migrated, Suffix).RunAsync(Token);
+        return await new MigrationCheck(repository.Root, Prefix, migrated, Suffix, repository.FileSystem).RunAsync(Token);
     }
 
     private sealed class OrdersContext : DbContext;

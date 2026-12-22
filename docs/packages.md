@@ -18,7 +18,7 @@ repository made from the templates sets it once, as `MeadowlarkFoundationVersion
 | `Meadowlark.Foundation.Http` | Typed clients for third-party sources, as `csharp 28` requires: a `User-Agent` that names a contact, a few retries of a source's own failures but none of a refusal, and timeouts |
 | `Meadowlark.Foundation.Jobs` | Background work for a generic host: scheduled jobs that each run in one process at a time, run-once jobs, and step timings |
 | `Meadowlark.Foundation.Persistence.Postgres` | EF Core on Postgres: context registration, a migration job that maintains a least-privilege role, Serializable retries, a job lock, a transactional outbox, keyset paging, a readiness check, shared data protection keys, and sessions kept on the server |
-| `Meadowlark.Foundation.Persistence.Postgres.Testing` | A Postgres container for tests, with an empty database per test, the xUnit v3 assembly fixture that starts it, and an EF context's test database. Used only by tests |
+| `Meadowlark.Foundation.Persistence.Postgres.Testing` | A Postgres container for tests, with an empty database per test, the xUnit v3 assembly fixture that starts it, and a context's test database, with the tables and services of the service's own registration. Used only by tests |
 | `Meadowlark.Foundation.Platform` | The seams `csharp 16` requires, `IFileSystem`, `IEnvironment`, and `IConsole`; the JSON settings every application shares; and `Page` and `PageRequest`, for lists read a page at a time |
 | `Meadowlark.Foundation.Platform.Testing` | In-memory doubles of those seams, and `RecordedResponses`, which replaces the network. Used only by tests |
 | `Meadowlark.Foundation.Processes` | Interfaces for reading another process's memory and sending it input, and the parts that need no operating system: byte patterns, region searches, and held modifier keys |
@@ -27,8 +27,7 @@ repository made from the templates sets it once, as `MeadowlarkFoundationVersion
 | `Meadowlark.Foundation.Web` | What every web API that serves its own client shares: trusted proxies, HSTS, allowed host names, a body limit, a cross-site guard, security headers, problem details, a session cookie with sign-out on every instance, rate limits, cached answers and CORS for endpoints that ask for them, and the files of a single-page app or static site |
 | `Meadowlark.Foundation.Web.SignIn` | Sign-in through an OpenID Connect provider, such as Microsoft Entra ID, into Web's session cookie, and sign-in by name in development with no provider. A separate package, so that services without sign-in do not depend on the OpenID Connect handler |
 | `Meadowlark.Foundation.Web.Testing` | For tests over real HTTP: a loopback site that runs a service's pipeline and keeps its logs, an API site that runs a slice's endpoints behind the web defaults with a test sign-in, a client that keeps Secure cookies over loopback HTTP, and a check of the kept OpenAPI document. Used only by tests |
-| `Meadowlark.Foundation.Architecture` | The checks `csharp 4` and `5` name, and the solution check. Used only by tests |
-| `Meadowlark.Foundation.Architecture.Xunit` | xUnit v3 assertions for those checks. Used only by tests |
+| `Meadowlark.Foundation.Architecture` | The checks `csharp 4` and `5` name, the solution check, and an assertion for them in any test framework. Used only by tests |
 | `Meadowlark.Foundation.Templates` | `dotnet new meadowlark`, which creates a service repository with these packages, `AGENTS.md`, and the finish commands, and `dotnet new meadowlark-slice`, which adds a slice to one |
 
 | npm package | Purpose |

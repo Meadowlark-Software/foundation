@@ -158,6 +158,61 @@ public sealed class ProjectHostTests
     }
 
     [Fact]
+    public async Task AValueOnlyTheDeploymentSetsIsWhatTheHostReads()
+    {
+        using var host = await BuildWebAsync(
+            ContainerAppsApi().Resource,
+            TestHosts.OrdersApiAsync,
+            new ProjectHostOptions { DeploymentValues = new Dictionary<string, string> { [LimitVariable] = OtherLimit } });
+
+        Assert.Equal(7, host.Services.GetRequiredService<TestHosts.OrdersSettings>().Limit);
+    }
+
+    [Fact]
+    public async Task ADeploymentValueTheAppHostNowGivesIsRefused()
+    {
+        var api = ContainerAppsApi().WithEnvironment(LimitVariable, Limit);
+
+        var refusal = await Assert.ThrowsAsync<ArgumentException>(() => BuildWebAsync(
+            api.Resource,
+            TestHosts.OrdersApiAsync,
+            new ProjectHostOptions { DeploymentValues = new Dictionary<string, string> { ["ORDERS__LIMIT"] = OtherLimit } }));
+
+        Assert.Contains("Remove it from ProjectHostOptions.DeploymentValues", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AResourceTheAppHostDoesNotHaveIsRefusedWithTheOnesItHas()
+    {
+        var resources = new IResource[] { OrdersJob().Resource, ContainerAppsApi().Resource };
+
+        var refusal = Assert.Throws<ArgumentException>(() => ProjectHost.ResourceNamed(resources, "orders"));
+
+        Assert.Contains($"{Api}, {Job}", refusal.Message, StringComparison.Ordinal);
+        Assert.Same(resources[0], ProjectHost.ResourceNamed(resources, Job));
+    }
+
+    [Fact]
+    public async Task ALibraryGivenAsTheAppHostIsRefused()
+    {
+        var library = typeof(ProjectHost).Assembly;
+
+        var refusal = await Assert.ThrowsAsync<ArgumentException>(
+            () => ProjectHost.BuildPublishedAsync(library, Api, library, cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.Contains("Pass the app host's assembly", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task APublishedAppHostIsNotReadAsARunningOne()
+    {
+        var library = typeof(ProjectHost).Assembly;
+
+        await Assert.ThrowsAsync<ArgumentException>(() => ProjectHost.BuildPublishedAsync(
+            library, Api, library, new ProjectHostOptions { Operation = DistributedApplicationOperation.Run }, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task AnOptionCheckedAsTheHostStartsIsChecked()
     {
         var job = Model.CreatePublishBuilder().AddExecutable(Job, "dotnet", ".").WithEnvironment(LimitVariable, "0");

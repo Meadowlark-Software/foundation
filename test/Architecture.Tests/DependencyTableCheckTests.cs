@@ -295,5 +295,5 @@ public sealed class DependencyTableCheckTests
         $"""<Project Sdk="Microsoft.NET.Sdk"><ItemGroup>{string.Concat(references.Select(r => $"""<ProjectReference Include="../{r}/{r}.csproj" />"""))}</ItemGroup></Project>""";
 
     private static Task<CheckResult> RunAsync(InMemoryRepository repository) =>
-        new DependencyTableCheck(repository.FileSystem, repository.Root, "AGENTS.md", []).RunAsync(Token);
+        new DependencyTableCheck(repository.Root, "AGENTS.md", fileSystem: repository.FileSystem).RunAsync(Token);
 }

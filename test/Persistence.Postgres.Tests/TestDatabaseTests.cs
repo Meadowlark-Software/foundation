@@ -1,8 +1,10 @@
 using System.Data.Common;
+using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Meadowlark.Foundation.Persistence.Postgres.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
@@ -15,9 +17,8 @@ public sealed class TestDatabaseTests
     private const int ManyDatabases = 25;
 
     // Made in field initializers, as a test that cannot take the server through its constructor makes them.
-    private readonly TestDatabase<OrdersContext> _database = new();
-    private readonly TestDatabase<OrdersContext> _other = new();
-    private readonly TestDatabase<OrdersContext> _efNames = new() { SnakeCaseNames = false };
+    private readonly OrdersDatabase _database = new();
+    private readonly OrdersDatabase _other = new();
 
     private readonly PostgresServer _server;
 
@@ -67,14 +68,55 @@ public sealed class TestDatabaseTests
         }
     }
 
+    // The names once came from a property each test set by hand, so a test that forgot it passed on tables the service
+    // does not have.
     [Fact]
-    public async Task NamesAreSnakeCaseUnlessTurnedOff()
+    public async Task NamesAreTheOnesTheRegistrationGives()
     {
-        await using var snake = await _database.CreateContextAsync(Token);
-        await using var ef = await _efNames.CreateContextAsync(Token);
+        await using var snake = await new MeterDatabase().CreateContextAsync(Token);
+        await using var ef = await new EfNamedMeterDatabase().CreateContextAsync(Token);
 
-        Assert.Equal(["id", "item_name"], await ColumnsAsync(snake, "items"));
-        Assert.Equal(["Id", "ItemName"], await ColumnsAsync(ef, "Items"));
+        Assert.Contains("source_system", await ColumnsAsync(snake, MeterContext.Schema, "readings"));
+        Assert.Contains("Source_System", await ColumnsAsync(ef, MeterContext.Schema, "readings"));
+    }
+
+    [Fact]
+    public async Task TheTablesComeFromTheMigrations()
+    {
+        await using var context = await _database.CreateContextAsync(Token);
+
+        Assert.Equal(["20261203000000_CreateOrders"], await context.Database.GetAppliedMigrationsAsync(Token));
+    }
+
+    [Fact]
+    public async Task AScopeHasTheServicesTheRegistrationAdds()
+    {
+        await using (var scope = await _database.CreateScopeAsync(Token))
+        {
+            var context = scope.ServiceProvider.GetRequiredService<OrdersContext>();
+            context.Items.Add(new Item { ItemName = Marker });
+            await context.SaveChangesAsync(Token);
+            Assert.NotNull(scope.ServiceProvider.GetRequiredService<ISerializableWork>());
+        }
+
+        await using var later = await _database.CreateContextAsync(Token);
+        Assert.Equal(1, await later.Items.CountAsync(Token));
+    }
+
+    [Fact]
+    public async Task ARegistrationThatLeavesTheContextOutIsNamed()
+    {
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => new EmptyDatabase().CreateContextAsync(Token));
+
+        Assert.Contains($"does not register {nameof(StockContext)}", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task MigrationsThatCannotBeLoadedAreNamed()
+    {
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => new UnloadableDatabase().CreateContextAsync(Token));
+
+        Assert.Contains("Reference the project that builds Orders.Nowhere", refusal.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -91,7 +133,7 @@ public sealed class TestDatabaseTests
     [Fact]
     public async Task ADatabaseGivenItsServerIsMadeThere()
     {
-        var database = new TestDatabase<OrdersContext>(_server);
+        var database = new OrdersDatabase(_server);
 
         await using var context = await database.CreateContextAsync(Token);
 
@@ -105,7 +147,7 @@ public sealed class TestDatabaseTests
         var providers = new HashSet<object>(ReferenceEqualityComparer.Instance);
         for (var i = 0; i < ManyDatabases; i++)
         {
-            await using var context = await new TestDatabase<OrdersContext>().CreateContextAsync(new CommandCounter(), Token);
+            await using var context = await new OrdersDatabase().CreateContextAsync(new CommandCounter(), Token);
             providers.Add(context.GetService<IModelSource>());
         }
 
@@ -124,14 +166,14 @@ public sealed class TestDatabaseTests
         Assert.Equal(0, await context.Items.CountAsync(Token));
     }
 
-    private static async Task<List<string>> ColumnsAsync(OrdersContext context, string table)
+    private static async Task<List<string>> ColumnsAsync(DbContext context, string schema, string table)
     {
         var connection = (NpgsqlConnection)context.Database.GetDbConnection();
         await connection.OpenAsync(Token);
         await using var command = new NpgsqlCommand(
             "SELECT column_name FROM information_schema.columns WHERE table_schema = @schema AND table_name = @table ORDER BY column_name",
             connection);
-        command.Parameters.AddWithValue("schema", OrdersContext.Schema);
+        command.Parameters.AddWithValue("schema", schema);
         command.Parameters.AddWithValue("table", table);
         var columns = new List<string>();
         await using var reader = await command.ExecuteReaderAsync(Token);
@@ -142,6 +184,17 @@ public sealed class TestDatabaseTests
 
         return columns;
     }
+
+    private sealed class MeterDatabase() : TestDatabase<MeterContext>(
+        (builder, database) => builder.AddPostgresContext<MeterContext>(new PostgresContext { ConnectionStringName = database }));
+
+    private sealed class EfNamedMeterDatabase() : TestDatabase<MeterContext>(
+        (builder, database) => builder.AddPostgresContext<MeterContext>(new PostgresContext { ConnectionStringName = database, SnakeCaseNames = false }));
+
+    private sealed class EmptyDatabase() : TestDatabase<StockContext>((_, _) => { });
+
+    private sealed class UnloadableDatabase() : TestDatabase<StockContext>((builder, database) => builder.AddPostgresContext<StockContext>(
+        new PostgresContext { ConnectionStringName = database, MigrationsAssembly = "Orders.Nowhere" }));
 
     private sealed class CommandCounter : DbCommandInterceptor
     {

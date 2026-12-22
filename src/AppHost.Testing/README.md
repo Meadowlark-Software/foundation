@@ -5,26 +5,20 @@ does not read and services it cannot create before a deployment does. Reference 
 
 ## Checking a deployment's settings
 
-`ProjectHost.BuildAsync` reads the environment the app host's model gives a resource and runs the host's entry point
-with it until the host is built. Settings checks run, such as those of `AddSettings` and `AddWebDefaults`, and so does
-the validation of options at startup. The host itself does not run: no hosted service starts, and nothing is migrated or
-connected to.
+`ProjectHost.BuildPublishedAsync` builds the app host's model as `aspire publish` does, reads the environment it gives a
+resource, and runs the host's entry point with it until the host is built. Settings checks run, such as those of
+`AddSettings` and `AddWebDefaults`, and so does the validation of options at startup. The host itself does not run: no
+hosted service starts, and nothing is migrated or connected to.
 
-The test project references the app host, the host, `Aspire.Hosting.Testing` and this package, and builds the app
-host's model as `aspire publish` does:
+The test project references the app host, the host, and this package:
 
 ```csharp
 [Fact]
 public async Task TheMigrationJobStartsWithWhatADeploymentGivesIt()
 {
-    var token = TestContext.Current.CancellationToken;
-    await using var appHost = await DistributedApplicationTestingBuilder.CreateAsync<Projects.AppHost>(
-        ["--operation", "publish"], token);
-    var migrations = appHost.Resources.OfType<IResourceWithEnvironment>()
-        .Single(resource => resource.Name == "orders-migrations");
-
-    using var host = await ProjectHost.BuildAsync(
-        migrations,
+    using var host = await ProjectHost.BuildPublishedAsync(
+        typeof(Projects.AppHost).Assembly,
+        "orders-migrations",
         Assembly.Load("Orders.Persistence.Migrations.Host"),
         new ProjectHostOptions
         {
@@ -33,7 +27,7 @@ public async Task TheMigrationJobStartsWithWhatADeploymentGivesIt()
                 ["ConnectionStrings__orders-db"] = "Host=localhost;Database=orders;Username=test;Password=test",
             },
         },
-        token);
+        TestContext.Current.CancellationToken);
 }
 ```
 
@@ -51,7 +45,12 @@ checked.
 When published, a value that a deployment resolves, such as a connection string, is an expression that the host may fail
 to parse. Replace it with a valid value in `ProjectHostOptions.Values`, as in the sample above.
 
-## Run
+Set a value that the deployment sets and the app host does not, such as a sign-in provider's client ID, in
+`ProjectHostOptions.DeploymentValues`. Pass the app host's own arguments, such as the one that chooses where it
+publishes, in `ProjectHostOptions.AppHostArguments`.
 
-To read the real values that a running app host gives, set `ProjectHostOptions.Operation` to
-`DistributedApplicationOperation.Run`. Build the model for the same operation, and start the app host first.
+## Your own model
+
+To change the app host's model first, build it in the test and pass its resource to `ProjectHost.BuildAsync`. To read the
+real values that a running app host gives, also set `ProjectHostOptions.Operation` to
+`DistributedApplicationOperation.Run`, build the model for the same operation, and start the app host first.

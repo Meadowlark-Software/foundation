@@ -1,5 +1,4 @@
 using Meadowlark.Foundation.Architecture;
-using Meadowlark.Foundation.Architecture.Xunit;
 using Meadowlark.Foundation.Platform;
 using Meadowlark.Foundation.Platform.Testing;
 
@@ -15,17 +14,17 @@ public sealed class RepositoryArchitectureTests
 
     [Fact]
     public Task ProjectReferencesFollowTheDependencyTable() => ArchitectureAssert.PassesAsync(
-        new DependencyTableCheck(FileSystem, RepositoryRoot.Path, "AGENTS.md", []), Token);
+        new DependencyTableCheck(RepositoryRoot.Path, "AGENTS.md"), Token);
 
     [Fact]
     public Task EveryProjectIsInTheSolution() => ArchitectureAssert.PassesAsync(
-        new SolutionCheck(FileSystem, RepositoryRoot.Path, SolutionFile, []), Token);
+        new SolutionCheck(RepositoryRoot.Path, SolutionFile), Token);
 
     // Contracts are data shared by every layer of a slice, so they depend on nothing. The contracts projects are found from
     // the names of the services projects, so a new slice is checked without being listed.
     [Fact]
     public Task ContractsStandAlone() => ArchitectureAssert.PassesAsync(
-        new PackageFreeCheck(FileSystem, RepositoryRoot.Path, SliceContracts()), Token);
+        new PackageFreeCheck(RepositoryRoot.Path, SliceContracts()), Token);
 
     private static string[] SliceContracts() =>
     [

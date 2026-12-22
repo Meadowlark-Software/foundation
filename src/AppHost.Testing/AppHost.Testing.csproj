@@ -8,6 +8,8 @@
 
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting" />
+    <!-- For the testing builder, with which BuildPublishedAsync builds an app host's model. -->
+    <PackageReference Include="Aspire.Hosting.Testing" />
     <!--
       A security pin; the code does not use this package. Aspire.Hosting references YamlDotNet 18.1.0, whose
       high-severity advisory (GHSA-r5w3-c3gf-w53h, fixed in 18.1.2) makes every test project that uses this package warn

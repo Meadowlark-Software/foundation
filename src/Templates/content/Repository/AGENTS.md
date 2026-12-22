@@ -40,8 +40,8 @@ Angular → Web.Api.Host (endpoints from X.WebApi) → X.Services → X.Persiste
 | `Web.Api.Host` | `Host.Persistence`, `X.Persistence`, `X.WebApi`; the `Hosting`, `ServiceDefaults`, `Web`, `Web.SignIn` and OpenAPI packages |
 | `Persistence.Migrations.Host` | `Host.Persistence`, `X.Persistence`; the `ServiceDefaults` and EF design packages |
 | `Host.Persistence` | No project; the `Persistence.Postgres` and `DataProtection.Azure` packages |
-| `AppHost.Tests` | `AppHost`, `Persistence.Migrations.Host`, `Web.Api.Host`; the `AppHost.Testing` and `Aspire.Hosting.Testing` packages |
-| `Architecture.Tests` | `Persistence.Migrations.Host`; the `Architecture.Xunit`, `Platform`, `Platform.Testing`, and `Web.Testing` packages |
+| `AppHost.Tests` | `AppHost`, `Persistence.Migrations.Host`, `Web.Api.Host`; the `AppHost.Testing` package |
+| `Architecture.Tests` | `Persistence.Migrations.Host`; the `Architecture`, `Platform`, `Platform.Testing`, and `Web.Testing` packages |
 | `X` | No project and no package |
 | `X.Services` | its own `X`; the `Platform` package, for `Page` and `PageRequest` |
 | `X.Persistence` | its own `X.Services`; the `Persistence.Postgres` package |

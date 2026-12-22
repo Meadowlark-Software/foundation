@@ -48,17 +48,26 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ### Meadowlark.Foundation.AppHost.Testing
 
+- **Added** `ProjectHost.BuildPublishedAsync` builds the app host's model as published, finds the resource by name, and
+  builds its host, in one call. `ProjectHostOptions.AppHostArguments` holds the app host's own arguments.
+- **Added** `ProjectHostOptions.DeploymentValues` holds the values that the deployment sets and the app host does not.
 - **Fixed** A test project no longer gets warning NU1903. The package brings in `YamlDotNet` 18.1.2 instead of the
   vulnerable 18.1.0 that `Aspire.Hosting` requires.
 - **Changed** The XML docs, README, and exception messages are shorter and clearer.
 
 ### Meadowlark.Foundation.Architecture
 
+- **Added** `ArchitectureAssert`, from `Meadowlark.Foundation.Architecture.Xunit`. It works with any test framework, and
+  throws an `ArchitectureCheckFailedException`.
+- **Changed** Each check reads the disk and allows no exceptions unless told otherwise. The file system is now the last
+  argument, and `RegistrationCheck` takes its composers after its exceptions.
+- **Removed** `Meadowlark.Foundation.Architecture.Xunit` is no longer published.
+- **Upgrading** Reference this package instead of `Meadowlark.Foundation.Architecture.Xunit`, and remove
+  `using Meadowlark.Foundation.Architecture.Xunit;`.
+- **Upgrading** Remove the file system from the start of each check's arguments, and `[]` where a check has no
+  exceptions: `new SolutionCheck(RepositoryRoot.Path, "Concerts.slnx")`. Name the `composers` argument of a
+  `RegistrationCheck` that has one.
 - **Changed** The XML docs, README, and violation messages are shorter and clearer.
-
-### Meadowlark.Foundation.Architecture.Xunit
-
-- **Changed** The XML docs, README, and failure messages are shorter and clearer.
 
 ### Meadowlark.Foundation.Build
 
@@ -109,6 +118,15 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ### Meadowlark.Foundation.Persistence.Postgres.Testing
 
+- **Changed** `TestDatabase<TContext>` is now an abstract class that takes the service's own registration, so a test's
+  tables have the service's names. The tables come from the context's migrations, or from its model if it has none, and
+  are created once for each derived class.
+- **Added** `TestDatabase<TContext>.CreateScopeAsync` creates a scope of the services the registration adds.
+- **Removed** `TestDatabase<TContext>.SnakeCaseNames`. The registration sets the names.
+- **Upgrading** Derive a class for each context, such as
+  `internal sealed class OrdersDatabase() : TestDatabase<OrdersContext>((builder, database) => builder.AddOrdersPersistence(database));`,
+  and use it in place of `TestDatabase<OrdersContext>`. If the registration names a `MigrationsAssembly`, reference the
+  project that builds it from the test project.
 - **Changed** The XML docs, README, and exception messages are shorter and clearer.
 
 ### Meadowlark.Foundation.Platform
@@ -152,6 +170,8 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ### Meadowlark.Foundation.Templates
 
+- **Changed** A new repository's host tests and a new slice's repository tests use `ProjectHost.BuildPublishedAsync` and
+  `TestDatabase`, in place of code of their own.
 - **Changed** The README, and the comments and documentation in the generated files, are shorter and clearer.
 
 ### Meadowlark.Foundation.Web
