@@ -1,4 +1,6 @@
+using Meadowlark.Foundation.Hosting;
 using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -14,12 +16,14 @@ namespace Meadowlark.Foundation.Web.Sessions;
 /// </remarks>
 internal sealed class InProcessSignOutsCheck : IHostedService
 {
+    private readonly IServiceScopeFactory _scopes;
     private readonly IDistributedCache _cache;
     private readonly IHostEnvironment _environment;
     private readonly ILogger<InProcessSignOutsCheck> _logger;
 
-    public InProcessSignOutsCheck(IDistributedCache cache, IHostEnvironment environment, ILogger<InProcessSignOutsCheck> logger)
+    public InProcessSignOutsCheck(IServiceScopeFactory scopes, IDistributedCache cache, IHostEnvironment environment, ILogger<InProcessSignOutsCheck> logger)
     {
+        _scopes = scopes;
         _cache = cache;
         _environment = environment;
         _logger = logger;
@@ -27,7 +31,10 @@ internal sealed class InProcessSignOutsCheck : IHostedService
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        if (_cache is MemoryDistributedCache && !_environment.IsDevelopment())
+        using var scope = _scopes.CreateScope();
+        if (_cache is MemoryDistributedCache
+            && !_environment.IsDevelopment()
+            && scope.ServiceProvider.GetRequiredService<IPersonSignOuts>() is DistributedCacheSignOuts)
         {
             WebLog.SignOutsInProcess(_logger);
         }

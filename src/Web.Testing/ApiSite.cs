@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Meadowlark.Foundation.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Meadowlark.Foundation.Web.DependencyInjection;
 using Meadowlark.Foundation.Web.Sessions;
@@ -88,7 +89,11 @@ public sealed class ApiSite : IAsyncDisposable
     public HttpClient Client => _site.Client;
 
     /// <summary>Gets the people the endpoints signed out everywhere through <see cref="IPersonSignOuts"/>, in order.</summary>
-    /// <remarks>The site registers <see cref="IPersonSignOuts"/> in place of the sessions a service ends.</remarks>
+    /// <remarks>
+    /// The site registers <see cref="IPersonSignOuts"/> in place of the sessions a service ends, before
+    /// <see cref="ApiSiteOptions.Register"/>. Nothing is recorded here if that registers another, as
+    /// <c>AddPostgresSessions</c> does.
+    /// </remarks>
     public IReadOnlyList<string> SignedOutEverywhere => _signOuts.People;
 
     /// <summary>Starts listening on a free loopback port.</summary>

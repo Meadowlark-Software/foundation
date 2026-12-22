@@ -37,3 +37,5 @@ nobody reads does not ensure.
 
 **Revisit** when a service needs a sign-out that fails closed, such as one whose sessions reach money, or when Web
 gains a shared store of its own, such as for Data Protection, that could keep the sign-outs instead of the cache.
+Sessions kept in Postgres since became such a store: see
+[`2026-12-21-postgres-sessions-end-everywhere.md`](2026-12-21-postgres-sessions-end-everywhere.md).

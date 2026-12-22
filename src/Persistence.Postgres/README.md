@@ -112,11 +112,11 @@ builder.AddPostgresDataProtectionKeys<OrdersContext>(protection);
 
 `AddPostgresSessions` stores the cookie sign-in's sessions, such as `AddCookieSignIn`'s in `Meadowlark.Foundation.Web`,
 in the context's table, so the cookie holds only a random key and ending a session ends every copy of it. Call
-`modelBuilder.HasSessions()` in the context and add a migration. `IPersonSessions` ends every session of one person,
-such as after a password change.
+`modelBuilder.HasSessions()` in the context and add a migration. Signing out then ends every session of the person, and
+`IPersonSignOuts`, in `Meadowlark.Foundation.Hosting`, does so for anyone, such as after a password change.
 
 ```csharp
-await sessions.EndAllAsync(user.RequiredPersonKey(), cancellationToken);
+await signOuts.SignOutEverywhereAsync(user.RequiredPersonKey(), cancellationToken);
 ```
 
 ## Outbox

@@ -38,7 +38,7 @@ internal static partial class WebLog
     [LoggerMessage(
         EventId = 6,
         Level = LogLevel.Error,
-        Message = "A sign-out could not be written to the distributed cache: the browser signing out lost its cookie, but the person's other sessions still stand")]
+        Message = "A person could not be signed out everywhere: the browser signing out lost its cookie, but their other sessions still stand")]
     public static partial void SignOutNotRecorded(ILogger logger, Exception exception);
 
     [LoggerMessage(
@@ -50,7 +50,7 @@ internal static partial class WebLog
     [LoggerMessage(
         EventId = 8,
         Level = LogLevel.Warning,
-        Message = "No IDistributedCache every instance shares is registered, so a sign-out ends the person's other sessions only on this instance; register one, such as Redis's, if the service runs as more than one")]
+        Message = "No IDistributedCache every instance shares is registered, so a sign-out ends the person's other sessions only on this instance; if the service runs as more than one, register one, such as Redis's, or keep the sessions in the database with AddPostgresSessions")]
     public static partial void SignOutsInProcess(ILogger logger);
 
     [LoggerMessage(

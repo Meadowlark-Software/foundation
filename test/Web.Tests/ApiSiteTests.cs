@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Claims;
+using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.Web.Testing;
 using Meadowlark.Foundation.Web.Sessions;
 using Microsoft.AspNetCore.Builder;

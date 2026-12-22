@@ -34,12 +34,8 @@ Microsoft Entra ID, Google, Auth0 or Keycloak. Under `aspire run` none is needed
 the client's sign-in page asks only for a name, and signs that name in, as the same person each time, with a warning in
 the API's log; only a browser on the same machine may sign in this way. Each slice keeps a person's data under the `NameIdentifier` claim, the provider's `sub`, and the client
 shows the `Name` claim. Each session is kept in the `host` schema of the database (`AddPostgresSessions` on
-`HostContext`), so signing out ends it in every browser that holds a copy of the cookie, and
-`IPersonSessions.EndAllAsync` ends every session of a person, such as one the provider has removed. Signing out also
-ends every other session the person signed in to before it, as `IPersonSignOuts.SignOutEverywhereAsync` does, through
-the API's `IDistributedCache`: in its own process unless it registers one every instance shares, such as Redis's, so
-with more than one instance of the API, register one. Until then, the API logs a warning as it starts outside
-development saying a sign-out reaches only its own instance.
+`HostContext`), so signing out ends every session of the person, in every browser and on every instance of the API.
+`IPersonSignOuts.SignOutEverywhereAsync` does the same for someone else, such as a person the provider has removed.
 
 To deploy, register the API with the provider as a web application whose redirect URI is
 `https://<the API's host>/signin-oidc`, and give the API these settings, the secret from a secret store or the

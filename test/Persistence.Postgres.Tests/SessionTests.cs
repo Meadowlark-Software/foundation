@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Claims;
+using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Meadowlark.Foundation.Persistence.Postgres.Sessions;
 using Meadowlark.Foundation.Web;
@@ -8,6 +9,7 @@ using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,7 +41,9 @@ public sealed class SessionTests : IAsyncLifetime
 
     private readonly PostgresServer _server;
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero));
+    private readonly IDataProtectionProvider _keys = new EphemeralDataProtectionProvider();
     private LoopbackSite? _site;
+    private LoopbackSite? _second;
 
     public SessionTests(PostgresServer server)
     {
@@ -50,36 +54,14 @@ public sealed class SessionTests : IAsyncLifetime
 
     private LoopbackSite Site => _site ?? throw new InvalidOperationException("The site starts in InitializeAsync.");
 
+    // Another instance of the service, which shares only the database and the keys.
+    private LoopbackSite Second => _second ?? throw new InvalidOperationException("The second instance starts in InitializeAsync.");
+
     public async ValueTask InitializeAsync()
     {
         var database = await _server.CreateDatabaseAsync(Token);
-        _site = new LoopbackSite(new LoopbackSiteOptions
-        {
-            // The sweeper is left off, so a test runs its passes itself rather than whenever the clock moves.
-            Settings = new Dictionary<string, string?>
-            {
-                [$"ConnectionStrings:{TestHosts.OrdersConnection}"] = database,
-                ["Jobs:Off:0"] = SessionHostApplicationBuilderExtensions.SweeperJobName,
-            },
-            Register = builder =>
-            {
-                builder.Services.AddSingleton<TimeProvider>(_time);
-                builder.AddPostgresContext<DoorContext>(new PostgresContext { ConnectionStringName = TestHosts.OrdersConnection });
-                builder.AddPostgresSessions<DoorContext>();
-                builder.AddWebDefaults();
-                builder.AddCookieSignIn();
-            },
-            Pipeline = app =>
-            {
-                app.UseWebDefaults(new WebPipeline { ServesClientFiles = false });
-                app.MapPost("/api/test-sign-in/{person}", SignInPersonAsync).AllowAnonymous();
-                app.MapPost("/api/test-sign-out-and-in/{person}", SignOutAndInAsync).AllowAnonymous();
-                app.MapPost("/api/test-end-all/{person}", (string person, IPersonSessions sessions) => sessions.EndAllAsync(person, CancellationToken.None))
-                    .AllowAnonymous();
-                app.MapGet(Orders, () => TypedResults.Ok(Array.Empty<string>()));
-                app.MapApi();
-            },
-        });
+        _site = Instance(database);
+        _second = Instance(database);
 
         await using (var scope = Site.Services.CreateAsyncScope())
         {
@@ -87,6 +69,7 @@ public sealed class SessionTests : IAsyncLifetime
         }
 
         await Site.StartAsync(Token);
+        await Second.StartAsync(Token);
     }
 
     public async ValueTask DisposeAsync()
@@ -94,6 +77,11 @@ public sealed class SessionTests : IAsyncLifetime
         if (_site is not null)
         {
             await _site.DisposeAsync();
+        }
+
+        if (_second is not null)
+        {
+            await _second.DisposeAsync();
         }
     }
 
@@ -133,11 +121,59 @@ public sealed class SessionTests : IAsyncLifetime
 
         using var ended = await Site.Client.PostAsync($"/api/test-end-all/{Ada}", null, Token);
 
-        Assert.Equal("2", await ended.Content.ReadAsStringAsync(Token));
+        Assert.Equal(HttpStatusCode.OK, ended.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(Orders, phone));
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(Orders, laptop));
         Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(Orders, grace));
     }
+
+    // Sign-outs were kept in the process unless the service added a shared cache, though every session was in the database.
+    [Fact]
+    public async Task SigningOutEndsThePersonsOtherSessionsOnEveryInstanceWithNoSharedCache()
+    {
+        var phone = await SignInAsync(Ada);
+        var laptop = await SignInAsync(Ada);
+        var grace = await SignInAsync(Grace);
+        Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(Orders, laptop, Second));
+
+        using var signOut = new HttpRequestMessage(HttpMethod.Delete, Session);
+        signOut.Headers.Add("Cookie", phone);
+        using var signedOut = await Site.Client.SendAsync(signOut, Token);
+
+        Assert.Equal(HttpStatusCode.NoContent, signedOut.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(Orders, laptop, Second));
+        Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(Orders, grace, Second));
+        Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(Orders, await SignInAsync(Ada), Second));
+        Assert.DoesNotContain(Site.Logs.GetSnapshot(), logged => logged.Message.Contains("only on this instance", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ThePostgresSignOutsAreUsedWhicheverIsRegisteredFirst(bool sessionsFirst)
+    {
+        var builder = TestHosts.Builder("Host=localhost");
+        builder.AddPostgresContext<DoorContext>(new PostgresContext { ConnectionStringName = TestHosts.OrdersConnection });
+        if (sessionsFirst)
+        {
+            builder.AddPostgresSessions<DoorContext>();
+            builder.AddCookieSignIn();
+        }
+        else
+        {
+            builder.AddCookieSignIn();
+            builder.AddPostgresSessions<DoorContext>();
+        }
+
+        using var provider = builder.Services.BuildServiceProvider();
+
+        Assert.IsType<ContextPersonSignOuts<DoorContext>>(Assert.Single(provider.GetServices<IPersonSignOuts>()));
+    }
+
+    [Fact]
+    public async Task SigningOutAPersonWithNoKeyIsRefusedRatherThanEndingNothing() =>
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => Site.Services.GetRequiredService<IPersonSignOuts>().SignOutEverywhereAsync(string.Empty, Token));
 
     // The cookie handler would give the session a request carries to whoever signs in, under the key the old cookie holds.
     [Theory]
@@ -261,6 +297,36 @@ public sealed class SessionTests : IAsyncLifetime
     private static ClaimsPrincipal Principal(string person) =>
         new(new ClaimsIdentity([new Claim(ClaimTypes.Name, person)], CookieAuthenticationDefaults.AuthenticationScheme));
 
+    private LoopbackSite Instance(string database) =>
+        new(new LoopbackSiteOptions
+        {
+            // The sweeper is left off, so a test runs its passes itself rather than whenever the clock moves.
+            Settings = new Dictionary<string, string?>
+            {
+                [$"ConnectionStrings:{TestHosts.OrdersConnection}"] = database,
+                ["Jobs:Off:0"] = SessionHostApplicationBuilderExtensions.SweeperJobName,
+            },
+            Register = builder =>
+            {
+                builder.Services.AddSingleton<TimeProvider>(_time);
+                builder.Services.AddSingleton(_keys);
+                builder.AddPostgresContext<DoorContext>(new PostgresContext { ConnectionStringName = TestHosts.OrdersConnection });
+                builder.AddPostgresSessions<DoorContext>();
+                builder.AddWebDefaults();
+                builder.AddCookieSignIn();
+            },
+            Pipeline = app =>
+            {
+                app.UseWebDefaults(new WebPipeline { ServesClientFiles = false });
+                app.MapPost("/api/test-sign-in/{person}", SignInPersonAsync).AllowAnonymous();
+                app.MapPost("/api/test-sign-out-and-in/{person}", SignOutAndInAsync).AllowAnonymous();
+                app.MapPost("/api/test-end-all/{person}", (string person, IPersonSignOuts signOuts) => signOuts.SignOutEverywhereAsync(person, CancellationToken.None))
+                    .AllowAnonymous();
+                app.MapGet(Orders, () => TypedResults.Ok(Array.Empty<string>()));
+                app.MapApi();
+            },
+        });
+
     private AuthenticationTicket Ticket(string person) =>
         new(Principal(person), new AuthenticationProperties { ExpiresUtc = _time.GetUtcNow().AddHours(1) }, CookieAuthenticationDefaults.AuthenticationScheme);
 
@@ -288,11 +354,11 @@ public sealed class SessionTests : IAsyncLifetime
             : throw new InvalidOperationException("Signing in set no cookie.");
     }
 
-    private async Task<HttpStatusCode> StatusOfAsync(string path, string cookie)
+    private async Task<HttpStatusCode> StatusOfAsync(string path, string cookie, LoopbackSite? site = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, path);
         request.Headers.Add("Cookie", cookie);
-        using var response = await Site.Client.SendAsync(request, Token);
+        using var response = await (site ?? Site).Client.SendAsync(request, Token);
         return response.StatusCode;
     }
 

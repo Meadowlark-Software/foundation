@@ -56,8 +56,8 @@ public sealed record SignInSettings : ICheckedSettings
     /// <exception cref="InvalidOperationException">The service set <c>EventsType</c>, which would skip the age limit.</exception>
     /// <remarks>
     /// A service's <c>OnValidatePrincipal</c> runs only for a session within its age limit whose person has not signed out
-    /// since, and its <c>OnSigningIn</c> after the sign-in time is recorded. Signing out records the time, so every earlier
-    /// session of the person is refused on every instance sharing the cache. Signing in ends the request's existing
+    /// since, and its <c>OnSigningIn</c> after the sign-in time is recorded. Signing out ends every earlier session of the
+    /// person through the app's <see cref="IPersonSignOuts"/>. Signing in ends the request's existing
     /// session. The redirects answer 401 and 403, since an API has no page to redirect to.
     /// </remarks>
     internal void ApplyEventsTo(CookieAuthenticationOptions options, TimeProvider time)
@@ -103,8 +103,8 @@ public sealed record SignInSettings : ICheckedSettings
             if (!context.Properties.Items.ContainsKey(ReplacedItem))
             {
                 var http = context.HttpContext;
-                await http.RequestServices.GetRequiredService<DistributedCacheSignOuts>()
-                    .RecordSigningOutAsync(http.User, http.RequestAborted)
+                await http.RequestServices.GetRequiredService<SessionSignOuts>()
+                    .SignOutAsync(http.User, http.RequestAborted)
                     .ConfigureAwait(false);
             }
 
@@ -151,7 +151,7 @@ public sealed record SignInSettings : ICheckedSettings
             return false;
         }
 
-        var signOuts = context.HttpContext.RequestServices.GetRequiredService<DistributedCacheSignOuts>();
+        var signOuts = context.HttpContext.RequestServices.GetRequiredService<SessionSignOuts>();
         if (!await signOuts.SignedOutSinceAsync(person, signedInAt, context.HttpContext.RequestAborted).ConfigureAwait(false))
         {
             return false;
