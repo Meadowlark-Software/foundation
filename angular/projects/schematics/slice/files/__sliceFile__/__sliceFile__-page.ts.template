@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormField, form, maxLength, required, submit } from '@angular/forms/signals';
-import { AgoPipe, injectNow, loadable, serverErrorsOf } from '@meadowlark-software/angular';
+import { AgoPipe, injectNow, pagedLoadable, serverErrorsOf } from '@meadowlark-software/angular';
 import { firstValueFrom } from 'rxjs';
 import { m } from '../../paraglide/messages.js';
+import type { <%= classify(item) %> } from '../api/<%= productLower %>-api';
 import { <%= classify(slice) %>Client } from './<%= sliceFile %>-client.service';
 
 /** The most characters the API takes, as its service says. */
@@ -30,6 +31,17 @@ const MAX_LENGTH = 2000;
             <button type="submit" [disabled]="writing().submitting()">{{ m.<%= sliceKey %>_write() }}</button>
         </form>
 
+        @if (items.items().length > 0) {
+            <ul>
+                @for (listedItem of items.items(); track listedItem.id) {
+                    <li>
+                        <p>{{ listedItem.text }}</p>
+                        <p>{{ m.<%= sliceKey %>_written({ ago: (listedItem.writtenAt | ago: now()) }) }}</p>
+                    </li>
+                }
+            </ul>
+        }
+
         @switch (items.state().state) {
             @case ('loading') {
                 <p>{{ m.<%= sliceKey %>_loading() }}</p>
@@ -38,20 +50,14 @@ const MAX_LENGTH = 2000;
                 <p role="alert">{{ m.<%= sliceKey %>_failed() }}</p>
             }
             @case ('ready') {
-                @let listed = items.value() ?? [];
-                @if (listed.length === 0) {
+                @if (items.items().length === 0) {
                     <p>{{ m.<%= sliceKey %>_none() }}</p>
-                } @else {
-                    <ul>
-                        @for (listedItem of listed; track listedItem.id) {
-                            <li>
-                                <p>{{ listedItem.text }}</p>
-                                <p>{{ m.<%= sliceKey %>_written({ ago: (listedItem.writtenAt | ago: now()) }) }}</p>
-                            </li>
-                        }
-                    </ul>
                 }
             }
+        }
+
+        @if (items.hasMore()) {
+            <button type="button" [disabled]="items.loadingMore()" (click)="items.loadMore()">{{ m.<%= sliceKey %>_more() }}</button>
         }
     `,
 })
@@ -61,6 +67,7 @@ export class <%= classify(slice) %>Page {
     protected readonly m = {
         <%= sliceKey %>_failed: m.<%= sliceKey %>_failed,
         <%= sliceKey %>_loading: m.<%= sliceKey %>_loading,
+        <%= sliceKey %>_more: m.<%= sliceKey %>_more,
         <%= sliceKey %>_none: m.<%= sliceKey %>_none,
         <%= sliceKey %>_text_label: m.<%= sliceKey %>_text_label,
         <%= sliceKey %>_title: m.<%= sliceKey %>_title,
@@ -69,7 +76,7 @@ export class <%= classify(slice) %>Page {
         <%= sliceKey %>_written: m.<%= sliceKey %>_written,
     };
     protected readonly now = injectNow();
-    protected readonly items = loadable(() => this.client.list());
+    protected readonly items = pagedLoadable<<%= classify(item) %>>((_, after) => this.client.list(after));
     protected readonly writing = form(signal({ text: '' }), (draft) => {
         required(draft.text);
         maxLength(draft.text, MAX_LENGTH);

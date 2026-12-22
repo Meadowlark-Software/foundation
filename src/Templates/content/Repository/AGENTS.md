@@ -43,7 +43,7 @@ Angular → Web.Api.Host (endpoints from X.WebApi) → X.Services → X.Persiste
 | `AppHost.Tests` | `AppHost`, `Persistence.Migrations.Host`, `Web.Api.Host`; the `AppHost.Testing` and `Aspire.Hosting.Testing` packages |
 | `Architecture.Tests` | `Persistence.Migrations.Host`; the `Architecture.Xunit`, `Platform`, `Platform.Testing` and `Web.Testing` packages |
 | `X` | No project and no package |
-| `X.Services` | its own `X` |
+| `X.Services` | its own `X`; the `Platform` package, for `Page` and `PageRequest` |
 | `X.Persistence` | its own `X.Services`; the `Persistence.Postgres` package |
 | `X.WebApi` | its own `X.Services`; the `Web` package and the ASP.NET Core framework |
 | `X.Tests` | its own `X.Persistence` and `X.WebApi`; the `Persistence.Postgres.Testing`, `Web.Testing` and `TimeProvider.Testing` packages |

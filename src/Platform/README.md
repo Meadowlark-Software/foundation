@@ -39,6 +39,16 @@ Read data files with them so the files follow the API's rules, or call `JsonDefa
 var order = JsonSerializer.Deserialize<Order>(text, JsonDefaults.Options);
 ```
 
+## Paging
+
+`PageRequest` asks for a page of a list and `Page` holds its rows and the cursor to the next, so a service can page
+without knowing where the rows are kept. `ToPageAsync` in `Meadowlark.Foundation.Persistence.Postgres` reads a page, and
+`OkOrBadCursor` in `Meadowlark.Foundation.Web` answers with one.
+
+```csharp
+Task<Page<Order>?> ListAsync(string customer, PageRequest page, CancellationToken cancellationToken);
+```
+
 ## Forwarding
 
 `Forward` lets one instance serve two service types: register it by its own type, then forward each service type to it.

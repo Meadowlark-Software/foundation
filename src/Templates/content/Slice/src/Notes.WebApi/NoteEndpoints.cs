@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Meadowlark.Foundation.Hosting;
+using Meadowlark.Foundation.Platform;
 using Meadowlark.Foundation.Web;
 using Meadowlark.Starling.Notes.Services;
 using Microsoft.AspNetCore.Builder;
@@ -20,8 +21,10 @@ public static class NoteEndpoints
         return notes;
     }
 
-    private static async Task<Ok<IReadOnlyList<Note>>> ListNotes(ClaimsPrincipal user, INoteService notes, CancellationToken cancellationToken) =>
-        TypedResults.Ok(await notes.ListAsync(AuthorOf(user), cancellationToken));
+    // The client passes each page's next as after for the page that follows.
+    private static async Task<Results<Ok<Page<Note>>, ProblemHttpResult>> ListNotes(
+        ClaimsPrincipal user, string? after, INoteService notes, CancellationToken cancellationToken) =>
+        (await notes.ListAsync(AuthorOf(user), new PageRequest(after), cancellationToken)).OkOrBadCursor();
 
     private static async Task<Results<Created<Note>, ValidationProblem>> WriteNote(
         ClaimsPrincipal user, NewNote note, INoteService notes, CancellationToken cancellationToken) =>

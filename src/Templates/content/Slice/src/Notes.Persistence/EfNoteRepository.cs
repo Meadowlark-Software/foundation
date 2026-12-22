@@ -1,3 +1,5 @@
+using Meadowlark.Foundation.Persistence.Postgres.Paging;
+using Meadowlark.Foundation.Platform;
 using Meadowlark.Starling.Notes.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -5,6 +7,9 @@ namespace Meadowlark.Starling.Notes.Persistence;
 
 internal sealed class EfNoteRepository : INoteRepository
 {
+    // The order of the index in NotesContext, so each page is read straight from it.
+    private static readonly KeysetOrder<NoteRow, DateTimeOffset, long> Newest = new(row => row.WrittenAt, row => row.Id, Descending: true);
+
     private readonly NotesContext _context;
 
     public EfNoteRepository(NotesContext context)
@@ -20,12 +25,12 @@ internal sealed class EfNoteRepository : INoteRepository
         return row.ToNote();
     }
 
-    public async Task<IReadOnlyList<Note>> ListNewestAsync(string author, int count, CancellationToken cancellationToken) =>
-        await _context.Notes
+    public async Task<Page<Note>?> ListNewestAsync(string author, PageRequest page, CancellationToken cancellationToken)
+    {
+        var rows = await _context.Notes
+            .AsNoTracking()
             .Where(row => row.Author == author)
-            .OrderByDescending(row => row.WrittenAt)
-            .ThenByDescending(row => row.Id)
-            .Take(count)
-            .Select(row => new Note { Id = row.Id, Text = row.Text, WrittenAt = row.WrittenAt })
-            .ToListAsync(cancellationToken);
+            .ToPageAsync(Newest, page, cancellationToken);
+        return rows?.Select(row => row.ToNote());
+    }
 }

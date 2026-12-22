@@ -1,10 +1,10 @@
+using Meadowlark.Foundation.Platform;
+
 namespace Meadowlark.Starling.Notes.Services;
 
 internal sealed class NoteService : INoteService
 {
     public const int MaxLength = 2000;
-
-    public const int MostListed = 100;
 
     private readonly INoteRepository _repository;
     private readonly TimeProvider _time;
@@ -31,6 +31,6 @@ internal sealed class NoteService : INoteService
         return new WriteNoteOutcome.Written(await _repository.AddAsync(author, text, _time.GetUtcNow(), cancellationToken));
     }
 
-    public Task<IReadOnlyList<Note>> ListAsync(string author, CancellationToken cancellationToken) =>
-        _repository.ListNewestAsync(author, MostListed, cancellationToken);
+    public Task<Page<Note>?> ListAsync(string author, PageRequest page, CancellationToken cancellationToken) =>
+        _repository.ListNewestAsync(author, page, cancellationToken);
 }

@@ -1,15 +1,16 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
-import type { <%= classify(item) %>, New<%= classify(item) %> } from '../api/<%= productLower %>-api';
+import type { <%= classify(item) %>, New<%= classify(item) %>, PageOf<%= classify(item) %> } from '../api/<%= productLower %>-api';
 
 /** The API's <%= sliceLower %> endpoints, for the signed-in person. */
 @Injectable({ providedIn: 'root' })
 export class <%= classify(slice) %>Client {
     private readonly http = inject(HttpClient);
 
-    list(): Observable<readonly <%= classify(item) %>[]> {
-        return this.http.get<readonly <%= classify(item) %>[]>('/api/<%= sliceLower %>');
+    /** The page after a cursor, the last page's `next`, or the first page for `null`. */
+    list(after: string | null): Observable<PageOf<%= classify(item) %>> {
+        return this.http.get<PageOf<%= classify(item) %>>('/api/<%= sliceLower %>', { params: after === null ? {} : { after } });
     }
 
     write(written: New<%= classify(item) %>): Observable<<%= classify(item) %>> {

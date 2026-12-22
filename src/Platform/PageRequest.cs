@@ -1,4 +1,4 @@
-namespace Meadowlark.Foundation.Persistence.Postgres.Paging;
+namespace Meadowlark.Foundation.Platform;
 
 /// <summary>Represents a request for one page of rows.</summary>
 /// <param name="After">The previous page's <see cref="Page{T}.Next"/>, or <see langword="null"/> for the first page.</param>
