@@ -6,6 +6,8 @@ namespace Meadowlark.Foundation.Actors;
 /// </summary>
 internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessage>
 {
+    private static readonly TimeSpan DefaultIdleTimeout = TimeSpan.FromMinutes(10);
+
     private readonly TaskCompletionSource _terminated = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly WatchList _watches = new();
     private readonly Mailbox<TMessage> _mailbox;
@@ -41,13 +43,15 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
 
     public CancellationToken Stopping => _mailbox.Stopping;
 
+    public bool IsEnding => _mailbox.IsEnding;
+
     public Task Terminated => _terminated.Task;
 
-    public void Start()
+    public void Start(Task after)
     {
         PostSignal(new Signal.Started());
         // RunAsync catches everything and reports it through Terminated, so the task itself is not observed.
-        _ = Task.Run(RunAsync);
+        _ = Task.Run(() => RunAsync(after));
     }
 
     public TellOutcome Tell(TMessage message) => _mailbox.Tell(message);
@@ -94,13 +98,14 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         return _mailbox.Post(new Envelope<TMessage>.SentHandled(command, done)) ? done.Task : Task.FromResult(false);
     }
 
-    private async Task RunAsync()
+    private async Task RunAsync(Task after)
     {
+        await after.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         Exception? failure = null;
         try
         {
             await _state.RestoreAsync(_actor).ConfigureAwait(false);
-            await foreach (var envelope in _mailbox.ReadUntilStopAsync().ConfigureAwait(false))
+            await foreach (var envelope in _mailbox.ReadUntilStopAsync(Idleness(), Time, () => _context.IsFree).ConfigureAwait(false))
             {
                 await HandleAsync(envelope).ConfigureAwait(false);
             }
@@ -113,6 +118,8 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
             RequestStop();
         }
 
+        // Does nothing unless the actor was idle, which ends the reading without a stop having been requested.
+        RequestStop();
         try
         {
             await FinishAsync(save: failure is null).ConfigureAwait(false);
@@ -141,6 +148,13 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
 
             _runtime.Failed?.Invoke(Path, failure);
         }
+    }
+
+    private TimeSpan? Idleness()
+    {
+        // One not found by key could not be started again.
+        var limit = _siblings.AreFoundByKey ? _options.IdleTimeout ?? (_actor is IStateful ? DefaultIdleTimeout : null) : null;
+        return limit == Timeout.InfiniteTimeSpan ? null : limit;
     }
 
     private async Task HandleAsync(Envelope<TMessage> envelope)

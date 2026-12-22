@@ -8,7 +8,11 @@ internal interface IActorCell
     /// <summary>Gets a task that completes when the actor has stopped, and faults if the runtime itself failed.</summary>
     Task Terminated { get; }
 
-    void Start();
+    /// <summary>Gets a value indicating whether the actor takes no more messages, though it may still be finishing.</summary>
+    bool IsEnding { get; }
+
+    /// <param name="after">What to wait for first, such as the actor this one replaces; how that ended does not matter.</param>
+    void Start(Task after);
 
     void RequestStop();
 

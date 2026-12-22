@@ -177,6 +177,10 @@ watches has `Terminated`. Children spawned through `IActorContext<T>.Spawn` stop
 restarts. When a handler throws, the `SupervisionStrategy` in the actor's `SpawnOptions` decides whether it resumes,
 restarts with a new instance from its factory, stops, or stops and fails its parent.
 
+An actor served by a node stops when it has had nothing to do for `SpawnOptions.IdleTimeout`, and the next message to its
+key starts it again. That is ten minutes for one that keeps its state. Any other never stops by default, as it would
+forget what it holds. An actor with a timer, a child, or a watch on or by another is not idle.
+
 ## What was learned
 
 - C# unions need no preview setting on the .NET 11 SDK, and Roslyn exposes them: `INamedTypeSymbol.IsUnion` and
@@ -193,6 +197,8 @@ restarts with a new instance from its factory, stops, or stops and fails its par
 - Saving a command's number with the state is all that handling it once takes, given a store that checks revisions.
 - Sending reliably needs no broker: the sender's saved state is the queue, and the receiver's is the record of what it
   has handled. What it does need is something to wake an actor that crashed with messages unsent.
+- Stopping an idle actor is a race with its next message. The mailbox decides both under one lock, and a replacement
+  takes messages at once but starts only when the old actor is done, so none is lost and two never run together.
 - An ask that refused a full mailbox outright was wrong: with a timeout already given, it waits for room within it.
 
 ## Not done
@@ -205,7 +211,8 @@ restarts with a new instance from its factory, stops, or stops and fails its par
 - An actor that saves no state loses it when it stops, restarts or moves.
 - Nodes are a fixed list. One that is down leaves its actors `Unreachable`; nothing moves them, and changing the list
   means restarting every node together. Two nodes started with one name at the same moment are not detected.
-- An actor served by a node runs until it stops itself or the node stops; idle ones are not removed.
+- An idle actor's fields outside its `State` are lost when it stops, and work a handler left running does not keep it
+  from stopping. `IActorContext<T>.Self` stops working then too: others should find the actor by its key.
 - Watching works within a process only, and an `IActorRef<T>` cannot cross: send the key.
 - Nodes trust each other: there is no authentication beyond the broker's.
 - Escalation stops the failing child, then fails its parent; the child does not wait for the parent's decision.

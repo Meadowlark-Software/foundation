@@ -4,7 +4,7 @@ namespace Meadowlark.Foundation.Actors;
 internal sealed class CellContext<TMessage> : IActorContext<TMessage>
 {
     private readonly Lock _gate = new();
-    private readonly List<ITimer> _timers = [];
+    private readonly HashSet<ActorTimer> _timers = [];
     private readonly MailboxActorCell<TMessage> _cell;
     private readonly ActorChildren _children;
     private readonly WatchList _watches;
@@ -24,6 +24,18 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
 
     public CancellationToken Stopping => _cell.Stopping;
 
+    /// <summary>Gets a value indicating whether the actor started or watches nothing that a stop would end.</summary>
+    public bool IsFree
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _timers.Count == 0 && _children.IsEmpty && _watches.IsEmpty;
+            }
+        }
+    }
+
     public IActorRef<TChild> Spawn<TChild>(string name, Func<IActor<TChild>> factory, SpawnOptions? options = null) =>
         _children.Spawn(name, factory, options);
 
@@ -36,12 +48,14 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
     public ITimer Schedule(TMessage message, TimeSpan delay, TimeSpan? period = null)
     {
         // A tick that finds the mailbox full or the actor stopped is dropped, as a timer cannot wait.
-        var timer = Time.CreateTimer(_ => _cell.Tell(message), null, delay, period ?? Timeout.InfiniteTimeSpan);
+        var timer = new ActorTimer(Forget);
         lock (_gate)
         {
             _timers.Add(timer);
         }
 
+        // Told before the timer is forgotten, so the actor is not taken for idle in between.
+        timer.Start(Time, () => _cell.Tell(message), delay, period);
         return timer;
     }
 
@@ -49,7 +63,7 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
 
     public async Task StopTimersAsync()
     {
-        ITimer[] timers;
+        ActorTimer[] timers;
         lock (_gate)
         {
             timers = [.. _timers];
@@ -59,6 +73,14 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
         foreach (var timer in timers)
         {
             await timer.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+
+    private void Forget(ActorTimer timer)
+    {
+        lock (_gate)
+        {
+            _timers.Remove(timer);
         }
     }
 }

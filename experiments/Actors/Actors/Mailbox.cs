@@ -15,6 +15,8 @@ internal sealed class Mailbox<TMessage>
 
     private readonly CancellationTokenSource _stopping = new();
     private readonly SemaphoreSlim _room;
+    private readonly Lock _gate = new();
+    private bool _retired;
 
     public Mailbox(int capacity)
     {
@@ -22,6 +24,9 @@ internal sealed class Mailbox<TMessage>
     }
 
     public CancellationToken Stopping => _stopping.Token;
+
+    /// <summary>Gets a value indicating whether nothing more is taken, though the actor may still be finishing.</summary>
+    public bool IsEnding => Volatile.Read(ref _retired) || _stopping.IsCancellationRequested;
 
     public TellOutcome Tell(TMessage message)
     {
@@ -55,7 +60,14 @@ internal sealed class Mailbox<TMessage>
     }
 
     /// <returns>Whether it was queued, which it is not once the actor has stopped.</returns>
-    public bool Post(Envelope<TMessage> envelope) => _queue.Writer.TryWrite(envelope);
+    public bool Post(Envelope<TMessage> envelope)
+    {
+        // With the gate, a message is either queued before the actor is found idle, or refused.
+        lock (_gate)
+        {
+            return _queue.Writer.TryWrite(envelope);
+        }
+    }
 
     /// <summary>Refuses new messages, and has the reader drop those queued.</summary>
     public void RequestStop()
@@ -67,11 +79,24 @@ internal sealed class Mailbox<TMessage>
         }
     }
 
-    /// <summary>Reads what arrives, dropping messages once stopping, until a stop is requested.</summary>
-    public async IAsyncEnumerable<Envelope<TMessage>> ReadUntilStopAsync()
+    /// <summary>Reads what arrives, dropping messages once stopping, until a stop is requested or the actor is idle.</summary>
+    /// <param name="idleness">How long nothing must arrive for the actor to be idle, or <see langword="null"/> for never.</param>
+    /// <param name="time">The clock.</param>
+    /// <param name="mayRetire">Whether an idle actor has nothing else to stay for.</param>
+    public async IAsyncEnumerable<Envelope<TMessage>> ReadUntilStopAsync(TimeSpan? idleness, TimeProvider time, Func<bool> mayRetire)
     {
-        await foreach (var envelope in _queue.Reader.ReadAllAsync().ConfigureAwait(false))
+        while (true)
         {
+            if (!_queue.Reader.TryRead(out var envelope))
+            {
+                if (!await WaitAsync(idleness, time, mayRetire).ConfigureAwait(false))
+                {
+                    yield break;
+                }
+
+                continue;
+            }
+
             if (envelope is Envelope<TMessage>.StopRequested)
             {
                 yield break;
@@ -110,9 +135,40 @@ internal sealed class Mailbox<TMessage>
         (envelope as Envelope<TMessage>.SentHandled)?.Done.SetResult(false);
     }
 
+    /// <returns>Whether there is more to read.</returns>
+    private async Task<bool> WaitAsync(TimeSpan? idleness, TimeProvider time, Func<bool> mayRetire)
+    {
+        var arrival = _queue.Reader.WaitToReadAsync().AsTask();
+        while (idleness is { } limit && !arrival.IsCompleted)
+        {
+            await ((Task)arrival).WaitAsync(limit, time).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            if (!arrival.IsCompleted && mayRetire() && TryRetire())
+            {
+                return false;
+            }
+        }
+
+        return await arrival.ConfigureAwait(false);
+    }
+
+    private bool TryRetire()
+    {
+        lock (_gate)
+        {
+            if (_queue.Reader.TryPeek(out _))
+            {
+                return false;
+            }
+
+            Volatile.Write(ref _retired, true);
+            _queue.Writer.TryComplete();
+            return true;
+        }
+    }
+
     private TellOutcome Enqueue(Envelope<TMessage>.Message message)
     {
-        if (_queue.Writer.TryWrite(message))
+        if (Post(message))
         {
             return TellOutcomes.Accepted;
         }

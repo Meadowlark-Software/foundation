@@ -4,7 +4,8 @@ namespace Meadowlark.Foundation.Actors;
 /// <typeparam name="TMessage">The actor's protocol.</typeparam>
 public interface IActorContext<TMessage>
 {
-    /// <summary>Gets the actor's own address.</summary>
+    /// <summary>Gets the actor's own address, which stops working when the actor stops.</summary>
+    /// <remarks>Others should find an actor served by a node by its key, which starts it again.</remarks>
     IActorRef<TMessage> Self { get; }
 
     /// <summary>Gets the clock the actor system was given.</summary>
@@ -46,7 +47,7 @@ public interface IActorContext<TMessage>
     /// <param name="message">The message.</param>
     /// <param name="delay">The delay before the first.</param>
     /// <param name="period">The time between later ones, or <see langword="null"/> for one only.</param>
-    /// <returns>The timer, which the caller may dispose to cancel it.</returns>
+    /// <returns>The timer, which the caller may dispose to cancel it. One with no period is done once it has ticked.</returns>
     ITimer Schedule(TMessage message, TimeSpan delay, TimeSpan? period = null);
 
     /// <summary>Stops the actor once it has handled the current message; messages still queued are dropped.</summary>

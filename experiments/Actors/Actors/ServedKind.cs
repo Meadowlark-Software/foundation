@@ -33,6 +33,8 @@ internal sealed class ServedKind<TMessage> : IServedKind
     public Task<bool> ForgetSentAsync(string key, CommandId command) =>
         (Find(key) as IActorCell)?.ForgetSentAsync(command) ?? Task.FromResult(false);
 
+    public KeyedActorRef<TMessage> Get(string key) => new(this, key, ActorPath.TopLevel(_kind.Name).Child(key));
+
     public Task StopAsync() => _actors.StopAllAsync(close: true);
 
     public async ValueTask<byte[]> ReceiveAsync(string key, JsonElement message, Sending sending, IReplyDirectory replies)
@@ -41,13 +43,11 @@ internal sealed class ServedKind<TMessage> : IServedKind
         return _kind.Decode(message, replies) switch
         {
             DecodeOutcome<TMessage>.Malformed malformed => WireFrame.WriteAnswer(WireAnswer.Refused, malformed.Reason),
-            DecodeOutcome<TMessage>.Decoded decoded => Find(key) is { } actor
-                ? await GiveAsync(actor, decoded.Message, sending).ConfigureAwait(false)
-                : WireFrame.WriteAnswer(WireAnswer.Stopped),
+            DecodeOutcome<TMessage>.Decoded decoded => await GiveAsync(Get(key), decoded.Message, sending).ConfigureAwait(false),
         };
     }
 
-    private async ValueTask<byte[]> GiveAsync(IActorRef<TMessage> actor, TMessage message, Sending sending) =>
+    private async ValueTask<byte[]> GiveAsync(KeyedActorRef<TMessage> actor, TMessage message, Sending sending) =>
         sending.Confirm switch
         {
             WireConfirm.None => WireFrame.WriteAnswer(actor.Tell(message)),
@@ -62,7 +62,7 @@ internal sealed class ServedKind<TMessage> : IServedKind
             _ => throw new ArgumentOutOfRangeException(nameof(sending), sending.Confirm, "Expected None, Taken or Handled."),
         };
 
-    private async ValueTask<byte[]> TakeAsync(IActorRef<TMessage> actor, TMessage message, TimeSpan wait)
+    private async ValueTask<byte[]> TakeAsync(KeyedActorRef<TMessage> actor, TMessage message, TimeSpan wait)
     {
         using var deadline = new CancellationTokenSource(wait, Time);
         try

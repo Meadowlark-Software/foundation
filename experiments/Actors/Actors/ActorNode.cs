@@ -78,7 +78,7 @@ public sealed class ActorNode : IActorNode, INodeActors
         }
 
         return _served.TryGetValue(kind.Name, out var served)
-            ? new KeyedActorRef<TMessage>((ServedKind<TMessage>)served, key, path)
+            ? ((ServedKind<TMessage>)served).Get(key)
             : throw new InvalidOperationException($"'{path}' is placed on this node, '{Name}', which does not serve '{kind.Name}'.");
     }
 

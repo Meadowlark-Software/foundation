@@ -24,13 +24,29 @@ internal sealed class ActorChildren
         _runtime = runtime;
     }
 
+    /// <summary>Gets a value indicating whether these are the actors of a kind, each started by the first message to it.</summary>
+    public bool AreFoundByKey => _parent is null && _parentPath is not null;
+
+    public bool IsEmpty
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _cells.Count == 0;
+            }
+        }
+    }
+
     public IActorRef<TMessage> Spawn<TMessage>(string name, Func<IActor<TMessage>> factory, SpawnOptions? options)
     {
-        var path = _parentPath?.Child(name) ?? ActorPath.TopLevel(name);
-        var resolved = options ?? SpawnOptions.Default;
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(resolved.MailboxCapacity, nameof(options));
+        if (options?.IdleTimeout is not null)
+        {
+            throw new ArgumentException($"'{name}' cannot stop when idle, as only an actor served by a node is started again.", nameof(options));
+        }
 
-        var cell = new MailboxActorCell<TMessage>(path, factory, resolved, _runtime, this);
+        var cell = Create(name, factory, options ?? SpawnOptions.Default);
+        var path = cell.Path;
         lock (_gate)
         {
             if (_closed)
@@ -44,7 +60,7 @@ internal sealed class ActorChildren
             }
         }
 
-        cell.Start();
+        cell.Start(after: Task.CompletedTask);
         return cell;
     }
 
@@ -54,13 +70,22 @@ internal sealed class ActorChildren
     {
         lock (_gate)
         {
-            if (_cells.TryGetValue(name, out var running))
+            if (_cells.TryGetValue(name, out var running) && !running.IsEnding)
             {
                 // Every name here is of one kind, so of one protocol.
                 return (IActorRef<TMessage>)running;
             }
 
-            return _closed ? null : Spawn(name, factory, options);
+            if (_closed)
+            {
+                return null;
+            }
+
+            // It takes messages at once, but starts only when the one it replaces is done, so two never run together.
+            var cell = Create(name, factory, options);
+            _cells[name] = cell;
+            cell.Start(after: running?.Terminated ?? Task.CompletedTask);
+            return cell;
         }
     }
 
@@ -93,5 +118,12 @@ internal sealed class ActorChildren
         }
 
         await Task.WhenAll(cells.Select(cell => cell.Terminated)).ConfigureAwait(false);
+    }
+
+    private MailboxActorCell<TMessage> Create<TMessage>(string name, Func<IActor<TMessage>> factory, SpawnOptions options)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MailboxCapacity, nameof(options));
+        var path = _parentPath?.Child(name) ?? ActorPath.TopLevel(name);
+        return new MailboxActorCell<TMessage>(path, factory, options, _runtime, this);
     }
 }

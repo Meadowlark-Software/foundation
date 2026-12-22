@@ -3,6 +3,14 @@ namespace Meadowlark.Foundation.Actors;
 /// <summary>An actor's mailbox and supervision, given by whoever spawns it.</summary>
 public sealed record SpawnOptions
 {
+    /// <summary>
+    /// Gets how long an actor served by a node may have nothing to do before it stops, until the next message to its key
+    /// starts it again. By default it is ten minutes for one that keeps its state and never for any other, which would
+    /// forget what it holds; <see cref="Timeout.InfiniteTimeSpan"/> is never.
+    /// </summary>
+    /// <remarks>An actor with a timer, a child, or a watch on or by another actor is not idle.</remarks>
+    public TimeSpan? IdleTimeout { get; init; }
+
     /// <summary>Gets the options an actor takes when none are given.</summary>
     public static SpawnOptions Default { get; } = new();
 

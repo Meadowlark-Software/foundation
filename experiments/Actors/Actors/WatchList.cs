@@ -8,6 +8,17 @@ internal sealed class WatchList
     private readonly HashSet<IActorCell> _watched = [];
     private bool _closed;
 
+    public bool IsEmpty
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _watchers.Count == 0 && _watched.Count == 0;
+            }
+        }
+    }
+
     public static IActorCell CellOf<TMessage>(IActorRef<TMessage> actor) =>
         actor as IActorCell
         ?? throw new ArgumentException($"'{actor.Path}' is a {actor.GetType()}, not an actor this runtime started.", nameof(actor));
