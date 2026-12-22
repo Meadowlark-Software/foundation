@@ -32,15 +32,10 @@ await input.Pointer.Click();
 
 A `PatchedInputSession` posts the same messages as posted input and patches the target's `user32.dll` so it reads the
 position and key they mean. Nothing is written into a process until it is opened for writing, as `Open` does. Dispose
-the session before the process it writes through, and use it only on a program you may change.
+the session to restore the target and close it, and use it only on a program you may change.
 
 ```csharp
-var (writable, session) = patchedComposer.Open(processOpener, window, aim: new DiscretePoint(400, 300));
-
-using (writable)
-using (session)
-{
-    await session.Pointer.MoveTo(new DiscretePoint(640, 360));
-    await session.Pointer.Click();
-}
+using var session = patchedComposer.Open(processOpener, window, aim: new DiscretePoint(400, 300));
+await session.Pointer.MoveTo(new DiscretePoint(640, 360));
+await session.Pointer.Click();
 ```

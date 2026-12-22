@@ -26,6 +26,27 @@ public sealed class CustomDomainTests
         Assert.Contains("customDomains:[{name:site_hostbindingType:'Disabled'}]", api, StringComparison.Ordinal);
     }
 
+    // The site once refused every request, because its name had to be given to WithAzureAllowedHosts too.
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task TheServiceAnswersForTheNameOnceWhicheverIsCalledFirst(bool domainFirst, bool repeated)
+    {
+        var files = await Model.PublishAsync(builder =>
+        {
+            builder.AddAzureContainerAppEnvironment(Environment);
+            var api = builder.AddDotnetProject(Api, Model.ApiProject).WithExternalHttpEndpoints();
+            var host = SiteHost(builder);
+            ReferenceExpression[] others = repeated ? [ReferenceExpression.Create($"{host}")] : [];
+            _ = domainFirst
+                ? api.WithCustomDomain(host).WithAzureAllowedHosts(others)
+                : api.WithAzureAllowedHosts(others).WithCustomDomain(host);
+        });
+
+        Assert.Contains("_default_domain}'};${site_host}'", Squeezed(files[ApiBicep]).Replace("site_host_value", "site_host", StringComparison.Ordinal), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task WithACertificateTheNameIsServedWithIt()
     {

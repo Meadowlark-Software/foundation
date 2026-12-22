@@ -67,6 +67,25 @@ public sealed partial class PatchedInputSessionTests
         }
     }
 
+    [Fact]
+    public void ASessionThatOwnsItsProcessClosesItOnceTheTargetIsRestored()
+    {
+        using var readOnly = Inputs.Processes(TestProcesses.Manager).Open(TestProcesses.SelfId);
+        var user32 = readOnly.Module("user32.dll");
+        var pristine = ReadExports(readOnly, user32);
+        var target = Inputs.Processes(TestProcesses.Manager).OpenForWrite(TestProcesses.SelfId);
+
+        using (var session = Inputs.Patches().Apply(
+            target, Substitute.For<IPointer>(), Substitute.For<IKeyboard>(), new DiscretePoint(10, 20)))
+        {
+            session.CloseWhenRestored(target);
+        }
+
+        var restored = ReadExports(readOnly, user32);
+        Assert.All(pristine, export => Assert.Equal(export.Value, restored[export.Key]));
+        Assert.Throws<ObjectDisposedException>(() => target.Modules());
+    }
+
     /// <remarks>
     /// The test compares <see cref="PatchedInputSession.Applied"/> with the bytes that changed. A session patches
     /// <c>GetKeyState</c> only while a key is pressed or held.

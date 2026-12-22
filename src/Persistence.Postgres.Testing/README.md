@@ -61,6 +61,27 @@ builds it from the test project.
 context's work. For a store the test builds by hand, `TestSerializableWork.Instance` is the `ISerializableWork` that
 `AddPostgresServices` registers.
 
+## The migration job
+
+`MigratedDatabase.MigrateAsync` runs the service's own migration job on a database, with an application role, and
+`ApplicationRoleMayAsync` checks what Postgres lets that role do.
+
+```csharp
+var database = await MigratedDatabase.MigrateAsync(
+    await server.CreateDatabaseAsync(cancellationToken),
+    "orders-db",
+    builder =>
+    {
+        builder.AddOrdersMigration("orders-db");
+        builder.AddPostgresMigrationJob();
+    },
+    cancellationToken);
+
+Assert.False(await database.ApplicationRoleMayAsync("DELETE FROM orders.payments", cancellationToken));
+```
+
+`ApplicationRoleConnectionString` connects as the role, for running the service's own stores as a deployment does.
+
 ## Other test frameworks
 
 `PostgresTestServer` is the same server without xUnit. Start it once per run and dispose it when the run ends.
