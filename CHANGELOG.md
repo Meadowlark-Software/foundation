@@ -9,7 +9,8 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ### Every package
 
-- **Changed** Every package is at 0.21.0, because jobs and the outbox are now traced; the additions are below.
+- **Changed** Every package is at 0.21.0, because the session's OpenAPI tag is now `Session`, and jobs and the outbox
+  are traced; the additions and fixes are below.
 
 ### Meadowlark.Foundation.Jobs
 
@@ -25,6 +26,23 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 - **Changed** `AddServiceDefaults` traces the Foundation packages' activity sources, as it already exported their meters.
 - **Upgrading** Remove a span of your own that only wraps a whole job pass, or keep it as a child of the new one.
+
+### Meadowlark.Foundation.Templates
+
+- **Changed** A new repository's OpenAPI document is titled for the product, such as `Wren API`, and is fit for
+  generated clients.
+- **Changed** A new repository's `ApiDocumentTests` writes a changed document over the committed one as it fails, with
+  `KeptOpenApiDocument.AssertBuiltAsync`.
+
+### Meadowlark.Foundation.Web
+
+- **Fixed** The OpenAPI document tags the session's endpoints `Session`, not with the name of the app's assembly.
+- **Upgrading** Write a kept OpenAPI document again, and generate the client's types from it, if it has the session.
+
+### Meadowlark.Foundation.Web.Testing
+
+- **Added** `KeptOpenApiDocument.AssertBuiltAsync` checks the document an API's build wrote against the kept one, for a
+  test with no host.
 
 ## 0.20.0 (2026-12-21)
 

@@ -1,14 +1,14 @@
 {
   "openapi": "3.2.0",
   "info": {
-    "title": "Meadowlark.Starling.Web.Api.Host | v1",
+    "title": "Starling API",
     "version": "1.0.0"
   },
   "paths": {
     "/api/session": {
       "get": {
         "tags": [
-          "Meadowlark.Starling.Web.Api.Host"
+          "Session"
         ],
         "responses": {
           "200": {
@@ -89,6 +89,9 @@
   "components": {
     "schemas": {
       "HttpValidationProblemDetails": {
+        "required": [
+          "errors"
+        ],
         "type": "object",
         "properties": {
           "type": {
@@ -191,10 +194,10 @@
   },
   "tags": [
     {
-      "name": "Meadowlark.Starling.Web.Api.Host"
+      "name": "Notes"
     },
     {
-      "name": "Notes"
+      "name": "Session"
     }
   ]
 }

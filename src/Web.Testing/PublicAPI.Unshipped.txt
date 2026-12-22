@@ -1,1 +1,2 @@
 #nullable enable
+static Meadowlark.Foundation.Web.Testing.KeptOpenApiDocument.AssertBuiltAsync(string! builtPath, string! keptPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!

@@ -79,6 +79,31 @@ public static class KeptOpenApiDocument
         await AssertKeptAsync(await document.SerializeAsJsonAsync(version, cancellationToken), keptPath, cancellationToken);
     }
 
+    /// <summary>
+    /// Asserts that the document the API's build wrote at <paramref name="builtPath"/> matches the one at
+    /// <paramref name="keptPath"/>, and writes it there if it does not.
+    /// </summary>
+    /// <param name="builtPath">The path of the document the build wrote.</param>
+    /// <param name="keptPath">The path of the kept document.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="OpenApiDocumentChangedException">The built document differs from the kept one, or none was kept.</exception>
+    /// <exception cref="FileNotFoundException">The build wrote no document at <paramref name="builtPath"/>.</exception>
+    /// <remarks>
+    /// Use it for an API whose project writes its document as it builds, with the
+    /// <c>Microsoft.Extensions.ApiDescription.Server</c> package, so the test needs no host. The document is as old as the
+    /// API's last build.
+    /// </remarks>
+    public static async Task AssertBuiltAsync(string builtPath, string keptPath, CancellationToken cancellationToken)
+    {
+        if (!File.Exists(builtPath))
+        {
+            throw new FileNotFoundException($"No OpenAPI document was built at {builtPath}; build the API first.", builtPath);
+        }
+
+        await AssertKeptAsync(await File.ReadAllTextAsync(builtPath, cancellationToken), keptPath, cancellationToken);
+    }
+
     private static async Task AssertKeptAsync(string document, string keptPath, CancellationToken cancellationToken)
     {
         var served = Normalized(document);

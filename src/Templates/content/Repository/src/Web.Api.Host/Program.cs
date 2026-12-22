@@ -14,7 +14,9 @@ builder.AddLocalSettings();
 builder.AddServiceDefaults();
 builder.AddWebDefaults();
 builder.AddOpenIdSignIn();
-builder.Services.AddOpenApi();
+// The client's types are generated from the document, so it is the same on every machine and requires each property the
+// API always writes.
+builder.Services.AddOpenApi(options => options.FitForGeneratedClients("Starling API"));
 builder.AddHostPersistence(Database);
 builder.AddNotes(Database);
 

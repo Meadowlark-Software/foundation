@@ -1,28 +1,15 @@
-using Meadowlark.Foundation.Platform;
 using Meadowlark.Foundation.Platform.Testing;
+using Meadowlark.Foundation.Web.Testing;
 
 namespace Meadowlark.Starling.Architecture.Tests;
 
 public sealed class ApiDocumentTests
 {
-    private const string Committed = "openapi/starling-api.json";
-    private const string Built = "src/Web.Api.Host/obj/starling-api.json";
-
-    private static readonly PhysicalFileSystem FileSystem = new();
-
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
-
+    // Building Web.Api.Host writes the document in its obj folder. When the API has changed, the test writes the new
+    // document over the committed one and fails once; scripts/update-api.sh does so too, and makes the client's types.
     [Fact]
-    public async Task TheCommittedApiDocumentDescribesTheApiAsBuilt()
-    {
-        var root = RepositoryRoot.Path;
-        var built = Path.Combine(root, Built);
-        Assert.True(FileSystem.Files.Exists(built), $"{Built} is written by building Web.Api.Host; build the solution first.");
-
-        var expected = await FileSystem.Files.ReadTextAsync(built, Token);
-        var actual = await FileSystem.Files.ReadTextAsync(Path.Combine(root, Committed), Token);
-
-        // A mismatch means the API changed: scripts/update-api.sh commits the new document and the client's types with it.
-        Assert.Equal(expected.ReplaceLineEndings(), actual.ReplaceLineEndings());
-    }
+    public Task TheCommittedApiDocumentDescribesTheApiAsBuilt() => KeptOpenApiDocument.AssertBuiltAsync(
+        RepositoryRoot.Combine("src", "Web.Api.Host", "obj", "starling-api.json"),
+        RepositoryRoot.Combine("openapi", "starling-api.json"),
+        TestContext.Current.CancellationToken);
 }
