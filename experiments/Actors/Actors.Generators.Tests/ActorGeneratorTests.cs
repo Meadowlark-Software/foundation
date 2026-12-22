@@ -13,7 +13,6 @@ public sealed class ActorGeneratorTests
     public void AnActorWithAHandlerForEveryCaseGetsAReceiveThatCompiles()
     {
         var run = GeneratorRun.Of(Protocol + """
-            [Actor]
             public sealed partial class Account : IActor<AccountMessage>
             {
                 private decimal _balance;
@@ -36,7 +35,6 @@ public sealed class ActorGeneratorTests
     public void AStaticHandlerIsCalledLikeAnyOther()
     {
         var run = GeneratorRun.Of(Protocol + """
-            [Actor]
             public sealed partial class Account : IActor<AccountMessage>
             {
                 private static void Handle(Deposit deposit) { }
@@ -52,7 +50,6 @@ public sealed class ActorGeneratorTests
     public void ACaseWithNoHandlerIsReportedByName()
     {
         var run = GeneratorRun.Of(Protocol + """
-            [Actor]
             public sealed partial class Account : IActor<AccountMessage>
             {
                 private static void Handle(Deposit deposit) { }
@@ -70,7 +67,6 @@ public sealed class ActorGeneratorTests
         var run = GeneratorRun.Of(Protocol + """
             public sealed record Withdraw(decimal Amount);
 
-            [Actor]
             public sealed partial class Account : IActor<AccountMessage>
             {
                 private static void Handle(Deposit deposit) { }
@@ -86,7 +82,6 @@ public sealed class ActorGeneratorTests
     public void AHandlerReturningATaskIsReported()
     {
         var run = GeneratorRun.Of(Protocol + """
-            [Actor]
             public sealed partial class Account : IActor<AccountMessage>
             {
                 private static void Handle(Deposit deposit) { }
@@ -101,7 +96,6 @@ public sealed class ActorGeneratorTests
     public void ASecondHandlerForOneCaseIsReported()
     {
         var run = GeneratorRun.Of(Protocol + """
-            [Actor]
             public sealed partial class Account : IActor<AccountMessage>
             {
                 private static void Handle(Deposit deposit) { }
@@ -117,15 +111,14 @@ public sealed class ActorGeneratorTests
     public void AnActorThatIsNotPartialIsReported()
     {
         var run = GeneratorRun.Of(Protocol + """
-            [Actor]
             public sealed class Account : IActor<AccountMessage>
             {
-                public ValueTask Receive(AccountMessage message, IActorContext<AccountMessage> context) => default;
+                private static void Handle(Deposit deposit) { }
+                private static void Handle(GetBalance request) { }
             }
             """);
 
         Assert.Equal(["ACT003"], run.ReportedIds);
-        Assert.Empty(run.Generated);
     }
 
     [Fact]
@@ -134,15 +127,59 @@ public sealed class ActorGeneratorTests
         var run = GeneratorRun.Of("""
             public sealed record Deposit(decimal Amount);
 
-            [Actor]
             public sealed partial class Account : IActor<Deposit>
             {
-                public ValueTask Receive(Deposit message, IActorContext<Deposit> context) => default;
+                private static void Handle(Deposit deposit) { }
             }
             """);
 
         var reported = Assert.Single(run.Reported);
         Assert.Equal("ACT003", reported.Id);
         Assert.Contains("must have a union as its protocol", reported.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnActorThatWritesItsOwnReceiveIsLeftAlone()
+    {
+        var run = GeneratorRun.Of(Protocol + """
+            public sealed class Account : IActor<AccountMessage>
+            {
+                public ValueTask Receive(AccountMessage message, IActorContext<AccountMessage> context) => default;
+            }
+            """);
+
+        Assert.Empty(run.Reported);
+        Assert.Empty(run.CompileErrors);
+        Assert.Empty(run.Generated);
+    }
+
+    [Fact]
+    public void TwoActorsOfOneProtocolShareItsMethods()
+    {
+        var run = GeneratorRun.Of(Protocol + """
+            public sealed partial class Account : IActor<AccountMessage>
+            {
+                private static void Handle(Deposit deposit) { }
+                private static void Handle(GetBalance request) { }
+            }
+
+            public sealed partial class Ledger : IActor<AccountMessage>
+            {
+                private static void Handle(Deposit deposit) { }
+                private static void Handle(GetBalance request) { }
+            }
+
+            public static class Use
+            {
+                public static async Task<decimal> Of(IActorRef<AccountMessage> account)
+                {
+                    account.Deposit(10m);
+                    return (await account.GetBalanceAsync()).Require();
+                }
+            }
+            """);
+
+        Assert.Empty(run.Reported);
+        Assert.Empty(run.CompileErrors);
     }
 }

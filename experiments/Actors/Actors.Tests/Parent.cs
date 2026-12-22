@@ -1,6 +1,5 @@
 namespace Meadowlark.Foundation.Actors.Tests;
 
-[Actor]
 internal sealed partial class Parent : IActor<ParentMessage>
 {
     private readonly EventLog _log;

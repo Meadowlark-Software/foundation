@@ -6,6 +6,8 @@ Which project may reference which.
 | --- | --- |
 | `Actors` | No project and no package |
 | `Actors.Generators` | No project; the `Microsoft.CodeAnalysis.CSharp` package |
+| `Actors.Nats` | `Actors`; the `NATS.Net` package |
+| `Actors.Sample` | `Actors.Nats`, and `Actors.Generators` as an analyzer |
 | `AppHost` | No project; the `Aspire.Hosting`, `Aspire.Hosting.Docker`, `Aspire.Hosting.Dotnet`, `Aspire.Hosting.JavaScript` and `Aspire.Hosting.PostgreSQL` packages, and `YamlDotNet`, a security pin |
 | `AppHost.Azure` | `AppHost`; the `Aspire.Hosting.Azure.AppContainers`, `Aspire.Hosting.Azure.KeyVault` and `Aspire.Hosting.Azure.PostgreSQL` packages |
 | `AppHost.Testing` | No project; the `Aspire.Hosting` package, and `YamlDotNet`, a security pin |
@@ -34,6 +36,7 @@ Which project may reference which.
 | `Templates` | No project and no package; the projects under `content/` belong to the repositories it creates, not to this one |
 | `Actors.Tests` | `Actors`, and `Actors.Generators` as an analyzer; the `Microsoft.Extensions.TimeProvider.Testing` package |
 | `Actors.Generators.Tests` | `Actors`, whose types the snippets use, `Actors.Generators`; the `Microsoft.CodeAnalysis.CSharp` package |
+| `Actors.Nats.Tests` | `Actors.Nats`, and `Actors.Generators` as an analyzer; the `Testcontainers.Nats` package |
 | `AppHost.Tests` | `AppHost`, `AppHost.Tests.Shared`, `Platform`, `ServiceDefaults`, which says where the probes must ask; the `Aspire.Hosting.Azure.AppContainers` package, for a real Container Apps environment, and `Aspire.Hosting.Docker`, for a real Compose environment |
 | `AppHost.Testing.Tests` | `AppHost.Testing`, `AppHost.Azure`, whose ingress helper the hosts it builds are published with, `AppHost.Tests.Shared`; `Hosting`, `ServiceDefaults` and `Web`, whose settings checks the hosts it builds run |
 | `AppHost.Azure.Tests` | `AppHost.Azure`, `AppHost.Tests.Shared`, for the same model and publish step as `AppHost.Tests`, `Architecture.Xunit`, for the registration check of a method it alone can call, `Platform`; the `Microsoft.Extensions.TimeProvider.Testing` package |

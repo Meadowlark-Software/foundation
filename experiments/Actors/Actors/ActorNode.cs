@@ -1,0 +1,143 @@
+using System.Text.Json;
+
+namespace Meadowlark.Foundation.Actors;
+
+/// <summary>A node that places actors by hashing or any other fixed rule, and reaches the others over a transport.</summary>
+public sealed class ActorNode : IActorNode
+{
+    private readonly Dictionary<string, IServedKind> _served = new(StringComparer.Ordinal);
+    private readonly IActorPlacement _placement;
+    private readonly IActorTransport _transport;
+    private readonly NodeLink _link;
+    private readonly NodeReplies _replies;
+    private IAsyncDisposable? _listening;
+    private bool _started;
+
+    /// <summary>Initializes a new instance of the <see cref="ActorNode"/> class.</summary>
+    /// <param name="options">The node's name and defaults.</param>
+    /// <param name="placement">Which node owns each actor, the same on every node.</param>
+    /// <param name="transport">The way to the other nodes.</param>
+    /// <param name="time">The clock actors read and waits are measured on.</param>
+    public ActorNode(ActorNodeOptions options, IActorPlacement placement, IActorTransport transport, TimeProvider time)
+    {
+        if (options.Name.Length == 0 || !options.Name.All(each => char.IsAsciiLetterOrDigit(each) || each == '-'))
+        {
+            throw new ArgumentException($"Expected a node name of letters, digits and hyphens, but was given '{options.Name}'.", nameof(options));
+        }
+
+        _placement = placement;
+        _transport = transport;
+        _link = new NodeLink(options, transport, time);
+        _replies = new NodeReplies(_link);
+    }
+
+    private string Name => _link.Options.Name;
+
+    /// <inheritdoc/>
+    public void Serve<TMessage>(ActorKind<TMessage> kind, Func<string, IActor<TMessage>> factory, SpawnOptions? options = null)
+    {
+        if (_started)
+        {
+            throw new InvalidOperationException($"'{Name}' has started, so '{kind.Name}' would have refused messages already; serve it first.");
+        }
+
+        _served.Add(kind.Name, new ServedKind<TMessage>(kind, factory, options ?? SpawnOptions.Default, _link.Time));
+    }
+
+    /// <inheritdoc/>
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        // Two nodes of one name would each run the same actors. This catches a slip, not two that start at once.
+        if (await _link.RequestAsync(Name, WireFrame.Write(json => json.WriteBoolean(WireFrame.Ping, true)), cancellationToken).ConfigureAwait(false) is not null)
+        {
+            throw new InvalidOperationException($"A node named '{Name}' is already running.");
+        }
+
+        _started = true;
+        _listening = await _transport.ListenAsync(Name, ReceiveAsync, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public IActorRef<TMessage> Get<TMessage>(ActorKind<TMessage> kind, string key)
+    {
+        var path = ActorPath.TopLevel(kind.Name).Child(key);
+        var owner = _placement.OwnerOf(kind.Name, key);
+        if (owner != Name)
+        {
+            return new RemoteActorRef<TMessage>(kind, path, owner, _link, _replies);
+        }
+
+        return _served.TryGetValue(kind.Name, out var served)
+            ? new KeyedActorRef<TMessage>((ServedKind<TMessage>)served, key, path)
+            : throw new InvalidOperationException($"'{path}' is placed on this node, '{Name}', which does not serve '{kind.Name}'.");
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask DisposeAsync()
+    {
+        if (_listening is not null)
+        {
+            await _listening.DisposeAsync().ConfigureAwait(false);
+        }
+
+        await Task.WhenAll(_served.Values.Select(served => served.StopAsync())).ConfigureAwait(false);
+        _link.Dispose();
+    }
+
+    private async ValueTask<byte[]> ReceiveAsync(ReadOnlyMemory<byte> bytes)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(bytes, WireFrame.Strict);
+            var frame = document.RootElement;
+            if (frame.TryGetProperty(WireFrame.Ping, out _))
+            {
+                return WireFrame.WriteAnswer(WireAnswer.Accepted);
+            }
+
+            var reader = new WireReader(frame, _replies);
+            if (frame.TryGetProperty(WireFrame.Reply, out _))
+            {
+                _replies.Complete(reader.Field(WireFrame.Reply, WireValues.OfString), frame.GetProperty(WireFrame.Value));
+                return WireFrame.WriteAnswer(WireAnswer.Accepted);
+            }
+
+            return await ReceiveMessageAsync(reader).ConfigureAwait(false);
+        }
+#pragma warning disable CA1031 // Whatever is wrong with another process's message is told to it, and this node runs on.
+        catch (Exception error)
+#pragma warning restore CA1031
+        {
+            _link.CountDropped("refused");
+            return WireFrame.WriteAnswer(WireAnswer.Refused, error.Message);
+        }
+    }
+
+    private async ValueTask<byte[]> ReceiveMessageAsync(WireReader frame)
+    {
+        var kind = frame.Field(WireFrame.Kind, WireValues.OfString);
+        var key = frame.Field(WireFrame.Key, WireValues.OfString);
+        var confirm = frame.Field(WireFrame.Confirm, WireValues.Enum<WireConfirm>());
+        var wait = TimeSpan.FromMilliseconds(frame.Field(WireFrame.Wait, WireValues.OfInt64));
+
+        // A sender with another placement would otherwise start a second copy of an actor here.
+        var owner = _placement.OwnerOf(kind, key);
+        if (owner != Name)
+        {
+            throw new InvalidOperationException($"'{Name}' was sent a message for '{kind}/{key}', which its placement puts on '{owner}'.");
+        }
+
+        if (!_served.TryGetValue(kind, out var served))
+        {
+            throw new InvalidOperationException($"'{Name}' serves [{string.Join(", ", _served.Keys)}], not '{kind}'.");
+        }
+
+        var answer = await served.ReceiveAsync(key, frame.Json.GetProperty(WireFrame.Message), confirm, wait, _replies).ConfigureAwait(false);
+        if (confirm == WireConfirm.None && WireFrame.ReadAnswer(answer).Answer is var outcome and not WireAnswer.Accepted)
+        {
+            _link.CountDropped(outcome.ToString());
+        }
+
+        return answer;
+    }
+}

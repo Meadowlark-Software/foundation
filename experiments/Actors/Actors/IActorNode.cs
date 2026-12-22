@@ -1,0 +1,25 @@
+namespace Meadowlark.Foundation.Actors;
+
+/// <summary>One process among those that share actors, which finds an actor by kind and key wherever it lives.</summary>
+/// <remarks>Disposing it stops its own actors; those of other nodes run on.</remarks>
+public interface IActorNode : IAsyncDisposable
+{
+    /// <summary>Serves a kind, starting each of its actors at the first message to its key.</summary>
+    /// <typeparam name="TMessage">The kind's protocol.</typeparam>
+    /// <param name="kind">The kind.</param>
+    /// <param name="factory">Makes the actor of a key, again on each restart.</param>
+    /// <param name="options">Each actor's mailbox and supervision, or <see cref="SpawnOptions.Default"/>.</param>
+    void Serve<TMessage>(ActorKind<TMessage> kind, Func<string, IActor<TMessage>> factory, SpawnOptions? options = null);
+
+    /// <summary>Joins the other nodes, once every kind is served.</summary>
+    /// <param name="cancellationToken">Stops the start.</param>
+    /// <returns>A task that completes when other nodes can reach this one.</returns>
+    Task StartAsync(CancellationToken cancellationToken);
+
+    /// <summary>Gets the address of an actor. It need not be running, and nothing is sent yet.</summary>
+    /// <typeparam name="TMessage">The kind's protocol.</typeparam>
+    /// <param name="kind">The kind.</param>
+    /// <param name="key">The actor's key, without <c>/</c>.</param>
+    /// <returns>The address.</returns>
+    IActorRef<TMessage> Get<TMessage>(ActorKind<TMessage> kind, string key);
+}

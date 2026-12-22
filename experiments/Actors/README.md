@@ -1,16 +1,17 @@
 # Actors
 
-An experiment: what a small actor system looks like with C# unions and a source generator.
+An experiment: what a small actor system looks like with C# unions, a source generator and no reflection.
 
-Typed, in-process actors. An actor's protocol is a C# union of the messages it accepts, its dispatch is generated from
-its `Handle` methods, and a failure is handled by the supervision strategy its parent chose.
+An actor's protocol is a C# union of the messages it accepts. A generator writes its dispatch from its `Handle`
+methods, a method per message on its address, and the JSON its messages cross between processes as.
 
 ```csharp
 public sealed record Deposit(decimal Amount);
 public sealed record GetBalance(IReplyTo<decimal> ReplyTo);
+
+[WireProtocol("accounts")] // Only for actors that other processes use.
 public union AccountMessage(Deposit, GetBalance);
 
-[Actor]
 public sealed partial class Account : IActor<AccountMessage>
 {
     private decimal _balance;
@@ -21,23 +22,95 @@ public sealed partial class Account : IActor<AccountMessage>
 }
 ```
 
+In one process, spawn it and call it by name:
+
 ```csharp
 await using var system = new ChannelActorSystem(TimeProvider.System);
 var account = system.Spawn("account-42", () => new Account());
 
-account.Tell(new Deposit(10m));
-var balance = await account.Ask<decimal>(reply => new GetBalance(reply), TimeSpan.FromSeconds(5), cancellationToken);
+account.Deposit(10m);
+var balance = (await account.GetBalanceAsync(cancellationToken)).Require();
 ```
 
-A case with no handler, or a handler for a type that is not a case, fails the build (`ACT001` to `ACT004`).
-Handlers may be `static`.
+Across processes, serve it from a node and find it by key:
+
+```csharp
+await using var node = new ActorNode(new ActorNodeOptions { Name = "bank-1" }, placement, new NatsActorTransport(nats), TimeProvider.System);
+node.Serve(AccountMessage.Kind, key => new Account());
+await node.StartAsync(cancellationToken);
+
+node.Get(AccountMessage.Kind, "42").Deposit(10m);
+```
+
+A case with no handler, a handler for a type that is not a case, and a message that cannot cross between processes all
+fail the build (`ACT001` to `ACT005`). A class that writes its own `Receive` is left alone.
+
+## In and out of process
+
+`IActorRef<T>` is the same type for both, and its outcomes are those of the harder case, so code that uses an actor
+does not change when the actor moves:
+
+- **Who owns a key.** `IActorPlacement` answers it, and every node must answer alike. `RendezvousPlacement` hashes the
+  key over a fixed list of nodes for each kind; adding a node moves only the keys it takes over. A node refuses a
+  message for a key its own placement gives to another, so nodes that disagree fail loudly instead of running two copies.
+- **How a message gets there.** To its own node it is passed by reference, with no JSON. To another it goes through the
+  generated codec and `IActorTransport`.
+- **When an actor starts.** At the first message to its key, on the node that owns it.
+- **What a reply channel is.** An object in one process, and an address such as `bank-1/17` between them, so an actor
+  can pass a request on and a third process answers the first asker.
+
+| Send | In process | To another node |
+|---|---|---|
+| `Tell` | Refused at once if the mailbox is full | At most once: `Accepted` means sent. Losses this node or the owner sees are counted by `actors.messages.dropped` |
+| `TellAsync` | Waits for room | Waits for room there, or returns `Unreachable` |
+| `DeliverAsync` | Waits until it is handled, or its handler fails | The same |
+| `Ask` | `Replied`, `NotAccepted` or `TimedOut` | The same |
+
+Messages from one sender to one actor keep their order. A remote `TellAsync` retries only when told the mailbox was
+full, so it does not send twice. `Unreachable` after a node stops answering can still mean the message arrived.
+
+Only primitives, enums, positional records, unions, `IReadOnlyList<T>` and `IReplyTo<T>` cross. An unknown, missing or
+repeated property is refused, so both sides must have the same protocol. A union is an object named for its case:
+`{"Deposit":{"amount":10}}`.
+
+## Message broker
+
+`Actors.Nats` holds the two ways a broker is used, and an actor's protocol knows of neither:
+
+- `NatsActorTransport` carries messages between nodes over core NATS, which stores nothing.
+- `CommandInbox` gives actors durable commands from JetStream, and acknowledges each only once its actor has handled it:
+
+```csharp
+await using var inbox = await CommandInbox.StartAsync(nats, node, AccountMessage.Kind, commands, cancellationToken);
+```
+
+A command is given at least once, so its handler must be safe to run twice. One that cannot be read is given up on;
+one whose handler fails is sent again, up to `MaxAttempts` times. Commands are given one at a time, which keeps their
+order at the cost of throughput.
+
+## Run the sample
+
+It needs a NATS server with JetStream:
+
+```bash
+podman run --rm -p 4222:4222 nats:2.12.15-alpine -js
+```
+
+Then, each in its own terminal, from this folder:
+
+```bash
+dotnet run --project Actors.Sample bank-1
+dotnet run --project Actors.Sample bank-2
+dotnet run --project Actors.Sample client
+```
+
+`dotnet publish Actors.Sample -c Release` makes one native executable of it, with no trimming or AOT warnings.
 
 ## Messages
 
-An actor handles one message at a time, in the order they arrived; while a handler awaits, the next message waits.
-`Tell` returns `TellOutcome.MailboxFull` when the mailbox holds `SpawnOptions.MailboxCapacity` messages, and
-`TellAsync` waits for room instead. A request carries an `IReplyTo<T>`, and `Ask` returns `AskOutcome<T>.TimedOut`
-when no reply comes in time.
+An actor handles one message at a time, in the order they arrived; while a handler awaits, the next message waits. A
+mailbox holds `SpawnOptions.MailboxCapacity` messages. A message with an `IReplyTo<T>` gets an `Async` method, which
+waits `ReplyTimeout`, five seconds unless set, or the `timeout` it is given.
 
 ## Lifecycle and supervision
 
@@ -51,12 +124,24 @@ restarts with a new instance from its factory, stops, or stops and fails its par
 - C# unions need no preview setting on the .NET 11 SDK, and Roslyn exposes them: `INamedTypeSymbol.IsUnion` and
   `UnionCaseTypes` give the generator the cases. A union compiles to a struct with a `[Union]` attribute, a
   constructor per case and a `Value`.
-- A handler that reads no state trips CA1822, so the generator accepts static handlers.
+- System.Text.Json writes a union but cannot read one whose cases are all objects, and one generator cannot see
+  another's output, so generating a `JsonSerializerContext` would not have worked. Generating the codecs does, and it
+  leaves nothing to register.
+- An extension property can be static, so `AccountMessage.Kind` needs no partial union.
+- Distribution fits behind one address type only if in-process sends admit the outcomes of remote ones. The reverse,
+  making remote sends look local, would hide the losses.
 - An ask that refused a full mailbox outright was wrong: with a timeout already given, it waits for room within it.
 
 ## Not done
 
+- **State is lost when an actor stops, restarts or moves.** A `CommandInbox` command is acknowledged once handled, so
+  what its handler kept only in memory is lost too. An actor that matters must save its state itself.
+- Nodes are a fixed list. One that is down leaves its actors `Unreachable`; nothing moves them, and changing the list
+  means restarting every node together. Two nodes started with one name at the same moment are not detected.
+- An actor served by a node runs until it stops itself or the node stops; idle ones are not removed.
+- Watching works within a process only, and an `IActorRef<T>` cannot cross: send the key.
+- Nodes trust each other: there is no authentication beyond the broker's.
 - Escalation stops the failing child, then fails its parent; the child does not wait for the parent's decision.
 - A failure in `OnSignal(Stopping)` only faults the task `StopAsync` and disposal wait on; nothing logs it.
 - An ask is not answered early when the actor stops after taking it; it times out.
-- No registration with a container, no telemetry, and no test kit.
+- No registration with a container, no tracing, and no test kit.

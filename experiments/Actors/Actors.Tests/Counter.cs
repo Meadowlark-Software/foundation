@@ -1,6 +1,5 @@
 namespace Meadowlark.Foundation.Actors.Tests;
 
-[Actor]
 internal sealed partial class Counter : IActor<CounterMessage>
 {
     private readonly EventLog _log;

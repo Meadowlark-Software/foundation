@@ -9,7 +9,7 @@ public sealed class ChannelActorSystem : IActorSystem
     /// <param name="time">The clock actors read, schedule on and time out asks with.</param>
     public ChannelActorSystem(TimeProvider time)
     {
-        _topLevel = new ActorChildren(null, time);
+        _topLevel = new ActorChildren(parent: null, time);
     }
 
     /// <inheritdoc/>

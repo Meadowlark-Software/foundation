@@ -1,0 +1,62 @@
+using System.Buffers;
+using System.Text.Json;
+
+namespace Meadowlark.Foundation.Actors;
+
+/// <summary>The JSON nodes exchange: a message, a reply, a ping, and the answer to each.</summary>
+/// <remarks>Static: pure functions of what they write.</remarks>
+internal static class WireFrame
+{
+    public const string Kind = "kind";
+    public const string Key = "key";
+    public const string Confirm = "confirm";
+    public const string Wait = "waitMs";
+    public const string Message = "message";
+    public const string Reply = "reply";
+    public const string Value = "value";
+    public const string Ping = "ping";
+
+    private const string Answer = "answer";
+    private const string Reason = "reason";
+
+    public static readonly JsonDocumentOptions Strict = new() { AllowDuplicateProperties = false };
+
+    public static byte[] Write(Action<Utf8JsonWriter> properties)
+    {
+        var buffer = new ArrayBufferWriter<byte>();
+        using (var json = new Utf8JsonWriter(buffer))
+        {
+            json.WriteStartObject();
+            properties(json);
+            json.WriteEndObject();
+        }
+
+        return buffer.WrittenSpan.ToArray();
+    }
+
+    public static byte[] WriteAnswer(WireAnswer answer, string? reason = null) => Write(json =>
+    {
+        json.WriteString(Answer, answer.ToString());
+        if (reason is not null)
+        {
+            json.WriteString(Reason, reason);
+        }
+    });
+
+    public static (WireAnswer Answer, string Reason) ReadAnswer(byte[] bytes)
+    {
+        using var document = JsonDocument.Parse(bytes, Strict);
+        return (WireValues.Enum<WireAnswer>().Read(new WireReader(document.RootElement.GetProperty(Answer), new NoReplies())),
+            document.RootElement.TryGetProperty(Reason, out var reason) ? reason.GetString() ?? string.Empty : string.Empty);
+    }
+
+    /// <summary>Writes what became of a message that is not simply its name.</summary>
+    public static byte[] WriteAnswer(TellOutcome outcome) => outcome switch
+    {
+        TellOutcome.Accepted => WriteAnswer(WireAnswer.Accepted),
+        TellOutcome.MailboxFull => WriteAnswer(WireAnswer.MailboxFull),
+        TellOutcome.Stopped => WriteAnswer(WireAnswer.Stopped),
+        TellOutcome.Refused refused => WriteAnswer(WireAnswer.Refused, refused.Reason),
+        TellOutcome.Unreachable unreachable => WriteAnswer(WireAnswer.Refused, $"The node could not reach '{unreachable.Node}'."),
+    };
+}

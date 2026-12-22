@@ -1,0 +1,46 @@
+using System.Linq;
+using Microsoft.CodeAnalysis;
+
+namespace Meadowlark.Foundation.Actors.Generators;
+
+/// <summary>Recognizes the runtime's types, and those of records and unions.</summary>
+/// <remarks>Static: pure functions of a symbol.</remarks>
+internal static class ActorTypes
+{
+    public const string WireProtocolAttribute = Namespace + ".WireProtocolAttribute";
+
+    private const string Namespace = "Meadowlark.Foundation.Actors";
+
+    /// <summary>A type as generated code names it, wherever that code is.</summary>
+    public static readonly SymbolDisplayFormat Qualified = SymbolDisplayFormat.FullyQualifiedFormat
+        .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
+
+    public static bool Is(ITypeSymbol type, string name) =>
+        type is INamedTypeSymbol { Arity: 1 } named && named.Name == name && named.ContainingNamespace.ToDisplayString() == Namespace;
+
+    public static bool IsWireProtocol(INamedTypeSymbol type) =>
+        type.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == WireProtocolAttribute);
+
+    public static bool IsPublic(INamedTypeSymbol type)
+    {
+        for (var each = type; each is not null; each = each.ContainingType)
+        {
+            if (each.DeclaredAccessibility != Accessibility.Public)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Finds the one constructor that sets all a record holds, if it has one.</summary>
+    public static IMethodSymbol? OnlyConstructor(INamedTypeSymbol type)
+    {
+        var constructors = type.InstanceConstructors.Where(each => each.DeclaredAccessibility == Accessibility.Public).ToList();
+        var hasRequired = type.GetMembers().OfType<IPropertySymbol>().Any(property => property.IsRequired);
+        return constructors.Count == 1 && !type.IsAbstract && !hasRequired ? constructors[0] : null;
+    }
+
+    public static string CamelCase(string name) => char.ToLowerInvariant(name[0]) + name.Substring(1);
+}

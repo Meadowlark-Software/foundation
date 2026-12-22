@@ -2,9 +2,16 @@
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/Processes.Benchmarks/Processes.Benchmarks.csproj" />
   </Folder>
-  <Folder Name="/src/">
+  <Folder Name="/experiments/Actors/">
     <Project Path="experiments/Actors/Actors/Actors.csproj" />
     <Project Path="experiments/Actors/Actors.Generators/Actors.Generators.csproj" />
+    <Project Path="experiments/Actors/Actors.Tests/Actors.Tests.csproj" />
+    <Project Path="experiments/Actors/Actors.Generators.Tests/Actors.Generators.Tests.csproj" />
+    <Project Path="experiments/Actors/Actors.Nats/Actors.Nats.csproj" />
+    <Project Path="experiments/Actors/Actors.Nats.Tests/Actors.Nats.Tests.csproj" />
+    <Project Path="experiments/Actors/Actors.Sample/Actors.Sample.csproj" />
+  </Folder>
+  <Folder Name="/src/">
     <Project Path="src/AppHost/AppHost.csproj" />
     <Project Path="src/AppHost.Azure/AppHost.Azure.csproj" />
     <Project Path="src/AppHost.Testing/AppHost.Testing.csproj" />
@@ -33,8 +40,6 @@
     <Project Path="src/Web.Testing/Web.Testing.csproj" />
   </Folder>
   <Folder Name="/test/">
-    <Project Path="experiments/Actors/Actors.Tests/Actors.Tests.csproj" />
-    <Project Path="experiments/Actors/Actors.Generators.Tests/Actors.Generators.Tests.csproj" />
     <Project Path="test/AppHost.Tests/AppHost.Tests.csproj" />
     <Project Path="test/Shared/AppHost.Tests.Shared/AppHost.Tests.Shared.csproj" />
     <Project Path="test/AppHost.Azure.Tests/AppHost.Azure.Tests.csproj" />

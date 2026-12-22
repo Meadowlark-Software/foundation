@@ -25,7 +25,7 @@ internal static class ActorDiagnostics
     public static readonly DiagnosticDescriptor CannotGenerate = new(
         "ACT003",
         "The class cannot have its Receive generated",
-        "An [Actor] class {0}",
+        "An actor {0}",
         "Actors",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -38,12 +38,21 @@ internal static class ActorDiagnostics
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    public static readonly DiagnosticDescriptor CannotCross = new(
+        "ACT005",
+        "A wire protocol cannot cross between processes",
+        "{0}",
+        "Actors",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     public static DiagnosticDescriptor ById(string id) => id switch
     {
         "ACT001" => MissingHandler,
         "ACT002" => NotACase,
         "ACT003" => CannotGenerate,
         "ACT004" => BadHandler,
-        _ => throw new ArgumentOutOfRangeException(nameof(id), id, "Expected ACT001 to ACT004."),
+        "ACT005" => CannotCross,
+        _ => throw new ArgumentOutOfRangeException(nameof(id), id, "Expected ACT001 to ACT005."),
     };
 }

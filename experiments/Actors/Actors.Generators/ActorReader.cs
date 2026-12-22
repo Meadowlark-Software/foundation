@@ -8,16 +8,21 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Meadowlark.Foundation.Actors.Generators;
 
-/// <summary>Reads an <c>[Actor]</c> class into the model its Receive is written from.</summary>
+/// <summary>Reads a class implementing <c>IActor</c> into the model its Receive is written from.</summary>
 /// <remarks>Static: pure functions of the symbol.</remarks>
 internal static class ActorReader
 {
-    private const string ActorsNamespace = "Meadowlark.Foundation.Actors";
-
     private static readonly SymbolDisplayFormat Qualified = SymbolDisplayFormat.FullyQualifiedFormat;
 
-    public static ActorModel Read(INamedTypeSymbol type, CancellationToken cancellationToken)
+    /// <returns>The model, or <see langword="null"/> when the class is no actor, or writes its own Receive.</returns>
+    public static ActorModel? Read(INamedTypeSymbol type, CancellationToken cancellationToken)
     {
+        var protocols = type.AllInterfaces.Where(face => ActorTypes.Is(face, "IActor")).ToList();
+        if (protocols.Count == 0 || type.IsAbstract || type.GetMembers("Receive").Length > 0)
+        {
+            return null;
+        }
+
         var location = type.Locations[0];
         var problem = ClassProblem(type, cancellationToken);
         if (problem is not null)
@@ -25,7 +30,6 @@ internal static class ActorReader
             return Refused(location, problem);
         }
 
-        var protocols = type.AllInterfaces.Where(face => IsActorsType(face, "IActor")).ToList();
         if (protocols.Count != 1)
         {
             return Refused(location, $"must implement IActor<TMessage> once, but implements it {protocols.Count} times");
@@ -54,8 +58,14 @@ internal static class ActorReader
             Name: type.Name,
             Protocol: protocol.ToDisplayString(Qualified),
             Handlers: new EquatableArray<Handler>([.. cases.Where(handlers.ContainsKey).Select(@case => handlers[@case])]));
-        return new ActorModel(actor, new EquatableArray<DiagnosticInfo>(diagnostics.ToImmutable()));
+        return new ActorModel(actor, HelpersFor(protocol, type.ContainingAssembly), new EquatableArray<DiagnosticInfo>(diagnostics.ToImmutable()));
     }
+
+    // A wire protocol gets its helpers where it is declared, so its clients have them without the actor.
+    private static ActorHelpers? HelpersFor(INamedTypeSymbol protocol, IAssemblySymbol assembly) =>
+        SymbolEqualityComparer.Default.Equals(protocol.ContainingAssembly, assembly) && !ActorTypes.IsWireProtocol(protocol)
+            ? HelpersReader.Read(protocol)
+            : null;
 
     private static string? ClassProblem(INamedTypeSymbol type, CancellationToken cancellationToken)
     {
@@ -127,7 +137,7 @@ internal static class ActorReader
 
         if (method.Parameters.Length == 2
             && !(method.Parameters[1].Type is INamedTypeSymbol context
-                 && IsActorsType(context, "IActorContext")
+                 && ActorTypes.Is(context, "IActorContext")
                  && SymbolEqualityComparer.Default.Equals(context.TypeArguments[0], protocol)))
         {
             return $"must take IActorContext<{protocol.Name}> after the message, but takes {method.Parameters[1].Type.ToDisplayString()}";
@@ -140,9 +150,6 @@ internal static class ActorReader
         type is INamedTypeSymbol { Name: "ValueTask", Arity: 0 } named
         && named.ContainingNamespace.ToDisplayString() == "System.Threading.Tasks";
 
-    private static bool IsActorsType(INamedTypeSymbol type, string name) =>
-        type.Name == name && type.Arity == 1 && type.ContainingNamespace.ToDisplayString() == ActorsNamespace;
-
     private static ActorModel Refused(Location location, string problem) =>
-        new(null, new EquatableArray<DiagnosticInfo>([DiagnosticInfo.At(ActorDiagnostics.CannotGenerate, location, problem)]));
+        new(null, null, new EquatableArray<DiagnosticInfo>([DiagnosticInfo.At(ActorDiagnostics.CannotGenerate, location, problem)]));
 }

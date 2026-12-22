@@ -9,3 +9,4 @@ ACT001  | Actors   | Error    | ActorGenerator, a case of the protocol has no ha
 ACT002  | Actors   | Error    | ActorGenerator, a handler takes a type that is not a case
 ACT003  | Actors   | Error    | ActorGenerator, the class cannot have its Receive generated
 ACT004  | Actors   | Error    | ActorGenerator, a handler's signature is wrong or repeated
+ACT005  | Actors   | Error    | ActorGenerator, a wire protocol holds what cannot cross

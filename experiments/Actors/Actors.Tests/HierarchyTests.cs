@@ -34,7 +34,7 @@ public sealed class HierarchyTests : IAsyncDisposable
     {
         var parent = _system.Spawn("parent", () => new Parent(_log));
         var counter = _system.Spawn("counter", () => new Counter(_log));
-        await parent.AnsweredAsync<ParentMessage, Done>(reply => new WatchCounter(counter, reply));
+        (await parent.WatchCounterAsync(counter, TestContext.Current.CancellationToken)).Require();
 
         await _system.StopAsync(counter);
 
@@ -48,7 +48,7 @@ public sealed class HierarchyTests : IAsyncDisposable
         var counter = _system.Spawn("counter", () => new Counter(_log));
         await _system.StopAsync(counter);
 
-        await parent.AnsweredAsync<ParentMessage, Done>(reply => new WatchCounter(counter, reply));
+        (await parent.WatchCounterAsync(counter, TestContext.Current.CancellationToken)).Require();
 
         await _log.Reached("/parent saw /counter terminate");
     }
@@ -73,15 +73,15 @@ public sealed class HierarchyTests : IAsyncDisposable
     {
         var every = TimeSpan.FromSeconds(1);
         var parent = _system.Spawn("parent", () => new Parent(_log));
-        await parent.AnsweredAsync<ParentMessage, Done>(reply => new StartTicking(every, reply));
+        (await parent.StartTickingAsync(every, TestContext.Current.CancellationToken)).Require();
 
         _time.Advance(every);
         _time.Advance(every);
         _time.Advance(every);
 
-        Assert.Equal(3, await parent.AnsweredAsync<ParentMessage, int>(reply => new GetTicks(reply)));
+        Assert.Equal(3, (await parent.GetTicksAsync(TestContext.Current.CancellationToken)).Require());
     }
 
-    private static Task<IActorRef<CounterMessage>> SpawnChildAsync(IActorRef<ParentMessage> parent, string name) =>
-        parent.AnsweredAsync<ParentMessage, IActorRef<CounterMessage>>(reply => new SpawnCounter(name, SpawnOptions.Default, reply));
+    private static async Task SpawnChildAsync(IActorRef<ParentMessage> parent, string name) =>
+        (await parent.SpawnCounterAsync(name, SpawnOptions.Default, TestContext.Current.CancellationToken)).Require();
 }
