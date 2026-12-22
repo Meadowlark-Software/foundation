@@ -79,7 +79,7 @@ does not change when the actor moves:
 | `Tell` | Refused at once if the mailbox is full | At most once: `Accepted` means sent. Losses this node or the owner sees are counted by `actors.messages.dropped` |
 | `TellAsync` | Waits for room | Waits for room there, or returns `Unreachable` |
 | `DeliverAsync` | Waits until it is handled, or its handler fails | The same |
-| `Ask` | `Replied`, `NotAccepted` or `TimedOut` | The same |
+| `Ask` | `Replied`, `NotAccepted`, `Failed` or `TimedOut` | The same |
 
 Messages from one sender to one actor keep their order. A remote `TellAsync` retries only when told the mailbox was
 full, so it does not send twice. `Unreachable` after a node stops answering can still mean the message arrived.
@@ -110,7 +110,7 @@ key-value bucket. The state is then:
 - **Loaded** before the first message, on whichever node the actor starts.
 - **Saved** after each message that changed it. A reply waits for the save, so nobody is told of what could be lost.
 - **Put back** to what was last saved when a handler throws, whatever the supervision strategy decides. The replies that
-  handler made are dropped, so the asker times out.
+  handler made are dropped, and their askers are told `Failed`.
 - **Never overwritten by a second copy.** A save names the revision it changed, and the store refuses it if that is no
   longer the latest. The actor's supervision is given an `ActorStateConflictException`, and the actor loads the newer state.
 
@@ -240,6 +240,15 @@ on with the request:
 private void Handle(Withdraw withdraw, IReplyTo<Withdrawal> replyTo) => _vault.ForwardWithdraw(withdraw.Amount, replyTo);
 ```
 
+An asker does not wait for a reply that cannot come:
+
+- **`Failed`** when the handler throws or its save fails. The error itself goes to the actor's supervision only. What the
+  handler did outside the state may stand, and so may a save whose answer was lost, so asking again is not always safe.
+- **`NotAccepted`** when the actor stops before it reaches the request. Nothing was done.
+- **`TimedOut`** when nothing is known. The request may still be handled.
+
+Once a handler has passed a request on, its own failure is not told, as the other actor now answers, or fails.
+
 A handler that awaits something slow holds up the actor's other messages. `Run` does the work beside the actor instead,
 and tells it the result as a message:
 
@@ -288,6 +297,8 @@ not idle.
   being asked makes the record free to keep, and the diff is where a person sees it.
 - With transport, store and placement behind interfaces, a hostile test needs no hooks in the runtime but one, to start
   an actor again. Giving each actor its own node made every hazard of distribution apply to every message.
+- A reply channel belongs to one actor at a time. Giving each actor its own copy settled who may tell the asker of a
+  failure: whoever holds the request now.
 - Saving a command's number with the state is all that handling it once takes, given a store that checks revisions.
 - Sending reliably needs no broker: the sender's saved state is the queue, and the receiver's is the record of what it
   has handled. What it does need is something to wake an actor that crashed with messages unsent.
@@ -311,5 +322,6 @@ not idle.
 - Nodes trust each other: there is no authentication beyond the broker's.
 - Escalation stops the failing child, then fails its parent; the child does not wait for the parent's decision.
 - A failure in `OnSignal(Stopping)` only faults the task `StopAsync` and disposal wait on; nothing logs it.
-- An ask is not answered early when the actor stops after taking it; it times out.
+- An asker still times out if its `IReplyTo<TReply>` was kept by an actor that then stopped or restarted, or was forgotten,
+  or if the request was passed on to a node that is down, as that is not known to be lost.
 - No registration with a container and no tracing.

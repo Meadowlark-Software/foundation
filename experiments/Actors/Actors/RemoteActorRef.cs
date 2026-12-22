@@ -87,11 +87,7 @@ internal sealed class RemoteActorRef<TMessage> : IActorRef<TMessage>, IKeyedRef<
     public ValueTask<AskOutcome<TReply>> Ask<TReply>(TMessage request, TimeSpan? timeout, CancellationToken cancellationToken) =>
         AskExchange.RunAsync<TMessage, TReply>(request, (reply, wait) => TellAsync(request, reply, wait), timeout ?? ReplyTimeout, _link.Time, cancellationToken);
 
-    public TellOutcome Forward<TReply>(TMessage request, IReplyTo<TReply> replyTo)
-    {
-        Request.Expect<TMessage, TReply>(request);
-        return Tell(request, replyTo);
-    }
+    public TellOutcome Forward<TReply>(TMessage request, IReplyTo<TReply> replyTo) => Request.Forward(request, replyTo, Tell);
 
     private TellOutcome Tell(TMessage message, object? replyTo)
     {

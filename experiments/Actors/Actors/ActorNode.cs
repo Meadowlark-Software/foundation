@@ -181,7 +181,7 @@ public sealed class ActorNode : IActorNode, INodeActors
             var reader = new WireReader(frame);
             if (frame.TryGetProperty(WireFrame.Reply, out _))
             {
-                _replies.Complete(reader.Field(WireFrame.Reply, WireValues.OfString), frame.GetProperty(WireFrame.Value));
+                _replies.Complete(reader.Field(WireFrame.Reply, WireValues.OfString), reader);
                 return WireFrame.WriteAnswer(WireAnswer.Accepted);
             }
 

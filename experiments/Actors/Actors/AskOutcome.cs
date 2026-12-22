@@ -8,9 +8,18 @@ public closed record AskOutcome<TReply>
     /// <param name="Value">The reply.</param>
     public sealed record Replied(TReply Value) : AskOutcome<TReply>;
 
-    /// <summary>The request was not accepted.</summary>
+    /// <summary>The request was not accepted, or its actor stopped before handling it.</summary>
     /// <param name="Reason">Why.</param>
     public sealed record NotAccepted(TellOutcome Reason) : AskOutcome<TReply>;
+
+    /// <summary>
+    /// The handler threw, or its actor's state could not be saved. The actor's supervision was given the error, which is
+    /// not told here, as the asker may be another process.
+    /// </summary>
+    /// <remarks>
+    /// Some of what the handler did may stand: what it did outside the actor's state, or a save whose answer was lost.
+    /// </remarks>
+    public sealed record Failed : AskOutcome<TReply>;
 
     /// <summary>
     /// The mailbox had no room, or no reply came, in time. A request that was accepted may still be handled, and its

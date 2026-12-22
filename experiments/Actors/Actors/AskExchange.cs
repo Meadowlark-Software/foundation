@@ -6,7 +6,7 @@ internal static class AskExchange
 {
     public static async ValueTask<AskOutcome<TReply>> RunAsync<TMessage, TReply>(
         TMessage request,
-        Func<TaskReply<TReply>, CancellationToken, ValueTask<TellOutcome>> tell,
+        Func<LocalReplyTo<TReply>, CancellationToken, ValueTask<TellOutcome>> tell,
         TimeSpan timeout,
         TimeProvider time,
         CancellationToken cancellationToken)
@@ -16,12 +16,12 @@ internal static class AskExchange
 
         using var deadline = new CancellationTokenSource(timeout, time);
         using var wait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
-        var reply = new TaskReply<TReply>();
+        var ask = new PendingAsk<TReply>();
         try
         {
-            var told = await tell(reply, wait.Token).ConfigureAwait(false);
+            var told = await tell(new LocalReplyTo<TReply>(ask), wait.Token).ConfigureAwait(false);
             return told is TellOutcome.Accepted
-                ? new AskOutcome<TReply>.Replied(await reply.Task.WaitAsync(wait.Token).ConfigureAwait(false))
+                ? await ask.Outcome.WaitAsync(wait.Token).ConfigureAwait(false)
                 : new AskOutcome<TReply>.NotAccepted(told);
         }
         catch (OperationCanceledException) when (deadline.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
@@ -30,7 +30,7 @@ internal static class AskExchange
         }
         finally
         {
-            reply.End();
+            ask.End();
         }
     }
 }

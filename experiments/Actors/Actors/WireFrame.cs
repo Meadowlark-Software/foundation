@@ -18,8 +18,8 @@ internal static class WireFrame
     public const string Reply = "reply";
     public const string Value = "value";
     public const string Ping = "ping";
+    public const string Answer = "answer";
 
-    private const string Answer = "answer";
     private const string Reason = "reason";
 
     public static readonly JsonDocumentOptions Strict = new() { AllowDuplicateProperties = false };

@@ -1,0 +1,173 @@
+using Microsoft.Extensions.Time.Testing;
+
+namespace Meadowlark.Foundation.Actors.Tests;
+
+/// <summary>What an asker is told when there will be no reply. The clock stands still, so nothing here times out.</summary>
+public sealed class FailedAskTests : IAsyncDisposable
+{
+    private const string Here = "here";
+    private const string There = "there";
+    private const string Loose = "loose";
+
+    private static readonly SpawnOptions Resuming = new() { Supervision = (_, _) => new SupervisorDirective.Resume() };
+
+    private readonly InMemoryNetwork _network = new();
+    private readonly InMemoryStore _store = new();
+    private readonly FakeTimeProvider _time = new();
+    private readonly TaskCompletionSource _wait = new();
+    private readonly List<ActorNode> _nodes = [];
+
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var node in _nodes)
+        {
+            await node.DisposeAsync();
+        }
+    }
+
+    [Theory]
+    [InlineData(Here, Way.Throw)]
+    [InlineData(Here, Way.ReplyThenThrow)]
+    [InlineData(Here, Way.KeepThenThrow)]
+    [InlineData(There, Way.Throw)]
+    [InlineData(There, Way.ReplyThenThrow)]
+    [InlineData(There, Way.KeepThenThrow)]
+    public async Task AHandlerThatFailsIsToldToTheAskerAtOnce(string desk, Way way)
+    {
+        var node = await StartBothAsync();
+
+        Assert.IsType<AskOutcome<string>.Failed>(await AskAsync(node, desk, new Question(way)));
+    }
+
+    [Theory]
+    [InlineData(Here, There)]
+    [InlineData(There, Here)]
+    [InlineData(There, There)]
+    public async Task AFailureAfterTheRequestWasPassedOnLeavesTheOtherToAnswer(string first, string second)
+    {
+        var node = await StartBothAsync();
+        var (from, to) = (first, second == first ? $"{second}-2" : second);
+        var asked = AskAsync(node, from, new PassTo(to, Way.Keep, ThenThrow: true));
+
+        // Handled after the failure, so the asker would have been told of it by now.
+        Assert.Equal("answer", (await AskAsync(node, from, new Question(Way.Reply))).Require());
+        Assert.False(asked.IsCompleted);
+        await node.Get(DeskMessage.Kind, to).DeliverAsync(new AnswerKept(false), null, null, Cancellation);
+
+        Assert.Equal("late answer", (await asked).Require());
+    }
+
+    [Theory]
+    [InlineData(Here, There)]
+    [InlineData(There, Here)]
+    public async Task AFailureOfTheActorItWasPassedToIsToldToTheFirstAsker(string first, string second)
+    {
+        var node = await StartBothAsync();
+
+        Assert.IsType<AskOutcome<string>.Failed>(await AskAsync(node, first, new PassTo(second, Way.Throw, ThenThrow: false)));
+    }
+
+    [Fact]
+    public async Task AFailureAfterAnotherActorRefusedTheRequestIsTold()
+    {
+        await using var system = new ChannelActorSystem(_time, _store);
+        var stopped = system.Spawn("stopped", () => new Desk(_ => throw new InvalidOperationException(), _wait.Task));
+        await system.StopAsync(stopped);
+        var desk = system.Spawn("desk", () => new Desk(_ => stopped, _wait.Task));
+
+        var asked = desk.PassToAsync("stopped", Way.Reply, true, Cancellation).AsTask();
+
+        Assert.IsType<AskOutcome<string>.Failed>(await SoonAsync(asked));
+    }
+
+    [Theory]
+    [InlineData(Here)]
+    [InlineData(There)]
+    public async Task ALateReplyThatIsDroppedIsToldAsAFailureToItsOwnAsker(string desk)
+    {
+        var node = await StartBothAsync();
+        var asked = AskAsync(node, desk, new Question(Way.Keep));
+
+        await node.Get(DeskMessage.Kind, desk).DeliverAsync(new AnswerKept(ThenThrow: true), null, null, Cancellation);
+
+        Assert.IsType<AskOutcome<string>.Failed>(await asked);
+    }
+
+    [Theory]
+    [InlineData(Here)]
+    [InlineData(There)]
+    public async Task ARequestStillWaitingWhenTheActorStopsWasNotAccepted(string desk)
+    {
+        var node = await StartBothAsync();
+        _ = AskAsync(node, desk, new Question(Way.WaitThenStop));
+        var asked = AskAsync(node, desk, new Question(Way.Reply));
+
+        _wait.SetResult();
+
+        Assert.IsType<TellOutcome.Stopped>(Assert.IsType<AskOutcome<string>.NotAccepted>(await asked).Reason);
+    }
+
+    [Theory]
+    [InlineData(Way.Throw, false)]
+    [InlineData(Way.ReplyThenThrow, true)]
+    public async Task AReplyThatWentAtOnceStandsThoughTheHandlerThenFails(Way way, bool replied)
+    {
+        var node = await StartBothAsync();
+
+        var asked = await AskAsync(node, $"{There}-{Loose}", new Question(way));
+
+        Assert.Equal(replied, asked is AskOutcome<string>.Replied);
+        Assert.Equal(!replied, asked is AskOutcome<string>.Failed);
+    }
+
+    [Fact]
+    public async Task ASaveThatFailsIsToldToTheAsker()
+    {
+        var node = await StartBothAsync();
+        _store.LoseNextAnswer = true;
+
+        Assert.IsType<AskOutcome<string>.Failed>(await AskAsync(node, There, new Question(Way.Reply)));
+    }
+
+    [Fact]
+    public async Task AnActorWhoseStateCannotBeReadIsToldToTheAsker()
+    {
+        _store[$"/desks/{There}"] = "nonsense";
+        var node = await StartBothAsync();
+
+        Assert.IsType<AskOutcome<string>.NotAccepted>(await AskAsync(node, There, new Question(Way.Reply)));
+    }
+
+    private static Task<AskOutcome<string>> AskAsync(ActorNode node, string desk, DeskMessage request) =>
+        SoonAsync(node.Get(DeskMessage.Kind, desk).Ask<string>(request, null, Cancellation).AsTask());
+
+    // On the real clock, so an asker who is told nothing fails the test.
+    private static Task<T> SoonAsync<T>(Task<T> asked) => asked.WaitAsync(TimeSpan.FromSeconds(10), TimeProvider.System, Cancellation);
+
+    /// <returns>The node the tests ask from.</returns>
+    private async Task<ActorNode> StartBothAsync()
+    {
+        await StartAsync(There);
+        return await StartAsync(Here);
+    }
+
+    private async Task<ActorNode> StartAsync(string name)
+    {
+        var node = new ActorNode(new ActorNodeOptions { Name = name }, new DeskPlacement(), _network, _time, _store);
+        _nodes.Add(node);
+        node.Serve(
+            DeskMessage.Kind,
+            key => key.EndsWith(Loose, StringComparison.Ordinal) ? new LooseDesk() : new Desk(other => node.Get(DeskMessage.Kind, other), _wait.Task),
+            Resuming);
+        await node.StartAsync(Cancellation);
+        return node;
+    }
+
+    /// <summary>Puts a desk on the node its key starts with.</summary>
+    private sealed class DeskPlacement : IActorPlacement
+    {
+        public string OwnerOf(string kind, string key) => key.StartsWith(There, StringComparison.Ordinal) ? There : Here;
+    }
+}

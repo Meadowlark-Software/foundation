@@ -1,14 +1,24 @@
 # The JSON of this project's saved states and messages. The build writes this file: commit it, and do not add to it.
 # A change that could not read what was written before fails the build (ACT010).
+enum Meadowlark.Foundation.Actors.Tests.Way Keep
+enum Meadowlark.Foundation.Actors.Tests.Way KeepThenThrow
+enum Meadowlark.Foundation.Actors.Tests.Way Reply
+enum Meadowlark.Foundation.Actors.Tests.Way ReplyThenThrow
+enum Meadowlark.Foundation.Actors.Tests.Way Throw
+enum Meadowlark.Foundation.Actors.Tests.Way WaitThenStop
 key accounts: int32
+key desks: string
 key nappers: string
 key vaults: string
 kind accounts: Meadowlark.Foundation.Actors.Tests.AccountMessage
+kind desks: Meadowlark.Foundation.Actors.Tests.DeskMessage
 kind nappers: Meadowlark.Foundation.Actors.Tests.NapperMessage
 kind vaults: Meadowlark.Foundation.Actors.Tests.VaultMessage
 record Meadowlark.Foundation.Actors.Tests.AccountId number: int32
+record Meadowlark.Foundation.Actors.Tests.AnswerKept thenThrow: boolean
 record Meadowlark.Foundation.Actors.Tests.Break reason: string
 record Meadowlark.Foundation.Actors.Tests.Deposit amount: decimal
+record Meadowlark.Foundation.Actors.Tests.DeskState questions: int32
 record Meadowlark.Foundation.Actors.Tests.Fill coins: int32
 record Meadowlark.Foundation.Actors.Tests.GetHistory
 record Meadowlark.Foundation.Actors.Tests.GetNudges
@@ -23,8 +33,12 @@ record Meadowlark.Foundation.Actors.Tests.NapperState nudges: int32
 record Meadowlark.Foundation.Actors.Tests.Nudge
 record Meadowlark.Foundation.Actors.Tests.NudgeAfterWork milliseconds: int32
 record Meadowlark.Foundation.Actors.Tests.NudgeLater milliseconds: int32
+record Meadowlark.Foundation.Actors.Tests.PassTo other: string
+record Meadowlark.Foundation.Actors.Tests.PassTo thenThrow: boolean
+record Meadowlark.Foundation.Actors.Tests.PassTo way: Meadowlark.Foundation.Actors.Tests.Way
 record Meadowlark.Foundation.Actors.Tests.PurseState coins: int32
 record Meadowlark.Foundation.Actors.Tests.PurseState owner: optional string
+record Meadowlark.Foundation.Actors.Tests.Question way: Meadowlark.Foundation.Actors.Tests.Way
 record Meadowlark.Foundation.Actors.Tests.StartChild
 record Meadowlark.Foundation.Actors.Tests.VaultState received: list int32
 record Meadowlark.Foundation.Actors.Tests.Withdraw amount: decimal
@@ -36,8 +50,11 @@ reply accounts GetHistory: list decimal
 reply accounts Ignore: int32
 reply accounts Withdraw: Meadowlark.Foundation.Actors.Tests.Withdrawal
 reply accounts WithdrawFrom: Meadowlark.Foundation.Actors.Tests.Withdrawal
+reply desks PassTo: string
+reply desks Question: string
 reply nappers GetNudges: int32
 reply vaults GetReceived: list int32
+state Meadowlark.Foundation.Actors.Tests.Desk: Meadowlark.Foundation.Actors.Tests.DeskState
 state Meadowlark.Foundation.Actors.Tests.Napper: Meadowlark.Foundation.Actors.Tests.NapperState
 state Meadowlark.Foundation.Actors.Tests.Purse: Meadowlark.Foundation.Actors.Tests.PurseState
 state Meadowlark.Foundation.Actors.Tests.Vault: Meadowlark.Foundation.Actors.Tests.VaultState
@@ -48,6 +65,9 @@ union Meadowlark.Foundation.Actors.Tests.AccountMessage GetHistory: Meadowlark.F
 union Meadowlark.Foundation.Actors.Tests.AccountMessage Ignore: Meadowlark.Foundation.Actors.Tests.Ignore
 union Meadowlark.Foundation.Actors.Tests.AccountMessage Withdraw: Meadowlark.Foundation.Actors.Tests.Withdraw
 union Meadowlark.Foundation.Actors.Tests.AccountMessage WithdrawFrom: Meadowlark.Foundation.Actors.Tests.WithdrawFrom
+union Meadowlark.Foundation.Actors.Tests.DeskMessage AnswerKept: Meadowlark.Foundation.Actors.Tests.AnswerKept
+union Meadowlark.Foundation.Actors.Tests.DeskMessage PassTo: Meadowlark.Foundation.Actors.Tests.PassTo
+union Meadowlark.Foundation.Actors.Tests.DeskMessage Question: Meadowlark.Foundation.Actors.Tests.Question
 union Meadowlark.Foundation.Actors.Tests.NapperMessage GetNudges: Meadowlark.Foundation.Actors.Tests.GetNudges
 union Meadowlark.Foundation.Actors.Tests.NapperMessage Nudge: Meadowlark.Foundation.Actors.Tests.Nudge
 union Meadowlark.Foundation.Actors.Tests.NapperMessage NudgeAfterWork: Meadowlark.Foundation.Actors.Tests.NudgeAfterWork

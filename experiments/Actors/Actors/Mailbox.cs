@@ -131,7 +131,9 @@ internal sealed class Mailbox<TMessage>
 
     private static void Drop(Envelope<TMessage> envelope)
     {
-        (envelope as Envelope<TMessage>.Message)?.Handled?.SetResult(new DeliveryOutcome.NotAccepted(TellOutcomes.Stopped));
+        var message = envelope as Envelope<TMessage>.Message;
+        message?.Handled?.SetResult(new DeliveryOutcome.NotAccepted(TellOutcomes.Stopped));
+        (message?.ReplyTo as IReplyChannel)?.Refuse(WireAnswer.Stopped);
         (envelope as Envelope<TMessage>.SentHandled)?.Done.SetResult(false);
     }
 

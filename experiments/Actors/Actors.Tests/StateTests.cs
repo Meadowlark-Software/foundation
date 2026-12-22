@@ -62,9 +62,9 @@ public sealed class StateTests : IAsyncDisposable
         var purse = Spawn(resume ? Resuming : Restarting);
         purse.Put(5);
 
-        var taken = await purse.TakeAsync(3, true, Cancellation, TimeSpan.FromMilliseconds(100));
+        var taken = await purse.TakeAsync(3, true, Cancellation);
 
-        Assert.IsType<AskOutcome<int>.TimedOut>(taken);
+        Assert.IsType<AskOutcome<int>.Failed>(taken);
         Assert.Equal(5, await CoinsAsync(purse));
     }
 

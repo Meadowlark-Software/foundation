@@ -1,13 +1,12 @@
 namespace Meadowlark.Foundation.Actors;
 
 /// <summary>The reply channel of an ask made on another node.</summary>
-internal sealed class RemoteReplyTo<TReply> : IReplyTo<TReply>
+internal sealed class RemoteReplyTo<TReply> : ReplyChannel<TReply>
 {
     private readonly string _node;
     private readonly string _id;
     private readonly IWireValue<TReply> _wire;
     private readonly NodeLink _link;
-    private bool _replied;
 
     public RemoteReplyTo(string address, string node, string id, IWireValue<TReply> wire, NodeLink link)
     {
@@ -20,18 +19,17 @@ internal sealed class RemoteReplyTo<TReply> : IReplyTo<TReply>
 
     public string Address { get; }
 
-    public void Reply(TReply reply)
-    {
-        if (Interlocked.Exchange(ref _replied, true))
-        {
-            throw new InvalidOperationException("A request can be replied to once, but was replied to again.");
-        }
+    protected override ReplyChannel<TReply> Copy() => new RemoteReplyTo<TReply>(Address, _node, _id, _wire, _link);
 
-        var frame = WireFrame.Write(json =>
-        {
-            json.WriteString(WireFrame.Reply, _id);
-            new WireWriter(json).Field(WireFrame.Value, reply, _wire);
-        });
-        HeldReplies.Send(() => _link.Send(_node, frame));
-    }
+    protected override void Send(TReply reply) => _link.Send(_node, WireFrame.Write(json =>
+    {
+        json.WriteString(WireFrame.Reply, _id);
+        new WireWriter(json).Field(WireFrame.Value, reply, _wire);
+    }));
+
+    protected override void SendRefusal(WireAnswer why) => _link.Send(_node, WireFrame.Write(json =>
+    {
+        json.WriteString(WireFrame.Reply, _id);
+        json.WriteString(WireFrame.Answer, why.ToString());
+    }));
 }

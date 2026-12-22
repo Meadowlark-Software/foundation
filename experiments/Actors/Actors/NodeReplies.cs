@@ -1,12 +1,11 @@
 using System.Collections.Concurrent;
-using System.Text.Json;
 
 namespace Meadowlark.Foundation.Actors;
 
 /// <summary>The asks of one node awaiting replies from others, each under an ID its address carries.</summary>
 internal sealed class NodeReplies
 {
-    private readonly ConcurrentDictionary<string, Action<JsonElement>> _waiting = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, Action<WireReader>> _waiting = new(StringComparer.Ordinal);
     private readonly NodeLink _link;
     private long _last;
 
@@ -29,14 +28,14 @@ internal sealed class NodeReplies
             return remote.Address;
         }
 
-        if (reply is not TaskReply<TReply> asked)
+        if (reply is not LocalReplyTo<TReply> { Ask: var ask })
         {
             throw new NotSupportedException($"Only the reply channel of an ask can cross to another process, not a {reply.GetType()}.");
         }
 
         var id = Interlocked.Increment(ref _last).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        _waiting[id] = json => Complete(asked, wire, json);
-        asked.WhenEnded(() => _waiting.TryRemove(id, out _));
+        _waiting[id] = frame => Complete(ask, wire, frame);
+        ask.WhenEnded(() => _waiting.TryRemove(id, out _));
         return $"{_link.Options.Name}/{id}";
     }
 
@@ -48,11 +47,13 @@ internal sealed class NodeReplies
     }
 
     /// <summary>Completes an ask, or drops a reply that came after it ended.</summary>
-    public void Complete(string id, JsonElement value)
+    /// <param name="id">The ask.</param>
+    /// <param name="frame">Holds the reply, or why there is none.</param>
+    public void Complete(string id, WireReader frame)
     {
         if (_waiting.TryRemove(id, out var complete))
         {
-            complete(value);
+            complete(frame);
         }
         else
         {
@@ -60,17 +61,24 @@ internal sealed class NodeReplies
         }
     }
 
-    private static void Complete<TReply>(TaskReply<TReply> asked, IWireValue<TReply> wire, JsonElement json)
+    private static void Complete<TReply>(PendingAsk<TReply> ask, IWireValue<TReply> wire, WireReader frame)
     {
         try
         {
-            asked.Complete(wire.Read(new WireReader(json)));
+            if (frame.Json.TryGetProperty(WireFrame.Answer, out var why))
+            {
+                ask.Refuse(WireValues.Enum<WireAnswer>().Read(new WireReader(why)));
+            }
+            else
+            {
+                ask.Complete(frame.Field(WireFrame.Value, wire));
+            }
         }
 #pragma warning disable CA1031 // Whatever is wrong with the reply is the asker's to see.
         catch (Exception error)
 #pragma warning restore CA1031
         {
-            asked.Fail(error);
+            ask.Fail(error);
         }
     }
 }

@@ -7,51 +7,64 @@ internal sealed class HeldReplies
     private static readonly AsyncLocal<HeldReplies?> Handling = new();
 
     private readonly Lock _gate = new();
-    private readonly List<Action> _held = [];
+    private readonly List<(Action Reply, Action? Dropped)> _held = [];
     private bool? _released;
 
     /// <summary>Holds the replies of what the calling method runs next, or with <see langword="null"/> holds none.</summary>
     public static void Hold(HeldReplies? replies) => Handling.Value = replies;
 
     /// <summary>Sends a reply now, or once the message being handled is saved.</summary>
-    public static void Send(Action reply)
+    /// <param name="reply">Sends it.</param>
+    /// <param name="dropped">Runs instead if the message fails.</param>
+    public static void Send(Action reply, Action? dropped = null)
     {
-        if (Handling.Value is null || Handling.Value.TryPass(reply))
+        if (Handling.Value is null)
         {
             reply();
+        }
+        else
+        {
+            Handling.Value.Add(reply, dropped);
         }
     }
 
     public void Release()
     {
-        foreach (var reply in End(released: true))
+        foreach (var (reply, _) in End(released: true))
         {
             reply();
         }
     }
 
-    public void Drop() => End(released: false);
+    public void Drop()
+    {
+        foreach (var (_, dropped) in End(released: false))
+        {
+            dropped?.Invoke();
+        }
+    }
 
-    /// <returns>Whether to send the reply now, as work a handler left running may reply after the message is saved.</returns>
-    private bool TryPass(Action reply)
+    private void Add(Action reply, Action? dropped)
     {
         lock (_gate)
         {
             if (_released is null)
             {
-                _held.Add(reply);
+                _held.Add((reply, dropped));
+                return;
             }
-
-            return _released is true;
         }
+
+        // Work a handler left running replies after the message was saved, or failed.
+        (_released is true ? reply : dropped)?.Invoke();
     }
 
-    private Action[] End(bool released)
+    private (Action Reply, Action? Dropped)[] End(bool released)
     {
         lock (_gate)
         {
             _released = released;
-            Action[] held = [.. _held];
+            (Action Reply, Action? Dropped)[] held = [.. _held];
             _held.Clear();
             return held;
         }

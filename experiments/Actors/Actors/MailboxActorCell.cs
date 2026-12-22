@@ -87,11 +87,7 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
     public ValueTask<AskOutcome<TReply>> Ask<TReply>(TMessage request, TimeSpan? timeout, CancellationToken cancellationToken) =>
         AskExchange.RunAsync<TMessage, TReply>(request, (reply, wait) => TellAsync(request, reply, wait), timeout ?? _options.ReplyTimeout, Time, cancellationToken);
 
-    public TellOutcome Forward<TReply>(TMessage request, IReplyTo<TReply> replyTo)
-    {
-        Request.Expect<TMessage, TReply>(request);
-        return Tell(request, replyTo);
-    }
+    public TellOutcome Forward<TReply>(TMessage request, IReplyTo<TReply> replyTo) => Request.Forward(request, replyTo, Tell);
 
     public void RequestStop() => _mailbox.RequestStop();
 
@@ -187,14 +183,14 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         {
             switch (envelope)
             {
-                case Envelope<TMessage>.Message message:
-                    if (!_state.HasHandled(message.Command))
+                case Envelope<TMessage>.Message told:
+                    if (!_state.HasHandled(told.Command))
                     {
-                        _context.Asker = message.ReplyTo;
-                        await _state.HandleAsync(_actor, () => _actor.Receive(message.Value, _context), message.Command).ConfigureAwait(false);
+                        _context.Asker = told.ReplyTo;
+                        await _state.HandleAsync(_actor, () => _actor.Receive(told.Value, _context), told.Command).ConfigureAwait(false);
                     }
 
-                    message.Handled?.SetResult(new DeliveryOutcome.Handled());
+                    told.Handled?.SetResult(new DeliveryOutcome.Handled());
                     break;
                 case Envelope<TMessage>.SystemSignal signal:
                     await _state.HandleAsync(_actor, () => _actor.OnSignal(signal.Signal, _context), null).ConfigureAwait(false);
@@ -215,7 +211,9 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
 #pragma warning restore CA1031
         {
             // Told first, so a sender learns of the failure even if supervising it fails.
-            (envelope as Envelope<TMessage>.Message)?.Handled?.SetResult(new DeliveryOutcome.Failed());
+            var message = envelope as Envelope<TMessage>.Message;
+            message?.Handled?.SetResult(new DeliveryOutcome.Failed());
+            (message?.ReplyTo as IReplyChannel)?.Refuse(WireAnswer.Failed);
             (envelope as Envelope<TMessage>.SentHandled)?.Done.SetResult(false);
             await SuperviseAsync(error).ConfigureAwait(false);
         }

@@ -8,6 +8,13 @@ internal static class Request
 {
     public static object? CaseOf<TMessage>(TMessage message) => message is IUnion union ? union.Value : message;
 
+    /// <summary>Tells an actor a request that was asked of another, which then answers the asker.</summary>
+    public static TellOutcome Forward<TMessage, TReply>(TMessage request, IReplyTo<TReply> replyTo, Func<TMessage, object?, TellOutcome> tell)
+    {
+        Expect<TMessage, TReply>(request);
+        return replyTo is ReplyChannel<TReply> channel ? channel.PassOn(copy => tell(request, copy)) : tell(request, replyTo);
+    }
+
     public static void Expect<TMessage, TReply>(TMessage message)
     {
         if (CaseOf(message) is var value and not IRequest<TReply>)

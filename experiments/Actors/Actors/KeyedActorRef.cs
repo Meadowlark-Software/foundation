@@ -49,11 +49,7 @@ internal sealed class KeyedActorRef<TMessage> : IActorRef<TMessage>, IKeyedRef<T
     public ValueTask<AskOutcome<TReply>> Ask<TReply>(TMessage request, TimeSpan? timeout, CancellationToken cancellationToken) =>
         AskExchange.RunAsync<TMessage, TReply>(request, (reply, wait) => TellAsync(request, reply, wait), timeout ?? _served.ReplyTimeout, _served.Time, cancellationToken);
 
-    public TellOutcome Forward<TReply>(TMessage request, IReplyTo<TReply> replyTo)
-    {
-        Request.Expect<TMessage, TReply>(request);
-        return Tell(request, replyTo);
-    }
+    public TellOutcome Forward<TReply>(TMessage request, IReplyTo<TReply> replyTo) => Request.Forward(request, replyTo, Tell);
 
     private TellOutcome TellOnce(TMessage message, object? replyTo) => _served.Find(_key)?.Tell(message, replyTo) ?? TellOutcomes.Stopped;
 }
