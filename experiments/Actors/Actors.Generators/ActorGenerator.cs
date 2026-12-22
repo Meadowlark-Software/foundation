@@ -71,6 +71,19 @@ public sealed class ActorGenerator : IIncrementalGenerator
                 output.AddSource(FileName(model.Helpers.Namespace, model.Helpers.Name, "Wire"), WireSourceWriter.Write(model));
             }
         });
+
+        var shapes = states.Select(static (model, _) => model.Shapes).Collect()
+            .Combine(protocols.Collect().SelectMany(static (all, _) => all.OfType<WireModel>()).Select(static (model, _) => model.Shapes).Collect())
+            .Select(static (both, _) => both.Left.AddRange(both.Right));
+        var recorded = context.AdditionalTextsProvider
+            .Where(static file => System.IO.Path.GetFileName(file.Path) == Shapes.FileName)
+            .Collect();
+        var isServer = context.AnalyzerConfigOptionsProvider.Select(static (options, _) =>
+            options.GlobalOptions.TryGetValue("build_property.ContinuousIntegrationBuild", out var value) && value == "true");
+
+        context.RegisterSourceOutput(
+            shapes.Combine(recorded).Combine(isServer),
+            static (output, all) => ShapesOutput.Write(output, all.Left.Left, all.Left.Right.FirstOrDefault(), all.Right));
     }
 
     private static bool Names(BaseTypeSyntax type, string face)

@@ -78,7 +78,23 @@ internal static class ActorDiagnostics
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
-    /// <summary>Finds a rule the generator reports; the others are reported by analyzers.</summary>
+    public static readonly DiagnosticDescriptor Unreadable = new(
+        "ACT010",
+        "What was saved or sent before could not be read",
+        "{0}",
+        "Actors",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor NotRecorded = new(
+        "ACT011",
+        "The recorded shapes are not up to date",
+        "ActorShapes.txt does not match this project's saved states and messages; build it on your own machine, which updates the file, and commit that",
+        "Actors",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>Finds a rule the generator reports from a model; the others are reported where they are found.</summary>
     public static DiagnosticDescriptor ById(string id) => id switch
     {
         "ACT001" => MissingHandler,

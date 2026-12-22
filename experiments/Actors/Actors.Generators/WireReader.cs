@@ -11,6 +11,9 @@ internal sealed class WireReader
 {
     private const string Values = "global::Meadowlark.Foundation.Actors.WireValues.";
 
+    private static readonly WireType Nothing = new(string.Empty, string.Empty);
+
+    private readonly HashSet<string> _shapes = new(StringComparer.Ordinal);
     private readonly Dictionary<ITypeSymbol, string> _names = new(SymbolEqualityComparer.Default);
     private readonly SortedDictionary<int, WireCodec> _codecs = [];
     private readonly ImmutableArray<DiagnosticInfo>.Builder _diagnostics = ImmutableArray.CreateBuilder<DiagnosticInfo>();
@@ -41,14 +44,15 @@ internal sealed class WireReader
         else
         {
             reader.CheckKind(kind);
-            reader.Codec(protocol, protocol.Name);
-            requests = reader.Requests(protocol);
+            reader._shapes.Add($"{Shapes.Kind} {kind}: {reader.Codec(protocol, protocol.Name).Shape}");
+            requests = reader.Requests(protocol, kind);
         }
 
         return new WireModel(
             Helpers: HelpersReader.Read(protocol),
             Kind: kind,
             Codecs: new EquatableArray<WireCodec>(reader._diagnostics.Count == 0 ? [.. reader._codecs.Values] : []),
+            Shapes: reader.ShapesIfRight(),
             Requests: new EquatableArray<WireRequest>([.. requests]),
             Diagnostics: new EquatableArray<DiagnosticInfo>(reader._diagnostics.ToImmutable()));
     }
@@ -72,7 +76,9 @@ internal sealed class WireReader
         }
         else
         {
-            wire = reader.Value(state, $"{type.Name}'s state");
+            var value = reader.Value(state, $"{type.Name}'s state");
+            wire = value.Code;
+            reader._shapes.Add($"{Shapes.State} {Label(type)}: {value.Shape}");
         }
 
         return new StateModel(
@@ -81,6 +87,7 @@ internal sealed class WireReader
             State: state.ToDisplayString(ActorTypes.Qualified),
             Wire: wire,
             Codecs: new EquatableArray<WireCodec>([.. reader._codecs.Values]),
+            Shapes: reader.ShapesIfRight(),
             Diagnostics: new EquatableArray<DiagnosticInfo>(reader._diagnostics.ToImmutable()));
     }
 
@@ -88,6 +95,16 @@ internal sealed class WireReader
         .Where(face => face.Name == "IStateful" && face.Arity == 0)
         .SelectMany(face => face.GetMembers())
         .Any(member => type.FindImplementationForInterfaceMember(member) is not null);
+
+    // A type as the record of shapes names it, without spaces, which separate it from its members.
+    private static string Label(ITypeSymbol type) =>
+        type.WithNullableAnnotation(NullableAnnotation.None).ToDisplayString(ActorTypes.Qualified).Replace("global::", string.Empty).Replace(" ", string.Empty);
+
+    // One line for each member, or one alone for a type with none.
+    private void Record(string sort, ITypeSymbol type, IEnumerable<string> members) =>
+        _shapes.UnionWith(members.DefaultIfEmpty(string.Empty).Select(member => $"{sort} {Label(type)}{member}"));
+
+    private EquatableArray<string>? ShapesIfRight() => _diagnostics.Count == 0 ? new EquatableArray<string>([.. _shapes]) : null;
 
     private void CheckKind(string kind)
     {
@@ -98,21 +115,23 @@ internal sealed class WireReader
     }
 
     /// <summary>Gives the expression for how a type is written, or refuses it, naming where it was found.</summary>
-    private string Value(ITypeSymbol type, string where)
+    private WireType Value(ITypeSymbol type, string where)
     {
         if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
         {
-            return Values + "OptionalValue(" + Value(nullable.TypeArguments[0], where) + ")";
+            var value = Value(nullable.TypeArguments[0], where);
+            return new WireType(Values + "OptionalValue(" + value.Code + ")", Shapes.OptionalOf(value.Shape));
         }
 
         if (type.IsReferenceType && type.NullableAnnotation == NullableAnnotation.Annotated)
         {
-            return Values + "Optional(" + Value(type.WithNullableAnnotation(NullableAnnotation.NotAnnotated), where) + ")";
+            var value = Value(type.WithNullableAnnotation(NullableAnnotation.NotAnnotated), where);
+            return new WireType(Values + "Optional(" + value.Code + ")", Shapes.OptionalOf(value.Shape));
         }
 
         if (Primitive(type) is { } primitive)
         {
-            return Values + primitive;
+            return new WireType(Values + primitive, ActorTypes.CamelCase(primitive.Substring("Of".Length)));
         }
 
         if (type is not INamedTypeSymbol named)
@@ -122,24 +141,26 @@ internal sealed class WireReader
 
         if (named.TypeKind == TypeKind.Enum)
         {
-            return Values + "Enum<" + named.ToDisplayString(ActorTypes.Qualified) + ">()";
+            Record(Shapes.Enum, named, named.GetMembers().OfType<IFieldSymbol>().Where(field => field.IsConst).Select(field => " " + field.Name));
+            return new WireType(Values + "Enum<" + named.ToDisplayString(ActorTypes.Qualified) + ">()", Label(named));
         }
 
         if (ActorTypes.Is(named, "IReplyTo") && !IsState)
         {
             Refuse($"{where} is a reply channel, which a message does not carry; implement IRequest<{named.TypeArguments[0].Name}>, and return the reply from the handler");
-            return string.Empty;
+            return Nothing;
         }
 
         if (named.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IReadOnlyList_T)
         {
-            return Values + "List(" + Value(named.TypeArguments[0], where) + ")";
+            var item = Value(named.TypeArguments[0], where);
+            return new WireType(Values + "List(" + item.Code + ")", Shapes.ListOf(item.Shape));
         }
 
         return named.IsUnion || named.IsRecord ? Codec(named, where) : Refuse(named, where);
     }
 
-    private string Codec(INamedTypeSymbol type, string where)
+    private WireType Codec(INamedTypeSymbol type, string where)
     {
         if (!_names.TryGetValue(type, out var name))
         {
@@ -152,13 +173,14 @@ internal sealed class WireReader
                 Name: name,
                 Type: type.ToDisplayString(ActorTypes.Qualified),
                 IsUnion: type.IsUnion,
-                Members: new EquatableArray<WireMember>([.. members])));
+                Members: new EquatableArray<WireMember>([.. members.Select(member => member.Member)])));
+            Record(type.IsUnion ? Shapes.Union : Shapes.Record, type, members.Select(member => " " + member.Member.WireName + ": " + member.Shape));
         }
 
-        return "new " + name + "()";
+        return new WireType("new " + name + "()", Label(type));
     }
 
-    private List<WireRequest> Requests(INamedTypeSymbol protocol)
+    private List<WireRequest> Requests(INamedTypeSymbol protocol, string kind)
     {
         var requests = new List<WireRequest>();
         foreach (var each in protocol.UnionCaseTypes)
@@ -169,32 +191,37 @@ internal sealed class WireReader
                 Refuse($"{each.Name} must have one reply, but implements IRequest<TReply> {replies.Count} times");
             }
 
-            requests.AddRange(replies.Take(1).Select(reply => new WireRequest(
-                each.ToDisplayString(ActorTypes.Qualified), reply.ToDisplayString(ActorTypes.Qualified), Value(reply, $"{each.Name}'s reply"))));
+            foreach (var reply in replies.Take(1))
+            {
+                var wire = Value(reply, $"{each.Name}'s reply");
+                requests.Add(new WireRequest(each.ToDisplayString(ActorTypes.Qualified), reply.ToDisplayString(ActorTypes.Qualified), wire.Code));
+                _shapes.Add($"{Shapes.Reply} {kind} {each.Name}: {wire.Shape}");
+            }
         }
 
         return requests;
     }
 
-    private List<WireMember> Cases(INamedTypeSymbol union)
+    private List<(WireMember Member, string Shape)> Cases(INamedTypeSymbol union)
     {
-        var members = new List<WireMember>();
+        var members = new List<(WireMember Member, string Shape)>();
         foreach (var each in union.UnionCaseTypes)
         {
-            if (members.Any(member => member.WireName == each.Name))
+            if (members.Any(member => member.Member.WireName == each.Name))
             {
                 Refuse($"{union.Name} has two cases named {each.Name}, which could not be told apart in another process");
             }
 
-            members.Add(new WireMember(each.Name, each.ToDisplayString(ActorTypes.Qualified), Value(each, $"{union.Name}'s case {each.Name}")));
+            var wire = Value(each, $"{union.Name}'s case {each.Name}");
+            members.Add((new WireMember(each.Name, each.ToDisplayString(ActorTypes.Qualified), wire.Code), wire.Shape));
         }
 
         return members;
     }
 
-    private List<WireMember> Properties(INamedTypeSymbol record, string where)
+    private List<(WireMember Member, string Shape)> Properties(INamedTypeSymbol record, string where)
     {
-        var members = new List<WireMember>();
+        var members = new List<(WireMember Member, string Shape)>();
         var properties = record.GetMembers().OfType<IPropertySymbol>()
             .Where(property => property.DeclaredAccessibility == Accessibility.Public && !property.IsStatic)
             .ToList();
@@ -212,11 +239,11 @@ internal sealed class WireReader
                 continue;
             }
 
-            members.Add(new WireMember(
-                ActorTypes.CamelCase(parameter.Name), parameter.Name, Value(parameter.Type, $"{record.Name}.{parameter.Name}")));
+            var wire = Value(parameter.Type, $"{record.Name}.{parameter.Name}");
+            members.Add((new WireMember(ActorTypes.CamelCase(parameter.Name), parameter.Name, wire.Code), wire.Shape));
         }
 
-        foreach (var lost in properties.Where(property => property.SetMethod is not null && members.All(member => member.Source != property.Name)))
+        foreach (var lost in properties.Where(property => property.SetMethod is not null && members.All(member => member.Member.Source != property.Name)))
         {
             Refuse($"{record.Name}.{lost.Name} is not a constructor parameter, so its value would be lost");
         }
@@ -241,11 +268,11 @@ internal sealed class WireReader
         },
     };
 
-    private string Refuse(ITypeSymbol type, string where)
+    private WireType Refuse(ITypeSymbol type, string where)
     {
         Refuse($"{where} is {type.ToDisplayString()}, which cannot {(IsState ? "be saved" : "cross between processes")}; use primitives, enums, "
             + $"positional records, unions or IReadOnlyList<T>, and an actor's key rather than its address");
-        return string.Empty;
+        return Nothing;
     }
 
     private void Refuse(string problem) => _diagnostics.Add(DiagnosticInfo.At(_rule, _location, problem));

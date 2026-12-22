@@ -1,0 +1,56 @@
+# The JSON of this project's saved states and messages. The build writes this file: commit it, and do not add to it.
+# A change that could not read what was written before fails the build (ACT010).
+kind accounts: Meadowlark.Foundation.Actors.Tests.AccountMessage
+kind nappers: Meadowlark.Foundation.Actors.Tests.NapperMessage
+kind vaults: Meadowlark.Foundation.Actors.Tests.VaultMessage
+record Meadowlark.Foundation.Actors.Tests.Break reason: string
+record Meadowlark.Foundation.Actors.Tests.Deposit amount: decimal
+record Meadowlark.Foundation.Actors.Tests.Fill coins: int32
+record Meadowlark.Foundation.Actors.Tests.GetHistory
+record Meadowlark.Foundation.Actors.Tests.GetNudges
+record Meadowlark.Foundation.Actors.Tests.GetReceived
+record Meadowlark.Foundation.Actors.Tests.Ignore
+record Meadowlark.Foundation.Actors.Tests.InsufficientFunds note: optional string
+record Meadowlark.Foundation.Actors.Tests.InsufficientFunds shortfall: decimal
+record Meadowlark.Foundation.Actors.Tests.Move coins: int32
+record Meadowlark.Foundation.Actors.Tests.Move thenFail: boolean
+record Meadowlark.Foundation.Actors.Tests.Move to: string
+record Meadowlark.Foundation.Actors.Tests.NapperState nudges: int32
+record Meadowlark.Foundation.Actors.Tests.Nudge
+record Meadowlark.Foundation.Actors.Tests.NudgeAfterWork milliseconds: int32
+record Meadowlark.Foundation.Actors.Tests.NudgeLater milliseconds: int32
+record Meadowlark.Foundation.Actors.Tests.PurseState coins: int32
+record Meadowlark.Foundation.Actors.Tests.PurseState owner: optional string
+record Meadowlark.Foundation.Actors.Tests.StartChild
+record Meadowlark.Foundation.Actors.Tests.VaultState received: list int32
+record Meadowlark.Foundation.Actors.Tests.Withdraw amount: decimal
+record Meadowlark.Foundation.Actors.Tests.WithdrawFrom amount: decimal
+record Meadowlark.Foundation.Actors.Tests.WithdrawFrom other: string
+record Meadowlark.Foundation.Actors.Tests.Withdrawn balance: decimal
+record Meadowlark.Foundation.Actors.Tests.WorkerState results: list string
+reply accounts GetHistory: list decimal
+reply accounts Ignore: int32
+reply accounts Withdraw: Meadowlark.Foundation.Actors.Tests.Withdrawal
+reply accounts WithdrawFrom: Meadowlark.Foundation.Actors.Tests.Withdrawal
+reply nappers GetNudges: int32
+reply vaults GetReceived: list int32
+state Meadowlark.Foundation.Actors.Tests.Napper: Meadowlark.Foundation.Actors.Tests.NapperState
+state Meadowlark.Foundation.Actors.Tests.Purse: Meadowlark.Foundation.Actors.Tests.PurseState
+state Meadowlark.Foundation.Actors.Tests.Vault: Meadowlark.Foundation.Actors.Tests.VaultState
+state Meadowlark.Foundation.Actors.Tests.Worker: Meadowlark.Foundation.Actors.Tests.WorkerState
+union Meadowlark.Foundation.Actors.Tests.AccountMessage Break: Meadowlark.Foundation.Actors.Tests.Break
+union Meadowlark.Foundation.Actors.Tests.AccountMessage Deposit: Meadowlark.Foundation.Actors.Tests.Deposit
+union Meadowlark.Foundation.Actors.Tests.AccountMessage GetHistory: Meadowlark.Foundation.Actors.Tests.GetHistory
+union Meadowlark.Foundation.Actors.Tests.AccountMessage Ignore: Meadowlark.Foundation.Actors.Tests.Ignore
+union Meadowlark.Foundation.Actors.Tests.AccountMessage Withdraw: Meadowlark.Foundation.Actors.Tests.Withdraw
+union Meadowlark.Foundation.Actors.Tests.AccountMessage WithdrawFrom: Meadowlark.Foundation.Actors.Tests.WithdrawFrom
+union Meadowlark.Foundation.Actors.Tests.NapperMessage GetNudges: Meadowlark.Foundation.Actors.Tests.GetNudges
+union Meadowlark.Foundation.Actors.Tests.NapperMessage Nudge: Meadowlark.Foundation.Actors.Tests.Nudge
+union Meadowlark.Foundation.Actors.Tests.NapperMessage NudgeAfterWork: Meadowlark.Foundation.Actors.Tests.NudgeAfterWork
+union Meadowlark.Foundation.Actors.Tests.NapperMessage NudgeLater: Meadowlark.Foundation.Actors.Tests.NudgeLater
+union Meadowlark.Foundation.Actors.Tests.NapperMessage StartChild: Meadowlark.Foundation.Actors.Tests.StartChild
+union Meadowlark.Foundation.Actors.Tests.VaultMessage Fill: Meadowlark.Foundation.Actors.Tests.Fill
+union Meadowlark.Foundation.Actors.Tests.VaultMessage GetReceived: Meadowlark.Foundation.Actors.Tests.GetReceived
+union Meadowlark.Foundation.Actors.Tests.VaultMessage Move: Meadowlark.Foundation.Actors.Tests.Move
+union Meadowlark.Foundation.Actors.Tests.Withdrawal InsufficientFunds: Meadowlark.Foundation.Actors.Tests.InsufficientFunds
+union Meadowlark.Foundation.Actors.Tests.Withdrawal Withdrawn: Meadowlark.Foundation.Actors.Tests.Withdrawn

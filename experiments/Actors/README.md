@@ -108,8 +108,25 @@ key-value bucket. The state is then:
 - **Never overwritten by a second copy.** A save names the revision it changed, and the store refuses it if that is no
   longer the latest. The actor's supervision is given an `ActorStateConflictException`, and the actor loads the newer state.
 
-A state record can gain a property only if it may be null; any other change to its properties makes saved states
-unreadable. An actor whose state cannot be read stops, leaves it as it is, and `ActorNodeOptions.ActorFailed` is told.
+An actor whose state cannot be read stops, leaves it as it is, and `ActorNodeOptions.ActorFailed` is told.
+
+## Changing a state or message
+
+What was saved must still be readable after its record changes, and so must a command or a `Send` still waiting. The
+build keeps the shape of each kind and state in `ActorShapes.txt`, beside the project, one member to a line:
+
+```text
+record Bank.AccountState balance: decimal
+state Bank.Account: Bank.AccountState
+```
+
+A change that can still read the old JSON is recorded by the next build, for the review to show: a new property that may
+be null, a new case or enum value, or a record's new name. Any other fails the build (`ACT010`) at the line of the kind
+or state it breaks, and deleting that line accepts it. On a build server nothing is recorded, and a file that is not up
+to date fails the build (`ACT011`).
+
+A project takes part by importing `Actors.targets`. It checks that new code reads old JSON, not the reverse: a node
+still running the old code refuses a property or case it does not know, so replace the nodes together.
 
 ## Messages that must arrive
 
@@ -231,6 +248,8 @@ not idle.
 - The analyzers judge what a line says, not what it means. `ACT008` cannot see a change inside an object of the actor's
   own, nor `ACT009` a list handed to work through a local. An explicit way out (`Tell`, `[NotSaved]`) keeps them strict
   without being fought.
+- A generator may not write files, but the build can take what it generated and do so. Recording safe changes without
+  being asked makes the record free to keep, and the diff is where a person sees it.
 - Saving a command's number with the state is all that handling it once takes, given a store that checks revisions.
 - Sending reliably needs no broker: the sender's saved state is the queue, and the receiver's is the record of what it
   has handled. What it does need is something to wake an actor that crashed with messages unsent.

@@ -14,3 +14,5 @@ ACT006  | Actors   | Error    | ActorGenerator, an actor's state holds what cann
 ACT007  | Actors   | Error    | UnsafeTellAnalyzer, an actor that keeps its state tells another by the short form
 ACT008  | Actors   | Error    | UnsavedAnalyzer, an actor that keeps its state can change something that is not saved
 ACT009  | Actors   | Error    | SharedWithWorkAnalyzer, work beside an actor uses what its handlers may be changing
+ACT010  | Actors   | Error    | ActorGenerator, what was saved or sent before could not be read
+ACT011  | Actors   | Error    | ActorGenerator, the recorded shapes are not up to date

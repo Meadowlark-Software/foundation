@@ -4,4 +4,6 @@
     <ProjectReference Include="../Actors.Generators/Actors.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <PackageReference Include="Testcontainers.Nats" />
   </ItemGroup>
+
+  <Import Project="../Actors/build/Actors.targets" />
 </Project>
