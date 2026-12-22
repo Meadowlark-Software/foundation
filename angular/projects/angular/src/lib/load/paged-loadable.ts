@@ -1,9 +1,14 @@
 import type { Signal } from '@angular/core';
 import { computed, signal } from '@angular/core';
 import type { Observable } from 'rxjs';
-import { map } from 'rxjs';
+import { catchError, map, throwError } from 'rxjs';
 import type { Failure } from './failure';
+import { failureOf } from './failure';
 import { loadable } from './loadable';
+import { problemOf } from './problem';
+
+/** The code of the problem `OkOrBadCursor` in `Meadowlark.Foundation.Web` returns for a cursor that is not valid. */
+const BAD_CURSOR = 'badCursor';
 
 /** Represents one page of rows from the API. */
 export interface Page<T> {
@@ -37,7 +42,8 @@ export interface PagedLoadable<T, A> {
      *
      * @remarks
      * Does nothing while a page is loading, when there are no more rows, or when the first page failed; call
-     * {@link PagedLoadable.reload} to retry the first page.
+     * {@link PagedLoadable.reload} to retry the first page. If the API refuses the cursor as `badCursor`, such as after a
+     * deploy that changed the order, the first page loads instead and replaces the rows.
      */
     loadMore(): void;
 }
@@ -63,7 +69,15 @@ export function pagedLoadable<T, A = void>(request: (argument: A, after: string 
     const items = signal<readonly T[]>([]);
     const next = signal<string | null>(null);
     const current = signal<PageRequest<A> | null>(null);
-    const pages = loadable((asked: PageRequest<A>) => request(asked.argument, asked.after).pipe(map((page) => ({ page, after: asked.after }))), {
+    const pageOf = ({ argument, after }: PageRequest<A>): Observable<{ readonly page: Page<T>; readonly after: string | null }> =>
+        request(argument, after).pipe(
+            map((page) => ({ page, after })),
+            // The first page has no cursor to refuse, so this starts again only once.
+            catchError((error: unknown) =>
+                after !== null && problemOf(failureOf(error))?.code === BAD_CURSOR ? pageOf({ argument, after: null }) : throwError(() => error),
+            ),
+        );
+    const pages = loadable(pageOf, {
         onReady: ({ page, after }) => {
             items.update((loaded) => (after === null ? page.items : [...loaded, ...page.items]));
             next.set(page.next);

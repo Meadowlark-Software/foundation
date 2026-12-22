@@ -83,6 +83,36 @@ describe('pagedLoadable', () => {
         expect(asked[2]).toMatchObject({ after: 'c2' });
     });
 
+    // The same refused cursor was once sent again on every retry, so the list could never load more.
+    it('starts again from the first page when the API refuses the cursor, keeping the rows until it arrives', () => {
+        const { asked, load } = setUp();
+
+        load.reload('-placed');
+        answer(asked[0], [1, 2], 'c2');
+        load.loadMore();
+        asked[1]?.answer.error(new HttpErrorResponse({ status: 400, error: { status: 400, code: 'badCursor' } }));
+
+        expect(asked[2]).toMatchObject({ argument: '-placed', after: null });
+        expect(load.loadingMore()).toBe(true);
+        expect(load.items()).toEqual([1, 2]);
+
+        answer(asked[2], [3, 4], 'c4');
+        expect(load.items()).toEqual([3, 4]);
+        expect(load.state()).toEqual({ state: 'ready' });
+        load.loadMore();
+        expect(asked[3]).toMatchObject({ after: 'c4' });
+    });
+
+    it('fails when the API refuses a first page, without asking again', () => {
+        const { asked, load } = setUp();
+
+        load.reload('-placed');
+        asked[0]?.answer.error(new HttpErrorResponse({ status: 400, error: { status: 400, code: 'badCursor' } }));
+
+        expect(asked).toHaveLength(1);
+        expect(load.state().state).toBe('failed');
+    });
+
     it('reports a failed first page with no rows, and asks again only when reloaded', () => {
         const { asked, load } = setUp();
 
