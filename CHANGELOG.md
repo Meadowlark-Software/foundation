@@ -11,24 +11,135 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 - **Changed** Every package is at 0.21.1, because the app host packages no longer bring in a vulnerable `YamlDotNet`;
   the fixes are below.
-- **Changed** The XML docs, TSDoc, READMEs, exception messages, log messages, and analyzer messages are shorter and
-  clearer. Log message templates changed with them, but not their placeholders.
+
+### @meadowlark-software/angular
+
+- **Changed** The TSDoc, README, and error messages are shorter and clearer.
+
+### @meadowlark-software/angular-config
+
+- **Changed** The README, lint messages, and help text of `meadowlark-messages` are shorter and clearer.
+
+### @meadowlark-software/schematics
+
+- **Changed** The README, error messages, and comments in the generated files are shorter and clearer.
+
+### @meadowlark-software/typescript-config
+
+- **Changed** The README and lint messages are shorter and clearer.
 
 ### Meadowlark.Foundation.AppHost
 
 - **Fixed** An app host no longer gets warning NU1903. The package brings in `YamlDotNet` 18.1.2 instead of the 18.1.0
   that `Aspire.Hosting` requires, which has a high-severity advisory (GHSA-r5w3-c3gf-w53h).
   `Meadowlark.Foundation.AppHost.Azure`, which depends on this package, gets the fix too.
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.AppHost.Azure
+
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
 
 ### Meadowlark.Foundation.AppHost.Testing
 
 - **Fixed** A test project no longer gets warning NU1903. The package brings in `YamlDotNet` 18.1.2 instead of the
   vulnerable 18.1.0 that `Aspire.Hosting` requires.
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.Architecture
+
+- **Changed** The XML docs, README, and violation messages are shorter and clearer.
+
+### Meadowlark.Foundation.Architecture.Xunit
+
+- **Changed** The XML docs, README, and failure messages are shorter and clearer.
 
 ### Meadowlark.Foundation.Build
 
 - **Changed** The constructor that the `MF0008` code fix writes has the summary "Initializes a new instance of the `T`
   class."
+- **Changed** The README and analyzer messages are shorter and clearer.
+
+### Meadowlark.Foundation.Commands
+
+- **Changed** The XML docs and README are shorter and clearer.
+
+### Meadowlark.Foundation.DataProtection
+
+- **Changed** The XML docs, README, exception messages, and log messages are shorter and clearer. Log placeholders are
+  unchanged.
+- **Fixed** The documentation says to keep a rotated certificate for up to 15 months, not a year at most, because keys
+  can last longer than a year.
+
+### Meadowlark.Foundation.DataProtection.Azure
+
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.FileFormats
+
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.Hosting
+
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.Http
+
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.Jobs
+
+- **Changed** The XML docs, README, exception messages, and log messages are shorter and clearer. Log placeholders are
+  unchanged.
+
+### Meadowlark.Foundation.Persistence.Postgres
+
+- **Changed** The XML docs, README, exception messages, and log messages are shorter and clearer. Log placeholders are
+  unchanged.
+- **Fixed** The documentation no longer says that a migration job whose role check fails changes nothing; the migrations
+  have already run by then.
+
+### Meadowlark.Foundation.Persistence.Postgres.Testing
+
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.Platform
+
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.Platform.Testing
+
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.Processes
+
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.Processes.Windows
+
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.ServiceDefaults
+
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.Templates
+
+- **Changed** The README, and the comments and documentation in the generated files, are shorter and clearer.
+
+### Meadowlark.Foundation.Web
+
+- **Changed** The XML docs, README, exception messages, and log messages are shorter and clearer. Log placeholders are
+  unchanged.
+- **Fixed** The README no longer says that HTTPS is required; the app sends HSTS and marks its cookies `Secure`.
+
+### Meadowlark.Foundation.Web.SignIn
+
+- **Changed** The XML docs, README, exception messages, and log messages are shorter and clearer. Log placeholders are
+  unchanged.
+
+### Meadowlark.Foundation.Web.Testing
+
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
 
 ## 0.21.0 (2026-12-21)
 
