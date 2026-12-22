@@ -6,5 +6,7 @@
     <PackageReference Include="Meadowlark.Foundation.Web.Testing" />
     <!-- MigrationJobTests reads the contexts the migration job migrates. -->
     <ProjectReference Include="../../src/Persistence.Migrations.Host/Persistence.Migrations.Host.csproj" />
+    <!-- ApiDocumentTests reads the document that building the API writes, so the tests must not run on an older one. -->
+    <ProjectReference Include="../../src/Web.Api.Host/Web.Api.Host.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

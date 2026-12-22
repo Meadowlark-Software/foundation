@@ -201,6 +201,8 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 - **Added** `scripts/add-slice.sh` in a new repository adds a slice, with its calls in the hosts, its endpoints in the
   API document, and its page in the client.
 - **Added** A new repository's architecture tests fail when the API does not map a slice's endpoints.
+- **Fixed** A new repository's architecture tests build the API first. Run on their own, they used to check the document of
+  an earlier build, and so pass on an API that had changed.
 - **Changed** A new repository's host tests and a new slice's repository tests use `ProjectHost.BuildPublishedAsync` and
   `TestDatabase`, in place of code of their own.
 - **Changed** The README, and the comments and documentation in the generated files, are shorter and clearer.
