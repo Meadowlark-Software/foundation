@@ -1,0 +1,39 @@
+using System.Net.Http.Headers;
+using System.Reflection;
+
+namespace Meadowlark.Foundation.Http;
+
+// Static because it only computes the header from its arguments.
+internal static class SourceUserAgent
+{
+    /// <summary>Such as <c>Factor/1.4.0 (someone@example.com)</c>, with the version of the assembly that holds the client.</summary>
+    public static IReadOnlyList<ProductInfoHeaderValue> Create(string product, string contact, Assembly client)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(product);
+        ArgumentException.ThrowIfNullOrWhiteSpace(contact);
+
+        // HttpClient refuses other characters only as it sends, which would fail every request instead of the registration.
+        if (contact.Any(character => character is < ' ' or > '~'))
+        {
+            throw new ArgumentException($"The contact \"{contact}\" must be printable ASCII, because it is sent in a header.", nameof(contact));
+        }
+
+        try
+        {
+            return [new ProductInfoHeaderValue(product, VersionOf(client)), new ProductInfoHeaderValue($"({contact.Trim()})")];
+        }
+        catch (FormatException problem)
+        {
+            throw new ArgumentException(
+                $"\"{product}\" and \"{contact}\" do not make a User-Agent: the product must be one word, and the contact's parentheses balanced.",
+                nameof(product),
+                problem);
+        }
+    }
+
+    // The build adds the commit after a plus, which says nothing to a source.
+    private static string VersionOf(Assembly client) =>
+        client.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
+        ?? client.GetName().Version?.ToString(3)
+        ?? "0.0.0";
+}

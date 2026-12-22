@@ -7,7 +7,7 @@ builder.AddServiceDefaults();
 ```
 
 Call it in each host, API or worker. It adds no resilience handler to HTTP clients: each typed client adds the retries
-its source allows.
+its source allows, as `AddSourceClient` in `Meadowlark.Foundation.Http` does.
 
 ## Telemetry
 

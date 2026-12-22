@@ -34,6 +34,12 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Added** `IPersonSignOuts`, which was in `Meadowlark.Foundation.Web`, so the package that keeps the sessions can end
   them.
 
+### Meadowlark.Foundation.Http
+
+- **Added** The package: `AddSourceClient` registers a typed client for a third-party source, with a `User-Agent` that
+  names a contact, retries of a source's own failures but never of a 4xx or a request that changes something, and
+  timeouts. Use it in place of `AddStandardResilienceHandler`, which retries 408 and 429.
+
 ### Meadowlark.Foundation.Jobs
 
 - **Added** Each pass of a scheduled job, and the run of a run-once job, is a span on the `Meadowlark.Foundation.Jobs`
@@ -59,6 +65,11 @@ take the version. Changes waiting for a release are under **Unreleased**.
 ### Meadowlark.Foundation.Platform
 
 - **Added** `Page` and `PageRequest`, which were in `Meadowlark.Foundation.Persistence.Postgres`.
+
+### Meadowlark.Foundation.Platform.Testing
+
+- **Added** `RecordedResponses`, an `HttpMessageHandler` that answers a client with recorded responses and keeps its
+  requests, in place of a stub handler of your own.
 
 ### Meadowlark.Foundation.ServiceDefaults
 

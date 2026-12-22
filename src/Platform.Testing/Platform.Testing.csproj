@@ -2,8 +2,8 @@
   <PropertyGroup>
     <!-- Used only by tests, so the rules that skip tests skip it too. -->
     <IsTestSupportProject>true</IsTestSupportProject>
-    <Description>In-memory test doubles for the Meadowlark.Foundation.Platform file system, environment, and console abstractions.</Description>
-    <PackageTags>filesystem;environment;testing;in-memory</PackageTags>
+    <Description>In-memory test doubles for the Meadowlark.Foundation.Platform file system, environment, and console abstractions, and recorded HTTP responses.</Description>
+    <PackageTags>filesystem;environment;http;testing;in-memory</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
