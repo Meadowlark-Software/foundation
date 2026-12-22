@@ -3,17 +3,16 @@ import { signal } from '@angular/core';
 import { describe, expect, it } from 'vitest';
 import type { Failure, FailureReason } from './failure';
 import type { LoadState } from './loadable';
-import type { LoadFailureWords } from './page-load';
-import { describeFailure, describeLoadFailure, pageLoad, pageStateOf, pageStopOf } from './page-load';
+import type { OwnFailureWords } from './failure-words';
+import { pageLoad, pageStateOf, pageStopOf } from './page-load';
 
-function failure(reason: FailureReason, retryAfterSeconds: number | null = null): Failure {
-    return { reason, status: 0, body: null, retryAfterSeconds };
+function failure(reason: FailureReason): Failure {
+    return { reason, status: 0, body: null, retryAfterSeconds: null };
 }
 
-const WORDS: LoadFailureWords = {
+const WORDS: OwnFailureWords = {
     failed: () => 'Your orders could not be loaded.',
     signIn: () => 'Sign in to see your orders.',
-    rateLimited: (failed) => `Wait ${String(failed.retryAfterSeconds)} seconds.`,
 };
 
 describe('pageStopOf', () => {
@@ -36,34 +35,20 @@ describe('pageStateOf', () => {
     });
 });
 
-describe('describeFailure', () => {
-    it('says the page’s words for the reason, passing the failure on', () => {
-        expect(describeFailure(failure('signIn'), WORDS)).toBe('Sign in to see your orders.');
-        expect(describeFailure(failure('rateLimited', 30), WORDS)).toBe('Wait 30 seconds.');
-    });
-
-    it('says the words for any failure when the reason has none', () => {
-        expect(describeFailure(failure('conflict'), WORDS)).toBe('Your orders could not be loaded.');
-    });
-
-    it('says nothing for a load that did not fail', () => {
-        expect(describeLoadFailure({ state: 'ready', value: 1 }, WORDS)).toBe('');
-    });
-});
-
 describe('pageLoad', () => {
+    function pageOf(state: LoadState<number>, words: OwnFailureWords = WORDS) {
+        return TestBed.runInInjectionContext(() => pageLoad({ state: signal(state) }, words));
+    }
+
     it('shows the value only while ready, and the failure in the page’s words', () => {
-        const state = signal<LoadState<number>>({ state: 'ready', value: 7 });
-        const value = signal<number | null>(7);
-        const page = TestBed.runInInjectionContext(() => pageLoad({ state, value }, WORDS));
-        expect(page.state()).toBe('ready');
-        expect(page.ready()).toBe(7);
-        expect(page.failure()).toBe('');
+        const ready = pageOf({ state: 'ready', value: 7 });
+        expect(ready.state()).toBe('ready');
+        expect(ready.ready()).toBe(7);
+        expect(ready.problem()).toBeNull();
 
-        state.set({ state: 'failed', failure: failure('signIn') });
-
-        expect(page.state()).toBe('signIn');
-        expect(page.ready()).toBeNull();
-        expect(page.failure()).toBe('Sign in to see your orders.');
+        const failed = pageOf({ state: 'failed', failure: failure('signIn') });
+        expect(failed.state()).toBe('signIn');
+        expect(failed.ready()).toBeNull();
+        expect(failed.problem()).toBe('Sign in to see your orders.');
     });
 });

@@ -11,7 +11,7 @@ export const appConfig: ApplicationConfig = {
         provideHttpClient(withInterceptors([sessionInterceptor])),
         provideSession(),
         providePageTitles(m.app_name()),
-        provideFailureWords((failure) => (failure.reason === 'unavailable' ? m.try_again_soon() : m.went_wrong())),
+        provideFailureWords({ failed: m.went_wrong, unavailable: m.try_again_soon }),
     ],
 };
 ```
@@ -22,12 +22,11 @@ lazy-loaded files.
 ## Loads and actions
 
 `loadable` loads a value as signals. `action` runs a request the user starts, such as a save. Its `pending` signal holds
-the request's argument, and its `problem` signal holds the failure's text, from `provideFailureWords` or the action's
-`failed` option. `failureOf` and `problemOf` return a failed request's `FailureReason` and the API's error codes.
+the request's argument, and its `problem` signal holds the failure's text. `failureOf` and `problemOf` return a failed request's `FailureReason` and the API's error codes.
 
 ```ts
 readonly orders = loadable(() => this.api.orders());
-readonly remove = action((id: string) => this.api.deleteOrder(id), { done: () => this.orders.reload() });
+readonly remove = action((id: string) => this.api.deleteOrder(id), { onDone: () => this.orders.reload() });
 
 constructor() {
     this.orders.reload();
@@ -35,14 +34,15 @@ constructor() {
 ```
 
 `pagedLoadable` loads rows a page at a time from an API that returns a `Page`, as `ToPageAsync` in the .NET Postgres
-package does. Use `loadMore()` and `hasMore` for a "more" button.
+package does. Use `loadMore()` and `hasMore` for a "more" button. Its state stays ready with the rows while a later page
+loads or fails, and `moreFailure` holds that page's failure.
 
 ```ts
 readonly orders = pagedLoadable((order: SortOrder<'placed' | 'total'>, after) => this.api.orders(order, after));
 ```
 
-The `poll` option reloads a value at an interval. `pageLoad` provides a load's `PageLoadState` and its failure in the
-page's own `LoadFailureWords`. `debouncedRequest` sends a request when a signal has stopped changing.
+The `poll` option reloads a value at an interval. `pageLoad` provides a load of either kind as a page shows it: its
+`PageLoadState`, its value while ready, and its `problem`, the failure's text. `debouncedRequest` sends a request when a signal has stopped changing.
 
 ```ts
 readonly status = loadable(() => this.api.status(), { poll: { everyMs: 10_000 } });
@@ -50,18 +50,36 @@ readonly page = pageLoad(this.status, { signIn: m.status_sign_in, failed: m.stat
 readonly quote = debouncedRequest(this.settings, (settings) => this.api.quote(settings));
 ```
 
+## Words for failures
+
+`provideFailureWords` gives the app's text for a failure, by reason. `pageLoad` and `action` take the text for the
+reasons they word differently. For each failure, the first of these that exists is shown: the page's text for the
+reason, the app's text for the reason, the page's `failed`, and the app's `failed`. Creating an action or a page's load
+throws an error if a failure would show nothing.
+
+```ts
+readonly page = pageLoad(this.orders, { signIn: m.orders_sign_in, failed: m.orders_failed });
+readonly rename = action((name: string) => this.api.rename(name), {
+    words: { conflict: (_, name) => m.name_taken({ name }), failed: () => m.rename_failed() },
+});
+```
+
+`injectFailureWords` returns the same words as a function, such as for a form.
+
 ## Server errors on form fields
 
 With signal forms, `serverErrorsOf` turns each error code the API returns for a field into an error on that field, such
-as `taken` on `email`.
+as `taken` on `email`. A failure that names no field becomes an error on the form, with the text from `words`.
 
 ```ts
+private readonly words = injectFailureWords({ failed: m.order_not_placed });
+
 submit(this.form, async (form) => {
     try {
         await firstValueFrom(this.orders.place(this.model()));
         return undefined;
     } catch (error) {
-        return serverErrorsOf(form, error);
+        return serverErrorsOf(form, error, this.words);
     }
 });
 ```

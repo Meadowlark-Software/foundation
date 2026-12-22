@@ -4,6 +4,7 @@ import type { Observable } from 'rxjs';
 import { catchError, map, throwError } from 'rxjs';
 import type { Failure } from './failure';
 import { failureOf } from './failure';
+import type { LoadState } from './loadable';
 import { loadable } from './loadable';
 import { problemOf } from './problem';
 
@@ -18,19 +19,23 @@ export interface Page<T> {
     readonly next: string | null;
 }
 
-/** Represents the state of a page's load: loading, ready, or failed. */
-export type PageState = { readonly state: 'loading' } | { readonly state: 'ready' } | { readonly state: 'failed'; readonly failure: Failure };
-
 /** Represents rows loaded a page at a time, as signals. */
 export interface PagedLoadable<T, A> {
-    /** The state of the latest page's load. */
-    readonly state: Signal<PageState>;
-    /** The rows loaded so far, in the API's order. They are kept while the next page loads and after it fails. */
+    /**
+     * The state of the rows: loading or failed for the first page, then ready with every row loaded so far.
+     *
+     * @remarks
+     * It stays ready while a later page loads and after one fails, so {@link pageLoad} keeps showing the rows.
+     */
+    readonly state: Signal<LoadState<readonly T[]>>;
+    /** The rows loaded so far, in the API's order, or none until the first page arrives. */
     readonly items: Signal<readonly T[]>;
     /** Whether the API has more rows. */
     readonly hasMore: Signal<boolean>;
     /** Whether a page after the first is loading. */
     readonly loadingMore: Signal<boolean>;
+    /** The failure of the latest page after the first, or `null` if it did not fail. {@link PagedLoadable.loadMore} retries it. */
+    readonly moreFailure: Signal<Failure | null>;
     /**
      * Loads the first page, clearing the rows and canceling any load in progress.
      *
@@ -69,6 +74,8 @@ export function pagedLoadable<T, A = void>(request: (argument: A, after: string 
     const items = signal<readonly T[]>([]);
     const next = signal<string | null>(null);
     const current = signal<PageRequest<A> | null>(null);
+    /** Whether the first page has arrived since the last reload. */
+    const started = signal(false);
     const pageOf = ({ argument, after }: PageRequest<A>): Observable<{ readonly page: Page<T>; readonly after: string | null }> =>
         request(argument, after).pipe(
             map((page) => ({ page, after })),
@@ -81,36 +88,39 @@ export function pagedLoadable<T, A = void>(request: (argument: A, after: string 
         onReady: ({ page, after }) => {
             items.update((loaded) => (after === null ? page.items : [...loaded, ...page.items]));
             next.set(page.next);
+            started.set(true);
         },
     });
-    const state = computed((): PageState => {
-        const loaded = pages.state();
-        switch (loaded.state) {
-            case 'loading':
-                return { state: 'loading' };
-            case 'ready':
-                return { state: 'ready' };
-            case 'failed':
-                return { state: 'failed', failure: loaded.failure };
+    const state = computed((): LoadState<readonly T[]> => {
+        if (started()) {
+            return { state: 'ready', value: items() };
         }
+
+        const first = pages.state();
+        return first.state === 'failed' ? first : { state: 'loading' };
     });
 
     return {
         state,
         items: items.asReadonly(),
         hasMore: computed(() => next() !== null),
-        loadingMore: computed(() => state().state === 'loading' && items().length > 0),
+        loadingMore: computed(() => started() && pages.state().state === 'loading'),
+        moreFailure: computed(() => {
+            const latest = pages.state();
+            return started() && latest.state === 'failed' ? latest.failure : null;
+        }),
         reload: (argument: A) => {
             const first = { argument, after: null };
             current.set(first);
             items.set([]);
             next.set(null);
+            started.set(false);
             pages.reload(first);
         },
         loadMore: () => {
             const first = current();
             const after = next();
-            if (first === null || after === null || state().state === 'loading') {
+            if (first === null || after === null || pages.state().state === 'loading') {
                 return;
             }
 

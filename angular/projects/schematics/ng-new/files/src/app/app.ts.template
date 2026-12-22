@@ -48,5 +48,5 @@ export class App {
     });
 
     /** Ends every session the user has, then opens the sign-in page. */
-    protected readonly signingOut = action(() => from(this.session.signOut()), { failed: () => m.sign_out_failed() });
+    protected readonly signingOut = action(() => from(this.session.signOut()), { words: { failed: () => m.sign_out_failed() } });
 }
