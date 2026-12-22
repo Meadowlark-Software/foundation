@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Meadowlark.Foundation.Jobs;
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Meadowlark.Foundation.Persistence.Postgres.Outbox;
@@ -130,6 +131,29 @@ public sealed class OutboxTests : ContextHostTests<ShopContext>
 
         Assert.Equal(JobPass.After(PollInterval, "1 delivered, 1 failed"), await PassAsync());
         Assert.Equal([new ItemAdded("mug", 2)], _deliveries.Handled);
+    }
+
+    [Fact]
+    public async Task EachDeliveryIsASpanWithItsOutcomeAroundWhatItsHandlerDoes()
+    {
+        var source = Host.Services.GetRequiredService<OutboxTelemetry>().Source;
+        var spans = new List<Activity>();
+        // This host's own source, so a test running at the same time on one of the same name is not recorded.
+        using var listener = new ActivityListener();
+        listener.ShouldListenTo = other => ReferenceEquals(other, source);
+        listener.Sample = (ref _) => ActivitySamplingResult.AllDataAndRecorded;
+        listener.ActivityStopped = spans.Add;
+        ActivitySource.AddActivityListener(listener);
+        await SaveAsync(new ItemAdded("kettle", 1), new ItemRemoved("toaster"));
+        _deliveries.FailNext(1);
+
+        await PassAsync();
+
+        Assert.Equal(["deliver item-added", "deliver item-removed"], spans.Select(span => span.DisplayName));
+        Assert.Equal(["failed", "delivered"], spans.Select(span => span.GetTagItem("outcome")));
+        Assert.All(spans, span => Assert.Equal("shop-outbox", span.GetTagItem("outbox")));
+        Assert.Equal([ActivityStatusCode.Error, ActivityStatusCode.Unset], spans.Select(span => span.Status));
+        Assert.Equal(spans[1].SpanId, _deliveries.LastWithin?.SpanId);
     }
 
     [Fact]

@@ -97,6 +97,22 @@ public sealed class ServiceDefaultsTests
         Assert.True(measured);
     }
 
+    // The packages' meters were exported and their activity sources were not, so a package's spans would have been lost.
+    [Theory]
+    [InlineData("Meadowlark.Foundation.Jobs")]
+    [InlineData("Meadowlark.Foundation.Persistence.Postgres")]
+    public async Task TheFoundationPackagesSpansAreRecorded(string name)
+    {
+        using var host = Build([]);
+        await host.StartAsync(Token);
+        using var source = new ActivitySource(name);
+
+        var traced = source.HasListeners();
+        await host.StopAsync(Token);
+
+        Assert.True(traced);
+    }
+
     [Fact]
     public async Task AServiceCanMoveTheHealthPortInCode()
     {

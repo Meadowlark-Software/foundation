@@ -12,7 +12,8 @@ its source allows.
 ## Telemetry
 
 `AddServiceDefaults` exports logs, metrics and traces over OTLP when Aspire gives the service an endpoint, including the
-Foundation packages' meters. `ServiceDefaultSettings` adds the service's own meters and activity sources:
+Foundation packages' meters and spans, such as one for each pass of a scheduled job. `ServiceDefaultSettings` adds the
+service's own meters and activity sources:
 
 ```csharp
 builder.AddServiceDefaults(settings => settings with

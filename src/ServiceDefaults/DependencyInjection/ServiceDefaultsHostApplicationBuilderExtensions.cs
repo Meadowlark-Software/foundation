@@ -20,8 +20,8 @@ public static class ServiceDefaultsHostApplicationBuilderExtensions
     /// <summary>The name of the variable that, when set, sends telemetry to an OTLP endpoint, such as the Aspire dashboard.</summary>
     internal const string OtlpEndpointVariable = "OTEL_EXPORTER_OTLP_ENDPOINT";
 
-    /// <summary>The meter name pattern of the Foundation packages.</summary>
-    internal const string FoundationMeters = "Meadowlark.Foundation.*";
+    /// <summary>The pattern of the Foundation packages' meter and activity source names.</summary>
+    internal const string Foundation = "Meadowlark.Foundation.*";
 
     /// <summary>The name of the activity source and meter on which Npgsql records commands and connection pools.</summary>
     internal const string Npgsql = "Npgsql";
@@ -98,11 +98,12 @@ public static class ServiceDefaultsHostApplicationBuilderExtensions
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
                 .AddRuntimeInstrumentation()
-                .AddMeter(FoundationMeters)
+                .AddMeter(Foundation)
                 .AddMeter(Npgsql)
                 .AddMeter([.. settings.Meters]))
             .WithTracing(tracing => tracing
                 .AddSource(builder.Environment.ApplicationName)
+                .AddSource(Foundation)
                 .AddSource(Npgsql)
                 .AddSource([.. settings.ActivitySources])
                 .AddAspNetCoreInstrumentation(aspNetCore => aspNetCore.Filter = context => !IsProbe(context.Request.Path))

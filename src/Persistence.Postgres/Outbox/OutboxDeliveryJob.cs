@@ -22,7 +22,7 @@ internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
     private readonly IEnumerable<IOutboxRoute<TContext>> _routes;
     private readonly OutboxEvents<TContext> _events;
     private readonly OutboxSettings _settings;
-    private readonly OutboxMetrics _metrics;
+    private readonly OutboxTelemetry _telemetry;
     private readonly TimeProvider _time;
     private readonly ILogger<OutboxDeliveryJob<TContext>> _logger;
 
@@ -30,7 +30,7 @@ internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
         TContext context,
         IEnumerable<IOutboxRoute<TContext>> routes,
         OutboxEvents<TContext> events,
-        OutboxMetrics metrics,
+        OutboxTelemetry telemetry,
         TimeProvider time,
         ILogger<OutboxDeliveryJob<TContext>> logger)
     {
@@ -38,7 +38,7 @@ internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
         _routes = routes;
         _events = events;
         _settings = events.Settings;
-        _metrics = metrics;
+        _telemetry = telemetry;
         _time = time;
         _logger = logger;
     }
@@ -82,12 +82,14 @@ internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
 
     private async Task<bool> TryDeliverAsync(OutboxMessage message, CancellationToken cancellationToken)
     {
+        using var trace = _telemetry.Start(_settings.JobName, message.Type);
         try
         {
             await RouteFor(message.Type).DeliverAsync(message.Payload, cancellationToken);
             _context.Remove(message);
             await _context.SaveChangesAsync(cancellationToken);
-            _metrics.Delivered(_settings.JobName, message.Type, _time.GetUtcNow() - message.CreatedAt);
+            _telemetry.Delivered(_settings.JobName, message.Type, _time.GetUtcNow() - message.CreatedAt);
+            trace.Delivered();
             return true;
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
@@ -101,7 +103,8 @@ internal sealed class OutboxDeliveryJob<TContext> : IScheduledJob
             message.LastError = error.Length > MaxErrorLength ? error[..MaxErrorLength] : error;
             await _context.SaveChangesAsync(cancellationToken);
             var stuck = message.Attempts >= _settings.MaxAttempts;
-            _metrics.Failed(_settings.JobName, message.Type, stuck);
+            _telemetry.Failed(_settings.JobName, message.Type, stuck);
+            trace.Failed(exception, stuck);
             if (stuck)
             {
                 OutboxLog.Stuck(_logger, exception, message.Id, message.Type, message.Attempts);

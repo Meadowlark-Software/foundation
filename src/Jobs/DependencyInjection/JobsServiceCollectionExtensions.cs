@@ -13,7 +13,7 @@ public static class JobsServiceCollectionExtensions
 {
     /// <summary>
     /// Registers <see cref="IJobBoard"/>, <see cref="IStepTimer"/>, an <see cref="IJobLock"/> that grants every job to this
-    /// process, and <see cref="TimeProvider.System"/>, unless they are already registered. Also registers the job metrics
+    /// process, and <see cref="TimeProvider.System"/>, unless they are already registered. Also registers the job telemetry
     /// and the <see cref="JobSettings"/> options.
     /// </summary>
     /// <param name="services">The service collection to add to.</param>
@@ -27,6 +27,10 @@ public static class JobsServiceCollectionExtensions
     /// <c>outcome</c> (<c>succeeded</c> or <c>failed</c>), and records their duration in seconds in
     /// <c>meadowlark.job.pass.duration</c>.
     /// </para>
+    /// <para>
+    /// The activity source of the same name traces each pass as a span named for the job, such as
+    /// <c>job market-sweeper</c>, with the same tags. A failed pass's span has an error status and the exception.
+    /// </para>
     /// </remarks>
     public static IServiceCollection AddJobsServices(this IServiceCollection services)
     {
@@ -35,7 +39,7 @@ public static class JobsServiceCollectionExtensions
         services.TryAddSingleton<IJobBoard, RecordedJobBoard>();
         services.TryAddSingleton<IStepTimer, AsyncLocalStepTimer>();
         services.TryAddSingleton<IJobLock, UncontestedJobLock>();
-        services.TryAddSingleton<JobMetrics>();
+        services.TryAddSingleton<JobTelemetry>();
         services.AddOptions<JobSettings>().ValidateOnStart();
         services.TryAddTransient<IOptionsFactory<JobSettings>, ConfiguredJobSettingsFactory>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<JobSettings>, JobSettingsValidator>());
@@ -93,6 +97,10 @@ public static class JobsServiceCollectionExtensions
     /// <param name="services">The service collection to add to.</param>
     /// <returns>The same service collection, for chaining.</returns>
     /// <exception cref="InvalidOperationException">A run-once job is already registered.</exception>
+    /// <remarks>
+    /// The <c>Meadowlark.Foundation.Jobs</c> activity source traces the run as a span named for the job type, such as
+    /// <c>job ApplyMigrations</c>, tagged by <c>job</c> and <c>outcome</c>.
+    /// </remarks>
     public static IServiceCollection AddRunOnceJob<TJob>(this IServiceCollection services)
         where TJob : class, IRunOnceJob
     {
@@ -104,6 +112,7 @@ public static class JobsServiceCollectionExtensions
                 $"{existing.ImplementationType?.GetGenericArguments()[0].Name} is already registered as the run-once job; a host has at most one, since the first to finish stops it.");
         }
 
+        services.TryAddSingleton<JobTelemetry>();
         services.AddScoped<TJob>();
         services.AddHostedService<RunOnceHost<TJob>>();
         return services;
