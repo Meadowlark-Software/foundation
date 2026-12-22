@@ -155,6 +155,7 @@
       "args": {
         "+x": [
           "scripts/add-migration.sh",
+          "scripts/add-slice.sh",
           "scripts/update-api.sh"
         ]
       },
