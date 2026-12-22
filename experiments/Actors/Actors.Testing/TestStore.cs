@@ -106,6 +106,6 @@ internal sealed class TestStore : IActorStore
     private static CommandId[] CommandsIn(byte[] json)
     {
         using var document = JsonDocument.Parse(json, WireFrame.Strict);
-        return [.. document.RootElement.GetProperty(SavedState.Commands).EnumerateObject().Select(each => new CommandId(each.Name, each.Value.GetUInt64()))];
+        return [.. document.RootElement.GetProperty(HandledCommands.Commands).EnumerateObject().Select(each => new CommandId(each.Name, each.Value.GetUInt64()))];
     }
 }

@@ -317,6 +317,8 @@ not idle.
 - Saving a command's number with the state is all that handling it once takes, given a store that checks revisions.
 - Sending reliably needs no broker: the sender's saved state is the queue, and the receiver's is the record of what it
   has handled. What it does need is something to wake an actor that crashed with messages unsent.
+- Handling a message once does not take remembering it for good, only until its sender has saved that it is done, and any
+  repeat already sent has arrived. Only the sender knows when that is, so it has to say so.
 - Stopping an idle actor is a race with its next message. The mailbox decides both under one lock, and a replacement
   takes messages at once but starts only when the old actor is done, so none is lost and two never run together.
 - An ask that refused a full mailbox outright was wrong: with a timeout already given, it waits for room within it.
@@ -324,8 +326,10 @@ not idle.
 ## Not done
 
 - Only replies and `Send` wait for the save. What a handler tells another actor goes at once, even if the save then fails.
-- An actor's state grows by one number for each actor that ever sent to it, and nothing removes them. In `Actors.Shop`,
-  that is 82 KB on each item after 1,000 orders.
+- An actor forgets a sender a minute after hearing that its messages are done. A process killed just before saying so
+  leaves its number for good. A node that hangs for over a minute while another takes its name, then goes on, could have a
+  message handled twice.
+- An actor remembers every `CommandId` source it is given, as only `Send` says when one is done: keep to a few sources.
 - A node that starts reads the state of every actor it owns to find unsent messages, which many actors would make slow.
 - A second copy of an actor cannot save over the first, but answers questions from its old state until it tries to.
 - Each change is a round trip to the store before the next message, and a state is saved whole. Nothing deletes one.

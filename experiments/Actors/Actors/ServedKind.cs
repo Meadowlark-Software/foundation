@@ -33,6 +33,8 @@ internal sealed class ServedKind<TMessage> : IServedKind
     public Task<bool> ForgetSentAsync(string key, CommandId command) =>
         Find(key)?.ForgetSentAsync(command) ?? Task.FromResult(false);
 
+    public void FinishCommand(string key, CommandId command) => Find(key)?.FinishCommand(command);
+
     public KeyedActorRef<TMessage> Get(string key) => new(this, key, ActorPath.TopLevel(_kind.Name).Child(key));
 
     public Task StopAsync() => _actors.StopAllAsync(close: true);

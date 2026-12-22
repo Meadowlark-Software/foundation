@@ -6,11 +6,9 @@ namespace Meadowlark.Foundation.Actors;
 /// <remarks>For an actor that keeps no state, it runs the handlers and does nothing else.</remarks>
 internal sealed class SavedState
 {
-    public const string Commands = "commands";
-
     private const string State = "state";
 
-    private readonly Dictionary<string, ulong> _commands = new(StringComparer.Ordinal);
+    private readonly HandledCommands _commands = new();
     private readonly ActorPath _actor;
     private readonly ActorRuntime _runtime;
     private readonly IActorStore? _store;
@@ -40,8 +38,10 @@ internal sealed class SavedState
     /// <summary>Gets a value indicating whether the actor's state is kept, but what is in the store is not known.</summary>
     public bool IsUnknown => _isKept && _saved is null;
 
-    public bool HasHandled(CommandId? command) =>
-        command is not null && _commands.TryGetValue(command.Source, out var last) && command.Number <= last;
+    public bool HasHandled(CommandId? command) => command is not null && _commands.Contains(command);
+
+    /// <summary>Notes that a sender will not give a command again. That goes with a later save, as it is not worth one.</summary>
+    public void FinishCommand(CommandId command) => _commands.Finish(command, _runtime.Time.GetUtcNow());
 
     /// <summary>Gives an actor the state last saved, loading it if that is not known.</summary>
     public async Task RestoreAsync(object actor)
@@ -80,7 +80,7 @@ internal sealed class SavedState
         if (actor is IStateful stateful && _store is not null)
         {
             _outbox.Remove(command.Source, command.Number);
-            await SaveAsync(stateful, _store, null).ConfigureAwait(false);
+            await SaveAsync(stateful, _store).ConfigureAwait(false);
         }
     }
 
@@ -88,7 +88,8 @@ internal sealed class SavedState
     /// <param name="actor">The actor, already restored.</param>
     /// <param name="handler">The handler.</param>
     /// <param name="command">Which durable command it handles, if one.</param>
-    public async Task HandleAsync(object actor, Func<ValueTask> handler, CommandId? command)
+    /// <param name="isLast">Whether the actor then stops.</param>
+    public async Task HandleAsync(object actor, Func<ValueTask> handler, CommandId? command, bool isLast = false)
     {
         if (actor is not IStateful stateful || _store is null)
         {
@@ -104,7 +105,22 @@ internal sealed class SavedState
         try
         {
             await handler().ConfigureAwait(false);
-            await SaveAsync(stateful, _store, command).ConfigureAwait(false);
+            if (command is not null)
+            {
+                _commands.Add(command);
+            }
+
+            // Only then, so that a question, which changes nothing, is not a save.
+            if (command is not null || isLast)
+            {
+                _commands.Tidy(_runtime.Time.GetUtcNow());
+            }
+
+            await SaveAsync(stateful, _store).ConfigureAwait(false);
+            if (command is not null || isLast)
+            {
+                _commands.DropNotices();
+            }
         }
         catch
         {
@@ -120,16 +136,11 @@ internal sealed class SavedState
         replies.Release();
     }
 
-    private async Task SaveAsync(IStateful actor, IActorStore store, CommandId? command)
+    private async Task SaveAsync(IStateful actor, IActorStore store)
     {
         if (_saved is not { } saved)
         {
             throw new InvalidOperationException($"'{_actor}' was not restored before it was saved.");
-        }
-
-        if (command is not null)
-        {
-            _commands[command.Source] = command.Number;
         }
 
         var json = Write(actor);
@@ -149,13 +160,7 @@ internal sealed class SavedState
     {
         json.WritePropertyName(State);
         actor.WriteState(new WireWriter(json));
-        json.WriteStartObject(Commands);
-        foreach (var (source, number) in _commands)
-        {
-            json.WriteNumber(source, number);
-        }
-
-        json.WriteEndObject();
+        _commands.Write(json);
         _outbox.Write(json);
     });
 
@@ -163,12 +168,7 @@ internal sealed class SavedState
     {
         using var document = JsonDocument.Parse(json, WireFrame.Strict);
         actor.ReadState(new WireReader(document.RootElement.GetProperty(State)));
-        _commands.Clear();
-        foreach (var command in document.RootElement.GetProperty(Commands).EnumerateObject())
-        {
-            _commands[command.Name] = command.Value.GetUInt64();
-        }
-
+        _commands.Read(document.RootElement);
         _outbox.Read(document.RootElement);
     }
 }

@@ -18,6 +18,7 @@ internal static class WireFrame
     public const string Reply = "reply";
     public const string Value = "value";
     public const string Ping = "ping";
+    public const string Finished = "finished";
     public const string Answer = "answer";
 
     private const string Reason = "reason";
@@ -58,6 +59,20 @@ internal static class WireFrame
         json.WritePropertyName(Message);
         message(json);
     });
+
+    /// <summary>Writes that a command an actor handled will not be given to it again.</summary>
+    public static byte[] WriteFinished((string Kind, string Key) actor, CommandId command) => Write(json =>
+    {
+        json.WriteString(Kind, actor.Kind);
+        json.WriteString(Key, actor.Key);
+        json.WriteStartObject(Finished);
+        json.WriteString(Source, command.Source);
+        json.WriteNumber(Number, command.Number);
+        json.WriteEndObject();
+    });
+
+    public static CommandId ReadCommand(JsonElement json) =>
+        new(new WireReader(json).Field(Source, WireValues.OfString), json.GetProperty(Number).GetUInt64());
 
     public static byte[] WriteAnswer(WireAnswer answer, string? reason = null) => Write(json =>
     {

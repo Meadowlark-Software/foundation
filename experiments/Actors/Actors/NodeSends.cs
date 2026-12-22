@@ -1,8 +1,10 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Meadowlark.Foundation.Actors;
 
 /// <summary>
 /// Delivers what a node's actors have saved to send, trying again until each message is handled, and then has its sender
-/// forget it. Those from one sender to one receiver go one at a time, as the receiver knows a repeat by its number.
+/// forget it, and the receiver told so. Those from one sender to one receiver go one at a time, as the receiver knows a repeat by its number.
 /// </summary>
 internal sealed class NodeSends : INodeSends, IAsyncDisposable
 {
@@ -112,21 +114,11 @@ internal sealed class NodeSends : INodeSends, IAsyncDisposable
 
     private async Task DeliverLaneAsync(ActorPath sender, (string Source, string Kind, string Key) lane, CancellationToken stopping)
     {
-        while (true)
+        // A lane starts with a message.
+        var command = new CommandId(lane.Source, 0);
+        while (TryPeek(lane, out var message))
         {
-            UnsentMessage message;
-            lock (_gate)
-            {
-                if (!_lanes[lane].TryPeek(out var next))
-                {
-                    _lanes.Remove(lane);
-                    return;
-                }
-
-                message = next;
-            }
-
-            var command = new CommandId(lane.Source, message.Number);
+            command = command with { Number = message.Number };
             await TryUntilDoneAsync(() => _actors.DeliverAsync(message, command, stopping), stopping).ConfigureAwait(false);
             await TryUntilDoneAsync(() => _actors.ForgetAsync(sender, command).WaitAsync(stopping), stopping).ConfigureAwait(false);
             lock (_gate)
@@ -134,6 +126,23 @@ internal sealed class NodeSends : INodeSends, IAsyncDisposable
                 _lanes[lane].Dequeue();
                 _known.Remove((lane.Source, message.Number));
             }
+        }
+
+        _actors.Finish(lane.Kind, lane.Key, command);
+    }
+
+    /// <returns>Whether the lane has a message, without which it is removed.</returns>
+    private bool TryPeek((string Source, string Kind, string Key) lane, [NotNullWhen(true)] out UnsentMessage? message)
+    {
+        lock (_gate)
+        {
+            if (_lanes[lane].TryPeek(out message))
+            {
+                return true;
+            }
+
+            _lanes.Remove(lane);
+            return false;
         }
     }
 

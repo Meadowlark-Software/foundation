@@ -126,6 +126,20 @@ public sealed class ActorNode : IActorNode, INodeActors
     async Task<string?> INodeActors.ForgetAsync(ActorPath sender, CommandId command) =>
         await ServedOf(sender).ForgetSentAsync(sender.Name, command).ConfigureAwait(false) ? null : "NotSaved";
 
+    void INodeActors.Finish(string kind, string key, CommandId command)
+    {
+        var frame = WireFrame.WriteFinished((kind, key), command);
+        var owner = _placement.OwnerOf(kind, key);
+        if (owner == Name)
+        {
+            _ = ReceiveAsync(frame).AsTask();
+        }
+        else
+        {
+            _link.Send(owner, frame);
+        }
+    }
+
     async Task<string?> INodeActors.StartIfUnsentAsync(ActorPath actor)
     {
         if (_runtime.Store is { } store
@@ -200,27 +214,20 @@ public sealed class ActorNode : IActorNode, INodeActors
     {
         var kind = frame.Field(WireFrame.Kind, WireValues.OfString);
         var key = frame.Field(WireFrame.Key, WireValues.OfString);
+        var served = ServedHere(kind, key);
+        if (frame.Json.TryGetProperty(WireFrame.Finished, out var finished))
+        {
+            served.FinishCommand(key, WireFrame.ReadCommand(finished));
+            return WireFrame.WriteAnswer(WireAnswer.Accepted);
+        }
+
         var sending = new Sending(
             frame.Field(WireFrame.Confirm, WireValues.Enum<WireConfirm>()),
             TimeSpan.FromMilliseconds(frame.Field(WireFrame.Wait, WireValues.OfInt64)))
         {
-            Command = frame.Json.TryGetProperty(WireFrame.Source, out var source)
-                ? new CommandId(WireValues.OfString.Read(new WireReader(source)), frame.Json.GetProperty(WireFrame.Number).GetUInt64())
-                : null,
+            Command = frame.Json.TryGetProperty(WireFrame.Source, out _) ? WireFrame.ReadCommand(frame.Json) : null,
             ReplyTo = frame.Json.TryGetProperty(WireFrame.ReplyTo, out var replyTo) ? WireValues.OfString.Read(new WireReader(replyTo)) : null,
         };
-
-        // A sender with another placement would otherwise start a second copy of an actor here.
-        var owner = _placement.OwnerOf(kind, key);
-        if (owner != Name)
-        {
-            throw new InvalidOperationException($"'{Name}' was sent a message for '{kind}/{key}', which its placement puts on '{owner}'.");
-        }
-
-        if (!_served.TryGetValue(kind, out var served))
-        {
-            throw new InvalidOperationException($"'{Name}' serves [{string.Join(", ", _served.Keys)}], not '{kind}'.");
-        }
 
         var answer = await served.ReceiveAsync(key, frame.Json.GetProperty(WireFrame.Message), sending, _replies).ConfigureAwait(false);
         if (sending.Confirm == WireConfirm.None && WireFrame.ReadAnswer(answer).Answer is var outcome and not WireAnswer.Accepted)
@@ -229,5 +236,19 @@ public sealed class ActorNode : IActorNode, INodeActors
         }
 
         return answer;
+    }
+
+    private IServedKind ServedHere(string kind, string key)
+    {
+        // A sender with another placement would otherwise start a second copy of an actor here.
+        var owner = _placement.OwnerOf(kind, key);
+        if (owner != Name)
+        {
+            throw new InvalidOperationException($"'{Name}' was sent a message for '{kind}/{key}', which its placement puts on '{owner}'.");
+        }
+
+        return _served.TryGetValue(kind, out var served)
+            ? served
+            : throw new InvalidOperationException($"'{Name}' serves [{string.Join(", ", _served.Keys)}], not '{kind}'.");
     }
 }

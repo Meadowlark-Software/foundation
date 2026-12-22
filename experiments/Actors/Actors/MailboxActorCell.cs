@@ -47,6 +47,16 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
 
     public Task Terminated => _terminated.Task;
 
+    private TimeSpan? IdleTimeout
+    {
+        get
+        {
+            // One not found by key could not be started again.
+            var limit = _siblings.AreFoundByKey ? _options.IdleTimeout ?? (_actor is IStateful ? DefaultIdleTimeout : null) : null;
+            return limit == Timeout.InfiniteTimeSpan ? null : limit;
+        }
+    }
+
     public void Start(Task after)
     {
         PostSignal(new Signal.Started());
@@ -105,6 +115,8 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         return _mailbox.Post(new Envelope<TMessage>.SentHandled(command, done)) ? done.Task : Task.FromResult(false);
     }
 
+    public void FinishCommand(CommandId command) => _mailbox.Post(new Envelope<TMessage>.CommandFinished(command));
+
     private async Task RunAsync(Task after)
     {
         await after.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
@@ -112,7 +124,7 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         try
         {
             await _state.RestoreAsync(_actor).ConfigureAwait(false);
-            await foreach (var envelope in _mailbox.ReadUntilStopAsync(Idleness(), Time, () => _context.IsFree).ConfigureAwait(false))
+            await foreach (var envelope in _mailbox.ReadUntilStopAsync(IdleTimeout, Time, () => _context.IsFree).ConfigureAwait(false))
             {
                 await HandleAsync(envelope).ConfigureAwait(false);
                 if (_options.RestartsAfterEachMessage && envelope is Envelope<TMessage>.Message && _actor is IStateful && _context.IsFree && !IsEnding)
@@ -170,13 +182,6 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         await HandleAsync(new Envelope<TMessage>.SystemSignal(new Signal.Started())).ConfigureAwait(false);
     }
 
-    private TimeSpan? Idleness()
-    {
-        // One not found by key could not be started again.
-        var limit = _siblings.AreFoundByKey ? _options.IdleTimeout ?? (_actor is IStateful ? DefaultIdleTimeout : null) : null;
-        return limit == Timeout.InfiniteTimeSpan ? null : limit;
-    }
-
     private async Task HandleAsync(Envelope<TMessage> envelope)
     {
         try
@@ -193,7 +198,7 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
                     told.Handled?.SetResult(new DeliveryOutcome.Handled());
                     break;
                 case Envelope<TMessage>.SystemSignal signal:
-                    await _state.HandleAsync(_actor, () => _actor.OnSignal(signal.Signal, _context), null).ConfigureAwait(false);
+                    await _state.HandleAsync(_actor, () => _actor.OnSignal(signal.Signal, _context), null, isLast: signal.Signal is Signal.Stopping).ConfigureAwait(false);
                     break;
                 case Envelope<TMessage>.FailedOutside failed:
                     await SuperviseAsync(failed.Error).ConfigureAwait(false);
@@ -201,6 +206,9 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
                 case Envelope<TMessage>.SentHandled sent:
                     await _state.ForgetSentAsync(_actor, sent.Command).ConfigureAwait(false);
                     sent.Done.SetResult(true);
+                    break;
+                case Envelope<TMessage>.CommandFinished finished:
+                    _state.FinishCommand(finished.Command);
                     break;
                 case Envelope<TMessage>.StopRequested:
                     break;
@@ -252,6 +260,6 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
 
         // After a failure the state may never have been loaded, so it is not saved over what the store holds.
         ValueTask Stop() => _actor.OnSignal(new Signal.Stopping(), _context);
-        await (save ? _state.HandleAsync(_actor, Stop, null) : Stop().AsTask()).ConfigureAwait(false);
+        await (save ? _state.HandleAsync(_actor, Stop, null, isLast: true) : Stop().AsTask()).ConfigureAwait(false);
     }
 }

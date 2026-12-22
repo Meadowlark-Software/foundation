@@ -33,17 +33,18 @@ shops while it runs. It expects a new server each time, as it stocks the shelves
 
 Worst first:
 
-1. **An actor's state grows with every actor that ever sent to it.** Each order is a new sender to each stock, which
-   keeps its last number for good: 82 bytes an order, 82 KB after 1,000, all written again on each save. At a NATS
-   server's usual limit of 1 MB a message, an item could no longer be saved after some 12,000 orders.
-2. **`[MayWait]` lets a serious mistake through.** With it, the first draft compiles, and passes the test kit's ordinary
+1. **`[MayWait]` lets a serious mistake through.** With it, the first draft compiles, and passes the test kit's ordinary
    run. But what an ask did to the other actor stands when the asker then fails, so one failed payment lost its stock for
    good. An actor that keeps its state should ask only what changes nothing, and no rule says so.
-3. **Changing `State` in a helper can be undone silently.** `State = State with { Free = State.Free + Unreserve(order) }`
+2. **Changing `State` in a helper can be undone silently.** `State = State with { Free = State.Free + Unreserve(order) }`
    lost what `Unreserve` did to `State`, as `with` had already copied the old one. Only a test found it.
-4. **`Send` has no way to get an answer.** `Stock` must know the order's protocol to answer it, so the two depend on each
+3. **`Send` has no way to get an answer.** `Stock` must know the order's protocol to answer it, so the two depend on each
    other, and each request needs its answers declared as messages on the other side.
-5. **The test kit takes a failure that will be retried for a failed test.** A test of a payment service that fails must
+4. **The test kit takes a failure that will be retried for a failed test.** A test of a payment service that fails must
    take failures in a loop until there are none.
-6. **An actor must keep a state to use `Send`.** `Payment` has one that nothing reads.
-7. **Nobody can wait for an order to be done.** A reply channel cannot be saved, so customers ask again and again.
+5. **An actor must keep a state to use `Send`.** `Payment` has one that nothing reads.
+6. **Nobody can wait for an order to be done.** A reply channel cannot be saved, so customers ask again and again.
+
+Worse than all of these was that an actor's state grew with every actor that ever sent to it: 82 KB on each item after
+1,000 orders, all written again on each save. Senders now say when they are done, so an item keeps only those of the last
+minute or so: some 14 KB at 100 orders a minute, however many came before.

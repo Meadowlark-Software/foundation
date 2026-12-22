@@ -11,6 +11,9 @@ internal interface IServedKind
     /// <inheritdoc cref="IActorCell.ForgetSentAsync"/>
     Task<bool> ForgetSentAsync(string key, CommandId command);
 
+    /// <summary>Has an actor forget, in time, a command it handled that its sender will not give again.</summary>
+    void FinishCommand(string key, CommandId command);
+
     Task StopAsync();
 
     /// <returns>The answer for the sender.</returns>
