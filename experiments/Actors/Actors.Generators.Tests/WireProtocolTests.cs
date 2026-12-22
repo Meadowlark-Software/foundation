@@ -18,7 +18,7 @@ public sealed class WireProtocolTests
             public sealed record Pay(System.Collections.Generic.IReadOnlyList<Line> Lines, Currency Currency) : IRequest<Payment>;
             public sealed record Close(System.DateTimeOffset At, System.TimeSpan Grace, bool Force, int Tries, long Version, double Rate);
 
-            [WireProtocol("accounts")]
+            [WireProtocol<string>("accounts")]
             public union AccountMessage(Pay, Close);
 
             public static class Use
@@ -46,13 +46,71 @@ public sealed class WireProtocolTests
 
             public sealed record Stay;
 
-            [WireProtocol("things")]
+            [WireProtocol<string>("things")]
             public union Message(Go, Stay);
             """);
 
         var reported = Assert.Single(run.Reported);
         Assert.Equal("ACT005", reported.Id);
         Assert.Contains(expected, reported.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("string")]
+    [InlineData("System.Guid")]
+    [InlineData("int")]
+    [InlineData("long")]
+    [InlineData("Id", "public sealed record Id(string Name);")]
+    [InlineData("Id", "public readonly record struct Id(System.Guid Value);")]
+    [InlineData("Id", "public record struct Id(int Number);")]
+    [InlineData("Id", "public sealed record Id(long Number) { public bool IsOdd => Number % 2 != 0; }")]
+    public void AKeyIsAPlainValueOrARecordOfOne(string key, string declared = "")
+    {
+        var run = GeneratorRun.Of(Keyed(key, declared) + $$"""
+
+            public static class Use
+            {
+                public static IActorRef<Message> Get(IActorNode node, {{key}} key) => node.Get(Message.Kind, key);
+            }
+            """);
+
+        Assert.Empty(run.Reported);
+        Assert.Empty(run.CompileErrors);
+    }
+
+    [Theory]
+    [InlineData("bool")]
+    [InlineData("System.DateTimeOffset")]
+    [InlineData("int?")]
+    [InlineData("Id", "public sealed record Id(string First, string Second);")]
+    [InlineData("Id", "public sealed record Id(string? Name);")]
+    [InlineData("Id", "public sealed record Id(string Name) { public int Extra { get; init; } }")]
+    [InlineData("Id", "public sealed record Id { public string Name { get; init; } = \"\"; }")]
+    [InlineData("Id", "public sealed class Id;")]
+    public void AnyOtherKeyIsReported(string key, string declared = "")
+    {
+        var reported = Assert.Single(GeneratorRun.Of(Keyed(key, declared)).Reported);
+
+        Assert.Equal("ACT005", reported.Id);
+        Assert.Contains("which cannot name an actor", reported.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("new OrderId(1)")]
+    [InlineData("\"1\"")]
+    [InlineData("1")]
+    public void AnotherKindsKeyDoesNotCompile(string key)
+    {
+        var run = GeneratorRun.Of(Keyed("Id", "public sealed record Id(int Number); public sealed record OrderId(int Number);") + $$"""
+
+            public static class Use
+            {
+                public static IActorRef<Message> Get(IActorNode node) => node.Get(Message.Kind, {{key}});
+            }
+            """);
+
+        Assert.Empty(run.Reported);
+        Assert.NotEmpty(run.CompileErrors);
     }
 
     [Fact]
@@ -62,10 +120,19 @@ public sealed class WireProtocolTests
             public sealed record Go;
             public sealed record Stay;
 
-            [WireProtocol("my things/")]
+            [WireProtocol<string>("my things/")]
             public union Message(Go, Stay);
             """);
 
         Assert.Equal(["ACT005"], run.ReportedIds);
     }
+
+    private static string Keyed(string key, string declared) => $"""
+        {declared}
+        public sealed record Go;
+        public sealed record Stay;
+
+        [WireProtocol<{key}>("things")]
+        public union Message(Go, Stay);
+        """;
 }

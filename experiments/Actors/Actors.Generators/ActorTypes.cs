@@ -8,7 +8,7 @@ namespace Meadowlark.Foundation.Actors.Generators;
 /// <remarks>Static: pure functions of a symbol.</remarks>
 internal static class ActorTypes
 {
-    public const string WireProtocolAttribute = Namespace + ".WireProtocolAttribute";
+    public const string WireProtocolAttribute = Namespace + ".WireProtocolAttribute`1";
 
     private const string Namespace = "Meadowlark.Foundation.Actors";
 
@@ -24,7 +24,7 @@ internal static class ActorTypes
         [.. message.AllInterfaces.Where(face => Is(face, "IRequest")).Select(face => face.TypeArguments[0])];
 
     public static bool IsWireProtocol(INamedTypeSymbol type) =>
-        type.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == WireProtocolAttribute);
+        type.GetAttributes().Any(attribute => attribute.AttributeClass is { } known && Is(known, "WireProtocolAttribute"));
 
     /// <summary>Tells whether a class is an actor that keeps its state.</summary>
     public static bool IsStateful(INamedTypeSymbol? type) => type is not null && type.AllInterfaces.Any(face => Is(face, "IStateful"));
@@ -48,7 +48,10 @@ internal static class ActorTypes
     /// <summary>Finds the one constructor that sets all a record holds, if it has one.</summary>
     public static IMethodSymbol? OnlyConstructor(INamedTypeSymbol type)
     {
-        var constructors = type.InstanceConstructors.Where(each => each.DeclaredAccessibility == Accessibility.Public).ToList();
+        // Every struct also has one that takes nothing, which nobody declared.
+        var constructors = type.InstanceConstructors
+            .Where(each => each.DeclaredAccessibility == Accessibility.Public && !(type.IsValueType && each.IsImplicitlyDeclared && each.Parameters.IsEmpty))
+            .ToList();
         var hasRequired = type.GetMembers().OfType<IPropertySymbol>().Any(property => property.IsRequired);
         return constructors.Count == 1 && !type.IsAbstract && !hasRequired ? constructors[0] : null;
     }

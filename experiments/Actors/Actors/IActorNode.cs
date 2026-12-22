@@ -6,10 +6,11 @@ public interface IActorNode : IAsyncDisposable
 {
     /// <summary>Serves a kind, starting each of its actors at the first message to its key.</summary>
     /// <typeparam name="TMessage">The kind's protocol.</typeparam>
+    /// <typeparam name="TKey">The type of its keys.</typeparam>
     /// <param name="kind">The kind.</param>
     /// <param name="factory">Makes the actor of a key, again on each restart.</param>
     /// <param name="options">Each actor's mailbox and supervision, or <see cref="SpawnOptions.Default"/>.</param>
-    void Serve<TMessage>(ActorKind<TMessage> kind, Func<string, IActor<TMessage>> factory, SpawnOptions? options = null);
+    void Serve<TMessage, TKey>(ActorKind<TMessage, TKey> kind, Func<TKey, IActor<TMessage>> factory, SpawnOptions? options = null);
 
     /// <summary>Joins the other nodes, once every kind is served.</summary>
     /// <param name="cancellationToken">Stops the start.</param>
@@ -18,8 +19,9 @@ public interface IActorNode : IAsyncDisposable
 
     /// <summary>Gets the address of an actor. It need not be running, and nothing is sent yet.</summary>
     /// <typeparam name="TMessage">The kind's protocol.</typeparam>
+    /// <typeparam name="TKey">The type of its keys.</typeparam>
     /// <param name="kind">The kind.</param>
-    /// <param name="key">The actor's key, without <c>/</c>.</param>
+    /// <param name="key">The actor's key, not empty and without <c>/</c>.</param>
     /// <returns>The address.</returns>
-    IActorRef<TMessage> Get<TMessage>(ActorKind<TMessage> kind, string key);
+    IActorRef<TMessage> Get<TMessage, TKey>(ActorKind<TMessage, TKey> kind, TKey key);
 }

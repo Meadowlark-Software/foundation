@@ -102,6 +102,30 @@ public sealed class SendTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task AStateSavedUnderAnUnreadableKeyIsReportedAndDoesNotHoldUpOthers()
+    {
+        var failed = new List<string>();
+        var options = new ActorNodeOptions { Name = "bank", ActorFailed = (actor, _) => failed.Add(actor.ToString()) };
+        var placement = new RendezvousPlacement(new Dictionary<string, IReadOnlyList<string>> { ["accounts"] = ["bank"], ["vaults"] = ["bank"] });
+        var node = new ActorNode(options, placement, _network, TimeProvider.System, _store);
+        _nodes.Add(node);
+        const string Unsent = """
+            {"state":{"received":[-5]},"commands":{},"sends":{"source":"before","last":1,
+            "unsent":[{"number":1,"kind":"vaults","key":"to","message":{"Fill":{"coins":5} } } ] } }
+            """;
+        _store["/accounts/ann"] = Unsent;
+        _store[$"/vaults/{From}"] = Unsent;
+        node.Serve(AccountMessage.Kind, _ => new Account(node));
+        node.Serve(VaultMessage.Kind, _ => new Vault(node));
+
+        await node.StartAsync(Cancellation);
+
+        await ForgottenAsync();
+        await ReceivedAsync(node, "to", [5]);
+        Assert.Equal(["/accounts/ann"], failed);
+    }
+
+    [Fact]
     public async Task ASendWhoseSaveWasDoneButNotAnsweredArrivesOnce()
     {
         var first = await StartAsync(First);

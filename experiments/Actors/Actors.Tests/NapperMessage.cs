@@ -12,7 +12,7 @@ public sealed record StartChild;
 
 public sealed record GetNudges : IRequest<int>;
 
-[WireProtocol("nappers")]
+[WireProtocol<string>("nappers")]
 public union NapperMessage(Nudge, NudgeLater, NudgeAfterWork, StartChild, GetNudges);
 
 public sealed record NapperState(int Nudges);

@@ -9,7 +9,9 @@ methods, a method per message on its address, and the JSON its messages cross be
 public sealed record Deposit(decimal Amount);
 public sealed record GetBalance : IRequest<decimal>;
 
-[WireProtocol("accounts")] // Only for actors that other processes use.
+public sealed record AccountId(string Name);
+
+[WireProtocol<AccountId>("accounts")] // Only for actors that other processes use: their kind, and the type of its keys.
 public union AccountMessage(Deposit, GetBalance);
 
 public sealed partial class Account : IActor<AccountMessage>
@@ -36,11 +38,15 @@ Across processes, serve it from a node and find it by key:
 
 ```csharp
 await using var node = new ActorNode(new ActorNodeOptions { Name = "bank-1" }, placement, new NatsActorTransport(nats), TimeProvider.System);
-node.Serve(AccountMessage.Kind, key => new Account());
+node.Serve(AccountMessage.Kind, id => new Account());
 await node.StartAsync(cancellationToken);
 
-node.Get(AccountMessage.Kind, "42").Deposit(10m);
+node.Get(AccountMessage.Kind, new AccountId("42")).Deposit(10m);
 ```
+
+A key is a record of one `string`, `Guid`, `int` or `long`, or one of those itself. With a record, another kind's key, or
+any other text at hand, does not compile. `Kind.EncodeKey` and `DecodeKey` give the text it has in paths, the store and
+subjects. Each key has one such text, so `042` is refused where `42` is meant, instead of being a second actor.
 
 A case with no handler, a request whose handler does not return its reply, a handler for a type that is not a case, and
 a message that cannot cross between processes all fail the build (`ACT001` to `ACT006`). A class that writes its own
@@ -122,8 +128,8 @@ state Bank.Account: Bank.AccountState
 
 A change that can still read the old JSON is recorded by the next build, for the review to show: a new property that may
 be null, a new case or enum value, or a record's new name. Any other fails the build (`ACT010`) at the line of the kind
-or state it breaks, and deleting that line accepts it. On a build server nothing is recorded, and a file that is not up
-to date fails the build (`ACT011`).
+or state it breaks, and deleting that line accepts it. A key's type is recorded too, as a state is found by its key. On a
+build server nothing is recorded, and a file that is not up to date fails the build (`ACT011`).
 
 A project takes part by importing `Actors.targets`. It checks that new code reads old JSON, not the reverse: a node
 still running the old code refuses a property or case it does not know, so replace the nodes together.
@@ -159,12 +165,13 @@ lose or do twice:
 
 ```csharp
 await using var test = new ActorTest();
-test.Serve(AccountMessage.Kind, (node, key) => new Account(node));
+test.Serve(AccountMessage.Kind, (node, id) => new Account(node));
 
-test.Get(AccountMessage.Kind, "a").Transfer("b", 10m);
+var (a, b) = (new AccountId("a"), new AccountId("b"));
+test.Get(AccountMessage.Kind, a).Transfer(b, 10m);
 await test.SettleAsync(cancellationToken);
 
-Assert.Equal(10m, (await test.Get(AccountMessage.Kind, "b").GetBalanceAsync(cancellationToken)).Require());
+Assert.Equal(10m, (await test.Get(AccountMessage.Kind, b).GetBalanceAsync(cancellationToken)).Require());
 ```
 
 - Each actor has a node of its own, so every message and reply crosses as JSON.
@@ -190,8 +197,10 @@ await using var inbox = await CommandInbox.StartAsync(nats, node, AccountMessage
 
 JetStream gives a command at least once. An actor that keeps its state handles it once, because the command's number is
 saved with the state; any other actor's handler must be safe to run twice. What a handler does outside its state and
-`Send`, such as calling another service, can still happen twice. A command that cannot be read is given up on;
-one whose handler fails is sent again, up to `MaxAttempts` times. Commands are given one at a time, which keeps their
+`Send`, such as calling another service, can still happen twice.
+
+A command's subject is the prefix, a dot and `Kind.EncodeKey(key)`. One whose key or message cannot be read is given up
+on; one whose handler fails is sent again, up to `MaxAttempts` times. Commands are given one at a time, which keeps their
 order at the cost of throughput.
 
 ## Run the sample
@@ -273,6 +282,8 @@ not idle.
 - The analyzers judge what a line says, not what it means. `ACT008` cannot see a change inside an object of the actor's
   own, nor `ACT009` a list handed to work through a local. An explicit way out (`Tell`, `[NotSaved]`) keeps them strict
   without being fought.
+- A key's type belongs to the kind, not to each address, so an actor that is only told things stays an `IActorRef<T>`.
+  Moving a message's `string` to a key record does change its JSON, which `ACT010` caught in this very project.
 - A generator may not write files, but the build can take what it generated and do so. Recording safe changes without
   being asked makes the record free to keep, and the diff is where a person sees it.
 - With transport, store and placement behind interfaces, a hostile test needs no hooks in the runtime but one, to start

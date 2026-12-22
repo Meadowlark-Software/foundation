@@ -5,14 +5,10 @@ namespace Meadowlark.Foundation.Actors;
 
 /// <summary>A kind of actor found by key in any process: its name, and how its messages cross between them.</summary>
 /// <typeparam name="TMessage">The kind's protocol.</typeparam>
-/// <remarks>The generator makes one for each union marked with <see cref="WireProtocolAttribute"/>, as its static <c>Kind</c>.</remarks>
-public sealed class ActorKind<TMessage>
+/// <remarks>Always an <see cref="ActorKind{TMessage, TKey}"/>, which knows the type of its keys.</remarks>
+public abstract class ActorKind<TMessage>
 {
-    /// <summary>Initializes a new instance of the <see cref="ActorKind{TMessage}"/> class.</summary>
-    /// <param name="name">The kind's name.</param>
-    /// <param name="wire">How its messages are written.</param>
-    /// <param name="replies">How the replies to its requests are written.</param>
-    public ActorKind(string name, IWireValue<TMessage> wire, WireReplies replies)
+    private protected ActorKind(string name, IWireValue<TMessage> wire, WireReplies replies)
     {
         Name = name;
         Wire = wire;

@@ -28,14 +28,15 @@ public sealed class CommandInbox : IAsyncDisposable
 
     /// <summary>Starts giving a kind's commands to its actors.</summary>
     /// <typeparam name="TMessage">The kind's protocol.</typeparam>
+    /// <typeparam name="TKey">The type of its keys, which a command's subject ends with as <c>EncodeKey</c> writes them.</typeparam>
     /// <param name="nats">The connection, which the caller owns.</param>
     /// <param name="node">The started node that finds the actors.</param>
     /// <param name="kind">The kind.</param>
     /// <param name="options">Where the commands are.</param>
     /// <param name="cancellationToken">Stops the start.</param>
     /// <returns>The running inbox; dispose it before the node.</returns>
-    public static async Task<CommandInbox> StartAsync<TMessage>(
-        INatsConnection nats, IActorNode node, ActorKind<TMessage> kind, CommandInboxOptions options, CancellationToken cancellationToken)
+    public static async Task<CommandInbox> StartAsync<TMessage, TKey>(
+        INatsConnection nats, IActorNode node, ActorKind<TMessage, TKey> kind, CommandInboxOptions options, CancellationToken cancellationToken)
     {
         var jetStream = new NatsJSContext(nats);
         var stream = await jetStream.GetStreamAsync(options.Stream, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -82,29 +83,22 @@ public sealed class CommandInbox : IAsyncDisposable
         }
     }
 
-    private static async Task GiveAsync<TMessage>(
+    private static async Task GiveAsync<TMessage, TKey>(
         INatsJSMsg<byte[]> command,
         IActorNode node,
-        ActorKind<TMessage> kind,
+        ActorKind<TMessage, TKey> kind,
         (CommandInboxOptions Options, string Source) from,
         CancellationToken stopping)
     {
         var options = from.Options;
         try
         {
-            var key = command.Subject[(options.SubjectPrefix.Length + 1)..];
-            switch (kind.Decode(command.Data ?? []))
+            var subject = kind.DecodeKey(command.Subject[(options.SubjectPrefix.Length + 1)..]);
+            switch (subject, kind.Decode(command.Data ?? []))
             {
-                // Neither of these can ever be handled, so it is not sent again.
-                case DecodeOutcome<TMessage>.Malformed malformed:
-                    await command.AckTerminateAsync(new AckOpts { TerminateReason = malformed.Reason }, stopping).ConfigureAwait(false);
-                    break;
-                case DecodeOutcome<TMessage>.Decoded when key.Contains('/', StringComparison.Ordinal):
-                    await command.AckTerminateAsync(new AckOpts { TerminateReason = "An actor's key cannot hold '/'." }, stopping).ConfigureAwait(false);
-                    break;
-                case DecodeOutcome<TMessage>.Decoded decoded:
+                case (DecodeOutcome<TKey>.Decoded key, DecodeOutcome<TMessage>.Decoded message):
                     var id = command.Metadata is { } metadata ? new CommandId(from.Source, metadata.Sequence.Stream) : null;
-                    var outcome = await node.Get(kind, key).DeliverAsync(decoded.Message, options.HandleTimeout, id, stopping).ConfigureAwait(false);
+                    var outcome = await node.Get(kind, key.Message).DeliverAsync(message.Message, options.HandleTimeout, id, stopping).ConfigureAwait(false);
                     if (outcome is DeliveryOutcome.Handled)
                     {
                         await command.AckAsync(cancellationToken: stopping).ConfigureAwait(false);
@@ -114,6 +108,14 @@ public sealed class CommandInbox : IAsyncDisposable
                         await command.NakAsync(new AckOpts { NakDelay = options.RetryDelay }, stopping).ConfigureAwait(false);
                     }
 
+                    break;
+
+                // Neither of these can ever be handled, so it is not sent again.
+                case (DecodeOutcome<TKey>.Malformed malformed, _):
+                    await command.AckTerminateAsync(new AckOpts { TerminateReason = malformed.Reason }, stopping).ConfigureAwait(false);
+                    break;
+                case (_, DecodeOutcome<TMessage>.Malformed malformed):
+                    await command.AckTerminateAsync(new AckOpts { TerminateReason = malformed.Reason }, stopping).ConfigureAwait(false);
                     break;
             }
         }

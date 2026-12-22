@@ -40,14 +40,20 @@ public sealed class ActorNode : IActorNode, INodeActors
     private string Name => _link.Options.Name;
 
     /// <inheritdoc/>
-    public void Serve<TMessage>(ActorKind<TMessage> kind, Func<string, IActor<TMessage>> factory, SpawnOptions? options = null)
+    public void Serve<TMessage, TKey>(ActorKind<TMessage, TKey> kind, Func<TKey, IActor<TMessage>> factory, SpawnOptions? options = null)
     {
         if (_started)
         {
             throw new InvalidOperationException($"'{Name}' has started, so '{kind.Name}' would have refused messages already; serve it first.");
         }
 
-        _served.Add(kind.Name, new ServedKind<TMessage>(kind, factory, options ?? SpawnOptions.Default, _runtime));
+        _served.Add(kind.Name, new ServedKind<TMessage>(kind, Make, options ?? SpawnOptions.Default, _runtime));
+
+        IActor<TMessage> Make(string key) => kind.DecodeKey(key) switch
+        {
+            DecodeOutcome<TKey>.Decoded decoded => factory(decoded.Message),
+            DecodeOutcome<TKey>.Malformed malformed => throw new FormatException(malformed.Reason),
+        };
     }
 
     /// <inheritdoc/>
@@ -68,17 +74,18 @@ public sealed class ActorNode : IActorNode, INodeActors
     }
 
     /// <inheritdoc/>
-    public IActorRef<TMessage> Get<TMessage>(ActorKind<TMessage> kind, string key)
+    public IActorRef<TMessage> Get<TMessage, TKey>(ActorKind<TMessage, TKey> kind, TKey key)
     {
-        var path = ActorPath.TopLevel(kind.Name).Child(key);
-        var owner = _placement.OwnerOf(kind.Name, key);
+        var name = kind.EncodeKey(key);
+        var path = ActorPath.TopLevel(kind.Name).Child(name);
+        var owner = _placement.OwnerOf(kind.Name, name);
         if (owner != Name)
         {
             return new RemoteActorRef<TMessage>(kind, path, owner, _link, _replies);
         }
 
         return _served.TryGetValue(kind.Name, out var served)
-            ? ((ServedKind<TMessage>)served).Get(key)
+            ? ((ServedKind<TMessage>)served).Get(name)
             : throw new InvalidOperationException($"'{path}' is placed on this node, '{Name}', which does not serve '{kind.Name}'.");
     }
 
@@ -140,7 +147,16 @@ public sealed class ActorNode : IActorNode, INodeActors
             {
                 if (_placement.OwnerOf(kind, key) == Name)
                 {
-                    await ((INodeActors)this).StartIfUnsentAsync(ActorPath.TopLevel(kind).Child(key)).ConfigureAwait(false);
+                    var actor = ActorPath.TopLevel(kind).Child(key);
+                    try
+                    {
+                        await ((INodeActors)this).StartIfUnsentAsync(actor).ConfigureAwait(false);
+                    }
+                    catch (FormatException error)
+                    {
+                        // Its kind had keys of another type when it was saved. Trying again would only hold up the others.
+                        _runtime.Failed?.Invoke(actor, error);
+                    }
                 }
             }
         }

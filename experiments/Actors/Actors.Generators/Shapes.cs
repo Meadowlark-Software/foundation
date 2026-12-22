@@ -12,6 +12,7 @@ internal sealed class Shapes
 {
     public const string FileName = "ActorShapes.txt";
     public const string Kind = "kind";
+    public const string Key = "key";
     public const string Reply = "reply";
     public const string State = "state";
     public const string Record = "record";
@@ -52,7 +53,7 @@ internal sealed class Shapes
                     yield return new ShapeProblem(line, $"{problem}, so what was written before could not be read; undo that, or delete this line if there is nothing to read");
                 }
             }
-            else if (!name.StartsWith(Reply, StringComparison.Ordinal))
+            else if (name.StartsWith(Kind, StringComparison.Ordinal) || name.StartsWith(State, StringComparison.Ordinal))
             {
                 yield return new ShapeProblem(line, $"'{name}' is gone, and what it saved with it; undo that, rename it here if only its class was renamed, or delete this line");
             }
@@ -70,7 +71,7 @@ internal sealed class Shapes
         var name = colon < 0 ? line : line.Substring(0, colon);
         var shape = colon < 0 ? string.Empty : line.Substring(colon + 2);
         var words = name.Split(' ');
-        if (words[0] is Kind or State or Reply)
+        if (words[0] is Kind or Key or State or Reply)
         {
             _roots.Add((index, name, shape));
         }

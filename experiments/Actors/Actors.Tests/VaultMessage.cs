@@ -7,7 +7,7 @@ public sealed record Move(string To, int Coins, bool ThenFail);
 
 public sealed record GetReceived : IRequest<IReadOnlyList<int>>;
 
-[WireProtocol("vaults")]
+[WireProtocol<string>("vaults")]
 public union VaultMessage(Fill, Move, GetReceived);
 
 /// <param name="Received">Each amount, taken ones negative, in the order they came.</param>

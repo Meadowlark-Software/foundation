@@ -9,5 +9,5 @@ public sealed record GetTotal : IRequest<int>;
 
 public sealed record TallyState(int Total);
 
-[WireProtocol("tallies")]
+[WireProtocol<string>("tallies")]
 public union TallyMessage(Add, AddOnSecondTry, GetTotal);

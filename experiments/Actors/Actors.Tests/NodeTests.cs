@@ -12,8 +12,8 @@ public sealed class NodeTests : IAsyncDisposable
     private static readonly RendezvousPlacement Placement = new(new Dictionary<string, IReadOnlyList<string>> { ["accounts"] = [First, Second] });
 
     // One key per owner, so a test says where its actor lives by the key it uses.
-    private static readonly string OnFirst = KeyOn(First);
-    private static readonly string OnSecond = KeyOn(Second);
+    private static readonly AccountId OnFirst = KeyOn(First);
+    private static readonly AccountId OnSecond = KeyOn(Second);
 
     private readonly InMemoryNetwork _network = new();
     private readonly FakeTimeProvider _time = new();
@@ -182,8 +182,8 @@ public sealed class NodeTests : IAsyncDisposable
         Assert.All(moved, key => Assert.Equal("bank-3", wider.OwnerOf("accounts", key)));
     }
 
-    private static string KeyOn(string node) =>
-        Enumerable.Range(0, 100).Select(each => $"{each}").First(key => Placement.OwnerOf("accounts", key) == node);
+    private static AccountId KeyOn(string node) => Enumerable.Range(0, 100).Select(each => new AccountId(each))
+        .First(key => Placement.OwnerOf("accounts", AccountMessage.Kind.EncodeKey(key)) == node);
 
     private ActorNode Node(string name, IActorPlacement? placement = null)
     {

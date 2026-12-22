@@ -1,8 +1,12 @@
 # The JSON of this project's saved states and messages. The build writes this file: commit it, and do not add to it.
 # A change that could not read what was written before fails the build (ACT010).
+key accounts: int32
+key nappers: string
+key vaults: string
 kind accounts: Meadowlark.Foundation.Actors.Tests.AccountMessage
 kind nappers: Meadowlark.Foundation.Actors.Tests.NapperMessage
 kind vaults: Meadowlark.Foundation.Actors.Tests.VaultMessage
+record Meadowlark.Foundation.Actors.Tests.AccountId number: int32
 record Meadowlark.Foundation.Actors.Tests.Break reason: string
 record Meadowlark.Foundation.Actors.Tests.Deposit amount: decimal
 record Meadowlark.Foundation.Actors.Tests.Fill coins: int32
@@ -25,7 +29,7 @@ record Meadowlark.Foundation.Actors.Tests.StartChild
 record Meadowlark.Foundation.Actors.Tests.VaultState received: list int32
 record Meadowlark.Foundation.Actors.Tests.Withdraw amount: decimal
 record Meadowlark.Foundation.Actors.Tests.WithdrawFrom amount: decimal
-record Meadowlark.Foundation.Actors.Tests.WithdrawFrom other: string
+record Meadowlark.Foundation.Actors.Tests.WithdrawFrom other: Meadowlark.Foundation.Actors.Tests.AccountId
 record Meadowlark.Foundation.Actors.Tests.Withdrawn balance: decimal
 record Meadowlark.Foundation.Actors.Tests.WorkerState results: list string
 reply accounts GetHistory: list decimal

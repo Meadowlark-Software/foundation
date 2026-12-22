@@ -44,10 +44,11 @@ public sealed class ActorTest : IAsyncDisposable
 
     /// <summary>Serves a kind, starting each of its actors at the first message to its key.</summary>
     /// <typeparam name="TMessage">The kind's protocol.</typeparam>
+    /// <typeparam name="TKey">The type of its keys.</typeparam>
     /// <param name="kind">The kind.</param>
     /// <param name="factory">Makes the actor of a key, given the node it finds others on. It is called after each message, not once.</param>
     /// <param name="options">Each actor's mailbox and supervision, or <see cref="SpawnOptions.Default"/>.</param>
-    public void Serve<TMessage>(ActorKind<TMessage> kind, Func<IActorNode, string, IActor<TMessage>> factory, SpawnOptions? options = null)
+    public void Serve<TMessage, TKey>(ActorKind<TMessage, TKey> kind, Func<IActorNode, TKey, IActor<TMessage>> factory, SpawnOptions? options = null)
     {
         var given = options ?? SpawnOptions.Default;
         var hostile = given with
@@ -67,18 +68,21 @@ public sealed class ActorTest : IAsyncDisposable
 
     /// <summary>Gets the address of an actor, as another process would.</summary>
     /// <typeparam name="TMessage">The kind's protocol.</typeparam>
+    /// <typeparam name="TKey">The type of its keys.</typeparam>
     /// <param name="kind">The kind, already served.</param>
-    /// <param name="key">The actor's key, without <c>/</c>.</param>
+    /// <param name="key">The actor's key, not empty and without <c>/</c>.</param>
     /// <returns>The address.</returns>
-    public IActorRef<TMessage> Get<TMessage>(ActorKind<TMessage> kind, string key) => _kinds.ContainsKey(kind.Name)
+    public IActorRef<TMessage> Get<TMessage, TKey>(ActorKind<TMessage, TKey> kind, TKey key) => _kinds.ContainsKey(kind.Name)
         ? _tester.Get(kind, key)
         : throw new InvalidOperationException($"'{kind.Name}' is not served; call {nameof(Serve)} first.");
 
     /// <summary>Has the next save of an actor fail, as when its store is down, which undoes what the handler did.</summary>
     /// <typeparam name="TMessage">The kind's protocol.</typeparam>
+    /// <typeparam name="TKey">The type of its keys.</typeparam>
     /// <param name="kind">The kind.</param>
     /// <param name="key">The actor's key.</param>
-    public void FailNextSave<TMessage>(ActorKind<TMessage> kind, string key) => _store.FailNextSave(ActorPath.TopLevel(kind.Name).Child(key));
+    public void FailNextSave<TMessage, TKey>(ActorKind<TMessage, TKey> kind, TKey key) =>
+        _store.FailNextSave(ActorPath.TopLevel(kind.Name).Child(kind.EncodeKey(key)));
 
     /// <summary>Takes the failures so far, for a test that expects one. Those it takes no longer fail <see cref="SettleAsync"/>.</summary>
     /// <returns>The failures.</returns>

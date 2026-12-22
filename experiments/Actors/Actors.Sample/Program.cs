@@ -48,19 +48,19 @@ if (name == "transfers")
     return;
 }
 
-foreach (var key in new[] { "ann", "bob", "cat", "dee" })
+var ann = new AccountId("ann");
+foreach (var id in new[] { ann, new AccountId("bob"), new AccountId("cat"), new AccountId("dee") })
 {
-    var account = node.Get(AccountMessage.Kind, key);
+    var account = node.Get(AccountMessage.Kind, id);
     account.Deposit(10m);
     var balance = (await account.GetBalanceAsync()).Require();
-    Console.WriteLine($"{key}: {balance.Amount}, held by {balance.HeldBy}");
+    Console.WriteLine($"{id.Name}: {balance.Amount}, held by {balance.HeldBy}");
 }
 
-var ann = node.Get(AccountMessage.Kind, "ann");
-Console.WriteLine(Describe((await ann.WithdrawAsync(1_000_000m)).Require()));
+Console.WriteLine(Describe((await node.Get(AccountMessage.Kind, ann).WithdrawAsync(1_000_000m)).Require()));
 
 // Stored by the broker, so this one is handled even if no bank is running now.
-await jetStream.PublishAsync($"{commands.SubjectPrefix}.ann", AccountMessage.Kind.Encode(new Deposit(5m)), cancellationToken: cancellationToken);
+await jetStream.PublishAsync($"{commands.SubjectPrefix}.{AccountMessage.Kind.EncodeKey(ann)}", AccountMessage.Kind.Encode(new Deposit(5m)), cancellationToken: cancellationToken);
 Console.WriteLine("Published a durable deposit of 5 for ann.");
 
 static string Describe(Withdrawal withdrawal) => withdrawal switch

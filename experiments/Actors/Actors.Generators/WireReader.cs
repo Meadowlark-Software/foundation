@@ -30,13 +30,15 @@ internal sealed class WireReader
 
     public static WireModel? Read(INamedTypeSymbol protocol, AttributeData attribute)
     {
-        if (attribute.ConstructorArguments.FirstOrDefault().Value is not string kind)
+        if (attribute.ConstructorArguments.FirstOrDefault().Value is not string kind
+            || attribute.AttributeClass is not { TypeArguments: { Length: 1 } arguments })
         {
             return null;
         }
 
         var reader = new WireReader(ActorDiagnostics.CannotCross, protocol.Locations[0]);
         List<WireRequest> requests = [];
+        var key = reader.Key(arguments[0], protocol, kind);
         if (!protocol.IsUnion)
         {
             reader.Refuse($"{protocol.Name} must be a union to be a wire protocol");
@@ -51,6 +53,7 @@ internal sealed class WireReader
         return new WireModel(
             Helpers: HelpersReader.Read(protocol),
             Kind: kind,
+            Key: key,
             Codecs: new EquatableArray<WireCodec>(reader._diagnostics.Count == 0 ? [.. reader._codecs.Values] : []),
             Shapes: reader.ShapesIfRight(),
             Requests: new EquatableArray<WireRequest>([.. requests]),
@@ -113,6 +116,34 @@ internal sealed class WireReader
             Refuse($"A kind's name must be lowercase letters, digits and hyphens, but was '{kind}'");
         }
     }
+
+    /// <summary>Gives the expression for how a kind's keys are written, and their type.</summary>
+    private WireType Key(ITypeSymbol type, INamedTypeSymbol protocol, string kind)
+    {
+        const string Keys = "global::Meadowlark.Foundation.Actors.ActorKeys.";
+        var name = type.ToDisplayString(ActorTypes.Qualified);
+        if (KeyPrimitive(type) is { } plain)
+        {
+            _shapes.Add($"{Shapes.Key} {kind}: {ActorTypes.CamelCase(plain.Substring("Of".Length))}");
+            return new WireType(Keys + plain, name);
+        }
+
+        if (type is INamedTypeSymbol { IsRecord: true } record
+            && ActorTypes.OnlyConstructor(record)?.Parameters is { Length: 1 } parameters
+            && KeyPrimitive(parameters[0].Type) is { } wrapped
+            && record.GetMembers(parameters[0].Name).OfType<IPropertySymbol>().Any()
+            && record.GetMembers().OfType<IPropertySymbol>().All(property => property.Name == parameters[0].Name || property.IsStatic || property.SetMethod is null))
+        {
+            _shapes.Add($"{Shapes.Key} {kind}: {ActorTypes.CamelCase(wrapped.Substring("Of".Length))}");
+            return new WireType($"{Keys}Of({Keys}{wrapped}, ({name} key) => key.{parameters[0].Name}, value => new {name}(value))", name);
+        }
+
+        Refuse($"{protocol.Name}'s key is {type.ToDisplayString()}, which cannot name an actor; use a positional record of one string, Guid, int or long, or one of those");
+        return Nothing;
+    }
+
+    private static string? KeyPrimitive(ITypeSymbol type) =>
+        type.NullableAnnotation != NullableAnnotation.Annotated && Primitive(type) is ("OfString" or "OfGuid" or "OfInt32" or "OfInt64") and var known ? known : null;
 
     /// <summary>Gives the expression for how a type is written, or refuses it, naming where it was found.</summary>
     private WireType Value(ITypeSymbol type, string where)

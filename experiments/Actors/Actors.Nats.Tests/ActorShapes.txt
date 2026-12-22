@@ -1,5 +1,6 @@
 # The JSON of this project's saved states and messages. The build writes this file: commit it, and do not add to it.
 # A change that could not read what was written before fails the build (ACT010).
+key tallies: string
 kind tallies: Meadowlark.Foundation.Actors.Nats.Tests.TallyMessage
 record Meadowlark.Foundation.Actors.Nats.Tests.Add amount: int32
 record Meadowlark.Foundation.Actors.Nats.Tests.AddOnSecondTry amount: int32

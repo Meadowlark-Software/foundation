@@ -39,7 +39,9 @@ internal static class Transfers
         Console.WriteLine($"Total: {total} of {expected}.");
     }
 
-    private static IActorRef<AccountMessage> Account(IActorNode node, int index) => node.Get(AccountMessage.Kind, $"transfers-{index}");
+    private static IActorRef<AccountMessage> Account(IActorNode node, int index) => node.Get(AccountMessage.Kind, Id(index));
+
+    private static AccountId Id(int index) => new($"transfers-{index}");
 
     private static async Task<(int Made, int Unknown)> MoveAsync(IActorNode node, Func<TimeSpan> elapsed, CancellationToken cancellationToken)
     {
@@ -48,7 +50,7 @@ internal static class Transfers
         while (elapsed() < TimeSpan.FromSeconds(20))
         {
             var from = Random.Shared.Next(Accounts);
-            var to = $"transfers-{(from + Random.Shared.Next(1, Accounts)) % Accounts}";
+            var to = Id((from + Random.Shared.Next(1, Accounts)) % Accounts);
             var asked = await Account(node, from).TransferAsync(to, Random.Shared.Next(1, 30), cancellationToken, TimeSpan.FromSeconds(1));
             if (asked is AskOutcome<Withdrawal>.Replied { Value: Withdrawn })
             {

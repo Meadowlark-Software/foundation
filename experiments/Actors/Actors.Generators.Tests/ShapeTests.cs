@@ -8,7 +8,7 @@ public sealed class ShapeTests
     private const string Line = "public sealed record Line(string Text, int Count, Line? Next);";
     private const string Currency = "public enum Currency { Usd, Eur }";
     private const string Deposit = "public sealed record Deposit(decimal Amount);";
-    private const string Kind = "[WireProtocol(\"accounts\")] public union AccountMessage(Deposit, GetBalance);";
+    private const string Kind = "[WireProtocol<string>(\"accounts\")] public union AccountMessage(Deposit, GetBalance);";
 
     private const string Source = $$"""
         {{Line}}
@@ -33,6 +33,7 @@ public sealed class ShapeTests
             [
                 "enum Currency Eur",
                 "enum Currency Usd",
+                "key accounts: string",
                 "kind accounts: AccountMessage",
                 "record AccountState balance: decimal",
                 "record AccountState currency: Currency",
@@ -58,6 +59,7 @@ public sealed class ShapeTests
     [InlineData(Line, "public sealed record Line(int Count, Line? Next, string Text);")]
     [InlineData(Currency, "public enum Currency { Gbp, Usd, Eur }")]
     [InlineData("AccountState", "SavedAccount")]
+    [InlineData(Kind, "public sealed record Id(string Name); [WireProtocol<Id>(\"accounts\")] public union AccountMessage(Deposit, GetBalance);")]
     public void AChangeThatStillReadsWhatWasWrittenIsAllowed(string old, string current)
     {
         var run = After(old, current);
@@ -74,6 +76,7 @@ public sealed class ShapeTests
     [InlineData(Line, "public sealed record Line(string Text, Currency Count, Line? Next);", "'state Account.last.count' was int32, and now is Currency")]
     [InlineData(Currency, "public enum Currency { Eur }", "'state Account.currency.Usd' is gone")]
     [InlineData("IRequest<decimal>", "IRequest<string>", "'reply accounts GetBalance' was decimal, and now is string")]
+    [InlineData("<string>", "<System.Guid>", "'key accounts' was string, and now is guid")]
     [InlineData("\"accounts\"", "\"bank\"", "'kind accounts' is gone")]
     [InlineData("class Account ", "class Ledger ", "'state Account' is gone")]
     public void AChangeThatCannotReadWhatWasWrittenIsReported(string old, string current, string expected)

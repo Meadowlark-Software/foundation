@@ -16,14 +16,14 @@ public sealed class ActorTestTests : IAsyncDisposable
         first.Put(100);
         for (var coins = 1; coins <= 10; coins++)
         {
-            first.Pour("b", coins);
+            first.Pour(new JarId("b"), coins);
         }
 
         await _test.SettleAsync(Cancellation);
 
         Assert.Equal(45, await CountAsync("a"));
         Assert.Equal(55, await CountAsync("b"));
-        Assert.Equal(55, (await first.CountOfAsync("b", Cancellation)).Require());
+        Assert.Equal(55, (await first.CountOfAsync(new JarId("b"), Cancellation)).Require());
     }
 
     [Fact]
@@ -39,9 +39,9 @@ public sealed class ActorTestTests : IAsyncDisposable
     [Fact]
     public async Task ADurableMessageIsHandledTwiceByAnActorThatKeepsNoState()
     {
-        _test.Serve(JarMessage.Kind, (node, key) => key == "loose" ? new LooseJar() : new Jar(node, _ => { }));
+        _test.Serve(JarMessage.Kind, (node, key) => key.Name == "loose" ? new LooseJar() : new Jar(node, _ => { }));
 
-        Get("a").Pour("loose", 5);
+        Get("a").Pour(new JarId("loose"), 5);
         await _test.SettleAsync(Cancellation);
 
         Assert.Equal(10, await CountAsync("loose"));
@@ -53,7 +53,7 @@ public sealed class ActorTestTests : IAsyncDisposable
         var charged = 0;
         Serve(_ => Interlocked.Increment(ref charged));
 
-        Get("a").Pour("b", 5);
+        Get("a").Pour(new JarId("b"), 5);
         await _test.SettleAsync(Cancellation);
 
         Assert.Equal(2, charged);
@@ -103,9 +103,9 @@ public sealed class ActorTestTests : IAsyncDisposable
         Serve();
         Get("a").Put(10);
         await _test.SettleAsync(Cancellation);
-        _test.FailNextSave(JarMessage.Kind, "a");
+        _test.FailNextSave(JarMessage.Kind, new JarId("a"));
 
-        Assert.IsType<DeliveryOutcome.Failed>(await Get("a").DeliverAsync(new Pour("b", 4), null, null, Cancellation));
+        Assert.IsType<DeliveryOutcome.Failed>(await Get("a").DeliverAsync(new Pour(new JarId("b"), 4), null, null, Cancellation));
         await _test.SettleAsync(Cancellation);
 
         Assert.Equal(10, await CountAsync("a"));
@@ -117,7 +117,7 @@ public sealed class ActorTestTests : IAsyncDisposable
     {
         Serve(_ => throw new InvalidOperationException("The jar is cracked."));
 
-        Get("a").Pour("b", 5);
+        Get("a").Pour(new JarId("b"), 5);
         var error = await Assert.ThrowsAsync<AggregateException>(() => _test.SettleAsync(Cancellation));
 
         Assert.StartsWith("Failed: '/jars/b'", error.Message, StringComparison.Ordinal);
@@ -136,6 +136,14 @@ public sealed class ActorTestTests : IAsyncDisposable
     }
 
     [Fact]
+    public void AKeyThatWasNeverGivenAValueIsRefused()
+    {
+        Serve();
+
+        Assert.Throws<ArgumentException>(() => _test.Get(JarMessage.Kind, default));
+    }
+
+    [Fact]
     public void AKindThatIsNotServedHasNoActors()
     {
         Assert.Throws<InvalidOperationException>(() => Get("a"));
@@ -143,7 +151,7 @@ public sealed class ActorTestTests : IAsyncDisposable
 
     private void Serve(Action<int>? arrived = null) => _test.Serve(JarMessage.Kind, (node, _) => new Jar(node, arrived ?? (_ => { })));
 
-    private IActorRef<JarMessage> Get(string key) => _test.Get(JarMessage.Kind, key);
+    private IActorRef<JarMessage> Get(string key) => _test.Get(JarMessage.Kind, new JarId(key));
 
     private async Task<int> CountAsync(string key) => (await Get(key).CountAsync(Cancellation)).Require();
 }
