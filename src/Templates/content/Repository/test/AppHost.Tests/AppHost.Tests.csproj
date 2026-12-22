@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.Testing" />
+    <PackageReference Include="Meadowlark.Foundation.AppHost.Testing" />
+    <ProjectReference Include="../../src/AppHost/AppHost.csproj" />
+    <!-- The hosts, whose entry points HostTests runs. -->
+    <ProjectReference Include="../../src/Persistence.Migrations.Host/Persistence.Migrations.Host.csproj" />
+    <ProjectReference Include="../../src/Web.Api.Host/Web.Api.Host.csproj" />
+  </ItemGroup>
+</Project>

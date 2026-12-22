@@ -1,14 +1,14 @@
 {
   "openapi": "3.2.0",
   "info": {
-    "title": "Meadowlark.Starling.Web.Api.Host | v1",
+    "title": "Starling API",
     "version": "1.0.0"
   },
   "paths": {
     "/api/session": {
       "get": {
         "tags": [
-          "Meadowlark.Starling.Web.Api.Host"
+          "Session"
         ],
         "responses": {
           "200": {
@@ -30,16 +30,22 @@
           "Notes"
         ],
         "operationId": "ListNotes",
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Note"
-                  }
+                  "$ref": "#/components/schemas/PageOfNote"
                 }
               }
             }
@@ -89,6 +95,9 @@
   "components": {
     "schemas": {
       "HttpValidationProblemDetails": {
+        "required": [
+          "errors"
+        ],
         "type": "object",
         "properties": {
           "type": {
@@ -165,6 +174,27 @@
           }
         }
       },
+      "PageOfNote": {
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Note"
+            }
+          },
+          "next": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "SessionAnswer": {
         "required": [
           "name",
@@ -191,10 +221,10 @@
   },
   "tags": [
     {
-      "name": "Meadowlark.Starling.Web.Api.Host"
+      "name": "Notes"
     },
     {
-      "name": "Notes"
+      "name": "Session"
     }
   ]
 }

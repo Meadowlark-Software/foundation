@@ -30,7 +30,12 @@ public sealed class MarketSweeper(IListings listings) : IScheduledJob
 }
 ```
 
-`IJobBoard.Snapshot()` returns each job's `JobStatus`, for a status page; Web's `MapJobBoard` serves it.
+`IJobBoard.Snapshot()` returns each job's `JobStatus`, for a status page; Web's `MapJobBoard` serves it. A worker whose
+board another process serves sends `JobOnBoard.Of` for each status, the entry `MapJobBoard` returns.
+
+```csharp
+IReadOnlyList<JobOnBoard> board = [.. jobBoard.Snapshot().Select(JobOnBoard.Of)];
+```
 
 ## Running in one process
 
@@ -74,6 +79,12 @@ using (stepTimer.Start("quote", logger, slowAfter: TimeSpan.FromSeconds(1)))
     await LoadInputsAsync();
     stepTimer.MarkCurrent("inputs", note: "cold");
 }
+```
+
+A unit test with no container makes one with `StepTimer.Create`, such as from a `FakeTimeProvider`.
+
+```csharp
+var quotes = new QuoteService(StepTimer.Create(new FakeTimeProvider()), logger);
 ```
 
 ## Time

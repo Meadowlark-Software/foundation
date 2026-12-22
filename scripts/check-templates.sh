@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Builds and tests what the templates create, against the packages packed into artifacts/: a repository whose first
 # slice is renamed, with the client @meadowlark-software/schematics makes for it, then the same repository with a second slice
-# added the way its next steps say. Between the two it builds the API's image, with the client's build in it, as the
-# app host publishes it, runs it, and checks what it serves. It is the end-to-end check for every package the templates
-# use, and needs the network, for packages from nuget.org and npmjs.com, Docker or Podman, and openssl.
+# added the way its next steps say. Between the two it publishes the app host to Docker Compose and checks the API's
+# settings, then builds the API's image, with the client's build in it, as the app host publishes it, runs it, and
+# checks what it serves. It is the end-to-end check for every package the templates use, and needs the network, for
+# packages from nuget.org and npmjs.com, Docker or Podman, and openssl.
 # Usage: scripts/check-templates.sh, after dotnet pack -o artifacts and, in angular/, npm run pack.
 set -euo pipefail
 
@@ -119,6 +120,24 @@ npx --yes -p "@angular/cli@$cli" -p "$schematics" ng new angular-app --collectio
   npm run api:types
   npm run check
 )
+
+echo "Checking that the app host, published to Docker Compose, gives the API the settings it refuses to start without"
+# They once went to the client, which is not deployed: WithClient returned the client's builder, and the API's variable
+# was assigned from a chain that ended in it.
+cp src/AppHost/Program.cs "$work/AppHostProgram.cs"
+replace_in src/AppHost/Program.cs 'await builder.Build().RunAsync();' \
+  $'builder.AddDockerComposeEnvironment("wren-env").WithDashboard(false);\n\nawait builder.Build().RunAsync();'
+dotnet build src/AppHost -tl:off > "$work/compose.log" 2>&1 || { cat "$work/compose.log"; exit 1; }
+src/AppHost/bin/Debug/net11.0/Meadowlark.Wren.AppHost --operation publish --step publish --output-path "$work/compose" \
+  > "$work/compose.log" 2>&1 || { cat "$work/compose.log"; echo "Publishing the app host to Docker Compose failed."; exit 1; }
+# The API's service alone, as the migration job has data protection settings too.
+service="$(awk '/^(  )?[^ ]/ { inside = ($0 == "  wren-api:") } inside' "$work/compose/docker-compose.yaml")"
+for setting in AllowedHosts DataProtection__Protection DataProtection__CertificatePath DataProtection__CertificatePassword; do
+  if ! grep -q "^ *$setting: ." <<< "$service"; then
+    cat "$work/compose/docker-compose.yaml"; echo "The published wren-api service has no $setting."; exit 1
+  fi
+done
+cp "$work/AppHostProgram.cs" src/AppHost/Program.cs
 
 echo "Checking that the API's image serves the client's build, and keeps the API's and the health paths from its pages"
 # Aspire's own Dockerfile installs the client's packages from package.json alone, before the rest is copied, so it

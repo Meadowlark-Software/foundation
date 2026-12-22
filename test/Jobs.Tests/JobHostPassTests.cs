@@ -83,7 +83,7 @@ public sealed class JobHostPassTests
     public async Task APassTimesItselfWithTheInjectedClock()
     {
         var job = new SlowJob(_time, TimeSpan.FromMinutes(3));
-        var host = new JobRunner<SlowJob>(new(SlowJob.Schedule), new TestScopes(job), _board, new JobMetrics(), _time, NullLogger<JobRunner<SlowJob>>.Instance);
+        var host = new JobRunner<SlowJob>(new(SlowJob.Schedule), new TestScopes(job), _board, new JobTelemetry(), _time, NullLogger<JobRunner<SlowJob>>.Instance);
         _board.Register(SlowJob.Schedule, true);
 
         var wait = await host.Pass(Token);
@@ -106,7 +106,7 @@ public sealed class JobHostPassTests
     public async Task EachPassResolvesTheJobFromAScopeOfItsOwnAndDisposesIt()
     {
         var scopes = new TestScopes(new TestJob());
-        var host = new JobRunner<TestJob>(new(TestJob.Schedule), scopes, _board, new JobMetrics(), _time, NullLogger<JobRunner<TestJob>>.Instance);
+        var host = new JobRunner<TestJob>(new(TestJob.Schedule), scopes, _board, new JobTelemetry(), _time, NullLogger<JobRunner<TestJob>>.Instance);
 
         await host.Pass(Token);
         await host.Pass(Token);
@@ -120,11 +120,11 @@ public sealed class JobHostPassTests
         // A factory of the test's own, so a test running at the same time on a meter of the same name is not counted.
         using var services = new ServiceCollection().AddMetrics().BuildServiceProvider();
         var meters = services.GetRequiredService<IMeterFactory>();
-        using var passes = new MetricCollector<long>(meters, JobMetrics.MeterName, "meadowlark.job.passes");
-        using var durations = new MetricCollector<double>(meters, JobMetrics.MeterName, "meadowlark.job.pass.duration");
+        using var passes = new MetricCollector<long>(meters, JobTelemetry.Name, "meadowlark.job.passes");
+        using var durations = new MetricCollector<double>(meters, JobTelemetry.Name, "meadowlark.job.pass.duration");
         var job = new TestJob();
         _board.Register(TestJob.Schedule, true);
-        var host = new JobRunner<TestJob>(new(TestJob.Schedule), new TestScopes(job), _board, new JobMetrics(meters), _time, NullLogger<JobRunner<TestJob>>.Instance);
+        var host = new JobRunner<TestJob>(new(TestJob.Schedule), new TestScopes(job), _board, new JobTelemetry(meters), _time, NullLogger<JobRunner<TestJob>>.Instance);
 
         await host.Pass(Token);
         job.Failure = new InvalidOperationException("the source is down");
@@ -139,7 +139,7 @@ public sealed class JobHostPassTests
     private JobRunner<TestJob> Host(TestJob job)
     {
         _board.Register(TestJob.Schedule, true);
-        return new JobRunner<TestJob>(new(TestJob.Schedule), new TestScopes(job), _board, new JobMetrics(), _time, NullLogger<JobRunner<TestJob>>.Instance);
+        return new JobRunner<TestJob>(new(TestJob.Schedule), new TestScopes(job), _board, new JobTelemetry(), _time, NullLogger<JobRunner<TestJob>>.Instance);
     }
 
     internal sealed class SlowJob : IScheduledJob

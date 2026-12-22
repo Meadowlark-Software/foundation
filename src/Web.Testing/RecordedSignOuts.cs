@@ -1,4 +1,4 @@
-using Meadowlark.Foundation.Web.Sessions;
+using Meadowlark.Foundation.Hosting;
 
 namespace Meadowlark.Foundation.Web.Testing;
 

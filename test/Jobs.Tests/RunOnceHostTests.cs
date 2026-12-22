@@ -17,7 +17,7 @@ public sealed class RunOnceHostTests
         var job = new Job();
         var scopes = new TestScopes(job);
 
-        await Run(new RunOnceHost<Job>(scopes, _lifetime));
+        await Run(new RunOnceHost<Job>(scopes, _lifetime, new JobTelemetry()));
 
         Assert.Equal(1, job.Runs);
         Assert.Equal((1, 1), (scopes.Created, scopes.Disposed));
@@ -28,7 +28,7 @@ public sealed class RunOnceHostTests
     public async Task AFailureIsLeftToTheHostSoTheProcessExitsWithAnError()
     {
         var job = new Job { Failure = new InvalidOperationException("migration failed") };
-        var host = new RunOnceHost<Job>(new TestScopes(job), _lifetime);
+        var host = new RunOnceHost<Job>(new TestScopes(job), _lifetime, new JobTelemetry());
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => Run(host));
 

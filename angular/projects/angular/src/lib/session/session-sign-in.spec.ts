@@ -143,6 +143,17 @@ describe("Session leaving for the app's own sign-in", () => {
         expect(session.takePlaceAfterSignIn()).toBe('/');
     });
 
+    it('returns from the sign-in page to the place that page was to return to, not to itself', async () => {
+        const session = TestBed.inject(Session);
+
+        await session.leaveToSignIn(() => of('https://login.example/authorize'), '/sign-in?next=%2Forders%2F17');
+        expect(session.takePlaceAfterSignIn()).toBe('/orders/17');
+
+        window.dispatchEvent(new Event('pageshow'));
+        await session.leaveToSignIn(() => of('https://login.example/authorize'), '/sign-in?next=%2F%2Fevil.example');
+        expect(session.takePlaceAfterSignIn()).toBe('/');
+    });
+
     it('starts once when asked twice, since a second start would replace the first', async () => {
         const session = TestBed.inject(Session);
         const answer = deferred<string>();

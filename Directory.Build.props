@@ -28,8 +28,8 @@
   -->
   <PropertyGroup Condition="$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src')) and '$(MSBuildProjectName)' != 'Build.Analyzers' and '$(MSBuildProjectName)' != 'Build.CodeFixes'">
     <IsPackable>true</IsPackable>
-    <Version>0.19.0</Version>
-    <PackageValidationBaselineVersion>0.19.0</PackageValidationBaselineVersion>
+    <Version>0.21.1</Version>
+    <PackageValidationBaselineVersion>0.21.0</PackageValidationBaselineVersion>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
     <!-- A symbol package beside each package, so a debugger can step into the source its commit names. -->

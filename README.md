@@ -16,9 +16,10 @@ use anything here under the MIT licence, but expect no support, and expect break
 | --- | --- |
 | [`Meadowlark.Foundation.Build`](src/Build/README.md) | Build settings, analyzer severities and banned APIs, applied to every project of a repository |
 | [`Meadowlark.Foundation.Platform`](src/Platform/README.md) | `IFileSystem` and `IEnvironment`, so code never touches the disk or the process directly |
-| [`Meadowlark.Foundation.Platform.Testing`](src/Platform.Testing/README.md) | In-memory versions of those, for tests |
+| [`Meadowlark.Foundation.Platform.Testing`](src/Platform.Testing/README.md) | In-memory versions of those, and recorded HTTP responses, for tests |
 | [`Meadowlark.Foundation.FileFormats`](src/FileFormats/README.md) | Versioned JSON files a person writes, read strictly, with everything wrong reported at once |
 | [`Meadowlark.Foundation.Hosting`](src/Hosting/README.md) | Settings read strictly and checked as the host starts, and the key a signed-in person is known by |
+| [`Meadowlark.Foundation.Http`](src/Http/README.md) | Typed HTTP clients for third-party sources, with a contact in the `User-Agent`, careful retries and timeouts |
 | [`Meadowlark.Foundation.Jobs`](src/Jobs/README.md) | Scheduled jobs and their status board, run in one process at a time, run-once jobs and step timings |
 | [`Meadowlark.Foundation.ServiceDefaults`](src/ServiceDefaults/README.md) | OpenTelemetry, service discovery and health probes on a port of their own |
 | [`Meadowlark.Foundation.Web`](src/Web/README.md) | Trusted proxies, HTTPS only, a cross-site request guard, security headers, problem details, cookie sign-in, rate limits and serving a client app |
@@ -29,7 +30,7 @@ use anything here under the MIT licence, but expect no support, and expect break
 | [`Meadowlark.Foundation.DataProtection`](src/DataProtection/README.md) | Data protection keys that one process stores a year ahead and every other only reads, encrypted as configuration says |
 | [`Meadowlark.Foundation.DataProtection.Azure`](src/DataProtection.Azure/README.md) | The `AzureKeyVault` way of encrypting those keys, with a key in Azure Key Vault |
 | [`Meadowlark.Foundation.Persistence.Postgres`](src/Persistence.Postgres/README.md) | EF Core on Postgres, a migration job with a least-privilege role, retried Serializable work, a job lock, a transactional outbox, keyset paging, a readiness check and shared data protection keys |
-| [`Meadowlark.Foundation.Persistence.Postgres.Testing`](src/Persistence.Postgres.Testing/README.md) | A Postgres container for tests, with a database per test |
+| [`Meadowlark.Foundation.Persistence.Postgres.Testing`](src/Persistence.Postgres.Testing/README.md) | A Postgres container for tests, with a database per test and an EF context's test database |
 | [`Meadowlark.Foundation.Commands`](src/Commands/README.md) | Command-line tools whose commands each register their own services |
 | [`Meadowlark.Foundation.Processes`](src/Processes/README.md) | Interfaces for reading another process's memory and sending it input, with pattern scans and region searches |
 | [`Meadowlark.Foundation.Processes.Windows`](src/Processes.Windows/README.md) | Those interfaces on Windows: a memory reader, windows, and injected, posted or patched input |

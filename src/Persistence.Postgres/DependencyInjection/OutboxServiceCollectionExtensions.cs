@@ -39,6 +39,10 @@ public static class OutboxServiceCollectionExtensions
     /// <c>failed</c> or <c>stuck</c>), and records in <c>meadowlark.outbox.delivery.wait</c> how long each delivered
     /// event waited, in seconds.
     /// </para>
+    /// <para>
+    /// The activity source of the same name traces each delivery as a span named for the event, such as
+    /// <c>deliver order-placed</c>, with the same tags, within the span of the job's pass.
+    /// </para>
     /// </remarks>
     public static IServiceCollection AddOutbox<TContext>(this IServiceCollection services, OutboxSettings settings)
         where TContext : DbContext
@@ -55,7 +59,7 @@ public static class OutboxServiceCollectionExtensions
         services.AddSingleton(new OutboxEvents<TContext>(settings));
         services.AddScoped<IOutbox<TContext>, ChangeTrackerOutbox<TContext>>();
         services.AddScoped<IStuckOutboxMessages<TContext>, ContextStuckOutboxMessages<TContext>>();
-        services.TryAddSingleton<OutboxMetrics>();
+        services.TryAddSingleton<OutboxTelemetry>();
         services.AddScheduledJob<OutboxDeliveryJob<TContext>>(new JobSchedule
         {
             Name = settings.JobName,

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Meadowlark.Foundation.Platform;
 using Meadowlark.Foundation.Web.Testing;
 using Meadowlark.Starling.Notes.Services;
 using Meadowlark.Starling.Notes.WebApi;
@@ -41,18 +42,45 @@ public sealed class NoteEndpointsTests : IAsyncLifetime
     [Fact]
     public async Task TheSignedInPersonsNotesAreListedByTheirKeyNotTheirName()
     {
-        _notes.ListAsync(AdaKey, Arg.Any<CancellationToken>()).Returns([BuyMilk]);
-        _notes.ListAsync(AdaName, Arg.Any<CancellationToken>()).Returns([]);
+        _notes.ListAsync(AdaKey, new PageRequest(), Arg.Any<CancellationToken>()).Returns(new Page<Note>([BuyMilk], null));
+        _notes.ListAsync(AdaName, new PageRequest(), Arg.Any<CancellationToken>()).Returns(new Page<Note>([], null));
 
-        Assert.Equal([BuyMilk], await Ada.GetFromJsonAsync<IReadOnlyList<Note>>(Notes, Token));
+        var page = await Ada.GetFromJsonAsync<Page<Note>>(Notes, Token);
+
+        Assert.Equal([BuyMilk], page?.Items);
     }
 
     [Fact]
     public async Task APersonSignedInWithNoKeyIsKnownByTheirName()
     {
-        _notes.ListAsync(AdaName, Arg.Any<CancellationToken>()).Returns([BuyMilk]);
+        _notes.ListAsync(AdaName, new PageRequest(), Arg.Any<CancellationToken>()).Returns(new Page<Note>([BuyMilk], null));
 
-        Assert.Equal([BuyMilk], await _site.ClientSignedInAs(name: AdaName).GetFromJsonAsync<IReadOnlyList<Note>>(Notes, Token));
+        var page = await _site.ClientSignedInAs(name: AdaName).GetFromJsonAsync<Page<Note>>(Notes, Token);
+
+        Assert.Equal([BuyMilk], page?.Items);
+    }
+
+    [Fact]
+    public async Task ThePageAfterACursorIsAnsweredWithTheCursorOfTheNext()
+    {
+        _notes.ListAsync(AdaKey, new PageRequest("second"), Arg.Any<CancellationToken>()).Returns(new Page<Note>([BuyMilk], "third"));
+
+        var page = await Ada.GetFromJsonAsync<Page<Note>>($"{Notes}?after=second", Token);
+
+        Assert.Equal([BuyMilk], page?.Items);
+        Assert.Equal("third", page?.Next);
+    }
+
+    [Fact]
+    public async Task ACursorThatIsNotOneIsAnsweredAsAProblemWithItsCode()
+    {
+        _notes.ListAsync(AdaKey, new PageRequest("made up"), Arg.Any<CancellationToken>()).Returns((Page<Note>?)null);
+
+        using var response = await Ada.GetAsync($"{Notes}?after=made%20up", Token);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
+        Assert.Equal("badCursor", problem.RootElement.GetProperty("code").GetString());
     }
 
     [Fact]

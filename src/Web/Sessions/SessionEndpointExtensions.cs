@@ -23,7 +23,7 @@ internal static class SessionEndpointExtensions
     /// <remarks>
     /// GET returns <c>{ "name": ..., "roles": [...] }</c>, with sorted roles and <c>"details"</c> from an
     /// <see cref="ISessionDetails"/> if registered; or 401; or 503 when a <see cref="PersonRolesUnavailableException"/> is
-    /// thrown. DELETE ends the session, if any, and returns 204.
+    /// thrown. DELETE ends the session, if any, and returns 204. The OpenAPI document tags both <c>Session</c>.
     /// </remarks>
     internal static IEndpointRouteBuilder MapSession(this IEndpointRouteBuilder endpoints, string pattern)
     {
@@ -33,7 +33,8 @@ internal static class SessionEndpointExtensions
             throw new InvalidOperationException("MapSession needs the sign-in builder.AddCookieSignIn() registers; call it before builder.Build().");
         }
 
-        var session = endpoints.MapGroup(pattern);
+        // ASP.NET otherwise tags these endpoints with the name of the app's assembly in the OpenAPI document.
+        var session = endpoints.MapGroup(pattern).WithTags("Session");
         // Two parameters, so the handler is not taken for a RequestDelegate, whose result would be dropped.
         session.MapGet(string.Empty, async (System.Security.Claims.ClaimsPrincipal person, HttpContext context) => TypedResults.Ok(
             new SessionAnswer(person.Identity?.Name, PersonRolesTransformation.RolesOf(person))

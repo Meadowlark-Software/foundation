@@ -11,9 +11,8 @@ var database = builder.AddServiceDatabase(
 var api = builder
     .AddDotnetProject("orders-api", "../Web.Api.Host/Web.Api.Host.csproj")
     .WithServiceDatabase(database)
-    .WithHealthProbes();
-
-api.WithClient("orders-client", "../../angular-app", "dist/orders-app/browser");
+    .WithHealthProbes()
+    .WithClient("orders-client", "../../angular-app", "dist/orders-app/browser");
 
 await builder.Build().RunAsync();
 ```
@@ -52,7 +51,16 @@ builder
 `WithClient` gives a service its JavaScript client from the same origin. When the app host runs, the client's
 development server runs beside the service; when it publishes, the client is built and copied into the service's image,
 which `Meadowlark.Foundation.Web` serves. `ClientOptions` changes the run script, the port, the publish Dockerfile and
-whether the server waits for the service.
+whether the server waits for the service. `configureClient` adds any other setting to the client; settings chained after
+`WithClient` go to the service.
+
+```csharp
+api.WithClient(
+    "orders-site",
+    "../../frontend/web",
+    "dist",
+    configureClient: site => site.WithEnvironment("API_URL", api.GetEndpoint("http")));
+```
 
 An app host whose tests run without the development server must still call `WithClient` when it publishes:
 
@@ -81,6 +89,26 @@ api
 
 On Azure Container Apps, `Meadowlark.Foundation.AppHost.Azure` has `WithAzureAllowedHosts`,
 `PublishBehindContainerAppsIngress` and `WithKeyVaultDataProtection` instead.
+
+## Docker Compose server
+
+`AddCaddyProxy` adds Caddy to a Compose environment when the app host publishes: it serves the site's name on ports 80
+and 443, gets and renews the name's certificate itself, waits for the service to be healthy when it has a healthcheck,
+and passes requests to the service, which it configures with `PublishBehindComposeProxy`.
+`WithServicesRestartedUnlessStopped` restarts every service but one-off jobs, such as the migrations, after a crash or
+the server's restart, and `WithJournaldLogging` sends every service's logs to the server's journal.
+
+```csharp
+var compose = builder
+    .AddDockerComposeEnvironment("orders-env")
+    .WithServicesRestartedUnlessStopped()
+    .WithJournaldLogging();
+
+var proxyNetwork = builder.AddParameter(
+    "proxy-network", ComposeProxyBuilderExtensions.DockerNetworks, publishValueAsDefault: true);
+compose.AddCaddyProxy("orders-proxy", siteHost, api, proxyNetwork);
+api.WithAllowedHosts(ReferenceExpression.Create($"{siteHost}"));
+```
 
 ## Testing
 

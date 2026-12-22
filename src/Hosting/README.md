@@ -51,6 +51,9 @@ that requires one. Store a person's data under this key, never under their name 
 var owner = user.RequiredPersonKey();
 ```
 
+`IPersonSignOuts.SignOutEverywhereAsync` ends every session of the person with a key. The package that keeps the
+sessions registers it: `Meadowlark.Foundation.Web` or `Meadowlark.Foundation.Persistence.Postgres`.
+
 ## API document build
 
 `ApiDocumentBuild.IsRunning` is `true` in the process that writes an API's OpenAPI document at build time, which has no

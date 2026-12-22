@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadable } from './loadable';
 
 const ORDER = { id: 'order-17', total: 42 };
+const EVERY = 10_000;
 
 describe('loadable', () => {
     it('asks nothing until the first reload', () => {
@@ -73,5 +74,138 @@ describe('loadable', () => {
 
         load.reload();
         expect(load.state()).toEqual({ state: 'ready', value: ORDER });
+    });
+});
+
+describe('loadable with polling', () => {
+    let visibility: DocumentVisibilityState = 'visible';
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        visibility = 'visible';
+        vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
+
+    function show(state: DocumentVisibilityState): void {
+        visibility = state;
+        document.dispatchEvent(new Event('visibilitychange'));
+    }
+
+    it('loads again with the last argument each period after a load ends, without showing loading', () => {
+        const asked: string[] = [];
+        const answers: Subject<number>[] = [];
+        const load = TestBed.runInInjectionContext(() =>
+            loadable(
+                (key: string) => {
+                    asked.push(key);
+                    const answer = new Subject<number>();
+                    answers.push(answer);
+                    return answer;
+                },
+                { poll: { everyMs: EVERY } },
+            ),
+        );
+
+        load.reload('orders');
+        vi.advanceTimersByTime(EVERY * 3);
+        expect(asked).toEqual(['orders']);
+
+        answers[0]!.next(1);
+        vi.advanceTimersByTime(EVERY);
+        expect(asked).toEqual(['orders', 'orders']);
+        expect(load.state()).toEqual({ state: 'ready', value: 1 });
+
+        answers[1]!.next(2);
+        expect(load.value()).toBe(2);
+    });
+
+    it('keeps the last value when a poll fails, and polls on', () => {
+        let failing = false;
+        const load = TestBed.runInInjectionContext(() =>
+            loadable(() => (failing ? throwError(() => new HttpErrorResponse({ status: 503 })) : of(ORDER)), { poll: { everyMs: EVERY } }),
+        );
+        load.reload();
+
+        failing = true;
+        vi.advanceTimersByTime(EVERY);
+        expect(load.state().state).toBe('failed');
+        expect(load.value()).toEqual(ORDER);
+
+        failing = false;
+        vi.advanceTimersByTime(EVERY);
+        expect(load.state()).toEqual({ state: 'ready', value: ORDER });
+    });
+
+    it('pauses while the tab is hidden and loads at once when it shows again', () => {
+        const request = vi.fn(() => of(ORDER));
+        const load = TestBed.runInInjectionContext(() => loadable(request, { poll: { everyMs: EVERY } }));
+        load.reload();
+
+        show('hidden');
+        vi.advanceTimersByTime(EVERY * 5);
+        expect(request).toHaveBeenCalledTimes(1);
+
+        show('visible');
+        expect(request).toHaveBeenCalledTimes(2);
+        vi.advanceTimersByTime(EVERY);
+        expect(request).toHaveBeenCalledTimes(3);
+    });
+
+    it('keeps polling while the tab is hidden when asked to', () => {
+        const request = vi.fn(() => of(ORDER));
+        const load = TestBed.runInInjectionContext(() => loadable(request, { poll: { everyMs: EVERY, pauseWhenHidden: false } }));
+        load.reload();
+
+        show('hidden');
+        vi.advanceTimersByTime(EVERY * 2);
+
+        expect(request).toHaveBeenCalledTimes(3);
+    });
+
+    it('skips a poll its condition refuses, and asks again the next period', () => {
+        let running = true;
+        const request = vi.fn(() => of(running));
+        const load = TestBed.runInInjectionContext(() => loadable(request, { poll: { everyMs: EVERY, onlyWhile: (value) => value === true } }));
+        load.reload();
+
+        running = false;
+        vi.advanceTimersByTime(EVERY);
+        vi.advanceTimersByTime(EVERY * 3);
+        expect(request).toHaveBeenCalledTimes(2);
+
+        load.reload();
+        expect(request).toHaveBeenCalledTimes(3);
+    });
+
+    it('asks its condition before polling when the tab shows again', () => {
+        const request = vi.fn(() => of(false));
+        const load = TestBed.runInInjectionContext(() => loadable(request, { poll: { everyMs: EVERY, onlyWhile: (value) => value === true } }));
+        load.reload();
+
+        show('hidden');
+        show('visible');
+        vi.advanceTimersByTime(EVERY * 3);
+
+        expect(request).toHaveBeenCalledTimes(1);
+    });
+
+    it('polls nothing before the first reload, and stops when destroyed', () => {
+        const request = vi.fn(() => of(ORDER));
+        const load = TestBed.runInInjectionContext(() => loadable(request, { poll: { everyMs: EVERY } }));
+        vi.advanceTimersByTime(EVERY * 2);
+        show('visible');
+        expect(request).not.toHaveBeenCalled();
+
+        load.reload();
+        TestBed.resetTestingModule();
+        vi.advanceTimersByTime(EVERY * 2);
+        show('visible');
+
+        expect(request).toHaveBeenCalledTimes(1);
     });
 });

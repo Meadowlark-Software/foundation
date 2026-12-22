@@ -10,6 +10,7 @@
     <Project Path="src/Web.Api.Host/Web.Api.Host.csproj" />
   </Folder>
   <Folder Name="/test/">
+    <Project Path="test/AppHost.Tests/AppHost.Tests.csproj" />
     <Project Path="test/Architecture.Tests/Architecture.Tests.csproj" />
     <Project Path="test/Notes.Tests/Notes.Tests.csproj" />
   </Folder>

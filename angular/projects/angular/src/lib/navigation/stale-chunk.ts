@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import type { NavigationError } from '@angular/router';
 import { BrowserNavigation } from './browser-navigation';
 import { isOwnPlace } from './own-place';
+import { readStored, writeStored } from '../storage/stored';
 
 /** What browsers say when a lazy page's file cannot be fetched: Chromium, Firefox, then Safari. */
 const staleChunkMessage = /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed/;
@@ -42,19 +43,10 @@ export function reloadOnStaleChunk(error: NavigationError): void {
 }
 
 function readReloaded(): string | null {
-    try {
-        return sessionStorage.getItem(reloadedKey);
-    } catch {
-        return null;
-    }
+    return readStored(() => sessionStorage, reloadedKey);
 }
 
 /** False if storage cannot be written, so the reload is skipped to avoid a loop. */
 function writeReloaded(url: string): boolean {
-    try {
-        sessionStorage.setItem(reloadedKey, url);
-        return true;
-    } catch {
-        return false;
-    }
+    return writeStored(() => sessionStorage, reloadedKey, url);
 }

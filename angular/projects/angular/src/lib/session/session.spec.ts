@@ -274,6 +274,12 @@ describe('Session signing in', () => {
         expect(navigation.visited).toEqual(['/api/session/sign-in?returnUrl=%2Forders%2F17%3Ftab%3Dlines']);
     });
 
+    it('comes back from the sign-in page to where that page was to return to', () => {
+        TestBed.inject(Session).signInThroughProvider('/sign-in?next=%2Forders');
+
+        expect(navigation.visited).toEqual(['/api/session/sign-in?returnUrl=%2Forders']);
+    });
+
     it.each([['//evil.example'], ['https://evil.example'], [null]])('sends the browser back home, never to %s', (next) => {
         TestBed.inject(Session).signInThroughProvider(next);
 

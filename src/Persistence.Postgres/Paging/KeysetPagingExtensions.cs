@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using System.Runtime.CompilerServices;
+using Meadowlark.Foundation.Platform;
 using Microsoft.EntityFrameworkCore;
 
 namespace Meadowlark.Foundation.Persistence.Postgres.Paging;
@@ -21,7 +22,8 @@ public static class KeysetPagingExtensions
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>
     /// A task whose result is the page, or <see langword="null"/> if the request's cursor is not valid for
-    /// <paramref name="order"/>. <see cref="PageAnswerExtensions"/> responds to <see langword="null"/> with a bad request.
+    /// <paramref name="order"/>. <c>OkOrBadCursor</c> in <c>Meadowlark.Foundation.Web</c> responds to <see langword="null"/>
+    /// with a bad request.
     /// </returns>
     /// <remarks>
     /// Each page costs the same however deep it is, and rows added or removed between pages do not make later rows repeat

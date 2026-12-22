@@ -20,7 +20,7 @@ overloads, for libraries.
 
 `PostgresContext`, `PostgresMigration`, `OutboxSettings`, `SessionSettings` and `CollisionRetrySettings` hold each
 feature's settings, with the recommended defaults. Create them in code, or read them from a configuration section with
-Hosting's `SettingsReader`.
+Hosting's `SettingsReader`; `PostgresContext.FromConfiguration` reads the `Persistence` section, as Contexts shows.
 
 ```csharp
 var outbox = SettingsReader.Read<OutboxSettings>(builder.Configuration, "Orders:Outbox");
@@ -32,6 +32,17 @@ builder.AddOutbox<OrdersContext>(outbox);
 `AddPostgresContext` registers a context on Npgsql with snake_case names, its migrations history in the schema its
 model's `HasDefaultSchema` sets, and a readiness check of its database. A database migrated with EF's own names keeps
 them through `PostgresContext`'s `SnakeCaseNames` and `HistorySchema`.
+
+`PostgresContext.FromConfiguration` reads `ConnectionStringName` and `MigrationsAssembly` from the `Persistence`
+section, which also holds the migration job's `ApplicationRole`, and leaves the rest to code.
+
+```csharp
+builder.AddPostgresContext<OrdersContext>(PostgresContext.FromConfiguration(builder.Configuration) with
+{
+    SnakeCaseNames = false,
+    HistorySchema = "public",
+});
+```
 
 ## Migration job
 
@@ -101,11 +112,11 @@ builder.AddPostgresDataProtectionKeys<OrdersContext>(protection);
 
 `AddPostgresSessions` stores the cookie sign-in's sessions, such as `AddCookieSignIn`'s in `Meadowlark.Foundation.Web`,
 in the context's table, so the cookie holds only a random key and ending a session ends every copy of it. Call
-`modelBuilder.HasSessions()` in the context and add a migration. `IPersonSessions` ends every session of one person,
-such as after a password change.
+`modelBuilder.HasSessions()` in the context and add a migration. Signing out then ends every session of the person, and
+`IPersonSignOuts`, in `Meadowlark.Foundation.Hosting`, does so for anyone, such as after a password change.
 
 ```csharp
-await sessions.EndAllAsync(user.RequiredPersonKey(), cancellationToken);
+await signOuts.SignOutEverywhereAsync(user.RequiredPersonKey(), cancellationToken);
 ```
 
 ## Outbox
@@ -130,8 +141,8 @@ await context.SaveChangesAsync(cancellationToken);
 ## Paging
 
 `ToPageAsync` reads a query one page at a time by keyset, so a deep page costs the same as the first, and rows added
-or removed between pages do not make later rows repeat or be skipped. `OkOrBadCursor` answers with the page, or with
-a 400 problem for a cursor that is not valid.
+or removed between pages do not make later rows repeat or be skipped. The page is `null` for a cursor that is not
+valid, which `OkOrBadCursor` in `Meadowlark.Foundation.Web` answers with a 400 problem.
 
 ```csharp
 static readonly KeysetOrder<Order, DateTimeOffset, long> Newest =
@@ -139,7 +150,7 @@ static readonly KeysetOrder<Order, DateTimeOffset, long> Newest =
 
 var page = await context.Orders.Where(order => order.CustomerId == customerId)
     .ToPageAsync(Newest, new PageRequest(after, size), cancellationToken);
-return page.OkOrBadCursor(OrderSummary.Of);
+return page?.Select(OrderSummary.Of);
 ```
 
 ## Optimistic concurrency

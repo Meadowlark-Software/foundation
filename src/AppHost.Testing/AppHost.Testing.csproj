@@ -2,12 +2,18 @@
   <PropertyGroup>
     <!-- Used only by tests, so the rules that skip tests skip it too. -->
     <IsTestSupportProject>true</IsTestSupportProject>
-    <Description>Builds a service's host in a test with the environment its Aspire app host gives it, so a setting the host does not read fails the test, not the deployment.</Description>
+    <Description>Builds a service's host in a test with the environment its Aspire app host gives it, so a setting the host does not read, or a service it cannot make, fails the test, not the deployment.</Description>
     <PackageTags>aspire;apphost;testing</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting" />
+    <!--
+      A security pin, not a package the code uses: Aspire.Hosting asks for YamlDotNet 18.1.0, which has a high-severity
+      advisory (GHSA-r5w3-c3gf-w53h, fixed in 18.1.2), and every test project using this package would warn NU1903. Remove
+      it once Aspire.Hosting brings a fixed version.
+    -->
+    <PackageReference Include="YamlDotNet" />
     <InternalsVisibleTo Include="$(OrganizationName).$(ProductName).AppHost.Testing.Tests" />
   </ItemGroup>
 </Project>

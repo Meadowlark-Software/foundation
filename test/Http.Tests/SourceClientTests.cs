@@ -1,0 +1,247 @@
+using System.Net;
+using System.Net.Http.Headers;
+using Meadowlark.Foundation.Http.DependencyInjection;
+using Meadowlark.Foundation.Platform.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Meadowlark.Foundation.Http.Tests;
+
+public sealed class SourceClientTests : IDisposable
+{
+    private const string Prices = "https://api.example.test/v1/" + PriceSource.Path;
+    private const string Body = "[]";
+    private const int AttemptsByDefault = 3;
+
+    private static readonly TimeSpan ShortWait = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan LongWait = TimeSpan.FromMinutes(10);
+
+    // The clock is moved while a request is in flight, so only the test of the attempt's timeout uses a short one.
+    private static readonly SourceClientOptions Options = new()
+    {
+        Product = "Orders",
+        Contact = "orders@example.test",
+        BaseAddress = new Uri("https://api.example.test/v1/"),
+        AttemptTimeout = TimeSpan.FromDays(1),
+        Timeout = TimeSpan.FromDays(1),
+    };
+
+    private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 21, 12, 0, 0, TimeSpan.Zero));
+    private readonly RecordedResponses _network = new();
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    public void Dispose() => _network.Dispose();
+
+    [Fact]
+    public async Task EveryRequestNamesTheApplicationItsVersionAndAContact()
+    {
+        _network.Answer(Prices, Body);
+
+        await SendAsync(Options);
+
+        Assert.Matches(@"^Orders/\d+\.\d+\.\d+ \(orders@example\.test\)$", Assert.Single(_network.Requests).Headers.UserAgent.ToString());
+    }
+
+    [Theory]
+    [InlineData("Orders App", "orders@example.test")]
+    [InlineData("", "orders@example.test")]
+    [InlineData("Orders", " ")]
+    [InlineData("Orders", "orders@example.test) Browser/1.0 (")]
+    [InlineData("Orders", "orders@example.test\r\nCookie: a=b")]
+    [InlineData("Orders", "Zoë")]
+    public void ANameOrContactThatMakesNoUserAgentFailsTheRegistration(string product, string contact) =>
+        Assert.ThrowsAny<ArgumentException>(() => new ServiceCollection().AddSourceClient<PriceSource>(Options with { Product = product, Contact = contact }));
+
+    [Fact]
+    public void ALimitShorterThanWhatItLimitsFailsTheRegistration()
+    {
+        var services = new ServiceCollection();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => services.AddSourceClient<PriceSource>(Options with { Timeout = TimeSpan.FromSeconds(1) }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => services.AddSourceClient<PriceSource>(Options with { LongestRetryDelay = TimeSpan.FromSeconds(1) }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => services.AddSourceClient<PriceSource>(Options with { Retries = -1 }));
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    public async Task AFailureOfTheSourcesIsRetriedAFewTimesAndThenReturned(HttpStatusCode failure)
+    {
+        _network.Answer(Prices, failure);
+
+        using var response = await SendAsync(Options);
+
+        Assert.Equal(failure, response.StatusCode);
+        Assert.Equal(AttemptsByDefault, _network.Requests.Count);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.NotFound)]
+    [InlineData(HttpStatusCode.RequestTimeout)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    public async Task ARefusalIsNeverRetried(HttpStatusCode refusal)
+    {
+        _network.Answer(Prices, refusal);
+
+        using var response = await SendAsync(Options);
+
+        Assert.Equal(refusal, response.StatusCode);
+        Assert.Single(_network.Requests);
+    }
+
+    [Theory]
+    [InlineData("POST")]
+    [InlineData("PUT")]
+    [InlineData("PATCH")]
+    [InlineData("DELETE")]
+    public async Task ARequestThatChangesSomethingIsNeverRetried(string method)
+    {
+        _network.Answer(Prices, HttpStatusCode.ServiceUnavailable);
+
+        using var response = await SendAsync(Options, new HttpMethod(method));
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Single(_network.Requests);
+    }
+
+    [Fact]
+    public async Task AFailureToConnectIsRetried()
+    {
+        _network.Answer(Prices, _ => throw new HttpRequestException("The source cannot be reached.")).Answer(Prices, Body);
+
+        using var response = await SendAsync(Options);
+
+        Assert.Equal(Body, await response.Content.ReadAsStringAsync(Token));
+    }
+
+    [Fact]
+    public async Task NoRetriesSendsEachRequestOnce()
+    {
+        _network.Answer(Prices, HttpStatusCode.ServiceUnavailable);
+
+        using var response = await SendAsync(Options with { Retries = 0 });
+
+        Assert.Single(_network.Requests);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ARetryWaitsAsLongAsTheSourceAsks(bool asDate)
+    {
+        var failedAt = _time.GetUtcNow();
+        var retriedAt = failedAt;
+        _network
+            .Answer(Prices, _ => AskingToWait(ShortWait, asDate))
+            .Answer(Prices, _ =>
+            {
+                retriedAt = _time.GetUtcNow();
+                return new HttpResponseMessage(HttpStatusCode.OK);
+            });
+
+        using var response = await SendAsync(Options with { RetryDelay = TimeSpan.FromMilliseconds(1) });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(retriedAt - failedAt >= ShortWait, $"The retry came {retriedAt - failedAt} after the failure.");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASourceThatAsksForALongWaitIsNotRetried(bool asDate)
+    {
+        _network.Answer(Prices, _ => AskingToWait(LongWait, asDate));
+
+        using var response = await SendAsync(Options);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Single(_network.Requests);
+    }
+
+    [Fact]
+    public async Task ASourceThatNeverAnswersIsRetriedAndThenFailsAsARequest()
+    {
+        using var silent = new SilentSource();
+
+        var impatient = Options with { AttemptTimeout = TimeSpan.FromSeconds(30) };
+        var failure = await Assert.ThrowsAsync<HttpRequestException>(() => SendAsync(impatient, network: silent));
+
+        Assert.Equal("api.example.test did not start answering within 30 seconds.", failure.Message);
+        Assert.Equal(AttemptsByDefault, silent.Attempts);
+    }
+
+    [Fact]
+    public async Task ACallerThatCancelsStopsTheRequestAndIsNotTakenForATimeout()
+    {
+        using var silent = new SilentSource();
+        using var caller = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        await using var services = Services(Options, silent);
+
+        var request = services.GetRequiredService<IPriceSource>().SendAsync(HttpMethod.Get, caller.Token);
+        await caller.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => request);
+        Assert.Equal(1, silent.Attempts);
+    }
+
+    [Fact]
+    public async Task AHandlerAddedToTheClientRunsForEachAttempt()
+    {
+        _network.Answer(Prices, HttpStatusCode.ServiceUnavailable);
+        using var counting = new CountingHandler();
+
+        using var response = await SendAsync(Options, added: counting);
+
+        Assert.Equal(AttemptsByDefault, counting.Requests);
+    }
+
+    [Fact]
+    public async Task AClientCanBeRegisteredWithoutAnInterface()
+    {
+        _network.Answer(Prices, Body);
+        var collection = new ServiceCollection();
+        collection.AddSourceClient<PriceSource>(Options).ConfigurePrimaryHttpMessageHandler(() => _network);
+        await using var services = collection.BuildServiceProvider();
+
+        using var response = await services.GetRequiredService<PriceSource>().SendAsync(HttpMethod.Get, Token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private HttpResponseMessage AskingToWait(TimeSpan wait, bool asDate)
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+        response.Headers.RetryAfter = asDate ? new RetryConditionHeaderValue(_time.GetUtcNow() + wait) : new RetryConditionHeaderValue(wait);
+        return response;
+    }
+
+    private ServiceProvider Services(SourceClientOptions options, HttpMessageHandler network, DelegatingHandler? added = null)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<TimeProvider>(_time);
+        var client = services.AddSourceClient<IPriceSource, PriceSource>(options).ConfigurePrimaryHttpMessageHandler(() => network);
+        if (added is not null)
+        {
+            client.AddHttpMessageHandler(() => added);
+        }
+
+        return services.BuildServiceProvider();
+    }
+
+    // Moves the clock on until the request ends, however many waits it makes.
+    private async Task<HttpResponseMessage> SendAsync(
+        SourceClientOptions options, HttpMethod? method = null, HttpMessageHandler? network = null, DelegatingHandler? added = null)
+    {
+        await using var services = Services(options, network ?? _network, added);
+        var request = services.GetRequiredService<IPriceSource>().SendAsync(method ?? HttpMethod.Get, Token);
+        while (!request.IsCompleted)
+        {
+            _time.Advance(TimeSpan.FromSeconds(1));
+            await Task.Delay(TimeSpan.FromMilliseconds(1), TimeProvider.System, Token);
+        }
+
+        return await request;
+    }
+}

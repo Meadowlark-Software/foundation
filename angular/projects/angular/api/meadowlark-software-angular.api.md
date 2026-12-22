@@ -9,8 +9,10 @@ import { EnvironmentProviders } from '@angular/core';
 import { HttpInterceptorFn } from '@angular/common/http';
 import * as i0 from '@angular/core';
 import { InjectionToken } from '@angular/core';
+import { InputSignal } from '@angular/core';
 import { NavigationError } from '@angular/router';
 import { Observable } from 'rxjs';
+import { OutputEmitterRef } from '@angular/core';
 import { PipeTransform } from '@angular/core';
 import { Provider } from '@angular/core';
 import { ReadonlyFieldTree } from '@angular/forms/signals';
@@ -40,7 +42,7 @@ export interface ActionOptions<A, T> {
 
 // @public
 export class AgoPipe implements PipeTransform {
-    transform(time: string | number | null | undefined, nowMs: number): string;
+    transform(time: string | number | null | undefined, nowMs: number, options?: RelativeTimeOptions): string;
     // (undocumented)
     static ɵfac: i0.ɵɵFactoryDeclaration<AgoPipe, never>;
     // (undocumented)
@@ -49,6 +51,9 @@ export class AgoPipe implements PipeTransform {
 
 // @public
 export function applyStoredTheme(settings?: ThemeSettings): void;
+
+// @public
+export function bodyOf<TBody extends object>(failure: Failure, is: (body: object) => body is TBody): TBody | null;
 
 // @public
 export class BrowserNavigation {
@@ -68,6 +73,22 @@ export abstract class Clock {
     // (undocumented)
     static ɵprov: i0.ɵɵInjectableDeclaration<any>;
 }
+
+// @public
+export interface DebouncedRequest<T> {
+    retry(): void;
+    readonly state: Signal<RequestState<T>>;
+    readonly value: Signal<T | null>;
+}
+
+// @public
+export function debouncedRequest<I, T>(input: Signal<I | undefined>, send: (input: I) => Observable<T>, debounceMs?: number): DebouncedRequest<T>;
+
+// @public
+export function describeFailure(failure: Failure, words: LoadFailureWords): string;
+
+// @public
+export function describeLoadFailure(load: LoadState<unknown>, words: LoadFailureWords): string;
 
 // @public
 export interface Failure {
@@ -117,6 +138,14 @@ export interface JobOnBoard {
 }
 
 // @public
+export function keepInAddress(params: () => Readonly<Record<string, string | number | null>>, options?: KeepInAddressOptions): void;
+
+// @public
+export interface KeepInAddressOptions {
+    readonly whole?: boolean;
+}
+
+// @public
 export interface Loadable<T, A> {
     reload(argument: A): void;
     readonly state: Signal<LoadState<T>>;
@@ -129,6 +158,26 @@ export function loadable<T, A = void>(request: (argument: A) => Observable<T>, o
 // @public
 export interface LoadableOptions<T> {
     readonly onReady?: (value: T) => void;
+    readonly poll?: LoadablePolling<T>;
+}
+
+// @public
+export interface LoadablePolling<T> {
+    readonly everyMs: number;
+    readonly onlyWhile?: (value: T | null) => boolean;
+    readonly pauseWhenHidden?: boolean;
+}
+
+// @public
+export interface LoadFailureWords {
+    readonly conflict?: (failure: Failure) => string;
+    readonly failed: (failure: Failure) => string;
+    readonly gone?: (failure: Failure) => string;
+    readonly noAccess?: (failure: Failure) => string;
+    readonly rateLimited?: (failure: Failure) => string;
+    readonly signIn?: (failure: Failure) => string;
+    readonly unavailable?: (failure: Failure) => string;
+    readonly unreachable?: (failure: Failure) => string;
 }
 
 // @public
@@ -152,6 +201,9 @@ export function nextOrder<K extends string>(current: SortOrder<K>, by: K, firstD
 export const NOW_PERIOD_MS = 30000;
 
 // @public
+export function openedWith(name: string): string | null;
+
+// @public
 export interface Page<T> {
     readonly items: readonly T[];
     readonly next: string | null;
@@ -171,6 +223,19 @@ export interface PagedLoadable<T, A> {
 export function pagedLoadable<T, A = void>(request: (argument: A, after: string | null) => Observable<Page<T>>): PagedLoadable<T, A>;
 
 // @public
+export interface PageLoad<T> {
+    readonly failure: Signal<string>;
+    readonly ready: Signal<T | null>;
+    readonly state: Signal<PageLoadState>;
+}
+
+// @public
+export function pageLoad<T>(load: Pick<Loadable<T, never>, 'state' | 'value'>, words: LoadFailureWords): PageLoad<T>;
+
+// @public
+export type PageLoadState = 'loading' | 'ready' | PageStop;
+
+// @public
 export type PageState = {
     readonly state: 'loading';
 } | {
@@ -179,6 +244,15 @@ export type PageState = {
     readonly state: 'failed';
     readonly failure: Failure;
 };
+
+// @public
+export function pageStateOf(load: LoadState<unknown>): PageLoadState;
+
+// @public
+export type PageStop = 'signIn' | 'noAccess' | 'failed';
+
+// @public
+export function pageStopOf(reason: FailureReason): PageStop;
 
 // @public
 export function placeAfterSignIn(next: string | null): string;
@@ -202,19 +276,55 @@ export function provideFailureWords(words: FailureWords): EnvironmentProviders;
 export function providePageTitles(applicationName: string): Provider[];
 
 // @public
+export function provideRelativeTime(options: RelativeTimeOptions): EnvironmentProviders;
+
+// @public
 export function provideSession(settings?: SessionSettings): (Provider | EnvironmentProviders)[];
 
 // @public
 export function provideTheme(settings: ThemeSettings): Provider[];
 
 // @public
+export function readStored(storage: () => Storage | null | undefined, key: string): string | null;
+
+// @public
 export function reasonOf(status: number): FailureReason;
 
 // @public
-export function relativeTime(timeMs: number, nowMs: number, locale: string): string;
+export function relativeTime(time: string | number | null | undefined, nowMs: number, locale: string, options?: RelativeTimeOptions): string;
+
+// @public
+export interface RelativeTimeOptions {
+    readonly direction?: 'either' | 'past' | 'future';
+    readonly largestUnit?: RelativeTimeUnit;
+    readonly missing?: string;
+    readonly now?: string;
+    readonly numeric?: 'auto' | 'always';
+    readonly rounding?: 'trunc' | 'round';
+    readonly words?: (count: number, unit: RelativeTimeUnit) => string;
+}
+
+// @public
+export type RelativeTimeUnit = 'year' | 'month' | 'day' | 'hour' | 'minute';
 
 // @public
 export function reloadOnStaleChunk(error: NavigationError): void;
+
+// @public
+export const REQUEST_DEBOUNCE_MS = 300;
+
+// @public
+export type RequestState<T> = {
+    readonly state: 'idle';
+} | {
+    readonly state: 'working';
+} | {
+    readonly state: 'ready';
+    readonly value: T;
+} | {
+    readonly state: 'failed';
+    readonly failure: Failure;
+};
 
 // @public
 export function roleGuard(...roles: readonly string[]): CanActivateFn;
@@ -283,6 +393,36 @@ export type SignInCall<T> = () => Promise<T> | Observable<T>;
 export function signInPage(place: string): UrlTree;
 
 // @public
+export class SortHeaderComponent<K extends string = string> {
+    // (undocumented)
+    protected readonly ariaSort: Signal<"descending" | "ascending" | null>;
+    // (undocumented)
+    protected readonly arrow: Signal<" ↓" | " ↑" | null>;
+    readonly column: InputSignal<K>;
+    readonly order: InputSignal<SortOrder<K>>;
+    readonly sort: OutputEmitterRef<K>;
+    // (undocumented)
+    protected readonly sorted: Signal<boolean>;
+    // (undocumented)
+    static ɵcmp: i0.ɵɵComponentDeclaration<SortHeaderComponent<any>, "th[mdlSortHeader]", never, {
+        "column": {
+            "alias": "column";
+            "required": true;
+            "isSignal": true;
+        };
+        "order": {
+            "alias": "order";
+            "required": true;
+            "isSignal": true;
+        };
+    }, {
+        "sort": "sort";
+    }, never, ["*"], true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<SortHeaderComponent<any>, never>;
+}
+
+// @public
 export interface SortOrder<K extends string = string> {
     readonly by: K;
     readonly descending: boolean;
@@ -316,6 +456,12 @@ export class ThemeService {
 export interface ThemeSettings {
     readonly storageKey?: string;
 }
+
+// @public
+export function wholeNumberOf(text: string | null): number | null;
+
+// @public
+export function writeStored(storage: () => Storage | null | undefined, key: string, value: string | null): boolean;
 
 // (No @packageDocumentation comment for this package)
 

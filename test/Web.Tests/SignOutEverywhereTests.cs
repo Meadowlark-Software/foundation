@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Claims;
+using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.Web.DependencyInjection;
 using Meadowlark.Foundation.Web.Sessions;
 using Meadowlark.Foundation.Web.Testing;
@@ -94,11 +95,6 @@ public sealed class SignOutEverywhereTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(_second, Orders, cookie));
     }
 
-    // They were two instances, so what one learned of a cache out of reach the other did not know.
-    [Fact]
-    public void TheSignOutsAnAppCallsAreTheInstanceSessionsAreCheckedAgainst() =>
-        Assert.Same(_first.Services.GetRequiredService<DistributedCacheSignOuts>(), _first.Services.GetRequiredService<IPersonSignOuts>());
-
     [Fact]
     public void SignOutsAnAppRegistersFirstAreKept()
     {
@@ -110,6 +106,23 @@ public sealed class SignOutEverywhereTests : IAsyncLifetime
 
         using var provider = builder.Services.BuildServiceProvider();
         Assert.Same(own, provider.GetRequiredService<IPersonSignOuts>());
+    }
+
+    // Whatever ends the sessions itself, such as Postgres, has no need of the cache.
+    [Fact]
+    public async Task APersonSigningOutIsSignedOutThroughTheAppsOwnSignOutsAndTheCacheIsLeftAlone()
+    {
+        var own = Substitute.For<IPersonSignOuts>();
+        await using var site = Instance(builder => builder.Services.AddScoped(_ => own));
+        await site.StartAsync(Token);
+        var cookie = await SignInAsync(site, Ada);
+
+        Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(site, Orders, cookie));
+        Assert.Equal(HttpStatusCode.NoContent, await SignOutAsync(site, cookie));
+
+        await own.Received(1).SignOutEverywhereAsync(Ada, Arg.Any<CancellationToken>());
+        Assert.Equal(0, _cache.Reads);
+        Assert.Null(_cache.LastExpiry);
     }
 
     [Fact]
@@ -272,7 +285,7 @@ public sealed class SignOutEverywhereTests : IAsyncLifetime
         return response.StatusCode;
     }
 
-    private LoopbackSite Instance() =>
+    private LoopbackSite Instance(Action<WebApplicationBuilder>? register = null) =>
         WebSite.Create(
             app =>
             {
@@ -291,6 +304,7 @@ public sealed class SignOutEverywhereTests : IAsyncLifetime
             register: builder =>
             {
                 builder.Services.AddSingleton<TimeProvider>(_time);
+                register?.Invoke(builder);
                 builder.AddCookieSignIn();
                 builder.Services.AddSingleton<IDistributedCache>(_cache);
                 builder.Services.AddSingleton(_keys);

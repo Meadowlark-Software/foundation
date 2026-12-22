@@ -6,9 +6,9 @@ Which project may reference which.
 | --- | --- |
 | `Actors` | No project and no package |
 | `Actors.Generators` | No project; the `Microsoft.CodeAnalysis.CSharp` package |
-| `AppHost` | No project; the `Aspire.Hosting`, `Aspire.Hosting.Docker`, `Aspire.Hosting.Dotnet`, `Aspire.Hosting.JavaScript` and `Aspire.Hosting.PostgreSQL` packages |
+| `AppHost` | No project; the `Aspire.Hosting`, `Aspire.Hosting.Docker`, `Aspire.Hosting.Dotnet`, `Aspire.Hosting.JavaScript` and `Aspire.Hosting.PostgreSQL` packages, and `YamlDotNet`, a security pin |
 | `AppHost.Azure` | `AppHost`; the `Aspire.Hosting.Azure.AppContainers`, `Aspire.Hosting.Azure.KeyVault` and `Aspire.Hosting.Azure.PostgreSQL` packages |
-| `AppHost.Testing` | No project; the `Aspire.Hosting` package |
+| `AppHost.Testing` | No project; the `Aspire.Hosting` package, and `YamlDotNet`, a security pin |
 | `Architecture` | `Platform` |
 | `Architecture.Xunit` | `Architecture`; the `xunit.v3.assert` package |
 | `Build` | `Build.Analyzers` and `Build.CodeFixes`, packed as analyzers; the `Microsoft.CodeAnalysis.BannedApiAnalyzers` package, passed on to consumers |
@@ -19,15 +19,16 @@ Which project may reference which.
 | `DataProtection.Azure` | `DataProtection`; the ASP.NET Core framework; the `Azure.Extensions.AspNetCore.DataProtection.Keys` and `Azure.Identity` packages |
 | `FileFormats` | No project and no package |
 | `Hosting` | No project; the `Microsoft.Extensions.Configuration.Binder` package, for `AddSettings`, and `Microsoft.Extensions.Configuration.Json`, for `AddLocalSettings` |
+| `Http` | No project; the `Microsoft.Extensions.Http.Resilience` package, for the retries |
 | `Jobs` | `Hosting`, whose `ApiDocumentBuild` says when no job runs |
-| `Persistence.Postgres` | `DataProtection`, `Hosting`, `Jobs`; the ASP.NET Core framework; the `Npgsql.EntityFrameworkCore.PostgreSQL` and `EFCore.NamingConventions` packages |
-| `Persistence.Postgres.Testing` | No project; the `Npgsql`, `Testcontainers.PostgreSql` and `xunit.v3.extensibility.core` packages |
+| `Persistence.Postgres` | `DataProtection`, `Hosting`, `Jobs`, `Platform`, for the pages it reads; the ASP.NET Core framework; the `Npgsql.EntityFrameworkCore.PostgreSQL` and `EFCore.NamingConventions` packages |
+| `Persistence.Postgres.Testing` | `Persistence.Postgres`, whose context configuration a test database repeats and whose serializable work it hands out; the ASP.NET Core framework; the `Npgsql`, `Testcontainers.PostgreSql` and `xunit.v3.extensibility.core` packages |
 | `Platform` | No project and no package |
 | `Platform.Testing` | `Platform` |
 | `Processes` | No project and no package |
 | `Processes.Windows` | `Platform`, for `IEnvironment`, `Processes` |
 | `ServiceDefaults` | `Hosting`, whose settings check the health port's; the ASP.NET Core framework, `Microsoft.Extensions.ServiceDiscovery` and the `OpenTelemetry` exporter, hosting and instrumentation packages |
-| `Web` | `Hosting`, `Jobs`, for the job board it maps, `Platform`, for the JSON settings it applies to bodies; the ASP.NET Core framework and the `Microsoft.AspNetCore.OpenApi` package |
+| `Web` | `Hosting`, `Jobs`, for the job board it maps, `Platform`, for the JSON settings it applies to bodies and the pages it answers with; the ASP.NET Core framework and the `Microsoft.AspNetCore.OpenApi` package |
 | `Web.SignIn` | `Web`; the ASP.NET Core framework and the `Microsoft.AspNetCore.Authentication.OpenIdConnect` package |
 | `Web.Testing` | `Web`; the ASP.NET Core framework and the `Microsoft.Extensions.Diagnostics.Testing` package |
 | `Templates` | No project and no package; the projects under `content/` belong to the repositories it creates, not to this one |
@@ -44,6 +45,7 @@ Which project may reference which.
 | `DataProtection.Tests` | `DataProtection`; the `Microsoft.Extensions.TimeProvider.Testing` package |
 | `FileFormats.Tests` | `FileFormats` |
 | `Hosting.Tests` | `Hosting`; the ASP.NET Core framework |
+| `Http.Tests` | `Http`, `Platform.Testing`, for the network it answers with; the `Microsoft.Extensions.TimeProvider.Testing` package |
 | `Jobs.Tests` | `Jobs`; the ASP.NET Core framework |
 | `Persistence.Postgres.Tests` | `Persistence.Postgres`, `Persistence.Postgres.Testing`, `Web`, `Web.Testing`; the ASP.NET Core framework |
 | `Platform.Tests` | `Platform`, `Platform.Testing` |

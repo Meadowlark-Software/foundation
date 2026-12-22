@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Meadowlark.Foundation.Persistence.Postgres.Outbox;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,10 +29,13 @@ public sealed class Deliveries
 
     public IReadOnlyList<object> Handled => _handled;
 
+    public Activity? LastWithin { get; private set; }
+
     public void FailNext(int times) => _failuresLeft = times;
 
     public void Record(object message)
     {
+        LastWithin = Activity.Current;
         if (_failuresLeft > 0)
         {
             _failuresLeft--;

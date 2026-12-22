@@ -103,4 +103,26 @@ var siteHost = builder.AddParameter("site-host");
 api.WithAzureAllowedHosts(ReferenceExpression.Create($"{siteHost}"));
 ```
 
+## Custom domain
+
+`WithCustomDomain` binds a host name of the service's own to its container app. It takes two deployments, because Azure
+checks the name's DNS records when it is bound and issues a managed certificate only for a name already bound:
+
+1. Add the name's `CNAME` and `asuid` `TXT` records and deploy without a certificate: the name is bound with HTTPS off.
+2. Create the environment's managed certificate for the name, with `az containerapp env certificate create`, and deploy
+   again naming it: the name is then served over HTTPS.
+
+`aspire deploy` refuses an empty parameter, so read the certificate's name from a setting and pass a parameter only once
+it is set:
+
+```csharp
+var certificate = builder.Configuration["Deploy:SiteCertificateName"] is { Length: > 0 } name
+    ? builder.AddParameter("site-certificate-name", name)
+    : null;
+
+api
+    .WithCustomDomain(siteHost, certificate)
+    .WithAzureAllowedHosts(ReferenceExpression.Create($"{siteHost}"));
+```
+
 Except `AddAzureServiceDatabase`, each method here does nothing when the app host runs.

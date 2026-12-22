@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.AppHost.Testing;
@@ -7,31 +8,34 @@ namespace Meadowlark.Foundation.AppHost.Testing;
 /// Runs a host's entry point until it has built its host, and stops it before the host runs.
 /// </summary>
 /// <remarks>
-/// The generic host announces the host it built to <see cref="DiagnosticListener"/>, as <c>WebApplicationFactory</c> and
-/// the EF Core tools rely on; throwing <see cref="HostAbortedException"/> from that announcement unwinds the entry point.
+/// The generic host announces that it is building a host, and then the host it built, to <see cref="DiagnosticListener"/>,
+/// as <c>WebApplicationFactory</c> and the EF Core tools rely on. The first announcement gives the registrations; throwing
+/// <see cref="HostAbortedException"/> from the second unwinds the entry point.
 /// </remarks>
 internal sealed class EntryPointRun : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>
 {
     private const string ListenerName = "Microsoft.Extensions.Hosting";
+    private const string HostBuildingEvent = "HostBuilding";
     private const string HostBuiltEvent = "HostBuilt";
 
     // Every host built in this process is announced to every observer, so each run hears only the hosts its own entry
     // point builds, wherever its awaits continue.
     private readonly AsyncLocal<bool> _inEntryPoint = new();
-    private readonly TaskCompletionSource<IHost> _built = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource<BuiltHost> _built = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Lock _subscriptionsLock = new();
     private readonly List<IDisposable> _subscriptions = [];
+    private IServiceCollection? _services;
     private bool _stoppedListening;
     private bool _givenUp;
 
     /// <summary>
     /// Runs <paramref name="entryPoint"/> with <paramref name="arguments"/> on its own thread and returns the host it builds,
-    /// or throws what the entry point throws before then. After this method returns or throws, a host the entry point builds
+    /// with its registrations, or throws what the entry point throws before then. After this method returns or throws, a host the entry point builds
     /// later is disposed before it runs.
     /// </summary>
     /// <exception cref="InvalidOperationException">The entry point returned without building a host.</exception>
     /// <exception cref="TimeoutException">The entry point built no host within <paramref name="timeout"/>.</exception>
-    public async Task<IHost> RunAsync(
+    public async Task<BuiltHost> RunAsync(
         Func<string[], object?> entryPoint, string[] arguments, TimeSpan timeout, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
         lock (_subscriptionsLock)
@@ -90,12 +94,24 @@ internal sealed class EntryPointRun : IObserver<DiagnosticListener>, IObserver<K
 
     void IObserver<KeyValuePair<string, object?>>.OnNext(KeyValuePair<string, object?> value)
     {
-        if (!_inEntryPoint.Value || value.Key != HostBuiltEvent || value.Value is not IHost host)
+        if (!_inEntryPoint.Value)
         {
             return;
         }
 
-        _built.TrySetResult(host);
+        if (value is { Key: HostBuildingEvent, Value: IHostBuilder builder })
+        {
+            // The collection the container is built from, so it holds every registration once the host is built.
+            builder.ConfigureServices((_, services) => _services = services);
+            return;
+        }
+
+        if (value.Key != HostBuiltEvent || value.Value is not IHost host)
+        {
+            return;
+        }
+
+        _built.TrySetResult(new BuiltHost(host, _services ?? throw new InvalidOperationException("The host was built without announcing its registrations.")));
         if (Volatile.Read(ref _givenUp))
         {
             host.Dispose();
@@ -126,7 +142,7 @@ internal sealed class EntryPointRun : IObserver<DiagnosticListener>, IObserver<K
         Volatile.Write(ref _givenUp, true);
         if (_built.Task.IsCompletedSuccessfully)
         {
-            _built.Task.Result.Dispose();
+            _built.Task.Result.Host.Dispose();
         }
     }
 

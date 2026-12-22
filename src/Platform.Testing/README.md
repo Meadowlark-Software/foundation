@@ -1,7 +1,7 @@
 # Meadowlark.Foundation.Platform.Testing
 
-In-memory test doubles for the `Meadowlark.Foundation.Platform` abstractions. The file system and the environment pass
-the same contract tests as the physical implementations.
+In-memory test doubles for the `Meadowlark.Foundation.Platform` abstractions, and for the network. The file
+system and the environment pass the same contract tests as the physical implementations.
 
 ```csharp
 var fileSystem = new InMemoryFileSystem(new FakeTimeProvider());
@@ -29,6 +29,24 @@ differently in a pipe.
 
 ```csharp
 Assert.Equal("Hello, Ada" + Environment.NewLine, console.Written);
+```
+
+## Recorded responses
+
+`RecordedResponses` is an `HttpMessageHandler` that answers each address with the response a test gives it, and keeps
+the requests in `Requests`. An address given several answers gives them in order.
+
+```csharp
+using var network = new RecordedResponses()
+    .Answer("https://api.example.com/prices", HttpStatusCode.ServiceUnavailable)
+    .Answer("https://api.example.com/prices", pricesJson);
+var prices = new HttpPriceSource(new HttpClient(network) { BaseAddress = new Uri("https://api.example.com/") });
+```
+
+To test the client as it is registered, with its retries, give it to the client's builder:
+
+```csharp
+services.AddSourceClient<IPriceSource, HttpPriceSource>(options).ConfigurePrimaryHttpMessageHandler(() => network);
 ```
 
 ## Repository root

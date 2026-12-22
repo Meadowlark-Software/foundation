@@ -75,3 +75,26 @@ Meadowlark.Foundation.Platform.Testing.InMemoryEnvironment.BaseDirectory.get -> 
 Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.BaseDirectory.get -> string!
 Meadowlark.Foundation.Platform.Testing.InMemoryEnvironmentOptions.BaseDirectory.init -> void
 Meadowlark.Foundation.Platform.Testing.InMemoryConsole.Transcript.get -> string!
+Meadowlark.Foundation.Platform.Testing.RecordedRequest
+Meadowlark.Foundation.Platform.Testing.RecordedRequest.<Clone>$() -> Meadowlark.Foundation.Platform.Testing.RecordedRequest!
+Meadowlark.Foundation.Platform.Testing.RecordedRequest.Address.get -> System.Uri!
+Meadowlark.Foundation.Platform.Testing.RecordedRequest.Address.init -> void
+Meadowlark.Foundation.Platform.Testing.RecordedRequest.Body.get -> string!
+Meadowlark.Foundation.Platform.Testing.RecordedRequest.Body.init -> void
+Meadowlark.Foundation.Platform.Testing.RecordedRequest.Equals(Meadowlark.Foundation.Platform.Testing.RecordedRequest? other) -> bool
+Meadowlark.Foundation.Platform.Testing.RecordedRequest.Headers.get -> System.Net.Http.Headers.HttpRequestHeaders!
+Meadowlark.Foundation.Platform.Testing.RecordedRequest.Headers.init -> void
+Meadowlark.Foundation.Platform.Testing.RecordedRequest.Method.get -> System.Net.Http.HttpMethod!
+Meadowlark.Foundation.Platform.Testing.RecordedRequest.Method.init -> void
+Meadowlark.Foundation.Platform.Testing.RecordedRequest.RecordedRequest() -> void
+Meadowlark.Foundation.Platform.Testing.RecordedResponses
+Meadowlark.Foundation.Platform.Testing.RecordedResponses.Answer(string! address, System.Func<Meadowlark.Foundation.Platform.Testing.RecordedRequest!, System.Net.Http.HttpResponseMessage!>! answer) -> Meadowlark.Foundation.Platform.Testing.RecordedResponses!
+Meadowlark.Foundation.Platform.Testing.RecordedResponses.Answer(string! address, System.Net.HttpStatusCode status) -> Meadowlark.Foundation.Platform.Testing.RecordedResponses!
+Meadowlark.Foundation.Platform.Testing.RecordedResponses.Answer(string! address, string! body, string! mediaType = "application/json") -> Meadowlark.Foundation.Platform.Testing.RecordedResponses!
+Meadowlark.Foundation.Platform.Testing.RecordedResponses.RecordedResponses() -> void
+Meadowlark.Foundation.Platform.Testing.RecordedResponses.Requests.get -> System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Platform.Testing.RecordedRequest!>!
+override Meadowlark.Foundation.Platform.Testing.RecordedRequest.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Platform.Testing.RecordedRequest.GetHashCode() -> int
+override Meadowlark.Foundation.Platform.Testing.RecordedRequest.ToString() -> string!
+static Meadowlark.Foundation.Platform.Testing.RecordedRequest.operator !=(Meadowlark.Foundation.Platform.Testing.RecordedRequest? left, Meadowlark.Foundation.Platform.Testing.RecordedRequest? right) -> bool
+static Meadowlark.Foundation.Platform.Testing.RecordedRequest.operator ==(Meadowlark.Foundation.Platform.Testing.RecordedRequest? left, Meadowlark.Foundation.Platform.Testing.RecordedRequest? right) -> bool

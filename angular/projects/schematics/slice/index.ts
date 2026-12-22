@@ -73,6 +73,7 @@ function addMessages(path: string, slice: string, key: string): Rule {
             [`${key}_title`]: slice,
             [`${key}_loading`]: 'Loading…',
             [`${key}_failed`]: 'These could not be loaded. Try again in a moment.',
+            [`${key}_more`]: 'Show more',
             [`${key}_none`]: 'There are none yet.',
             [`${key}_written`]: 'Written {ago}',
             [`${key}_text_label`]: 'Text',

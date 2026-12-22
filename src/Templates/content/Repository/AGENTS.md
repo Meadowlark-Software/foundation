@@ -25,6 +25,7 @@ Angular → Web.Api.Host (endpoints from X.WebApi) → X.Services → X.Persiste
 | `src/X.Persistence/` | Slice X's `DbContext`, in a schema of its own, its migrations, its repository, and `AddX` and `AddXMigration`, the hosts' calls |
 | `src/X.WebApi/` | Slice X's endpoints, mapped by `MapX`, such as `/api/notes` |
 | `test/X.Tests/` | Slice X's tests: its service, its repository against a real Postgres, and its endpoints |
+| `test/AppHost.Tests/` | Builds the API and the migration job with what the app host gives each when published: their settings, and that each service can be made |
 | `test/Architecture.Tests/` | Holds the repository to the dependency table below, the committed API document to the API, and the migration job to every context |
 | `openapi/` | The API's OpenAPI document, committed; the client's types are generated from it |
 | `angular-app/` | The Angular client, made by `@meadowlark-software/schematics` |
@@ -39,9 +40,10 @@ Angular → Web.Api.Host (endpoints from X.WebApi) → X.Services → X.Persiste
 | `Web.Api.Host` | `Host.Persistence`, `X.Persistence`, `X.WebApi`; the `Hosting`, `ServiceDefaults`, `Web`, `Web.SignIn` and OpenAPI packages |
 | `Persistence.Migrations.Host` | `Host.Persistence`, `X.Persistence`; the `ServiceDefaults` and EF design packages |
 | `Host.Persistence` | No project; the `Persistence.Postgres` and `DataProtection.Azure` packages |
-| `Architecture.Tests` | `Persistence.Migrations.Host`; the `Architecture.Xunit`, `Platform` and `Platform.Testing` packages |
+| `AppHost.Tests` | `AppHost`, `Persistence.Migrations.Host`, `Web.Api.Host`; the `AppHost.Testing` and `Aspire.Hosting.Testing` packages |
+| `Architecture.Tests` | `Persistence.Migrations.Host`; the `Architecture.Xunit`, `Platform`, `Platform.Testing` and `Web.Testing` packages |
 | `X` | No project and no package |
-| `X.Services` | its own `X` |
+| `X.Services` | its own `X`; the `Platform` package, for `Page` and `PageRequest` |
 | `X.Persistence` | its own `X.Services`; the `Persistence.Postgres` package |
 | `X.WebApi` | its own `X.Services`; the `Web` package and the ASP.NET Core framework |
 | `X.Tests` | its own `X.Persistence` and `X.WebApi`; the `Persistence.Postgres.Testing`, `Web.Testing` and `TimeProvider.Testing` packages |
@@ -68,8 +70,8 @@ npm run check
 
 ## Project rules
 
-1. **The API document in `openapi/` changes only through `scripts/update-api.sh`, in the same commit as the API change
-   and the client's regenerated types.**
+1. **The API document in `openapi/` is never edited by hand: `scripts/update-api.sh` writes it, and it is committed with
+   the API change and the client's regenerated types.**
    **Enforced by.** `ApiDocumentTests`, and the client's `api:types:check`.
 
 2. **Migrations are added only with `scripts/add-migration.sh <Slice> <Name>`, or `Host` for `HostContext`.**

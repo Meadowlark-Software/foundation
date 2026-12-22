@@ -128,6 +128,31 @@ public sealed class GeneratedClientDocumentTests : IAsyncLifetime
         await KeptOpenApiDocument.AssertMadeAsync(_site.Services, KeptPath, Token);
     }
 
+    [Fact]
+    public async Task ADocumentTheBuildWroteIsKeptAndTheCheckFailsOnceThenPasses()
+    {
+        Directory.CreateDirectory(_folder);
+        var built = Path.Combine(_folder, "built.json");
+        await File.WriteAllTextAsync(built, "{\r\n}", Token);
+
+        var changed = await Assert.ThrowsAsync<OpenApiDocumentChangedException>(() => KeptOpenApiDocument.AssertBuiltAsync(built, KeptPath, Token));
+        await KeptOpenApiDocument.AssertBuiltAsync(built, KeptPath, Token);
+
+        Assert.Equal(KeptPath, changed.Path);
+        Assert.Equal("{\n}\n", await File.ReadAllTextAsync(KeptPath, Token));
+    }
+
+    [Fact]
+    public async Task ADocumentTheBuildDidNotWriteIsNamedAndNothingIsKept()
+    {
+        var built = Path.Combine(_folder, "built.json");
+
+        var missing = await Assert.ThrowsAsync<FileNotFoundException>(() => KeptOpenApiDocument.AssertBuiltAsync(built, KeptPath, Token));
+
+        Assert.Equal(built, missing.FileName);
+        Assert.False(File.Exists(KeptPath));
+    }
+
     private static JsonElement OrderSchema(JsonElement document) =>
         document.GetProperty("components").GetProperty("schemas").GetProperty(nameof(Order));
 

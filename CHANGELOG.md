@@ -7,6 +7,229 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.21.1, because the app host packages no longer bring a vulnerable `YamlDotNet`; the
+  fixes are below.
+
+### Meadowlark.Foundation.AppHost
+
+- **Fixed** The package brings `YamlDotNet` 18.1.2 in place of the 18.1.0 that `Aspire.Hosting` asks for, which has a
+  high-severity advisory (GHSA-r5w3-c3gf-w53h), so an app host no longer warns NU1903.
+  `Meadowlark.Foundation.AppHost.Azure`, which brings this package, gets it too.
+
+### Meadowlark.Foundation.AppHost.Testing
+
+- **Fixed** The package brings `YamlDotNet` 18.1.2 in place of the vulnerable 18.1.0 that `Aspire.Hosting` asks for, so
+  a test project no longer warns NU1903.
+
+## 0.21.0 (2026-12-21)
+
+### Every package
+
+- **Changed** Every package is at 0.21.0, because `IPersonSignOuts` moved, `IPersonSessions` is gone, the session's
+  OpenAPI tag is now `Session`, jobs and the outbox are traced, the paging types moved to
+  `Meadowlark.Foundation.Platform`, and `WithClient` returns the service's builder; the additions and fixes are below.
+
+### Meadowlark.Foundation.AppHost
+
+- **Changed** `WithClient` returns the service's builder, not the client's, so settings chained after it go to the
+  service, which is deployed, and takes the client's own settings in `configureClient`.
+- **Upgrading** Move what you set on the builder `WithClient` returned, or read from it, into `configureClient`, such as
+  `configureClient: client => client.WithEnvironment("API_URL", api.GetEndpoint("http"))`. Look for settings chained
+  after the call: most still compile, and now go to the service.
+
+### Meadowlark.Foundation.AppHost.Testing
+
+- **Added** `ProjectHost.BuildAsync` checks that the host can make every service it registers, and names each it cannot:
+  one whose dependency is not registered, or a singleton that depends on a scoped service.
+- **Upgrading** Fix the registrations a `ProjectHost` test now names; they fail where the host runs, when first needed.
+  Remove a test of your own that only builds a host with `ValidateOnBuild` and `ValidateScopes`, once a `ProjectHost`
+  test covers that host.
+
+### Meadowlark.Foundation.Hosting
+
+- **Added** `IPersonSignOuts`, which was in `Meadowlark.Foundation.Web`, so the package that keeps the sessions can end
+  them.
+
+### Meadowlark.Foundation.Http
+
+- **Added** The package: `AddSourceClient` registers a typed client for a third-party source, with a `User-Agent` that
+  names a contact, retries of a source's own failures but never of a 4xx or a request that changes something, and
+  timeouts. Use it in place of `AddStandardResilienceHandler`, which retries 408 and 429.
+
+### Meadowlark.Foundation.Jobs
+
+- **Added** Each pass of a scheduled job, and the run of a run-once job, is a span on the `Meadowlark.Foundation.Jobs`
+  activity source, so what the job does, such as its database commands, is one trace. A failure is on the span.
+
+### Meadowlark.Foundation.Persistence.Postgres
+
+- **Changed** `Page` and `PageRequest` are in `Meadowlark.Foundation.Platform`, and `OkOrBadCursor` is in
+  `Meadowlark.Foundation.Web`, so a service and its endpoints can page without this package.
+- **Upgrading** Add `using Meadowlark.Foundation.Platform;` where `Page` or `PageRequest` is used, and
+  `using Meadowlark.Foundation.Web;`, with that package, where `OkOrBadCursor` is.
+- **Added** Each delivery of an outbox event is a span on the `Meadowlark.Foundation.Persistence.Postgres` activity
+  source, within the span of the delivery job's pass.
+- **Changed** `AddPostgresSessions` registers `IPersonSignOuts`, which deletes the person's sessions. Signing out then
+  ends all of them on every instance, with no shared `IDistributedCache`, and no request reads one.
+- **Removed** `IPersonSessions`, whose work `IPersonSignOuts` now does.
+- **Upgrading** Replace `IPersonSessions.EndAllAsync` with `IPersonSignOuts.SignOutEverywhereAsync`, which returns no
+  count and does not join the caller's transaction: call it after saving what bars the person.
+- **Upgrading** Remove a shared `IDistributedCache` that was registered only for sign-outs, if the sessions are kept
+  with `AddPostgresSessions`. Empty the `sessions` table as you upgrade if you had one, which signs everyone out: a
+  session that only the cache refused, and that no browser has used since, would otherwise stand again until it lapses.
+
+### Meadowlark.Foundation.Platform
+
+- **Added** `Page` and `PageRequest`, which were in `Meadowlark.Foundation.Persistence.Postgres`.
+
+### Meadowlark.Foundation.Platform.Testing
+
+- **Added** `RecordedResponses`, an `HttpMessageHandler` that answers a client with recorded responses and keeps its
+  requests, in place of a stub handler of your own.
+
+### Meadowlark.Foundation.ServiceDefaults
+
+- **Changed** `AddServiceDefaults` traces the Foundation packages' activity sources, as it already exported their
+  meters.
+- **Upgrading** Remove a span of your own that only wraps a whole job pass, or keep it as a child of the new one.
+
+### Meadowlark.Foundation.Templates
+
+- **Changed** A new repository's list of notes is read a page at a time, by keyset, where it was cut off at 100. Its
+  services project references `Meadowlark.Foundation.Platform`.
+- **Added** A new repository's `test/AppHost.Tests` builds the API and the migration job with what the app host gives each
+  when published, so a setting either refuses, or a service it cannot make, fails a test and not the deployment.
+- **Changed** A new repository's OpenAPI document is titled for the product, such as `Wren API`, and is fit for
+  generated clients.
+- **Changed** A new repository's `ApiDocumentTests` writes a changed document over the committed one as it fails, with
+  `KeptOpenApiDocument.AssertBuiltAsync`.
+- **Fixed** A new repository signs a person out on every instance of the API, and no longer warns as it starts that it
+  does not.
+- **Fixed** A new repository's app host gives the published API its `AllowedHosts`, without which the API refuses to
+  start, and, on Docker Compose, the certificate for its data protection keys. Both went to the client, which is not
+  deployed.
+- **Upgrading** A repository made from the template needs no edit for this: `WithClient` now returns the API's builder,
+  so the settings after it in `src/AppHost/Program.cs` reach the API. Give the deployment a value for the allowed hosts
+  and, on Docker Compose, for the certificate's file and password, if it has none.
+
+### Meadowlark.Foundation.Web
+
+- **Added** `OkOrBadCursor`, which was in `Meadowlark.Foundation.Persistence.Postgres`.
+- **Fixed** The OpenAPI document tags the session's endpoints `Session`, not with the name of the app's assembly.
+- **Upgrading** Write a kept OpenAPI document again, and generate the client's types from it, if it has the session.
+- **Changed** Signing out calls the service's `IPersonSignOuts`, whichever is registered, and only the package's own
+  keeps a record in the `IDistributedCache`.
+- **Upgrading** Add `using Meadowlark.Foundation.Hosting;` where `IPersonSignOuts` is used. An implementation of your
+  own must itself end the person's sessions, as they are no longer also recorded in the cache.
+
+### Meadowlark.Foundation.Web.Testing
+
+- **Added** `KeptOpenApiDocument.AssertBuiltAsync` checks the document an API's build wrote against the kept one, for a
+  test with no host.
+
+### @meadowlark-software/schematics
+
+- **Changed** A slice's page lists its items a page at a time, with a button for more, as the API the template makes now
+  answers. Generate a slice's page only against an API whose list is a page.
+
+## 0.20.0 (2026-12-21)
+
+### Every package
+
+- **Changed** Every package is at 0.20.0, because `MapJobBoard`'s OpenAPI schema is now named `JobOnBoard`; the
+  additions and fixes are below.
+
+### @meadowlark-software/angular
+
+- **Fixed** `ThemeService` reads the page's background color for the `theme-color` meta elements once the page has
+  loaded, so Firefox no longer warns of a flash of unstyled content when the app starts.
+- **Added** `relativeTime` and the `ago` pipe take options: always numeric, the largest unit, rounding, only past or
+  only future times, and the words for now and for a missing time, or the app's own words for each count;
+  `provideRelativeTime` sets them for every `ago` pipe. `relativeTime` also takes an ISO 8601 string or nothing.
+- **Added** `loadable`'s `poll` option loads the value again every period, pausing while the tab is hidden, without
+  showing loading each time.
+- **Added** `pageLoad`, `pageStateOf`, `pageStopOf`, `describeFailure` and `describeLoadFailure` show a load as a page
+  does, in the page's own `LoadFailureWords`; `debouncedRequest` sends a request that follows a signal; `bodyOf` reads a
+  failure's body through a type guard.
+- **Added** `SortHeaderComponent`, a table heading that sorts by its column with `aria-sort`.
+- **Added** `keepInAddress`, `openedWith` and `wholeNumberOf` keep a page's choices in the address's query.
+- **Added** `readStored` and `writeStored` read and write browser storage that may be blocked or full.
+- **Added** `@meadowlark-software/angular/testing` has `domOf`, `textOf`, `wordsOf` and `keydown`.
+- **Fixed** A sign-in started from the sign-in page returns to the place that page was to return to, not to the sign-in
+  page.
+
+### @meadowlark-software/angular-config
+
+- **Added** The `meadowlark-messages` command checks and changes a client's Paraglide messages: `check` fails on
+  template text that is not a message, a component whose `m` object lists other messages than its template uses, and
+  a key outside the file its name starts with; `templates` rewrites those `m` objects; `set`, `remove` and `unused`
+  change and list messages in every language at once. `--allow`, `--components` and `--project` fit it to a client.
+  `@angular/compiler` is a new peer dependency.
+
+### @meadowlark-software/schematics
+
+- **Added** The client's `check` runs `meadowlark-messages check`, and `npm start` recompiles the messages as they
+  change.
+- **Changed** Each component gives its template only the messages it uses, so each page's chunk carries only its own
+  text.
+
+### Meadowlark.Foundation.AppHost
+
+- **Added** `AddCaddyProxy` adds Caddy to a Docker Compose environment, serving the site's name over HTTPS with a
+  certificate it renews itself, in front of a service that trusts its forwarded headers.
+- **Added** `WithServicesRestartedUnlessStopped` and `WithJournaldLogging` set a Compose file's services to restart
+  until stopped, except one-off jobs, and to log to the server's systemd journal.
+
+### Meadowlark.Foundation.AppHost.Azure
+
+- **Added** `WithCustomDomain` binds a host name of the service's own to its container app, first alone and then, once
+  Azure has issued it, with a managed certificate.
+
+### Meadowlark.Foundation.Jobs
+
+- **Added** `StepTimer.Create` makes an `IStepTimer` without a container, such as in a unit test.
+- **Added** `JobOnBoard`, the entry `MapJobBoard` serves, is public, and `JobOnBoard.Of` makes one from a `JobStatus`, so
+  a worker can send its board to the process that serves it.
+
+### Meadowlark.Foundation.Persistence.Postgres
+
+- **Added** `PostgresContext.FromConfiguration` reads a context's `ConnectionStringName` and `MigrationsAssembly` from
+  the `Persistence` section, beside the migration job's `ApplicationRole`, so a service needs no settings record of its
+  own for it.
+
+### Meadowlark.Foundation.Persistence.Postgres.Testing
+
+- **Added** `PostgresTestServer` and `PostgresServerFixture` give the server five minutes to start, or the limit a new
+  constructor takes, then remove the container and throw a `TimeoutException` that names the image, says to check that
+  Docker or Podman is running, and says how to raise the limit. A first pull of a large image over a slow link that
+  used to be waited for now fails after five minutes.
+- **Added** `PostgresServerFixture.Current` is the assembly's running fixture, for a test that cannot take it through a
+  constructor, such as one that makes its database in a field initializer.
+- **Added** `TestDatabase<TContext>` is a test's own database for an EF context, configured as `AddPostgresContext`
+  configures it, with its tables created when the first context is asked for, and contexts with an interceptor.
+- **Added** `TestSerializableWork.Instance` is the `ISerializableWork` that `AddPostgresServices` registers, for a store
+  a test builds by hand.
+- **Changed** The package depends on `Meadowlark.Foundation.Persistence.Postgres` and the ASP.NET Core framework.
+
+### Meadowlark.Foundation.Web
+
+- **Added** `AddPersonRoles<TRoles>(PersonRolesCaching)` keeps the roles a costly `IPersonRoles` answers, shares a call
+  among requests for the same person, serves recent roles while a new answer is late, and answers 503 with a
+  `Retry-After` when no recent roles are known.
+- **Changed** `MapJobBoard` returns `JobOnBoard`, with the same JSON as before.
+- **Upgrading** `MapJobBoard`'s OpenAPI schema is now named `JobOnBoard` (was `JobAnswer`), so a client generating types
+  from it renames that type; the JSON is unchanged.
+
+### Meadowlark.Foundation.Web.Testing
+
+- **Added** `ApiSiteOptions.Controllers` hosts the given controllers under the API's prefix, and `Map` is optional.
+- **Added** `LoopbackSiteOptions.TestSignIn` and `LoopbackSite.ClientSignedInAsAsync` sign a client in to the service's
+  own session as whoever the test says.
+- **Added** `TestPeople.SignedIn` builds a signed-in principal with the claims Foundation's sign-in gives, for unit tests
+  of controllers and handlers.
+
 ## 0.19.0 (2026-12-16)
 
 ### Every package

@@ -27,7 +27,11 @@ public static class ClientBuilderExtensions
     /// as <c>dist/orders-app/browser</c> for Angular or <c>dist</c> for Vite and Astro.
     /// </param>
     /// <param name="options">The options that override the defaults, or <see langword="null"/> to use the defaults.</param>
-    /// <returns>The client's resource builder, for the settings its development server needs.</returns>
+    /// <param name="configureClient">
+    /// The action that adds settings to the client, such as an environment variable its development server reads, or
+    /// <see langword="null"/> to add none. It runs after the defaults and <paramref name="options"/> are applied.
+    /// </param>
+    /// <returns>The service's resource builder, so settings chained after this call go to the service.</returns>
     /// <exception cref="ArgumentException">
     /// <paramref name="buildDirectory"/> is empty, rooted, or outside the client's directory.
     /// </exception>
@@ -41,15 +45,21 @@ public static class ClientBuilderExtensions
     /// <para>
     /// When the app host publishes, the client is built in a Node.js image with <c>npm ci</c> and <c>npm run build</c>,
     /// and <paramref name="buildDirectory"/> is copied into the service's image as <c>wwwroot</c>, which
-    /// <c>Meadowlark.Foundation.Web</c> serves. The client itself is not deployed, so settings added to the returned
-    /// builder have no effect. The Node.js version is the one the client's <c>.nvmrc</c>, <c>.node-version</c> or
-    /// <c>package.json</c> names. An app host that runs without the development server must still call this method when
-    /// it publishes, because the call puts the client in the service's image. Keep <c>node_modules/</c> and build
-    /// folders out of the image with a <c>.dockerignore</c> in the client's directory.
+    /// <c>Meadowlark.Foundation.Web</c> serves. The client itself is not deployed, so <paramref name="configureClient"/>
+    /// runs, but the environment variables and endpoints it adds are not published. The Node.js version is the one the
+    /// client's <c>.nvmrc</c>, <c>.node-version</c> or <c>package.json</c> names. An app host that runs without the
+    /// development server must still call this method when it publishes, because the call puts the client in the service's
+    /// image. Keep <c>node_modules/</c> and build folders out of the image with a <c>.dockerignore</c> in the client's
+    /// directory.
     /// </para>
     /// </remarks>
-    public static IResourceBuilder<JavaScriptAppResource> WithClient(
-        this IResourceBuilder<DotnetProjectResource> service, string name, string appDirectory, string buildDirectory, ClientOptions? options = null)
+    public static IResourceBuilder<DotnetProjectResource> WithClient(
+        this IResourceBuilder<DotnetProjectResource> service,
+        string name,
+        string appDirectory,
+        string buildDirectory,
+        ClientOptions? options = null,
+        Action<IResourceBuilder<JavaScriptAppResource>>? configureClient = null)
     {
         options ??= new ClientOptions();
         var build = BuildPath(buildDirectory);
@@ -61,7 +71,13 @@ public static class ClientBuilderExtensions
                 .WithReference(service)
                 .WithHttpEndpoint(port: options.DevServerPort, env: PortVariable)
                 .WithExternalHttpEndpoints();
-            return options.WaitsForService ? server.WaitFor(service) : server;
+            if (options.WaitsForService)
+            {
+                server.WaitFor(service);
+            }
+
+            configureClient?.Invoke(server);
+            return service;
         }
 
         // Aspire's check of the image refuses a run script other than its own default beside a Dockerfile of the app's
@@ -78,8 +94,8 @@ public static class ClientBuilderExtensions
                 ResourceAnnotationMutationBehavior.Replace);
         }
 
-        service.PublishWithContainerFiles(client, WebRoot);
-        return client;
+        configureClient?.Invoke(client);
+        return service.PublishWithContainerFiles(client, WebRoot);
     }
 
     // A path inside the image's app directory, with forward slashes, so a mistyped one fails here rather than as a

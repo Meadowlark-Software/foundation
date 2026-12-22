@@ -55,16 +55,21 @@ public sealed class RepositoryArchitectureTests
     [Fact]
     public Task TheWebRegistrationMethodsRegisterEachBehaviorType() => ArchitectureAssert.PassesAsync(
         new RegistrationCheck(
-            typeof(IPersonSignOuts).Assembly.GetTypes(),
+            typeof(ISessionSignIn).Assembly.GetTypes(),
             Registering(builder => builder.AddWebDefaults().AddCookieSignIn()),
-            // Told whether it refuses, which depends on the environment.
-            ["Meadowlark.Foundation.Web.UnlistedProxyGuard"]),
+            [
+                // Told whether it refuses, which depends on the environment.
+                "Meadowlark.Foundation.Web.UnlistedProxyGuard",
+
+                // Registered closed, for the roles source AddPersonRoles(caching) is given.
+                "Meadowlark.Foundation.Web.Sessions.CachedPersonRoles`1",
+            ]),
         Token);
 
     // ContextMigration<TContext>, DevelopmentSeed<TContext, TData>, ChangeTrackerOutbox<TContext>,
-    // ContextStuckOutboxMessages<TContext>, HandlerOutboxRoute<TContext, TEvent> and ContextPersonSessions<TContext> are
-    // registered closed, for each context AddPostgresMigration, AddOutbox and AddPostgresSessions are given, each
-    // event AddOutboxEvent is given, and each development data AddPostgresDevelopmentData is given.
+    // ContextStuckOutboxMessages<TContext> and HandlerOutboxRoute<TContext, TEvent> are registered closed, for each context
+    // AddPostgresMigration and AddOutbox are given, each event AddOutboxEvent is given, and each development data
+    // AddPostgresDevelopmentData is given.
     [Fact]
     public Task ThePostgresRegistrationMethodsRegisterEachBehaviorType() => ArchitectureAssert.PassesAsync(
         new RegistrationCheck(
@@ -80,7 +85,6 @@ public sealed class RepositoryArchitectureTests
                 "Meadowlark.Foundation.Persistence.Postgres.Outbox.ChangeTrackerOutbox`1",
                 "Meadowlark.Foundation.Persistence.Postgres.Outbox.ContextStuckOutboxMessages`1",
                 "Meadowlark.Foundation.Persistence.Postgres.Outbox.HandlerOutboxRoute`2",
-                "Meadowlark.Foundation.Persistence.Postgres.Sessions.ContextPersonSessions`1",
             ]),
         Token);
 

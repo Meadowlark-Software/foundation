@@ -75,6 +75,61 @@ internal static class TestHosts
         builder.Build().Run();
     }
 
+    public static void IncompleteJob(string[] args)
+    {
+        var builder = Host.CreateApplicationBuilder(args);
+        AddIncomplete(builder.Services);
+        builder.Build().Run();
+    }
+
+    public static async Task IncompleteApiAsync(string[] args)
+    {
+        var builder = WebApplication.CreateBuilder(args);
+        AddIncomplete(builder.Services);
+        var app = builder.Build();
+        await app.RunAsync();
+    }
+
+    public static void UnmadeJob(string[] args)
+    {
+        var builder = Host.CreateApplicationBuilder(args);
+        builder.Services.AddSingleton<Makings>().AddScoped<CountedBasket>();
+        builder.Build().Run();
+    }
+
+    private static void AddIncomplete(IServiceCollection services) =>
+        services.AddSingleton<Quotes>().AddScoped<Basket>().AddSingleton<BasketCount>();
+
+    // Never registered.
+    public interface IPrices;
+
+    public sealed class Quotes
+    {
+        public Quotes(IPrices prices) => Prices = prices;
+
+        public IPrices Prices { get; }
+    }
+
+    public sealed class Basket;
+
+    // A singleton, so the first request's basket would be every request's.
+    public sealed class BasketCount
+    {
+        public BasketCount(Basket basket) => Basket = basket;
+
+        public Basket Basket { get; }
+    }
+
+    public sealed class Makings
+    {
+        public int Count { get; set; }
+    }
+
+    public sealed class CountedBasket
+    {
+        public CountedBasket(Makings makings) => makings.Count++;
+    }
+
     public static void Failing(string[] args) => throw new InvalidOperationException(FailureMessage);
 
     public static void Empty(string[] args)

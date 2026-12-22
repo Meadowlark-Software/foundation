@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -39,6 +41,7 @@ public sealed class LoopbackSite : IAsyncDisposable
 
     private readonly WebApplication _app;
     private readonly List<HttpClient> _clients = [];
+    private readonly bool _signsIn;
     private Uri? _address;
 
     /// <summary>Initializes a new instance of the <see cref="LoopbackSite"/> class.</summary>
@@ -75,8 +78,17 @@ public sealed class LoopbackSite : IAsyncDisposable
         }
 
         options.Pipeline(_app);
+        if (options.TestSignIn)
+        {
+            _signsIn = true;
+            _app.MapPost(TestSignInPath, SignInAsync).AllowAnonymous().ExcludeFromDescription();
+        }
+
         Logs = _app.Services.GetFakeLogCollector();
     }
+
+    /// <summary>The path of the test sign-in that <see cref="LoopbackSiteOptions.TestSignIn"/> maps.</summary>
+    public const string TestSignInPath = "/test-sign-in";
 
     /// <summary>Gets the logs the site writes, from <see cref="LogLevel.Information"/> up unless the settings say otherwise.</summary>
     /// <remarks>Nothing the site logs is written out.</remarks>
@@ -110,6 +122,40 @@ public sealed class LoopbackSite : IAsyncDisposable
         return client;
     }
 
+    /// <summary>
+    /// Creates a client that keeps cookies, as <see cref="ClientKeepingCookies"/> does, and signs it in as the given person
+    /// through the site's test sign-in, so its requests carry the service's own session.
+    /// </summary>
+    /// <param name="key">The person's <c>NameIdentifier</c> claim, or <see langword="null"/> to omit it.</param>
+    /// <param name="name">The person's <c>Name</c> claim, which need not be ASCII, or <see langword="null"/> to omit it.</param>
+    /// <param name="roles">
+    /// The person's <c>Role</c> claims, kept in the session as a provider's are, in addition to any that
+    /// <c>AddPersonRoles</c> gives them; or <see langword="null"/>.
+    /// </param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task whose result is the client, signed in as the person.</returns>
+    /// <exception cref="ArgumentException">Neither <paramref name="key"/> nor <paramref name="name"/> is given.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The site has not started, or <see cref="LoopbackSiteOptions.TestSignIn"/> is not set.
+    /// </exception>
+    /// <exception cref="HttpRequestException">The sign-in failed, such as when the app registers no sign-in scheme.</exception>
+    /// <remarks>The person's claims are those <see cref="TestPeople.SignedIn"/> gives. The site disposes the client.</remarks>
+    public async Task<HttpClient> ClientSignedInAsAsync(
+        string? key = null, string? name = null, IReadOnlyCollection<string>? roles = null, CancellationToken cancellationToken = default)
+    {
+        if (!_signsIn)
+        {
+            throw new InvalidOperationException("The site maps no test sign-in; set LoopbackSiteOptions.TestSignIn.");
+        }
+
+        var client = ClientKeepingCookies();
+        using var request = new HttpRequestMessage(HttpMethod.Post, TestSignInPath);
+        Testing.TestSignIn.Name(request.Headers, key, name, roles, []);
+        using var response = await client.SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return client;
+    }
+
     /// <summary>Starts listening on a free loopback port.</summary>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
@@ -118,6 +164,18 @@ public sealed class LoopbackSite : IAsyncDisposable
         await _app.StartAsync(cancellationToken);
         _address = new Uri(_app.Urls.Single());
         Client.BaseAddress = _address;
+    }
+
+    private static async Task SignInAsync(HttpContext context)
+    {
+        if (Testing.TestSignIn.PersonOf(context.Request) is not { } person)
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            return;
+        }
+
+        await context.SignInAsync(person);
+        context.Response.StatusCode = StatusCodes.Status204NoContent;
     }
 
     /// <summary>Stops the site, disposes the clients it created, and releases its port.</summary>

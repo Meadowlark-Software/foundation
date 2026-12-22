@@ -1,5 +1,4 @@
 using Meadowlark.Foundation.Hosting;
-using Meadowlark.Foundation.Platform.DependencyInjection;
 using Meadowlark.Foundation.Web.Sessions;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -34,14 +33,20 @@ public static class SignInHostApplicationBuilderExtensions
     /// after <c>UseRouting</c>.
     /// </para>
     /// <para>
-    /// Signing out, or <see cref="IPersonSignOuts"/>, which this method registers, ends every earlier session of the person
-    /// on every instance that shares the app's <c>IDistributedCache</c>, registered before or after this call. Each
-    /// sign-out is kept for <c>SignIn:MaxAge</c> under the key <c>Meadowlark.Foundation.Web:signed-out:&lt;person&gt;</c>,
-    /// so services that share a cache need distinct instance names, such as Redis's <c>InstanceName</c>. Without a cache,
-    /// sign-outs are kept in the process, which suffices only for a single instance, and outside Development a warning is
-    /// logged at startup. When the cache is unreachable, a session is checked by its age alone, logged as a warning, and
-    /// signing out still clears the cookie and answers 204, logged as an error. Each cache call times out after one second,
-    /// and after a failed read the cache is skipped for ten seconds.
+    /// Signing out ends every earlier session of the person, as <see cref="IPersonSignOuts"/> does. When the service stores
+    /// its sessions with <c>AddPostgresSessions</c>, called before or after this method, that ends them, on every instance.
+    /// Otherwise this method registers an <see cref="IPersonSignOuts"/>, unless the service has one, that records the
+    /// sign-out in the app's <c>IDistributedCache</c>, registered before or after this call, so it reaches every instance
+    /// that shares the cache.
+    /// </para>
+    /// <para>
+    /// Each sign-out is kept in the cache for <c>SignIn:MaxAge</c> under the key
+    /// <c>Meadowlark.Foundation.Web:signed-out:&lt;person&gt;</c>, so services that share a cache need distinct instance
+    /// names, such as Redis's <c>InstanceName</c>. Without a cache, sign-outs are kept in the process, which suffices only
+    /// for a single instance, and outside Development a warning is logged at startup. When the cache is unreachable, a
+    /// session is checked by its age alone, logged as a warning, and signing out still clears the cookie and answers 204,
+    /// logged as an error. Each cache call times out after one second, and after a failed read the cache is skipped for ten
+    /// seconds.
     /// </para>
     /// <para>
     /// Signing in ends a stored session the browser already had, so the new session gets a new key; the person's other
@@ -108,11 +113,9 @@ public static class SignInHostApplicationBuilderExtensions
 
         // In this process only, unless the app registers a cache every instance shares, before or after this call.
         builder.Services.AddDistributedMemoryCache();
-        builder.Services.TryAddSingleton<DistributedCacheSignOuts>();
-        if (!builder.Services.Any(descriptor => descriptor.ServiceType == typeof(IPersonSignOuts)))
-        {
-            builder.Services.Forward<IPersonSignOuts, DistributedCacheSignOuts>();
-        }
+        builder.Services.TryAddSingleton<IPersonSignOuts, DistributedCacheSignOuts>();
+        // Scoped, as a service's own IPersonSignOuts may be.
+        builder.Services.AddScoped<SessionSignOuts>();
 
         if (!ApiDocumentBuild.IsRunning)
         {

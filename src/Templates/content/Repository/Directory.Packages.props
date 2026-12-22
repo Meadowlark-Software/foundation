@@ -1,14 +1,16 @@
 <Project>
   <PropertyGroup>
     <!-- Every Meadowlark package is released at one version, so they are upgraded together. -->
-    <MeadowlarkFoundationVersion>0.19.0</MeadowlarkFoundationVersion>
+    <MeadowlarkFoundationVersion>0.21.1</MeadowlarkFoundationVersion>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.JavaScript" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.1" />
     <PackageVersion Include="Meadowlark.Foundation.AppHost" Version="$(MeadowlarkFoundationVersion)" />
+    <PackageVersion Include="Meadowlark.Foundation.AppHost.Testing" Version="$(MeadowlarkFoundationVersion)" />
     <PackageVersion Include="Meadowlark.Foundation.Architecture.Xunit" Version="$(MeadowlarkFoundationVersion)" />
     <PackageVersion Include="Meadowlark.Foundation.Build" Version="$(MeadowlarkFoundationVersion)" />
     <PackageVersion Include="Meadowlark.Foundation.DataProtection.Azure" Version="$(MeadowlarkFoundationVersion)" />

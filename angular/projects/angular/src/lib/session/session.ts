@@ -11,7 +11,7 @@ import type { SignInCall } from './sign-in-call';
 import { settle } from './sign-in-call';
 import type { SessionState } from './session-store';
 import { SessionStore } from './session-store';
-import { keepPlaceAfterSignIn, pathOf, placeAfterSignIn, takePlaceAfterSignIn } from './sign-in-place';
+import { keepPlaceAfterSignIn, pathOf, placeToReturnTo, takePlaceAfterSignIn } from './sign-in-place';
 
 export type { SessionState } from './session-store';
 
@@ -114,10 +114,10 @@ export class Session {
     /**
      * Navigates to the sign-in of the API's OpenID Connect provider, from `AddOpenIdSignIn`, which returns to `next`.
      *
-     * @param next - The address to return to; a missing address or one on another site returns home.
+     * @param next - The address to return to; a missing or off-site address returns home, and the sign-in page its own `next`.
      */
     signInThroughProvider(next: string | null): void {
-        this.navigation.goTo(`${this.settings.url}/sign-in?returnUrl=${encodeURIComponent(placeAfterSignIn(next))}`);
+        this.navigation.goTo(`${this.settings.url}/sign-in?returnUrl=${encodeURIComponent(placeToReturnTo(next, this.settings.signInPath))}`);
     }
 
     /**
@@ -128,7 +128,7 @@ export class Session {
      * the same promise and ignores its `next`; a page restored from the back-forward cache may start again.
      *
      * @param start - A call to the app's sign-in that returns the address to navigate to.
-     * @param next - The address to return to after signing in.
+     * @param next - The address to return to after signing in; the sign-in page returns to its own `next`.
      * @returns A promise that resolves once navigation starts.
      * @throws The error `start` fails with; the browser stays on the page, and the call may be retried.
      */
@@ -290,7 +290,7 @@ export class Session {
     }
 
     private placeToKeep(next: string | null): string {
-        const place = placeAfterSignIn(next);
+        const place = placeToReturnTo(next, this.settings.signInPath);
         return this.finishedOn.has(pathOf(place)) ? '/' : place;
     }
 

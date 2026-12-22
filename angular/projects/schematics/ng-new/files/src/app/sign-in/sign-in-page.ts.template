@@ -46,7 +46,14 @@ export class SignInPage {
     private readonly session = inject(Session);
     private readonly router = inject(Router);
 
-    protected readonly m = m;
+    protected readonly m = {
+        sign_in_by_name_hint: m.sign_in_by_name_hint,
+        sign_in_failed: m.sign_in_failed,
+        sign_in_loading: m.sign_in_loading,
+        sign_in_name_label: m.sign_in_name_label,
+        sign_in_submit: m.sign_in_submit,
+        sign_in_title: m.sign_in_title,
+    };
 
     /** Where to go once signed in, from the address; the guard sets it. */
     readonly next = input<string>();

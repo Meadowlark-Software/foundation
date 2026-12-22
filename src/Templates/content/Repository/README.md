@@ -34,12 +34,8 @@ Microsoft Entra ID, Google, Auth0 or Keycloak. Under `aspire run` none is needed
 the client's sign-in page asks only for a name, and signs that name in, as the same person each time, with a warning in
 the API's log; only a browser on the same machine may sign in this way. Each slice keeps a person's data under the `NameIdentifier` claim, the provider's `sub`, and the client
 shows the `Name` claim. Each session is kept in the `host` schema of the database (`AddPostgresSessions` on
-`HostContext`), so signing out ends it in every browser that holds a copy of the cookie, and
-`IPersonSessions.EndAllAsync` ends every session of a person, such as one the provider has removed. Signing out also
-ends every other session the person signed in to before it, as `IPersonSignOuts.SignOutEverywhereAsync` does, through
-the API's `IDistributedCache`: in its own process unless it registers one every instance shares, such as Redis's, so
-with more than one instance of the API, register one. Until then, the API logs a warning as it starts outside
-development saying a sign-out reaches only its own instance.
+`HostContext`), so signing out ends every session of the person, in every browser and on every instance of the API.
+`IPersonSignOuts.SignOutEverywhereAsync` does the same for someone else, such as a person the provider has removed.
 
 To deploy, register the API with the provider as a web application whose redirect URI is
 `https://<the API's host>/signin-oidc`, and give the API these settings, the secret from a secret store or the
@@ -117,10 +113,11 @@ and `dotnet publish` never run npm: in development, `aspire run` serves the page
   `npx ng generate slice --slice <Slices> --item <Slice>` in `angular-app/`.
 - **A migration.** `scripts/add-migration.sh Notes AddTags`; the migration job applies it on the next start.
 - **An API change.** `scripts/update-api.sh` rebuilds the API, copies its new OpenAPI document to `openapi/` and
-  regenerates the client's types; commit them with the change. A test fails until it has run. The build writes the
-  document by starting the API, with no database: the Meadowlark packages see that build and keep it off one, so the
-  contexts need no connection string, the data protection keys are kept in memory and no scheduled job runs. Something
-  of your own the API starts that would reach outside, such as a hosted service, checks `ApiDocumentBuild.IsRunning`.
+  regenerates the client's types; commit them with the change. `ApiDocumentTests` fails when it has not run, after
+  writing the document itself. The build writes the document by starting the API, with no database: the Meadowlark
+  packages see that build and keep it off one, so the contexts need no connection string, the data protection keys are
+  kept in memory and no scheduled job runs. Something of your own the API starts that would reach outside, such as a
+  hosted service, checks `ApiDocumentBuild.IsRunning`.
 - **Removing a slice.** Undo what adding it did, then clear what it left in the database:
   1. Remove the `builder.Add<Slices>(Database)` and `api.Map<Slices>()` calls and their `using` lines from
      `src/Web.Api.Host/Program.cs`, and `builder.Add<Slices>Migration(Database)` and its `using` line from
