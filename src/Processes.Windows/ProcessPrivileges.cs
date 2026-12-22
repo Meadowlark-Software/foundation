@@ -37,7 +37,12 @@ internal static class ProcessPrivileges
                 return false;
             }
 
-            var state = new NativeMethods.TokenPrivileges { PrivilegeCount = 1, Privileges = luid };
+            var state = new NativeMethods.TokenPrivileges
+            {
+                PrivilegeCount = 1,
+                Privilege = luid,
+                Attributes = NativeMethods.PrivilegeEnabled,
+            };
 
             // The buffer length is zero because the previous state is not requested.
             if (!NativeMethods.AdjustTokenPrivileges(token, false, ref state, 0, 0, 0))

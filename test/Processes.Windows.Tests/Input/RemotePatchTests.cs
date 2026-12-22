@@ -94,6 +94,62 @@ public sealed partial class RemotePatchTests
         }
     }
 
+    [Fact]
+    public void ARestoreThatFailedCanBeTriedAgain()
+    {
+        var page = VirtualAlloc(0, PageSize, MemCommit | MemReserve, PageReadWrite);
+
+        Assert.NotEqual(0, page);
+
+        try
+        {
+            using var target = Inputs.Processes(TestProcesses.Manager).OpenForWrite(TestProcesses.SelfId);
+            var patch = Inputs.Patcher().Apply(target, page, [0x90], "a page this test makes read-only");
+
+            Assert.True(VirtualProtect(page, PageSize, PageReadOnly, out _));
+            Assert.Throws<Win32Exception>(patch.Restore);
+            Assert.False(patch.Restored);
+
+            Assert.True(VirtualProtect(page, PageSize, PageReadWrite, out _));
+            patch.Restore();
+
+            Assert.True(patch.Restored);
+            Assert.Equal(new byte[1], ReadAt(page, 1));
+        }
+        finally
+        {
+            Assert.True(VirtualFree(page, 0, MemRelease));
+        }
+    }
+
+    /// <remarks>
+    /// Whether Windows writes the first page before it refuses the second is up to it. Either way, no byte may be left
+    /// changed, and the error is the one from the write.
+    /// </remarks>
+    [Fact]
+    public void APatchThatCannotBeWrittenWholeLeavesTheOriginalBytes()
+    {
+        var pages = VirtualAlloc(0, 2 * PageSize, MemCommit | MemReserve, PageReadWrite);
+
+        Assert.NotEqual(0, pages);
+
+        try
+        {
+            Assert.True(VirtualProtect(pages + PageSize, PageSize, PageReadOnly, out _));
+
+            using var target = Inputs.Processes(TestProcesses.Manager).OpenForWrite(TestProcesses.SelfId);
+
+            Assert.Throws<Win32Exception>(
+                () => Inputs.Patcher().Apply(target, pages + PageSize - 2, [0x90, 0x90, 0x90, 0x90], "two pages"));
+
+            Assert.Equal(new byte[4], ReadAt(pages + PageSize - 2, 4));
+        }
+        finally
+        {
+            Assert.True(VirtualFree(pages, 0, MemRelease));
+        }
+    }
+
     /// <remarks>Address 1 is unmapped in every process.</remarks>
     [Fact]
     public void AWriteToAnUnmappedAddressIsRefused()
@@ -138,4 +194,8 @@ public sealed partial class RemotePatchTests
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool VirtualFree(nint address, nuint size, uint freeType);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool VirtualProtect(nint address, nuint size, uint protect, out uint previous);
 }

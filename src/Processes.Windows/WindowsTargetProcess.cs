@@ -141,11 +141,11 @@ internal sealed class WindowsTargetProcess : ITargetProcess
         {
             1 => matches[0].Handle,
             0 => throw new InvalidOperationException(
-                $"No visible window was found for the process with handle '{_handle}'" +
+                $"No visible window was found for process {Id}" +
                 (targetWindow.WindowTitleFragment is { Length: > 0 } f ? $" with a title containing '{f}'." : ".") +
                 " The program may still be starting."),
             _ => throw new InvalidOperationException(
-                $"Found {matches.Count} windows for the process with handle '{_handle}': " +
+                $"Found {matches.Count} windows for process {Id}: " +
                 string.Join(", ", matches.Select(m => $"'{m.Title}'")) +
                 ". Set WindowTitleFragment on the WindowTarget to choose one."),
         };
