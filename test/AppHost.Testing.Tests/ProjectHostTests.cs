@@ -178,6 +178,47 @@ public sealed class ProjectHostTests
         Assert.Contains($"{LimitVariable} hold the expressions a deployment resolves", refusal.Message, StringComparison.Ordinal);
     }
 
+    // The host runs in Production, where .NET checks none of this and the service failed when it was first needed.
+    [Fact]
+    public async Task EachServiceTheHostCannotMakeIsNamed()
+    {
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => BuildGenericAsync(OrdersJob().Resource, TestHosts.IncompleteJob));
+
+        Assert.Contains($"the app host gives {Job}", refusal.Message, StringComparison.Ordinal);
+        Assert.Contains($"{nameof(TestHosts.IPrices)}' while attempting to activate '{typeof(TestHosts.Quotes)}'", refusal.Message, StringComparison.Ordinal);
+        Assert.Contains(
+            $"Cannot consume scoped service '{typeof(TestHosts.Basket)}' from singleton '{typeof(TestHosts.BasketCount)}'", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AWebHostsServicesAreCheckedToo()
+    {
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => BuildWebAsync(ContainerAppsApi().Resource, TestHosts.IncompleteApiAsync));
+
+        Assert.Contains($"{nameof(TestHosts.IPrices)}' while attempting to activate '{typeof(TestHosts.Quotes)}'", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AMissingServiceIsNotPutDownToAnExpressionADeploymentResolves()
+    {
+        var job = OrdersJob().WithEnvironment(UnreadVariable, "{orders-db.port}");
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => BuildGenericAsync(job.Resource, TestHosts.IncompleteJob));
+
+        Assert.DoesNotContain(UnreadVariable, refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task CheckingTheServicesMakesNoneAndLeavesTheHostsOwnContainerAsItWas()
+    {
+        using var host = await BuildGenericAsync(OrdersJob().Resource, TestHosts.UnmadeJob);
+
+        Assert.Equal(0, host.Services.GetRequiredService<TestHosts.Makings>().Count);
+        // Made from the root, which a container that validates its scopes refuses.
+        Assert.NotNull(host.Services.GetRequiredService<TestHosts.CountedBasket>());
+        Assert.Equal(1, host.Services.GetRequiredService<TestHosts.Makings>().Count);
+    }
+
     [Fact]
     public async Task AGenericHostGivenValidSettingsBuilds()
     {
@@ -234,6 +275,8 @@ public sealed class ProjectHostTests
 
         Assert.Contains("has no entry point", refusal.Message, StringComparison.Ordinal);
     }
+
+    private static IResourceBuilder<ExecutableResource> OrdersJob() => Model.CreatePublishBuilder().AddExecutable(Job, "dotnet", ".");
 
     private static IResourceBuilder<DotnetProjectResource> ContainerAppsApi()
     {

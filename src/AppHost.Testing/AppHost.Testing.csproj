@@ -2,7 +2,7 @@
   <PropertyGroup>
     <!-- Used only by tests, so the rules that skip tests skip it too. -->
     <IsTestSupportProject>true</IsTestSupportProject>
-    <Description>Builds a service's host in a test with the environment its Aspire app host gives it, so a setting the host does not read fails the test, not the deployment.</Description>
+    <Description>Builds a service's host in a test with the environment its Aspire app host gives it, so a setting the host does not read, or a service it cannot make, fails the test, not the deployment.</Description>
     <PackageTags>aspire;apphost;testing</PackageTags>
   </PropertyGroup>
 
