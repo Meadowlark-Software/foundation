@@ -17,19 +17,20 @@ public sealed class SolutionCheck : IArchitectureCheck
     private readonly IReadOnlyCollection<string> _exceptions;
 
     /// <summary>Initializes a new instance of the <see cref="SolutionCheck"/> class.</summary>
-    /// <param name="fileSystem">The file system to read from.</param>
     /// <param name="repositoryRoot">The path of the repository root.</param>
     /// <param name="solutionFile">The path of the <c>.slnx</c> file, relative to the root.</param>
     /// <param name="exceptions">
-    /// The paths, relative to the root, of projects allowed outside the solution. An exception that no longer applies is
-    /// reported.
+    /// The paths, relative to the root, of projects allowed outside the solution, or <see langword="null"/> for none. An
+    /// exception that no longer applies is reported.
     /// </param>
-    public SolutionCheck(IFileSystem fileSystem, string repositoryRoot, string solutionFile, IReadOnlyCollection<string> exceptions)
+    /// <param name="fileSystem">The file system to read from, or <see langword="null"/> to read the disk.</param>
+    public SolutionCheck(
+        string repositoryRoot, string solutionFile, IReadOnlyCollection<string>? exceptions = null, IFileSystem? fileSystem = null)
     {
-        _fileSystem = fileSystem;
+        _fileSystem = fileSystem ?? new PhysicalFileSystem();
         _repositoryRoot = repositoryRoot;
         _solutionFile = solutionFile;
-        _exceptions = exceptions;
+        _exceptions = exceptions ?? [];
     }
 
     /// <inheritdoc/>

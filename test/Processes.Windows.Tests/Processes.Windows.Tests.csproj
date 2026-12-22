@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../src/Architecture.Xunit/Architecture.Xunit.csproj" />
+    <ProjectReference Include="../../src/Architecture/Architecture.csproj" />
     <ProjectReference Include="../../src/Platform/Platform.csproj" />
     <ProjectReference Include="../../src/Processes/Processes.csproj" />
     <ProjectReference Include="../../src/Processes.Windows/Processes.Windows.csproj" />

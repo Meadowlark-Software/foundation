@@ -1,7 +1,5 @@
 using Meadowlark.Foundation.Architecture;
-using Meadowlark.Foundation.Architecture.Xunit;
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
-using Meadowlark.Foundation.Platform;
 using Meadowlark.Foundation.Platform.Testing;
 using Microsoft.Extensions.Hosting;
 using GenericHost = Microsoft.Extensions.Hosting.Host;
@@ -12,13 +10,11 @@ public sealed class MigrationJobTests
 {
     private const string AssemblyPrefix = "Meadowlark.Starling.";
 
-    private static readonly PhysicalFileSystem FileSystem = new();
-
     // A slice's own tests migrate its context themselves, so they pass even when the migration host leaves the slice out
     // and its schema is never created where the service runs.
     [Fact]
     public Task TheMigrationJobMigratesTheContextOfEveryPersistenceProject() => ArchitectureAssert.PassesAsync(
-        new MigrationCheck(FileSystem, RepositoryRoot.Path, AssemblyPrefix, MigrationHost().Services.MigratedContexts()),
+        new MigrationCheck(RepositoryRoot.Path, AssemblyPrefix, MigrationHost().Services.MigratedContexts()),
         TestContext.Current.CancellationToken);
 
     // The job refuses to migrate a context whose model differs from its migrations, such as after a Foundation default

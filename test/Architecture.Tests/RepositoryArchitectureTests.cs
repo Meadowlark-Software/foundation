@@ -1,4 +1,3 @@
-using Meadowlark.Foundation.Architecture.Xunit;
 using Meadowlark.Foundation.DataProtection;
 using Meadowlark.Foundation.DataProtection.DependencyInjection;
 using Meadowlark.Foundation.Jobs.DependencyInjection;
@@ -20,28 +19,28 @@ public sealed class RepositoryArchitectureTests
 {
     [Fact]
     public Task ProjectReferencesFollowTheDependencyTable() => ArchitectureAssert.PassesAsync(
-        new DependencyTableCheck(FileSystem, RepositoryRoot, "docs/dependencies.md", []), Token);
+        new DependencyTableCheck(RepositoryRoot, "docs/dependencies.md"), Token);
 
     [Fact]
     public Task EveryProjectIsInTheSolution() => ArchitectureAssert.PassesAsync(
-        new SolutionCheck(FileSystem, RepositoryRoot, SolutionFile, []), Token);
+        new SolutionCheck(RepositoryRoot, SolutionFile), Token);
 
     // The dependency table says these three reference no package.
     [Fact]
     public Task FileFormatsPlatformAndProcessesStandAlone() => ArchitectureAssert.PassesAsync(
-        new PackageFreeCheck(FileSystem, RepositoryRoot, ["FileFormats", "Platform", "Processes"]), Token);
+        new PackageFreeCheck(RepositoryRoot, ["FileFormats", "Platform", "Processes"]), Token);
 
     // These tests check each library with a registration method for an interface it declares, except two that their own
     // tests check: Processes.Windows, which this project cannot reference, and AppHost.Azure, whose method is internal.
-    // Tests create the types of Platform.Testing, Architecture, Architecture.Xunit, and Persistence.Postgres.Testing
+    // Tests create the types of Platform.Testing, Architecture, and Persistence.Postgres.Testing
     // with new.
     [Fact]
     public Task ThePlatformRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(
-        new RegistrationCheck(typeof(IFileSystem).Assembly.GetTypes(), services => services.AddPlatformServices(), []), Token);
+        new RegistrationCheck(typeof(IFileSystem).Assembly.GetTypes(), services => services.AddPlatformServices()), Token);
 
     [Fact]
     public Task TheJobsRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(
-        new RegistrationCheck(typeof(IScheduledJob).Assembly.GetTypes(), services => services.AddJobsServices(), []), Token);
+        new RegistrationCheck(typeof(IScheduledJob).Assembly.GetTypes(), services => services.AddJobsServices()), Token);
 
     [Fact]
     public Task TheDataProtectionRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(

@@ -15,12 +15,12 @@ public sealed class PackageFreeCheck : IArchitectureCheck
     private readonly IReadOnlyCollection<string> _projects;
 
     /// <summary>Initializes a new instance of the <see cref="PackageFreeCheck"/> class.</summary>
-    /// <param name="fileSystem">The file system to read from.</param>
     /// <param name="repositoryRoot">The path of the repository root.</param>
     /// <param name="projects">The names of the projects to check, such as <c>Shared</c>.</param>
-    public PackageFreeCheck(IFileSystem fileSystem, string repositoryRoot, IReadOnlyCollection<string> projects)
+    /// <param name="fileSystem">The file system to read from, or <see langword="null"/> to read the disk.</param>
+    public PackageFreeCheck(string repositoryRoot, IReadOnlyCollection<string> projects, IFileSystem? fileSystem = null)
     {
-        _fileSystem = fileSystem;
+        _fileSystem = fileSystem ?? new PhysicalFileSystem();
         _repositoryRoot = repositoryRoot;
         _projects = projects;
     }

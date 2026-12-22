@@ -30,12 +30,11 @@ the MIT license, but expect no support, and expect breaking changes before versi
 | [`Meadowlark.Foundation.DataProtection`](src/DataProtection/README.md) | Data protection keys that one process stores a year ahead and every other process only reads |
 | [`Meadowlark.Foundation.DataProtection.Azure`](src/DataProtection.Azure/README.md) | Encryption of those keys with a key in Azure Key Vault |
 | [`Meadowlark.Foundation.Persistence.Postgres`](src/Persistence.Postgres/README.md) | EF Core on Postgres: a migration job with a least-privilege role, Serializable retries, a job lock, a transactional outbox, keyset paging, a readiness check, and shared data protection keys |
-| [`Meadowlark.Foundation.Persistence.Postgres.Testing`](src/Persistence.Postgres.Testing/README.md) | A Postgres container for tests, with a database per test and an EF context's test database |
+| [`Meadowlark.Foundation.Persistence.Postgres.Testing`](src/Persistence.Postgres.Testing/README.md) | A Postgres container for tests, with a database per test, and a context's test database set up by the service's own registration |
 | [`Meadowlark.Foundation.Commands`](src/Commands/README.md) | Command-line tools whose commands each register their own services |
 | [`Meadowlark.Foundation.Processes`](src/Processes/README.md) | Interfaces for reading another process's memory and sending it input, with pattern scans and region searches |
 | [`Meadowlark.Foundation.Processes.Windows`](src/Processes.Windows/README.md) | Those interfaces on Windows: a memory reader, windows, and injected, posted, or patched input |
 | [`Meadowlark.Foundation.Architecture`](src/Architecture/README.md) | Checks, for use in tests, that a codebase follows its architecture rules |
-| [`Meadowlark.Foundation.Architecture.Xunit`](src/Architecture.Xunit/README.md) | xUnit assertions for those checks |
 | [`Meadowlark.Foundation.Templates`](src/Templates/README.md) | `dotnet new` templates for a service repository and for a slice of one |
 
 ### Angular

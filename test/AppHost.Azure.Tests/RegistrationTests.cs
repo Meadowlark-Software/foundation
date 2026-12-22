@@ -1,6 +1,5 @@
 using Meadowlark.Foundation.AppHost.Azure.DependencyInjection;
 using Meadowlark.Foundation.Architecture;
-using Meadowlark.Foundation.Architecture.Xunit;
 
 namespace Meadowlark.Foundation.AppHost.Azure.Tests;
 

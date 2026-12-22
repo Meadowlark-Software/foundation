@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../../src/Architecture/Architecture.csproj" />
-    <ProjectReference Include="../../src/Architecture.Xunit/Architecture.Xunit.csproj" />
     <ProjectReference Include="../../src/DataProtection/DataProtection.csproj" />
     <ProjectReference Include="../../src/Jobs/Jobs.csproj" />
     <ProjectReference Include="../../src/Persistence.Postgres/Persistence.Postgres.csproj" />

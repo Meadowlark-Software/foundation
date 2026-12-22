@@ -100,5 +100,5 @@ public sealed class SolutionCheckTests
     }
 
     private static Task<CheckResult> RunAsync(InMemoryRepository repository, string[] exceptions) =>
-        new SolutionCheck(repository.FileSystem, repository.Root, SolutionFile, exceptions).RunAsync(Token);
+        new SolutionCheck(repository.Root, SolutionFile, exceptions, repository.FileSystem).RunAsync(Token);
 }

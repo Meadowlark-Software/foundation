@@ -51,32 +51,23 @@ public sealed class RegistrationCheck : IArchitectureCheck
     /// <param name="types">The library's types, such as <c>typeof(X).Assembly.GetTypes()</c>.</param>
     /// <param name="register">An action that calls the library's registration method, such as <c>services => services.AddPlatformServices()</c>.</param>
     /// <param name="exceptions">
-    /// The full names of behavior types that need not be registered, and of service types allowed a factory. An exception
-    /// that no longer applies is reported.
+    /// The full names of behavior types that need not be registered, and of service types allowed a factory, or
+    /// <see langword="null"/> for none. An exception that no longer applies is reported.
     /// </param>
-    public RegistrationCheck(IReadOnlyList<Type> types, Action<IServiceCollection> register, IReadOnlyCollection<string> exceptions)
-        : this(types, register, [], exceptions)
-    {
-    }
-
-    /// <summary>Initializes a new instance of the <see cref="RegistrationCheck"/> class for a library whose composers construct some behavior types.</summary>
-    /// <param name="types">The library's types, such as <c>typeof(X).Assembly.GetTypes()</c>.</param>
-    /// <param name="register">An action that calls the library's registration method, such as <c>services => services.AddPlatformServices()</c>.</param>
-    /// <param name="composers">The types that construct other behavior types, from this library or one that uses it.</param>
-    /// <param name="exceptions">
-    /// The full names of behavior types that need not be registered, and of service types allowed a factory. An exception
-    /// that no longer applies is reported.
+    /// <param name="composers">
+    /// The types that construct other behavior types, from this library or one that uses it, or <see langword="null"/> for
+    /// none.
     /// </param>
     public RegistrationCheck(
         IReadOnlyList<Type> types,
         Action<IServiceCollection> register,
-        IReadOnlyCollection<Type> composers,
-        IReadOnlyCollection<string> exceptions)
+        IReadOnlyCollection<string>? exceptions = null,
+        IReadOnlyCollection<Type>? composers = null)
     {
         _types = types;
         _register = register;
-        _composers = composers;
-        _exceptions = exceptions;
+        _exceptions = exceptions ?? [];
+        _composers = composers ?? [];
     }
 
     /// <inheritdoc/>

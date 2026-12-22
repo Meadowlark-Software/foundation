@@ -33,17 +33,20 @@ public sealed class DependencyTableCheck : IArchitectureCheck
     private readonly IReadOnlyCollection<string> _exceptions;
 
     /// <summary>Initializes a new instance of the <see cref="DependencyTableCheck"/> class.</summary>
-    /// <param name="fileSystem">The file system to read from.</param>
     /// <param name="repositoryRoot">The path of the repository root.</param>
     /// <param name="instructionsFile">The path of the file that contains the table, relative to the root, usually <c>AGENTS.md</c>.</param>
-    /// <param name="exceptions">The projects allowed to break the table. An exception that no longer applies is reported.</param>
+    /// <param name="exceptions">
+    /// The projects allowed to break the table, or <see langword="null"/> for none. An exception that no longer applies is
+    /// reported.
+    /// </param>
+    /// <param name="fileSystem">The file system to read from, or <see langword="null"/> to read the disk.</param>
     public DependencyTableCheck(
-        IFileSystem fileSystem, string repositoryRoot, string instructionsFile, IReadOnlyCollection<string> exceptions)
+        string repositoryRoot, string instructionsFile, IReadOnlyCollection<string>? exceptions = null, IFileSystem? fileSystem = null)
     {
-        _fileSystem = fileSystem;
+        _fileSystem = fileSystem ?? new PhysicalFileSystem();
         _repositoryRoot = repositoryRoot;
         _instructionsFile = instructionsFile;
-        _exceptions = exceptions;
+        _exceptions = exceptions ?? [];
     }
 
     /// <inheritdoc/>
