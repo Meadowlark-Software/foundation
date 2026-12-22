@@ -1,5 +1,7 @@
-import { Injectable, signal } from '@angular/core';
+import { DOCUMENT, isPlatformServer } from '@angular/common';
 import type { Signal } from '@angular/core';
+import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { takeSignInFailure } from './sign-in-failure';
 
 /**
  * Represents the session's state: unknown, signed in, or signed out.
@@ -21,8 +23,16 @@ export class SessionStore {
     /** The last known state of the session. */
     readonly state: Signal<SessionState> = this.current.asReadonly();
 
+    /** Whether this page load returned from a failed sign-in and no one has signed in since. */
+    readonly signInFailed: Signal<boolean>;
+
     /** The number of local changes, used to ignore an API response older than the last change. */
     changes = 0;
+
+    constructor() {
+        const failed = !isPlatformServer(inject(PLATFORM_ID)) && takeSignInFailure(inject(DOCUMENT));
+        this.signInFailed = computed(() => failed && this.current().state !== 'signedIn');
+    }
 
     /** Records a local change, such as a sign-in or sign-out. */
     change(state: SessionState): void {

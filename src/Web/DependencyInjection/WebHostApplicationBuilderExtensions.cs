@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.HttpsPolicy;
+using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -178,6 +179,8 @@ public static class WebHostApplicationBuilderExtensions
         // minimal endpoints' options, so both are set.
         builder.Services.ConfigureHttpJsonOptions(options => JsonDefaults.Apply(options.SerializerOptions, web.EnumNaming));
         builder.Services.Configure<ControllerJsonOptions>(options => JsonDefaults.Apply(options.JsonSerializerOptions, web.EnumNaming));
+
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Transient<IApiDescriptionProvider, ControllerPathDescriptions>());
 
         // ASP.NET disables compression over HTTPS because of BREACH, which cannot apply here: only the client's own files
         // are compressed, and they hold no one's data.

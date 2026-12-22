@@ -1,1 +1,13 @@
 #nullable enable
+Meadowlark.Foundation.Platform.IEnvironment.Is64BitOperatingSystem.get -> bool
+Meadowlark.Foundation.Platform.IEnvironment.MachineName.get -> string!
+Meadowlark.Foundation.Platform.IEnvironment.OsVersion.get -> System.OperatingSystem!
+Meadowlark.Foundation.Platform.IEnvironment.ProcessPath.get -> string?
+Meadowlark.Foundation.Platform.IEnvironment.UserDomainName.get -> string!
+Meadowlark.Foundation.Platform.IEnvironment.UserName.get -> string!
+Meadowlark.Foundation.Platform.ProcessEnvironment.Is64BitOperatingSystem.get -> bool
+Meadowlark.Foundation.Platform.ProcessEnvironment.MachineName.get -> string!
+Meadowlark.Foundation.Platform.ProcessEnvironment.OsVersion.get -> System.OperatingSystem!
+Meadowlark.Foundation.Platform.ProcessEnvironment.ProcessPath.get -> string?
+Meadowlark.Foundation.Platform.ProcessEnvironment.UserDomainName.get -> string!
+Meadowlark.Foundation.Platform.ProcessEnvironment.UserName.get -> string!

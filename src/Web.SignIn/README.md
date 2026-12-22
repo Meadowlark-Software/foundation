@@ -32,6 +32,9 @@ SignIn__OpenId__ClientSecret=<client secret>
 Have the client navigate to `api/session/sign-in?returnUrl=/a/place`, which `MapApi` maps. The browser goes to the
 provider and returns to that path on this site, signed in. Signing out ends the session here, not at the provider.
 
+If the sign-in fails, or the person cancels it, the browser returns to the same path, signed out. The reason is in the
+log, and `Session.signInFailed` in `@meadowlark-software/angular` tells the client's sign-in page to say so.
+
 ## Claims
 
 The person's key is the provider's `sub`, which `PersonKey` in `Meadowlark.Foundation.Hosting` returns. Their name and

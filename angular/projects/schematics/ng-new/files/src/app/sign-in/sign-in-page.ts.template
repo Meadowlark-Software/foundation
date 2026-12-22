@@ -38,6 +38,9 @@ const MAX_NAME_LENGTH = 100;
                 <button type="submit" [disabled]="naming().submitting()">{{ m.sign_in_submit() }}</button>
             </form>
         } @else {
+            @if (signInFailed()) {
+                <p role="alert">{{ m.sign_in_failed() }}</p>
+            }
             <button type="button" (click)="signInThroughProvider()">{{ m.sign_in_submit() }}</button>
         }
     `,
@@ -57,6 +60,9 @@ export class SignInPage {
 
     /** The address to open after sign-in, from the query parameter the guard sets. */
     readonly next = input<string>();
+
+    /** Whether the user has just come back from the provider without signing in. */
+    protected readonly signInFailed = this.session.signInFailed;
 
     /** Whether the API signs users in by name, as it does only in development with no provider. */
     protected readonly byName = resource({ loader: () => this.session.signsInByName() });

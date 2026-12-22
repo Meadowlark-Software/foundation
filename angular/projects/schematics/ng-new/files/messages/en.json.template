@@ -9,5 +9,7 @@
   "sign_in_by_name_hint": "In development, anyone may sign in by giving a name.",
   "sign_in_name_label": "Name",
   "sign_in_name_required": "Give a name.",
-  "sign_in_name_too_long": "That name is too long."
+  "sign_in_name_too_long": "That name is too long.",
+  "sign_out": "Sign out",
+  "sign_out_failed": "Signing out failed. Try again."
 }

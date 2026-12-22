@@ -21,8 +21,9 @@ foreach (var path in fileSystem.Directories.EnumerateFiles(folder, "*.json"))
 
 ## Environment and console
 
-`IEnvironment` provides environment variables, well-known directories, and process properties; `ProcessEnvironment`
-implements it. `IConsole` is for what a command-line tool tells its user; `ProcessConsole` implements it.
+`IEnvironment` provides environment variables, well-known directories, and properties of the process, machine, and user;
+`ProcessEnvironment` implements it. `IConsole` is for what a command-line tool tells its user; `ProcessConsole`
+implements it.
 
 ```csharp
 var home = environment.GetFolderPath(Environment.SpecialFolder.UserProfile);

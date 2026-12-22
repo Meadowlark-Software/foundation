@@ -45,6 +45,24 @@ public sealed class InMemoryEnvironment : IEnvironment
     /// <inheritdoc/>
     public bool Is64BitProcess => _options.Is64BitProcess;
 
+    /// <inheritdoc/>
+    public string? ProcessPath => _options.ProcessPath;
+
+    /// <inheritdoc/>
+    public bool Is64BitOperatingSystem => _options.Is64BitOperatingSystem;
+
+    /// <inheritdoc/>
+    public OperatingSystem OsVersion => _options.OsVersion;
+
+    /// <inheritdoc/>
+    public string MachineName => _options.MachineName;
+
+    /// <inheritdoc/>
+    public string UserName => _options.UserName;
+
+    /// <inheritdoc/>
+    public string UserDomainName => _options.UserDomainName;
+
     private static string EndingInSeparator(string directory) =>
         Path.EndsInDirectorySeparator(directory) ? directory : directory + Path.DirectorySeparatorChar;
 }
