@@ -44,7 +44,7 @@ Before writing a helper, a background job, or a test host, look for it in the Fo
 | `Persistence.Migrations.Host` | `Host.Persistence`, `X.Persistence`; the `ServiceDefaults` and EF design packages |
 | `Host.Persistence` | No project; the `Persistence.Postgres` and `DataProtection.Azure` packages |
 | `AppHost.Tests` | `AppHost`, `Persistence.Migrations.Host`, `Web.Api.Host`; the `AppHost.Testing` package |
-| `Architecture.Tests` | `Persistence.Migrations.Host`; the `Architecture`, `Platform`, `Platform.Testing`, and `Web.Testing` packages |
+| `Architecture.Tests` | `Persistence.Migrations.Host`, and `Web.Api.Host` only to build it first; the `Architecture`, `Platform`, `Platform.Testing`, and `Web.Testing` packages |
 | `X` | No project and no package |
 | `X.Services` | its own `X`; the `Platform` package, for `Page` and `PageRequest` |
 | `X.Persistence` | its own `X.Services`; the `Persistence.Postgres` package |
