@@ -123,6 +123,15 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 ### Meadowlark.Foundation.Processes.Windows
 
 - **Changed** The XML docs, README, and exception messages are shorter and clearer.
+- **Fixed** An elevated process now enables `SeDebugPrivilege` when Windows denies it access to a target. The request
+  left out the flag that enables the privilege, so the privilege could stay disabled while the note said it was enabled.
+- **Fixed** Disposing a `PatchedInputSession` restores every patch it can, even if one fails, and then
+  throws the first failure. A restore that failed can be tried again: `RemotePatch.Restored` is `true` only once the
+  original bytes are written back.
+- **Fixed** `IRemotePatcher.Apply` writes the original bytes back if its write fails partway.
+- **Fixed** A session checks an export that `user32.dll` forwards to another module against that module's image, not
+  `user32.dll`'s.
+- **Fixed** `FindWindow`'s messages name the process ID instead of the type of its handle.
 
 ### Meadowlark.Foundation.ServiceDefaults
 

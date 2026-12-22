@@ -30,14 +30,20 @@ internal sealed class InputPatcher : IInputPatcher
         PostMessageHover? hover = null)
     {
         var user32 = target.Module("user32.dll");
-        var image = target.Read(user32.BaseAddress, user32.ImageSize);
-
+        var images = new Dictionary<nint, byte[]>();
         var addresses = new Dictionary<string, ExportAddress>(StringComparer.Ordinal);
 
         foreach (var name in PatchedInputSession.PatchedExports)
         {
             var resolved = target.Resolve(user32, name);
             var rva = (uint)(resolved.Address - resolved.Module.BaseAddress);
+
+            // An export can be forwarded to another module, whose own sections then say what is at the address.
+            if (!images.TryGetValue(resolved.Module.BaseAddress, out var image))
+            {
+                image = target.Read(resolved.Module.BaseAddress, resolved.Module.ImageSize);
+                images.Add(resolved.Module.BaseAddress, image);
+            }
 
             if (!_sections.ContainsExecutableCode(image, rva))
             {
@@ -82,9 +88,7 @@ internal sealed class InputPatcher : IInputPatcher
         catch
         {
             // Undo the patches already applied, in reverse order, so that the target is not left partly patched.
-            mouseLeave?.Restore();
-            recentring?.Restore();
-            cursor.Restore();
+            PatchRestore.All(() => mouseLeave?.Restore(), () => recentring?.Restore(), cursor.Restore);
 
             throw;
         }

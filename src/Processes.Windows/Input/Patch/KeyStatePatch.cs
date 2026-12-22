@@ -97,13 +97,9 @@ internal sealed class KeyStatePatch : IPatchedKeyState, IDisposable
         $"holding {(_heldKeys.Count == 0 ? "no key" : Keys())}";
 
     /// <summary>Releases every key and restores the original <c>GetKeyState</c>.</summary>
+    /// <remarks>A call after one that failed tries again.</remarks>
     public void Dispose()
     {
-        if (_disposed)
-        {
-            return;
-        }
-
         _disposed = true;
         _patch?.Restore();
         _patch = null;

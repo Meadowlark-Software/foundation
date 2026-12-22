@@ -35,7 +35,7 @@ public sealed class RemotePatch : IDisposable
     /// <summary>Gets the number of bytes the patch covers.</summary>
     public int Length => _original.Length;
 
-    /// <summary>Gets a value indicating whether <see cref="Restore"/> has been called, even if it failed.</summary>
+    /// <summary>Gets a value indicating whether the original bytes have been written back.</summary>
     public bool Restored => _restored;
 
     /// <summary>Writes different bytes over the patched range, keeping the saved original bytes.</summary>
@@ -68,7 +68,7 @@ public sealed class RemotePatch : IDisposable
 
     /// <summary>Writes the original bytes back.</summary>
     /// <exception cref="System.ComponentModel.Win32Exception">The original bytes could not be written completely.</exception>
-    /// <remarks>Calls after the first do nothing, even if the first failed.</remarks>
+    /// <remarks>Calls after one that succeeded do nothing. A call after one that failed tries again.</remarks>
     public void Restore()
     {
         if (_restored)
@@ -76,9 +76,9 @@ public sealed class RemotePatch : IDisposable
             return;
         }
 
-        _restored = true;
-
         _target.Write(Address, _original);
+
+        _restored = true;
     }
 
     /// <inheritdoc />
@@ -87,7 +87,10 @@ public sealed class RemotePatch : IDisposable
     /// <summary>Describes whether the target currently holds the original bytes or a stub.</summary>
     /// <returns>The description, read from the target.</returns>
     public string Describe() =>
-        $"{_what} holds {(_target.Read(Address, Length).AsSpan().SequenceEqual(_original) ? "the original bytes" : "a stub")}";
+        $"{_what} holds {(HoldsOriginal() ? "the original bytes" : "a stub")}";
+
+    /// <summary>Determines whether the target currently holds the original bytes.</summary>
+    internal bool HoldsOriginal() => _target.Read(Address, Length).AsSpan().SequenceEqual(_original);
 
     /// <summary>Returns a string that describes the patch.</summary>
     /// <returns>The patched range's name, address, length, and whether it is restored.</returns>

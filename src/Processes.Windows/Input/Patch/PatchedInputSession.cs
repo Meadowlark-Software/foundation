@@ -112,23 +112,14 @@ public sealed class PatchedInputSession : IPatchedCursor, IDisposable
 
     /// <summary>Restores every patch this session applied, in reverse order.</summary>
     /// <exception cref="System.ComponentModel.Win32Exception">
-    /// A patch could not be restored. The patches after it are not restored either.
+    /// At least one patch could not be restored. The rest were, and the exception is the first failure.
     /// </exception>
+    /// <remarks>A call after one that failed tries again to restore the patches that are left.</remarks>
     public void Dispose()
     {
-        if (_disposed)
-        {
-            return;
-        }
-
         _disposed = true;
 
-        // Restore in reverse order, so that a failure partway leaves the target closer to its original code. The key state
-        // was patched last.
-        _keyState.Dispose();
-
-        _patches.MouseLeave?.Restore();
-        _patches.Recentring.Restore();
-        _patches.Cursor.Restore();
+        // The key state was patched last.
+        PatchRestore.All(_keyState.Dispose, () => _patches.MouseLeave?.Restore(), _patches.Recentring.Restore, _patches.Cursor.Restore);
     }
 }
