@@ -8,7 +8,7 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Sessions;
 public sealed record SessionSettings : ICheckedSettings
 {
     /// <summary>
-    /// Gets the name of the job that removes expired sessions, as used on the job board and in <c>Jobs:Off</c>. The default
+    /// Gets the name of the job that removes expired sessions, as used on the job board and in the <c>Jobs</c> settings. The default
     /// is <see cref="SessionHostApplicationBuilderExtensions.SweeperJobName"/>.
     /// </summary>
     public string SweeperJobName { get; init; } = SessionHostApplicationBuilderExtensions.SweeperJobName;

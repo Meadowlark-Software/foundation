@@ -20,7 +20,7 @@ public sealed class KeyMaterialTests
         var builder = TestHosts.Builder("Host=unused", new()
         {
             ["DataProtection:Protection"] = "Certificate",
-            ["Jobs:Off:0"] = SessionHostApplicationBuilderExtensions.SweeperJobName,
+            [$"Jobs:{SessionHostApplicationBuilderExtensions.SweeperJobName}:Enabled"] = "false",
         });
         builder.AddPostgresContext<KeyringContext>(Keyring);
         builder.AddPostgresDataProtection<KeyringContext>(SharedDataProtection.FromConfiguration(builder));

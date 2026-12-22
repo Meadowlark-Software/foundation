@@ -16,7 +16,7 @@ namespace Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 /// <summary>Provides extension methods that store signed-in sessions in a Postgres context instead of the cookie.</summary>
 public static class SessionHostApplicationBuilderExtensions
 {
-    /// <summary>The default name of the job that removes expired sessions, as used on the job board and in <c>Jobs:Off</c>.</summary>
+    /// <summary>The default name of the job that removes expired sessions, as used on the job board and in the <c>Jobs</c> settings.</summary>
     public const string SweeperJobName = "session-sweeper";
 
     /// <summary>

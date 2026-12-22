@@ -2,7 +2,7 @@
 
 What each package is for, and how a consumer adds it. All packages share one version, so use the same version of each. A
 repository made from the templates sets it once, as `MeadowlarkFoundationVersion` in `Directory.Packages.props`.
-[`CHANGELOG.md`](../CHANGELOG.md), which every package includes, lists what each release changed.
+[`CHANGELOG.md`](../CHANGELOG.md), which every package includes, lists what each release changed. [`finding.md`](finding.md) says which part to use for a task.
 
 | Package | Purpose |
 | --- | --- |

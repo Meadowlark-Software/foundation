@@ -128,6 +128,9 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ### Meadowlark.Foundation.Jobs
 
+- **Removed** `JobSettings.Off`. `Jobs:<name>:Enabled` is the one setting that disables a job.
+- **Upgrading** Replace each `Jobs:Off:0=<name>` with `Jobs:<name>:Enabled=false`. A host that still has `Jobs:Off` does
+  not start, and names the setting to use.
 - **Changed** The XML docs, README, exception messages, and log messages are shorter and clearer. Log placeholders are
   unchanged.
 

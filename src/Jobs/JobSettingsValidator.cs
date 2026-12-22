@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 namespace Meadowlark.Foundation.Jobs;
 
 /// <summary>
-/// Provides validation of <see cref="JobSettings"/>, which fails if a setting names a job that is not registered, an
+/// Provides validation of <see cref="JobSettings"/>, which fails if a setting names a job that is not registered, <c>Jobs:Off</c> is set, an
 /// <c>Enabled</c> value is neither true nor false, or a timing is not a valid time.
 /// </summary>
 internal sealed class JobSettingsValidator : IValidateOptions<JobSettings>
@@ -20,10 +20,11 @@ internal sealed class JobSettingsValidator : IValidateOptions<JobSettings>
         var known = _schedules.Select(schedule => schedule.Name).Order(StringComparer.Ordinal).ToList();
         var expected = $"Use one of: {string.Join(", ", known)}.";
         var failures = new List<string>();
-        var unknown = options.Off.Where(off => !known.Contains(off, StringComparer.Ordinal)).ToList();
-        if (unknown.Count > 0)
+
+        // Ignoring the list would silently run jobs that a deployment had turned off.
+        foreach (var job in options.RetiredOff)
         {
-            failures.Add($"{JobSettings.SectionName}:{nameof(JobSettings.Off)} names jobs that are not registered: '{string.Join("', '", unknown)}'. {expected}");
+            failures.Add($"{JobSettings.SectionName}:Off no longer disables a job. Set {JobSettings.SectionName}:{job}:Enabled to false instead.");
         }
 
         foreach (var (job, value) in options.EnabledByJob.OrderBy(entry => entry.Key, StringComparer.Ordinal))

@@ -2,9 +2,7 @@ namespace Meadowlark.Foundation.Jobs;
 
 /// <summary>Represents the configuration settings that disable jobs or override their timings.</summary>
 /// <remarks>
-/// Settings can disable a job but never enable one. A job is disabled by <c>Jobs:&lt;name&gt;:Enabled=false</c> or by
-/// its name in <see cref="Off"/>. Prefer the first: .NET merges lists by position, so a later settings file replaces
-/// <c>Jobs:Off:0</c> instead of adding to it.
+/// <c>Jobs:&lt;name&gt;:Enabled=false</c> disables a job. Settings never enable a job that its schedule disables.
 /// <para>
 /// <c>Jobs:&lt;name&gt;:StartDelay</c>, <c>StartJitter</c>, <c>RetryAfterFailure</c>, and <c>RetryWhileHeldElsewhere</c>
 /// override the job's <see cref="JobSchedule"/>, such as <c>Jobs__market-sweeper__RetryAfterFailure=00:02:00</c>. They
@@ -16,8 +14,8 @@ public sealed record JobSettings
     /// <summary>The name of the configuration section the settings are read from.</summary>
     public const string SectionName = "Jobs";
 
-    /// <summary>Gets the names of the jobs to disable, such as <c>Jobs:Off:0=market-sweeper</c>.</summary>
-    public IReadOnlyList<string> Off { get; init; } = [];
+    /// <summary>Gets the names listed in <c>Jobs:Off</c>, which disabled jobs before 0.22 and is now refused.</summary>
+    internal IReadOnlyList<string> RetiredOff { get; init; } = [];
 
     /// <summary>
     /// Gets each <c>Jobs:&lt;name&gt;:Enabled</c> setting by job name. Values are unparsed, so the validator can name one
@@ -65,6 +63,5 @@ public sealed record JobSettings
 
     /// <summary>Determines whether these settings disable the job named <paramref name="job"/>.</summary>
     internal bool SwitchesOff(string job) =>
-        Off.Contains(job, StringComparer.Ordinal)
-        || (EnabledByJob.TryGetValue(job, out var value) && bool.TryParse(value, out var enabled) && !enabled);
+        EnabledByJob.TryGetValue(job, out var value) && bool.TryParse(value, out var enabled) && !enabled;
 }
