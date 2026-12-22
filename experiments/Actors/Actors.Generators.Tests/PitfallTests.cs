@@ -218,6 +218,53 @@ public sealed class PitfallTests
             """));
     }
 
+    [Theory]
+    [InlineData("State = State with { Balance = State.Balance + Take() };", "Take")]
+    [InlineData("State = State with { Balance = Take() };", "Take")]
+    [InlineData("State = new(State.Balance + Take());", "Take")]
+    [InlineData("this.State = new(this.State.Balance + this.Take());", "Take")]
+    [InlineData("State = State with { Balance = TakeTwice() };", "TakeTwice")]
+    [InlineData("State = State with { Balance = await TakeAsync() };", "TakeAsync")]
+    public async Task AChangeToTheStateThatIsOverwrittenIsReported(string statement, string name)
+    {
+        var reported = await AnalyzerRun.OfAsync(Taking(statement));
+
+        Assert.StartsWith($"ACT013 '{name}' changes State", Assert.Single(reported), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("var taken = Take(); State = State with { Balance = State.Balance + taken };")]
+    [InlineData("State = new(Take() + State.Balance);")]
+    [InlineData("State = State with { Balance = Half() };")]
+    [InlineData("State = State with { Balance = Again() };")]
+    [InlineData("var total = State.Balance + Take();")]
+    public async Task AChangeToTheStateThatIsKeptIsLeftAlone(string statement)
+    {
+        Assert.Empty(await AnalyzerRun.OfAsync(Taking(statement)));
+    }
+
+    private static string Taking(string statement) => Keeping($$"""
+        private async ValueTask Handle(Deposit deposit)
+        {
+            await Task.Yield();
+            {{statement}}
+        }
+        private decimal Handle(GetBalance request) => State.Balance;
+        private decimal Take()
+        {
+            State = new(0m);
+            return 1m;
+        }
+        private decimal TakeTwice() => Take() + Take();
+        private async Task<decimal> TakeAsync()
+        {
+            await Task.Yield();
+            return Take();
+        }
+        private decimal Half() => State.Balance / 2;
+        private decimal Again() => State.Balance > 9 ? Again() : 0m;
+        """);
+
     private static string Waiting(string statements, string members = "") => "using System.Linq;" + Protocol + $$"""
         public sealed partial class Account(IActorRef<AccountMessage> other) : IActor<AccountMessage>
         {

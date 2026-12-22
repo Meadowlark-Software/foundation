@@ -17,3 +17,4 @@ ACT009  | Actors   | Error    | SharedWithWorkAnalyzer, work beside an actor use
 ACT010  | Actors   | Error    | ActorGenerator, what was saved or sent before could not be read
 ACT011  | Actors   | Error    | ActorGenerator, the recorded shapes are not up to date
 ACT012  | Actors   | Error    | WaitingAnalyzer, an actor waits for another
+ACT013  | Actors   | Error    | OverwrittenAnalyzer, a change to an actor's state is overwritten

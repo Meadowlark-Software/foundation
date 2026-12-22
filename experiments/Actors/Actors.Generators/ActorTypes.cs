@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Operations;
 
 namespace Meadowlark.Foundation.Actors.Generators;
 
@@ -33,6 +34,10 @@ internal static class ActorTypes
 
     /// <summary>Tells whether a method runs work beside an actor.</summary>
     public static bool IsRun(IMethodSymbol method) => method.Name == "Run" && Is(method.ContainingType, "IActorContext");
+
+    /// <summary>Tells whether an operation is <c>this</c>, written or not.</summary>
+    public static bool IsThis(IOperation? operation) =>
+        operation is IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance };
 
     public static bool IsNamed(ITypeSymbol? type, string name) =>
         type is not null && type.Name == name && type.ContainingNamespace?.ToDisplayString() == Namespace;

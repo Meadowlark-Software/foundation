@@ -102,6 +102,14 @@ internal static class ActorDiagnostics
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    public static readonly DiagnosticDescriptor Overwritten = new(
+        "ACT013",
+        "A change to an actor's state is overwritten",
+        "'{0}' changes State, but this assignment read State before calling it, so it overwrites that change; call it first, in a statement of its own",
+        "Actors",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     /// <summary>Finds a rule the generator reports from a model; the others are reported where they are found.</summary>
     public static DiagnosticDescriptor ById(string id) => id switch
     {
