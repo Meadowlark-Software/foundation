@@ -7,6 +7,22 @@ take the version. Changes waiting for a release are under **Unreleased**.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.21.1, because the app host packages no longer bring a vulnerable `YamlDotNet`; the
+  fixes are below.
+
+### Meadowlark.Foundation.AppHost
+
+- **Fixed** The package brings `YamlDotNet` 18.1.2 in place of the 18.1.0 that `Aspire.Hosting` asks for, which has a
+  high-severity advisory (GHSA-r5w3-c3gf-w53h), so an app host no longer warns NU1903.
+  `Meadowlark.Foundation.AppHost.Azure`, which brings this package, gets it too.
+
+### Meadowlark.Foundation.AppHost.Testing
+
+- **Fixed** The package brings `YamlDotNet` 18.1.2 in place of the vulnerable 18.1.0 that `Aspire.Hosting` asks for, so
+  a test project no longer warns NU1903.
+
 ## 0.21.0 (2026-12-21)
 
 ### Every package
