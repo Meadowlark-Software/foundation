@@ -10,6 +10,7 @@ public sealed class ActorNode : IActorNode
     private readonly IActorTransport _transport;
     private readonly NodeLink _link;
     private readonly NodeReplies _replies;
+    private readonly ActorRuntime _runtime;
     private IAsyncDisposable? _listening;
     private bool _started;
 
@@ -18,7 +19,9 @@ public sealed class ActorNode : IActorNode
     /// <param name="placement">Which node owns each actor, the same on every node.</param>
     /// <param name="transport">The way to the other nodes.</param>
     /// <param name="time">The clock actors read and waits are measured on.</param>
-    public ActorNode(ActorNodeOptions options, IActorPlacement placement, IActorTransport transport, TimeProvider time)
+    /// <param name="store">Where actors that keep their state keep it, shared by every node.</param>
+    public ActorNode(
+        ActorNodeOptions options, IActorPlacement placement, IActorTransport transport, TimeProvider time, IActorStore? store = null)
     {
         if (options.Name.Length == 0 || !options.Name.All(each => char.IsAsciiLetterOrDigit(each) || each == '-'))
         {
@@ -29,6 +32,7 @@ public sealed class ActorNode : IActorNode
         _transport = transport;
         _link = new NodeLink(options, transport, time);
         _replies = new NodeReplies(_link);
+        _runtime = new ActorRuntime(time, store, options.ActorFailed);
     }
 
     private string Name => _link.Options.Name;
@@ -41,7 +45,7 @@ public sealed class ActorNode : IActorNode
             throw new InvalidOperationException($"'{Name}' has started, so '{kind.Name}' would have refused messages already; serve it first.");
         }
 
-        _served.Add(kind.Name, new ServedKind<TMessage>(kind, factory, options ?? SpawnOptions.Default, _link.Time));
+        _served.Add(kind.Name, new ServedKind<TMessage>(kind, factory, options ?? SpawnOptions.Default, _runtime));
     }
 
     /// <inheritdoc/>
@@ -117,8 +121,12 @@ public sealed class ActorNode : IActorNode
     {
         var kind = frame.Field(WireFrame.Kind, WireValues.OfString);
         var key = frame.Field(WireFrame.Key, WireValues.OfString);
-        var confirm = frame.Field(WireFrame.Confirm, WireValues.Enum<WireConfirm>());
-        var wait = TimeSpan.FromMilliseconds(frame.Field(WireFrame.Wait, WireValues.OfInt64));
+        var sending = new Sending(
+            frame.Field(WireFrame.Confirm, WireValues.Enum<WireConfirm>()),
+            TimeSpan.FromMilliseconds(frame.Field(WireFrame.Wait, WireValues.OfInt64)),
+            frame.Json.TryGetProperty(WireFrame.Source, out var source)
+                ? new CommandId(WireValues.OfString.Read(frame.At(source)), frame.Json.GetProperty(WireFrame.Number).GetUInt64())
+                : null);
 
         // A sender with another placement would otherwise start a second copy of an actor here.
         var owner = _placement.OwnerOf(kind, key);
@@ -132,8 +140,8 @@ public sealed class ActorNode : IActorNode
             throw new InvalidOperationException($"'{Name}' serves [{string.Join(", ", _served.Keys)}], not '{kind}'.");
         }
 
-        var answer = await served.ReceiveAsync(key, frame.Json.GetProperty(WireFrame.Message), confirm, wait, _replies).ConfigureAwait(false);
-        if (confirm == WireConfirm.None && WireFrame.ReadAnswer(answer).Answer is var outcome and not WireAnswer.Accepted)
+        var answer = await served.ReceiveAsync(key, frame.Json.GetProperty(WireFrame.Message), sending, _replies).ConfigureAwait(false);
+        if (sending.Confirm == WireConfirm.None && WireFrame.ReadAnswer(answer).Answer is var outcome and not WireAnswer.Accepted)
         {
             _link.CountDropped(outcome.ToString());
         }

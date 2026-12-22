@@ -2,6 +2,7 @@ using System.Text;
 using NATS.Client.Core;
 using NATS.Client.JetStream;
 using NATS.Client.JetStream.Models;
+using NATS.Client.KeyValueStore;
 
 namespace Meadowlark.Foundation.Actors.Nats.Tests;
 
@@ -17,6 +18,7 @@ public sealed class NatsTests : IAsyncDisposable
 
     // Its own subjects per test, as tests share the server.
     private readonly string _prefix = $"t{Guid.NewGuid():N}";
+    private readonly TaskCompletionSource<(ActorPath Actor, Exception Error)> _failed = new();
     private readonly NatsServer _server;
     private readonly List<IAsyncDisposable> _opened = [];
 
@@ -123,6 +125,75 @@ public sealed class NatsTests : IAsyncDisposable
         Assert.Equal(3, (await server.Get(TallyMessage.Kind, "a").GetTotalAsync(Cancellation)).Require());
     }
 
+    [Fact]
+    public async Task ANodeThatRestartsHasItsActorsAsTheyWereAndHandlesNoCommandAgain()
+    {
+        var (stream, inbox) = await CreateStreamAsync();
+        await PublishAsync(stream, "a", TallyMessage.Kind.Encode(new Add(5)));
+        var server = await StartServerAsync();
+        await StartInboxAsync(server, inbox);
+        await AcknowledgedAsync(stream, inbox);
+        await server.DisposeAsync();
+
+        // A consumer of another name is given the stream from its start, as one whose acknowledgments were lost would be.
+        var again = inbox with { Consumer = "again" };
+        server = await StartServerAsync();
+        await StartInboxAsync(server, again);
+        await PublishAsync(stream, "a", TallyMessage.Kind.Encode(new Add(1)));
+
+        await ReachedAsync(server.Get(TallyMessage.Kind, "a"), 6);
+        await AcknowledgedAsync(stream, again);
+        Assert.Equal(6, (await server.Get(TallyMessage.Kind, "a").GetTotalAsync(Cancellation)).Require());
+    }
+
+    [Fact]
+    public async Task TheStoreRefusesASaveFromAnOldRevision()
+    {
+        var store = await OpenStoreAsync();
+        var actor = (await StartServerAsync()).Get(TallyMessage.Kind, "a").Path;
+        Assert.Null(await store.LoadAsync(actor));
+
+        var first = await store.SaveAsync(actor, "1"u8.ToArray(), 0);
+        Assert.NotNull(first);
+        Assert.Null(await store.SaveAsync(actor, "2"u8.ToArray(), 0));
+        var second = await store.SaveAsync(actor, "3"u8.ToArray(), first.Value);
+        Assert.NotNull(second);
+        Assert.Null(await store.SaveAsync(actor, "4"u8.ToArray(), first.Value));
+
+        var stored = await store.LoadAsync(actor);
+        Assert.Equal("3"u8.ToArray(), stored?.Json);
+        Assert.Equal(second, stored?.Revision);
+    }
+
+    [Fact]
+    public async Task ActorsWhoseKeysABucketDoesNotAllowAreKeptApart()
+    {
+        var store = await OpenStoreAsync();
+        var server = await StartServerAsync();
+        string[] keys = ["a.b", "a=2Eb", "a b", "é", ".", "*"];
+
+        foreach (var key in keys)
+        {
+            Assert.NotNull(await store.SaveAsync(server.Get(TallyMessage.Kind, key).Path, Encoding.UTF8.GetBytes(key), 0));
+        }
+
+        foreach (var key in keys)
+        {
+            Assert.Equal(key, Encoding.UTF8.GetString((await store.LoadAsync(server.Get(TallyMessage.Kind, key).Path))?.Json ?? []));
+        }
+    }
+
+    [Fact]
+    public async Task AnActorWhoseSavedStateCannotBeReadIsReported()
+    {
+        var tally = (await StartServerAsync()).Get(TallyMessage.Kind, "a");
+        await (await OpenStoreAsync()).SaveAsync(tally.Path, "nonsense"u8.ToArray(), 0);
+
+        await tally.DeliverAsync(new Add(1), null, null, Cancellation);
+
+        Assert.Equal(tally.Path, (await _failed.Task.WaitAsync(Cancellation)).Actor);
+    }
+
     private static async Task ReachedAsync(IActorRef<TallyMessage> tally, int expected)
     {
         while ((await tally.GetTotalAsync(Cancellation)).Require() != expected)
@@ -145,6 +216,9 @@ public sealed class NatsTests : IAsyncDisposable
         }
     }
 
+    private Task<NatsActorStore> OpenStoreAsync() =>
+        NatsActorStore.OpenAsync(Connect(), new NatsKVConfig(_prefix) { Storage = NatsKVStorageType.Memory }, Cancellation);
+
     private NatsConnection Connect()
     {
         var nats = new NatsConnection(new NatsOpts { Url = _server.Url });
@@ -154,7 +228,9 @@ public sealed class NatsTests : IAsyncDisposable
 
     private async Task<ActorNode> StartAsync(string name, Action<ActorNode>? serve = null)
     {
-        var node = new ActorNode(new ActorNodeOptions { Name = name }, Placement, new NatsActorTransport(Connect(), _prefix), TimeProvider.System);
+        var options = new ActorNodeOptions { Name = name, ActorFailed = (actor, error) => _failed.TrySetResult((actor, error)) };
+        var transport = new NatsActorTransport(Connect(), _prefix);
+        var node = new ActorNode(options, Placement, transport, TimeProvider.System, await OpenStoreAsync());
         _opened.Add(node);
         serve?.Invoke(node);
         await node.StartAsync(Cancellation);

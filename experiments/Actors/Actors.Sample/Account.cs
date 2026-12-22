@@ -1,28 +1,29 @@
 namespace Meadowlark.Foundation.Actors.Sample;
 
-internal sealed partial class Account : IActor<AccountMessage>
+internal sealed partial class Account : IActor<AccountMessage>, IStateful<AccountState>
 {
     private readonly string _node;
-    private decimal _balance;
 
     public Account(string node)
     {
         _node = node;
     }
 
-    private void Handle(Deposit deposit) => _balance += deposit.Amount;
+    public AccountState State { get; private set; } = new(0m);
 
-    private void Handle(GetBalance request) => request.ReplyTo.Reply(new Balance(_balance, _node));
+    private void Handle(Deposit deposit) => State = new AccountState(State.Balance + deposit.Amount);
+
+    private void Handle(GetBalance request) => request.ReplyTo.Reply(new Balance(State.Balance, _node));
 
     private void Handle(Withdraw withdraw)
     {
-        if (withdraw.Amount > _balance)
+        if (withdraw.Amount > State.Balance)
         {
-            withdraw.ReplyTo.Reply(new InsufficientFunds(withdraw.Amount - _balance));
+            withdraw.ReplyTo.Reply(new InsufficientFunds(withdraw.Amount - State.Balance));
             return;
         }
 
-        _balance -= withdraw.Amount;
-        withdraw.ReplyTo.Reply(new Withdrawn(_balance));
+        State = new AccountState(State.Balance - withdraw.Amount);
+        withdraw.ReplyTo.Reply(new Withdrawn(State.Balance));
     }
 }

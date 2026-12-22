@@ -27,10 +27,11 @@ internal sealed class RemoteReplyTo<TReply> : IReplyTo<TReply>
             throw new InvalidOperationException("A request can be replied to once, but was replied to again.");
         }
 
-        _link.Send(_node, WireFrame.Write(json =>
+        var frame = WireFrame.Write(json =>
         {
             json.WriteString(WireFrame.Reply, _id);
             new WireWriter(json, new NoReplies()).Field(WireFrame.Value, reply, _wire);
-        }));
+        });
+        HeldReplies.Send(() => _link.Send(_node, frame));
     }
 }

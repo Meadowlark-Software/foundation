@@ -25,13 +25,13 @@ internal sealed class RemoteActorRef<TMessage> : IActorRef<TMessage>
 
     public TellOutcome Tell(TMessage message)
     {
-        _link.Send(_owner, Frame(message, WireConfirm.None, TimeSpan.Zero));
+        _link.Send(_owner, Frame(message, new Sending(WireConfirm.None, TimeSpan.Zero, null)));
         return TellOutcomes.Accepted;
     }
 
     public async ValueTask<TellOutcome> TellAsync(TMessage message, CancellationToken cancellationToken)
     {
-        var frame = Frame(message, WireConfirm.Taken, ReplyTimeout);
+        var frame = Frame(message, new Sending(WireConfirm.Taken, ReplyTimeout, null));
         while (true)
         {
             // The owner answers within the wait it was given, full mailbox or not, so twice that means it is gone.
@@ -55,14 +55,16 @@ internal sealed class RemoteActorRef<TMessage> : IActorRef<TMessage>
         }
     }
 
-    public async ValueTask<DeliveryOutcome> DeliverAsync(TMessage message, TimeSpan? timeout, CancellationToken cancellationToken)
+    public async ValueTask<DeliveryOutcome> DeliverAsync(
+        TMessage message, TimeSpan? timeout, CommandId? command, CancellationToken cancellationToken)
     {
         var limit = timeout ?? ReplyTimeout;
         using var deadline = new CancellationTokenSource(limit, _link.Time);
         using var wait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
         try
         {
-            var answer = await _link.RequestAsync(_owner, Frame(message, WireConfirm.Handled, limit), wait.Token).ConfigureAwait(false);
+            var frame = Frame(message, new Sending(WireConfirm.Handled, limit, command));
+            var answer = await _link.RequestAsync(_owner, frame, wait.Token).ConfigureAwait(false);
             if (answer is null)
             {
                 return new DeliveryOutcome.NotAccepted(new TellOutcome.Unreachable(_owner));
@@ -99,12 +101,18 @@ internal sealed class RemoteActorRef<TMessage> : IActorRef<TMessage>
         };
     }
 
-    private byte[] Frame(TMessage message, WireConfirm confirm, TimeSpan wait) => WireFrame.Write(json =>
+    private byte[] Frame(TMessage message, Sending sending) => WireFrame.Write(json =>
     {
         json.WriteString(WireFrame.Kind, _kind.Name);
         json.WriteString(WireFrame.Key, _key);
-        json.WriteString(WireFrame.Confirm, confirm.ToString());
-        json.WriteNumber(WireFrame.Wait, (long)wait.TotalMilliseconds);
+        json.WriteString(WireFrame.Confirm, sending.Confirm.ToString());
+        json.WriteNumber(WireFrame.Wait, (long)sending.Wait.TotalMilliseconds);
+        if (sending.Command is { } command)
+        {
+            json.WriteString(WireFrame.Source, command.Source);
+            json.WriteNumber(WireFrame.Number, command.Number);
+        }
+
         new WireWriter(json, _replies).Field(WireFrame.Message, message, _kind.Wire);
     });
 }

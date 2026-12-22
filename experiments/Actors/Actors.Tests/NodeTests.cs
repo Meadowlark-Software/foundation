@@ -80,8 +80,8 @@ public sealed class NodeTests : IAsyncDisposable
         await StartBankAsync(First);
         var account = (await StartAsync(Node(Client))).Get(AccountMessage.Kind, OnFirst);
 
-        Assert.IsType<DeliveryOutcome.Handled>(await account.DeliverAsync(new Deposit(1m), null, Cancellation));
-        Assert.IsType<DeliveryOutcome.Failed>(await account.DeliverAsync(new Break("boom"), null, Cancellation));
+        Assert.IsType<DeliveryOutcome.Handled>(await account.DeliverAsync(new Deposit(1m), null, null, Cancellation));
+        Assert.IsType<DeliveryOutcome.Failed>(await account.DeliverAsync(new Break("boom"), null, null, Cancellation));
     }
 
     [Fact]

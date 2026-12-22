@@ -106,10 +106,10 @@ public sealed class MessageTests : IAsyncDisposable
         var cancellationToken = TestContext.Current.CancellationToken;
         var counter = _system.Spawn("counter", () => new Counter(_log));
 
-        Assert.IsType<DeliveryOutcome.Handled>(await counter.DeliverAsync(new Increment(), null, cancellationToken));
-        Assert.IsType<DeliveryOutcome.Failed>(await counter.DeliverAsync(new Fail("boom"), null, cancellationToken));
+        Assert.IsType<DeliveryOutcome.Handled>(await counter.DeliverAsync(new Increment(), null, null, cancellationToken));
+        Assert.IsType<DeliveryOutcome.Failed>(await counter.DeliverAsync(new Fail("boom"), null, null, cancellationToken));
         await _system.StopAsync(counter);
-        Assert.IsType<DeliveryOutcome.NotAccepted>(await counter.DeliverAsync(new Increment(), null, cancellationToken));
+        Assert.IsType<DeliveryOutcome.NotAccepted>(await counter.DeliverAsync(new Increment(), null, null, cancellationToken));
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public sealed class MessageTests : IAsyncDisposable
         var begun = new TaskCompletionSource();
         counter.Hold(begun, gate.Task);
         await begun.Task;
-        var queued = counter.DeliverAsync(new Increment(), null, TestContext.Current.CancellationToken);
+        var queued = counter.DeliverAsync(new Increment(), null, null, TestContext.Current.CancellationToken);
 
         var stopped = _system.StopAsync(counter);
         gate.SetResult();

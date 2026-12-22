@@ -4,7 +4,8 @@ namespace Meadowlark.Foundation.Actors;
 internal closed record Envelope<TMessage>
 {
     /// <param name="Handled">Told what became of the message, when its sender waits for that.</param>
-    public sealed record Message(TMessage Value, TaskCompletionSource<DeliveryOutcome>? Handled) : Envelope<TMessage>;
+    /// <param name="Command">Which durable command it is, if one.</param>
+    public sealed record Message(TMessage Value, TaskCompletionSource<DeliveryOutcome>? Handled, CommandId? Command) : Envelope<TMessage>;
 
     public sealed record SystemSignal(Signal Signal) : Envelope<TMessage>;
 

@@ -1,11 +1,12 @@
 namespace Meadowlark.Foundation.Actors.Nats.Tests;
 
-internal sealed partial class Tally : IActor<TallyMessage>
+internal sealed partial class Tally : IActor<TallyMessage>, IStateful<TallyState>
 {
-    private int _total;
     private bool _tried;
 
-    private void Handle(Add add) => _total += add.Amount;
+    public TallyState State { get; private set; } = new(0);
+
+    private void Handle(Add add) => State = new TallyState(State.Total + add.Amount);
 
     private void Handle(AddOnSecondTry add)
     {
@@ -15,8 +16,8 @@ internal sealed partial class Tally : IActor<TallyMessage>
             throw new InvalidOperationException("The first try fails.");
         }
 
-        _total += add.Amount;
+        State = new TallyState(State.Total + add.Amount);
     }
 
-    private void Handle(GetTotal request) => request.ReplyTo.Reply(_total);
+    private void Handle(GetTotal request) => request.ReplyTo.Reply(State.Total);
 }

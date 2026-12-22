@@ -1,11 +1,12 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Threading;
 using Microsoft.CodeAnalysis;
 
 namespace Meadowlark.Foundation.Actors.Generators;
 
-/// <summary>Reads a wire protocol into the codecs its messages need, finding each type they hold.</summary>
+/// <summary>Reads a wire protocol, or an actor's state, into the codecs it needs, finding each type it holds.</summary>
 internal sealed class WireReader
 {
     private const string Values = "global::Meadowlark.Foundation.Actors.WireValues.";
@@ -13,12 +14,16 @@ internal sealed class WireReader
     private readonly Dictionary<ITypeSymbol, string> _names = new(SymbolEqualityComparer.Default);
     private readonly SortedDictionary<int, WireCodec> _codecs = [];
     private readonly ImmutableArray<DiagnosticInfo>.Builder _diagnostics = ImmutableArray.CreateBuilder<DiagnosticInfo>();
+    private readonly DiagnosticDescriptor _rule;
     private readonly Location _location;
 
-    private WireReader(Location location)
+    private WireReader(DiagnosticDescriptor rule, Location location)
     {
+        _rule = rule;
         _location = location;
     }
+
+    private bool IsState => _rule.Id == ActorDiagnostics.CannotSave.Id;
 
     public static WireModel? Read(INamedTypeSymbol protocol, AttributeData attribute)
     {
@@ -27,7 +32,7 @@ internal sealed class WireReader
             return null;
         }
 
-        var reader = new WireReader(protocol.Locations[0]);
+        var reader = new WireReader(ActorDiagnostics.CannotCross, protocol.Locations[0]);
         if (!protocol.IsUnion)
         {
             reader.Refuse($"{protocol.Name} must be a union to be a wire protocol");
@@ -44,6 +49,42 @@ internal sealed class WireReader
             Codecs: new EquatableArray<WireCodec>(reader._diagnostics.Count == 0 ? [.. reader._codecs.Values] : []),
             Diagnostics: new EquatableArray<DiagnosticInfo>(reader._diagnostics.ToImmutable()));
     }
+
+    /// <returns>The model, or <see langword="null"/> when the class keeps no state, or none can be generated for it.</returns>
+    public static StateModel? ReadState(INamedTypeSymbol type, CancellationToken cancellationToken)
+    {
+        // A class that cannot be added to is told so by ACT003, or by the compiler, which finds no ReadState.
+        var states = type.AllInterfaces.Where(face => ActorTypes.Is(face, "IStateful")).ToList();
+        if (states.Count == 0 || WritesOwnState(type) || ActorReader.ClassProblem(type, cancellationToken) is not null)
+        {
+            return null;
+        }
+
+        var reader = new WireReader(ActorDiagnostics.CannotSave, type.Locations[0]);
+        var state = states[0].TypeArguments[0];
+        var wire = string.Empty;
+        if (states.Count > 1)
+        {
+            reader.Refuse($"{type.Name} must keep one state, but implements IStateful<TState> {states.Count} times");
+        }
+        else
+        {
+            wire = reader.Value(state, $"{type.Name}'s state");
+        }
+
+        return new StateModel(
+            Namespace: type.ContainingNamespace.IsGlobalNamespace ? string.Empty : type.ContainingNamespace.ToDisplayString(),
+            Name: type.Name,
+            State: state.ToDisplayString(ActorTypes.Qualified),
+            Wire: wire,
+            Codecs: new EquatableArray<WireCodec>([.. reader._codecs.Values]),
+            Diagnostics: new EquatableArray<DiagnosticInfo>(reader._diagnostics.ToImmutable()));
+    }
+
+    private static bool WritesOwnState(INamedTypeSymbol type) => type.AllInterfaces
+        .Where(face => face.Name == "IStateful" && face.Arity == 0)
+        .SelectMany(face => face.GetMembers())
+        .Any(member => type.FindImplementationForInterfaceMember(member) is not null);
 
     private void CheckKind(string kind)
     {
@@ -81,7 +122,7 @@ internal sealed class WireReader
             return Values + "Enum<" + named.ToDisplayString(ActorTypes.Qualified) + ">()";
         }
 
-        if (ActorTypes.Is(named, "IReplyTo"))
+        if (ActorTypes.Is(named, "IReplyTo") && !IsState)
         {
             return Values + "ReplyTo(" + Value(named.TypeArguments[0], where) + ")";
         }
@@ -180,10 +221,10 @@ internal sealed class WireReader
 
     private string Refuse(ITypeSymbol type, string where)
     {
-        Refuse($"{where} is {type.ToDisplayString()}, which cannot cross between processes; "
-            + "use primitives, enums, positional records, unions, IReadOnlyList<T> or IReplyTo<T>, and an actor's key rather than its address");
+        Refuse($"{where} is {type.ToDisplayString()}, which cannot {(IsState ? "be saved" : "cross between processes")}; use primitives, enums, "
+            + $"positional records, unions{(IsState ? " or IReadOnlyList<T>" : ", IReadOnlyList<T> or IReplyTo<T>")}, and an actor's key rather than its address");
         return string.Empty;
     }
 
-    private void Refuse(string problem) => _diagnostics.Add(DiagnosticInfo.At(ActorDiagnostics.CannotCross, _location, problem));
+    private void Refuse(string problem) => _diagnostics.Add(DiagnosticInfo.At(_rule, _location, problem));
 }

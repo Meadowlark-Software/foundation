@@ -6,6 +6,8 @@ internal sealed record Withdraw(decimal Amount, IReplyTo<Withdrawal> ReplyTo);
 
 internal sealed record GetBalance(IReplyTo<Balance> ReplyTo);
 
+internal sealed record AccountState(decimal Balance);
+
 [WireProtocol("accounts")]
 internal union AccountMessage(Deposit, Withdraw, GetBalance);
 

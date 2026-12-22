@@ -7,9 +7,10 @@ public sealed class ChannelActorSystem : IActorSystem
 
     /// <summary>Initializes a new instance of the <see cref="ChannelActorSystem"/> class.</summary>
     /// <param name="time">The clock actors read, schedule on and time out asks with.</param>
-    public ChannelActorSystem(TimeProvider time)
+    /// <param name="store">Where actors that keep their state keep it, by their path.</param>
+    public ChannelActorSystem(TimeProvider time, IActorStore? store = null)
     {
-        _topLevel = new ActorChildren(parent: null, time);
+        _topLevel = new ActorChildren(parent: null, new ActorRuntime(time, store, Failed: null));
     }
 
     /// <inheritdoc/>

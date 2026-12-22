@@ -7,21 +7,21 @@ internal sealed class ActorChildren
     private readonly Dictionary<string, IActorCell> _cells = new(StringComparer.Ordinal);
     private readonly ActorPath? _parentPath;
     private readonly IActorCell? _parent;
-    private readonly TimeProvider _time;
+    private readonly ActorRuntime _runtime;
     private bool _closed;
 
-    public ActorChildren(IActorCell? parent, TimeProvider time)
+    public ActorChildren(IActorCell? parent, ActorRuntime runtime)
     {
         _parentPath = parent?.Path;
         _parent = parent;
-        _time = time;
+        _runtime = runtime;
     }
 
     /// <summary>Makes the actors of one kind, which sit under the kind's name but have no parent actor.</summary>
-    public ActorChildren(ActorPath kind, TimeProvider time)
+    public ActorChildren(ActorPath kind, ActorRuntime runtime)
     {
         _parentPath = kind;
-        _time = time;
+        _runtime = runtime;
     }
 
     public IActorRef<TMessage> Spawn<TMessage>(string name, Func<IActor<TMessage>> factory, SpawnOptions? options)
@@ -30,7 +30,7 @@ internal sealed class ActorChildren
         var resolved = options ?? SpawnOptions.Default;
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(resolved.MailboxCapacity, nameof(options));
 
-        var cell = new MailboxActorCell<TMessage>(path, factory, resolved, _time, this);
+        var cell = new MailboxActorCell<TMessage>(path, factory, resolved, _runtime, this);
         lock (_gate)
         {
             if (_closed)

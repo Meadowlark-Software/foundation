@@ -8,4 +8,10 @@ public sealed record ActorNodeOptions
 
     /// <summary>Gets how long an ask or delivery to another node waits when the caller does not say.</summary>
     public TimeSpan ReplyTimeout { get; init; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// Gets what is told of an actor that stopped for a failure its supervision could not deal with, such as a saved
+    /// state that cannot be read. The next message to its key starts it again.
+    /// </summary>
+    public Action<ActorPath, Exception>? ActorFailed { get; init; }
 }

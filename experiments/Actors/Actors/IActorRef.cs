@@ -25,9 +25,10 @@ public interface IActorRef<TMessage>
     /// <summary>Sends a message and waits until the actor has handled it, so a sender can acknowledge its own source.</summary>
     /// <param name="message">The message.</param>
     /// <param name="timeout">How long to wait, or <see langword="null"/> for the actor's default.</param>
+    /// <param name="command">Which durable command it is, if one; an actor that keeps its state handles it once.</param>
     /// <param name="cancellationToken">Stops the wait.</param>
-    /// <returns>Whether the actor handled it.</returns>
-    ValueTask<DeliveryOutcome> DeliverAsync(TMessage message, TimeSpan? timeout, CancellationToken cancellationToken);
+    /// <returns>Whether the actor handled it, now or before.</returns>
+    ValueTask<DeliveryOutcome> DeliverAsync(TMessage message, TimeSpan? timeout, CommandId? command, CancellationToken cancellationToken);
 
     /// <summary>Sends a request that carries a reply channel, waiting for room and then for the reply.</summary>
     /// <typeparam name="TReply">The reply's type.</typeparam>

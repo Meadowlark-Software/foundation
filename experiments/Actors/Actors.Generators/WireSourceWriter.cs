@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Meadowlark.Foundation.Actors.Generators;
 
-/// <summary>Writes a wire protocol's <c>Kind</c> and the codecs behind it.</summary>
+/// <summary>Writes a wire protocol's <c>Kind</c>, or how an actor's state is written and read, and the codecs behind it.</summary>
 /// <remarks>Static: a pure function of the model.</remarks>
 internal static class WireSourceWriter
 {
@@ -24,7 +24,31 @@ internal static class WireSourceWriter
             .AppendLine("        public static " + kind + " Kind => kind;")
             .AppendLine("    }")
             .AppendLine("}");
-        foreach (var codec in model.Codecs)
+        return WriteCodecs(source, model.Codecs);
+    }
+
+    public static string Write(StateModel model)
+    {
+        var codec = model.Name + "StateWire.Value";
+        var wire = Runtime + "IWireValue<" + model.State + ">";
+        var source = SourceText.Begin(model.Namespace)
+            .AppendLine("partial class " + model.Name)
+            .AppendLine("{")
+            .AppendLine("    void " + Runtime + "IStateful.WriteState(" + Runtime + "WireWriter writer) => " + codec + ".Write(writer, State);")
+            .AppendLine()
+            .AppendLine("    void " + Runtime + "IStateful.ReadState(" + Runtime + "WireReader reader) => State = " + codec + ".Read(reader);")
+            .AppendLine("}")
+            .AppendLine()
+            .AppendLine("file static class " + model.Name + "StateWire")
+            .AppendLine("{")
+            .AppendLine("    public static readonly " + wire + " Value = " + model.Wire + ";")
+            .AppendLine("}");
+        return WriteCodecs(source, model.Codecs);
+    }
+
+    private static string WriteCodecs(StringBuilder source, EquatableArray<WireCodec> codecs)
+    {
+        foreach (var codec in codecs)
         {
             source
                 .AppendLine()

@@ -7,16 +7,22 @@ internal sealed class TaskReply<TReply> : IReplyTo<TReply>
     private readonly Lock _gate = new();
     private readonly List<Action> _whenEnded = [];
     private bool _ended;
+    private bool _replied;
 
     public Task<TReply> Task => _reply.Task;
 
     public void Reply(TReply reply)
     {
-        if (!_reply.TrySetResult(reply))
+        if (Interlocked.Exchange(ref _replied, true))
         {
             throw new InvalidOperationException("A request can be replied to once, but was replied to again.");
         }
+
+        HeldReplies.Send(() => Complete(reply));
     }
+
+    /// <summary>Completes the ask at once, with a reply that came from another node or was held until now.</summary>
+    public void Complete(TReply reply) => _reply.TrySetResult(reply);
 
     public void Fail(Exception error) => _reply.TrySetException(error);
 

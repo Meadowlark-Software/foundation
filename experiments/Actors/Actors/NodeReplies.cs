@@ -58,7 +58,7 @@ internal sealed class NodeReplies : IReplyDirectory
     {
         try
         {
-            asked.Reply(wire.Read(new WireReader(json, this)));
+            asked.Complete(wire.Read(new WireReader(json, this)));
         }
 #pragma warning disable CA1031 // Whatever is wrong with the reply is the asker's to see.
         catch (Exception error)

@@ -8,5 +8,5 @@ internal interface IServedKind
     Task StopAsync();
 
     /// <returns>The answer for the sender.</returns>
-    ValueTask<byte[]> ReceiveAsync(string key, JsonElement message, WireConfirm confirm, TimeSpan wait, IReplyDirectory replies);
+    ValueTask<byte[]> ReceiveAsync(string key, JsonElement message, Sending sending, IReplyDirectory replies);
 }

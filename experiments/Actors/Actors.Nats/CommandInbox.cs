@@ -1,3 +1,4 @@
+using System.Globalization;
 using NATS.Client.Core;
 using NATS.Client.JetStream;
 using NATS.Client.JetStream.Models;
@@ -9,7 +10,8 @@ namespace Meadowlark.Foundation.Actors.Nats;
 /// has handled it, on whichever node it lives.
 /// </summary>
 /// <remarks>
-/// A command is given at least once, so its handler must be safe to run twice. Commands are given one at a time over
+/// A command is given at least once. An actor that keeps its state handles it once, as the two are saved together; any
+/// other actor's handler must be safe to run twice. Commands are given one at a time over
 /// all nodes that share the consumer, which keeps their order even when one is retried, at the cost of throughput.
 /// </remarks>
 public sealed class CommandInbox : IAsyncDisposable
@@ -35,7 +37,12 @@ public sealed class CommandInbox : IAsyncDisposable
     public static async Task<CommandInbox> StartAsync<TMessage>(
         INatsConnection nats, IActorNode node, ActorKind<TMessage> kind, CommandInboxOptions options, CancellationToken cancellationToken)
     {
-        var consumer = await new NatsJSContext(nats).CreateOrUpdateConsumerAsync(
+        var jetStream = new NatsJSContext(nats);
+        var stream = await jetStream.GetStreamAsync(options.Stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        // A stream made again under its old name counts from 1 again, so its commands must not pass for the old ones.
+        var source = $"{options.Stream}@{stream.Info.Created.ToString("O", CultureInfo.InvariantCulture)}";
+        var consumer = await jetStream.CreateOrUpdateConsumerAsync(
             options.Stream,
             new ConsumerConfig(options.Consumer)
             {
@@ -47,7 +54,8 @@ public sealed class CommandInbox : IAsyncDisposable
             },
             cancellationToken).ConfigureAwait(false);
 
-        return new CommandInbox(stopping => RunAsync(consumer, node, kind, options, stopping));
+        return new CommandInbox(stopping => RunAsync(
+            consumer, (command, token) => GiveAsync(command, node, kind, (options, source), token), stopping));
     }
 
     /// <inheritdoc/>
@@ -58,14 +66,14 @@ public sealed class CommandInbox : IAsyncDisposable
         _stopping.Dispose();
     }
 
-    private static async Task RunAsync<TMessage>(
-        INatsJSConsumer consumer, IActorNode node, ActorKind<TMessage> kind, CommandInboxOptions options, CancellationToken stopping)
+    private static async Task RunAsync(
+        INatsJSConsumer consumer, Func<INatsJSMsg<byte[]>, CancellationToken, Task> give, CancellationToken stopping)
     {
         try
         {
             await foreach (var command in consumer.ConsumeAsync<byte[]>(cancellationToken: stopping).ConfigureAwait(false))
             {
-                await GiveAsync(command, node, kind, options, stopping).ConfigureAwait(false);
+                await give(command, stopping).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) when (stopping.IsCancellationRequested)
@@ -75,8 +83,13 @@ public sealed class CommandInbox : IAsyncDisposable
     }
 
     private static async Task GiveAsync<TMessage>(
-        INatsJSMsg<byte[]> command, IActorNode node, ActorKind<TMessage> kind, CommandInboxOptions options, CancellationToken stopping)
+        INatsJSMsg<byte[]> command,
+        IActorNode node,
+        ActorKind<TMessage> kind,
+        (CommandInboxOptions Options, string Source) from,
+        CancellationToken stopping)
     {
+        var options = from.Options;
         try
         {
             var key = command.Subject[(options.SubjectPrefix.Length + 1)..];
@@ -90,7 +103,8 @@ public sealed class CommandInbox : IAsyncDisposable
                     await command.AckTerminateAsync(new AckOpts { TerminateReason = "An actor's key cannot hold '/'." }, stopping).ConfigureAwait(false);
                     break;
                 case DecodeOutcome<TMessage>.Decoded decoded:
-                    var outcome = await node.Get(kind, key).DeliverAsync(decoded.Message, options.HandleTimeout, stopping).ConfigureAwait(false);
+                    var id = command.Metadata is { } metadata ? new CommandId(from.Source, metadata.Sequence.Stream) : null;
+                    var outcome = await node.Get(kind, key).DeliverAsync(decoded.Message, options.HandleTimeout, id, stopping).ConfigureAwait(false);
                     if (outcome is DeliveryOutcome.Handled)
                     {
                         await command.AckAsync(cancellationToken: stopping).ConfigureAwait(false);

@@ -62,7 +62,8 @@ public static class WireValues
     public static IWireValue<T?> Optional<T>(IWireValue<T> inner)
         where T : class => new WireValue<T?>(
             (writer, value) => WriteOptional(writer, value is not null, () => inner.Write(writer, value!)), // Called only when it is not null.
-            reader => reader.Json.ValueKind == JsonValueKind.Null ? null : inner.Read(reader));
+            reader => reader.Json.ValueKind == JsonValueKind.Null ? null : inner.Read(reader),
+            isOptional: true);
 
     /// <summary>Makes how a value that may be null is written.</summary>
     /// <typeparam name="T">The value's type.</typeparam>
@@ -71,7 +72,8 @@ public static class WireValues
     public static IWireValue<T?> OptionalValue<T>(IWireValue<T> inner)
         where T : struct => new WireValue<T?>(
             (writer, value) => WriteOptional(writer, value.HasValue, () => inner.Write(writer, value.GetValueOrDefault())),
-            reader => reader.Json.ValueKind == JsonValueKind.Null ? null : inner.Read(reader));
+            reader => reader.Json.ValueKind == JsonValueKind.Null ? null : inner.Read(reader),
+            isOptional: true);
 
     /// <summary>Makes how a list is written.</summary>
     /// <typeparam name="T">The items' type.</typeparam>

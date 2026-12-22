@@ -21,9 +21,10 @@ internal sealed class KeyedActorRef<TMessage> : IActorRef<TMessage>
         ? await actor.TellAsync(message, cancellationToken).ConfigureAwait(false)
         : TellOutcomes.Stopped;
 
-    public async ValueTask<DeliveryOutcome> DeliverAsync(TMessage message, TimeSpan? timeout, CancellationToken cancellationToken) =>
+    public async ValueTask<DeliveryOutcome> DeliverAsync(
+        TMessage message, TimeSpan? timeout, CommandId? command, CancellationToken cancellationToken) =>
         _served.Find(_key) is { } actor
-            ? await actor.DeliverAsync(message, timeout, cancellationToken).ConfigureAwait(false)
+            ? await actor.DeliverAsync(message, timeout, command, cancellationToken).ConfigureAwait(false)
             : new DeliveryOutcome.NotAccepted(TellOutcomes.Stopped);
 
     public ValueTask<AskOutcome<TReply>> Ask<TReply>(

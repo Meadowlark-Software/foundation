@@ -43,7 +43,7 @@ node.Get(AccountMessage.Kind, "42").Deposit(10m);
 ```
 
 A case with no handler, a handler for a type that is not a case, and a message that cannot cross between processes all
-fail the build (`ACT001` to `ACT005`). A class that writes its own `Receive` is left alone.
+fail the build (`ACT001` to `ACT006`). A class that writes its own `Receive` is left alone.
 
 ## In and out of process
 
@@ -70,8 +70,37 @@ Messages from one sender to one actor keep their order. A remote `TellAsync` ret
 full, so it does not send twice. `Unreachable` after a node stops answering can still mean the message arrived.
 
 Only primitives, enums, positional records, unions, `IReadOnlyList<T>` and `IReplyTo<T>` cross. An unknown, missing or
-repeated property is refused, so both sides must have the same protocol. A union is an object named for its case:
+repeated property is refused, except that a missing one that may be null is null, so both sides must otherwise have the
+same protocol. A union is an object named for its case:
 `{"Deposit":{"amount":10}}`.
+
+## Saved state
+
+An actor keeps its state by declaring it, and its JSON is generated like a message's:
+
+```csharp
+public sealed record AccountState(decimal Balance);
+
+public sealed partial class Account : IActor<AccountMessage>, IStateful<AccountState>
+{
+    public AccountState State { get; private set; } = new(0m);
+
+    private void Handle(Deposit deposit) => State = new AccountState(State.Balance + deposit.Amount);
+}
+```
+
+Its node or system is given an `IActorStore`, such as `NatsActorStore`, which keeps each actor under its path in a NATS
+key-value bucket. The state is then:
+
+- **Loaded** before the first message, on whichever node the actor starts.
+- **Saved** after each message that changed it. A reply waits for the save, so nobody is told of what could be lost.
+- **Put back** to what was last saved when a handler throws, whatever the supervision strategy decides. The replies that
+  handler made are dropped, so the asker times out.
+- **Never overwritten by a second copy.** A save names the revision it changed, and the store refuses it if that is no
+  longer the latest. The actor's supervision is given an `ActorStateConflictException`, and the actor loads the newer state.
+
+A state record can gain a property only if it may be null; any other change to its properties makes saved states
+unreadable. An actor whose state cannot be read stops, leaves it as it is, and `ActorNodeOptions.ActorFailed` is told.
 
 ## Message broker
 
@@ -84,7 +113,9 @@ repeated property is refused, so both sides must have the same protocol. A union
 await using var inbox = await CommandInbox.StartAsync(nats, node, AccountMessage.Kind, commands, cancellationToken);
 ```
 
-A command is given at least once, so its handler must be safe to run twice. One that cannot be read is given up on;
+JetStream gives a command at least once. An actor that keeps its state handles it once, because the command's number is
+saved with the state; any other actor's handler must be safe to run twice. What a handler does elsewhere, such as
+telling another actor, can still happen twice. A command that cannot be read is given up on;
 one whose handler fails is sent again, up to `MaxAttempts` times. Commands are given one at a time, which keeps their
 order at the cost of throughput.
 
@@ -130,12 +161,17 @@ restarts with a new instance from its factory, stops, or stops and fails its par
 - An extension property can be static, so `AccountMessage.Kind` needs no partial union.
 - Distribution fits behind one address type only if in-process sends admit the outcomes of remote ones. The reverse,
   making remote sends look local, would hide the losses.
+- Replying before saving is the easy mistake: the asker acts on a change that a crash then undoes. Holding replies needs
+  to follow the handler through its awaits (an `AsyncLocal`), and to be cut where a handler starts another actor.
+- Saving a command's number with the state is all that handling it once takes, given a store that checks revisions.
 - An ask that refused a full mailbox outright was wrong: with a timeout already given, it waits for room within it.
 
 ## Not done
 
-- **State is lost when an actor stops, restarts or moves.** A `CommandInbox` command is acknowledged once handled, so
-  what its handler kept only in memory is lost too. An actor that matters must save its state itself.
+- Only replies wait for the save. A message a handler tells another actor goes at once, even if the save then fails.
+- A second copy of an actor cannot save over the first, but answers questions from its old state until it tries to.
+- Each change is a round trip to the store before the next message, and a state is saved whole. Nothing deletes one.
+- An actor that saves no state loses it when it stops, restarts or moves.
 - Nodes are a fixed list. One that is down leaves its actors `Unreachable`; nothing moves them, and changing the list
   means restarting every node together. Two nodes started with one name at the same moment are not detected.
 - An actor served by a node runs until it stops itself or the node stops; idle ones are not removed.

@@ -11,6 +11,8 @@ internal static class WireFrame
     public const string Key = "key";
     public const string Confirm = "confirm";
     public const string Wait = "waitMs";
+    public const string Source = "source";
+    public const string Number = "number";
     public const string Message = "message";
     public const string Reply = "reply";
     public const string Value = "value";

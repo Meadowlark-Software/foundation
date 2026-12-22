@@ -38,14 +38,22 @@ public sealed class WireReader
         }
     }
 
-    /// <summary>Reads one property of an object.</summary>
+    /// <summary>Reads one property of an object. A missing one that may be null is null, so a record can gain one.</summary>
     /// <typeparam name="T">The property's type.</typeparam>
     /// <param name="name">Its name.</param>
     /// <param name="wire">How it is read.</param>
     /// <returns>Its value.</returns>
-    public T Field<T>(string name, IWireValue<T> wire) => Json.TryGetProperty(name, out var value)
-        ? wire.Read(At(value))
-        : throw new FormatException($"Expected a property '{name}', but there is none.");
+    public T Field<T>(string name, IWireValue<T> wire)
+    {
+        if (Json.TryGetProperty(name, out var value))
+        {
+            return wire.Read(At(value));
+        }
+
+        return wire is WireValue<T> { IsOptional: true }
+            ? default! // An optional value's T is itself nullable, which the compiler cannot see here.
+            : throw new FormatException($"Expected a property '{name}', but there is none.");
+    }
 
     /// <summary>Makes the error for a union case this build does not know.</summary>
     /// <param name="known">The cases it knows.</param>

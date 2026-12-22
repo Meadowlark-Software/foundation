@@ -67,7 +67,7 @@ internal static class ActorReader
             ? HelpersReader.Read(protocol)
             : null;
 
-    private static string? ClassProblem(INamedTypeSymbol type, CancellationToken cancellationToken)
+    public static string? ClassProblem(INamedTypeSymbol type, CancellationToken cancellationToken)
     {
         var isPartial = type.DeclaringSyntaxReferences
             .Select(reference => reference.GetSyntax(cancellationToken))

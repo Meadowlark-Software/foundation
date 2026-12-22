@@ -6,7 +6,7 @@ namespace Meadowlark.Foundation.Actors.Generators;
 
 /// <summary>
 /// Writes each actor's <c>Receive</c>, a switch over its protocol's cases, a method per message for its address, and the
-/// codecs of a protocol that crosses between processes.
+/// codecs of a protocol that crosses between processes and of a state that is saved.
 /// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class ActorGenerator : IIncrementalGenerator
@@ -16,7 +16,7 @@ public sealed class ActorGenerator : IIncrementalGenerator
     {
         // Collected, as a partial class naming IActor twice, or two actors of one protocol, would write a file twice.
         var actors = context.SyntaxProvider.CreateSyntaxProvider(
-                static (node, _) => node is ClassDeclarationSyntax { BaseList: { } bases } && bases.Types.Any(NamesActor),
+                static (node, _) => node is ClassDeclarationSyntax { BaseList: { } bases } && bases.Types.Any(each => Names(each, "IActor")),
                 static (found, cancellationToken) => found.SemanticModel.GetDeclaredSymbol(found.Node, cancellationToken) is INamedTypeSymbol type
                     ? ActorReader.Read(type, cancellationToken)
                     : null)
@@ -34,6 +34,23 @@ public sealed class ActorGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(
             actors.SelectMany(static (all, _) => all.Select(model => model?.Helpers).OfType<ActorHelpers>().Distinct()),
             static (output, helpers) => AddHelpers(output, helpers));
+
+        var states = context.SyntaxProvider.CreateSyntaxProvider(
+                static (node, _) => node is ClassDeclarationSyntax { BaseList: { } bases } && bases.Types.Any(each => Names(each, "IStateful")),
+                static (found, cancellationToken) => found.SemanticModel.GetDeclaredSymbol(found.Node, cancellationToken) is INamedTypeSymbol type
+                    ? WireReader.ReadState(type, cancellationToken)
+                    : null)
+            .Collect()
+            .SelectMany(static (all, _) => all.OfType<StateModel>().Distinct());
+
+        context.RegisterSourceOutput(states, static (output, model) =>
+        {
+            Report(output, model.Diagnostics);
+            if (model.Diagnostics.IsEmpty)
+            {
+                output.AddSource(FileName(model.Namespace, model.Name, "State"), WireSourceWriter.Write(model));
+            }
+        });
 
         var protocols = context.SyntaxProvider.ForAttributeWithMetadataName(
             ActorTypes.WireProtocolAttribute,
@@ -56,10 +73,10 @@ public sealed class ActorGenerator : IIncrementalGenerator
         });
     }
 
-    private static bool NamesActor(BaseTypeSyntax type)
+    private static bool Names(BaseTypeSyntax type, string face)
     {
         var name = type.Type is QualifiedNameSyntax qualified ? qualified.Right : type.Type;
-        return name is GenericNameSyntax { Identifier.ValueText: "IActor" };
+        return name is GenericNameSyntax generic && generic.Identifier.ValueText == face;
     }
 
     private static void Report(SourceProductionContext output, EquatableArray<DiagnosticInfo> diagnostics)

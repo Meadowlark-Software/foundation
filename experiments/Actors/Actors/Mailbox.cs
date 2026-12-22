@@ -30,11 +30,11 @@ internal sealed class Mailbox<TMessage>
             return TellOutcomes.Stopped;
         }
 
-        return _room.Wait(0) ? Enqueue(message, null) : TellOutcomes.MailboxFull;
+        return _room.Wait(0) ? Enqueue(new Envelope<TMessage>.Message(message, null, null)) : TellOutcomes.MailboxFull;
     }
 
     public async ValueTask<TellOutcome> TellAsync(
-        TMessage message, TaskCompletionSource<DeliveryOutcome>? handled, CancellationToken cancellationToken)
+        Envelope<TMessage>.Message message, CancellationToken cancellationToken)
     {
         if (_stopping.IsCancellationRequested)
         {
@@ -51,7 +51,7 @@ internal sealed class Mailbox<TMessage>
             return TellOutcomes.Stopped;
         }
 
-        return Enqueue(message, handled);
+        return Enqueue(message);
     }
 
     public void Post(Envelope<TMessage> envelope) => _queue.Writer.TryWrite(envelope);
@@ -106,9 +106,9 @@ internal sealed class Mailbox<TMessage>
     private static void Drop(Envelope<TMessage> envelope) =>
         (envelope as Envelope<TMessage>.Message)?.Handled?.SetResult(new DeliveryOutcome.NotAccepted(TellOutcomes.Stopped));
 
-    private TellOutcome Enqueue(TMessage message, TaskCompletionSource<DeliveryOutcome>? handled)
+    private TellOutcome Enqueue(Envelope<TMessage>.Message message)
     {
-        if (_queue.Writer.TryWrite(new Envelope<TMessage>.Message(message, handled)))
+        if (_queue.Writer.TryWrite(message))
         {
             return TellOutcomes.Accepted;
         }

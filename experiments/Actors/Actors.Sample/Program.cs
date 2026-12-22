@@ -4,6 +4,7 @@ using Meadowlark.Foundation.Actors.Sample;
 using NATS.Client.Core;
 using NATS.Client.JetStream;
 using NATS.Client.JetStream.Models;
+using NATS.Client.KeyValueStore;
 
 #pragma warning disable RS0030 // The sample is this one file and has no test, so an injected console would only hide what it shows.
 
@@ -19,7 +20,9 @@ await jetStream.CreateOrUpdateStreamAsync(new StreamConfig(commands.Stream, [$"{
 
 // The same in every process: who owns which account.
 var placement = new RendezvousPlacement(new Dictionary<string, IReadOnlyList<string>> { ["accounts"] = ["bank-1", "bank-2"] });
-await using var node = new ActorNode(new ActorNodeOptions { Name = name }, placement, new NatsActorTransport(nats), TimeProvider.System);
+var store = await NatsActorStore.OpenAsync(nats, new NatsKVConfig("actors"), cancellationToken);
+var options = new ActorNodeOptions { Name = name, ActorFailed = (actor, error) => Console.WriteLine($"{actor} stopped: {error.Message}") };
+await using var node = new ActorNode(options, placement, new NatsActorTransport(nats), TimeProvider.System, store);
 
 if (name != "client")
 {

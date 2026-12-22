@@ -46,6 +46,14 @@ internal static class ActorDiagnostics
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    public static readonly DiagnosticDescriptor CannotSave = new(
+        "ACT006",
+        "An actor's state cannot be saved",
+        "{0}",
+        "Actors",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     public static DiagnosticDescriptor ById(string id) => id switch
     {
         "ACT001" => MissingHandler,
@@ -53,6 +61,7 @@ internal static class ActorDiagnostics
         "ACT003" => CannotGenerate,
         "ACT004" => BadHandler,
         "ACT005" => CannotCross,
-        _ => throw new ArgumentOutOfRangeException(nameof(id), id, "Expected ACT001 to ACT005."),
+        "ACT006" => CannotSave,
+        _ => throw new ArgumentOutOfRangeException(nameof(id), id, "Expected ACT001 to ACT006."),
     };
 }

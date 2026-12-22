@@ -8,19 +8,19 @@ internal sealed class ServedKind<TMessage> : IServedKind
     private readonly ActorKind<TMessage> _kind;
     private readonly Func<string, IActor<TMessage>> _factory;
     private readonly SpawnOptions _options;
-    private readonly TimeProvider _time;
+    private readonly ActorRuntime _runtime;
     private readonly ActorChildren _actors;
 
-    public ServedKind(ActorKind<TMessage> kind, Func<string, IActor<TMessage>> factory, SpawnOptions options, TimeProvider time)
+    public ServedKind(ActorKind<TMessage> kind, Func<string, IActor<TMessage>> factory, SpawnOptions options, ActorRuntime runtime)
     {
         _kind = kind;
         _factory = factory;
         _options = options;
-        _time = time;
-        _actors = new ActorChildren(ActorPath.TopLevel(kind.Name), time);
+        _runtime = runtime;
+        _actors = new ActorChildren(ActorPath.TopLevel(kind.Name), runtime);
     }
 
-    public TimeProvider Time => _time;
+    public TimeProvider Time => _runtime.Time;
 
     public TimeSpan ReplyTimeout => _options.ReplyTimeout;
 
@@ -28,36 +28,36 @@ internal sealed class ServedKind<TMessage> : IServedKind
 
     public Task StopAsync() => _actors.StopAllAsync(close: true);
 
-    public async ValueTask<byte[]> ReceiveAsync(string key, JsonElement message, WireConfirm confirm, TimeSpan wait, IReplyDirectory replies)
+    public async ValueTask<byte[]> ReceiveAsync(string key, JsonElement message, Sending sending, IReplyDirectory replies)
     {
         // Until the message is in the mailbox nothing here awaits, unless the mailbox is full, so messages keep their order.
         return _kind.Decode(message, replies) switch
         {
             DecodeOutcome<TMessage>.Malformed malformed => WireFrame.WriteAnswer(WireAnswer.Refused, malformed.Reason),
             DecodeOutcome<TMessage>.Decoded decoded => Find(key) is { } actor
-                ? await GiveAsync(actor, decoded.Message, confirm, wait).ConfigureAwait(false)
+                ? await GiveAsync(actor, decoded.Message, sending).ConfigureAwait(false)
                 : WireFrame.WriteAnswer(WireAnswer.Stopped),
         };
     }
 
-    private async ValueTask<byte[]> GiveAsync(IActorRef<TMessage> actor, TMessage message, WireConfirm confirm, TimeSpan wait) =>
-        confirm switch
+    private async ValueTask<byte[]> GiveAsync(IActorRef<TMessage> actor, TMessage message, Sending sending) =>
+        sending.Confirm switch
         {
             WireConfirm.None => WireFrame.WriteAnswer(actor.Tell(message)),
-            WireConfirm.Taken => await TakeAsync(actor, message, wait).ConfigureAwait(false),
-            WireConfirm.Handled => await actor.DeliverAsync(message, wait, CancellationToken.None).ConfigureAwait(false) switch
+            WireConfirm.Taken => await TakeAsync(actor, message, sending.Wait).ConfigureAwait(false),
+            WireConfirm.Handled => await actor.DeliverAsync(message, sending.Wait, sending.Command, CancellationToken.None).ConfigureAwait(false) switch
             {
                 DeliveryOutcome.Handled => WireFrame.WriteAnswer(WireAnswer.Handled),
                 DeliveryOutcome.Failed => WireFrame.WriteAnswer(WireAnswer.Failed),
                 DeliveryOutcome.TimedOut => WireFrame.WriteAnswer(WireAnswer.TimedOut),
                 DeliveryOutcome.NotAccepted refused => WireFrame.WriteAnswer(refused.Reason),
             },
-            _ => throw new ArgumentOutOfRangeException(nameof(confirm), confirm, "Expected None, Taken or Handled."),
+            _ => throw new ArgumentOutOfRangeException(nameof(sending), sending.Confirm, "Expected None, Taken or Handled."),
         };
 
     private async ValueTask<byte[]> TakeAsync(IActorRef<TMessage> actor, TMessage message, TimeSpan wait)
     {
-        using var deadline = new CancellationTokenSource(wait, _time);
+        using var deadline = new CancellationTokenSource(wait, Time);
         try
         {
             return WireFrame.WriteAnswer(await actor.TellAsync(message, deadline.Token).ConfigureAwait(false));
