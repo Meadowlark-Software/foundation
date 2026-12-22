@@ -254,7 +254,7 @@ public static class RegionSearch
     /// <summary>Runs one worker's pass over its share of the regions.</summary>
     private static ScanRunPart<THit> Worker<THit>(
         List<MemoryRegion> regions,
-        IReadOnlyList<long> regionLengths,
+        List<long> regionLengths,
         ScanShare share,
         int maximum,
         Func<MemoryRegion, int, long, ScanRunPart<THit>> scanRegion)
@@ -269,12 +269,18 @@ public static class RegionSearch
         // AggregateException. ScanMerge trims the merged hits to the same maximum, so stopping here loses nothing.
         for (var index = 0; index < reachable && remaining > 0 && hits.Count < maximum; index++)
         {
-            var found = scanRegion(regions[share.FirstRegion + index], maximum - hits.Count, remaining);
+            var length = regionLengths[share.FirstRegion + index];
+
+            // The share's budget is in region bytes, but ChunkedScan counts the overlap between chunks as read again. A
+            // region the budget covers is therefore read without a limit; otherwise, the overlap would use up the budget
+            // before the last chunk, and StoppedAtBudget would not show it.
+            var limit = length <= remaining ? long.MaxValue : remaining;
+            var found = scanRegion(regions[share.FirstRegion + index], maximum - hits.Count, limit);
 
             hits.AddRange(found.Hits);
             scanned += found.BytesScanned;
             unreadable += found.ChunksUnreadable;
-            remaining -= found.BytesScanned;
+            remaining -= length;
         }
 
         return new ScanRunPart<THit>(hits, scanned, unreadable);

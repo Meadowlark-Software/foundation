@@ -113,6 +113,12 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 ### Meadowlark.Foundation.Processes
 
 - **Changed** The XML docs, README, and exception messages are shorter and clearer.
+- **Fixed** `RegionSearch`, and the `IMemoryReader` searches that use it, no longer skip the end of the regions while
+  reporting `StoppedAtBudget` as `false`. The bytes that consecutive chunks share counted toward the budget, so a search
+  could stop before its last chunks, even with the default budget. `BytesScanned` includes those shared bytes, so it can
+  be greater than the budget.
+- **Fixed** `ChunkedScan.FindChildren` and `RegionSearch.FindChild` find a child whose start and pointer are on either
+  side of the point where the next chunk begins. Such a child was missed.
 
 ### Meadowlark.Foundation.Processes.Windows
 
