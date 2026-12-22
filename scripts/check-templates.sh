@@ -122,7 +122,7 @@ npx --yes -p "@angular/cli@$cli" -p "$schematics" ng new angular-app --collectio
 )
 
 echo "Checking that the app host, published to Docker Compose, gives the API the settings it refuses to start without"
-# They once went to the client, which is not deployed: WithClient returns the client's builder, and the API's variable
+# They once went to the client, which is not deployed: WithClient returned the client's builder, and the API's variable
 # was assigned from a chain that ended in it.
 cp src/AppHost/Program.cs "$work/AppHostProgram.cs"
 replace_in src/AppHost/Program.cs 'await builder.Build().RunAsync();' \

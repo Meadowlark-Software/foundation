@@ -10,8 +10,16 @@ take the version. Changes waiting for a release are under **Unreleased**.
 ### Every package
 
 - **Changed** Every package is at 0.21.0, because `IPersonSignOuts` moved, `IPersonSessions` is gone, the session's
-  OpenAPI tag is now `Session`, jobs and the outbox are traced, and the paging types moved to
-  `Meadowlark.Foundation.Platform`; the additions and fixes are below.
+  OpenAPI tag is now `Session`, jobs and the outbox are traced, the paging types moved to
+  `Meadowlark.Foundation.Platform`, and `WithClient` returns the service's builder; the additions and fixes are below.
+
+### Meadowlark.Foundation.AppHost
+
+- **Changed** `WithClient` returns the service's builder, not the client's, so settings chained after it go to the
+  service, which is deployed, and takes the client's own settings in `configureClient`.
+- **Upgrading** Move what you set on the builder `WithClient` returned, or read from it, into `configureClient`, such as
+  `configureClient: client => client.WithEnvironment("API_URL", api.GetEndpoint("http"))`. Look for settings chained
+  after the call: most still compile, and now go to the service.
 
 ### Meadowlark.Foundation.AppHost.Testing
 
@@ -73,9 +81,9 @@ take the version. Changes waiting for a release are under **Unreleased**.
 - **Fixed** A new repository's app host gives the published API its `AllowedHosts`, without which the API refuses to
   start, and, on Docker Compose, the certificate for its data protection keys. Both went to the client, which is not
   deployed.
-- **Upgrading** In a repository made from the template, end the `var api = …` chain in `src/AppHost/Program.cs` at
-  `.WithHealthProbes();` and call `api.WithClient(…);` as its own statement. `WithClient` returns the client's builder,
-  so the settings after it went to the client.
+- **Upgrading** A repository made from the template needs no edit for this: `WithClient` now returns the API's builder,
+  so the settings after it in `src/AppHost/Program.cs` reach the API. Give the deployment a value for the allowed hosts
+  and, on Docker Compose, for the certificate's file and password, if it has none.
 
 ### Meadowlark.Foundation.Web
 

@@ -1,5 +1,6 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Dotnet;
 using Aspire.Hosting.JavaScript;
 using Meadowlark.Foundation.AppHost.Tests.Shared;
 using static Meadowlark.Foundation.Tests.Shared.RepositoryFiles;
@@ -14,6 +15,8 @@ public sealed class ClientTests
     private const string Environment = "orders-env";
     private const string ComposeFile = "docker-compose.yaml";
     private const int DevServerPort = 4200;
+    private const string ServiceSetting = "ORDERS_SERVICE_SETTING";
+    private const string ClientSetting = "ORDERS_CLIENT_SETTING";
 
     // A client of its own, with a package.json, as the template's app host directory has none beside it.
     private static readonly string ClientDirectory = Path.Combine(RepositoryRoot, "test", "AppHost.Tests", "TestClient");
@@ -26,12 +29,13 @@ public sealed class ClientTests
         var builder = Model.CreateBuilder();
         var api = builder.AddDotnetProject(Api, Model.ApiProject);
 
-        var client = api.WithClient(Client, ClientDirectory, BuildDirectory);
+        api.WithClient(Client, ClientDirectory, BuildDirectory);
 
-        Assert.Equal(Client, client.Resource.Name);
-        Assert.Equal("start", Assert.Single(client.Resource.Annotations.OfType<JavaScriptRunScriptAnnotation>()).ScriptName);
-        Assert.Contains(Model.Waits(client.Resource), wait => wait.Resource == api.Resource);
-        var endpoint = Assert.Single(client.Resource.Annotations.OfType<EndpointAnnotation>());
+        var client = ClientOf(builder);
+        Assert.Equal(Client, client.Name);
+        Assert.Equal("start", Assert.Single(client.Annotations.OfType<JavaScriptRunScriptAnnotation>()).ScriptName);
+        Assert.Contains(Model.Waits(client), wait => wait.Resource == api.Resource);
+        var endpoint = Assert.Single(client.Annotations.OfType<EndpointAnnotation>());
         Assert.Equal("http", endpoint.UriScheme);
         Assert.True(endpoint.IsExternal);
         Assert.Null(endpoint.Port);
@@ -42,9 +46,9 @@ public sealed class ClientTests
     public async Task RunTheClientIsToldItsPortAndTheServicesAddressToPassTheApisPathsOn()
     {
         var builder = Model.CreateBuilder();
-        var client = builder.AddDotnetProject(Api, Model.ApiProject).WithClient(Client, ClientDirectory, BuildDirectory);
+        builder.AddDotnetProject(Api, Model.ApiProject).WithClient(Client, ClientDirectory, BuildDirectory);
 
-        var environment = await Model.EnvironmentAsync(client.Resource);
+        var environment = await Model.EnvironmentAsync(ClientOf(builder));
 
         Assert.Contains(ClientBuilderExtensions.PortVariable, environment.Keys);
         Assert.Contains(environment, variable => variable.Key.StartsWith($"services__{Api}__http__", StringComparison.Ordinal));
@@ -55,12 +59,32 @@ public sealed class ClientTests
     {
         var builder = Model.CreateBuilder();
 
-        var client = builder
+        builder
             .AddDotnetProject(Api, Model.ApiProject)
             .WithClient(Client, ClientDirectory, BuildDirectory, new ClientOptions { RunScript = "dev", DevServerPort = DevServerPort });
 
-        Assert.Equal("dev", Assert.Single(client.Resource.Annotations.OfType<JavaScriptRunScriptAnnotation>()).ScriptName);
-        Assert.Equal(DevServerPort, Assert.Single(client.Resource.Annotations.OfType<EndpointAnnotation>()).Port);
+        var client = ClientOf(builder);
+        Assert.Equal("dev", Assert.Single(client.Annotations.OfType<JavaScriptRunScriptAnnotation>()).ScriptName);
+        Assert.Equal(DevServerPort, Assert.Single(client.Annotations.OfType<EndpointAnnotation>()).Port);
+    }
+
+    [Fact]
+    public async Task RunTheClientsSettingsGoToTheClientAndThoseChainedAfterItToTheService()
+    {
+        var builder = Model.CreateBuilder();
+        var api = builder.AddDotnetProject(Api, Model.ApiProject);
+
+        var returned = api
+            .WithClient(Client, ClientDirectory, BuildDirectory, configureClient: client => client.WithEnvironment(ClientSetting, "client"))
+            .WithEnvironment(ServiceSetting, "service");
+
+        Assert.Same(api.Resource, returned.Resource);
+        var clientEnvironment = await Model.EnvironmentAsync(ClientOf(builder));
+        Assert.Contains(ClientSetting, clientEnvironment.Keys);
+        Assert.DoesNotContain(ServiceSetting, clientEnvironment.Keys);
+        var serviceEnvironment = await Model.EnvironmentAsync(api.Resource);
+        Assert.Contains(ServiceSetting, serviceEnvironment.Keys);
+        Assert.DoesNotContain(ClientSetting, serviceEnvironment.Keys);
     }
 
     [Fact]
@@ -69,10 +93,11 @@ public sealed class ClientTests
         var builder = Model.CreateBuilder();
         var api = builder.AddDotnetProject(Api, Model.ApiProject);
 
-        var client = api.WithClient(Client, ClientDirectory, BuildDirectory, new ClientOptions { WaitsForService = false });
+        api.WithClient(Client, ClientDirectory, BuildDirectory, new ClientOptions { WaitsForService = false });
 
-        Assert.DoesNotContain(Model.Waits(client.Resource), wait => wait.Resource == api.Resource);
-        Assert.Contains(client.Resource.Annotations.OfType<ResourceRelationshipAnnotation>(), relationship => relationship.Resource == api.Resource);
+        var client = ClientOf(builder);
+        Assert.DoesNotContain(Model.Waits(client), wait => wait.Resource == api.Resource);
+        Assert.Contains(client.Annotations.OfType<ResourceRelationshipAnnotation>(), relationship => relationship.Resource == api.Resource);
     }
 
     [Fact]
@@ -81,13 +106,14 @@ public sealed class ClientTests
         var builder = Model.CreatePublishBuilder();
         var api = builder.AddDotnetProject(Api, Model.ApiProject);
 
-        var client = api.WithClient(Client, ClientDirectory, BuildDirectory);
+        api.WithClient(Client, ClientDirectory, BuildDirectory);
 
         var copy = Assert.Single(api.Resource.Annotations.OfType<ContainerFilesDestinationAnnotation>());
-        Assert.Same(client.Resource, copy.Source);
+        var client = copy.Source;
+        Assert.Equal(Client, client.Name);
         Assert.Equal("./wwwroot", copy.DestinationPath);
-        Assert.Equal($"/app/{BuildDirectory}", Assert.Single(client.Resource.Annotations.OfType<ContainerFilesSourceAnnotation>()).SourcePath);
-        Assert.Empty(client.Resource.Annotations.OfType<EndpointAnnotation>());
+        Assert.Equal($"/app/{BuildDirectory}", Assert.Single(client.Annotations.OfType<ContainerFilesSourceAnnotation>()).SourcePath);
+        Assert.Empty(client.Annotations.OfType<EndpointAnnotation>());
     }
 
     [Fact]
@@ -95,11 +121,11 @@ public sealed class ClientTests
     {
         var builder = Model.CreatePublishBuilder();
 
-        var client = builder
+        var api = builder
             .AddDotnetProject(Api, Model.ApiProject)
             .WithClient(Client, ClientDirectory, BuildDirectory, new ClientOptions { PublishDockerfile = "../../publish.Dockerfile", PublishContext = "../.." });
 
-        var build = Assert.Single(client.Resource.Annotations.OfType<DockerfileBuildAnnotation>());
+        var build = Assert.Single(PublishedClientOf(api).Annotations.OfType<DockerfileBuildAnnotation>());
         Assert.Equal(Path.GetFullPath("../..", builder.AppHostDirectory), build.ContextPath);
         Assert.Equal(Path.GetFullPath("../../publish.Dockerfile", builder.AppHostDirectory), build.DockerfilePath);
     }
@@ -111,9 +137,9 @@ public sealed class ClientTests
     {
         var builder = Model.CreatePublishBuilder();
 
-        var client = builder.AddDotnetProject(Api, Model.ApiProject).WithClient(Client, ClientDirectory, buildDirectory);
+        var api = builder.AddDotnetProject(Api, Model.ApiProject).WithClient(Client, ClientDirectory, buildDirectory);
 
-        Assert.Equal($"/app/{BuildDirectory}", Assert.Single(client.Resource.Annotations.OfType<ContainerFilesSourceAnnotation>()).SourcePath);
+        Assert.Equal($"/app/{BuildDirectory}", Assert.Single(PublishedClientOf(api).Annotations.OfType<ContainerFilesSourceAnnotation>()).SourcePath);
     }
 
     [Theory]
@@ -141,6 +167,25 @@ public sealed class ClientTests
         Assert.DoesNotContain(Client, compose, StringComparison.Ordinal);
     }
 
+    // WithClient once returned the client's builder, so a setting chained after it went to the client, which is not
+    // deployed, and the published service started without it or refused to start.
+    [Fact]
+    public async Task PublishedASettingChainedAfterTheClientReachesTheService()
+    {
+        var files = await Model.PublishAsync(builder =>
+        {
+            builder.AddDockerComposeEnvironment(Environment).WithDashboard(false);
+            builder
+                .AddDotnetProject(Api, Model.ApiProject)
+                .WithClient(Client, ClientDirectory, BuildDirectory, configureClient: client => client.WithEnvironment(ClientSetting, "client"))
+                .WithEnvironment(ServiceSetting, "service");
+        });
+
+        var compose = files[ComposeFile];
+        Assert.Contains($"{ServiceSetting}: \"service\"", compose, StringComparison.Ordinal);
+        Assert.DoesNotContain(ClientSetting, compose, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task PublishedToContainerAppsOnlyTheServiceIsDeployed()
     {
@@ -153,4 +198,11 @@ public sealed class ClientTests
         Assert.Contains($"{Api}/{Api}.bicep", files.Keys);
         Assert.DoesNotContain(files, file => file.Key.Contains(Client, StringComparison.Ordinal) || file.Value.Contains(Client, StringComparison.Ordinal));
     }
+
+    private static JavaScriptAppResource ClientOf(IDistributedApplicationBuilder builder) =>
+        Assert.Single(builder.Resources.OfType<JavaScriptAppResource>());
+
+    // Published, Aspire puts a container in the client's place in the model, so the client is read from what the service copies.
+    private static IResource PublishedClientOf(IResourceBuilder<DotnetProjectResource> service) =>
+        Assert.Single(service.Resource.Annotations.OfType<ContainerFilesDestinationAnnotation>()).Source;
 }

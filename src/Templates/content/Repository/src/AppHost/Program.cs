@@ -12,8 +12,7 @@ var api = builder
     .WithHealthProbes();
 
 // The API serves the client from its own origin. Run here, the client's development server serves the pages and sends
-// /api on to the API; published, the client's build is copied into the API's image, and no development server is. A
-// statement of its own, because WithClient returns the client's builder, not the API's.
+// /api on to the API; published, the client's build is copied into the API's image, and no development server is.
 api.WithClient("starling-client", "../../angular-app", "dist/starling-app/browser");
 
 // A deployment names the hosts the API answers for, such as starling.example.com, separated by ';': outside Development
