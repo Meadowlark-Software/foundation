@@ -1,3 +1,1 @@
 #nullable enable
-*REMOVED*Meadowlark.Foundation.Jobs.JobSettings.Off.get -> System.Collections.Generic.IReadOnlyList<string!>!
-*REMOVED*Meadowlark.Foundation.Jobs.JobSettings.Off.init -> void
