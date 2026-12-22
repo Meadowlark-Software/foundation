@@ -102,6 +102,30 @@ key-value bucket. The state is then:
 A state record can gain a property only if it may be null; any other change to its properties makes saved states
 unreadable. An actor whose state cannot be read stops, leaves it as it is, and `ActorNodeOptions.ActorFailed` is told.
 
+## Messages that must arrive
+
+`Tell` can lose a message, and sends it even if the sender's save then fails. A handler uses `Send` for one that must
+arrive if, and only if, its own change is saved:
+
+```csharp
+private void Handle(Transfer transfer, IActorContext<AccountMessage> context)
+{
+    State = new AccountState(State.Balance - transfer.Amount);
+    context.Send(_node.Get(AccountMessage.Kind, transfer.To), new Deposit(transfer.Amount));
+}
+```
+
+The message is saved with the sender's state in one write. Its node then delivers it until the receiver has handled it,
+waiting up to 30 seconds between attempts, and has the sender forget it. A node that starts looks through the states of
+its own actors for messages a crash left.
+
+- Messages from one actor to another are handled in the order they were sent, and once each if the receiver keeps its
+  state. Any other receiver may be given one twice.
+- The sender must keep its state and be served by a node; the receiver must be found by kind and key. The message cannot
+  expect a reply.
+- A receiver that always fails a message holds up later ones from that sender, but no others. `actors.sends.retried`
+  counts the attempts that must be repeated.
+
 ## Message broker
 
 `Actors.Nats` holds the two ways a broker is used, and an actor's protocol knows of neither:
@@ -114,8 +138,8 @@ await using var inbox = await CommandInbox.StartAsync(nats, node, AccountMessage
 ```
 
 JetStream gives a command at least once. An actor that keeps its state handles it once, because the command's number is
-saved with the state; any other actor's handler must be safe to run twice. What a handler does elsewhere, such as
-telling another actor, can still happen twice. A command that cannot be read is given up on;
+saved with the state; any other actor's handler must be safe to run twice. What a handler does outside its state and
+`Send`, such as calling another service, can still happen twice. A command that cannot be read is given up on;
 one whose handler fails is sent again, up to `MaxAttempts` times. Commands are given one at a time, which keeps their
 order at the cost of throughput.
 
@@ -134,6 +158,9 @@ dotnet run --project Actors.Sample bank-1
 dotnet run --project Actors.Sample bank-2
 dotnet run --project Actors.Sample client
 ```
+
+`dotnet run --project Actors.Sample transfers` moves money between accounts at random for 20 seconds, then checks the
+total. Kill and restart the banks while it runs.
 
 `dotnet publish Actors.Sample -c Release` makes one native executable of it, with no trimming or AOT warnings.
 
@@ -164,11 +191,15 @@ restarts with a new instance from its factory, stops, or stops and fails its par
 - Replying before saving is the easy mistake: the asker acts on a change that a crash then undoes. Holding replies needs
   to follow the handler through its awaits (an `AsyncLocal`), and to be cut where a handler starts another actor.
 - Saving a command's number with the state is all that handling it once takes, given a store that checks revisions.
+- Sending reliably needs no broker: the sender's saved state is the queue, and the receiver's is the record of what it
+  has handled. What it does need is something to wake an actor that crashed with messages unsent.
 - An ask that refused a full mailbox outright was wrong: with a timeout already given, it waits for room within it.
 
 ## Not done
 
-- Only replies wait for the save. A message a handler tells another actor goes at once, even if the save then fails.
+- Only replies and `Send` wait for the save. What a handler tells another actor goes at once, even if the save then fails.
+- An actor's state grows by one number for each actor that ever sent to it, and nothing removes them.
+- A node that starts reads the state of every actor it owns to find unsent messages, which many actors would make slow.
 - A second copy of an actor cannot save over the first, but answers questions from its old state until it tries to.
 - Each change is a round trip to the store before the next message, and a state is saved whole. Nothing deletes one.
 - An actor that saves no state loses it when it stops, restarts or moves.

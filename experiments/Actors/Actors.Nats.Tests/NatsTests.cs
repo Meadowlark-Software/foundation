@@ -181,6 +181,18 @@ public sealed class NatsTests : IAsyncDisposable
         {
             Assert.Equal(key, Encoding.UTF8.GetString((await store.LoadAsync(server.Get(TallyMessage.Kind, key).Path))?.Json ?? []));
         }
+
+        var listed = new List<string>();
+        await foreach (var key in store.ListKeysAsync("tallies", Cancellation))
+        {
+            listed.Add(key);
+        }
+
+        Assert.Equal(keys.Order(StringComparer.Ordinal), listed.Order(StringComparer.Ordinal));
+        await foreach (var key in store.ListKeysAsync("others", Cancellation))
+        {
+            Assert.Fail($"Listed {key} of another kind.");
+        }
     }
 
     [Fact]

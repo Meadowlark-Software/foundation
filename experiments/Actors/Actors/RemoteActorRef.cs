@@ -1,9 +1,8 @@
 namespace Meadowlark.Foundation.Actors;
 
 /// <summary>The address of an actor that lives on another node.</summary>
-internal sealed class RemoteActorRef<TMessage> : IActorRef<TMessage>
+internal sealed class RemoteActorRef<TMessage> : IActorRef<TMessage>, IKeyedRef<TMessage>
 {
-    private readonly ActorKind<TMessage> _kind;
     private readonly string _key;
     private readonly string _owner;
     private readonly NodeLink _link;
@@ -11,7 +10,7 @@ internal sealed class RemoteActorRef<TMessage> : IActorRef<TMessage>
 
     public RemoteActorRef(ActorKind<TMessage> kind, ActorPath path, string owner, NodeLink link, NodeReplies replies)
     {
-        _kind = kind;
+        Kind = kind;
         _key = path.Name;
         _owner = owner;
         _link = link;
@@ -20,6 +19,8 @@ internal sealed class RemoteActorRef<TMessage> : IActorRef<TMessage>
     }
 
     public ActorPath Path { get; }
+
+    public ActorKind<TMessage> Kind { get; }
 
     private TimeSpan ReplyTimeout => _link.Options.ReplyTimeout;
 
@@ -101,18 +102,6 @@ internal sealed class RemoteActorRef<TMessage> : IActorRef<TMessage>
         };
     }
 
-    private byte[] Frame(TMessage message, Sending sending) => WireFrame.Write(json =>
-    {
-        json.WriteString(WireFrame.Kind, _kind.Name);
-        json.WriteString(WireFrame.Key, _key);
-        json.WriteString(WireFrame.Confirm, sending.Confirm.ToString());
-        json.WriteNumber(WireFrame.Wait, (long)sending.Wait.TotalMilliseconds);
-        if (sending.Command is { } command)
-        {
-            json.WriteString(WireFrame.Source, command.Source);
-            json.WriteNumber(WireFrame.Number, command.Number);
-        }
-
-        new WireWriter(json, _replies).Field(WireFrame.Message, message, _kind.Wire);
-    });
+    private byte[] Frame(TMessage message, Sending sending) => WireFrame.WriteMessage(
+        (Kind.Name, _key), sending, json => Kind.Wire.Write(new WireWriter(json, _replies), message));
 }

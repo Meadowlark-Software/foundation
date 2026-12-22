@@ -8,6 +8,7 @@ internal sealed class NodeLink : IDisposable
     private readonly IActorTransport _transport;
     private readonly Meter _meter = new("Meadowlark.Foundation.Actors");
     private readonly Counter<long> _dropped;
+    private readonly Counter<long> _retried;
 
     public NodeLink(ActorNodeOptions options, IActorTransport transport, TimeProvider time)
     {
@@ -15,6 +16,7 @@ internal sealed class NodeLink : IDisposable
         Time = time;
         _transport = transport;
         _dropped = _meter.CreateCounter<long>("actors.messages.dropped", description: "Messages no sender was told were lost.");
+        _retried = _meter.CreateCounter<long>("actors.sends.retried", description: "Attempts to deliver a saved message that must be repeated.");
     }
 
     public ActorNodeOptions Options { get; }
@@ -27,6 +29,8 @@ internal sealed class NodeLink : IDisposable
         _transport.RequestAsync(node, message, cancellationToken);
 
     public void CountDropped(string reason) => _dropped.Add(1, new KeyValuePair<string, object?>("reason", reason));
+
+    public void CountRetried(string reason) => _retried.Add(1, new KeyValuePair<string, object?>("reason", reason));
 
     public void Dispose() => _meter.Dispose();
 

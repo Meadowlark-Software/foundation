@@ -36,6 +36,23 @@ internal static class WireFrame
         return buffer.WrittenSpan.ToArray();
     }
 
+    /// <summary>Writes a message to an actor.</summary>
+    public static byte[] WriteMessage((string Kind, string Key) actor, Sending sending, Action<Utf8JsonWriter> message) => Write(json =>
+    {
+        json.WriteString(Kind, actor.Kind);
+        json.WriteString(Key, actor.Key);
+        json.WriteString(Confirm, sending.Confirm.ToString());
+        json.WriteNumber(Wait, (long)sending.Wait.TotalMilliseconds);
+        if (sending.Command is { } command)
+        {
+            json.WriteString(Source, command.Source);
+            json.WriteNumber(Number, command.Number);
+        }
+
+        json.WritePropertyName(Message);
+        message(json);
+    });
+
     public static byte[] WriteAnswer(WireAnswer answer, string? reason = null) => Write(json =>
     {
         json.WriteString(Answer, answer.ToString());

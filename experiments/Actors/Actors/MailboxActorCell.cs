@@ -2,14 +2,12 @@ namespace Meadowlark.Foundation.Actors;
 
 /// <summary>
 /// One actor: the loop that handles its mailbox one envelope at a time, its supervision and its place in the hierarchy.
-/// It is also the actor's address and the context its handlers are given.
+/// It is also the actor's address.
 /// </summary>
-internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessage>, IActorContext<TMessage>
+internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessage>
 {
     private readonly TaskCompletionSource _terminated = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly WatchList _watches = new();
-    private readonly Lock _timersGate = new();
-    private readonly List<ITimer> _timers = [];
     private readonly Mailbox<TMessage> _mailbox;
     private readonly Func<IActor<TMessage>> _factory;
     private readonly SpawnOptions _options;
@@ -18,6 +16,7 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
     private readonly ActorChildren _children;
     private readonly RestartBudget _restarts;
     private readonly SavedState _state;
+    private readonly CellContext<TMessage> _context;
     private IActor<TMessage> _actor;
 
     public MailboxActorCell(
@@ -32,14 +31,13 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         _children = new ActorChildren(this, runtime);
         _restarts = new RestartBudget(runtime.Time);
         _actor = factory();
-        _state = new SavedState(_actor, path, runtime.Store);
+        _state = new SavedState(_actor, path, runtime);
+        _context = new CellContext<TMessage>(this, _children, _watches, _state);
     }
 
     public ActorPath Path { get; }
 
     public TimeProvider Time => _runtime.Time;
-
-    public IActorRef<TMessage> Self => this;
 
     public CancellationToken Stopping => _mailbox.Stopping;
 
@@ -80,27 +78,6 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         Func<IReplyTo<TReply>, TMessage> request, TimeSpan? timeout, CancellationToken cancellationToken) =>
         AskExchange.RunAsync(this, request, timeout ?? _options.ReplyTimeout, Time, cancellationToken);
 
-    public IActorRef<TChild> Spawn<TChild>(string name, Func<IActor<TChild>> factory, SpawnOptions? options = null) =>
-        _children.Spawn(name, factory, options);
-
-    public void Watch<TOther>(IActorRef<TOther> other) => _watches.Watch(this, WatchList.CellOf(other));
-
-    public void Unwatch<TOther>(IActorRef<TOther> other) => _watches.Unwatch(this, WatchList.CellOf(other));
-
-    public ITimer Schedule(TMessage message, TimeSpan delay, TimeSpan? period = null)
-    {
-        // A tick that finds the mailbox full or the actor stopped is dropped, as a timer cannot wait.
-        var timer = Time.CreateTimer(_ => Tell(message), null, delay, period ?? Timeout.InfiniteTimeSpan);
-        lock (_timersGate)
-        {
-            _timers.Add(timer);
-        }
-
-        return timer;
-    }
-
-    public void Stop() => RequestStop();
-
     public void RequestStop() => _mailbox.RequestStop();
 
     public void PostSignal(Signal signal) => _mailbox.Post(new Envelope<TMessage>.SystemSignal(signal));
@@ -110,6 +87,12 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
     public bool AddWatcher(IActorCell watcher) => _watches.AddWatcher(watcher);
 
     public void RemoveWatcher(IActorCell watcher) => _watches.RemoveWatcher(watcher);
+
+    public Task<bool> ForgetSentAsync(CommandId command)
+    {
+        var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        return _mailbox.Post(new Envelope<TMessage>.SentHandled(command, done)) ? done.Task : Task.FromResult(false);
+    }
 
     private async Task RunAsync()
     {
@@ -151,6 +134,11 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         else
         {
             _terminated.SetException(failure);
+            if (_state.IsUnknown)
+            {
+                _runtime.Sends?.Recover(Path);
+            }
+
             _runtime.Failed?.Invoke(Path, failure);
         }
     }
@@ -164,16 +152,20 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
                 case Envelope<TMessage>.Message message:
                     if (!_state.HasHandled(message.Command))
                     {
-                        await _state.HandleAsync(_actor, () => _actor.Receive(message.Value, this), message.Command).ConfigureAwait(false);
+                        await _state.HandleAsync(_actor, () => _actor.Receive(message.Value, _context), message.Command).ConfigureAwait(false);
                     }
 
                     message.Handled?.SetResult(new DeliveryOutcome.Handled());
                     break;
                 case Envelope<TMessage>.SystemSignal signal:
-                    await _state.HandleAsync(_actor, () => _actor.OnSignal(signal.Signal, this), null).ConfigureAwait(false);
+                    await _state.HandleAsync(_actor, () => _actor.OnSignal(signal.Signal, _context), null).ConfigureAwait(false);
                     break;
                 case Envelope<TMessage>.ChildEscalated escalated:
                     await SuperviseAsync(escalated.Error).ConfigureAwait(false);
+                    break;
+                case Envelope<TMessage>.SentHandled sent:
+                    await _state.ForgetSentAsync(_actor, sent.Command).ConfigureAwait(false);
+                    sent.Done.SetResult(true);
                     break;
                 case Envelope<TMessage>.StopRequested:
                     break;
@@ -185,6 +177,7 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         {
             // Told first, so a sender learns of the failure even if supervising it fails.
             (envelope as Envelope<TMessage>.Message)?.Handled?.SetResult(new DeliveryOutcome.Failed());
+            (envelope as Envelope<TMessage>.SentHandled)?.Done.SetResult(false);
             await SuperviseAsync(error).ConfigureAwait(false);
         }
     }
@@ -218,20 +211,10 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
     {
         await _children.StopAllAsync(close: true).ConfigureAwait(false);
 
-        ITimer[] timers;
-        lock (_timersGate)
-        {
-            timers = [.. _timers];
-            _timers.Clear();
-        }
-
-        foreach (var timer in timers)
-        {
-            await timer.DisposeAsync().ConfigureAwait(false);
-        }
+        await _context.StopTimersAsync().ConfigureAwait(false);
 
         // After a failure the state may never have been loaded, so it is not saved over what the store holds.
-        ValueTask Stop() => _actor.OnSignal(new Signal.Stopping(), this);
+        ValueTask Stop() => _actor.OnSignal(new Signal.Stopping(), _context);
         await (save ? _state.HandleAsync(_actor, Stop, null) : Stop().AsTask()).ConfigureAwait(false);
     }
 }

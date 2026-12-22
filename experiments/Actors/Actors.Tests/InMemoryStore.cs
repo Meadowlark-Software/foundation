@@ -24,6 +24,11 @@ internal sealed class InMemoryStore : IActorStore
 
     public ValueTask<StoredState?> LoadAsync(ActorPath actor) => ValueTask.FromResult(_states.GetValueOrDefault(actor.ToString()));
 
+    public IAsyncEnumerable<string> ListKeysAsync(string kind, CancellationToken cancellationToken) => _states.Keys
+        .Where(path => path.StartsWith($"/{kind}/", StringComparison.Ordinal))
+        .Select(path => path[(kind.Length + 2)..])
+        .ToAsyncEnumerable();
+
     public async ValueTask<ulong?> SaveAsync(ActorPath actor, byte[] json, ulong revision)
     {
         await BeforeSave;

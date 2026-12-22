@@ -20,11 +20,18 @@ internal sealed class ServedKind<TMessage> : IServedKind
         _actors = new ActorChildren(ActorPath.TopLevel(kind.Name), runtime);
     }
 
+    public ActorKind<TMessage> Kind => _kind;
+
     public TimeProvider Time => _runtime.Time;
 
     public TimeSpan ReplyTimeout => _options.ReplyTimeout;
 
     public IActorRef<TMessage>? Find(string key) => _actors.FindOrSpawn(key, () => _factory(key), _options);
+
+    public void Start(string key) => Find(key);
+
+    public Task<bool> ForgetSentAsync(string key, CommandId command) =>
+        (Find(key) as IActorCell)?.ForgetSentAsync(command) ?? Task.FromResult(false);
 
     public Task StopAsync() => _actors.StopAllAsync(close: true);
 

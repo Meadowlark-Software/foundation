@@ -11,7 +11,11 @@ internal sealed class SavedState
 
     private readonly Dictionary<string, ulong> _commands = new(StringComparer.Ordinal);
     private readonly ActorPath _actor;
+    private readonly ActorRuntime _runtime;
     private readonly IActorStore? _store;
+    private readonly Outbox _outbox = new();
+    private readonly bool _isKept;
+    private bool _isHandling;
 
     // What an actor never saved starts from.
     private byte[]? _initial;
@@ -19,16 +23,21 @@ internal sealed class SavedState
     // Null while what the store holds is unknown: before the first load, and after a save that failed.
     private StoredState? _saved;
 
-    public SavedState(object actor, ActorPath path, IActorStore? store)
+    public SavedState(object actor, ActorPath path, ActorRuntime runtime)
     {
-        if (actor is IStateful && store is null)
+        _isKept = actor is IStateful;
+        if (_isKept && runtime.Store is null)
         {
             throw new InvalidOperationException($"'{path}' keeps its state, so its system or node must be given an {nameof(IActorStore)}.");
         }
 
         _actor = path;
-        _store = store;
+        _runtime = runtime;
+        _store = runtime.Store;
     }
+
+    /// <summary>Gets a value indicating whether the actor's state is kept, but what is in the store is not known.</summary>
+    public bool IsUnknown => _isKept && _saved is null;
 
     public bool HasHandled(CommandId? command) =>
         command is not null && _commands.TryGetValue(command.Source, out var last) && command.Number <= last;
@@ -44,9 +53,37 @@ internal sealed class SavedState
         _initial ??= Write(stateful);
         _saved ??= await _store.LoadAsync(_actor).ConfigureAwait(false) ?? new StoredState(_initial, 0);
         Read(stateful, _saved.Json);
+        _outbox.Dispatch(_actor, _runtime.Sends);
     }
 
-    /// <summary>Runs a handler, then saves the state if it changed, then sends the replies the handler made.</summary>
+    /// <summary>Adds a message to those saved, and then sent, when the handler running now is done.</summary>
+    public void Send<TOther>(IActorRef<TOther> receiver, TOther message)
+    {
+        if (!_isKept || _runtime.Sends is null || _actor.Parent is not { Parent: null })
+        {
+            throw new InvalidOperationException(
+                $"'{_actor}' cannot send a message that must arrive, as it must be saved first; only an {nameof(IStateful)} actor served by a node can.");
+        }
+
+        if (!_isHandling)
+        {
+            throw new InvalidOperationException($"'{_actor}' is not handling a message, so there is no save for this one to go with.");
+        }
+
+        _outbox.Add(_actor, receiver, message, _runtime.Time);
+    }
+
+    /// <summary>Saves that a message sent was handled, so it is not sent again.</summary>
+    public async Task ForgetSentAsync(object actor, CommandId command)
+    {
+        if (actor is IStateful stateful && _store is not null)
+        {
+            _outbox.Remove(command.Source, command.Number);
+            await SaveAsync(stateful, _store, null).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Runs a handler, then saves the state if it changed, then sends the replies and messages the handler made.</summary>
     /// <param name="actor">The actor, already restored.</param>
     /// <param name="handler">The handler.</param>
     /// <param name="command">Which durable command it handles, if one.</param>
@@ -62,6 +99,7 @@ internal sealed class SavedState
 
         var replies = new HeldReplies();
         HeldReplies.Hold(replies);
+        _isHandling = true;
         try
         {
             await handler().ConfigureAwait(false);
@@ -72,7 +110,12 @@ internal sealed class SavedState
             replies.Drop();
             throw;
         }
+        finally
+        {
+            _isHandling = false;
+        }
 
+        _outbox.Dispatch(_actor, _runtime.Sends);
         replies.Release();
     }
 
@@ -112,6 +155,7 @@ internal sealed class SavedState
         }
 
         json.WriteEndObject();
+        _outbox.Write(json);
     });
 
     private void Read(IStateful actor, byte[] json)
@@ -123,5 +167,7 @@ internal sealed class SavedState
         {
             _commands[command.Name] = command.Value.GetUInt64();
         }
+
+        _outbox.Read(document.RootElement);
     }
 }

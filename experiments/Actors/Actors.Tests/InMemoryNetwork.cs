@@ -7,6 +7,11 @@ internal sealed class InMemoryNetwork : IActorTransport
 {
     private readonly ConcurrentDictionary<string, Func<ReadOnlyMemory<byte>, ValueTask<byte[]>>> _nodes = new(StringComparer.Ordinal);
 
+    private int _answersToLose;
+
+    /// <summary>Has the next requests be received, but not answered.</summary>
+    public void LoseAnswers(int count) => _answersToLose = count;
+
     public ValueTask<IAsyncDisposable> ListenAsync(
         string node, Func<ReadOnlyMemory<byte>, ValueTask<byte[]>> receive, CancellationToken cancellationToken)
     {
@@ -22,8 +27,16 @@ internal sealed class InMemoryNetwork : IActorTransport
         }
     }
 
-    public async ValueTask<byte[]?> RequestAsync(string node, byte[] message, CancellationToken cancellationToken) =>
-        _nodes.TryGetValue(node, out var receive) ? await receive(message).AsTask().WaitAsync(cancellationToken) : null;
+    public async ValueTask<byte[]?> RequestAsync(string node, byte[] message, CancellationToken cancellationToken)
+    {
+        if (!_nodes.TryGetValue(node, out var receive))
+        {
+            return null;
+        }
+
+        var answer = await receive(message).AsTask().WaitAsync(cancellationToken);
+        return Interlocked.Decrement(ref _answersToLose) >= 0 ? throw new TimeoutException("The answer was lost.") : answer;
+    }
 
     private sealed class Listening : IAsyncDisposable
     {

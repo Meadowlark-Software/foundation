@@ -8,7 +8,7 @@ using NATS.Client.KeyValueStore;
 
 #pragma warning disable RS0030 // The sample is this one file and has no test, so an injected console would only hide what it shows.
 
-// Run "bank-1" and "bank-2" in two processes, then "client" in a third; the server's address may follow the name.
+// Run "bank-1" and "bank-2" in two processes, then "client" or "transfers" in a third; the server's address may follow the name.
 var name = args is [var given, ..] ? given : "client";
 var url = args is [_, var server] ? server : "nats://localhost:4222";
 var cancellationToken = CancellationToken.None;
@@ -24,9 +24,9 @@ var store = await NatsActorStore.OpenAsync(nats, new NatsKVConfig("actors"), can
 var options = new ActorNodeOptions { Name = name, ActorFailed = (actor, error) => Console.WriteLine($"{actor} stopped: {error.Message}") };
 await using var node = new ActorNode(options, placement, new NatsActorTransport(nats), TimeProvider.System, store);
 
-if (name != "client")
+if (name is not ("client" or "transfers"))
 {
-    node.Serve(AccountMessage.Kind, _ => new Account(name));
+    node.Serve(AccountMessage.Kind, _ => new Account(node, name));
     await node.StartAsync(cancellationToken);
     await using var inbox = await CommandInbox.StartAsync(nats, node, AccountMessage.Kind, commands, cancellationToken);
 
@@ -42,6 +42,12 @@ if (name != "client")
 }
 
 await node.StartAsync(cancellationToken);
+if (name == "transfers")
+{
+    await Transfers.RunAsync(node, TimeProvider.System, cancellationToken);
+    return;
+}
+
 foreach (var key in new[] { "ann", "bob", "cat", "dee" })
 {
     var account = node.Get(AccountMessage.Kind, key);

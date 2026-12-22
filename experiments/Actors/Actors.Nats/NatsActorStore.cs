@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 using NATS.Client.Core;
 using NATS.Client.JetStream;
@@ -38,6 +39,16 @@ public sealed class NatsActorStore : IActorStore
     }
 
     /// <inheritdoc/>
+    public async IAsyncEnumerable<string> ListKeysAsync(string kind, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var prefix = $"{Escape(kind)}.";
+        await foreach (var key in _bucket.GetKeysAsync([$"{prefix}*"], cancellationToken: cancellationToken).ConfigureAwait(false))
+        {
+            yield return Unescape(key[prefix.Length..]);
+        }
+    }
+
+    /// <inheritdoc/>
     public async ValueTask<ulong?> SaveAsync(ActorPath actor, byte[] json, ulong revision)
     {
         var saved = revision == 0
@@ -74,5 +85,24 @@ public sealed class NatsActorStore : IActorStore
         }
 
         return escaped.ToString();
+    }
+
+    private static string Unescape(string escaped)
+    {
+        var bytes = new List<byte>();
+        for (var index = 0; index < escaped.Length; index++)
+        {
+            if (escaped[index] == '=')
+            {
+                bytes.Add(byte.Parse(escaped.AsSpan(index + 1, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture));
+                index += 2;
+            }
+            else
+            {
+                bytes.Add((byte)escaped[index]);
+            }
+        }
+
+        return Encoding.UTF8.GetString([.. bytes]);
     }
 }

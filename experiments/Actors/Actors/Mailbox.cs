@@ -54,7 +54,8 @@ internal sealed class Mailbox<TMessage>
         return Enqueue(message);
     }
 
-    public void Post(Envelope<TMessage> envelope) => _queue.Writer.TryWrite(envelope);
+    /// <returns>Whether it was queued, which it is not once the actor has stopped.</returns>
+    public bool Post(Envelope<TMessage> envelope) => _queue.Writer.TryWrite(envelope);
 
     /// <summary>Refuses new messages, and has the reader drop those queued.</summary>
     public void RequestStop()
@@ -103,8 +104,11 @@ internal sealed class Mailbox<TMessage>
         }
     }
 
-    private static void Drop(Envelope<TMessage> envelope) =>
+    private static void Drop(Envelope<TMessage> envelope)
+    {
         (envelope as Envelope<TMessage>.Message)?.Handled?.SetResult(new DeliveryOutcome.NotAccepted(TellOutcomes.Stopped));
+        (envelope as Envelope<TMessage>.SentHandled)?.Done.SetResult(false);
+    }
 
     private TellOutcome Enqueue(Envelope<TMessage>.Message message)
     {

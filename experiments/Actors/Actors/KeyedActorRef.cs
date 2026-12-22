@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Actors;
 
 /// <summary>The address of an actor of a kind this node owns, looked up on each send, as a stopped one starts afresh.</summary>
-internal sealed class KeyedActorRef<TMessage> : IActorRef<TMessage>
+internal sealed class KeyedActorRef<TMessage> : IActorRef<TMessage>, IKeyedRef<TMessage>
 {
     private readonly ServedKind<TMessage> _served;
     private readonly string _key;
@@ -14,6 +14,8 @@ internal sealed class KeyedActorRef<TMessage> : IActorRef<TMessage>
     }
 
     public ActorPath Path { get; }
+
+    public ActorKind<TMessage> Kind => _served.Kind;
 
     public TellOutcome Tell(TMessage message) => _served.Find(_key)?.Tell(message) ?? TellOutcomes.Stopped;
 

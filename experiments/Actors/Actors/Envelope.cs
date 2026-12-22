@@ -11,5 +11,8 @@ internal closed record Envelope<TMessage>
 
     public sealed record ChildEscalated(Exception Error) : Envelope<TMessage>;
 
+    /// <param name="Done">Told whether the actor saved that the message it sent was handled.</param>
+    public sealed record SentHandled(CommandId Command, TaskCompletionSource<bool> Done) : Envelope<TMessage>;
+
     public sealed record StopRequested : Envelope<TMessage>;
 }
