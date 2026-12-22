@@ -1,1 +1,6 @@
 #nullable enable
+Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.AppHostArguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.AppHostArguments.init -> void
+Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.DeploymentValues.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions.DeploymentValues.init -> void
+static Meadowlark.Foundation.AppHost.Testing.ProjectHost.BuildPublishedAsync(System.Reflection.Assembly! appHost, string! resourceName, System.Reflection.Assembly! entryPoint, Meadowlark.Foundation.AppHost.Testing.ProjectHostOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.Extensions.Hosting.IHost!>!

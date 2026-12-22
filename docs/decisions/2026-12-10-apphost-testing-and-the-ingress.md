@@ -8,7 +8,8 @@ publishes there. Where do the two belong?
 **Choice.**
 
 - `ProjectHost` and `ProjectHostOptions` are in `Meadowlark.Foundation.AppHost.Testing`, in the same namespace. It
-  references only `Aspire.Hosting`, since `ProjectHost` uses nothing of `AppHost`'s. Its tests are in
+  references `Aspire.Hosting` and, since 2026-12-22, `Aspire.Hosting.Testing`, with which it builds a published app host's
+  model. `ProjectHost` uses nothing of `AppHost`'s. Its tests are in
   `AppHost.Testing.Tests`.
 - `ContainerAppsBuilderExtensions` is in `Meadowlark.Foundation.AppHost.Azure`, which references Aspire's Container Apps
   package and tests for `AzureContainerAppEnvironmentResource` directly.

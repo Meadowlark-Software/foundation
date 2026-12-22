@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -10,10 +11,10 @@ using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.AppHost.Testing;
 
-// Static because it holds only one call: each build keeps its state in a run of its own.
+// Static because it keeps no state: each build keeps its own in a run.
 
 /// <summary>
-/// Provides a method that builds a service's host in a test with the environment its app host's model gives it.
+/// Provides methods that build a service's host in a test with the environment its app host's model gives it.
 /// </summary>
 /// <remarks>
 /// Use it to find settings that the host does not read, and services that it cannot create, before a deployment does.
@@ -22,6 +23,55 @@ public static partial class ProjectHost
 {
     // WebApplication's assembly: a host whose own code uses it is a web host.
     private const string WebHostAssembly = "Microsoft.AspNetCore";
+
+    /// <summary>
+    /// Builds the host of <paramref name="entryPoint"/> with the environment that <paramref name="appHost"/> publishes for
+    /// the resource named <paramref name="resourceName"/>, without running either.
+    /// </summary>
+    /// <param name="appHost">The app host's assembly, such as <c>typeof(Projects.AppHost).Assembly</c>.</param>
+    /// <param name="resourceName">The name of the project in the app host's model, such as <c>orders-api</c>.</param>
+    /// <param name="entryPoint">The host's assembly, whose entry point builds the host, such as <c>typeof(SomeTypeOfTheHost).Assembly</c>.</param>
+    /// <param name="options">The options that override the defaults, or <see langword="null"/> to use the defaults.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task whose result is the built host, which the caller disposes.</returns>
+    /// <exception cref="ArgumentException">
+    /// <para><paramref name="appHost"/> has no entry point, or its model has no resource named <paramref name="resourceName"/>.</para>
+    /// <para>-or-</para>
+    /// <para><see cref="ProjectHostOptions.Operation"/> is not <see cref="DistributedApplicationOperation.Publish"/>.</para>
+    /// <para>-or-</para>
+    /// <para>
+    /// <paramref name="entryPoint"/> or <paramref name="options"/> is not valid, as
+    /// <see cref="BuildAsync(IResourceWithEnvironment, Assembly, ProjectHostOptions, CancellationToken)"/> says.
+    /// </para>
+    /// </exception>
+    /// <inheritdoc cref="BuildAsync(IResourceWithEnvironment, Assembly, ProjectHostOptions, CancellationToken)" path="/exception[@cref='T:System.InvalidOperationException']"/>
+    /// <remarks>
+    /// It builds the app host's model as <c>aspire publish</c> does, with
+    /// <see cref="ProjectHostOptions.AppHostArguments"/>. To change the model first, or to read the environment of a running
+    /// app host, build the app host in the test and pass its resource to
+    /// <see cref="BuildAsync(IResourceWithEnvironment, Assembly, ProjectHostOptions, CancellationToken)"/>, whose remarks also
+    /// say what is checked.
+    /// </remarks>
+    public static async Task<IHost> BuildPublishedAsync(
+        Assembly appHost, string resourceName, Assembly entryPoint, ProjectHostOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        var settings = options ?? new ProjectHostOptions();
+        if (settings.Operation != DistributedApplicationOperation.Publish)
+        {
+            throw new ArgumentException(
+                "BuildPublishedAsync builds the app host's model as published. For another operation, build the app host in the test and call BuildAsync.",
+                nameof(options));
+        }
+
+        var program = appHost.EntryPoint?.DeclaringType
+            ?? throw new ArgumentException($"{appHost.GetName().Name} has no entry point. Pass the app host's assembly.", nameof(appHost));
+        var model = await DistributedApplicationTestingBuilder
+            .CreateAsync(program, ["--operation", "publish", .. settings.AppHostArguments], cancellationToken).ConfigureAwait(false);
+        await using (model.ConfigureAwait(false))
+        {
+            return await BuildAsync(ResourceNamed(model.Resources, resourceName), entryPoint, settings, cancellationToken).ConfigureAwait(false);
+        }
+    }
 
     /// <summary>
     /// Builds the host of <paramref name="entryPoint"/> with the environment the app host's model gives
@@ -34,7 +84,8 @@ public static partial class ProjectHost
     /// <returns>A task whose result is the built host, which the caller disposes.</returns>
     /// <exception cref="ArgumentException">
     /// <paramref name="entryPoint"/> has no entry point, or its entry point takes no arguments; or
-    /// <see cref="ProjectHostOptions.Values"/> names a variable the app host does not give.
+    /// <see cref="ProjectHostOptions.Values"/> names a variable the app host does not give, or
+    /// <see cref="ProjectHostOptions.DeploymentValues"/> one that it does.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// <para>
@@ -100,6 +151,16 @@ public static partial class ProjectHost
             options ?? new ProjectHostOptions(),
             TimeProvider.System,
             cancellationToken);
+    }
+
+    internal static IResourceWithEnvironment ResourceNamed(IEnumerable<IResource> resources, string name)
+    {
+        var candidates = resources.OfType<IResourceWithEnvironment>().ToList();
+        return candidates.SingleOrDefault(resource => string.Equals(resource.Name, name, StringComparison.OrdinalIgnoreCase))
+            ?? throw new ArgumentException(
+                $"The app host has no resource named {name} that takes an environment. It has: "
+                + $"{string.Join(", ", candidates.Select(resource => resource.Name).Order(StringComparer.Ordinal))}.",
+                nameof(name));
     }
 
     internal static async Task<IHost> BuildAsync(
@@ -212,12 +273,21 @@ public static partial class ProjectHost
                 nameof(options));
         }
 
+        var already = options.DeploymentValues.Keys.Where(given.ContainsKey).Order(StringComparer.Ordinal).ToList();
+        if (already.Count > 0)
+        {
+            throw new ArgumentException(
+                $"The app host gives {resource.Name} {string.Join(", ", already)}. Remove it from ProjectHostOptions.DeploymentValues, "
+                + "or set it in ProjectHostOptions.Values to replace what the app host gives.",
+                nameof(options));
+        }
+
         if (options.Operation == DistributedApplicationOperation.Publish)
         {
             FillOwnPorts(resource, given);
         }
 
-        foreach (var (name, value) in options.Values)
+        foreach (var (name, value) in options.Values.Concat(options.DeploymentValues))
         {
             given[name] = value;
         }

@@ -29,6 +29,23 @@ public sealed record ProjectHostOptions
     public IReadOnlyDictionary<string, string> Values { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
     /// <summary>
+    /// Gets values that the deployment sets and the app host does not, keyed by environment variable, such as
+    /// <c>SignIn__OpenId__ClientId</c>.
+    /// </summary>
+    /// <remarks>
+    /// Use it for a value set by hand where the service is deployed. A key must not be a variable the app host gives,
+    /// matched case-insensitively, so a value the app host starts to give is removed from here.
+    /// </remarks>
+    public IReadOnlyDictionary<string, string> DeploymentValues { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the arguments <c>ProjectHost.BuildPublishedAsync</c> gives the app host, after those that publish it, such as
+    /// <c>--Deploy:Target=azure</c>. The default is none.
+    /// </summary>
+    /// <remarks><c>ProjectHost.BuildAsync</c> does not use them, because its app host is already built.</remarks>
+    public IReadOnlyList<string> AppHostArguments { get; init; } = [];
+
+    /// <summary>
     /// Gets the time allowed to read the environment, and then the time allowed for the host's entry point to build its
     /// host. The default is 30 seconds each.
     /// </summary>
