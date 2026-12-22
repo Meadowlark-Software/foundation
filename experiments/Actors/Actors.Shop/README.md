@@ -2,8 +2,9 @@
 
 An order system on the experimental actors, written to find out where they help and where they get in the way.
 
-An `Order` reserves its lines from each `Stock`, then has its `Payment` charge a service that is slow and fails one call in
-five, then ships, or puts the stock back. Every step is a message sent with `Send`, so a crash at any point resumes there.
+An `Order` reserves its lines from each `Stock`, then has its `Payment` charge a service that is slow and fails one call
+in five, then ships, or puts the stock back. Every step is a message sent with `Send`, so a crash at any point resumes
+there.
 
 ```bash
 podman run --rm -p 4222:4222 nats:2.12.15-alpine -js
@@ -22,29 +23,31 @@ shops while it runs. It expects a new server each time, as it stocks the shelves
 
 ## What helped
 
-- The first draft asked each stock and waited for the answers in its handler. `ACT012` and `ACT007` both reported it, and
-  both were right.
+- The first draft asked each stock and waited for the answers in its handler. `ACT012` and `ACT007` both reported it,
+  and both were right.
 - Retrying the payment took no code. `Payment` waits for the service in its handler; when that throws, the message was
   not handled, so `Send` delivers it again.
 - The finished shop needs no `[MayWait]`, `[NotSaved]` or plain `Tell` to get past a rule.
-- Killing the nodes 17 times during 713 orders lost, oversold and stranded nothing.
+- `Stock` and `Payment` know nothing of orders: each replies to a request, and `Send` brings the reply to the order.
+- Killing the nodes 42 times during 2,058 orders lost, oversold and stranded nothing. Nor did killing NATS, with its
+  data on a volume, 7 times during 311 orders, or both at once.
 
 ## What got in the way
 
 Worst first:
 
-1. **`Send` has no way to get an answer.** `Stock` must know the order's protocol to answer it, so the two depend on each
-   other, and each request needs its answers declared as messages on the other side.
-2. **The test kit takes a failure that will be retried for a failed test.** A test of a payment service that fails must
+1. **The test kit takes a failure that will be retried for a failed test.** A test of a payment service that fails must
    take failures in a loop until there are none.
-3. **An actor must keep a state to use `Send`.** `Payment` has one that nothing reads.
-4. **Nobody can wait for an order to be done.** A reply channel cannot be saved, so customers ask again and again.
+2. **Nobody can wait for an order to be done.** A reply channel cannot be saved, so customers ask again and again.
 
-Three more, all worse, are fixed since:
+Four more, all worse, are fixed since:
 
-- An actor's state grew with every actor that ever sent to it: 82 KB on each item after 1,000 orders, all written again on
-  each save. Senders now say when they are done, so an item keeps only those of the last minute or so: some 14 KB at 100
-  orders a minute, however many came before.
+- `Send` had no way to get an answer. `Stock` had to know the order's protocol to answer it, so the two depended on each
+  other; each answer was one more message; and `Payment` kept a state that nothing read, only to be able to send.
+  `HandleReply` took away three messages and that state.
+- An actor's state grew with every actor that ever sent to it: 82 KB on each item after 1,000 orders, all written again
+  on each save. Senders now say when they are done, so an item keeps only those of the last minute or so: some 14 KB at
+  100 orders a minute, however many came before.
 - With `[MayWait]`, the first draft compiled, and passed the test kit's ordinary run. But what an ask did to the other
   actor stood when the asker then failed, so one failed payment lost its stock for good. `ACT015` now reports it.
 - `State = State with { Free = State.Free + Unreserve(order) }` silently lost what `Unreserve` did to `State`, as `with`

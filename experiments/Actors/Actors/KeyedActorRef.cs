@@ -35,14 +35,17 @@ internal sealed class KeyedActorRef<TMessage> : IActorRef<TMessage>, IKeyedRef<T
             _served.Find(_key)?.TellAsync(message, replyTo, cancellationToken) ?? ValueTask.FromResult<TellOutcome>(TellOutcomes.Stopped);
     }
 
+    public ValueTask<DeliveryOutcome> DeliverAsync(TMessage message, TimeSpan? timeout, CommandId? command, CancellationToken cancellationToken) =>
+        DeliverAsync(message, timeout, new Delivery(command), cancellationToken);
+
     public async ValueTask<DeliveryOutcome> DeliverAsync(
-        TMessage message, TimeSpan? timeout, CommandId? command, CancellationToken cancellationToken)
+        TMessage message, TimeSpan? timeout, Delivery delivery, CancellationToken cancellationToken)
     {
         var delivered = await SendAsync().ConfigureAwait(false);
         return delivered is DeliveryOutcome.NotAccepted { Reason: TellOutcome.Stopped } ? await SendAsync().ConfigureAwait(false) : delivered;
 
         ValueTask<DeliveryOutcome> SendAsync() =>
-            _served.Find(_key)?.DeliverAsync(message, timeout, command, cancellationToken)
+            _served.Find(_key)?.DeliverAsync(message, timeout, delivery, cancellationToken)
             ?? ValueTask.FromResult<DeliveryOutcome>(new DeliveryOutcome.NotAccepted(TellOutcomes.Stopped));
     }
 

@@ -8,6 +8,9 @@ namespace Meadowlark.Foundation.Actors;
 /// </summary>
 internal sealed class NodeSends : INodeSends, IAsyncDisposable
 {
+    // About a minute's worth, by when it is more than a passing fault.
+    private const int FailuresToReport = 10;
+
     private static readonly TimeSpan FirstDelay = TimeSpan.FromMilliseconds(100);
     private static readonly TimeSpan LongestDelay = TimeSpan.FromSeconds(30);
 
@@ -119,8 +122,8 @@ internal sealed class NodeSends : INodeSends, IAsyncDisposable
         while (TryPeek(lane, out var message))
         {
             command = command with { Number = message.Number };
-            await TryUntilDoneAsync(() => _actors.DeliverAsync(message, command, stopping), stopping).ConfigureAwait(false);
-            await TryUntilDoneAsync(() => _actors.ForgetAsync(sender, command).WaitAsync(stopping), stopping).ConfigureAwait(false);
+            var reply = await DeliverAsync(sender, message, command, stopping).ConfigureAwait(false);
+            await ForgetAsync(sender, message, (command, reply), stopping).ConfigureAwait(false);
             lock (_gate)
             {
                 _lanes[lane].Dequeue();
@@ -129,6 +132,48 @@ internal sealed class NodeSends : INodeSends, IAsyncDisposable
         }
 
         _actors.Finish(lane.Kind, lane.Key, command);
+    }
+
+    /// <returns>The reply, if the message wants one.</returns>
+    private async Task<byte[]?> DeliverAsync(ActorPath sender, UnsentMessage message, CommandId command, CancellationToken stopping)
+    {
+        var failures = 0;
+        byte[]? reply = null;
+        await TryUntilDoneAsync(
+            async () =>
+            {
+                (var reason, reply) = await _actors.DeliverAsync(message, command, failures, stopping).ConfigureAwait(false);
+
+                // Others, such as a node that is down, are not the message's fault.
+                if (reason is nameof(WireAnswer.Failed) or nameof(WireAnswer.Refused) or nameof(WireAnswer.TimedOut) && ++failures == FailuresToReport)
+                {
+                    _actors.ReportStuck(
+                        message.Kind, message.Key, $"Message {message.Number} from '{sender}' was given {failures} times without being handled, the last being {reason}. It is tried again until it is, and later ones from there wait.");
+                }
+
+                return reason;
+            },
+            stopping).ConfigureAwait(false);
+        return reply;
+    }
+
+    private async Task ForgetAsync(ActorPath sender, UnsentMessage message, (CommandId Command, byte[]? Reply) handled, CancellationToken stopping)
+    {
+        var failures = 0;
+        await TryUntilDoneAsync(
+            async () =>
+            {
+                var reason = await _actors.ForgetAsync(sender, handled.Command, handled.Reply).WaitAsync(stopping).ConfigureAwait(false);
+                if (reason is not null && ++failures == FailuresToReport)
+                {
+                    _actors.ReportStuck(
+                        sender.Parent!.Name, // Not null, as only an actor of a kind can send.
+                        sender.Name, $"'{sender}' failed {failures} times to save that message {message.Number}, which it sent to '{message.Kind}/{message.Key}', was handled, or to handle its reply. It is tried again until it does.");
+                }
+
+                return reason;
+            },
+            stopping).ConfigureAwait(false);
     }
 
     /// <returns>Whether the lane has a message, without which it is removed.</returns>

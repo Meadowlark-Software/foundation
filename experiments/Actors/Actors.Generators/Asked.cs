@@ -23,8 +23,14 @@ internal static class Asked
             && !ActorTypes.IsQuestion(MessageOf(call, method, protocol));
     }
 
+    /// <returns>The type of the message, as written, if a call is <c>IActorContext.Send</c>.</returns>
+    public static ITypeSymbol? SentWithSend(IInvocationOperation call) =>
+        IsSend(call.TargetMethod) ? TypeOf(call.Arguments.FirstOrDefault(argument => argument.Parameter?.Ordinal == 1)) : null;
+
+    private static bool IsSend(IMethodSymbol method) => method.Name == "Send" && ActorTypes.Is(method.ContainingType, "IActorContext");
+
     private static bool IsTell(IMethodSymbol method) =>
-        (ActorTypes.Is(method.ContainingType, "IActorContext") && method.Name == "Send")
+        IsSend(method)
         || (ProtocolOf(method) is not null
             && (ActorTypes.IsNamed(ResultOf(method), "TellOutcome") || ActorTypes.IsNamed(ResultOf(method), "DeliveryOutcome")));
 
@@ -50,8 +56,13 @@ internal static class Asked
                 : null;
         }
 
-        // The message is written as its case, and converted to the protocol.
-        var message = call.Arguments.FirstOrDefault(argument => argument.Parameter?.Ordinal == 0)?.Value;
+        return TypeOf(call.Arguments.FirstOrDefault(argument => argument.Parameter?.Ordinal == 0));
+    }
+
+    private static ITypeSymbol? TypeOf(IArgumentOperation? argument)
+    {
+        // A message is written as its case, and converted to the protocol.
+        var message = argument?.Value;
         while (message is IConversionOperation conversion)
         {
             message = conversion.Operand;

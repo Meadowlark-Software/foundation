@@ -25,8 +25,4 @@ internal interface IActorCell
     bool AddWatcher(IActorCell watcher);
 
     void RemoveWatcher(IActorCell watcher);
-
-    /// <summary>Has the actor forget a message it sent, now handled, and save that.</summary>
-    /// <returns>Whether it did, which it does not if it stops first or cannot save.</returns>
-    Task<bool> ForgetSentAsync(CommandId command);
 }

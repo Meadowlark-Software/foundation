@@ -14,8 +14,8 @@ public sealed class ShopTests : IAsyncDisposable
     public ShopTests()
     {
         _test.Serve(OrderMessage.Kind, (node, id) => new Order(node, id));
-        _test.Serve(StockMessage.Kind, (node, sku) => new Stock(node, sku));
-        _test.Serve(PaymentMessage.Kind, (node, id) => new Payment(node, id, _payments));
+        _test.Serve(StockMessage.Kind, (_, _) => new Stock());
+        _test.Serve(PaymentMessage.Kind, (_, id) => new Payment(id, _payments));
         _test.Get(StockMessage.Kind, Tea).Restock(10);
         _test.Get(StockMessage.Kind, Cup).Restock(2);
     }

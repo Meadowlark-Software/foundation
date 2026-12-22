@@ -31,11 +31,15 @@ public interface IActorContext<TMessage>
     /// <summary>Sends a message that must arrive: it is saved with this actor's state, and then sent until it is handled.</summary>
     /// <typeparam name="TOther">The other actor's protocol.</typeparam>
     /// <param name="actor">The other actor, found by kind and key from a node.</param>
-    /// <param name="message">The message. If it is a request, its reply goes nowhere.</param>
+    /// <param name="message">
+    /// The message. If it is a request, its reply comes to this actor's <c>HandleReply</c> for it, a method that takes the request and
+    /// the reply, and if it likes the other's key and the context.
+    /// </param>
     /// <remarks>
     /// Only an actor that keeps its state and is served by a node can send, and only while it handles a message. If the
     /// handler then fails, nothing is sent. Messages to one actor arrive in order. One that keeps its state handles each
-    /// once; another may be given one twice.
+    /// once; another may be given one twice. A reply is handled once, however often either process ends in between, and a
+    /// receiver must give it before its handler returns.
     /// </remarks>
     void Send<TOther>(IActorRef<TOther> actor, TOther message);
 

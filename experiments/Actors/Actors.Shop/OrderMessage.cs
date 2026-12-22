@@ -9,14 +9,8 @@ internal sealed record Place(IReadOnlyList<OrderLine> Lines, decimal Total) : IR
 
 internal sealed record GetOrder : IQuestion<OrderState>;
 
-internal sealed record StockReserved(Sku Sku);
-
-internal sealed record StockRefused(Sku Sku);
-
-internal sealed record PaymentAnswered(PaymentResult Result);
-
 [WireProtocol<OrderId>("orders")]
-internal union OrderMessage(Place, GetOrder, StockReserved, StockRefused, PaymentAnswered);
+internal union OrderMessage(Place, GetOrder);
 
 internal enum Phase
 {

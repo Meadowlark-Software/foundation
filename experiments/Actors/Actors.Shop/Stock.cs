@@ -3,26 +3,15 @@ namespace Meadowlark.Foundation.Actors.Shop;
 /// <summary>What the shop has of one thing.</summary>
 internal sealed partial class Stock : IActor<StockMessage>, IStateful<StockState>
 {
-    private readonly IActorNode _node;
-    private readonly Sku _sku;
-
-    public Stock(IActorNode node, Sku sku)
-    {
-        _node = node;
-        _sku = sku;
-    }
-
     public StockState State { get; private set; } = new(0, [], 0);
 
     private void Handle(Restock restock) => State = State with { Free = State.Free + restock.Quantity };
 
-    private void Handle(Reserve reserve, IActorContext<StockMessage> context)
+    private bool Handle(Reserve reserve)
     {
-        var order = _node.Get(OrderMessage.Kind, reserve.Order);
         if (reserve.Quantity > State.Free)
         {
-            context.Send(order, new StockRefused(_sku));
-            return;
+            return false;
         }
 
         State = State with
@@ -30,7 +19,7 @@ internal sealed partial class Stock : IActor<StockMessage>, IStateful<StockState
             Free = State.Free - reserve.Quantity,
             Reserved = [.. State.Reserved, new Reservation(reserve.Order, reserve.Quantity)],
         };
-        context.Send(order, new StockReserved(_sku));
+        return true;
     }
 
     private void Handle(Release release) =>

@@ -33,7 +33,7 @@ internal static class ActorDiagnostics
     public static readonly DiagnosticDescriptor BadHandler = new(
         "ACT004",
         "A handler's signature is wrong or repeated",
-        "Handle {0}",
+        "{0}",
         "Actors",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -122,6 +122,14 @@ internal static class ActorDiagnostics
         "ACT015",
         "An actor that keeps its state asks another to change",
         "What '{0}' does to the other actor stands even if this one then fails or is not saved; use the context's Send, or if the other only reads, make its message an IQuestion",
+        "Actors",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor LostReply = new(
+        "ACT016",
+        "Nothing handles the reply to a request an actor sends",
+        "{0} is sent, but nothing handles its reply; declare 'void HandleReply({0} request, {1} reply)', empty if the reply does not matter",
         "Actors",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);

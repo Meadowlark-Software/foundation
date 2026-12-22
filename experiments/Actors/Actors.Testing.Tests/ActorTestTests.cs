@@ -113,6 +113,50 @@ public sealed class ActorTestTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task AnActorStartsAgainAfterAReplyToo()
+    {
+        var made = 0;
+        Serve();
+        _test.Serve(CupMessage.Kind, (node, _) =>
+        {
+            Interlocked.Increment(ref made);
+            return new Cup(node);
+        });
+
+        _test.Get(CupMessage.Kind, "cup").Draw(new JarId("a"), 1);
+        await _test.SettleAsync(Cancellation);
+
+        // At first, after what it was told, and after the reply.
+        Assert.Equal(3, made);
+    }
+
+    [Fact]
+    public async Task AReplyIsHandledOnceThoughSavesFail()
+    {
+        // Before the cup saves what it does on the reply this gives.
+        Serve(coins =>
+        {
+            if (coins < 0)
+            {
+                _test.FailNextSave(CupMessage.Kind, "cup");
+            }
+        });
+        _test.Serve(CupMessage.Kind, (node, _) => new Cup(node));
+        var cup = _test.Get(CupMessage.Kind, "cup");
+        Get("a").Put(10);
+        await _test.SettleAsync(Cancellation);
+
+        cup.Draw(new JarId("a"), 4);
+        await _test.SettleAsync(Cancellation);
+        cup.Draw(new JarId("a"), 7);
+
+        await _test.SettleAsync(Cancellation);
+
+        Assert.Equal(new CupState(4, 1), (await cup.LookAsync(Cancellation)).Require());
+        Assert.Equal(6, await CountAsync("a"));
+    }
+
+    [Fact]
     public async Task SettlingFailsWithWhatAHandlerThrew()
     {
         Serve(_ => throw new InvalidOperationException("The jar is cracked."));

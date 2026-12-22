@@ -163,9 +163,10 @@ public sealed class FailedAskTests : IAsyncDisposable
 
         Assert.IsType<AskOutcome<string>.Failed>(await AskAsync(node, first, new Relay(second, Way.Throw, ThenThrow: false)));
 
-        // Handled after the failure was supervised.
+        // Each handled after the failure there was supervised.
         await AskAsync(node, first, new Question(Way.Reply));
-        Assert.Equal([second, first], _supervised);
+        await AskAsync(node, second, new Question(Way.Reply));
+        Assert.Equal([first, second], _supervised.Order(StringComparer.Ordinal).OrderBy(name => name != first));
     }
 
     [Fact]

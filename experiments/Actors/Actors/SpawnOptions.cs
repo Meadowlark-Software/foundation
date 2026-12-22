@@ -21,6 +21,18 @@ public sealed record SpawnOptions
     public TimeSpan ReplyTimeout { get; init; } = TimeSpan.FromSeconds(5);
 
     /// <summary>
+    /// Gets how many times an actor that keeps its state may fail to handle a message sent with <c>Send</c> before it sets it
+    /// aside and goes on to the sender's next, or <see langword="null"/>, the default, to keep trying and have those wait.
+    /// </summary>
+    /// <remarks>
+    /// Either way <see cref="ActorNodeOptions.ActorFailed"/> is told. One set aside is saved with the state, and tried again
+    /// each time the actor starts, so later messages are handled before it. That is wrong for an actor that relies on
+    /// their order, such as one that is told to release what an earlier message has it reserve. A request whose sender handles the
+    /// reply is never set aside.
+    /// </remarks>
+    public int? SetAsideAfter { get; init; }
+
+    /// <summary>
     /// Gets a value indicating whether an actor that keeps its state starts again after each message, if it could have
     /// stopped for being idle, so that a test finds what it forgets.
     /// </summary>

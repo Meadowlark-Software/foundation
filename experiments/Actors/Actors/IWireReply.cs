@@ -7,4 +7,7 @@ internal interface IWireReply
     string? Export(object replyTo, NodeReplies replies);
 
     object Import(string address, NodeReplies replies);
+
+    /// <returns>A channel whose reply is kept with a delivery.</returns>
+    ISavedReplyTo KeepWith(Delivery delivery);
 }

@@ -26,7 +26,16 @@ internal sealed class WireReader
         _location = location;
     }
 
+    /// <summary>Gets a value indicating whether all it was given can be written.</summary>
+    public bool IsRight => _diagnostics.Count == 0;
+
+    /// <summary>Gets a codec for each type it was given, and those they hold.</summary>
+    public EquatableArray<WireCodec> Codecs => new([.. _codecs.Values]);
+
     private bool IsState => _rule.Id == ActorDiagnostics.CannotSave.Id;
+
+    /// <summary>Makes one for the requests an actor sends and their replies.</summary>
+    public static WireReader ForReplies(INamedTypeSymbol actor) => new(ActorDiagnostics.CannotCross, actor.Locations[0]);
 
     public static WireModel? Read(INamedTypeSymbol protocol, AttributeData attribute)
     {
@@ -118,7 +127,7 @@ internal sealed class WireReader
     }
 
     /// <summary>Gives the expression for how a kind's keys are written, and their type.</summary>
-    private WireType Key(ITypeSymbol type, INamedTypeSymbol protocol, string kind)
+    public WireType Key(ITypeSymbol type, INamedTypeSymbol protocol, string kind)
     {
         const string Keys = "global::Meadowlark.Foundation.Actors.ActorKeys.";
         var name = type.ToDisplayString(ActorTypes.Qualified);
@@ -146,7 +155,7 @@ internal sealed class WireReader
         type.NullableAnnotation != NullableAnnotation.Annotated && Primitive(type) is ("OfString" or "OfGuid" or "OfInt32" or "OfInt64") and var known ? known : null;
 
     /// <summary>Gives the expression for how a type is written, or refuses it, naming where it was found.</summary>
-    private WireType Value(ITypeSymbol type, string where)
+    public WireType Value(ITypeSymbol type, string where)
     {
         if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
         {

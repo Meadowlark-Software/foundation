@@ -38,28 +38,31 @@ internal sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState
         return State;
     }
 
-    private void Handle(StockReserved reserved, IActorContext<OrderMessage> context)
+    private void HandleReply(Reserve reserve, bool isReserved, Sku sku, IActorContext<OrderMessage> context)
     {
-        // One that comes after a refusal needs nothing: the release sent then follows its reservation.
-        State = State with { Reserved = [.. State.Reserved, reserved.Sku] };
-        if (State.Phase == Phase.Reserving && State.Reserved.Count == State.Lines.Count)
+        // After a refusal there is nothing to do: the release sent then follows each reservation.
+        if (State.Phase != Phase.Reserving)
+        {
+            return;
+        }
+
+        if (!isReserved)
+        {
+            Cancel($"There is not enough of '{sku.Code}'.", context);
+            return;
+        }
+
+        State = State with { Reserved = [.. State.Reserved, sku] };
+        if (State.Reserved.Count == State.Lines.Count)
         {
             State = State with { Phase = Phase.Paying };
             context.Send(_node.Get(PaymentMessage.Kind, _id), new Charge(State.Total));
         }
     }
 
-    private void Handle(StockRefused refused, IActorContext<OrderMessage> context)
+    private void HandleReply(Charge charge, PaymentResult result, IActorContext<OrderMessage> context)
     {
-        if (State.Phase == Phase.Reserving)
-        {
-            Cancel($"There is not enough of '{refused.Sku.Code}'.", context);
-        }
-    }
-
-    private void Handle(PaymentAnswered answered, IActorContext<OrderMessage> context)
-    {
-        switch (answered.Result)
+        switch (result)
         {
             case Paid paid:
                 State = State with { Phase = Phase.Confirmed, Note = paid.Receipt };

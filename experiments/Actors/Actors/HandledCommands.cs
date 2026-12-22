@@ -11,6 +11,7 @@ internal sealed class HandledCommands
     public const string Commands = "commands";
 
     private const string Finished = "finished";
+    private const string Replies = "replies";
 
     // Longer than a repeat already sent can still be on its way. None is sent once the sender has finished.
     private static readonly TimeSpan Kept = TimeSpan.FromMinutes(1);
@@ -20,15 +21,27 @@ internal sealed class HandledCommands
     // When each source finished, in Unix milliseconds, as another process may read it.
     private readonly Dictionary<string, long> _finished = new(StringComparer.Ordinal);
 
+    // The reply to the last command of each source that wants one, to give again if the answer was lost.
+    private readonly Dictionary<string, byte[]> _replies = new(StringComparer.Ordinal);
+
     // Those not yet saved, which a save that fails must not lose.
     private readonly Dictionary<string, (ulong Number, long At)> _notices = new(StringComparer.Ordinal);
 
     public bool Contains(CommandId command) => _last.TryGetValue(command.Source, out var last) && command.Number <= last;
 
-    public void Add(CommandId command)
+    /// <returns>The reply to a command handled, if its source wants one and may still not have it.</returns>
+    public byte[]? ReplyTo(CommandId command) =>
+        _last.GetValueOrDefault(command.Source) == command.Number ? _replies.GetValueOrDefault(command.Source) : null;
+
+    public void Add(CommandId command, byte[]? reply = null)
     {
         _last[command.Source] = command.Number;
         _finished.Remove(command.Source);
+        _replies.Remove(command.Source);
+        if (reply is not null)
+        {
+            _replies[command.Source] = reply;
+        }
     }
 
     /// <summary>Notes that a source will not give a command, or any before it, again.</summary>
@@ -49,6 +62,7 @@ internal sealed class HandledCommands
             if (_last.TryGetValue(source, out var last) && last <= notice.Number)
             {
                 _finished.TryAdd(source, notice.At);
+                _replies.Remove(source);
             }
         }
 
@@ -72,24 +86,35 @@ internal sealed class HandledCommands
         }
 
         json.WriteEndObject();
-        if (_finished.Count == 0)
+        if (_finished.Count > 0)
         {
-            return;
+            json.WriteStartObject(Finished);
+            foreach (var (source, at) in _finished)
+            {
+                json.WriteNumber(source, at);
+            }
+
+            json.WriteEndObject();
         }
 
-        json.WriteStartObject(Finished);
-        foreach (var (source, at) in _finished)
+        if (_replies.Count > 0)
         {
-            json.WriteNumber(source, at);
-        }
+            json.WriteStartObject(Replies);
+            foreach (var (source, reply) in _replies)
+            {
+                json.WritePropertyName(source);
+                json.WriteRawValue(reply);
+            }
 
-        json.WriteEndObject();
+            json.WriteEndObject();
+        }
     }
 
     public void Read(JsonElement saved)
     {
         _last.Clear();
         _finished.Clear();
+        _replies.Clear();
         foreach (var command in saved.GetProperty(Commands).EnumerateObject())
         {
             _last[command.Name] = command.Value.GetUInt64();
@@ -100,6 +125,14 @@ internal sealed class HandledCommands
             foreach (var source in finished.EnumerateObject())
             {
                 _finished[source.Name] = source.Value.GetInt64();
+            }
+        }
+
+        if (saved.TryGetProperty(Replies, out var replies))
+        {
+            foreach (var source in replies.EnumerateObject())
+            {
+                _replies[source.Name] = System.Text.Encoding.UTF8.GetBytes(source.Value.GetRawText());
             }
         }
     }

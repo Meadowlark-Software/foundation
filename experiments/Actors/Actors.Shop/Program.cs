@@ -15,7 +15,7 @@ string[] shops = ["shop-1", "shop-2"];
 var placement = new RendezvousPlacement(new Dictionary<string, IReadOnlyList<string>> { ["orders"] = shops, ["stock"] = shops, ["payments"] = shops });
 await using var nats = new NatsConnection(new NatsOpts { Url = url });
 var store = await NatsActorStore.OpenAsync(nats, new NatsKVConfig("shop"), cancellationToken);
-var options = new ActorNodeOptions { Name = name, ActorFailed = (actor, error) => Console.WriteLine($"{actor} stopped: {error.Message}") };
+var options = new ActorNodeOptions { Name = name, ActorFailed = (actor, error) => Console.WriteLine($"{actor}: {error.Message}") };
 await using var node = new ActorNode(options, placement, new NatsActorTransport(nats), TimeProvider.System, store);
 
 if (name == "customers")
@@ -27,8 +27,8 @@ if (name == "customers")
 
 var payments = new SimulatedPayments(Random.Shared, TimeProvider.System);
 node.Serve(OrderMessage.Kind, id => new Order(node, id));
-node.Serve(StockMessage.Kind, sku => new Stock(node, sku));
-node.Serve(PaymentMessage.Kind, id => new Payment(node, id, payments));
+node.Serve(StockMessage.Kind, _ => new Stock());
+node.Serve(PaymentMessage.Kind, id => new Payment(id, payments), new SpawnOptions { IdleTimeout = TimeSpan.FromMinutes(1) });
 await node.StartAsync(cancellationToken);
 
 Console.WriteLine($"{name} is open. Press Ctrl+C to stop.");

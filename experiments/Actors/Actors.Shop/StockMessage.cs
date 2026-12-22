@@ -4,8 +4,8 @@ internal sealed record Sku(string Code);
 
 internal sealed record Restock(int Quantity);
 
-/// <summary>Sets stock aside for an order, which is told whether there was enough.</summary>
-internal sealed record Reserve(OrderId Order, int Quantity);
+/// <summary>Sets stock aside for an order, if there is enough, and replies whether there was.</summary>
+internal sealed record Reserve(OrderId Order, int Quantity) : IRequest<bool>;
 
 /// <summary>Puts back what was set aside for an order, if anything.</summary>
 internal sealed record Release(OrderId Order);

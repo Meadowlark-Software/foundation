@@ -20,4 +20,6 @@ internal sealed partial class LooseJar : IActor<JarMessage>
     private int Handle(Count request) => _coins;
 
     private static int Handle(CountOf request) => 0;
+
+    private static bool Handle(Take take) => false;
 }

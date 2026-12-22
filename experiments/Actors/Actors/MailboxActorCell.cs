@@ -10,34 +10,28 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
 
     private readonly TaskCompletionSource _terminated = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly WatchList _watches = new();
+    private readonly ActorInstance<TMessage> _actor;
     private readonly Mailbox<TMessage> _mailbox;
-    private readonly Func<IActor<TMessage>> _factory;
     private readonly SpawnOptions _options;
     private readonly ActorRuntime _runtime;
     private readonly ActorChildren _siblings;
     private readonly ActorChildren _children;
     private readonly RestartBudget _restarts;
-    private readonly SavedState _state;
     private readonly CellContext<TMessage> _context;
-    private IActor<TMessage> _actor;
 
-    public MailboxActorCell(
-        ActorPath path, Func<IActor<TMessage>> factory, SpawnOptions options, ActorRuntime runtime, ActorChildren siblings)
+    public MailboxActorCell(ActorInstance<TMessage> actor, SpawnOptions options, ActorRuntime runtime, ActorChildren siblings)
     {
-        Path = path;
-        _factory = factory;
+        _actor = actor;
         _options = options;
         _runtime = runtime;
         _siblings = siblings;
         _mailbox = new Mailbox<TMessage>(options.MailboxCapacity);
         _children = new ActorChildren(this, runtime);
         _restarts = new RestartBudget(runtime.Time);
-        _actor = factory();
-        _state = new SavedState(_actor, path, runtime);
-        _context = new CellContext<TMessage>(this, _children, _watches, _state);
+        _context = new CellContext<TMessage>(this, _children, _watches, actor.State);
     }
 
-    public ActorPath Path { get; }
+    public ActorPath Path => _actor.Path;
 
     public TimeProvider Time => _runtime.Time;
 
@@ -52,7 +46,7 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         get
         {
             // One not found by key could not be started again.
-            var limit = _siblings.AreFoundByKey ? _options.IdleTimeout ?? (_actor is IStateful ? DefaultIdleTimeout : null) : null;
+            var limit = _siblings.AreFoundByKey ? _options.IdleTimeout ?? (_actor.IsStateful ? DefaultIdleTimeout : null) : null;
             return limit == Timeout.InfiniteTimeSpan ? null : limit;
         }
     }
@@ -74,15 +68,18 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
     public ValueTask<TellOutcome> TellAsync(TMessage message, object? replyTo, CancellationToken cancellationToken) =>
         _mailbox.TellAsync(new Envelope<TMessage>.Message(message) { ReplyTo = replyTo }, cancellationToken);
 
+    public ValueTask<DeliveryOutcome> DeliverAsync(TMessage message, TimeSpan? timeout, CommandId? command, CancellationToken cancellationToken) =>
+        DeliverAsync(message, timeout, new Delivery(command), cancellationToken);
+
     public async ValueTask<DeliveryOutcome> DeliverAsync(
-        TMessage message, TimeSpan? timeout, CommandId? command, CancellationToken cancellationToken)
+        TMessage message, TimeSpan? timeout, Delivery delivery, CancellationToken cancellationToken)
     {
         using var deadline = new CancellationTokenSource(timeout ?? _options.ReplyTimeout, Time);
         using var wait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
         var handled = new TaskCompletionSource<DeliveryOutcome>(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
-            var envelope = new Envelope<TMessage>.Message(message) { Handled = handled, Command = command };
+            var envelope = new Envelope<TMessage>.Message(message) { Handled = handled, Delivery = delivery };
             var told = await _mailbox.TellAsync(envelope, wait.Token).ConfigureAwait(false);
             return told is TellOutcome.Accepted
                 ? await handled.Task.WaitAsync(wait.Token).ConfigureAwait(false)
@@ -109,13 +106,8 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
 
     public void RemoveWatcher(IActorCell watcher) => _watches.RemoveWatcher(watcher);
 
-    public Task<bool> ForgetSentAsync(CommandId command)
-    {
-        var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        return _mailbox.Post(new Envelope<TMessage>.SentHandled(command, done)) ? done.Task : Task.FromResult(false);
-    }
-
-    public void FinishCommand(CommandId command) => _mailbox.Post(new Envelope<TMessage>.CommandFinished(command));
+    /// <returns>Whether it was queued, which it is not once the actor has stopped.</returns>
+    public bool Post(Envelope<TMessage> envelope) => _mailbox.Post(envelope);
 
     private async Task RunAsync(Task after)
     {
@@ -123,11 +115,16 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         Exception? failure = null;
         try
         {
-            await _state.RestoreAsync(_actor).ConfigureAwait(false);
+            await _actor.RestoreAsync().ConfigureAwait(false);
             await foreach (var envelope in _mailbox.ReadUntilStopAsync(IdleTimeout, Time, () => _context.IsFree).ConfigureAwait(false))
             {
                 await HandleAsync(envelope).ConfigureAwait(false);
-                if (_options.RestartsAfterEachMessage && envelope is Envelope<TMessage>.Message && _actor is IStateful && _context.IsFree && !IsEnding)
+                if (envelope is Envelope<TMessage>.SystemSignal { Signal: Signal.Started })
+                {
+                    await _actor.RetrySetAsideAsync(_context).ConfigureAwait(false);
+                }
+
+                if (_options.RestartsAfterEachMessage && envelope is Envelope<TMessage>.Message or Envelope<TMessage>.SentHandled { Reply: not null } && _actor.IsStateful && _context.IsFree && !IsEnding)
                 {
                     await StartAgainAsync().ConfigureAwait(false);
                 }
@@ -164,7 +161,7 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         else
         {
             _terminated.SetException(failure);
-            if (_state.IsUnknown)
+            if (_actor.State.IsUnknown)
             {
                 _runtime.Sends?.Recover(Path);
             }
@@ -177,8 +174,7 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
     private async Task StartAgainAsync()
     {
         await HandleAsync(new Envelope<TMessage>.SystemSignal(new Signal.Stopping())).ConfigureAwait(false);
-        _actor = _factory();
-        await _state.RestoreAsync(_actor).ConfigureAwait(false);
+        await _actor.ReplaceAsync().ConfigureAwait(false);
         await HandleAsync(new Envelope<TMessage>.SystemSignal(new Signal.Started())).ConfigureAwait(false);
     }
 
@@ -189,26 +185,21 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
             switch (envelope)
             {
                 case Envelope<TMessage>.Message told:
-                    if (!_state.HasHandled(told.Command))
-                    {
-                        _context.Asker = told.ReplyTo;
-                        await _state.HandleAsync(_actor, () => _actor.Receive(told.Value, _context), told.Command).ConfigureAwait(false);
-                    }
-
+                    await _actor.ReceiveAsync(told, _context).ConfigureAwait(false);
                     told.Handled?.SetResult(new DeliveryOutcome.Handled());
                     break;
                 case Envelope<TMessage>.SystemSignal signal:
-                    await _state.HandleAsync(_actor, () => _actor.OnSignal(signal.Signal, _context), null, isLast: signal.Signal is Signal.Stopping).ConfigureAwait(false);
+                    await _actor.SignalAsync(signal.Signal, _context).ConfigureAwait(false);
                     break;
                 case Envelope<TMessage>.FailedOutside failed:
                     await SuperviseAsync(failed.Error).ConfigureAwait(false);
                     break;
                 case Envelope<TMessage>.SentHandled sent:
-                    await _state.ForgetSentAsync(_actor, sent.Command).ConfigureAwait(false);
+                    await _actor.ForgetSentAsync(sent.Command, sent.Reply, _context).ConfigureAwait(false);
                     sent.Done.SetResult(true);
                     break;
                 case Envelope<TMessage>.CommandFinished finished:
-                    _state.FinishCommand(finished.Command);
+                    _actor.State.FinishCommand(finished.Command);
                     break;
                 case Envelope<TMessage>.StopRequested:
                     break;
@@ -220,7 +211,7 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         {
             // Told first, so a sender learns of the failure even if supervising it fails.
             var message = envelope as Envelope<TMessage>.Message;
-            message?.Handled?.SetResult(new DeliveryOutcome.Failed());
+            message?.Handled?.SetResult(await _actor.TrySetAsideAsync(message.Delivery, error).ConfigureAwait(false) ? new DeliveryOutcome.Handled() : new DeliveryOutcome.Failed());
             (message?.ReplyTo as IReplyChannel)?.Refuse(WireAnswer.Failed);
             (envelope as Envelope<TMessage>.SentHandled)?.Done.SetResult(false);
             await SuperviseAsync(error).ConfigureAwait(false);
@@ -230,15 +221,14 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
     private async Task SuperviseAsync(Exception error)
     {
         // Whatever the strategy decides, what the failed handler did to the state is undone.
-        await _state.RestoreAsync(_actor).ConfigureAwait(false);
+        await _actor.RestoreAsync().ConfigureAwait(false);
         switch (_options.Supervision(Path, error))
         {
             case SupervisorDirective.Resume:
                 break;
             case SupervisorDirective.Restart restart when _restarts.TryTake(restart):
                 await _children.StopAllAsync(close: false).ConfigureAwait(false);
-                _actor = _factory();
-                await _state.RestoreAsync(_actor).ConfigureAwait(false);
+                await _actor.ReplaceAsync().ConfigureAwait(false);
                 await HandleAsync(new Envelope<TMessage>.SystemSignal(new Signal.Restarted(error))).ConfigureAwait(false);
                 break;
             case SupervisorDirective.Restart:
@@ -259,7 +249,6 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         await _context.StopTimersAsync().ConfigureAwait(false);
 
         // After a failure the state may never have been loaded, so it is not saved over what the store holds.
-        ValueTask Stop() => _actor.OnSignal(new Signal.Stopping(), _context);
-        await (save ? _state.HandleAsync(_actor, Stop, null, isLast: true) : Stop().AsTask()).ConfigureAwait(false);
+        await _actor.SignalAsync(new Signal.Stopping(), _context, save).ConfigureAwait(false);
     }
 }

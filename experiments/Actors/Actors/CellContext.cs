@@ -68,14 +68,22 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
     public void Run<TResult>(Func<CancellationToken, Task<TResult>> work, Func<TResult, TMessage> done, Func<Exception, TMessage>? failed = null) =>
         HeldReplies.Send(() => Start(() => WorkAsync(work, done, failed)));
 
-    public void Run<TReply>(IReplyTo<TReply> replyTo, Func<CancellationToken, Task<TReply>> work) => HeldReplies.Send(
-        () =>
+    public void Run<TReply>(IReplyTo<TReply> replyTo, Func<CancellationToken, Task<TReply>> work)
+    {
+        if (replyTo is ISavedReplyTo)
+        {
+            throw new InvalidOperationException(
+                "A request that came by Send cannot be replied to by work beside the actor, which a crash would lose; await the work in the handler instead.");
+        }
+
+        HeldReplies.Send(() =>
         {
             // Only now is the reply the work's to give: had the handler failed before, there would be no work.
             var channel = replyTo is ReplyChannel<TReply> asked ? asked.HandOver() : replyTo;
             Start(() => ReplyAsync(channel, work));
         },
         dropped: () => (replyTo as IReplyChannel)?.Refuse(WireAnswer.Failed));
+    }
 
     public void Stop() => _cell.RequestStop();
 
@@ -132,11 +140,13 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
         catch (Exception error)
 #pragma warning restore CA1031
         {
-            (replyTo as IReplyChannel)?.Refuse(WireAnswer.Failed);
+            // Supervised first, so what the asker sends once it knows is handled after that.
             if (error is not OperationCanceledException || !Stopping.IsCancellationRequested)
             {
                 _cell.Supervise(error);
             }
+
+            (replyTo as IReplyChannel)?.Refuse(WireAnswer.Failed);
         }
     }
 

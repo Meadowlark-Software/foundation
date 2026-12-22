@@ -31,7 +31,12 @@ internal sealed class Outbox
         }
     }
 
-    public void Add<TMessage>(ActorPath sender, IActorRef<TMessage> receiver, TMessage message, TimeProvider time)
+    /// <param name="sender">The actor.</param>
+    /// <param name="receiver">Whom it sends to.</param>
+    /// <param name="message">The message.</param>
+    /// <param name="wantsReply">Tells of a kind, and the name of a request, whether its reply is wanted.</param>
+    /// <param name="time">The clock.</param>
+    public void Add<TMessage>(ActorPath sender, IActorRef<TMessage> receiver, TMessage message, Func<string, string, bool> wantsReply, TimeProvider time)
     {
         if (receiver is not IKeyedRef<TMessage> { Kind: var kind })
         {
@@ -39,8 +44,17 @@ internal sealed class Outbox
         }
 
         _source ??= $"{sender}@{Guid.CreateVersion7(time.GetUtcNow()):N}";
-        _unsent.Add(new UnsentMessage(Number: ++_last, Kind: kind.Name, Key: receiver.Path.Name, Json: kind.Encode(message)));
+        _unsent.Add(new UnsentMessage(
+            Number: ++_last,
+            Kind: kind.Name,
+            Key: receiver.Path.Name,
+            Json: kind.Encode(message),
+            WantsReply: Request.CaseOf(message) is { } request && wantsReply(kind.Name, request.GetType().Name)));
     }
+
+    /// <returns>The message, or <see langword="null"/> once it is removed.</returns>
+    public UnsentMessage? Find(CommandId command) =>
+        command.Source == _source ? _unsent.Find(message => message.Number == command.Number) : null;
 
     public void Remove(string source, ulong number)
     {
@@ -77,6 +91,11 @@ internal sealed class Outbox
             json.WriteString(WireFrame.Key, message.Key);
             json.WritePropertyName(WireFrame.Message);
             json.WriteRawValue(message.Json);
+            if (message.WantsReply)
+            {
+                json.WriteBoolean(WireFrame.WantsReply, true);
+            }
+
             json.WriteEndObject();
         }
 
@@ -104,7 +123,8 @@ internal sealed class Outbox
                 Number: each.GetProperty(WireFrame.Number).GetUInt64(),
                 Kind: message.Field(WireFrame.Kind, WireValues.OfString),
                 Key: message.Field(WireFrame.Key, WireValues.OfString),
-                Json: System.Text.Encoding.UTF8.GetBytes(each.GetProperty(WireFrame.Message).GetRawText())));
+                Json: System.Text.Encoding.UTF8.GetBytes(each.GetProperty(WireFrame.Message).GetRawText()),
+                WantsReply: each.TryGetProperty(WireFrame.WantsReply, out _)));
         }
     }
 }

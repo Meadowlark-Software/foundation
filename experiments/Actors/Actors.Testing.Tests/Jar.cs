@@ -34,6 +34,18 @@ internal sealed partial class Jar : IActor<JarMessage>, IStateful<JarState>
         context.Send(_node.Get(JarMessage.Kind, pour.To), new Put(pour.Coins));
     }
 
+    private bool Handle(Take take)
+    {
+        _arrived(-take.Coins);
+        if (take.Coins > State.Coins)
+        {
+            return false;
+        }
+
+        State = new JarState(State.Coins - take.Coins);
+        return true;
+    }
+
     private int Handle(Count request) => State.Coins;
 
     private void Handle(CountOf request, IReplyTo<int> replyTo) => _node.Get(JarMessage.Kind, request.Other).ForwardCount(replyTo);

@@ -12,6 +12,12 @@ internal static class Request
     public static TellOutcome Forward<TMessage, TReply>(TMessage request, IReplyTo<TReply> replyTo, Func<TMessage, object?, TellOutcome> tell)
     {
         Expect<TMessage, TReply>(request);
+        if (replyTo is ISavedReplyTo)
+        {
+            throw new InvalidOperationException(
+                "A request that came by Send cannot be passed on, as its reply must be saved with what this handler does; reply to it here, or send the other request too and keep in the state who is waiting.");
+        }
+
         return replyTo is ReplyChannel<TReply> channel ? channel.PassOn(copy => tell(request, copy)) : tell(request, replyTo);
     }
 

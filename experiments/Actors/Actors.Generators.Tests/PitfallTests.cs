@@ -293,10 +293,23 @@ public sealed class PitfallTests
     [InlineData("[MayWait] private async ValueTask Handle(Put put) => await _other.LookAsync();")]
     [InlineData("[MayWait] private async ValueTask Handle(Put put) => await _other.Ask<int>(new Look(), null, default);")]
     [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Run(async stopping => await _other.LookAsync(stopping), seen => new Put(seen.Require()));")]
-    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Send(_other, new Take());")]
+    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Send(_other, new Put(1));")]
+    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Send(_other, new Take()); private void HandleReply(Take take, int taken) { }")]
     public async Task AnActorThatKeepsItsStateMayAskQuestionsAndSend(string handler)
     {
         Assert.Empty(await AnalyzerRun.OfAsync(KeepingBox(handler)));
+    }
+
+    [Theory]
+    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Send(_other, new Take());")]
+    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Send(_other, new Take()); private void HandleReply(Look look, int seen) { }")]
+    public async Task ARequestSentWhoseReplyNothingHandlesIsReported(string handler)
+    {
+        var reported = await AnalyzerRun.OfAsync(KeepingBox(handler));
+
+        Assert.Equal(
+            "ACT016 Take is sent, but nothing handles its reply; declare 'void HandleReply(Take request, int reply)', empty if the reply does not matter",
+            Assert.Single(reported));
     }
 
     private const string BoxProtocol = """
@@ -305,7 +318,7 @@ public sealed class PitfallTests
         public sealed record Put(int Count);
         public sealed record Take : IRequest<int>;
         public sealed record Look : IQuestion<int>;
-        public union BoxMessage(Put, Take, Look);
+        [WireProtocol<string>("boxes")] public union BoxMessage(Put, Take, Look);
         public sealed record BoxState(int Count);
 
         """;

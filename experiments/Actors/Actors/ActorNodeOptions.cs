@@ -11,7 +11,8 @@ public sealed record ActorNodeOptions
 
     /// <summary>
     /// Gets what is told of an actor that stopped for a failure its supervision could not deal with, such as a saved
-    /// state that cannot be read. The next message to its key starts it again.
+    /// state that cannot be read. The next message to its key starts it again. It is also told, with a
+    /// <see cref="MessageStuckException"/>, of an actor that keeps failing to handle a message sent to it with <c>Send</c>.
     /// </summary>
     public Action<ActorPath, Exception>? ActorFailed { get; init; }
 }

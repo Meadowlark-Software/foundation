@@ -97,7 +97,7 @@ internal static class ActorReader
         var problem = SignatureProblem(method, protocol);
         if (problem is not null)
         {
-            diagnostics.Add(DiagnosticInfo.At(ActorDiagnostics.BadHandler, location, problem));
+            diagnostics.Add(DiagnosticInfo.At(ActorDiagnostics.BadHandler, location, "Handle " + problem));
             return;
         }
 
@@ -111,7 +111,7 @@ internal static class ActorReader
         if (handlers.ContainsKey(message))
         {
             diagnostics.Add(DiagnosticInfo.At(
-                ActorDiagnostics.BadHandler, location, $"for {message.ToDisplayString()} must be declared once, but is declared again here"));
+                ActorDiagnostics.BadHandler, location, $"Handle for {message.ToDisplayString()} must be declared once, but is declared again here"));
             return;
         }
 

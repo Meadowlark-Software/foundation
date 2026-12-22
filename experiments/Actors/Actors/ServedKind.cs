@@ -26,14 +26,17 @@ internal sealed class ServedKind<TMessage> : IServedKind
 
     public TimeSpan ReplyTimeout => _options.ReplyTimeout;
 
-    public MailboxActorCell<TMessage>? Find(string key) => _actors.FindOrSpawn(key, () => _factory(key), _options);
+    public MailboxActorCell<TMessage>? Find(string key) => _actors.FindOrSpawn(key, () => _factory(key), _options, _kind);
 
     public void Start(string key) => Find(key);
 
-    public Task<bool> ForgetSentAsync(string key, CommandId command) =>
-        Find(key)?.ForgetSentAsync(command) ?? Task.FromResult(false);
+    public Task<bool> ForgetSentAsync(string key, CommandId command, byte[]? reply)
+    {
+        var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        return Find(key)?.Post(new Envelope<TMessage>.SentHandled(command, reply, done)) is true ? done.Task : Task.FromResult(false);
+    }
 
-    public void FinishCommand(string key, CommandId command) => Find(key)?.FinishCommand(command);
+    public void FinishCommand(string key, CommandId command) => Find(key)?.Post(new Envelope<TMessage>.CommandFinished(command));
 
     public KeyedActorRef<TMessage> Get(string key) => new(this, key, ActorPath.TopLevel(_kind.Name).Child(key));
 
@@ -45,20 +48,25 @@ internal sealed class ServedKind<TMessage> : IServedKind
         return _kind.Decode(message) switch
         {
             DecodeOutcome<TMessage>.Malformed malformed => WireFrame.WriteAnswer(WireAnswer.Refused, malformed.Reason),
-            DecodeOutcome<TMessage>.Decoded decoded => await GiveAsync(Get(key), decoded.Message, sending, replies).ConfigureAwait(false),
+            DecodeOutcome<TMessage>.Decoded decoded => await GiveAsync(Get(key), decoded.Message, sending, replies, new Delivery(sending.Command)
+            {
+                Failures = sending.Failures,
+                Wanted = sending.WantsReply ? _kind.Replies.Of(decoded.Message) : null,
+                Json = sending.Command is null ? null : System.Text.Encoding.UTF8.GetBytes(message.GetRawText()),
+            }).ConfigureAwait(false),
         };
     }
 
-    private async ValueTask<byte[]> GiveAsync(KeyedActorRef<TMessage> actor, TMessage message, Sending sending, NodeReplies replies)
+    private async ValueTask<byte[]> GiveAsync(KeyedActorRef<TMessage> actor, TMessage message, Sending sending, NodeReplies replies, Delivery delivery)
     {
         var replyTo = sending.ReplyTo is null ? null : _kind.Replies.Of(message).Import(sending.ReplyTo, replies);
         return sending.Confirm switch
         {
             WireConfirm.None => WireFrame.WriteAnswer(actor.Tell(message, replyTo)),
             WireConfirm.Taken => await TakeAsync(actor, message, replyTo, sending.Wait).ConfigureAwait(false),
-            WireConfirm.Handled => await actor.DeliverAsync(message, sending.Wait, sending.Command, CancellationToken.None).ConfigureAwait(false) switch
+            WireConfirm.Handled => await actor.DeliverAsync(message, sending.Wait, delivery, CancellationToken.None).ConfigureAwait(false) switch
             {
-                DeliveryOutcome.Handled => WireFrame.WriteAnswer(WireAnswer.Handled),
+                DeliveryOutcome.Handled => WireFrame.WriteHandled(delivery.Reply),
                 DeliveryOutcome.Failed => WireFrame.WriteAnswer(WireAnswer.Failed),
                 DeliveryOutcome.TimedOut => WireFrame.WriteAnswer(WireAnswer.TimedOut),
                 DeliveryOutcome.NotAccepted refused => WireFrame.WriteAnswer(refused.Reason),

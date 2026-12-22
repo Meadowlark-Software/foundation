@@ -24,8 +24,6 @@ record Meadowlark.Foundation.Actors.Shop.OrderState phase: Meadowlark.Foundation
 record Meadowlark.Foundation.Actors.Shop.OrderState reserved: list Meadowlark.Foundation.Actors.Shop.Sku
 record Meadowlark.Foundation.Actors.Shop.OrderState total: decimal
 record Meadowlark.Foundation.Actors.Shop.Paid receipt: string
-record Meadowlark.Foundation.Actors.Shop.PaymentAnswered result: Meadowlark.Foundation.Actors.Shop.PaymentResult
-record Meadowlark.Foundation.Actors.Shop.PaymentState result: optional Meadowlark.Foundation.Actors.Shop.PaymentResult
 record Meadowlark.Foundation.Actors.Shop.Place lines: list Meadowlark.Foundation.Actors.Shop.OrderLine
 record Meadowlark.Foundation.Actors.Shop.Place total: decimal
 record Meadowlark.Foundation.Actors.Shop.Release order: Meadowlark.Foundation.Actors.Shop.OrderId
@@ -36,22 +34,18 @@ record Meadowlark.Foundation.Actors.Shop.Reserve quantity: int32
 record Meadowlark.Foundation.Actors.Shop.Restock quantity: int32
 record Meadowlark.Foundation.Actors.Shop.Ship order: Meadowlark.Foundation.Actors.Shop.OrderId
 record Meadowlark.Foundation.Actors.Shop.Sku code: string
-record Meadowlark.Foundation.Actors.Shop.StockRefused sku: Meadowlark.Foundation.Actors.Shop.Sku
-record Meadowlark.Foundation.Actors.Shop.StockReserved sku: Meadowlark.Foundation.Actors.Shop.Sku
 record Meadowlark.Foundation.Actors.Shop.StockState free: int32
 record Meadowlark.Foundation.Actors.Shop.StockState reserved: list Meadowlark.Foundation.Actors.Shop.Reservation
 record Meadowlark.Foundation.Actors.Shop.StockState shipped: int32
 reply orders GetOrder: Meadowlark.Foundation.Actors.Shop.OrderState
 reply orders Place: Meadowlark.Foundation.Actors.Shop.OrderState
+reply payments Charge: Meadowlark.Foundation.Actors.Shop.PaymentResult
 reply stock GetStock: Meadowlark.Foundation.Actors.Shop.StockState
+reply stock Reserve: boolean
 state Meadowlark.Foundation.Actors.Shop.Order: Meadowlark.Foundation.Actors.Shop.OrderState
-state Meadowlark.Foundation.Actors.Shop.Payment: Meadowlark.Foundation.Actors.Shop.PaymentState
 state Meadowlark.Foundation.Actors.Shop.Stock: Meadowlark.Foundation.Actors.Shop.StockState
 union Meadowlark.Foundation.Actors.Shop.OrderMessage GetOrder: Meadowlark.Foundation.Actors.Shop.GetOrder
-union Meadowlark.Foundation.Actors.Shop.OrderMessage PaymentAnswered: Meadowlark.Foundation.Actors.Shop.PaymentAnswered
 union Meadowlark.Foundation.Actors.Shop.OrderMessage Place: Meadowlark.Foundation.Actors.Shop.Place
-union Meadowlark.Foundation.Actors.Shop.OrderMessage StockRefused: Meadowlark.Foundation.Actors.Shop.StockRefused
-union Meadowlark.Foundation.Actors.Shop.OrderMessage StockReserved: Meadowlark.Foundation.Actors.Shop.StockReserved
 union Meadowlark.Foundation.Actors.Shop.PaymentMessage Charge: Meadowlark.Foundation.Actors.Shop.Charge
 union Meadowlark.Foundation.Actors.Shop.PaymentResult Declined: Meadowlark.Foundation.Actors.Shop.Declined
 union Meadowlark.Foundation.Actors.Shop.PaymentResult Paid: Meadowlark.Foundation.Actors.Shop.Paid

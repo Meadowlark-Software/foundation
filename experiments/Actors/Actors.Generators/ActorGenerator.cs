@@ -6,7 +6,7 @@ namespace Meadowlark.Foundation.Actors.Generators;
 
 /// <summary>
 /// Writes each actor's <c>Receive</c>, a switch over its protocol's cases, a method per message for its address, and the
-/// codecs of a protocol that crosses between processes and of a state that is saved.
+/// codecs of a protocol that crosses between processes and of a state that is saved, and how it is given its replies.
 /// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class ActorGenerator : IIncrementalGenerator
@@ -34,6 +34,23 @@ public sealed class ActorGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(
             actors.SelectMany(static (all, _) => all.Select(model => model?.Helpers).OfType<ActorHelpers>().Distinct()),
             static (output, helpers) => AddHelpers(output, helpers));
+
+        var replies = context.SyntaxProvider.CreateSyntaxProvider(
+                static (node, _) => node is ClassDeclarationSyntax { BaseList: { } bases } && bases.Types.Any(each => Names(each, "IActor")),
+                static (found, cancellationToken) => found.SemanticModel.GetDeclaredSymbol(found.Node, cancellationToken) is INamedTypeSymbol type
+                    ? RepliesReader.Read(type, cancellationToken)
+                    : null)
+            .Collect()
+            .SelectMany(static (all, _) => all.OfType<RepliesModel>().Distinct());
+
+        context.RegisterSourceOutput(replies, static (output, model) =>
+        {
+            Report(output, model.Diagnostics);
+            if (!model.Methods.IsEmpty)
+            {
+                output.AddSource(FileName(model.Namespace, model.Name, "Replies"), RepliesWriter.Write(model));
+            }
+        });
 
         var states = context.SyntaxProvider.CreateSyntaxProvider(
                 static (node, _) => node is ClassDeclarationSyntax { BaseList: { } bases } && bases.Types.Any(each => Names(each, "IStateful")),

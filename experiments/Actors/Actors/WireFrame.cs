@@ -13,6 +13,8 @@ internal static class WireFrame
     public const string Wait = "waitMs";
     public const string Source = "source";
     public const string Number = "number";
+    public const string WantsReply = "wantsReply";
+    public const string Failures = "failures";
     public const string ReplyTo = "replyTo";
     public const string Message = "message";
     public const string Reply = "reply";
@@ -38,6 +40,18 @@ internal static class WireFrame
         return buffer.WrittenSpan.ToArray();
     }
 
+    /// <summary>Writes one value, which need not be an object.</summary>
+    public static byte[] WriteValue(Action<Utf8JsonWriter> value)
+    {
+        var buffer = new ArrayBufferWriter<byte>();
+        using (var json = new Utf8JsonWriter(buffer))
+        {
+            value(json);
+        }
+
+        return buffer.WrittenSpan.ToArray();
+    }
+
     /// <summary>Writes a message to an actor.</summary>
     public static byte[] WriteMessage((string Kind, string Key) actor, Sending sending, Action<Utf8JsonWriter> message) => Write(json =>
     {
@@ -49,6 +63,8 @@ internal static class WireFrame
         {
             json.WriteString(Source, command.Source);
             json.WriteNumber(Number, command.Number);
+            json.WriteNumber(Failures, sending.Failures);
+            json.WriteBoolean(WantsReply, sending.WantsReply);
         }
 
         if (sending.ReplyTo is not null)
@@ -82,6 +98,24 @@ internal static class WireFrame
             json.WriteString(Reason, reason);
         }
     });
+
+    /// <summary>Writes that a message was handled, with its reply if its sender wants one.</summary>
+    public static byte[] WriteHandled(byte[]? reply) => Write(json =>
+    {
+        json.WriteString(Answer, nameof(WireAnswer.Handled));
+        if (reply is not null)
+        {
+            json.WritePropertyName(Reply);
+            json.WriteRawValue(reply);
+        }
+    });
+
+    /// <returns>The reply that came with the answer, if one did.</returns>
+    public static byte[]? ReadReply(byte[] answer)
+    {
+        using var document = JsonDocument.Parse(answer, Strict);
+        return document.RootElement.TryGetProperty(Reply, out var reply) ? System.Text.Encoding.UTF8.GetBytes(reply.GetRawText()) : null;
+    }
 
     public static (WireAnswer Answer, string Reason) ReadAnswer(byte[] bytes)
     {

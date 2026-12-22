@@ -66,7 +66,7 @@ internal sealed class ActorChildren
 
     /// <summary>Finds the actor of a name, starting it if none is running.</summary>
     /// <returns>The actor, or <see langword="null"/> once closed.</returns>
-    public MailboxActorCell<TMessage>? FindOrSpawn<TMessage>(string name, Func<IActor<TMessage>> factory, SpawnOptions options)
+    public MailboxActorCell<TMessage>? FindOrSpawn<TMessage>(string name, Func<IActor<TMessage>> factory, SpawnOptions options, ActorKind<TMessage> kind)
     {
         lock (_gate)
         {
@@ -82,7 +82,7 @@ internal sealed class ActorChildren
             }
 
             // It takes messages at once, but starts only when the one it replaces is done, so two never run together.
-            var cell = Create(name, factory, options);
+            var cell = Create(name, factory, options, kind);
             _cells[name] = cell;
             cell.Start(after: running?.Terminated ?? Task.CompletedTask);
             return cell;
@@ -120,10 +120,11 @@ internal sealed class ActorChildren
         await Task.WhenAll(cells.Select(cell => cell.Terminated)).ConfigureAwait(false);
     }
 
-    private MailboxActorCell<TMessage> Create<TMessage>(string name, Func<IActor<TMessage>> factory, SpawnOptions options)
+    private MailboxActorCell<TMessage> Create<TMessage>(string name, Func<IActor<TMessage>> factory, SpawnOptions options, ActorKind<TMessage>? kind = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MailboxCapacity, nameof(options));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.SetAsideAfter ?? 1, nameof(options));
         var path = _parentPath?.Child(name) ?? ActorPath.TopLevel(name);
-        return new MailboxActorCell<TMessage>(path, factory, options, _runtime, this);
+        return new MailboxActorCell<TMessage>(new ActorInstance<TMessage>(path, factory, kind, _runtime, options.SetAsideAfter), options, _runtime, this);
     }
 }

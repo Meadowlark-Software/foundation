@@ -15,6 +15,9 @@ internal sealed class InMemoryStore : IActorStore
     /// <summary>Gets or sets a value indicating whether the next save is done, but fails as if its answer was lost.</summary>
     public bool LoseNextAnswer { get; set; }
 
+    /// <summary>Gets or sets the one actor whose saves fail, if any.</summary>
+    public string? FailSavesOf { get; set; }
+
     public string? this[string path]
     {
         get => _states.TryGetValue(path, out var state) ? System.Text.Encoding.UTF8.GetString(state.Json) : null;
@@ -33,6 +36,11 @@ internal sealed class InMemoryStore : IActorStore
     {
         await BeforeSave;
         var path = actor.ToString();
+        if (path == FailSavesOf)
+        {
+            throw new TimeoutException("The store is down.");
+        }
+
         if ((_states.TryGetValue(path, out var old) ? old.Revision : 0) != revision)
         {
             return null;

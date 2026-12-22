@@ -102,9 +102,9 @@ public sealed class ActorNode : IActorNode, INodeActors
         _link.Dispose();
     }
 
-    async Task<string?> INodeActors.DeliverAsync(UnsentMessage message, CommandId command, CancellationToken cancellationToken)
+    async Task<(string? Reason, byte[]? Reply)> INodeActors.DeliverAsync(UnsentMessage message, CommandId command, int failures, CancellationToken cancellationToken)
     {
-        var sending = new Sending(WireConfirm.Handled, _link.Options.ReplyTimeout) { Command = command };
+        var sending = new Sending(WireConfirm.Handled, _link.Options.ReplyTimeout) { Command = command, Failures = failures, WantsReply = message.WantsReply };
         var frame = WireFrame.WriteMessage((message.Kind, message.Key), sending, json => json.WriteRawValue(message.Json));
         var owner = _placement.OwnerOf(message.Kind, message.Key);
 
@@ -116,15 +116,18 @@ public sealed class ActorNode : IActorNode, INodeActors
             : await _link.RequestAsync(owner, frame, wait.Token).ConfigureAwait(false);
         if (answer is null)
         {
-            return nameof(TellOutcome.Unreachable);
+            return (nameof(TellOutcome.Unreachable), null);
         }
 
         var outcome = WireFrame.ReadAnswer(answer).Answer;
-        return outcome == WireAnswer.Handled ? null : outcome.ToString();
+        return outcome == WireAnswer.Handled ? (null, WireFrame.ReadReply(answer)) : (outcome.ToString(), null);
     }
 
-    async Task<string?> INodeActors.ForgetAsync(ActorPath sender, CommandId command) =>
-        await ServedOf(sender).ForgetSentAsync(sender.Name, command).ConfigureAwait(false) ? null : "NotSaved";
+    async Task<string?> INodeActors.ForgetAsync(ActorPath sender, CommandId command, byte[]? reply) =>
+        await ServedOf(sender).ForgetSentAsync(sender.Name, command, reply).ConfigureAwait(false) ? null : "NotSaved";
+
+    void INodeActors.ReportStuck(string kind, string key, string problem) =>
+        _runtime.Failed?.Invoke(ActorPath.TopLevel(kind).Child(key), new MessageStuckException(problem));
 
     void INodeActors.Finish(string kind, string key, CommandId command)
     {
@@ -144,7 +147,7 @@ public sealed class ActorNode : IActorNode, INodeActors
     {
         if (_runtime.Store is { } store
             && await store.LoadAsync(actor).ConfigureAwait(false) is { } saved
-            && Outbox.HasUnsent(saved.Json))
+            && SavedState.HasUnfinished(saved.Json))
         {
             ServedOf(actor).Start(actor.Name);
         }
@@ -226,6 +229,8 @@ public sealed class ActorNode : IActorNode, INodeActors
             TimeSpan.FromMilliseconds(frame.Field(WireFrame.Wait, WireValues.OfInt64)))
         {
             Command = frame.Json.TryGetProperty(WireFrame.Source, out _) ? WireFrame.ReadCommand(frame.Json) : null,
+            WantsReply = frame.Json.TryGetProperty(WireFrame.WantsReply, out var wants) && wants.GetBoolean(),
+            Failures = frame.Json.TryGetProperty(WireFrame.Failures, out var failures) ? failures.GetInt32() : 0,
             ReplyTo = frame.Json.TryGetProperty(WireFrame.ReplyTo, out var replyTo) ? WireValues.OfString.Read(new WireReader(replyTo)) : null,
         };
 

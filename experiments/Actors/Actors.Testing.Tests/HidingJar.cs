@@ -27,4 +27,6 @@ internal sealed partial class HidingJar : IActor<JarMessage>, IStateful<JarState
     {
         public int Coins { get; set; }
     }
+
+    private static bool Handle(Take take) => false;
 }

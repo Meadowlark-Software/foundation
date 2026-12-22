@@ -13,4 +13,6 @@ internal sealed class WireReply<TReply> : IWireReply
     public string? Export(object replyTo, NodeReplies replies) => replies.Export((IReplyTo<TReply>)replyTo, _wire);
 
     public object Import(string address, NodeReplies replies) => replies.Import(address, _wire);
+
+    public ISavedReplyTo KeepWith(Delivery delivery) => new SavedReplyTo<TReply>(delivery, _wire);
 }

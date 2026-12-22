@@ -47,7 +47,7 @@ internal static class WireSourceWriter
         return WriteCodecs(source, model.Codecs);
     }
 
-    private static string WriteCodecs(StringBuilder source, EquatableArray<WireCodec> codecs)
+    public static string WriteCodecs(StringBuilder source, EquatableArray<WireCodec> codecs)
     {
         foreach (var codec in codecs)
         {
