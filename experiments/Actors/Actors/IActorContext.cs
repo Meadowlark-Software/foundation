@@ -71,6 +71,18 @@ public interface IActorContext<TMessage>
     /// </remarks>
     void Run<TResult>(Func<CancellationToken, Task<TResult>> work, Func<TResult, TMessage> done, Func<Exception, TMessage>? failed = null);
 
+    /// <summary>Runs work beside the actor, which goes on handling messages, and replies to a request with its result.</summary>
+    /// <typeparam name="TReply">The reply's type.</typeparam>
+    /// <param name="replyTo">Where the reply goes: the handler's own, or one kept from an earlier request.</param>
+    /// <param name="work">The work, on the thread pool, such as asking another actor. Its token is cancelled when the actor starts to stop.</param>
+    /// <remarks>
+    /// As with the other <c>Run</c>, the work may not use the actor's fields, and for an actor that keeps its state it starts
+    /// once the message is saved. If it throws, or the actor stops before it is done, the asker is told
+    /// <see cref="AskOutcome{TReply}.Failed"/>, and what it threw is the actor's supervision to deal with. To change the actor
+    /// with the result, have it told as a message instead.
+    /// </remarks>
+    void Run<TReply>(IReplyTo<TReply> replyTo, Func<CancellationToken, Task<TReply>> work);
+
     /// <summary>Stops the actor once it has handled the current message; messages still queued are dropped.</summary>
     void Stop();
 }

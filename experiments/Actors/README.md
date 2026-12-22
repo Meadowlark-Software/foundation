@@ -59,7 +59,7 @@ Some mistakes compile, and lose data or stall only when something crashes or is 
 | `ACT007` | `other.Deposit(10m)` in an actor that keeps its state: the message can be lost, or sent though the save fails | `context.Send`, or `other.Tell(new Deposit(10m))` where a loss is fine |
 | `ACT008` | A field or property of such an actor that can change, but is not in its `State` | Move it into `State`, or mark it `[NotSaved]` |
 | `ACT009` | Work given to `context.Run` that uses the actor, whose handlers run at the same time | Copy what it needs to a local first. Fields that never change, such as a client, are fine |
-| `ACT012` | An actor that waits for another, by an ask, `DeliverAsync` or `TellAsync`: if that one waits for it too, both stall until a timeout | Ask in work given to `context.Run`, or forward the request. Mark the method `[MayWait]` if the other never waits for this one, such as a child that waits for nobody |
+| `ACT012` | An actor that waits for another, by an ask, `DeliverAsync` or `TellAsync`: if that one waits for it too, both stall until a timeout | Ask in work given to `context.Run`, which can also send the reply, or forward the request. Mark the method `[MayWait]` if the other never waits for this one, such as a child that waits for nobody |
 
 ## In and out of process
 
@@ -248,7 +248,8 @@ An asker does not wait for a reply that cannot come:
 - **`NotAccepted`** when the actor stops before it reaches the request. Nothing was done.
 - **`TimedOut`** when nothing is known. The request may still be handled.
 
-Once a handler has passed a request on, its own failure is not told, as the other actor now answers, or fails.
+Once a handler has passed a request on, or work that will reply has started, the handler's own failure is not told, as the
+other actor or the work now answers, or fails.
 
 A handler that awaits something slow holds up the actor's other messages. `Run` does the work beside the actor instead,
 and tells it the result as a message:
@@ -258,16 +259,18 @@ private void Handle(Refresh refresh, IActorContext<AccountMessage> context) =>
     context.Run(stopping => _http.GetRatesAsync(stopping), rates => new RatesLoaded(rates));
 ```
 
-That is also how an actor asks another, as the two may then ask each other at once. If the answer is part of a reply, the
-message the result makes carries the `IReplyTo<TReply>` along, or the actor keeps it in a field where the message must
-cross between processes:
+That is also how an actor asks another, as the two may then ask each other at once. Given the reply channel, `Run` replies
+with what the work returns:
 
 ```csharp
-private static void Handle(AddScoreOf add, IReplyTo<int> replyTo, IActorContext<PeerMessage> context) =>
-    context.Run(async stopping => await add.Other.GetScoreAsync(stopping), score => new ScoreCame(score, replyTo));
+private void Handle(AddScoreOf add, IReplyTo<int> replyTo, IActorContext<PeerMessage> context) =>
+    context.Run(replyTo, async stopping => _score + (await add.Other.GetScoreAsync(stopping)).Require());
 ```
 
-Work that throws is dealt with by the actor's supervision, or told as a message if `Run` is given one to make. For an
+If that work throws, or the actor stops first, the asker is told `Failed`. Have the result told as a message instead where
+it must change the actor.
+
+Work that throws is dealt with by the actor's supervision, unless `Run` is given a message to tell it as. For an
 actor that keeps its state, the work starts once the message being handled is saved, and not at all if its handler fails.
 It is cancelled when the actor stops, and lost if the process ends, so what must happen goes through `Send`.
 

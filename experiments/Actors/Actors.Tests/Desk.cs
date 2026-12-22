@@ -44,11 +44,24 @@ internal sealed partial class Desk : IActor<DeskMessage>, IStateful<DeskState>
         ThrowIf(pass.ThenThrow);
     }
 
-    private void Handle(AnswerKept answer)
+    private void Handle(Relay relay, IReplyTo<string> replyTo, IActorContext<DeskMessage> context)
+    {
+        context.Run(replyTo, async stopping => "relayed " + (await _find(relay.Other).QuestionAsync(relay.Way, stopping)).Require());
+        ThrowIf(relay.ThenThrow);
+    }
+
+    private void Handle(AnswerKept answer, IActorContext<DeskMessage> context)
     {
         foreach (var replyTo in _kept)
         {
-            replyTo.Reply("late answer");
+            if (answer.Beside)
+            {
+                context.Run(replyTo, _ => Task.FromResult("late answer"));
+            }
+            else
+            {
+                replyTo.Reply("late answer");
+            }
         }
 
         _kept.Clear();

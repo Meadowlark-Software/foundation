@@ -145,6 +145,58 @@ public sealed class PitfallTests
         Assert.Empty(await AnalyzerRun.OfAsync(Waiting(statements)));
     }
 
+    [Theory]
+    [InlineData("(await _other.GetBalanceAsync(stopping)).Require() + limit", null)]
+    [InlineData("(await _other.GetBalanceAsync(stopping)).Require() + _limit", "ACT009 '_limit' is used by work")]
+    public async Task WorkThatRepliesFollowsTheSameRulesAsOtherWork(string reply, string? expected)
+    {
+        var reported = await AnalyzerRun.OfAsync(Protocol + $$"""
+            public sealed partial class Account(IActorRef<AccountMessage> other) : IActor<AccountMessage>
+            {
+                private readonly IActorRef<AccountMessage> _other = other;
+                private decimal _limit;
+                private void Handle(Deposit deposit) => _limit += deposit.Amount;
+                private void Handle(GetBalance request, IReplyTo<decimal> replyTo, IActorContext<AccountMessage> context)
+                {
+                    var limit = _limit;
+                    context.Run(replyTo, async stopping => {{reply}});
+                }
+            }
+            """);
+
+        Assert.Equal(expected is null ? 0 : 1, reported.Count);
+        Assert.All(reported, report => Assert.StartsWith(expected!, report, StringComparison.Ordinal)); // Not null, as there are none otherwise.
+    }
+
+    [Fact]
+    public async Task WorkMayReplyWithAnyCaseOfAUnion()
+    {
+        Assert.Empty(await AnalyzerRun.OfAsync("""
+            public sealed record Yes;
+            public sealed record No(string Why);
+            public union Verdict(Yes, No);
+            public sealed record Judge : IRequest<Verdict>;
+            public sealed record Rest;
+            public union CourtMessage(Judge, Rest);
+
+            public sealed partial class Court : IActor<CourtMessage>
+            {
+                private static void Handle(Rest rest) { }
+                private static void Handle(Judge judge, IReplyTo<Verdict> replyTo, IActorContext<CourtMessage> context) =>
+                    context.Run(replyTo, async stopping =>
+                    {
+                        await Task.Delay(1, stopping);
+                        if (stopping.IsCancellationRequested)
+                        {
+                            return new No("late");
+                        }
+
+                        return new Yes();
+                    });
+            }
+            """));
+    }
+
     [Fact]
     public async Task AMethodMarkedMayWaitIsLeftAloneAndOnlyThatOne()
     {

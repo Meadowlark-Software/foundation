@@ -12,8 +12,8 @@ internal sealed partial class Peer : IActor<PeerMessage>
 
     private int Handle(GetScore request) => _score;
 
-    private static void Handle(AddScoreOf add, IReplyTo<int> replyTo, IActorContext<PeerMessage> context) =>
-        context.Run(async stopping => await add.Other.GetScoreAsync(stopping), score => new ScoreCame(score, replyTo));
+    private void Handle(AddScoreOf add, IReplyTo<int> replyTo, IActorContext<PeerMessage> context) =>
+        context.Run(replyTo, async stopping => _score + (await add.Other.GetScoreAsync(stopping)).Require());
 
     [MayWait]
     private async ValueTask<int> Handle(WaitForScoreOf wait, IActorContext<PeerMessage> context)
@@ -21,6 +21,4 @@ internal sealed partial class Peer : IActor<PeerMessage>
         await Task.Run(() => wait.Both.SignalAndWait(context.Stopping), context.Stopping);
         return await wait.Other.GetScoreAsync(context.Stopping) is AskOutcome<int>.Replied other ? _score + other.Value : -1;
     }
-
-    private void Handle(ScoreCame came) => came.Asker.Reply(_score + came.Score.Require());
 }

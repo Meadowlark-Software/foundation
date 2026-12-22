@@ -38,6 +38,14 @@ internal abstract class ReplyChannel<TReply> : IReplyTo<TReply>, IReplyChannel
         return told;
     }
 
+    /// <summary>Leaves the asker to work that runs beside the actor.</summary>
+    /// <returns>The channel for the work.</returns>
+    public IReplyTo<TReply> HandOver()
+    {
+        Volatile.Write(ref _passedOn, true);
+        return Copy();
+    }
+
     /// <returns>Another channel to the same asker.</returns>
     protected abstract ReplyChannel<TReply> Copy();
 

@@ -66,16 +66,16 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
     }
 
     public void Run<TResult>(Func<CancellationToken, Task<TResult>> work, Func<TResult, TMessage> done, Func<Exception, TMessage>? failed = null) =>
-        HeldReplies.Send(() =>
-        {
-            lock (_gate)
-            {
-                _working++;
-            }
+        HeldReplies.Send(() => Start(() => WorkAsync(work, done, failed)));
 
-            // WorkAsync tells the actor of any failure, so the task itself is not observed.
-            _ = Task.Run(() => WorkAsync(work, done, failed));
-        });
+    public void Run<TReply>(IReplyTo<TReply> replyTo, Func<CancellationToken, Task<TReply>> work) => HeldReplies.Send(
+        () =>
+        {
+            // Only now is the reply the work's to give: had the handler failed before, there would be no work.
+            var channel = replyTo is ReplyChannel<TReply> asked ? asked.HandOver() : replyTo;
+            Start(() => ReplyAsync(channel, work));
+        },
+        dropped: () => (replyTo as IReplyChannel)?.Refuse(WireAnswer.Failed));
 
     public void Stop() => _cell.RequestStop();
 
@@ -102,6 +102,44 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
         }
     }
 
+    /// <param name="work">Tells the actor of any failure, so its task is not observed.</param>
+    private void Start(Func<Task> work)
+    {
+        lock (_gate)
+        {
+            _working++;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            await work().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+            // After the actor was told, so it is not taken for idle in between.
+            lock (_gate)
+            {
+                _working--;
+            }
+        });
+    }
+
+    private async Task ReplyAsync<TReply>(IReplyTo<TReply> replyTo, Func<CancellationToken, Task<TReply>> work)
+    {
+        try
+        {
+            replyTo.Reply(await work(Stopping).ConfigureAwait(false));
+        }
+#pragma warning disable CA1031 // Whatever the work throws is the actor's to deal with, once the asker knows.
+        catch (Exception error)
+#pragma warning restore CA1031
+        {
+            (replyTo as IReplyChannel)?.Refuse(WireAnswer.Failed);
+            if (error is not OperationCanceledException || !Stopping.IsCancellationRequested)
+            {
+                _cell.Supervise(error);
+            }
+        }
+    }
+
     private async Task WorkAsync<TResult>(
         Func<CancellationToken, Task<TResult>> work, Func<TResult, TMessage> done, Func<Exception, TMessage>? failed)
     {
@@ -118,14 +156,6 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
 #pragma warning restore CA1031
         {
             await TellFailureAsync(error, failed).ConfigureAwait(false);
-        }
-        finally
-        {
-            // After the actor was told, so it is not taken for idle in between.
-            lock (_gate)
-            {
-                _working--;
-            }
         }
     }
 

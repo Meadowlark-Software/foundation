@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Meadowlark.Foundation.Actors.Tests;
@@ -9,12 +10,11 @@ public sealed class FailedAskTests : IAsyncDisposable
     private const string There = "there";
     private const string Loose = "loose";
 
-    private static readonly SpawnOptions Resuming = new() { Supervision = (_, _) => new SupervisorDirective.Resume() };
-
     private readonly InMemoryNetwork _network = new();
     private readonly InMemoryStore _store = new();
     private readonly FakeTimeProvider _time = new();
     private readonly TaskCompletionSource _wait = new();
+    private readonly ConcurrentQueue<string> _supervised = [];
     private readonly List<ActorNode> _nodes = [];
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -54,7 +54,7 @@ public sealed class FailedAskTests : IAsyncDisposable
         // Handled after the failure, so the asker would have been told of it by now.
         Assert.Equal("answer", (await AskAsync(node, from, new Question(Way.Reply))).Require());
         Assert.False(asked.IsCompleted);
-        await node.Get(DeskMessage.Kind, to).DeliverAsync(new AnswerKept(false), null, null, Cancellation);
+        await node.Get(DeskMessage.Kind, to).DeliverAsync(new AnswerKept(Beside: false, ThenThrow: false), null, null, Cancellation);
 
         Assert.Equal("late answer", (await asked).Require());
     }
@@ -83,14 +83,16 @@ public sealed class FailedAskTests : IAsyncDisposable
     }
 
     [Theory]
-    [InlineData(Here)]
-    [InlineData(There)]
-    public async Task ALateReplyThatIsDroppedIsToldAsAFailureToItsOwnAsker(string desk)
+    [InlineData(Here, true)]
+    [InlineData(Here, false)]
+    [InlineData(There, true)]
+    [InlineData(There, false)]
+    public async Task ALateReplyThatIsDroppedIsToldAsAFailureToItsOwnAsker(string desk, bool beside)
     {
         var node = await StartBothAsync();
         var asked = AskAsync(node, desk, new Question(Way.Keep));
 
-        await node.Get(DeskMessage.Kind, desk).DeliverAsync(new AnswerKept(ThenThrow: true), null, null, Cancellation);
+        await node.Get(DeskMessage.Kind, desk).DeliverAsync(new AnswerKept(beside, ThenThrow: true), null, null, Cancellation);
 
         Assert.IsType<AskOutcome<string>.Failed>(await asked);
     }
@@ -140,6 +142,77 @@ public sealed class FailedAskTests : IAsyncDisposable
         Assert.IsType<AskOutcome<string>.NotAccepted>(await AskAsync(node, There, new Question(Way.Reply)));
     }
 
+    [Theory]
+    [InlineData(Here, There)]
+    [InlineData(There, Here)]
+    [InlineData(There, There + "-2")]
+    public async Task TheResultOfWorkIsTheReply(string first, string second)
+    {
+        var node = await StartBothAsync();
+
+        Assert.Equal("relayed answer", (await AskAsync(node, first, new Relay(second, Way.Reply, ThenThrow: false))).Require());
+        Assert.Empty(_supervised);
+    }
+
+    [Theory]
+    [InlineData(Here, There)]
+    [InlineData(There, Here)]
+    public async Task WorkThatThrowsIsToldToTheAskerAndSupervised(string first, string second)
+    {
+        var node = await StartBothAsync();
+
+        Assert.IsType<AskOutcome<string>.Failed>(await AskAsync(node, first, new Relay(second, Way.Throw, ThenThrow: false)));
+
+        // Handled after the failure was supervised.
+        await AskAsync(node, first, new Question(Way.Reply));
+        Assert.Equal([second, first], _supervised);
+    }
+
+    [Fact]
+    public async Task AHandlerThatFailsAfterItAskedForWorkHasNoneDone()
+    {
+        var node = await StartBothAsync();
+
+        Assert.IsType<AskOutcome<string>.Failed>(await AskAsync(node, Here, new Relay(There, Way.Reply, ThenThrow: true)));
+
+        await AskAsync(node, There, new Question(Way.Reply));
+        Assert.Contains("\"questions\":1", _store[$"/desks/{There}"], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WorkAlreadyStartedAnswersThoughTheHandlerThenFails()
+    {
+        var node = await StartBothAsync();
+
+        Assert.Equal("relayed answer", (await AskAsync(node, $"{There}-{Loose}", new Relay(Here, Way.Reply, ThenThrow: true))).Require());
+    }
+
+    [Theory]
+    [InlineData(Here, There)]
+    [InlineData(There, Here)]
+    public async Task WorkCutShortByAStopIsToldToTheAskerAsAFailure(string first, string second)
+    {
+        var node = await StartBothAsync();
+        var asked = AskAsync(node, first, new Relay(second, Way.Keep, ThenThrow: false));
+        _ = AskAsync(node, first, new Question(Way.WaitThenStop));
+
+        _wait.SetResult();
+
+        Assert.IsType<AskOutcome<string>.Failed>(await asked);
+        Assert.Empty(_supervised);
+    }
+
+    [Fact]
+    public async Task WorkRepliesToAnEarlierRequest()
+    {
+        var node = await StartBothAsync();
+        var asked = AskAsync(node, There, new Question(Way.Keep));
+
+        await node.Get(DeskMessage.Kind, There).DeliverAsync(new AnswerKept(Beside: true, ThenThrow: false), null, null, Cancellation);
+
+        Assert.Equal("late answer", (await asked).Require());
+    }
+
     private static Task<AskOutcome<string>> AskAsync(ActorNode node, string desk, DeskMessage request) =>
         SoonAsync(node.Get(DeskMessage.Kind, desk).Ask<string>(request, null, Cancellation).AsTask());
 
@@ -159,10 +232,18 @@ public sealed class FailedAskTests : IAsyncDisposable
         _nodes.Add(node);
         node.Serve(
             DeskMessage.Kind,
-            key => key.EndsWith(Loose, StringComparison.Ordinal) ? new LooseDesk() : new Desk(other => node.Get(DeskMessage.Kind, other), _wait.Task),
-            Resuming);
+            key => key.EndsWith(Loose, StringComparison.Ordinal) ? new LooseDesk(Find) : new Desk(Find, _wait.Task),
+            new SpawnOptions { Supervision = Resume });
         await node.StartAsync(Cancellation);
         return node;
+
+        IActorRef<DeskMessage> Find(string other) => node.Get(DeskMessage.Kind, other);
+    }
+
+    private SupervisorDirective.Resume Resume(ActorPath actor, Exception error)
+    {
+        _supervised.Enqueue(actor.Name);
+        return new SupervisorDirective.Resume();
     }
 
     /// <summary>Puts a desk on the node its key starts with.</summary>
