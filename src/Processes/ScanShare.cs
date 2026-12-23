@@ -4,7 +4,7 @@ namespace Meadowlark.Foundation.Processes;
 /// <param name="FirstRegion">The index of the share's first region.</param>
 /// <param name="RegionCount">The number of consecutive regions in the share.</param>
 /// <param name="MaximumBytes">The number of bytes the share may read.</param>
-public readonly record struct ScanShare(int FirstRegion, int RegionCount, long MaximumBytes)
+internal readonly record struct ScanShare(int FirstRegion, int RegionCount, long MaximumBytes)
 {
     /// <summary>Gets a value indicating whether the share has nothing to read.</summary>
     public bool IsEmpty => RegionCount == 0 || MaximumBytes <= 0;

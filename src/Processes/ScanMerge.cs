@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Processes;
 
 /// <summary>Provides a method that merges the hits of several search workers.</summary>
-public static class ScanMerge
+internal static class ScanMerge
 {
     /// <summary>Merges the workers' hits into one ascending list of at most <paramref name="maximum"/> hits.</summary>
     /// <typeparam name="TOffset">The type of hit.</typeparam>

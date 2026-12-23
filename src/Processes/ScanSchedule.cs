@@ -5,7 +5,7 @@ namespace Meadowlark.Foundation.Processes;
 /// The budget is applied in address order before the regions are divided, so a parallel search returns the same result
 /// as a sequential one.
 /// </remarks>
-public static class ScanSchedule
+internal static class ScanSchedule
 {
     /// <summary>
     /// Divides the regions the budget reaches into at most <paramref name="workers"/> contiguous shares of roughly equal

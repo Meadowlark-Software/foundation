@@ -175,6 +175,18 @@ public sealed class SettingsTests
     }
 
     [Fact]
+    public void ProblemsReadEarlierDoNotChangeAsLaterChecksRun()
+    {
+        var check = new SettingsCheck("Market").Require(false, "MaxPages", "at least 1");
+        var earlier = check.Problems;
+
+        check.Require(false, "ScanIntervalMinutes", "at least 5");
+
+        Assert.Equal(["Market:MaxPages must be at least 1"], earlier);
+        Assert.Equal(2, check.Problems.Count);
+    }
+
+    [Fact]
     public void ChecksThatFoundNothingDoNotThrow()
     {
         SettingsCheck.ThrowIfAny(new SettingsCheck("Market").Validate(new MarketSettings()));

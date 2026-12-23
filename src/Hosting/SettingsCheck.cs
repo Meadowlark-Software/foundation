@@ -25,7 +25,7 @@ public sealed class SettingsCheck
     }
 
     /// <summary>Gets the problems recorded so far, such as <c>Market:ScanIntervalMinutes must be at least 5</c>.</summary>
-    public IReadOnlyList<string> Problems => _problems;
+    public IReadOnlyList<string> Problems => [.. _problems];
 
     /// <summary>Records each key in the section that no property of <paramref name="readers"/> reads, at any depth.</summary>
     /// <param name="configuration">The configuration that contains the section.</param>
