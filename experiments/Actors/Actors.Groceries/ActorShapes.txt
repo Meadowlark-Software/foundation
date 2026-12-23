@@ -1,0 +1,131 @@
+# The JSON of this project's saved states and messages. The build writes this file: commit it, and do not add to it.
+# A change that could not read what was written before fails the build (ACT010), as does one to how a projection counts (ACT020).
+enum Meadowlark.Foundation.Actors.Groceries.Section Bakery
+enum Meadowlark.Foundation.Actors.Groceries.Section Dairy
+enum Meadowlark.Foundation.Actors.Groceries.Section Frozen
+enum Meadowlark.Foundation.Actors.Groceries.Section Household
+enum Meadowlark.Foundation.Actors.Groceries.Section Meat
+enum Meadowlark.Foundation.Actors.Groceries.Section Other
+enum Meadowlark.Foundation.Actors.Groceries.Section Pantry
+enum Meadowlark.Foundation.Actors.Groceries.Section Produce
+enum System.DayOfWeek Friday
+enum System.DayOfWeek Monday
+enum System.DayOfWeek Saturday
+enum System.DayOfWeek Sunday
+enum System.DayOfWeek Thursday
+enum System.DayOfWeek Tuesday
+enum System.DayOfWeek Wednesday
+key cookbooks: string
+key groceries: string
+key habits: string
+key trip-events: string
+key weeks: string
+kind cookbooks: Meadowlark.Foundation.Actors.Groceries.CookbookMessage
+kind groceries: Meadowlark.Foundation.Actors.Groceries.GroceryMessage
+kind habits: Meadowlark.Foundation.Actors.Groceries.HabitsMessage
+kind weeks: Meadowlark.Foundation.Actors.Groceries.WeekMessage
+projection Meadowlark.Foundation.Actors.Groceries.Habits: dd2bed3adfad23d5
+record Meadowlark.Foundation.Actors.Asker<Meadowlark.Foundation.Actors.Groceries.CookbookView> address: string
+record Meadowlark.Foundation.Actors.Asker<Meadowlark.Foundation.Actors.Groceries.GroceryView> address: string
+record Meadowlark.Foundation.Actors.Asker<Meadowlark.Foundation.Actors.Groceries.WeekView> address: string
+record Meadowlark.Foundation.Actors.Groceries.Add by: string
+record Meadowlark.Foundation.Actors.Groceries.Add line: Meadowlark.Foundation.Actors.Groceries.Line
+record Meadowlark.Foundation.Actors.Groceries.CookbookState meals: list Meadowlark.Foundation.Actors.Groceries.Meal
+record Meadowlark.Foundation.Actors.Groceries.CookbookState version: int64
+record Meadowlark.Foundation.Actors.Groceries.CookbookState waiting: list Meadowlark.Foundation.Actors.Asker<Meadowlark.Foundation.Actors.Groceries.CookbookView>
+record Meadowlark.Foundation.Actors.Groceries.CookbookView meals: list Meadowlark.Foundation.Actors.Groceries.Meal
+record Meadowlark.Foundation.Actors.Groceries.CookbookView version: int64
+record Meadowlark.Foundation.Actors.Groceries.Dinner day: System.DayOfWeek
+record Meadowlark.Foundation.Actors.Groceries.Dinner id: Meadowlark.Foundation.Actors.Groceries.DinnerId
+record Meadowlark.Foundation.Actors.Groceries.Dinner lines: list Meadowlark.Foundation.Actors.Groceries.Line
+record Meadowlark.Foundation.Actors.Groceries.Dinner title: string
+record Meadowlark.Foundation.Actors.Groceries.DinnerId value: guid
+record Meadowlark.Foundation.Actors.Groceries.FinishTrip
+record Meadowlark.Foundation.Actors.Groceries.ForgetMeal id: Meadowlark.Foundation.Actors.Groceries.MealId
+record Meadowlark.Foundation.Actors.Groceries.GetHabits
+record Meadowlark.Foundation.Actors.Groceries.GroceryState items: list Meadowlark.Foundation.Actors.Groceries.Item
+record Meadowlark.Foundation.Actors.Groceries.GroceryState shelved: list Meadowlark.Foundation.Actors.Groceries.Shelved
+record Meadowlark.Foundation.Actors.Groceries.GroceryState version: int64
+record Meadowlark.Foundation.Actors.Groceries.GroceryState waiting: list Meadowlark.Foundation.Actors.Asker<Meadowlark.Foundation.Actors.Groceries.GroceryView>
+record Meadowlark.Foundation.Actors.Groceries.GroceryView items: list Meadowlark.Foundation.Actors.Groceries.Item
+record Meadowlark.Foundation.Actors.Groceries.GroceryView version: int64
+record Meadowlark.Foundation.Actors.Groceries.Habit lastAt: dateTimeOffset
+record Meadowlark.Foundation.Actors.Groceries.Habit name: string
+record Meadowlark.Foundation.Actors.Groceries.Habit trips: int32
+record Meadowlark.Foundation.Actors.Groceries.HabitsState habits: list Meadowlark.Foundation.Actors.Groceries.Habit
+record Meadowlark.Foundation.Actors.Groceries.Item boughtBy: optional string
+record Meadowlark.Foundation.Actors.Groceries.Item name: string
+record Meadowlark.Foundation.Actors.Groceries.Item reasons: list Meadowlark.Foundation.Actors.Groceries.Reason
+record Meadowlark.Foundation.Actors.Groceries.Item section: Meadowlark.Foundation.Actors.Groceries.Section
+record Meadowlark.Foundation.Actors.Groceries.Line amount: optional string
+record Meadowlark.Foundation.Actors.Groceries.Line name: string
+record Meadowlark.Foundation.Actors.Groceries.Meal id: Meadowlark.Foundation.Actors.Groceries.MealId
+record Meadowlark.Foundation.Actors.Groceries.Meal lines: list Meadowlark.Foundation.Actors.Groceries.Line
+record Meadowlark.Foundation.Actors.Groceries.Meal name: string
+record Meadowlark.Foundation.Actors.Groceries.MealId value: guid
+record Meadowlark.Foundation.Actors.Groceries.Move dinner: Meadowlark.Foundation.Actors.Groceries.DinnerId
+record Meadowlark.Foundation.Actors.Groceries.Move to: System.DayOfWeek
+record Meadowlark.Foundation.Actors.Groceries.Need dinner: Meadowlark.Foundation.Actors.Groceries.DinnerId
+record Meadowlark.Foundation.Actors.Groceries.Need lines: list Meadowlark.Foundation.Actors.Groceries.Line
+record Meadowlark.Foundation.Actors.Groceries.Need title: string
+record Meadowlark.Foundation.Actors.Groceries.Plan day: System.DayOfWeek
+record Meadowlark.Foundation.Actors.Groceries.Plan lines: list Meadowlark.Foundation.Actors.Groceries.Line
+record Meadowlark.Foundation.Actors.Groceries.Plan title: string
+record Meadowlark.Foundation.Actors.Groceries.Reason amount: optional string
+record Meadowlark.Foundation.Actors.Groceries.Reason dinner: optional Meadowlark.Foundation.Actors.Groceries.DinnerId
+record Meadowlark.Foundation.Actors.Groceries.Reason for: string
+record Meadowlark.Foundation.Actors.Groceries.Remove name: string
+record Meadowlark.Foundation.Actors.Groceries.SaveMeal meal: Meadowlark.Foundation.Actors.Groceries.Meal
+record Meadowlark.Foundation.Actors.Groceries.Shelve name: string
+record Meadowlark.Foundation.Actors.Groceries.Shelve section: Meadowlark.Foundation.Actors.Groceries.Section
+record Meadowlark.Foundation.Actors.Groceries.Shelved name: string
+record Meadowlark.Foundation.Actors.Groceries.Shelved section: Meadowlark.Foundation.Actors.Groceries.Section
+record Meadowlark.Foundation.Actors.Groceries.Tick by: string
+record Meadowlark.Foundation.Actors.Groceries.Tick isBought: boolean
+record Meadowlark.Foundation.Actors.Groceries.Tick name: string
+record Meadowlark.Foundation.Actors.Groceries.TripFinished bought: list string
+record Meadowlark.Foundation.Actors.Groceries.Unplan day: System.DayOfWeek
+record Meadowlark.Foundation.Actors.Groceries.WeekState dinners: list Meadowlark.Foundation.Actors.Groceries.Dinner
+record Meadowlark.Foundation.Actors.Groceries.WeekState version: int64
+record Meadowlark.Foundation.Actors.Groceries.WeekState waiting: list Meadowlark.Foundation.Actors.Asker<Meadowlark.Foundation.Actors.Groceries.WeekView>
+record Meadowlark.Foundation.Actors.Groceries.WeekView dinners: list Meadowlark.Foundation.Actors.Groceries.Dinner
+record Meadowlark.Foundation.Actors.Groceries.WeekView version: int64
+record Meadowlark.Foundation.Actors.Groceries.WhenCookbookChanges seen: int64
+record Meadowlark.Foundation.Actors.Groceries.WhenGroceriesChange seen: int64
+record Meadowlark.Foundation.Actors.Groceries.WhenWeekChanges seen: int64
+reply cookbooks ForgetMeal: Meadowlark.Foundation.Actors.Groceries.CookbookView
+reply cookbooks SaveMeal: Meadowlark.Foundation.Actors.Groceries.CookbookView
+reply cookbooks WhenCookbookChanges: Meadowlark.Foundation.Actors.Groceries.CookbookView
+reply groceries Add: Meadowlark.Foundation.Actors.Groceries.GroceryView
+reply groceries FinishTrip: Meadowlark.Foundation.Actors.Groceries.GroceryView
+reply groceries Remove: Meadowlark.Foundation.Actors.Groceries.GroceryView
+reply groceries Shelve: Meadowlark.Foundation.Actors.Groceries.GroceryView
+reply groceries Tick: Meadowlark.Foundation.Actors.Groceries.GroceryView
+reply groceries WhenGroceriesChange: Meadowlark.Foundation.Actors.Groceries.GroceryView
+reply habits GetHabits: Meadowlark.Foundation.Actors.Groceries.HabitsState
+reply weeks Move: Meadowlark.Foundation.Actors.Groceries.WeekView
+reply weeks Plan: Meadowlark.Foundation.Actors.Groceries.WeekView
+reply weeks Unplan: Meadowlark.Foundation.Actors.Groceries.WeekView
+reply weeks WhenWeekChanges: Meadowlark.Foundation.Actors.Groceries.WeekView
+state Meadowlark.Foundation.Actors.Groceries.Cookbook: Meadowlark.Foundation.Actors.Groceries.CookbookState
+state Meadowlark.Foundation.Actors.Groceries.GroceryList: Meadowlark.Foundation.Actors.Groceries.GroceryState
+state Meadowlark.Foundation.Actors.Groceries.Habits: Meadowlark.Foundation.Actors.Groceries.HabitsState
+state Meadowlark.Foundation.Actors.Groceries.Week: Meadowlark.Foundation.Actors.Groceries.WeekState
+stream trip-events: Meadowlark.Foundation.Actors.Groceries.TripEvent
+union Meadowlark.Foundation.Actors.Groceries.CookbookMessage ForgetMeal: Meadowlark.Foundation.Actors.Groceries.ForgetMeal
+union Meadowlark.Foundation.Actors.Groceries.CookbookMessage SaveMeal: Meadowlark.Foundation.Actors.Groceries.SaveMeal
+union Meadowlark.Foundation.Actors.Groceries.CookbookMessage WhenCookbookChanges: Meadowlark.Foundation.Actors.Groceries.WhenCookbookChanges
+union Meadowlark.Foundation.Actors.Groceries.GroceryMessage Add: Meadowlark.Foundation.Actors.Groceries.Add
+union Meadowlark.Foundation.Actors.Groceries.GroceryMessage FinishTrip: Meadowlark.Foundation.Actors.Groceries.FinishTrip
+union Meadowlark.Foundation.Actors.Groceries.GroceryMessage Need: Meadowlark.Foundation.Actors.Groceries.Need
+union Meadowlark.Foundation.Actors.Groceries.GroceryMessage Remove: Meadowlark.Foundation.Actors.Groceries.Remove
+union Meadowlark.Foundation.Actors.Groceries.GroceryMessage Shelve: Meadowlark.Foundation.Actors.Groceries.Shelve
+union Meadowlark.Foundation.Actors.Groceries.GroceryMessage Tick: Meadowlark.Foundation.Actors.Groceries.Tick
+union Meadowlark.Foundation.Actors.Groceries.GroceryMessage WhenGroceriesChange: Meadowlark.Foundation.Actors.Groceries.WhenGroceriesChange
+union Meadowlark.Foundation.Actors.Groceries.HabitsMessage GetHabits: Meadowlark.Foundation.Actors.Groceries.GetHabits
+union Meadowlark.Foundation.Actors.Groceries.HabitsMessage TripEvent: Meadowlark.Foundation.Actors.Groceries.TripEvent
+union Meadowlark.Foundation.Actors.Groceries.TripEvent TripFinished: Meadowlark.Foundation.Actors.Groceries.TripFinished
+union Meadowlark.Foundation.Actors.Groceries.WeekMessage Move: Meadowlark.Foundation.Actors.Groceries.Move
+union Meadowlark.Foundation.Actors.Groceries.WeekMessage Plan: Meadowlark.Foundation.Actors.Groceries.Plan
+union Meadowlark.Foundation.Actors.Groceries.WeekMessage Unplan: Meadowlark.Foundation.Actors.Groceries.Unplan
+union Meadowlark.Foundation.Actors.Groceries.WeekMessage WhenWeekChanges: Meadowlark.Foundation.Actors.Groceries.WhenWeekChanges

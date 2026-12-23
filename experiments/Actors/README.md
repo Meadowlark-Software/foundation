@@ -507,6 +507,7 @@ dotnet run --project Actors.Sample client
 total. Kill and restart the banks while it runs.
 
 [`Actors.Shop`](Actors.Shop/README.md) is a larger sample, an order system, and says what was hard about writing it.
+[`Actors.Groceries`](Actors.Groceries/README.md) is an app to use at home, a grocery list and meal plan for the phone.
 
 `dotnet publish Actors.Sample -c Release` makes one native executable of it, with no trimming or AOT warnings.
 

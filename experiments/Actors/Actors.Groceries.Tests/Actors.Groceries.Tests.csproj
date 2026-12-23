@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Actors.Groceries/Actors.Groceries.csproj" />
+    <ProjectReference Include="../Actors.Testing/Actors.Testing.csproj" />
+  </ItemGroup>
+</Project>
