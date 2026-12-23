@@ -43,8 +43,8 @@ public sealed class FrozenNodeTests : IAsyncDisposable
         var back = await StartAsync(Back, _network);
         var frozen = await StartAsync(Front, _transport, _frozenTime);
         _transport.Freeze();
-        await frozen.Get(CartMessage.Kind, "a").DeliverAsync(new PutIn(3), null, null, Cancellation);
-        await frozen.Get(CartMessage.Kind, "a").DeliverAsync(new MoveTo("shelf"), null, null, Cancellation);
+        _ = await frozen.Get(CartMessage.Kind, "a").DeliverAsync(new PutIn(3), null, null, Cancellation);
+        _ = await frozen.Get(CartMessage.Kind, "a").DeliverAsync(new MoveTo("shelf"), null, null, Cancellation);
         await UntilAsync(() => _transport.Held == 1);
         await _transport.GoDeafAsync();
 
@@ -149,7 +149,7 @@ public sealed class FrozenNodeTests : IAsyncDisposable
 
     private async Task<ActorNode> StartAsync(string name, IActorTransport transport, TimeProvider? time = null)
     {
-        var node = new ActorNode(new ActorNodeOptions { Name = name, Replaced = () => Interlocked.Increment(ref _replaced) }, Placement, transport, time ?? _time, _store);
+        var node = new ActorNode(new ActorNodeOptions { Name = name, Replaced = () => Interlocked.Increment(ref _replaced), ActorFailed = Ignored.Failure }, Placement, transport, time ?? _time, _store);
         _nodes.Add(node);
         node.Serve(CartMessage.Kind, _ => new Cart(node));
         node.Serve(ShelfMessage.Kind, _ => new Shelf());

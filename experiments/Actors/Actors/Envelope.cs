@@ -51,5 +51,8 @@ internal closed record Envelope<TMessage>
     /// <summary>The actor was found marked, as one that may have work to finish.</summary>
     public sealed record FoundMarked : Envelope<TMessage>;
 
+    /// <summary>The node that had the actor before has let go of it, and may have saved it since this one read its state.</summary>
+    public sealed record SavedElsewhere : Envelope<TMessage>;
+
     public sealed record StopRequested : Envelope<TMessage>;
 }

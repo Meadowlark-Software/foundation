@@ -250,7 +250,7 @@ public sealed class NatsTests : IAsyncDisposable
         var tally = (await StartServerAsync()).Get(TallyMessage.Kind, "a");
         await (await OpenStoreAsync()).SaveAsync(tally.Path, "nonsense"u8.ToArray(), 0);
 
-        await tally.DeliverAsync(new Add(1), null, null, Cancellation);
+        _ = await tally.DeliverAsync(new Add(1), null, null, Cancellation);
 
         Assert.Equal(tally.Path, (await _failed.Task.WaitAsync(Cancellation)).Actor);
     }

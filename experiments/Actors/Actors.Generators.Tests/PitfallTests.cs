@@ -98,7 +98,7 @@ public sealed class PitfallTests
     [InlineData("async stopping => await _rates.GetAsync(stopping) + _balance", "_balance")]
     [InlineData("async stopping => { _balance = await _rates.GetAsync(stopping); return 0m; }", "_balance")]
     [InlineData("async stopping => { await Task.Yield(); return _seen.Count; }", "_seen")]
-    [InlineData("stopping => FetchAsync()", "FetchAsync")]
+    [InlineData("stopping => FetchAsync()", "_balance', through 'FetchAsync")]
     [InlineData("_ => FetchAsync(this)", "this")]
     [InlineData("stopping => { context.Stop(); return _rates.GetAsync(stopping); }", "Stop")]
     [InlineData("_rates.GetAsync, rate => new Deposit(rate + _balance)", "_balance")]
@@ -121,14 +121,14 @@ public sealed class PitfallTests
     }
 
     [Theory]
-    [InlineData("await _other.GetBalanceAsync();", "GetBalanceAsync")]
-    [InlineData("await _other.Ask<decimal>(new GetBalance(), null, default);", "Ask")]
-    [InlineData("await _other.DeliverAsync(new Deposit(1m), null, null, default);", "DeliverAsync")]
-    [InlineData("await _other.TellAsync(new Deposit(1m), default);", "TellAsync")]
-    [InlineData("await context.Self.GetBalanceAsync();", "GetBalanceAsync")]
-    [InlineData("var asked = _other.GetBalanceAsync(); await asked;", "GetBalanceAsync")]
-    [InlineData("await InAsync(); async Task InAsync() => await _other.GetBalanceAsync();", "GetBalanceAsync")]
-    [InlineData("await Task.WhenAll(new[] { _other }.Select(async each => await each.GetBalanceAsync()));", "GetBalanceAsync")]
+    [InlineData("_ = await _other.GetBalanceAsync();", "GetBalanceAsync")]
+    [InlineData("_ = await _other.Ask<decimal>(new GetBalance(), null, default);", "Ask")]
+    [InlineData("_ = await _other.DeliverAsync(new Deposit(1m), null, null, default);", "DeliverAsync")]
+    [InlineData("_ = await _other.TellAsync(new Deposit(1m), default);", "TellAsync")]
+    [InlineData("_ = await context.Self.GetBalanceAsync();", "GetBalanceAsync")]
+    [InlineData("var asked = _other.GetBalanceAsync(); _ = await asked;", "GetBalanceAsync")]
+    [InlineData("await InAsync(); async Task InAsync() => _ = await _other.GetBalanceAsync();", "GetBalanceAsync")]
+    [InlineData("_ = await Task.WhenAll(new[] { _other }.Select(async each => await each.GetBalanceAsync()));", "GetBalanceAsync")]
     public async Task AnActorThatWaitsForAnotherIsReported(string statements, string name)
     {
         var reported = await AnalyzerRun.OfAsync(Waiting(statements));
@@ -202,7 +202,7 @@ public sealed class PitfallTests
     {
         var reported = await AnalyzerRun.OfAsync(Waiting(
             "await MarkedAsync(); await UnmarkedAsync();",
-            "[MayWait] private async Task MarkedAsync() => await _other.GetBalanceAsync(); private async Task UnmarkedAsync() => await _other.TellAsync(new Deposit(1m), default);"));
+            "[MayWait] private async Task MarkedAsync() => _ = await _other.GetBalanceAsync(); private async Task UnmarkedAsync() => _ = await _other.TellAsync(new Deposit(1m), default);"));
 
         Assert.StartsWith("ACT012 'TellAsync'", Assert.Single(reported), StringComparison.Ordinal);
     }
@@ -277,13 +277,13 @@ public sealed class PitfallTests
     }
 
     [Theory]
-    [InlineData("[MayWait] private async ValueTask Handle(Put put) => await _other.TakeAsync();", "TakeAsync")]
-    [InlineData("private async ValueTask Handle(Put put) => await _other.TakeAsync();", "TakeAsync")]
-    [InlineData("[MayWait] private async ValueTask Handle(Put put) => await _other.Ask<int>(new Take(), null, default);", "Ask")]
-    [InlineData("[MayWait] private async ValueTask Handle(Put put) { BoxMessage any = new Look(); await _other.Ask<int>(any, null, default); }", "Ask")]
+    [InlineData("[MayWait] private async ValueTask Handle(Put put) => _ = await _other.TakeAsync();", "TakeAsync")]
+    [InlineData("private async ValueTask Handle(Put put) => _ = await _other.TakeAsync();", "TakeAsync")]
+    [InlineData("[MayWait] private async ValueTask Handle(Put put) => _ = await _other.Ask<int>(new Take(), null, default);", "Ask")]
+    [InlineData("[MayWait] private async ValueTask Handle(Put put) { BoxMessage any = new Look(); _ = await _other.Ask<int>(any, null, default); }", "Ask")]
     [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Run(async stopping => await _other.TakeAsync(stopping), taken => new Put(taken.Require()));", "TakeAsync")]
-    [InlineData("[MayWait] private async ValueTask Handle(Put put) => await _other.DeliverAsync(new Put(1), null, null, default);", "DeliverAsync")]
-    [InlineData("[MayWait] private async ValueTask Handle(Put put) => await _other.TellAsync(new Put(1), default);", "TellAsync")]
+    [InlineData("[MayWait] private async ValueTask Handle(Put put) => _ = await _other.DeliverAsync(new Put(1), null, null, default);", "DeliverAsync")]
+    [InlineData("[MayWait] private async ValueTask Handle(Put put) => _ = await _other.TellAsync(new Put(1), default);", "TellAsync")]
     public async Task AnActorThatKeepsItsStateAndAsksForAChangeIsReported(string handler, string name)
     {
         var reported = await AnalyzerRun.OfAsync(KeepingBox(handler));
@@ -292,8 +292,8 @@ public sealed class PitfallTests
     }
 
     [Theory]
-    [InlineData("[MayWait] private async ValueTask Handle(Put put) => await _other.LookAsync();")]
-    [InlineData("[MayWait] private async ValueTask Handle(Put put) => await _other.Ask<int>(new Look(), null, default);")]
+    [InlineData("[MayWait] private async ValueTask Handle(Put put) => _ = await _other.LookAsync();")]
+    [InlineData("[MayWait] private async ValueTask Handle(Put put) => _ = await _other.Ask<int>(new Look(), null, default);")]
     [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Run(async stopping => await _other.LookAsync(stopping), seen => new Put(seen.Require()));")]
     [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Send(_other, new Put(1));")]
     [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Send(_other, new Take()); private void HandleReply(Take take, int taken) { }")]
@@ -352,7 +352,7 @@ public sealed class PitfallTests
 
         """;
 
-    private static string Box(string members) => BoxProtocol + $$"""
+    private static string Box(string members) => BoxProtocol.Replace("[WireProtocol<string>(\"boxes\")]", string.Empty, StringComparison.Ordinal) + $$"""
         public sealed partial class Box(IActorRef<BoxMessage> other) : IActor<BoxMessage>
         {
             private readonly IActorRef<BoxMessage> _other = other;

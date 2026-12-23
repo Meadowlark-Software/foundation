@@ -29,6 +29,13 @@ internal sealed class NodeActors : INodeActors
             return (nameof(ActorNodeOptions.Replaced), SentAnswer.None);
         }
 
+        if (message.Stream is { } stream)
+        {
+            // Not null, as an actor of a node with none cannot publish. One saved before events had a time gets that of now.
+            await _link.Options.Events!.AppendAsync(stream: stream, key: message.Key, json: message.Json, publishedAt: message.PublishedAt ?? sentAt, id: command, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return (null, SentAnswer.None);
+        }
+
         var sending = new Sending(WireConfirm.Handled, _link.Options.ReplyTimeout) { Command = command, SentAt = sentAt, Trace = message.Trace, Failures = failures, WantsReply = message.WantsReply, RepliesTo = message.RepliesTo };
         var isToAsk = message.Kind == UnsentMessage.ToAsk;
         var frame = isToAsk
@@ -44,6 +51,11 @@ internal sealed class NodeActors : INodeActors
         {
             // An ask ends with its node, so when that is gone nobody waits.
             return (null, SentAnswer.None);
+        }
+
+        if (owner is null)
+        {
+            return (INodeActors.NotServed, SentAnswer.None);
         }
 
         if (answer is null)
@@ -71,12 +83,37 @@ internal sealed class NodeActors : INodeActors
         && await _link.RequestAsync(owner, WireFrame.WriteSetAside(actor, command, isRetry), cancellationToken).ConfigureAwait(false) is { } answer
         && WireFrame.ReadAnswer(answer).Answer == WireAnswer.Handled;
 
+    public async Task<string?> HandOverAsync(ActorPath actor, CancellationToken cancellationToken)
+    {
+        // Not null, as only an actor of a kind moves. While no node serves the kind, the next that does looks for all that is unsent.
+        var kind = actor.Parent!.Name;
+        if (_placement.OwnerOf(kind, actor.Name) is not { } owner)
+        {
+            return null;
+        }
+
+        using var limit = new CancellationTokenSource(_link.Options.ReplyTimeout, _link.Time);
+        using var wait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
+        if (await _link.RequestAsync(owner, WireFrame.WriteReadAgain((kind, actor.Name)), wait.Token).ConfigureAwait(false) is not { } answer)
+        {
+            return nameof(TellOutcome.Unreachable);
+        }
+
+        var outcome = WireFrame.ReadAnswer(answer).Answer;
+        if (outcome == WireAnswer.Moved)
+        {
+            await _placement.RefreshAsync().ConfigureAwait(false);
+        }
+
+        return outcome == WireAnswer.Accepted ? null : outcome.ToString();
+    }
+
     public void ReportStuck(string kind, string key, string problem) =>
-        _link.Options.ActorFailed?.Invoke(ActorPath.TopLevel(kind).Child(key), new MessageStuckException(problem));
+        _link.Failures.Tell(ActorPath.TopLevel(kind).Child(key), new MessageStuckException(problem));
 
     public void Finish(string kind, string key, CommandId command)
     {
-        if (kind != UnsentMessage.ToAsk && _placement.OwnerOf(kind, key) is { } owner)
+        if (kind != UnsentMessage.ToAsk && !kind.Contains('/', StringComparison.Ordinal) && _placement.OwnerOf(kind, key) is { } owner)
         {
             _link.Send(owner, WireFrame.WriteFinished((kind, key), command, _link.Options.ReplyTimeout));
         }
@@ -111,10 +148,9 @@ internal sealed class NodeActors : INodeActors
                 {
                     _kinds.Of(actor).StartMarked(key);
                 }
-                catch (FormatException error)
+                catch (FormatException)
                 {
-                    // Its kind had keys of another type when it was saved. Trying again would only hold up the others.
-                    _link.Options.ActorFailed?.Invoke(actor, error);
+                    // Its kind had keys of another type when it was saved, which was told. Trying again would only hold up the others.
                 }
             }
         }

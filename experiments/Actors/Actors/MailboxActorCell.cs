@@ -27,7 +27,7 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         _mailbox = new Mailbox<TMessage>(options.MailboxCapacity);
         var children = new ActorChildren(this, runtime);
         var context = new CellContext<TMessage>(this, children, _watches, (actor.State, actor.Askers, actor.Kind));
-        _loop = new ActorLoop<TMessage>(actor, _mailbox, context, options, (children, siblings), runtime.Time);
+        _loop = new ActorLoop<TMessage>(actor, _mailbox, context, options, (children, siblings), runtime);
     }
 
     public ActorPath Path => _actor.Path;
@@ -37,6 +37,9 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
     public CancellationToken Stopping => _mailbox.Stopping;
 
     public bool IsEnding => _mailbox.IsEnding;
+
+    /// <summary>Gets a value indicating whether the actor stopped for being idle.</summary>
+    public bool IsRetired => _mailbox.IsRetired;
 
     public Task Terminated => _terminated.Task;
 
@@ -129,7 +132,22 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
                 _runtime.Node?.Sends.Recover(Path);
             }
 
-            _runtime.Failed?.Invoke(Path, failure);
+            _runtime.Failures.Tell(Path, failure);
+        }
+
+        TellOfLost(failure ?? _loop.StoppedFor);
+    }
+
+    private void TellOfLost(Exception? cause)
+    {
+        for (var each = 0; each < _mailbox.Lost; each++)
+        {
+            _runtime.Node?.CountDropped(nameof(TellOutcome.Stopped));
+        }
+
+        if (_mailbox.Lost > 0 && cause is not null)
+        {
+            _runtime.Failures.Tell(Path, new MessagesLostException($"'{Path}' stopped for a failure, which loses {(_mailbox.Lost == 1 ? "1 message" : $"{_mailbox.Lost} messages")} it had accepted.", cause));
         }
     }
 }

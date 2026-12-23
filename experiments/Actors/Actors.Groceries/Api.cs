@@ -1,0 +1,74 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Http.HttpResults;
+
+namespace Meadowlark.Foundation.Actors.Groceries;
+
+/// <summary>What the page asks of the actors.</summary>
+/// <remarks>Static: it only maps routes.</remarks>
+internal static class Api
+{
+    private const int LongestName = 80;
+    private const int MostLines = 60;
+
+    public static void Map(IEndpointRouteBuilder app, ActorNode node, Live live)
+    {
+        var list = node.Get(GroceryMessage.Kind, HouseholdId.Home);
+        app.MapPost("/api/list/add", async (AddRequest body, CancellationToken stopping) =>
+            Line.Parse(body.Text) is { } line && IsName(body.By) ? Answer(await list.AddAsync(line, body.By, stopping)) : Wrong("Say what to buy, in 80 letters or fewer."));
+        app.MapPost("/api/list/tick", async (TickRequest body, CancellationToken stopping) =>
+            IsName(body.By) ? Answer(await list.TickAsync(body.Name, body.IsBought, body.By, stopping)) : Wrong("Say who has it."));
+        app.MapPost("/api/list/remove", async (RemoveRequest body, CancellationToken stopping) => Answer(await list.RemoveAsync(body.Name, stopping)));
+        app.MapPost("/api/list/shelve", async (ShelveRequest body, CancellationToken stopping) =>
+            IsName(body.Name) && Enum.IsDefined(body.Section) ? Answer(await list.ShelveAsync(body.Name, body.Section, stopping)) : Wrong("Say what is where."));
+        // Put, as another site's page could post without a body.
+        app.MapPut("/api/list/finish", async (CancellationToken stopping) => Answer(await list.FinishTripAsync(stopping)));
+
+        app.MapGet("/api/habits", async (CancellationToken stopping) =>
+        {
+            // So that a trip just finished counts. If that takes long, those before it do for now.
+            _ = await node.CatchUpAsync(HabitsMessage.Kind, TripEvent.Stream, after: list, stopping, TimeSpan.FromSeconds(1));
+            return Answer(await node.Get(HabitsMessage.Kind, HouseholdId.Home).GetHabitsAsync(stopping));
+        });
+
+        app.MapPut("/api/weeks/{monday}/{day}", async (string monday, DayOfWeek day, PlanRequest body, CancellationToken stopping) =>
+            WeekOf(monday) is { } week && Enum.IsDefined(day) && IsName(body.Title) && LinesOf(body.Lines) is { } lines
+                ? Answer(await node.Get(WeekMessage.Kind, week).PlanAsync(day, body.Title.Trim(), lines, stopping))
+                : Wrong("Say what to eat, in 80 letters or fewer, on a day of a week that starts on a Monday."));
+        app.MapDelete("/api/weeks/{monday}/{day}", async (string monday, DayOfWeek day, CancellationToken stopping) =>
+            WeekOf(monday) is { } week && Enum.IsDefined(day) ? Answer(await node.Get(WeekMessage.Kind, week).UnplanAsync(day, stopping)) : Wrong("There is no such day."));
+        app.MapPost("/api/weeks/{monday}/move", async (string monday, MoveRequest body, CancellationToken stopping) =>
+            WeekOf(monday) is { } week && Enum.IsDefined(body.To)
+                ? Answer(await node.Get(WeekMessage.Kind, week).MoveAsync(new DinnerId(body.Dinner), body.To, stopping))
+                : Wrong("There is no such day."));
+
+        var cookbook = node.Get(CookbookMessage.Kind, HouseholdId.Home);
+        app.MapPut("/api/meals/{id:guid}", async (Guid id, MealRequest body, CancellationToken stopping) =>
+            IsName(body.Name) && LinesOf(body.Lines) is { } lines
+                ? Answer(await cookbook.SaveMealAsync(new Meal(new MealId(id), body.Name.Trim(), lines), stopping))
+                : Wrong("Give the meal a name of 80 letters or fewer, and up to 60 ingredients."));
+        app.MapDelete("/api/meals/{id:guid}", async (Guid id, CancellationToken stopping) => Answer(await cookbook.ForgetMealAsync(new MealId(id), stopping)));
+
+        app.MapGet("/api/live/{monday}", (string monday, CancellationToken stopping) =>
+            WeekOf(monday) is { } week ? (IResult)TypedResults.ServerSentEvents(live.FollowAsync(week, stopping)) : Wrong("A week is written as the date of its Monday."));
+    }
+
+    // Safe to ask again, as each says how things should be, and not what to change.
+    private static IResult Answer<TView>(AskOutcome<TView> outcome) =>
+        outcome is AskOutcome<TView>.Replied { Value: var view } ? TypedResults.Ok(view) : TypedResults.StatusCode(StatusCodes.Status503ServiceUnavailable);
+
+    private static ContentHttpResult Wrong(string why) => TypedResults.Text(why, statusCode: StatusCodes.Status400BadRequest);
+
+    private static bool IsName(string text) => text.Trim().Length is > 0 and <= LongestName;
+
+    private static WeekId? WeekOf(string monday) =>
+        DateOnly.TryParseExact(monday, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) && date.DayOfWeek == DayOfWeek.Monday
+            ? new WeekId(monday)
+            : null;
+
+    private static List<Line>? LinesOf(IReadOnlyList<string> texts)
+    {
+        var written = texts.Where(text => !string.IsNullOrWhiteSpace(text)).ToList();
+        var lines = written.Select(Line.Parse).OfType<Line>().ToList();
+        return lines.Count == written.Count && lines.Count <= MostLines ? lines : null;
+    }
+}

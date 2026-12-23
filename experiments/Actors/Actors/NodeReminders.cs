@@ -79,7 +79,13 @@ internal sealed class NodeReminders
         {
             // Rounded up, as a timer that ticks a little early would otherwise be followed by many of no wait.
             var wait = left < LongestWait ? left + TimeSpan.FromMilliseconds(1) : LongestWait;
-            await Task.Delay(wait, _time, stopping).ConfigureAwait(false);
+            var waited = Task.Delay(wait, _time, stopping);
+
+            // A clock moved on since it was read, as a test's own is, would otherwise have passed the reminder before the wait began.
+            if (reminder.Due > _time.GetUtcNow())
+            {
+                await waited.ConfigureAwait(false);
+            }
         }
 
         var failures = 0;

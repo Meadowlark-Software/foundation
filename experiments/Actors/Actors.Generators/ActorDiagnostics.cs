@@ -65,7 +65,7 @@ internal static class ActorDiagnostics
     public static readonly DiagnosticDescriptor Unsaved = new(
         "ACT008",
         "An actor that keeps its state can change something that is not saved",
-        "'{0}' can change but is not saved, so it is lost when the actor stops; move it into State, or mark it [NotSaved]",
+        "'{0}' can change but is not saved, so it is lost when the actor stops or fails; {1}, or mark it [NotSaved]",
         "Actors",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -142,6 +142,55 @@ internal static class ActorDiagnostics
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    public static readonly DiagnosticDescriptor BadReader = new(
+        "ACT018",
+        "An actor cannot be given events, or does what a projection must not",
+        "{0}",
+        "Actors",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor BadPublisher = new(
+        "ACT019",
+        "An actor publishes events that are not its own",
+        "{0}",
+        "Actors",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        customTags: WellKnownDiagnosticTags.CompilationEnd);
+
+    public static readonly DiagnosticDescriptor ChangedProjection = new(
+        "ACT020",
+        "A projection works out its state in another way than before",
+        "'{0}' was changed, which applies only to events from now on, and leaves what it worked out before as it was; to have all of it worked out again, serve it under another name too, with its kind's As; then, or if it comes out the same, delete this line",
+        "Actors",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor Lagging = new(
+        "ACT021",
+        "An actor that keeps its state goes by an answer that may be old",
+        "The answer of {0} lags behind {1}, so what this actor does by it may be wrong by now; ask the actor that publishes them, or mark the method [MayLag] if an old answer does no harm",
+        "Actors",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor Unawaited = new(
+        "ACT022",
+        "An actor starts something that nobody waits for",
+        "{0}; await it, or give it to the context's Run",
+        "Actors",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor IgnoredOutcome = new(
+        "ACT023",
+        "What became of a message or a wait is ignored",
+        "This {0} is ignored, but nothing else says that it failed or took too long; {1}, or write '_ =' before it if that does not matter",
+        "Actors",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     /// <summary>Finds a rule the generator reports from a model; the others are reported where they are found.</summary>
     public static DiagnosticDescriptor ById(string id) => id switch
     {
@@ -151,6 +200,8 @@ internal static class ActorDiagnostics
         "ACT004" => BadHandler,
         "ACT005" => CannotCross,
         "ACT006" => CannotSave,
-        _ => throw new ArgumentOutOfRangeException(nameof(id), id, "Expected ACT001 to ACT006."),
+        "ACT018" => BadReader,
+        "ACT019" => BadPublisher,
+        _ => throw new ArgumentOutOfRangeException(nameof(id), id, "Expected ACT001 to ACT006, ACT018, or ACT019."),
     };
 }

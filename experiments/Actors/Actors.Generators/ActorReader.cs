@@ -48,18 +48,35 @@ internal static class ActorReader
             ReadHandler(method, protocol, cases, handlers, diagnostics);
         }
 
-        foreach (var missing in cases.Where(@case => !handlers.ContainsKey(@case)))
+        // Its default does nothing, so the compiler does not miss it.
+        foreach (var uncalled in type.GetMembers("OnSignal").Where(method => !SymbolEqualityComparer.Default.Equals(method, HandlerOfSignals(type, protocols[0]))))
+        {
+            diagnostics.Add(DiagnosticInfo.At(
+                ActorDiagnostics.BadHandler, uncalled.Locations[0], $"OnSignal is never called, unless it is declared as 'public ValueTask OnSignal(Signal signal, IActorContext<{protocol.Name}> context)'"));
+        }
+
+        // One whose handler is wrong is told that already.
+        var handled = type.GetMembers("Handle").OfType<IMethodSymbol>().Select(method => method.Parameters.FirstOrDefault()?.Type).ToList();
+        foreach (var missing in cases.Where(@case => !handled.Contains(@case, SymbolEqualityComparer.Default)))
         {
             diagnostics.Add(DiagnosticInfo.At(ActorDiagnostics.MissingHandler, location, missing.ToDisplayString()));
         }
 
+        var reader = EventReaderReader.Read(type, protocol, diagnostics);
         var actor = new ActorClass(
             Namespace: type.ContainingNamespace.IsGlobalNamespace ? string.Empty : type.ContainingNamespace.ToDisplayString(),
             Name: type.Name,
             Protocol: protocol.ToDisplayString(Qualified),
-            Handlers: new EquatableArray<Handler>([.. cases.Where(handlers.ContainsKey).Select(@case => handlers[@case])]));
+            Handlers: new EquatableArray<Handler>([.. cases.Where(handlers.ContainsKey).Select(@case => handlers[@case])]))
+        {
+            Reads = reader,
+            Publishes = new EquatableArray<string>([.. PublisherReader.Read(type, protocol, diagnostics)]),
+        };
         return new ActorModel(actor, HelpersFor(protocol, type.ContainingAssembly), new EquatableArray<DiagnosticInfo>(diagnostics.ToImmutable()));
     }
+
+    private static ISymbol? HandlerOfSignals(INamedTypeSymbol type, INamedTypeSymbol actor) =>
+        actor.GetMembers("OnSignal").Select(type.FindImplementationForInterfaceMember).FirstOrDefault();
 
     // A wire protocol gets its helpers where it is declared, so its clients have them without the actor.
     private static ActorHelpers? HelpersFor(INamedTypeSymbol protocol, IAssemblySymbol assembly) =>
@@ -134,8 +151,22 @@ internal static class ActorReader
             return "must take the message first, and everything by value";
         }
 
+        if (WaitProblem(method) is { } problem)
+        {
+            return problem;
+        }
+
         return ExtrasProblem(method, protocol) ?? ReplyProblem(method);
     }
+
+    /// <summary>Finds why nobody could wait for a handler to be done.</summary>
+    public static string? WaitProblem(IMethodSymbol method) => method switch
+    {
+        { IsAsync: true, ReturnsVoid: true } => "is async, but returns void, so its message would count as handled while it still runs; return ValueTask",
+        { ReturnType: INamedTypeSymbol { Name: "Task", ContainingNamespace: var home } task } when home.ToDisplayString() == "System.Threading.Tasks" =>
+            task.Arity == 0 ? "must return ValueTask, not Task" : $"must return ValueTask<{task.TypeArguments[0].Name}>, not Task<{task.TypeArguments[0].Name}>",
+        _ => null,
+    };
 
     private static string? ExtrasProblem(IMethodSymbol method, INamedTypeSymbol protocol)
     {
@@ -146,16 +177,34 @@ internal static class ActorReader
             return $"may take an IReplyTo<TReply> or Asker<TReply>, and IActorContext<{protocol.Name}>, after the message, but takes {wrong.ToDisplayString()}";
         }
 
+        if (extras.FirstOrDefault(type => ExtraOf(type) == Handler.EventInfo) is { } info)
+        {
+            var message = method.Parameters[0].Type;
+            if (!method.ContainingType.AllInterfaces.Any(face => (ActorTypes.IsProjection(face) || ActorTypes.IsReaction(face)) && SymbolEqualityComparer.Default.Equals(face.TypeArguments[0], message)))
+            {
+                return $"takes an EventInfo<TKey>, which is known only of the events that a projection or reaction reads, but {message.Name} is a message";
+            }
+
+            if (ActorTypes.InfoProblem(info, message) is { } problem)
+            {
+                return problem;
+            }
+        }
+
         if (extras.Any(type => ExtraOf(type) == Handler.Asker) && !ActorTypes.IsStateful(method.ContainingType))
         {
             return "takes an Asker<TReply>, which is to be kept in the actor's state, but the actor does not implement IStateful<TState>; take an IReplyTo<TReply>";
         }
 
         // Of the two ways to reply, one is enough.
-        return extras.Select(type => ExtraOf(type) == Handler.Context).Distinct().Count() == extras.Count ? null : "must not take the same thing twice";
+        return extras.Select(type => IsReply(type) ? Handler.ReplyTo : ExtraOf(type)).Distinct().Count() == extras.Count ? null : "must not take the same thing twice";
     }
 
-    private static string ExtraOf(ITypeSymbol type) => ActorTypes.Is(type, Handler.ReplyTo) ? Handler.ReplyTo : ActorTypes.Is(type, Handler.Asker) ? Handler.Asker : Handler.Context;
+    // What is none of them counts as a context, and is then refused as a wrong one.
+    private static string ExtraOf(ITypeSymbol type) =>
+        new[] { Handler.ReplyTo, Handler.Asker, Handler.EventInfo }.FirstOrDefault(name => ActorTypes.Is(type, name)) ?? Handler.Context;
+
+    private static bool IsReply(ITypeSymbol type) => ExtraOf(type) is Handler.ReplyTo or Handler.Asker;
 
     // A request is replied to by returning the reply, or by taking who to reply to, and nothing else is.
     private static string? ReplyProblem(IMethodSymbol method)
@@ -163,7 +212,7 @@ internal static class ActorReader
         var message = method.Parameters[0].Type;
         var replies = ActorTypes.RepliesOf(message);
         var returned = Returned(method);
-        var channel = method.Parameters.Skip(1).Select(parameter => parameter.Type).FirstOrDefault(type => ExtraOf(type) != Handler.Context);
+        var channel = method.Parameters.Skip(1).Select(parameter => parameter.Type).FirstOrDefault(IsReply);
         var given = returned ?? (channel as INamedTypeSymbol)?.TypeArguments[0];
         if (replies.Count == 0)
         {

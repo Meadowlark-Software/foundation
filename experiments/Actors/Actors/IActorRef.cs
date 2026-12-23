@@ -42,6 +42,6 @@ public interface IActorRef<TMessage>
     /// <typeparam name="TReply">The reply's type.</typeparam>
     /// <param name="request">The request, which must be an <see cref="IRequest{TReply}"/> of that reply. The generated methods ensure it is.</param>
     /// <param name="replyTo">Where the first asker waits.</param>
-    /// <returns>Whether it was accepted. If not, the caller must still reply.</returns>
+    /// <returns>Whether it was accepted. If not, and the handler does not reply itself, the asker is told <see cref="AskOutcome{TReply}.NotAccepted"/>.</returns>
     TellOutcome Forward<TReply>(TMessage request, IReplyTo<TReply> replyTo);
 }

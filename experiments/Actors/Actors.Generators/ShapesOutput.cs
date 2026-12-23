@@ -16,7 +16,7 @@ internal static class ShapesOutput
     private static readonly string[] Header =
     [
         "# The JSON of this project's saved states and messages. The build writes this file: commit it, and do not add to it.",
-        "# A change that could not read what was written before fails the build (ACT010).",
+        "# A change that could not read what was written before fails the build (ACT010), as does one to how a projection counts (ACT020).",
     ];
 
     /// <param name="output">Where to.</param>
@@ -32,15 +32,30 @@ internal static class ShapesOutput
         }
 
         string[] now = [.. shapes.SelectMany(each => each ?? default).Distinct().OrderBy(line => line, StringComparer.Ordinal)];
+        foreach (var name in now.Where(line => line.StartsWith(Shapes.Kind + " ", StringComparison.Ordinal) || line.StartsWith(Shapes.Stream + " ", StringComparison.Ordinal))
+            .GroupBy(line => line.Substring(0, line.IndexOf(':'))).Where(same => same.Count() > 1).Select(same => same.Key))
+        {
+            output.ReportDiagnostic(Diagnostic.Create(
+                ActorDiagnostics.CannotCross, Location.None, $"Two unions are marked as {name}, by which actors and events are found and saved; give one of them another name"));
+            return;
+        }
+
         var text = recorded?.GetText(output.CancellationToken);
         string[] before = [.. (text?.Lines ?? Enumerable.Empty<TextLine>()).Select(line => line.ToString())];
-        var problems = new Shapes(before).ProblemsIn(new Shapes(now)).ToList();
+        var (old, current) = (new Shapes(before), new Shapes(now));
+        var problems = old.ProblemsIn(current).ToList();
+        var changed = old.ChangedProjectionsIn(current).ToList();
         foreach (var problem in problems)
         {
             output.ReportDiagnostic(Diagnostic.Create(ActorDiagnostics.Unreadable, LocationOf(recorded, text, problem.Line), problem.Text));
         }
 
-        if (isServer && problems.Count == 0 && !before.Where(line => line.Length > 0 && line[0] != '#').SequenceEqual(now))
+        foreach (var (line, name) in changed)
+        {
+            output.ReportDiagnostic(Diagnostic.Create(ActorDiagnostics.ChangedProjection, LocationOf(recorded, text, line), name));
+        }
+
+        if (isServer && problems.Count == 0 && changed.Count == 0 && !before.Where(line => line.Length > 0 && line[0] != '#').SequenceEqual(now))
         {
             output.ReportDiagnostic(Diagnostic.Create(ActorDiagnostics.NotRecorded, Location.None));
         }

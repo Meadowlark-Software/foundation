@@ -20,6 +20,9 @@ internal sealed class InMemoryStore : INodeStore
     /// <summary>Gets the nodes that hold their names.</summary>
     public IEnumerable<string> Claims => _claims.Keys;
 
+    /// <summary>Gets a value indicating whether no actor has anything still to send or publish.</summary>
+    public bool AreAllSent => _states.Values.All(state => state.Json is not { } json || !System.Text.Encoding.UTF8.GetString(json).Contains("\"unsent\":[{", StringComparison.Ordinal));
+
     /// <summary>Gets how many saves wait for <see cref="BeforeSave"/>.</summary>
     public int Waiting { get; private set; }
 

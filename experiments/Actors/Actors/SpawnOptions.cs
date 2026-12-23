@@ -44,7 +44,10 @@ public sealed record SpawnOptions
     /// </summary>
     internal Func<ActorPath, CommandId?, Exception, bool>? Failing { get; init; }
 
-    /// <summary>Gets what happens when the actor fails; by default it restarts, at most three times a minute.</summary>
-    public SupervisionStrategy Supervision { get; init; } =
-        static (_, _) => new SupervisorDirective.Restart(MaxRestarts: 3, Within: TimeSpan.FromMinutes(1));
+    /// <summary>
+    /// Gets what happens when the actor fails, or <see langword="null"/>, the default, to restart it and go on with the next
+    /// message, however often. One that fails as it starts is restarted three times a minute, and then stops.
+    /// </summary>
+    /// <remarks>Whatever it says, <see cref="ActorNodeOptions.ActorFailed"/> is told first. An actor that stops drops the messages that wait for it.</remarks>
+    public SupervisionStrategy? Supervision { get; init; }
 }

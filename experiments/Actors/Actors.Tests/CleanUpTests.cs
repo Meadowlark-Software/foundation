@@ -39,7 +39,7 @@ public sealed class CleanUpTests : IAsyncDisposable
     {
         var node = await StartAsync();
         await PutAsync(node, "a", 3);
-        await node.Get(CartMessage.Kind, "a").DeliverAsync(new MoveTo("b"), null, null, Cancellation);
+        _ = await node.Get(CartMessage.Kind, "a").DeliverAsync(new MoveTo("b"), null, null, Cancellation);
         await UntilAsync(() => _store["/carts/b"] is not null && _store["/carts/a"]?.Contains("\"unsent\":[]", StringComparison.Ordinal) is true);
 
         await UntilAsync(() => _store["/carts/a"] is null && !_store.Marked.Any());
@@ -48,7 +48,7 @@ public sealed class CleanUpTests : IAsyncDisposable
 
         // Under a new source, so that the receiver does not take it for the first again.
         await PutAsync(node, "a", 4);
-        await node.Get(CartMessage.Kind, "a").DeliverAsync(new MoveTo("b"), null, null, Cancellation);
+        _ = await node.Get(CartMessage.Kind, "a").DeliverAsync(new MoveTo("b"), null, null, Cancellation);
         await UntilAsync(() => _store["/carts/b"]?.Contains("\"count\":7", StringComparison.Ordinal) is true);
     }
 
@@ -74,7 +74,7 @@ public sealed class CleanUpTests : IAsyncDisposable
         Assert.Empty(_store.Marked);
         _store.FailSavesOf = "/carts/a";
 
-        await node.Get(CartMessage.Kind, "a").DeliverAsync(new MoveTo("b"), null, null, Cancellation);
+        _ = await node.Get(CartMessage.Kind, "a").DeliverAsync(new MoveTo("b"), null, null, Cancellation);
 
         Assert.Equal(["/carts/a"], _store.Marked);
     }
@@ -98,7 +98,7 @@ public sealed class CleanUpTests : IAsyncDisposable
     private async Task<ActorNode> StartAsync()
     {
         var node = new ActorNode(
-            new ActorNodeOptions { Name = Name },
+            new ActorNodeOptions { Name = Name, ActorFailed = Ignored.Failure },
             new RendezvousPlacement(new Dictionary<string, IReadOnlyList<string>> { ["carts"] = [Name] }),
             _network,
             _time,

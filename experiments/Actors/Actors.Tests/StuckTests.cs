@@ -120,7 +120,7 @@ public sealed class StuckTests : IAsyncDisposable
         var node = await StartAsync(setAsideAfter: 1);
         await SendAsync(node, Refusing.Bad);
         await UntilAsync(() => _store["/vaults/to"]?.Contains("\"setAside\":[{", StringComparison.Ordinal) is true);
-        await using var office = new ActorNode(new ActorNodeOptions { Name = "office" }, Placement, _network, _time, _store);
+        await using var office = new ActorNode(new ActorNodeOptions { Name = "office", ActorFailed = Ignored.Failure }, Placement, _network, _time, _store);
         await office.StartAsync(Cancellation);
         var queue = office.SetAside(VaultMessage.Kind);
 
@@ -212,7 +212,14 @@ public sealed class StuckTests : IAsyncDisposable
         return node;
     }
 
-    private void Report(ActorPath actor, Exception error) => _reports.Enqueue((actor.ToString(), error));
+    // What the handler throws each time is told as well.
+    private void Report(ActorPath actor, Exception error)
+    {
+        if (error is not InvalidOperationException)
+        {
+            _reports.Enqueue((actor.ToString(), error));
+        }
+    }
 
     /// <summary>A vault that cannot take one amount while it is broken.</summary>
     private sealed class Refusing : IActor<VaultMessage>, IStateful

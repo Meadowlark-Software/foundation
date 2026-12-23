@@ -1,0 +1,185 @@
+:root {
+  --enamel: #edf3ef;
+  --shelf: #ffffff;
+  --ink: #2c1a3b;
+  --quiet: #66597a;
+  --sign: #0a6847;
+  --tag: #ffd43b;
+  --line: #d3ddd7;
+  --round: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, sans-serif;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--enamel);
+  color: var(--ink);
+  font: 500 1.0625rem/1.35 var(--round);
+  -webkit-text-size-adjust: 100%;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+.view {
+  max-width: 38rem;
+  margin: 0 auto;
+  padding: calc(1rem + env(safe-area-inset-top)) 1rem calc(10rem + env(safe-area-inset-bottom));
+}
+
+#notice {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0;
+  padding: calc(.6rem + env(safe-area-inset-top)) 1rem .6rem;
+  background: var(--ink);
+  color: #fff;
+  text-align: center;
+}
+
+/* The sign that hangs over an aisle. */
+.sign {
+  display: table;
+  margin: 0 0 -.55rem .75rem;
+  position: relative;
+  padding: .3rem .9rem .35rem;
+  border-radius: .4rem;
+  background: var(--sign);
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.sign.cart { background: var(--quiet); }
+
+.shelf {
+  margin: 0 0 1.5rem;
+  padding: .75rem 0 0;
+  list-style: none;
+  background: var(--shelf);
+  border-radius: .9rem;
+  overflow: hidden;
+}
+.shelf > li { display: flex; align-items: stretch; }
+.shelf > li + li { border-top: 1px solid var(--line); }
+
+.item {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1.75rem 1fr;
+  gap: .1rem .75rem;
+  align-items: center;
+  padding: .75rem 0 .75rem 1rem;
+  text-align: left;
+}
+.box {
+  grid-row: 1 / span 2;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2.5px solid var(--sign);
+  border-radius: .5rem;
+}
+.name { font-size: 1.2rem; font-weight: 700; overflow-wrap: anywhere; }
+.why { color: var(--quiet); font-size: .95rem; overflow-wrap: anywhere; }
+.has .box {
+  border-color: var(--quiet);
+  background: var(--quiet) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l5 5 9-11' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 90%;
+}
+.has .name { color: var(--quiet); font-weight: 500; text-decoration: line-through; }
+.more { width: 3.25rem; color: var(--quiet); font-size: 1.4rem; font-weight: 800; }
+
+.main-action {
+  display: block;
+  width: 100%;
+  min-height: 3.25rem;
+  margin: 0 0 1.5rem;
+  border-radius: .9rem;
+  background: var(--tag);
+  font-weight: 800;
+}
+.plain-action { min-height: 2.75rem; padding: 0 1rem; border-radius: .7rem; background: var(--enamel); font-weight: 700; }
+
+.usuals { margin: 0 0 1.5rem; }
+.usuals h2, .empty h2 { margin: 0 0 .5rem; font-size: 1.05rem; font-weight: 800; }
+.usuals div { display: flex; flex-wrap: wrap; gap: .5rem; }
+.usuals button { min-height: 2.75rem; padding: 0 1rem; border: 2px solid var(--line); border-radius: 1.4rem; background: var(--shelf); font-weight: 600; }
+
+.empty { padding: 2.5rem 0 1.5rem; max-width: 26rem; }
+.empty h2 { font-size: 1.6rem; line-height: 1.15; }
+.empty p { margin: 0; color: var(--quiet); }
+
+.weeks { display: grid; grid-template-columns: 3rem 1fr 3rem; align-items: center; margin-bottom: 1rem; }
+.weeks h1 { margin: 0; text-align: center; font-size: 1.35rem; font-weight: 800; }
+.weeks button { height: 3rem; font-size: 2rem; line-height: 1; color: var(--sign); }
+
+.days { margin: 0; padding: 0; list-style: none; background: var(--shelf); border-radius: .9rem; overflow: hidden; }
+.days li + li { border-top: 1px solid var(--line); }
+.day { display: grid; grid-template-columns: 3.4rem 1fr; gap: 1rem; align-items: center; width: 100%; min-height: 4.25rem; padding: .6rem 1rem .6rem .75rem; text-align: left; }
+.date { padding: .3rem 0 .35rem; border-radius: .5rem; text-align: center; line-height: 1.1; color: var(--sign); font-weight: 700; }
+.date b { display: block; font-size: 1.35rem; font-weight: 800; }
+.today .date { background: var(--sign); color: #fff; }
+.day .name { font-size: 1.15rem; }
+.day .none { color: var(--quiet); font-weight: 500; }
+
+.shelf.meals { padding-top: 0; }
+.meal { flex: 1; min-width: 0; padding: .8rem 1rem; text-align: left; }
+.meal span { display: block; }
+
+footer {
+  position: fixed;
+  inset: auto 0 0;
+  background: var(--shelf);
+  border-top: 1px solid var(--line);
+  padding: .6rem max(1rem, calc(50vw - 18rem)) env(safe-area-inset-bottom);
+}
+#add { display: grid; grid-template-columns: 1fr auto; gap: .5rem; }
+#add input, dialog input, dialog select, dialog textarea {
+  width: 100%;
+  min-height: 3rem;
+  padding: .6rem .9rem;
+  border: 2px solid var(--line);
+  border-radius: .7rem;
+  background: var(--shelf);
+}
+input::placeholder, textarea::placeholder { color: #7d728d; }
+#add button { padding: 0 1.25rem; border-radius: .7rem; background: var(--tag); font-weight: 800; }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); }
+.tabs button { min-height: 3.25rem; color: var(--quiet); font-weight: 700; }
+.tabs [aria-current] { color: var(--sign); font-weight: 800; box-shadow: inset 0 -4px var(--sign); }
+
+dialog {
+  width: min(32rem, 100vw);
+  max-width: none;
+  max-height: 88dvh;
+  margin: auto auto 0;
+  padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 1.2rem 1.2rem 0 0;
+  color: inherit;
+  background: var(--shelf);
+  overflow-y: auto;
+}
+dialog::backdrop { background: rgb(44 26 59 / .55); }
+dialog h2 { margin: 0 0 1rem; font-size: 1.4rem; font-weight: 800; overflow-wrap: anywhere; }
+dialog label { display: block; margin-bottom: 1rem; font-weight: 700; }
+dialog label > * { margin-top: .3rem; font-weight: 500; }
+dialog textarea { display: block; min-height: 11rem; line-height: 1.5; }
+dialog .main-action { margin: .25rem 0 .75rem; }
+dialog .others { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
+dialog .needs { margin: 0 0 1rem; padding-left: 1.2rem; }
+.choices { margin: 0 0 1rem; padding: 0; list-style: none; border-radius: .7rem; background: var(--enamel); }
+.choices li + li { border-top: 1px solid var(--line); }
+.choices button { width: 100%; min-height: 3rem; padding: .5rem 1rem; text-align: left; font-weight: 700; }
+
+@media (min-width: 40rem) {
+  dialog { margin: auto; border-radius: 1.2rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: rise .18s ease-out; }
+  @keyframes rise { from { transform: translateY(2rem); } }
+}

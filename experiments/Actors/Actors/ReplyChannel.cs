@@ -6,6 +6,7 @@ internal abstract class ReplyChannel<TReply> : IReplyTo<TReply>, IReplyChannel
     private bool _replied;
     private bool _answered;
     private bool _passedOn;
+    private bool _wasRefused;
 
     public void Reply(TReply reply)
     {
@@ -34,8 +35,21 @@ internal abstract class ReplyChannel<TReply> : IReplyTo<TReply>, IReplyChannel
         {
             Volatile.Write(ref _passedOn, true);
         }
+        else
+        {
+            _wasRefused = true;
+        }
 
         return told;
+    }
+
+    public void EndHandler()
+    {
+        // This does nothing if its handler replied itself instead, or found another to pass it on to.
+        if (_wasRefused)
+        {
+            Refuse(WireAnswer.Stopped);
+        }
     }
 
     /// <summary>Leaves the asker to work that runs beside the actor.</summary>

@@ -41,7 +41,7 @@ public sealed class ActorTestTests : IAsyncDisposable
     [Fact]
     public async Task ADurableMessageIsHandledTwiceByAnActorThatKeepsNoState()
     {
-        _test.Serve(JarMessage.Kind, (node, key) => key.Name == "loose" ? new LooseJar() : new Jar(node, _ => { }));
+        _test.Serve(JarMessage.Kind, (node, key) => key.Name == "loose" ? (IActor<JarMessage>)new LooseJar() : new Jar(node, _ => { }));
 
         Get("a").Pour(new JarId("loose"), 5);
         await _test.SettleAsync(Cancellation);
@@ -149,7 +149,13 @@ public sealed class ActorTestTests : IAsyncDisposable
         _test.Get(CupMessage.Kind, "cup").Draw(new JarId("a"), 1);
         await _test.SettleAsync(Cancellation);
 
-        // At first, after what it was told, and after each of the three times it is given the reply.
+        // At first, after what it was told, and after each of the three times it is given the reply. It is made again only
+        // once the last is known to be handled, which is all that the test kit waits for.
+        for (var waited = 0; Volatile.Read(ref made) < 5 && waited < 2000; waited++)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(5), TimeProvider.System, Cancellation);
+        }
+
         Assert.Equal(5, made);
     }
 
@@ -278,7 +284,7 @@ public sealed class ActorTestTests : IAsyncDisposable
     {
         Serve(_ => throw new InvalidOperationException("The jar is cracked."));
 
-        await Get("a").DeliverAsync(new Put(1), null, null, Cancellation);
+        _ = await Get("a").DeliverAsync(new Put(1), null, null, Cancellation);
 
         Assert.Equal("/jars/a", Assert.Single(await _test.TakeFailuresAsync(Cancellation)).Actor.ToString());
         await _test.SettleAsync(Cancellation);

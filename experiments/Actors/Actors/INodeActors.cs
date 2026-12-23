@@ -3,6 +3,9 @@ namespace Meadowlark.Foundation.Actors;
 /// <summary>What delivering saved messages needs of a node. Each gives <see langword="null"/> once done, or a word for why not.</summary>
 internal interface INodeActors
 {
+    /// <summary>The word for a kind that no node serves now.</summary>
+    const string NotServed = "NotServed";
+
     /// <summary>Tells whether an actor is this node's now.</summary>
     bool IsHere(ActorPath actor);
 
@@ -25,6 +28,9 @@ internal interface INodeActors
     /// remembers the command for longer than it needs to.
     /// </summary>
     void Finish(string kind, string key, CommandId command);
+
+    /// <summary>Has an actor that this node let go of read its state again where it is now, as this node may have saved it last.</summary>
+    Task<string?> HandOverAsync(ActorPath actor, CancellationToken cancellationToken);
 
     /// <summary>Has an actor, on any node, try a message it set aside again, or drop it.</summary>
     /// <returns>Whether it did, and is rid of the message.</returns>

@@ -37,7 +37,7 @@ internal sealed class WireReader
     /// <summary>Makes one for the requests an actor sends and their replies.</summary>
     public static WireReader ForReplies(INamedTypeSymbol actor) => new(ActorDiagnostics.CannotCross, actor.Locations[0]);
 
-    public static WireModel? Read(INamedTypeSymbol protocol, AttributeData attribute)
+    public static WireModel? Read(INamedTypeSymbol protocol, AttributeData attribute, bool isStream)
     {
         if (attribute.ConstructorArguments.FirstOrDefault().Value is not string kind
             || attribute.AttributeClass is not { TypeArguments: { Length: 1 } arguments })
@@ -50,13 +50,17 @@ internal sealed class WireReader
         var key = reader.Key(arguments[0], protocol, kind);
         if (!protocol.IsUnion)
         {
-            reader.Refuse($"{protocol.Name} must be a union to be a wire protocol");
+            reader.Refuse($"{protocol.Name} must be a union to be {(isStream ? "a stream of events" : "a wire protocol")}");
         }
         else
         {
             reader.CheckKind(kind);
-            reader._shapes.Add($"{Shapes.Kind} {kind}: {reader.Codec(protocol, protocol.Name).Shape}");
+            reader._shapes.Add($"{(isStream ? Shapes.Stream : Shapes.Kind)} {kind}: {reader.Codec(protocol, protocol.Name).Shape}");
             requests = reader.Requests(protocol, kind);
+            foreach (var request in isStream ? protocol.UnionCaseTypes.Where(each => ActorTypes.RepliesOf(each).Count > 0) : [])
+            {
+                reader.Refuse($"{request.Name} is an event, which nobody replies to, but implements IRequest<TReply>");
+            }
         }
 
         return new WireModel(
@@ -66,7 +70,11 @@ internal sealed class WireReader
             Codecs: new EquatableArray<WireCodec>(reader._diagnostics.Count == 0 ? [.. reader._codecs.Values] : []),
             Shapes: reader.ShapesIfRight(),
             Requests: new EquatableArray<WireRequest>([.. requests]),
-            Diagnostics: new EquatableArray<DiagnosticInfo>(reader._diagnostics.ToImmutable()));
+            Diagnostics: new EquatableArray<DiagnosticInfo>(reader._diagnostics.ToImmutable()))
+        {
+            IsStream = isStream,
+            Holds = protocol.IsUnion ? protocol.UnionCaseTypes.Select(ActorTypes.StreamOf).FirstOrDefault(name => name is not null) : null,
+        };
     }
 
     /// <returns>The model, or <see langword="null"/> when the class keeps no state, or none can be generated for it.</returns>
@@ -91,6 +99,10 @@ internal sealed class WireReader
             var value = reader.Value(state, $"{type.Name}'s state");
             wire = value.Code;
             reader._shapes.Add($"{Shapes.State} {Label(type)}: {value.Shape}");
+            if (type.AllInterfaces.FirstOrDefault(ActorTypes.IsProjection) is { } projection)
+            {
+                reader._shapes.Add($"{Shapes.Projection} {Label(type)}: {Fingerprint.Of(type, projection.TypeArguments[0], cancellationToken)}");
+            }
         }
 
         return new StateModel(
@@ -262,9 +274,8 @@ internal sealed class WireReader
     private List<(WireMember Member, string Shape)> Properties(INamedTypeSymbol record, string where)
     {
         var members = new List<(WireMember Member, string Shape)>();
-        var properties = record.GetMembers().OfType<IPropertySymbol>()
-            .Where(property => property.DeclaredAccessibility == Accessibility.Public && !property.IsStatic)
-            .ToList();
+        var all = Held(record).ToList();
+        var properties = all.OfType<IPropertySymbol>().Where(property => property.DeclaredAccessibility == Accessibility.Public).ToList();
         if (ActorTypes.OnlyConstructor(record) is not { } constructor)
         {
             Refuse($"{where} is {record.ToDisplayString()}, which is not a positional record with one public constructor");
@@ -283,13 +294,32 @@ internal sealed class WireReader
             members.Add((new WireMember(ActorTypes.CamelCase(parameter.Name), parameter.Name, wire.Code), wire.Shape));
         }
 
-        foreach (var lost in properties.Where(property => property.SetMethod is not null && members.All(member => member.Member.Source != property.Name)))
+        foreach (var lost in all.Where(each => HoldsAValue(each) && members.All(member => member.Member.Source != each.Name)))
         {
-            Refuse($"{record.Name}.{lost.Name} is not a constructor parameter, so its value would be lost");
+            Refuse($"{record.Name}.{lost.Name} is not a constructor parameter, so its value would be lost; make it one, or work it out from them each time, with =>");
         }
 
         return members;
     }
+
+    /// <summary>Finds the fields and properties of a record and those it derives from.</summary>
+    private static IEnumerable<ISymbol> Held(INamedTypeSymbol record)
+    {
+        for (var each = record; each is { SpecialType: SpecialType.None }; each = each.BaseType)
+        {
+            foreach (var member in each.GetMembers().Where(member => member is IFieldSymbol or IPropertySymbol && !member.IsStatic && !member.IsImplicitlyDeclared))
+            {
+                yield return member;
+            }
+        }
+    }
+
+    // Another assembly's property does not show whether it is computed, but one that can be set is not.
+    private static bool HoldsAValue(ISymbol member) => member switch
+    {
+        IPropertySymbol property => property.SetMethod is not null || Mutability.BackingFieldOf(property) is not null,
+        _ => true,
+    };
 
     private static string? Primitive(ITypeSymbol type) => type.SpecialType switch
     {

@@ -10,7 +10,7 @@ internal static class ReceiveWriter
     {
         var context = "global::Meadowlark.Foundation.Actors.IActorContext<" + actor.Protocol + ">";
         var source = SourceText.Begin(actor.Namespace)
-            .AppendLine("partial class " + actor.Name)
+            .AppendLine("partial class " + actor.Name + (actor.Reads is { } reads ? " : " + ReaderOf(reads, actor) : string.Empty))
             .AppendLine("{")
             .AppendLine("    public global::System.Threading.Tasks.ValueTask Receive(" + actor.Protocol + " message, " + context + " context)")
             .AppendLine("    {")
@@ -26,6 +26,7 @@ internal static class ReceiveWriter
             {
                 Handler.ReplyTo => ", " + replyTo,
                 Handler.Asker => ", context.AskerOf(" + name + ")",
+                Handler.EventInfo => ", " + handler.Case + ".Stream.InfoOf(context)",
                 _ => ", context",
             })) + ")";
             source.AppendLine("            case " + handler.Case + " " + name + ":");
@@ -55,9 +56,24 @@ internal static class ReceiveWriter
                 .AppendLine("            replyTo.Reply(await reply.ConfigureAwait(false));");
         }
 
+        source.AppendLine("    }");
+        if (actor.Reads is { } events)
+        {
+            source
+                .AppendLine()
+                .AppendLine("    static bool " + ReaderOf(events, actor) + ".ReadsFromTheFirst => " + (events.IsProjection ? "true" : "false") + ";")
+                .AppendLine()
+                .AppendLine("    static global::System.Collections.Generic.IEnumerable<" + events.Key + "> " + ReaderOf(events, actor)
+                    + ".KeysOf(" + events.Event + " given, global::Meadowlark.Foundation.Actors.EventInfo<" + events.About + "> info) => KeysOf(given" + (events.KeysTakeInfo ? ", info" : string.Empty) + ");")
+                .AppendLine()
+                .AppendLine("    static " + actor.Protocol + " " + ReaderOf(events, actor) + ".MessageOf(" + events.Event + " given) => new " + actor.Protocol + "(given);");
+        }
+
         return source
-            .AppendLine("    }")
             .AppendLine("}")
             .ToString();
     }
+
+    private static string ReaderOf(EventReaderClass reads, ActorClass actor) =>
+        "global::Meadowlark.Foundation.Actors.IEventReader<" + reads.Event + ", " + reads.About + ", " + reads.Key + ", " + actor.Protocol + ">";
 }

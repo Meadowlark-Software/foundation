@@ -6,6 +6,7 @@ Which project may reference which.
 | --- | --- |
 | `Actors` | No project and no package |
 | `Actors.Generators` | No project; the `Microsoft.CodeAnalysis.CSharp` package |
+| `Actors.Groceries` | `Actors.Nats`, and `Actors.Generators` as an analyzer; the ASP.NET Core framework |
 | `Actors.Nats` | `Actors`; the `NATS.Net` package |
 | `Actors.Sample` | `Actors.Nats`, and `Actors.Generators` as an analyzer |
 | `Actors.Shop` | `Actors.Nats`, and `Actors.Generators` as an analyzer |
@@ -38,6 +39,7 @@ Which project may reference which.
 | `Actors.Tests` | `Actors`, and `Actors.Generators` as an analyzer; the `Microsoft.Extensions.TimeProvider.Testing` package |
 | `Actors.Generators.Tests` | `Actors`, whose types the snippets use, `Actors.Generators`; the `Microsoft.CodeAnalysis.CSharp` package |
 | `Actors.Nats.Tests` | `Actors.Nats`, and `Actors.Generators` as an analyzer; the `Testcontainers.Nats` package |
+| `Actors.Groceries.Tests` | `Actors.Groceries`, `Actors.Testing`; the `Microsoft.Extensions.TimeProvider.Testing` package |
 | `Actors.Shop.Tests` | `Actors.Shop`, `Actors.Testing`; the `Microsoft.Extensions.TimeProvider.Testing` package |
 | `Actors.Testing.Tests` | `Actors.Testing`, and `Actors.Generators` as an analyzer; the `Microsoft.Extensions.TimeProvider.Testing` package |
 | `AppHost.Tests` | `AppHost`, `AppHost.Tests.Shared`, `Platform`, `ServiceDefaults`, which says where the probes must ask; the `Aspire.Hosting.Azure.AppContainers` package, for a real Container Apps environment, and `Aspire.Hosting.Docker`, for a real Compose environment |

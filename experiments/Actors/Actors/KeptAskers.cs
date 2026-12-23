@@ -84,7 +84,7 @@ internal sealed class KeptAskers<TMessage>
         }
     }
 
-    private void Send(UnsentMessage reply) => _state.Work.Outbox.AddReply(_actor, reply, _runtime.Time);
+    private void Send(UnsentMessage reply) => _state.Work.Outbox.Add(_actor, reply, _runtime.Time);
 
     private Asker<TReply> Owe<TReply>(string address, IReplyTo<TReply> replyTo)
     {

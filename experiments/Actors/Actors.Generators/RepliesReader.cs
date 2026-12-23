@@ -87,6 +87,11 @@ internal static class RepliesReader
             return "must take the request and its reply first, everything by value, and not be generic";
         }
 
+        if (ActorReader.WaitProblem(method) is { } problem)
+        {
+            return problem;
+        }
+
         if (!method.ReturnsVoid && method.ReturnType is not INamedTypeSymbol { Name: "ValueTask", Arity: 0 })
         {
             return "must return void or ValueTask, as nobody waits for what it returns";

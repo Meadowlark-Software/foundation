@@ -41,6 +41,15 @@ internal sealed class Outbox
         }
     }
 
+    /// <summary>Finds the events that a saved actor has yet to publish to a stream, by the numbers of its own that they have.</summary>
+    public static IReadOnlyList<CommandId> UnpublishedIn(byte[] json, string stream)
+    {
+        using var document = JsonDocument.Parse(json, WireFrame.Strict);
+        var outbox = new Outbox();
+        outbox.Read(document.RootElement);
+        return [.. outbox._unsent.Where(message => message.Stream == stream).Select(message => new CommandId(outbox._source!, message.Number))]; // Not null once anything was sent.
+    }
+
     /// <summary>Lists the requests in a saved actor whose replies it has yet to handle.</summary>
     public static IEnumerable<CommandId> AwaitingReplies(JsonElement saved)
     {
@@ -70,11 +79,11 @@ internal sealed class Outbox
             WantsReply: Request.CaseOf(message) is { } request && wantsReply(kind.Name, request.GetType().Name)));
     }
 
-    /// <summary>Adds a reply, which is numbered as the messages are.</summary>
-    public void AddReply(ActorPath sender, UnsentMessage reply, TimeProvider time)
+    /// <summary>Adds a reply or an event, which is numbered as the messages are.</summary>
+    public void Add(ActorPath sender, UnsentMessage other, TimeProvider time)
     {
         Begin(sender, time);
-        _unsent.Add(reply with { Number = ++_last });
+        _unsent.Add(other with { Number = ++_last });
     }
 
     /// <summary>Numbers what is sent from now on as another source would, once all sent before is handled.</summary>
@@ -170,6 +179,11 @@ internal sealed class Outbox
                 WireFrame.WriteCommand(json, WireFrame.RepliesTo, request);
             }
 
+            if (message.PublishedAt is { } publishedAt)
+            {
+                json.WriteNumber(WireFrame.PublishedAt, publishedAt.ToUnixTimeMilliseconds());
+            }
+
             if (message.Trace is not null)
             {
                 json.WriteString(WireFrame.Trace, message.Trace);
@@ -193,6 +207,7 @@ internal sealed class Outbox
                 Json: System.Text.Encoding.UTF8.GetBytes(each.GetProperty(WireFrame.Message).GetRawText()),
                 WantsReply: each.TryGetProperty(WireFrame.WantsReply, out _))
             {
+                PublishedAt = WireFrame.ReadPublishedAt(each),
                 Trace = each.TryGetProperty(WireFrame.Trace, out var trace) ? trace.GetString() : null,
                 RepliesTo = each.TryGetProperty(WireFrame.RepliesTo, out var request) ? WireFrame.ReadCommand(request) : null,
             };

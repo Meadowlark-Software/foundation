@@ -14,20 +14,26 @@ public sealed record AccountId(string Name);
 [WireProtocol<AccountId>("accounts")] // Only for actors that other processes use: their kind, and the type of its keys.
 public union AccountMessage(Deposit, GetBalance);
 
-public sealed partial class Account : IActor<AccountMessage>
+public sealed record AccountState(decimal Balance);
+
+public sealed partial class Account : IActor<AccountMessage>, IStateful<AccountState>
 {
-    private decimal _balance;
+    public AccountState State { get; private set; } = new(0m);
 
-    private void Handle(Deposit deposit) => _balance += deposit.Amount;
+    private void Handle(Deposit deposit) => State = new AccountState(State.Balance + deposit.Amount);
 
-    private decimal Handle(GetBalance request) => _balance;
+    private decimal Handle(GetBalance request) => State.Balance;
 }
 ```
 
-In one process, spawn it and call it by name:
+What is in `State` is [saved](#saved-state). Anything else that an actor remembers is gone after a failure, a stop or a
+move. In one process, spawn it and call it by name:
 
 ```csharp
-await using var system = new ChannelActorSystem(TimeProvider.System);
+await using var system = new ChannelActorSystem(
+    TimeProvider.System,
+    actorFailed: (actor, error) => logger.LogError(error, "{Actor} failed", actor),
+    store);
 var account = system.Spawn("account-42", () => new Account());
 
 account.Deposit(10m);
@@ -37,19 +43,29 @@ var balance = (await account.GetBalanceAsync(cancellationToken)).Require();
 Across processes, serve it from a node and find it by key:
 
 ```csharp
-await using var node = new ActorNode(new ActorNodeOptions { Name = "bank-1" }, new NatsActorTransport(nats), TimeProvider.System, store);
+var options = new ActorNodeOptions
+{
+    Name = "bank-1",
+    ActorFailed = (actor, error) => logger.LogError(error, "{Actor} failed", actor),
+};
+await using var node = new ActorNode(options, new NatsActorTransport(nats), TimeProvider.System, store);
 node.Serve(AccountMessage.Kind, id => new Account());
 await node.StartAsync(cancellationToken);
 
 node.Get(AccountMessage.Kind, new AccountId("42")).Deposit(10m);
 ```
 
+`actorFailed` must be given, as it is the only place that hears of [every failure](#lifecycle-and-supervision). A node
+throws at `Serve` if the actor needs a store or an event log that it was not given, and at the first send if it was not
+started.
+
 A key is a record of one `string`, `Guid`, `int` or `long`, or one of those itself. With a record, another kind's key,
 or any other text at hand, does not compile. `Kind.EncodeKey` and `DecodeKey` give the text it has in paths, the store
 and subjects. Each key has one such text, so `042` is refused where `42` is meant, instead of being a second actor.
 
-A case with no handler, a request whose handler does not return its reply, a handler for a type that is not a case, and
-a message that cannot cross between processes all fail the build (`ACT001` to `ACT006`). A class that writes its own
+A case with no handler, a request whose handler does not return its reply, a handler for a type that is not a case, one
+that nobody could wait for as it is `async void`, an `OnSignal` that would never be called, and a message or state that
+would not cross or be saved whole all fail the build (`ACT001` to `ACT006`). A class that writes its own
 `Receive` is left alone.
 
 Some mistakes compile, and lose data or stall only when something crashes or is busy. These fail the build too:
@@ -57,14 +73,20 @@ Some mistakes compile, and lose data or stall only when something crashes or is 
 | Rule | Mistake | Instead |
 |---|---|---|
 | `ACT007` | `other.Deposit(10m)` in an actor that keeps its state: the message can be lost, or sent though the save fails | `context.Send`, or `other.Tell(new Deposit(10m))` where a loss is fine |
-| `ACT008` | A field or property of such an actor that can change, but is not in its `State` | Move it into `State`, or mark it `[NotSaved]` |
-| `ACT009` | Work given to `context.Run` that uses the actor, whose handlers run at the same time | Copy what it needs to a local first. Fields that never change, such as a client, are fine |
+| `ACT008` | A field or property that can change, but is not in the actor's `State`, in an actor that keeps one or is found by key | Move it into `State`, or mark it `[NotSaved]` |
+| `ACT009` | Work given to `context.Run` that uses the actor, itself or through a method it calls, while its handlers run at the same time | Copy what it needs to a local first. Fields that never change, such as a client, are fine |
 | `ACT012` | An actor that waits for another, by an ask, `DeliverAsync` or `TellAsync`: if that one waits for it too, both stall until a timeout | Ask in work given to `context.Run`, which can also send the reply, or forward the request. Mark the method `[MayWait]` if the other never waits for this one, such as a child that waits for nobody |
 | `ACT013` | `State = State with { Free = Release() }`, where `Release` sets `State` too: the old state was read first, so what `Release` did is overwritten | Call it first, and keep what it returns in a local |
-| `ACT014` | The handler of an `IQuestion` that sets a field or property of the actor, or tells another anything | Make it an `IRequest`, or mark a cache `[NotSaved]` |
+| `ACT014` | The handler of an `IQuestion` that sets a field or property of the actor, tells another anything, publishes, stops, or sets a reminder or timer | Make it an `IRequest`, or mark a cache `[NotSaved]` |
 | `ACT015` | An actor that keeps its state asks another an `IRequest`, or waits for it with `DeliverAsync` or `TellAsync`: what that did stands, though the asker then fails and forgets it | `context.Send`, or make the message an `IQuestion` if it only reads |
 | `ACT016` | An actor sends an `IRequest`, but has no `HandleReply` for it, so nobody would notice a refusal | Declare it, empty if the reply does not matter |
-| `ACT017` | A handler that changes `State` and gives work to `Run`, or uses `Schedule`: a crash loses the work or timer, and the state waits for it | `Remind` instead of `Schedule`. For work, `Send` a message to an actor that does the work in its handler, or have `OnSignal` run again what the state still waits for |
+| `ACT017` | A handler that, in one call, changes `State` and gives work to `Run` or uses `Schedule`: a crash loses the work or timer, and the state waits for it | `Remind` instead of `Schedule`. For work, `Send` a message to an actor that does the work in its handler, or have `OnSignal` run again what the state still waits for. Mark the method `[MayLose]` if the state does not wait for it |
+| `ACT018` | A projection that is told anything but its events and questions, keeps no state, takes a context, or uses the time, a random value, or a service: working it out again would lose that, do it twice, or come out otherwise. Or a reader of events that are no case of its protocol, of one event in place of the stream's union, or with a `KeysOf` that is missing or wrong | Publish what it needs as an event, take an `EventInfo` for when it was published, or make it an `IReaction` |
+| `ACT019` | An actor that publishes events about something other than its own key, or that another class publishes too: events of two actors about one key have no order | Have the one actor whose key it is implement `IPublisher<TEvent>`, and send it a message |
+| `ACT020` | A projection whose code works out its state in another way than when it was recorded: later events count the new way, and those before stay as they were | Serve it under another name too, with `As`, to work it all out again. Then, or if it comes out the same, delete its line in `ActorShapes.txt` |
+| `ACT021` | An actor that keeps its state asks a projection, or a reaction, and may change by the answer, which lags behind the events | Ask the actor that publishes them, or mark the method `[MayLag]` if an old answer does no harm |
+| `ACT022` | A task that nobody awaits and that uses what the actor may change, or an `async void` method: it goes on after the message counts as handled | Await it, or give it to `context.Run` |
+| `ACT023` | An ask, `DeliverAsync`, `TellAsync` or `CatchUpAsync` whose outcome is ignored, anywhere: none of them throws when it fails | Call `Require()` on it, look at it with a `switch`, or write `_ =` before it if it does not matter |
 
 ## In and out of process
 
@@ -116,18 +138,9 @@ A node that serves nothing, such as a client, takes part in the same way.
 
 ## Saved state
 
-An actor keeps its state by declaring it, and its JSON is generated like a message's:
-
-```csharp
-public sealed record AccountState(decimal Balance);
-
-public sealed partial class Account : IActor<AccountMessage>, IStateful<AccountState>
-{
-    public AccountState State { get; private set; } = new(0m);
-
-    private void Handle(Deposit deposit) => State = new AccountState(State.Balance + deposit.Amount);
-}
-```
+An actor keeps its state by declaring it with `IStateful<TState>`, as the account above does, and its JSON is generated
+like a message's. The state is a record whose constructor takes all that it holds. A value it would lose fails the
+build.
 
 Its system is given an `IActorStore`, which only loads, saves and deletes states. Its node is given an `INodeStore`,
 which also marks actors with work to finish (`IWorkMarks`) and holds the nodes' claims (`INodeClaims`). `NatsActorStore`
@@ -246,7 +259,9 @@ handled once, and given again if its handler fails. To remind with an equal mess
 
 A receiver that keeps failing to handle a message holds up those the same sender sent it later, which keeps their order.
 After ten tries, about a minute, `ActorNodeOptions.ActorFailed` is told with a `MessageStuckException`, and the tries go
-on. A kind whose messages do not depend on their order can be served with `SetAsideAfter`: after so many failures the
+on. So it is with a message to a kind that no node serves.
+
+A kind whose messages do not depend on their order can be served with `SetAsideAfter`: after so many failures the
 message is saved beside the actor's state, those after it pass, and it is tried again each time the actor starts, such
 as when the node restarts with a fix. A request whose sender handles the reply is never set aside.
 
@@ -271,6 +286,149 @@ A node given a store claims its name there, and the last to claim it has it. One
 machine that was paused, finds out that another has its name, or its actors, before it sends or handles anything more.
 It then stops, and tells `ActorNodeOptions.Replaced`. What it was sending when it froze is too old by then, which a
 receiver can tell and refuse, so the clocks of all nodes must agree within ten seconds or so.
+
+## Events
+
+A message tells one actor what to do. An event says what happened, to whoever wants to know, now or later. Which to use:
+
+| You want to | Use |
+|---|---|
+| Have one actor do something | `Send` |
+| Say that something happened | `Publish`, from an `IPublisher` |
+| Show or count what happened | `IProjection` |
+| Do something whenever it happens | `IReaction` |
+| Decide something now | The actor that owns the data. A projection lags, so its answer may be old (`ACT021`) |
+
+- Name an event for what happened, in the past tense: `OrderConfirmed`, not `ConfirmOrder`.
+- Put all that a reader needs in the event, such as the price at the time. A reader that has to ask gets today's answer,
+  and a projection cannot ask at all.
+- An event is kept for good and cannot be taken back. To correct one, publish another that says what changed.
+
+A stream keeps its events in order:
+
+```csharp
+public sealed record OrderConfirmed(IReadOnlyList<OrderLine> Lines, decimal Total);
+public sealed record OrderCancelled(IReadOnlyList<OrderLine> Lines, string Why);
+
+[EventStream<OrderId>("order-events")] // What each event is about.
+public union OrderEvent(OrderConfirmed, OrderCancelled);
+```
+
+An actor that keeps its state says that it publishes them, and does so while it handles a message:
+
+```csharp
+public sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState>, IPublisher<OrderEvent>
+{
+    private void Handle(Confirm confirm, IActorContext<OrderMessage> context)
+    {
+        State = State with { IsConfirmed = true };
+        context.Publish(new OrderConfirmed(State.Lines, State.Total));
+    }
+}
+```
+
+The event is about the actor that publishes it, so it is given that actor's key. Only an actor found by an `OrderId` can
+publish what is about one, and only one class in a project can publish a stream's events (`ACT019`), which keeps the
+events about each order in the order they happened.
+
+As with `Send`, the event is saved with the state and then added to the stream, once. A change that is not saved
+publishes nothing, and one that is saved publishes for certain. A stream is not an actor, so sending to one does not
+compile, and neither does publishing an event of another stream.
+
+Whoever reads events is an actor too, with the events as one case of its protocol:
+
+```csharp
+[WireProtocol<Sku>("item-sales")]
+public union ItemSalesMessage(OrderEvent, GetSales);
+
+public sealed partial class ItemSales : IActor<ItemSalesMessage>, IStateful<Sales>, IProjection<OrderEvent, Sku>
+{
+    public Sales State { get; private set; } = new(0);
+
+    // Which actors an event is for.
+    public static IEnumerable<Sku> KeysOf(OrderEvent given) => given switch
+    {
+        OrderConfirmed confirmed => confirmed.Lines.Select(line => line.Sku),
+        OrderCancelled => [],
+    };
+
+    private void Handle(OrderEvent given) => State = given switch { ... }; // The compiler asks for each event.
+
+    private Sales Handle(GetSales request) => State;
+}
+```
+
+```csharp
+node.Serve(ItemSalesMessage.Kind, OrderEvent.Stream, sku => new ItemSales());
+```
+
+| | `IProjection` | `IReaction` |
+|---|---|---|
+| For | A view worked out from events | Something to do when an event happens |
+| Starts | At the first event there ever was | At the end of the stream when its kind is first served |
+| Must | Come out the same each time it is worked out | |
+| May | Change its state, and answer questions | Do what any actor may, such as `Send` or `Publish` |
+
+Either that keeps its state handles each event once. The node needs a store, and a log in
+`ActorNodeOptions.Events`: `NatsEventLog` keeps each stream in JetStream. Serving such a kind without its stream, which
+would leave it waiting for nothing, throws.
+
+The key and the time of an event need not be in it. `KeysOf` and the handler may each take them after the event, as an
+`EventInfo` of what the stream is about:
+
+```csharp
+// Sales per day.
+public static IEnumerable<string> KeysOf(OrderEvent given, EventInfo<OrderId> info) => [DayOf(info.PublishedAt)];
+
+private void Handle(OrderEvent given, EventInfo<OrderId> info) => State = State with { LastOrder = info.Key };
+```
+
+`PublishedAt` is when the order called `Publish`, though the event reached the stream later. It is kept with the event,
+so it is the same at each reading.
+
+A projection may be worked out again years later, on another machine. So it takes only its key, and `ACT018` reports one
+that uses the time now, a random value or a service: the publisher puts that in the event instead.
+
+A projection lags behind what it is worked out from, mostly by milliseconds. To show someone what they just did, wait
+until it includes that:
+
+```csharp
+var order = node.Get(OrderMessage.Kind, id);
+(await order.PlaceAsync(lines, total, cancellationToken)).Require();
+var caughtUp = await node.CatchUpAsync(ItemSalesMessage.Kind, OrderEvent.Stream, after: order, cancellationToken);
+caughtUp.Require();
+```
+
+That waits for every event the order had saved by then, published or not. Without `after`, it waits for all that is
+published. `CountUnreadAsync` says how many events a kind is behind.
+
+The wait ends after the node's `ReplyTimeout`, 5 seconds, unless it is given a `timeout`. It says whether it was enough:
+
+| Outcome | Means |
+|---|---|
+| `CaughtUp` | The next question is answered with all of it |
+| `TimedOut` | The kind is still behind. Show what there is, or ask again. An event that it cannot handle holds it up, and `ActorFailed` is told of that |
+| `NotServed` | The kind is behind, and no node serves it, so waiting longer is no use for now |
+
+`Require()` throws for the last two, and ignoring the outcome does not compile (`ACT023`).
+
+To work a projection out again, after a fix or with a new state, serve it under another name beside the old one, and
+move the questions over once `CatchUpAsync`, given a `timeout` that is long enough, says `CaughtUp`:
+
+```csharp
+node.Serve(ItemSalesMessage.Kind.As("item-sales-2"), OrderEvent.Stream, sku => new ItemSales());
+```
+
+A change to `KeysOf` or `Handle` applies only to events from then on, so it needs that too. The build notices one
+(`ACT020`): `ActorShapes.txt` holds a sum of the code that each event goes through. Comments, layout and what answers
+questions are no part of it, but a local's new name is, so it sometimes asks about a change that makes no difference.
+
+One of the nodes that serve a kind reads for all of it, a page of up to 256 events at a time. It gives each actor its
+events in order, different actors theirs at once, and then saves how far it is. Another node goes on from there if that
+one stops. An event that cannot be read or handled is reported to `ActorFailed` and never skipped, so its kind waits.
+
+`ActorShapes.txt` records a stream as it does a kind, so a change that cannot read the old events fails the build
+(`ACT010`).
 
 ## Testing
 
@@ -303,11 +461,18 @@ it is then handled; it is tried up to ten times, at once, and whatever clock the
 takes it with `TakeFailuresAsync`. `FailNextSave` has one save fail. A message that is only told or asked is not lost or
 repeated, and an actor's supervision is not asked about the failures the kit causes.
 
+`SettleAsync` also waits until each event has reached all who read it, and each is handled again as a message is. Then
+it works each projection out again from the first event, and fails the test if any comes out otherwise. That finds what
+`ACT018` cannot see, such as the time read by another class.
+
+`test.Publish` publishes an event by hand, to test a reader alone, and `test.Published` gives what was published.
+
 ## Message broker
 
-`Actors.Nats` holds the two ways a broker is used, and an actor's protocol knows of neither:
+`Actors.Nats` holds the three ways a broker is used, and an actor's protocol knows of neither:
 
 - `NatsActorTransport` carries messages between nodes over core NATS, which stores nothing.
+- `NatsEventLog` keeps [events](#events) in JetStream.
 - `CommandInbox` gives actors durable commands from JetStream, and acknowledges each only once its actor has handled it:
 
 ```csharp
@@ -342,6 +507,7 @@ dotnet run --project Actors.Sample client
 total. Kill and restart the banks while it runs.
 
 [`Actors.Shop`](Actors.Shop/README.md) is a larger sample, an order system, and says what was hard about writing it.
+[`Actors.Groceries`](Actors.Groceries/README.md) is an app to use at home, a grocery list and meal plan for the phone.
 
 `dotnet publish Actors.Sample -c Release` makes one native executable of it, with no trimming or AOT warnings.
 
@@ -367,10 +533,11 @@ private void Handle(Withdraw withdraw, IReplyTo<Withdrawal> replyTo) => _vault.F
 
 An asker does not wait for a reply that cannot come:
 
-- **`Failed`** when the handler throws or its save fails. The error itself goes to the actor's supervision only. What
+- **`Failed`** when the handler throws or its save fails. The error itself goes to `ActorFailed` only. What
   the handler did outside the state may stand, and so may a save whose answer was lost, so asking again is not always
   safe.
-- **`NotAccepted`** when the actor stops before it reaches the request. Nothing was done.
+- **`NotAccepted`** when the actor stops before it reaches the request, or the one it was passed on to does not take it.
+  Nothing was done.
 - **`TimedOut`** when nothing is known. The request may still be handled.
 
 Once a handler has passed a request on, or work that will reply has started, the handler's own failure is not told, as
@@ -409,8 +576,18 @@ node, and the trace is saved with a message sent, so it goes on after a crash. A
 
 An actor's `OnSignal` is told when it has `Started`, `Restarted` after a failure, is `Stopping`, and when an actor it
 watches has `Terminated`. Children spawned through `IActorContext<T>.Spawn` stop before their parent, and when it
-restarts. When a handler throws, the `SupervisionStrategy` in the actor's `SpawnOptions` decides whether it resumes,
-restarts with a new instance from its factory, stops, or stops and fails its parent.
+restarts.
+Whatever an actor throws, in a handler, `OnSignal`, work or its factory, is told to `ActorFailed`, once each time, and
+before anyone who asked hears of it. The actor then restarts, with a new instance from its factory and the state it last
+saved, and goes on with the next message: one bad message costs only itself. An actor that fails as it starts is started
+three more times in a minute, and then stopped, as it could only fail again.
+
+A `SupervisionStrategy` in the actor's `SpawnOptions` decides otherwise: that it resumes, restarts so many times, stops,
+or stops and fails its parent. If one that stops had accepted messages that nobody waits for, `ActorFailed` is told how
+many are lost, with a `MessagesLostException`.
+
+A factory must make a new actor each time. One that returns an actor it returned before is refused, as two keys would
+share its state.
 
 An actor served by a node stops when it has had nothing to do for `SpawnOptions.IdleTimeout`, and the next message to
 its key starts it again. That is ten minutes for one that keeps its state. Any other never stops by default, as it would
@@ -461,14 +638,37 @@ forget what it holds. An actor with a timer, a child, work it gave `Run`, or a w
 - A frozen process is worse than a dead one: it still holds its name, its connection and what it was about to send. A
   check before sending is not enough, as it can freeze between the two, so the message carries its age as well.
 - Breaking each new guard on purpose, to see a test fail, also found three that did nothing.
+- An interface with a static member says what to write, but in one shape only. As a convention that the generator
+  checks, `KeysOf` can take more when it needs to, as `Handle` does, and the message says what is wrong.
 - Nodes can tell that another is gone without agreeing on the time: each watches whether the other's claim still
   changes, by its own clock, and one that was not looking itself says nothing. The one that is silent gives up first.
 - Once a check on the way in and a save that names its revision are there, moving an actor is mostly letting go of what
   the old node still does for it. Delays that had grown while a node was down were what kept customers waiting after a
   move.
+- An actor that moves can be saved once more by its old node, after the new one has read its state. Both nodes then did
+  the right thing by themselves, and a message waited until the actor's next one. So the old node now tells the new one
+  to read the state again. Every run of the shop had missed that; the tests found it once the whole machine was busy.
 - Stopping an idle actor is a race with its next message. The mailbox decides both under one lock, and a replacement
   takes messages at once but starts only when the old actor is done, so none is lost and two never run together.
+- Events needed little that was new. The outbox publishes them, a reader is an actor, and the number an actor saves for
+  each command makes it handle an event once. A union can be a case of another, so a reader handles its events with one
+  `switch` that the compiler checks.
+- A reader need not save its place exactly: anything it gives again is skipped. That lets it save once a page.
+- What makes a projection safe to work out again is all it must not do. Each of those is a rule a compiler can check.
+- What a projection must not use is a list of names, and never complete. Working it out twice in a test and comparing
+  needs no list, but misses what differs only on another day or machine. Each finds some of what the other cannot.
+- An event published under another actor's key compiled and looked right. Taking the key away made that mistake
+  impossible, and the call shorter.
+- "Wait until the reader has read all there is" was not enough to see what one just did, as an event is published only
+  after the reply that it is saved. So the wait has to name the actor that publishes.
+- A stream drops a repeat by its ID for a while only, two minutes in JetStream. An outbox may repeat after hours, so the
+  log looks at the last event about the key as well.
 - An ask that refused a full mailbox outright was wrong: with a timeout already given, it waits for room within it.
+- Giving an actor up after a few failures protects it from itself, but the messages it had accepted paid for that. Going
+  on is the better default when the state is put back after each failure.
+- A callback that may be left out is left out, and then failures are silent. Asking for it costs a line, once.
+- A rule that refuses right code is worse than one that misses some: the way around it is often the mistake it was for.
+  Following calls within a class, and telling branches apart, removed those that were met.
 
 ## Not done
 
@@ -483,6 +683,8 @@ forget what it holds. An actor with a timer, a child, work it gave `Run`, or a w
 - A node that was replaced, but never frozen, answers questions from its old state for a few seconds more, or as long as
   its store does not answer.
 - Without a store, a node cannot find out that it was replaced.
+- If a node freezes in a handler, and is replaced, and its save is still accepted when it wakes up, what that handler
+  sent waits until the actor's next message, or until a node comes or goes.
 - A state is saved whole. Messages share a save only while others wait: with 1,000 customers the shop wrote 12% less
   than when each had its own, and was no faster.
 - An actor that saves no state loses it when it stops, restarts or moves.
@@ -496,8 +698,38 @@ forget what it holds. An actor with a timer, a child, work it gave `Run`, or a w
 - Watching works within a process only, and an `IActorRef<T>` cannot cross: send the key.
 - Nodes trust each other: there is no authentication beyond the broker's.
 - Escalation stops the failing child, then fails its parent; the child does not wait for the parent's decision.
-- A failure in `OnSignal(Stopping)` only faults the task `StopAsync` and disposal wait on; nothing logs it.
+- A handler that always fails is told of each time, with no limit, so `ActorFailed` may be called often.
+- A factory whose return type is only `IActor<T>`, as when it chooses between two classes, hides what they need. A
+  missing store or event log is then told to `ActorFailed` at the first message, not thrown at `Serve`.
 - An asker still times out if its `IReplyTo<TReply>` itself was kept by an actor that then stopped or restarted, or was
   forgotten, or if the request was passed on to a node that is down, as that is not known to be lost.
+- `ACT019` sees one project. If classes in two projects publish the same events, those about one key have no order, and
+  a repeat of one may be added twice if the other published in between and more than two minutes have passed.
+- `ACT009` and `ACT022` follow the methods of one class, not those of another. `ACT022` sees a task that is dropped at
+  once, not one kept in a local or field and never awaited.
+- `ACT017` is quiet about a handler if `OnSignal` starts any work or timer, not only the same.
+- `ACT016` misses a request sent as its protocol's union. Nothing reports an `IReplyTo<T>` that a path leaves out: its
+  asker times out, or is told `Failed` if it was sent the request.
+- Within one process a message is not copied, so a list in it that its sender changes later changes for the receiver.
+- A state may not hold a `DateTime`, a `DateOnly` or a dictionary.
+- Nothing notices that a project does not import `Actors.targets`, and then `ACT010`, `ACT011` and `ACT020` never fire.
+- No store, transport or event log that works in memory is public, so trying it out across nodes takes NATS or the test
+  kit.
+- `ACT018` does not see into the other classes a projection calls, and the test kit finds only what differs within a
+  test.
+- `ACT020` does not see a change in another class that a projection calls, nor whether it was in fact served again.
+- `ACT021` sees who asks a projection, not what becomes of the answer. Code outside an actor can still ask one and then
+  tell an actor what to do by it.
+- `CatchUpAsync` looks at the store every 10 milliseconds, and waits for all of a kind's actors, not only the one
+  that is asked next.
+- An event that cannot be handled holds up its whole kind, not only its own actor.
+- One node reads all of a kind's events, so a kind handles no more than that node can give.
+- Nothing removes the states of a projection served under a name no longer used, nor old events.
+- An event that an actor is given by hand with `Tell` is counted by a projection as well, unless its handler takes an
+  `EventInfo`, which then throws.
+- `PublishedAt` is by the publisher's node's clock, so it may go back a little in a stream, or when an actor moves.
+- An event has one shape for good. There is no way to read an old shape as a new one, other than to add what is
+  optional.
+- A trace ends where an event is published.
 - No registration with a container.
 - Never run on separate machines. The network between nodes was stalled and cut on one, by a proxy.

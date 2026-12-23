@@ -28,6 +28,10 @@ public sealed class ActorGenerator : IIncrementalGenerator
             if (model.Actor is { } actor)
             {
                 output.AddSource(FileName(actor.Namespace, actor.Name, "Receive"), ReceiveWriter.Write(actor));
+                if (!actor.Publishes.IsEmpty)
+                {
+                    output.AddSource(FileName(actor.Namespace, actor.Name, "Publish"), PublisherWriter.Write(actor));
+                }
             }
         });
 
@@ -72,7 +76,24 @@ public sealed class ActorGenerator : IIncrementalGenerator
         var protocols = context.SyntaxProvider.ForAttributeWithMetadataName(
             ActorTypes.WireProtocolAttribute,
             static (_, _) => true,
-            static (attributed, _) => WireReader.Read((INamedTypeSymbol)attributed.TargetSymbol, attributed.Attributes[0]));
+            static (attributed, _) => WireReader.Read((INamedTypeSymbol)attributed.TargetSymbol, attributed.Attributes[0], isStream: false));
+        var streams = context.SyntaxProvider.ForAttributeWithMetadataName(
+            ActorTypes.EventStreamAttribute,
+            static (_, _) => true,
+            static (attributed, _) => WireReader.Read((INamedTypeSymbol)attributed.TargetSymbol, attributed.Attributes[0], isStream: true));
+
+        // A stream's events have no address, so no methods are written for them.
+        context.RegisterSourceOutput(streams, static (output, model) =>
+        {
+            if (model is not null)
+            {
+                Report(output, model.Diagnostics);
+                if (!model.Codecs.IsEmpty)
+                {
+                    output.AddSource(FileName(model.Helpers.Namespace, model.Helpers.Name, "Stream"), WireSourceWriter.Write(model));
+                }
+            }
+        });
 
         context.RegisterSourceOutput(protocols, static (output, model) =>
         {
@@ -91,6 +112,8 @@ public sealed class ActorGenerator : IIncrementalGenerator
 
         var shapes = states.Select(static (model, _) => model.Shapes).Collect()
             .Combine(protocols.Collect().SelectMany(static (all, _) => all.OfType<WireModel>()).Select(static (model, _) => model.Shapes).Collect())
+            .Select(static (both, _) => both.Left.AddRange(both.Right))
+            .Combine(streams.Collect().SelectMany(static (all, _) => all.OfType<WireModel>()).Select(static (model, _) => model.Shapes).Collect())
             .Select(static (both, _) => both.Left.AddRange(both.Right));
         var recorded = context.AdditionalTextsProvider
             .Where(static file => System.IO.Path.GetFileName(file.Path) == Shapes.FileName)

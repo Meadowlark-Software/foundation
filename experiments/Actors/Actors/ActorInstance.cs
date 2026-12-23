@@ -21,7 +21,7 @@ internal sealed class ActorInstance<TMessage>
         _kind = kind;
         _runtime = runtime;
         _setAsideAfter = setAsideAfter;
-        _actor = factory();
+        _actor = runtime.Make(path, factory);
         State = new SavedState(_actor, path, runtime);
         Askers = new KeptAskers<TMessage>(path, kind, runtime, State);
     }
@@ -41,10 +41,17 @@ internal sealed class ActorInstance<TMessage>
 
     public Task RestoreAsync() => State.RestoreAsync(_actor);
 
+    /// <summary>Gives the actor the state the store holds, which another node may have saved, and sends what is unsent in it.</summary>
+    public Task ReadAgainAsync()
+    {
+        State.Forget();
+        return RestoreAsync();
+    }
+
     /// <summary>Makes the actor anew, with the state last saved.</summary>
     public async Task ReplaceAsync()
     {
-        _actor = _factory();
+        _actor = _runtime.Make(Path, _factory);
         await RestoreAsync().ConfigureAwait(false);
     }
 
@@ -66,7 +73,7 @@ internal sealed class ActorInstance<TMessage>
             return false;
         }
 
-        context.Begin(delivery?.Wanted?.KeepWith(delivery) ?? told.ReplyTo, delivery?.Command);
+        context.Begin(delivery?.Wanted?.KeepWith(delivery) ?? told.ReplyTo, delivery?.Command, delivery?.Event);
         await State.HandleAsync(_actor, ReceiveAsync, delivery, WantsReply).ConfigureAwait(false);
         return true;
 
@@ -168,7 +175,7 @@ internal sealed class ActorInstance<TMessage>
         {
             await RestoreAsync().ConfigureAwait(false);
             // Before the save, whose answer may be lost: rather told twice than never.
-            _runtime.Failed?.Invoke(Path, new MessageStuckException(
+            _runtime.Failures.Tell(Path, new MessageStuckException(
                 $"'{Path}' failed {delivery.Failures + 1} times to handle message {command.Number} of '{command.Source}', and sets it aside until it next starts.", error));
             await ChangeAsync(() =>
             {
@@ -216,7 +223,7 @@ internal sealed class ActorInstance<TMessage>
             catch (Exception error)
 #pragma warning restore CA1031
             {
-                _runtime.Failed?.Invoke(Path, new MessageStuckException(
+                _runtime.Failures.Tell(Path, new MessageStuckException(
                     $"'{Path}' still fails to handle message {message.Command.Number} of '{message.Command.Source}', which it set aside.", error));
                 await ReplaceAsync().ConfigureAwait(false);
             }

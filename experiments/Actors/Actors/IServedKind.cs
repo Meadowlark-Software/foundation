@@ -15,6 +15,9 @@ internal interface IServedKind
     /// <summary>Starts an actor found marked, which then finishes what it has to, and removes the mark once it stops.</summary>
     void StartMarked(string key);
 
+    /// <summary>Has an actor read its state again, which the node that had it before may have saved since, and finish what it has to.</summary>
+    void ReadAgain(string key);
+
     /// <summary>Has an actor forget a message it sent, now handled, and handle the reply if it wants one, and save that.</summary>
     /// <returns>Whether it did, which it does not if it stops first or cannot save.</returns>
     Task<bool> ForgetSentAsync(string key, CommandId command, SentAnswer answer);
@@ -27,7 +30,8 @@ internal interface IServedKind
     void FinishCommand(string key, CommandId command, TimeSpan wait);
 
     /// <summary>Stops the actors that another node owns now.</summary>
-    void StopMoved(Func<ActorPath, bool> isHere);
+    /// <returns>Those, and when each has stopped.</returns>
+    IReadOnlyList<(ActorPath Actor, Task Stopped)> StopMoved(Func<ActorPath, bool> isHere);
 
     Task StopAsync();
 

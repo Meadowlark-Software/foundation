@@ -2,7 +2,7 @@ namespace Meadowlark.Foundation.Actors.Tests;
 
 public sealed class WorkTests : IAsyncDisposable
 {
-    private readonly ChannelActorSystem _system = new(TimeProvider.System, new InMemoryStore());
+    private readonly ChannelActorSystem _system = new(TimeProvider.System, Ignored.Failure, new InMemoryStore());
     private readonly TaskCompletionSource<Exception> _supervised = new();
     private readonly IActorRef<WorkerMessage> _worker;
 

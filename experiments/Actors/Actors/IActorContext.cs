@@ -68,6 +68,17 @@ public interface IActorContext<TMessage>
     /// </remarks>
     void Send<TOther>(IActorRef<TOther> actor, TOther message);
 
+    /// <summary>Publishes an event about this actor: it is saved with this actor's state, and then added to its stream, once.</summary>
+    /// <typeparam name="TEvent">The union of the stream's events.</typeparam>
+    /// <typeparam name="TKey">What an event is about, which must be the type of this actor's key.</typeparam>
+    /// <param name="stream">The stream, as the union's <c>Stream</c>.</param>
+    /// <param name="published">The event, which has happened if this handler's change is saved.</param>
+    /// <remarks>
+    /// Implement <see cref="IPublisher{TEvent}"/>, and call the <c>Publish</c> that is generated for it, which takes only the event and
+    /// uses this one. As for <see cref="Send"/>, and the actor's node must be given an <see cref="IEventLog"/>.
+    /// </remarks>
+    void Publish<TEvent, TKey>(EventStream<TEvent, TKey> stream, TEvent published);
+
     /// <summary>
     /// Has the actor handle a message after a delay, though it or its process stops before then. The reminder is saved with this
     /// actor's state, and is gone only when what its handler did is saved.

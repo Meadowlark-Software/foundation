@@ -9,7 +9,8 @@ namespace Meadowlark.Foundation.Actors;
 /// </remarks>
 internal sealed class SavedState
 {
-    private const string State = "state";
+    /// <summary>The property that holds what the actor itself keeps.</summary>
+    public const string State = "state";
 
     private readonly HandledCommands _commands = new();
     private readonly List<HeldReplies> _held = [];
@@ -37,6 +38,11 @@ internal sealed class SavedState
         if (_isKept && runtime.Store is null)
         {
             throw new InvalidOperationException($"'{path}' keeps its state, so its system or node must be given an {nameof(IActorStore)}.");
+        }
+
+        if (actor is IPublisher && runtime.Node is not { CanPublish: true })
+        {
+            throw new InvalidOperationException($"'{path}' publishes events, so it must be served by a node that is given an {nameof(IEventLog)}, as {nameof(ActorNodeOptions)}.{nameof(ActorNodeOptions.Events)}.");
         }
 
         _actor = path;
@@ -98,6 +104,9 @@ internal sealed class SavedState
         }
     }
 
+    /// <summary>Forgets what the store holds, so that it is read again. Nothing may be unsaved.</summary>
+    public void Forget() => _saved = null;
+
     /// <summary>Takes over a mark an earlier run left, so that this one removes it when it stops with nothing to finish.</summary>
     public Task TakeMarkAsync() => _mark.SetAsync();
 
@@ -106,6 +115,18 @@ internal sealed class SavedState
     {
         CheckCanSend();
         Work.Outbox.Add(_actor, receiver, message, _wantsReply!, _runtime.Time); // Not null, as was just checked.
+    }
+
+    /// <summary>Adds an event to those saved, and then published, when the handler running now is done.</summary>
+    public void Publish(UnsentMessage published)
+    {
+        CheckCanSend();
+        if (_runtime.Node is not { CanPublish: true })
+        {
+            throw new InvalidOperationException($"'{_actor}' cannot publish, as its node was given no {nameof(IEventLog)}; set {nameof(ActorNodeOptions)}.{nameof(ActorNodeOptions.Events)}.");
+        }
+
+        Work.Outbox.Add(_actor, published, _runtime.Time);
     }
 
     /// <exception cref="InvalidOperationException">What the actor sends now would not be saved.</exception>
@@ -307,6 +328,10 @@ internal sealed class SavedState
         }
 
         _runtime.Node?.Reminders.Set(_actor, handled.Reminders);
+        if (handled.HasWork)
+        {
+            _runtime.Node?.Sends.HandOverIfMoved(_actor);
+        }
     }
 
     private HandledState Take(byte[] json, bool isLast) => new(Json: json, Unsent: Work.Outbox.Take(), Reminders: Work.Reminders.All, HasWork: Work.IsAny, IsLast: isLast);

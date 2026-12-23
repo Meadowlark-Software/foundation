@@ -15,4 +15,11 @@ internal sealed record WireModel(
     EquatableArray<WireCodec> Codecs,
     EquatableArray<string>? Shapes,
     EquatableArray<WireRequest> Requests,
-    EquatableArray<DiagnosticInfo> Diagnostics);
+    EquatableArray<DiagnosticInfo> Diagnostics)
+{
+    /// <summary>Gets a value indicating whether it is a stream's events, and no actor's messages.</summary>
+    public bool IsStream { get; init; }
+
+    /// <summary>Gets the name of the stream whose events are among an actor's messages, if any are.</summary>
+    public string? Holds { get; init; }
+}

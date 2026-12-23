@@ -12,7 +12,8 @@ namespace Meadowlark.Foundation.Actors.Generators;
 /// </summary>
 /// <remarks>
 /// An actor that also starts either in <c>OnSignal</c> is left alone, as it can start again there what its state still waits
-/// for. So is work that only replies, whose asker is told, or asks again.
+/// for. So is work that only replies, whose asker is told, or asks again, and
+/// what one call of the handler never does together with a change.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class LostWorkAnalyzer : DiagnosticAnalyzer
@@ -42,13 +43,13 @@ public sealed class LostWorkAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        var methods = new OwnMethods<(Step Step, Location At, string With)>();
+        var methods = new OwnMethods<(Step Step, SyntaxNode At, string With)>();
         context.RegisterOperationAction(
             found =>
             {
                 if (((IAssignmentOperation)found.Operation).Target is IPropertyReferenceOperation { Property.Name: "State" } state && ActorTypes.IsThis(state.Instance))
                 {
-                    methods.Does(found.ContainingSymbol, (Step.SetsState, found.Operation.Syntax.GetLocation(), string.Empty));
+                    methods.Does(found.ContainingSymbol, (Step.SetsState, found.Operation.Syntax, string.Empty));
                 }
             },
             OperationKind.SimpleAssignment);
@@ -58,7 +59,10 @@ public sealed class LostWorkAnalyzer : DiagnosticAnalyzer
                 var call = (IInvocationOperation)found.Operation;
                 if (ActorTypes.IsSchedule(call.TargetMethod) || (ActorTypes.IsRun(call.TargetMethod) && !ActorTypes.Is(call.TargetMethod.Parameters[0].Type, "IReplyTo")))
                 {
-                    methods.Does(found.ContainingSymbol, (Step.Starts, call.Syntax.GetLocation(), call.TargetMethod.Name));
+                    if (!found.ContainingSymbol.GetAttributes().Any(attribute => ActorTypes.IsNamed(attribute.AttributeClass, "MayLoseAttribute")))
+                    {
+                        methods.Does(found.ContainingSymbol, (Step.Starts, call.Syntax, call.TargetMethod.Name));
+                    }
                 }
                 else if (ActorTypes.IsThis(call.Instance))
                 {
@@ -75,17 +79,16 @@ public sealed class LostWorkAnalyzer : DiagnosticAnalyzer
 
             var lost = actor.GetMembers("Handle").Concat(actor.GetMembers(RepliesReader.MethodName))
                 .Select(methods.DoneBy)
-                .Where(done => done.Any(each => each.Step == Step.SetsState))
-                .SelectMany(done => done.Where(each => each.Step == Step.Starts))
+                .SelectMany(done => done.Where(each => each.Step == Step.Starts && done.Any(set => set.Step == Step.SetsState && !Paths.AreExclusive(set.At, each.At))))
                 .Distinct();
             foreach (var each in lost)
             {
                 end.ReportDiagnostic(Diagnostic.Create(
                     ActorDiagnostics.LostWork,
-                    each.At,
+                    each.At.GetLocation(),
                     each.With == "Schedule"
-                        ? "starts a timer that a crash loses, which leaves the state waiting for it; use Remind, whose reminder is saved with the state"
-                        : "starts work that a crash loses, which leaves the state waiting for it; send a message to an actor that does the work in its handler, or have OnSignal run what the state still waits for when the actor starts"));
+                        ? "starts a timer that a crash loses, which leaves the state waiting for it; use Remind, whose reminder is saved with the state, or mark the method that starts it [MayLose] if the state does not wait for it"
+                        : "starts work that a crash loses, which leaves the state waiting for it; send a message to an actor that does the work in its handler, or have OnSignal run what the state still waits for when the actor starts, or mark the method that starts it [MayLose] if the state does not wait for it"));
             }
         });
     }

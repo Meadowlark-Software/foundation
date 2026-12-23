@@ -15,7 +15,7 @@ public sealed class JoinedSaveTests : IAsyncDisposable
     public JoinedSaveTests()
     {
         // A clock that stands still, so that no message takes too long to be joined.
-        _system = new ChannelActorSystem(new FakeTimeProvider(), _store);
+        _system = new ChannelActorSystem(new FakeTimeProvider(), Ignored.Failure, _store);
         _tally = _system.Spawn("t", () => new Tally(SlowlyAsync, _ => { }));
     }
 
@@ -50,7 +50,7 @@ public sealed class JoinedSaveTests : IAsyncDisposable
         _saving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _store.BeforeSave = _saving.Task;
         held.SetResult();
-        await first;
+        _ = await first;
         await Task.Delay(TimeSpan.FromMilliseconds(50), TimeProvider.System, Cancellation);
 
         Assert.All(others, other => Assert.False(other.IsCompleted));
@@ -68,7 +68,7 @@ public sealed class JoinedSaveTests : IAsyncDisposable
         var failing = AskAsync(new Add(13));
         var after = AskAsync(new Add(3));
         _saving.SetResult();
-        await first;
+        _ = await first;
 
         Assert.Equal(3, (await before).Require());
         Assert.IsType<AskOutcome<int>.Failed>(await failing);
@@ -90,7 +90,7 @@ public sealed class JoinedSaveTests : IAsyncDisposable
         _store.BeforeSave = Task.CompletedTask;
         _store.FailSavesOf = "/t";
         held.SetResult();
-        await first;
+        _ = await first;
 
         Assert.IsType<AskOutcome<int>.Failed>(await asked);
         Assert.IsType<AskOutcome<int>.Failed>(await question);
@@ -114,7 +114,7 @@ public sealed class JoinedSaveTests : IAsyncDisposable
         _store.BeforeSave = Task.CompletedTask;
         _store.FailSavesOf = cannotSave ? "/t" : null;
         _saving.SetResult();
-        await first;
+        _ = await first;
         await _startedSlowly.Task.WaitAsync(Cancellation);
 
         if (cannotSave)

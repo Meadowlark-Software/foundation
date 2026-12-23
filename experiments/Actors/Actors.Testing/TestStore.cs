@@ -44,6 +44,17 @@ internal sealed class TestStore : INodeStore
         }
     }
 
+    /// <summary>Finds what the actors of a kind keep, by their keys.</summary>
+    public IReadOnlyDictionary<string, JsonElement> StatesOf(string kind)
+    {
+        var prefix = ActorPath.TopLevel(kind) + "/";
+        lock (_gate)
+        {
+            return _states.Where(each => each.Key.StartsWith(prefix, StringComparison.Ordinal) && each.Value.Json is not null)
+                .ToDictionary(each => each.Key[prefix.Length..], each => StateIn(each.Value.Json!), StringComparer.Ordinal); // Not null, as was just checked.
+        }
+    }
+
     /// <summary>Counts the saves of a durable message that were made to fail.</summary>
     public int FaultsOf(ActorPath actor, CommandId command)
     {
@@ -87,7 +98,7 @@ internal sealed class TestStore : INodeStore
                 return ValueTask.FromResult<ulong?>(null);
             }
 
-            var fault = CountFault(path, old?.Json, json);
+            var fault = FeedPosition.IsPath(path) ? 0 : CountFault(path, old?.Json, json);
             if (fault == 1)
             {
                 throw new SimulatedFailureException($"The first save of a durable message or reply to '{path}' is refused.");
@@ -195,6 +206,12 @@ internal sealed class TestStore : INodeStore
         var fault = _faults.GetValueOrDefault(first) + 1;
         _faults[first] = fault;
         return fault;
+    }
+
+    private static JsonElement StateIn(byte[] json)
+    {
+        using var document = JsonDocument.Parse(json, WireFrame.Strict);
+        return document.RootElement.GetProperty(SavedState.State).Clone();
     }
 
     private bool HasUnsentOrDue(byte[] json)

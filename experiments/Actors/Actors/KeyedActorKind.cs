@@ -13,11 +13,25 @@ public sealed class ActorKind<TMessage, TKey> : ActorKind<TMessage>
     /// <param name="key">How its keys are written.</param>
     /// <param name="wire">How its messages are written.</param>
     /// <param name="replies">How the replies to its requests are written.</param>
-    public ActorKind(string name, ActorKey<TKey> key, IWireValue<TMessage> wire, WireReplies replies)
+    /// <param name="stream">The name of the stream whose events are among its messages, if any are.</param>
+    public ActorKind(string name, ActorKey<TKey> key, IWireValue<TMessage> wire, WireReplies replies, string? stream = null)
         : base(name, wire, replies)
     {
         _key = key;
+        Stream = stream;
     }
+
+    /// <summary>Makes a kind of the same messages under another name, whose actors are others than this one's.</summary>
+    /// <param name="name">The name: lowercase letters, digits, and hyphens.</param>
+    /// <returns>The kind.</returns>
+    /// <remarks>
+    /// Serve a projection as another kind to work it out again from the first event, such as after a fix, while the old one still
+    /// answers. Every node must be given the same name.
+    /// </remarks>
+    /// <exception cref="ArgumentException">The name has other characters, or none.</exception>
+    public ActorKind<TMessage, TKey> As(string name) => name.Length > 0 && name.All(each => char.IsAsciiLetterLower(each) || char.IsAsciiDigit(each) || each == '-')
+        ? new ActorKind<TMessage, TKey>(name: name, key: _key, wire: Wire, replies: Replies, stream: Stream)
+        : throw new ArgumentException($"A kind's name must be lowercase letters, digits, and hyphens, but was '{name}'.", nameof(name));
 
     /// <summary>Writes a key as text, such as for the subject a command is published to.</summary>
     /// <param name="key">The key.</param>
