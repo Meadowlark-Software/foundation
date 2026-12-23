@@ -16,4 +16,10 @@ internal sealed record GetCookbook : IQuestion<CookbookState>;
 [WireProtocol<HouseholdId>("cookbooks")]
 internal union CookbookMessage(SaveMeal, ForgetMeal, GetCookbook);
 
-internal sealed record CookbookState(IReadOnlyList<Meal> Meals);
+internal sealed record CookbookState(IReadOnlyList<Meal> Meals) : IUpgradedFrom<CookbookStateV1, CookbookState>
+{
+    public static CookbookState From(CookbookStateV1 old) => new(old.Meals);
+}
+
+/// <summary>What was kept while the actor itself had to know who followed it.</summary>
+internal sealed record CookbookStateV1(long Version, IReadOnlyList<Meal> Meals, IReadOnlyList<Asker<CookbookState>> Waiting);

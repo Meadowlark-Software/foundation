@@ -174,6 +174,20 @@ public sealed class EventTests : IAsyncDisposable
         Assert.Contains("\"events\":3", _store["/labels/tea"], StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task AReaderGoesOnFromAPositionSavedBeforeItsStreamWasKept()
+    {
+        await PackAsync(await StartAsync("writer", reads: false), "box", (1, "tea"), (2, "tea"));
+        await UntilAsync(() => Task.FromResult(_log.Events.Count == 2));
+        _store["/=readers/labels"] = """{"log":"1","last":1}""";
+
+        var node = await StartAsync("a");
+
+        await CaughtUpAsync(node);
+        Assert.Equal(2, await SumAsync(node, "tea"));
+        Assert.Equal("""{"stream":"box-events","log":"1","last":2}""", _store["/=readers/labels"]);
+    }
+
     /// <param name="isIdle">Whether the actors have stopped again on the old one when it hears of the new one.</param>
     [Theory]
     [InlineData(false)]

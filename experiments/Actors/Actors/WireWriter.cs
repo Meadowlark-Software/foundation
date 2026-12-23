@@ -13,6 +13,10 @@ public sealed class WireWriter
     /// <summary>Gets the JSON being written.</summary>
     public Utf8JsonWriter Json { get; }
 
+    /// <summary>Writes which version of a record this is.</summary>
+    /// <param name="version">The version, 2 or more.</param>
+    public void Version(int version) => Json.WriteNumber(WireReader.VersionName, version);
+
     /// <summary>Writes one property of an object.</summary>
     /// <typeparam name="T">The property's type.</typeparam>
     /// <param name="name">Its name.</param>

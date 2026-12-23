@@ -25,9 +25,15 @@ kind groceries: Meadowlark.Foundation.Actors.Groceries.GroceryMessage
 kind habits: Meadowlark.Foundation.Actors.Groceries.HabitsMessage
 kind weeks: Meadowlark.Foundation.Actors.Groceries.WeekMessage
 projection Meadowlark.Foundation.Actors.Groceries.Habits: dd2bed3adfad23d5
+record Meadowlark.Foundation.Actors.Asker<Meadowlark.Foundation.Actors.Groceries.CookbookState> address: string
+record Meadowlark.Foundation.Actors.Asker<Meadowlark.Foundation.Actors.Groceries.GroceryView> address: string
+record Meadowlark.Foundation.Actors.Asker<Meadowlark.Foundation.Actors.Groceries.WeekState> address: string
 record Meadowlark.Foundation.Actors.Groceries.Add by: string
 record Meadowlark.Foundation.Actors.Groceries.Add line: Meadowlark.Foundation.Actors.Groceries.Line
 record Meadowlark.Foundation.Actors.Groceries.CookbookState meals: list Meadowlark.Foundation.Actors.Groceries.Meal
+record Meadowlark.Foundation.Actors.Groceries.CookbookStateV1 meals: list Meadowlark.Foundation.Actors.Groceries.Meal
+record Meadowlark.Foundation.Actors.Groceries.CookbookStateV1 version: int64
+record Meadowlark.Foundation.Actors.Groceries.CookbookStateV1 waiting: list Meadowlark.Foundation.Actors.Asker<Meadowlark.Foundation.Actors.Groceries.CookbookState>
 record Meadowlark.Foundation.Actors.Groceries.Dinner day: System.DayOfWeek
 record Meadowlark.Foundation.Actors.Groceries.Dinner id: Meadowlark.Foundation.Actors.Groceries.DinnerId
 record Meadowlark.Foundation.Actors.Groceries.Dinner lines: list Meadowlark.Foundation.Actors.Groceries.Line
@@ -41,6 +47,10 @@ record Meadowlark.Foundation.Actors.Groceries.GetHabits
 record Meadowlark.Foundation.Actors.Groceries.GetWeek
 record Meadowlark.Foundation.Actors.Groceries.GroceryState items: list Meadowlark.Foundation.Actors.Groceries.Item
 record Meadowlark.Foundation.Actors.Groceries.GroceryState shelved: list Meadowlark.Foundation.Actors.Groceries.Shelved
+record Meadowlark.Foundation.Actors.Groceries.GroceryStateV1 items: list Meadowlark.Foundation.Actors.Groceries.Item
+record Meadowlark.Foundation.Actors.Groceries.GroceryStateV1 shelved: list Meadowlark.Foundation.Actors.Groceries.Shelved
+record Meadowlark.Foundation.Actors.Groceries.GroceryStateV1 version: int64
+record Meadowlark.Foundation.Actors.Groceries.GroceryStateV1 waiting: list Meadowlark.Foundation.Actors.Asker<Meadowlark.Foundation.Actors.Groceries.GroceryView>
 record Meadowlark.Foundation.Actors.Groceries.GroceryView items: list Meadowlark.Foundation.Actors.Groceries.Item
 record Meadowlark.Foundation.Actors.Groceries.Habit lastAt: dateTimeOffset
 record Meadowlark.Foundation.Actors.Groceries.Habit name: string
@@ -79,6 +89,9 @@ record Meadowlark.Foundation.Actors.Groceries.Tick name: string
 record Meadowlark.Foundation.Actors.Groceries.TripFinished bought: list string
 record Meadowlark.Foundation.Actors.Groceries.Unplan day: System.DayOfWeek
 record Meadowlark.Foundation.Actors.Groceries.WeekState dinners: list Meadowlark.Foundation.Actors.Groceries.Dinner
+record Meadowlark.Foundation.Actors.Groceries.WeekStateV1 dinners: list Meadowlark.Foundation.Actors.Groceries.Dinner
+record Meadowlark.Foundation.Actors.Groceries.WeekStateV1 version: int64
+record Meadowlark.Foundation.Actors.Groceries.WeekStateV1 waiting: list Meadowlark.Foundation.Actors.Asker<Meadowlark.Foundation.Actors.Groceries.WeekState>
 reply cookbooks GetCookbook: Meadowlark.Foundation.Actors.Groceries.CookbookState
 reply groceries GetGroceries: Meadowlark.Foundation.Actors.Groceries.GroceryView
 reply habits GetHabits: Meadowlark.Foundation.Actors.Groceries.HabitsState
@@ -104,3 +117,6 @@ union Meadowlark.Foundation.Actors.Groceries.WeekMessage GetWeek: Meadowlark.Fou
 union Meadowlark.Foundation.Actors.Groceries.WeekMessage Move: Meadowlark.Foundation.Actors.Groceries.Move
 union Meadowlark.Foundation.Actors.Groceries.WeekMessage Plan: Meadowlark.Foundation.Actors.Groceries.Plan
 union Meadowlark.Foundation.Actors.Groceries.WeekMessage Unplan: Meadowlark.Foundation.Actors.Groceries.Unplan
+upgrade Meadowlark.Foundation.Actors.Groceries.CookbookState: Meadowlark.Foundation.Actors.Groceries.CookbookStateV1
+upgrade Meadowlark.Foundation.Actors.Groceries.GroceryState: Meadowlark.Foundation.Actors.Groceries.GroceryStateV1
+upgrade Meadowlark.Foundation.Actors.Groceries.WeekState: Meadowlark.Foundation.Actors.Groceries.WeekStateV1

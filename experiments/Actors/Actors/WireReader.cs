@@ -5,6 +5,9 @@ namespace Meadowlark.Foundation.Actors;
 /// <summary>Reads a message from JSON for generated codecs, refusing what it does not know.</summary>
 public sealed class WireReader
 {
+    /// <summary>The property that says which version of a record this is. No property of a record can have this name.</summary>
+    internal const string VersionName = "$version";
+
     internal WireReader(JsonElement json)
     {
         Json = json;
@@ -34,6 +37,27 @@ public sealed class WireReader
             }
         }
     }
+
+    /// <summary>Tells whether this was written by a record that another has taken the place of.</summary>
+    /// <param name="version">Which version the record is now.</param>
+    /// <returns><see langword="true"/> if it is of a version before that one.</returns>
+    /// <exception cref="FormatException">It is of a later version, or of none there can be.</exception>
+    public bool IsBefore(int version)
+    {
+        var written = Json.TryGetProperty(VersionName, out var value) ? value.GetInt32() : 1;
+        return written >= 1 && written <= version
+            ? written < version
+            : throw new FormatException($"Expected version 1 to {version}, but was given {written}, which another build may know.");
+    }
+
+    /// <summary>Reads a record from what it was before.</summary>
+    /// <typeparam name="TOld">The version before.</typeparam>
+    /// <typeparam name="T">The record.</typeparam>
+    /// <param name="wire">How the version before is read.</param>
+    /// <returns>The record as it is now.</returns>
+    public T Upgrade<TOld, T>(IWireValue<TOld> wire)
+        where TOld : class
+        where T : class, IUpgradedFrom<TOld, T> => T.From(wire.Read(this));
 
     /// <summary>Reads one property of an object. A missing one that may be null is null, so a record can gain one.</summary>
     /// <typeparam name="T">The property's type.</typeparam>

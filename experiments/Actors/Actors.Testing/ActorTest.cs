@@ -80,7 +80,11 @@ public sealed class ActorTest : IAsyncDisposable
     public void Serve<TActor, TMessage, TKey>(ActorKind<TMessage, TKey> kind, Func<IActorNode, TKey, TActor> factory, SpawnOptions? options = null)
         where TActor : class, IActorRole<TMessage>
     {
-        var hostile = MakeHostile(options);
+        var hostile = (options ?? SpawnOptions.Default) with
+        {
+            RestartsAfterEachMessage = true,
+            Failing = _failures.Fail,
+        };
         Add(kind.Name, node => node.Serve(kind, key => factory(node, key), hostile));
         if (TActor.Reads is not EventReading<TKey> reads)
         {
@@ -107,6 +111,25 @@ public sealed class ActorTest : IAsyncDisposable
     /// <param name="published">The event.</param>
     public void Publish<TEvent, TKey>(EventStream<TEvent, TKey> stream, TKey key, TEvent published) =>
         _log.Add(stream.Name, stream.EncodeKey(key), stream.Encode(published), _time.GetUtcNow());
+
+    /// <summary>Publishes an event as an earlier version of the program wrote it, to test that it can still be read.</summary>
+    /// <typeparam name="TEvent">The union of the stream's events.</typeparam>
+    /// <typeparam name="TKey">What an event is about.</typeparam>
+    /// <param name="stream">The stream.</param>
+    /// <param name="key">What this one is about.</param>
+    /// <param name="json">The event's JSON, such as <c>{"OrderConfirmed":{"total":5}}</c>.</param>
+    public void Restore<TEvent, TKey>(EventStream<TEvent, TKey> stream, TKey key, string json) =>
+        _log.Add(stream.Name, stream.EncodeKey(key), System.Text.Encoding.UTF8.GetBytes(json), _time.GetUtcNow());
+
+    /// <summary>Keeps a state as an earlier version of the program saved it, to test that it can still be read.</summary>
+    /// <typeparam name="TMessage">The kind's protocol.</typeparam>
+    /// <typeparam name="TKey">The type of its keys.</typeparam>
+    /// <param name="kind">The kind. For a projection, restore its events instead, as its state is worked out again from them.</param>
+    /// <param name="key">The key of an actor that was given no message yet.</param>
+    /// <param name="json">The state's JSON, such as <c>{"balance":5}</c>.</param>
+    /// <exception cref="InvalidOperationException">The actor has a state already.</exception>
+    public void Restore<TMessage, TKey>(ActorKind<TMessage, TKey> kind, TKey key, string json) =>
+        _store.Restore(ActorPath.TopLevel(kind.Name).Child(kind.EncodeKey(key)), json);
 
     /// <summary>Gets what was published to a stream, such as after <see cref="SettleAsync"/>.</summary>
     /// <typeparam name="TEvent">The union of the stream's events.</typeparam>
@@ -256,12 +279,6 @@ public sealed class ActorTest : IAsyncDisposable
             throw new InvalidOperationException($"'{kind.Name}' is not served; call {nameof(Serve)} first.");
         }
     }
-
-    private SpawnOptions MakeHostile(SpawnOptions? options) => (options ?? SpawnOptions.Default) with
-    {
-        RestartsAfterEachMessage = true,
-        Failing = _failures.Fail,
-    };
 
     private void Add(string kind, Action<ActorNode> serve)
     {

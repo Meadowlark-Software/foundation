@@ -21,4 +21,10 @@ internal union WeekMessage(Plan, Unplan, Move, GetWeek);
 /// <param name="Lines">What it needs, which stays as it was if the meal in the cookbook changes later.</param>
 internal sealed record Dinner(DinnerId Id, DayOfWeek Day, string Title, IReadOnlyList<Line> Lines);
 
-internal sealed record WeekState(IReadOnlyList<Dinner> Dinners);
+internal sealed record WeekState(IReadOnlyList<Dinner> Dinners) : IUpgradedFrom<WeekStateV1, WeekState>
+{
+    public static WeekState From(WeekStateV1 old) => new(old.Dinners);
+}
+
+/// <summary>What was kept while the actor itself had to know who followed it.</summary>
+internal sealed record WeekStateV1(long Version, IReadOnlyList<Dinner> Dinners, IReadOnlyList<Asker<WeekState>> Waiting);

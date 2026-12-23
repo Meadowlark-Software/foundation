@@ -249,11 +249,32 @@ internal sealed class WireReader
                 Name: name,
                 Type: type.ToDisplayString(ActorTypes.Qualified),
                 IsUnion: type.IsUnion,
-                Members: new EquatableArray<WireMember>([.. members.Select(member => member.Member)])));
+                Members: new EquatableArray<WireMember>([.. members.Select(member => member.Member)]))
+            {
+                Upgrade = type.IsUnion ? null : Upgrade(type),
+            });
             Record(type.IsUnion ? Generators.Shapes.Union : Generators.Shapes.Record, type, members.Select(member => " " + member.Member.WireName + ": " + member.Shape));
         }
 
         return new WireType("new " + name + "()", Label(type));
+    }
+
+    private WireUpgrade? Upgrade(INamedTypeSymbol record)
+    {
+        if (RecordSymbols.VersionsBefore(record) is not { } versions)
+        {
+            Refuse($"{record.Name} must be upgraded from one record that was not upgraded from it, as an IUpgradedFrom<{record.Name}V1, {record.Name}>");
+            return null;
+        }
+
+        if (versions.Count == 0)
+        {
+            return null;
+        }
+
+        var wire = Codec(versions[0], $"{record.Name} before");
+        _shapes.Add($"{Generators.Shapes.Upgrade} {Label(record)}: {wire.Shape}");
+        return new WireUpgrade(versions.Count + 1, versions[0].WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(ActorTypes.Qualified), wire.Code);
     }
 
     private List<WireRequest> Requests(INamedTypeSymbol protocol, string kind)
@@ -298,7 +319,7 @@ internal sealed class WireReader
     private List<(WireMember Member, string Shape)> Properties(INamedTypeSymbol record, string where)
     {
         var members = new List<(WireMember Member, string Shape)>();
-        var all = Held(record).ToList();
+        var all = RecordSymbols.Held(record).ToList();
         var properties = all.OfType<IPropertySymbol>().Where(property => property.DeclaredAccessibility == Accessibility.Public).ToList();
         if (ActorTypes.OnlyConstructor(record) is not { } constructor)
         {
@@ -318,32 +339,13 @@ internal sealed class WireReader
             members.Add((new WireMember(ActorTypes.CamelCase(parameter.Name), parameter.Name, wire.Code), wire.Shape));
         }
 
-        foreach (var lost in all.Where(each => HoldsAValue(each) && members.All(member => member.Member.Source != each.Name)))
+        foreach (var lost in all.Where(each => RecordSymbols.HoldsAValue(each) && members.All(member => member.Member.Source != each.Name)))
         {
             Refuse($"{record.Name}.{lost.Name} is not a constructor parameter, so its value would be lost; make it one, or work it out from them each time, with =>");
         }
 
         return members;
     }
-
-    /// <summary>Finds the fields and properties of a record and those it derives from.</summary>
-    private static IEnumerable<ISymbol> Held(INamedTypeSymbol record)
-    {
-        for (var each = record; each is { SpecialType: SpecialType.None }; each = each.BaseType)
-        {
-            foreach (var member in each.GetMembers().Where(member => member is IFieldSymbol or IPropertySymbol && !member.IsStatic && !member.IsImplicitlyDeclared))
-            {
-                yield return member;
-            }
-        }
-    }
-
-    // Another assembly's property does not show whether it is computed, but one that can be set is not.
-    private static bool HoldsAValue(ISymbol member) => member switch
-    {
-        IPropertySymbol property => property.SetMethod is not null || Mutability.BackingFieldOf(property) is not null,
-        _ => true,
-    };
 
     private static string? Primitive(ITypeSymbol type) => type.SpecialType switch
     {

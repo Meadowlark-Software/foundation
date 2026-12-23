@@ -68,7 +68,7 @@ internal sealed class NodeFeeds
 
         // Loaded first, as the other way about it could be past the end.
         var position = await FeedPosition.LoadAsync(store, kind).ConfigureAwait(false);
-        if (position is null)
+        if (position?.Stream is null)
         {
             return null;
         }
@@ -137,9 +137,9 @@ internal sealed class NodeFeeds
         {
             while (true)
             {
-                if (await FeedPosition.LoadAsync(store, kind).ConfigureAwait(false) is { } position)
+                if (await FeedPosition.LoadAsync(store, kind).ConfigureAwait(false) is { Stream: { } known })
                 {
-                    return position.Stream;
+                    return known;
                 }
 
                 if (!await IsServedAsync().WaitAsync(cancellationToken).ConfigureAwait(false))
@@ -264,7 +264,8 @@ internal sealed class NodeFeeds
 
         // Saved at once, so that a reaction that stops before its first event still gets it. All of a new log came after
         // whatever was handled of the one before it.
-        var first = position?.Stream == feed.Stream || feed.Reads.IsFromTheFirst ? 0 : end.Last;
+        var isOwn = position is not null && (position.Stream is null || position.Stream == feed.Stream);
+        var first = isOwn && position!.Log == end.Log ? position.Last : isOwn || feed.Reads.IsFromTheFirst ? 0 : end.Last; // Not null, as was just checked.
         return await new FeedPosition(Stream: feed.Stream, Log: end.Log, Last: first, Revision: position?.Revision ?? 0).SaveAsync(store, feed.Kind).ConfigureAwait(false);
     }
 

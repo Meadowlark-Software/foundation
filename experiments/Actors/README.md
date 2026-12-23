@@ -198,6 +198,31 @@ be null, a new case or enum value, or a record's new name. Any other fails the b
 or state it breaks, and deleting that line accepts it. A key's type is recorded too, as a state is found by its key. On
 a build server nothing is recorded, and a file that is not up to date fails the build (`ACT011`).
 
+### Upgrading a record
+
+For any other change, keep the record as it was under a name of its own, and say how to make the new one from it:
+
+```csharp
+public sealed record AccountStateV1(decimal Balance);
+
+public sealed record AccountState(long Cents) : IUpgradedFrom<AccountStateV1, AccountState>
+{
+    public static AccountState From(AccountStateV1 old) => new((long)(old.Balance * 100));
+}
+```
+
+That works for any record in a saved state, an event or a message, however deep. Only the one that changed needs it, not
+those that hold it. The JSON then says its version, as `{"$version":2,"cents":500}`, and JSON that says none is of the
+first. The next change keeps this one as `AccountStateV2`, which is still upgraded from `AccountStateV1`.
+
+The build compares each version with what was recorded for it, so one that was copied wrong, changed later or removed
+fails it too. The error for a change says which record to keep, and under which name. A state is saved in its new form
+when its actor next handles a message. Events stay as they were written, and are upgraded each time they are read, so
+`From` must always make the same of the same.
+
+Only records are upgraded, not unions: an event or message can be added, but one cannot be renamed or taken away. To
+test an upgrade, give the test kit [old JSON](#testing).
+
 A project takes part by importing `Actors.targets`. It checks that new code reads old JSON, not the reverse: a node
 still running the old code refuses a property or case it does not know, so replace the nodes together.
 
@@ -521,6 +546,14 @@ it works each projection out again from the first event, and fails the test if a
 
 `test.Publish` publishes an event by hand, to test a reader alone, and `test.Published` gives what was published.
 
+`test.Restore` gives an actor a state, or a stream an event, as JSON that an earlier version wrote, to test an
+[upgrade](#upgrading-a-record):
+
+```csharp
+test.Restore(AccountMessage.Kind, a, """{"balance":5}""");
+Assert.Equal(500, (await test.Get(AccountMessage.Kind, a).GetBalanceAsync(cancellationToken)).Require());
+```
+
 ## Message broker
 
 `Actors.Nats` holds the three ways a broker is used, and an actor's protocol knows of neither:
@@ -736,8 +769,18 @@ forget what it holds. An actor with a timer, a child, work it gave `Run`, or a w
   either: the hash of the last answer stands for the version, and the actor's own saves say when to compare.
 - A test in which one side asks only after the change passed with the whole mechanism for waiting taken out. It showed
   when each guard was broken on purpose.
+- The recorded shapes knew what each state was, so the build can check a record that claims to be an old one. Without
+  that, a copy with a mistake in it would be found only by the data it cannot read.
+- Data that the last version of the groceries really saved found what no check did: the library had changed JSON of its
+  own, for how far a reader has come, and the app did not start.
 
 ## Not done
+
+- `ActorShapes.txt` does not record the JSON that the library itself writes around a state or message, so nothing but a
+  test notices a change to that.
+- An old version of a record cannot be dropped once nothing is saved in it, as nothing knows when that is.
+- No check runs `From`. One that throws, or loses something, is found by a test with old JSON, or by the actor that
+  cannot start.
 
 - A worker's tells go at once, whatever becomes of its handler. So do those of a saved actor that was given a node or an
   address.

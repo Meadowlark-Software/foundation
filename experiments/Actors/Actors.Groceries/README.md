@@ -68,6 +68,8 @@ follows. Until then it shows what the person did as done.
   did or what it followed. So it takes views from one place only.
 - The app waited for its open pages before it stopped, and kept its node's name meanwhile, so it could not be started
   again. Each connection now ends when the app stops.
+- Taking the versions and lists out of three states made what the app had saved unreadable. `IUpgradedFrom` came of
+  that, and each of the three still keeps its first form, such as `GroceryStateV1`.
 - Making a server for one household keep its data takes a second process, as no store that works on files is public.
 
 ## Not done
