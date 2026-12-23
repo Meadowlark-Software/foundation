@@ -27,7 +27,7 @@ public sealed class SignInSettingsTests
         var exception = Assert.Throws<InvalidOperationException>(() => builder.AddCookieSignIn());
 
         Assert.Equal(
-            "The SignIn settings are invalid: SignIn:IdleTimeot is not a setting SignInSettings or OpenIdSignInSection reads.",
+            "The SignIn settings are invalid: SignIn:IdleTimeot is not a setting SignInSettings reads.",
             exception.Message);
     }
 

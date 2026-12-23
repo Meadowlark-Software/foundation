@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Meadowlark.Foundation.Web.Sessions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -26,7 +27,7 @@ public static class PersonCheckHostApplicationBuilderExtensions
     /// with the exception, which still lets no one in.
     /// </para>
     /// </remarks>
-    public static IHostApplicationBuilder AddPersonCheck<TCheck>(this IHostApplicationBuilder builder)
+    public static IHostApplicationBuilder AddPersonCheck<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TCheck>(this IHostApplicationBuilder builder)
         where TCheck : class, IPersonCheck
     {
         if (builder.Services.Any(descriptor => descriptor.ServiceType == typeof(IPersonCheck)))

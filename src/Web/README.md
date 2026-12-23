@@ -209,6 +209,27 @@ builder.Services.AddOpenApi(options => options
     .FitForGeneratedClients("Orders API"));
 ```
 
+## Native AOT
+
+An app that uses minimal APIs can be published with native AOT, with this package and `Meadowlark.Foundation.Web.SignIn`.
+Controllers cannot, and neither can settings bound with `AddSettings`; use `PlainSettings` in
+`Meadowlark.Foundation.Hosting`.
+
+List every type an endpoint takes or returns, and the details `ISessionDetails` returns, in a JSON context:
+
+```csharp
+builder.Services.ConfigureHttpJsonOptions(json =>
+    json.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJson.Default));
+
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+[JsonSerializable(typeof(Order))]
+internal sealed partial class AppJson : JsonSerializerContext;
+```
+
+The context also keeps the types' validation rules, which trimming would otherwise remove. In such an app, `MapApi`
+therefore fails to start if an endpoint takes a type that no context lists, such as one with its own `BindAsync`. If the
+type has no rules, mark it `[SkipValidation]`.
+
 ## Job board
 
 `MapJobBoard` serves the status of this process's scheduled jobs from `Meadowlark.Foundation.Jobs` to people with one of

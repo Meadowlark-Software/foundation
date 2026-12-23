@@ -66,7 +66,7 @@ public static class SettingsHostApplicationBuilderExtensions
         {
             Path = LocalSettingsFileName,
             Optional = true,
-            ReloadOnChange = builder.Configuration.GetValue("hostBuilder:reloadConfigOnChange", defaultValue: true),
+            ReloadOnChange = !bool.TryParse(builder.Configuration["hostBuilder:reloadConfigOnChange"], out var reloads) || reloads,
             FileProvider = environment.ContentRootFileProvider,
         };
 
@@ -94,6 +94,7 @@ public static class SettingsHostApplicationBuilderExtensions
     /// records a problem. The message names each problem by its configuration key.
     /// </exception>
     [RequiresUnreferencedCode("Binds the settings from configuration by reflection, as ConfigurationBinder does.")]
+    [RequiresDynamicCode("Binds the settings from configuration by reflection, as ConfigurationBinder does.")]
     public static TSettings AddSettings<TSettings>(this IHostApplicationBuilder builder, string section)
         where TSettings : class, new() =>
         builder.AddSettings<TSettings>(section, settings => settings);
@@ -112,6 +113,7 @@ public static class SettingsHostApplicationBuilderExtensions
     /// <see cref="AddSettings{TSettings}(IHostApplicationBuilder, string)"/>.
     /// </exception>
     [RequiresUnreferencedCode("Binds the settings from configuration by reflection, as ConfigurationBinder does.")]
+    [RequiresDynamicCode("Binds the settings from configuration by reflection, as ConfigurationBinder does.")]
     public static TSettings AddSettings<TSettings>(this IHostApplicationBuilder builder, string section, Func<TSettings, TSettings> configure)
         where TSettings : class, new()
     {

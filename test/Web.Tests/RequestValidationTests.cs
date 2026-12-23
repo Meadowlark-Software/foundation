@@ -3,6 +3,7 @@ using System.Net;
 using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Validation;
 
 namespace Meadowlark.Foundation.Web.Tests;
 
@@ -14,6 +15,7 @@ public sealed class RequestValidationTests : IAsyncLifetime
         {
             api.MapPost("orders", (NewOrder order) => TypedResults.Ok(order.Customer));
             api.MapPost("notes", (Note note) => TypedResults.Ok(note.Text));
+            api.MapPost("drafts", (Draft draft) => TypedResults.NoContent());
         },
     });
 
@@ -66,6 +68,17 @@ public sealed class RequestValidationTests : IAsyncLifetime
         Assert.Equal(["afterDue"], Errors(problem, "reminder"));
     }
 
+    [Fact]
+    public async Task WhatIsMarkedToSkipValidationIsNotChecked()
+    {
+        using var skipped = await Post("/api/drafts", new { title = "Tea", note = new { text = "short" } });
+        using var broken = await Post("/api/drafts", new { title = string.Empty, note = new { text = "short" } });
+
+        Assert.Equal(HttpStatusCode.NoContent, skipped.StatusCode);
+        var problem = await broken.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(Token);
+        Assert.Equal(["title"], problem?.Errors.Keys);
+    }
+
     [Theory]
     [InlineData("abc", "tooShort")]
     [InlineData("abcdefghijk", "tooLong")]
@@ -116,4 +129,6 @@ public sealed class RequestValidationTests : IAsyncLifetime
             }
         }
     }
+
+    private sealed record Draft([property: Required] string Title, [property: SkipValidation] Note Note);
 }

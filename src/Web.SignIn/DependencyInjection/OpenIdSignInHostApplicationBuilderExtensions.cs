@@ -107,7 +107,7 @@ public static class OpenIdSignInHostApplicationBuilderExtensions
             throw new InvalidOperationException("AddOpenIdSignIn was called twice. Call it once, with every setting.");
         }
 
-        var check = new SettingsCheck(OpenIdSignInSettings.SectionName).RejectUnknownKeys(builder.Configuration, typeof(OpenIdSignInSettings));
+        var check = new SettingsCheck(OpenIdSignInSettings.SectionName).RejectUnknownKeys<OpenIdSignInSettings>(builder.Configuration);
         var settings = configure(OpenIdSignInSettings.Bind(builder.Configuration, check));
         var development = builder.Environment.IsDevelopment();
         settings.Check(check, development, ApiDocumentBuild.IsRunning);
@@ -124,6 +124,7 @@ public static class OpenIdSignInHostApplicationBuilderExtensions
             : SignInWay.None;
         builder.Services.AddSingleton(new OpenIdSignIn(way, settings));
         builder.Services.AddSingleton<ISessionSignIn, SignInEndpoints>();
+        builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Add(SignInJson.Default));
         if (way != SignInWay.OpenId)
         {
             return builder;

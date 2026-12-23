@@ -8,6 +8,7 @@ Before writing one of these in a service, use the package's own. Each package's 
 | When you would write | Use |
 | --- | --- |
 | A record bound from configuration, with its own checks | `AddSettings` and `ICheckedSettings` in Hosting |
+| The same in an app published with native AOT | `PlainSettings` in Hosting |
 | A `BackgroundService` with a timer | `AddScheduledJob` and `IScheduledJob` in Jobs |
 | A process that does one thing and exits, such as an import | `AddRunOnceJob` and `IRunOnceJob` in Jobs |
 | A lock so that one of several processes runs a job | `AddPostgresJobLock` in Persistence.Postgres |

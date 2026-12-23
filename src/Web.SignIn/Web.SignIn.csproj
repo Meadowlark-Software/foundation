@@ -2,6 +2,9 @@
   <PropertyGroup>
     <Description>Provides sign-in through an OpenID Connect provider, such as Microsoft Entra ID, into the session cookie of Meadowlark.Foundation.Web, with sign-in by name in development.</Description>
     <PackageTags>aspnetcore;security;openid-connect;sign-in</PackageTags>
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- Maps the package's own endpoints with generated code, because native AOT cannot create it at run time. -->
+    <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
   </PropertyGroup>
 
   <ItemGroup>

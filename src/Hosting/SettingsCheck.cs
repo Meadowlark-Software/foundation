@@ -43,6 +43,24 @@ public sealed class SettingsCheck
         return this;
     }
 
+    /// <summary>Records a problem for each key of the section that no property of a plain settings type reads.</summary>
+    /// <typeparam name="TSettings">The settings type, as <see cref="PlainSettings.Bind{TSettings}"/> takes it.</typeparam>
+    /// <param name="configuration">The configuration that holds the section.</param>
+    /// <param name="others">The keys of the section that something else reads, such as <c>OpenId</c>.</param>
+    /// <returns>This check, for chaining.</returns>
+    /// <exception cref="NotSupportedException">A property of <typeparamref name="TSettings"/> is not plain.</exception>
+    /// <remarks>This also works in an app published with trimming or native AOT.</remarks>
+    public SettingsCheck RejectUnknownKeys<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TSettings>(
+        IConfiguration configuration, params string[] others)
+        where TSettings : class
+    {
+        var known = PlainSettings.Properties<TSettings>().Select(property => property.Name).Concat(others).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        _problems.AddRange(configuration.GetSection(_prefix).GetChildren()
+            .Where(child => !known.Contains(child.Key))
+            .Select(child => $"{child.Path} is not a setting {typeof(TSettings).Name} reads"));
+        return this;
+    }
+
     /// <summary>
     /// Records each value that fails a data annotation on its property and, if <paramref name="settings"/> implements
     /// <see cref="ICheckedSettings"/>, each problem its <see cref="ICheckedSettings.Check"/> records.

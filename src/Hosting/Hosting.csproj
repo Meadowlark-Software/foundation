@@ -2,6 +2,7 @@
   <PropertyGroup>
     <Description>Provides host settings checked at startup, a developer's local settings file, the signed-in person's key, and OpenAPI document build detection.</Description>
     <PackageTags>hosting;configuration;settings;validation</PackageTags>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
   <ItemGroup>

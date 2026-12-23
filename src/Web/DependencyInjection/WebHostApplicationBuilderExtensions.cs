@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.Platform;
 using Microsoft.AspNetCore.Builder;
@@ -88,13 +90,12 @@ public static class WebHostApplicationBuilderExtensions
 
         var configured = new WebDefaults
         {
-            ForwardedHeaders = builder.Configuration.GetSection(ForwardedHeadersSettings.SectionName).Get<ForwardedHeadersSettings>()
-                ?? new ForwardedHeadersSettings(),
-            Hsts = builder.Configuration.GetSection(HstsSettings.SectionName).Get<HstsSettings>() ?? new HstsSettings(),
-            CrossOrigin = builder.Configuration.GetSection(CrossOriginSettings.SectionName).Get<CrossOriginSettings>() ?? new CrossOriginSettings(),
-            OutputCache = builder.Configuration.GetSection(AnswerCacheSettings.SectionName).Get<AnswerCacheSettings>() ?? new AnswerCacheSettings(),
-            RateLimits = builder.Configuration.GetSection(RateLimitSettings.SectionName).Get<RateLimitSettings>() ?? new RateLimitSettings(),
-            MaxRequestBodyBytes = builder.Configuration.GetValue<long?>($"{KestrelLimitsSection}:{MaxRequestBodySizeSetting}") ?? WebDefaults.DefaultMaxRequestBodyBytes,
+            ForwardedHeaders = PlainSettings.Bind<ForwardedHeadersSettings>(builder.Configuration, ForwardedHeadersSettings.SectionName),
+            Hsts = PlainSettings.Bind<HstsSettings>(builder.Configuration, HstsSettings.SectionName),
+            CrossOrigin = PlainSettings.Bind<CrossOriginSettings>(builder.Configuration, CrossOriginSettings.SectionName),
+            OutputCache = PlainSettings.Bind<AnswerCacheSettings>(builder.Configuration, AnswerCacheSettings.SectionName),
+            RateLimits = PlainSettings.Bind<RateLimitSettings>(builder.Configuration, RateLimitSettings.SectionName),
+            MaxRequestBodyBytes = MaxRequestBodySizeOf(builder.Configuration) ?? WebDefaults.DefaultMaxRequestBodyBytes,
         };
         var web = configure(configured);
         var forwarded = web.ForwardedHeaders;
@@ -103,23 +104,12 @@ public static class WebHostApplicationBuilderExtensions
         var forwardedCheck = Checked(builder.Configuration, ForwardedHeadersSettings.SectionName, forwarded);
         forwarded.CheckReading(forwardedCheck, reading.ByAspNet);
 
-        // A service with its own limits may keep their settings in the same section. OwnRateLimitSettings names their type;
-        // without it, the section may hold any key.
-        Type[] rateLimitReaders = web.OwnRateLimits is null ? [typeof(RateLimitSettings)]
-            : web.OwnRateLimitSettings is { } own ? [typeof(RateLimitSettings), own]
-            : [];
-        var rateLimitCheck = new SettingsCheck(RateLimitSettings.SectionName);
-        if (rateLimitReaders.Length > 0)
-        {
-            rateLimitCheck.RejectUnknownKeys(builder.Configuration, rateLimitReaders);
-        }
-
         SettingsCheck.ThrowIfAny(
             forwardedCheck,
             Checked(builder.Configuration, HstsSettings.SectionName, web.Hsts),
             Checked(builder.Configuration, CrossOriginSettings.SectionName, web.CrossOrigin),
             Checked(builder.Configuration, AnswerCacheSettings.SectionName, web.OutputCache),
-            rateLimitCheck.Validate(web.RateLimits),
+            CheckedRateLimits(builder.Configuration, web),
             new SettingsCheck(KestrelLimitsSection).Require(
                 web.MaxRequestBodyBytes >= 1, MaxRequestBodySizeSetting, $"at least 1 byte; it is {web.MaxRequestBodyBytes}"));
 
@@ -177,7 +167,13 @@ public static class WebHostApplicationBuilderExtensions
         // ASP.NET's web defaults also read numbers from strings, which types each number as number or string in the API's
         // document and its generated client. Controllers have their own options, while the document is made from the
         // minimal endpoints' options, so both are set.
-        builder.Services.ConfigureHttpJsonOptions(options => JsonDefaults.Apply(options.SerializerOptions, web.EnumNaming));
+        builder.Services.ConfigureHttpJsonOptions(options =>
+        {
+            JsonDefaults.Apply(options.SerializerOptions, web.EnumNaming);
+
+            // Last, so that an app that reads JSON by reflection, or has a context of its own, reads types as it did.
+            options.SerializerOptions.TypeInfoResolverChain.Add(WebJson.Default);
+        });
         builder.Services.Configure<ControllerJsonOptions>(options => JsonDefaults.Apply(options.JsonSerializerOptions, web.EnumNaming));
 
         builder.Services.TryAddEnumerable(ServiceDescriptor.Transient<IApiDescriptionProvider, ControllerPathDescriptions>());
@@ -192,6 +188,43 @@ public static class WebHostApplicationBuilderExtensions
         return builder;
     }
 
-    private static SettingsCheck Checked(IConfiguration configuration, string section, object settings) =>
-        new SettingsCheck(section).RejectUnknownKeys(configuration, settings.GetType()).Validate(settings);
+    private static long? MaxRequestBodySizeOf(IConfiguration configuration)
+    {
+        var setting = configuration.GetSection($"{KestrelLimitsSection}:{MaxRequestBodySizeSetting}");
+        return string.IsNullOrEmpty(setting.Value) ? null
+            : long.TryParse(setting.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var size) ? size
+            : throw new InvalidOperationException($"{setting.Path} must be a number of bytes; it is '{setting.Value}'.");
+    }
+
+    private static SettingsCheck Checked<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TSettings>(
+        IConfiguration configuration, string section, TSettings settings)
+        where TSettings : class
+    {
+        var check = new SettingsCheck(section).RejectUnknownKeys<TSettings>(configuration);
+        (settings as ICheckedSettings)?.Check(check);
+        return check;
+    }
+
+    // A service with its own limits may keep their settings in the same section. OwnRateLimitSettings names their type;
+    // without it, the section may hold any key.
+    [UnconditionalSuppressMessage(
+        "Trimming",
+        "IL2026",
+        Justification = "A key whose property trimming removed is reported as unknown, so the app fails to start instead of ignoring it.")]
+    private static SettingsCheck CheckedRateLimits(IConfiguration configuration, WebDefaults web)
+    {
+        if (web.OwnRateLimits is null)
+        {
+            return Checked(configuration, RateLimitSettings.SectionName, web.RateLimits);
+        }
+
+        var check = new SettingsCheck(RateLimitSettings.SectionName);
+        if (web.OwnRateLimitSettings is { } own)
+        {
+            check.RejectUnknownKeys(configuration, typeof(RateLimitSettings), own);
+        }
+
+        ((ICheckedSettings)web.RateLimits).Check(check);
+        return check;
+    }
 }

@@ -66,6 +66,11 @@ Use the second argument of `AddOpenIdSignIn` to add scopes and events to the pro
 builder.AddOpenIdSignIn(openId => openId, options => options.Scope.Add("email"));
 ```
 
+## Native AOT
+
+This package works in an app published with native AOT. See the README of `Meadowlark.Foundation.Web` for what the app
+must do.
+
 ## Development
 
 In development with no `SignIn:OpenId:Authority`, people sign in by name instead, at `api/session/development`, from
