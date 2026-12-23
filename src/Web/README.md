@@ -114,6 +114,23 @@ builder.AddSessionDetails<PersonDetails>(); // adds the service's own fields to 
 builder.AddPersonCheck<AccountCheck>();      // ends the session of a deleted account
 ```
 
+A session ends with the browser unless `SignInSettings.IsPersistent` is set. For an app on a person's own phone, keep it
+longer:
+
+```csharp
+builder.AddCookieSignIn(signIn => signIn with
+{
+    IsPersistent = true,
+    IdleTimeout = TimeSpan.FromDays(30),
+    MaxAge = TimeSpan.FromDays(180),
+});
+```
+
+With neither `AddPostgresSessions` nor a cache of its own, an app forgets sign-outs when it restarts. The browser that
+signed out stays signed out, but the person's other sessions, or a copy of the cookie, open again until `MaxAge`. If
+sessions outlast a restart, register an `IDistributedCache` that persists. To end every session at once, delete the data
+protection keys and restart the app.
+
 `AddOpenIdSignIn` in `Meadowlark.Foundation.Web.SignIn` signs people in through an OpenID Connect provider. A service
 that signs people in another way registers its own `ISessionSignIn`, or uses `SessionSignInAttribute` on a controller.
 

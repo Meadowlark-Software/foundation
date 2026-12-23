@@ -15,6 +15,7 @@ public sealed class OpenIdSignInSettingsTests
     private const string Provider = "https://id.example/tenant";
     private const string ClientId = "orders-client";
     private const string FakeClientSecret = "not-a-real-secret";
+    private const string Email = "ada@example.com";
 
     [Theory]
     [InlineData("http://id.example", "Production", "the provider's absolute HTTPS address")]
@@ -162,6 +163,84 @@ public sealed class OpenIdSignInSettingsTests
         await using var services = builder.Services.BuildServiceProvider();
 
         Assert.Equal(TimeSpan.FromMinutes(20), Assert.Single(services.GetServices<SignInSettings>()).IdleTimeout);
+    }
+
+    // The binder reads an empty list, an empty value, and a single value as no list at all, which would let everyone in.
+    [Theory]
+    [InlineData("SignIn:OpenId:AllowedPeople", "", "SignIn:OpenId:AllowedPeople must be at least one email address or sub")]
+    [InlineData("SignIn:OpenId:AllowedPeople", null, "SignIn:OpenId:AllowedPeople must be at least one email address or sub")]
+    [InlineData("SignIn:OpenId:AllowedPeople:0", "", "SignIn:OpenId:AllowedPeople:0 must be an email address or a sub")]
+    [InlineData("SignIn:OpenId:AllowedPeople", Email, "SignIn:OpenId:AllowedPeople must be a list, such as SignIn:OpenId:AllowedPeople:0")]
+    [InlineData("SignIn:OpenId:AllowedPeople:0", " " + Email, "SignIn:OpenId:AllowedPeople:0 must be an email address or a sub")]
+    public void AListOfPeopleThatNamesNoOneOrIsNotAListStopsTheStart(string key, string? value, string expected)
+    {
+        var builder = Builder("Production", new Dictionary<string, string?>
+        {
+            ["SignIn:OpenId:Authority"] = Provider,
+            ["SignIn:OpenId:ClientId"] = ClientId,
+            [key] = value,
+        });
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.AddOpenIdSignIn());
+
+        Assert.Contains(expected, exception.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(Email, exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnEmptyListInJsonStopsTheStart()
+    {
+        var builder = Builder("Production", new Dictionary<string, string?> { ["SignIn:OpenId:Authority"] = Provider, ["SignIn:OpenId:ClientId"] = ClientId });
+        using var json = new MemoryStream("""{ "SignIn": { "OpenId": { "AllowedPeople": [] } } }"""u8.ToArray());
+        builder.Configuration.AddJsonStream(json);
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.AddOpenIdSignIn());
+
+        Assert.Contains("SignIn:OpenId:AllowedPeople must be at least one", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task InDevelopmentAnEmptyListStartsAndAllowsNoOne()
+    {
+        var builder = Builder("Development", new Dictionary<string, string?>
+        {
+            ["SignIn:OpenId:Authority"] = Provider,
+            ["SignIn:OpenId:ClientId"] = ClientId,
+            ["SignIn:OpenId:AllowedPeople"] = "",
+        });
+
+        builder.AddOpenIdSignIn();
+        await using var services = builder.Services.BuildServiceProvider();
+
+        Assert.False(services.GetRequiredService<OpenIdSignIn>().Settings.Allows("person-1", Email));
+    }
+
+    [Theory]
+    [InlineData(Email, true)]
+    [InlineData("person-1", false)]
+    public async Task TheEmailScopeIsRequestedOnlyWhenAnEmailAddressIsListed(string listed, bool isRequested)
+    {
+        var builder = Builder("Production", new Dictionary<string, string?>
+        {
+            ["SignIn:OpenId:Authority"] = Provider,
+            ["SignIn:OpenId:ClientId"] = ClientId,
+            ["SignIn:OpenId:AllowedPeople:0"] = listed,
+        });
+
+        builder.AddOpenIdSignIn();
+        await using var services = builder.Services.BuildServiceProvider();
+
+        var options = services.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(OpenIdConnectDefaults.AuthenticationScheme);
+        Assert.Equal(isRequested, options.Scope.Contains("email"));
+    }
+
+    [Fact]
+    public void TheListedPeopleAreLeftOutWhenTheSettingsArePrinted()
+    {
+        var printed = new OpenIdSignInSettings { AllowedPeople = [Email] }.ToString();
+
+        Assert.DoesNotContain(Email, printed, StringComparison.Ordinal);
+        Assert.Contains("AllowedPeople = 1 listed", printed, StringComparison.Ordinal);
     }
 
     private static string? CallbackPathOf(IServiceProvider services) =>

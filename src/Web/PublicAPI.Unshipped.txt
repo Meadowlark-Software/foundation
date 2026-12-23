@@ -1,1 +1,3 @@
 #nullable enable
+Meadowlark.Foundation.Web.Sessions.SignInSettings.IsPersistent.get -> bool
+Meadowlark.Foundation.Web.Sessions.SignInSettings.IsPersistent.init -> void

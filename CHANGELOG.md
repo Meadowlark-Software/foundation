@@ -31,6 +31,18 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
   searches used.
 - **Upgrading** Search with the methods of `RegionSearch`, which divide the work between workers and merge the hits.
 
+### Meadowlark.Foundation.Web
+
+- **Added** `SignInSettings.IsPersistent` keeps the session's cookie after the browser closes, until the session ends. The
+  default is still to end the session with the browser.
+- **Changed** The warning logged at startup when sign-outs are kept in the process also says that a restart forgets them.
+
+### Meadowlark.Foundation.Web.SignIn
+
+- **Added** `OpenIdSignInSettings.AllowedPeople` lists who may sign in, by verified email address or by the provider's
+  `sub`. It is checked at sign-in and on each request, so a person taken off it loses their sessions when the app restarts.
+  Without it, everyone the provider signs in is still let in.
+
 ## 0.22.0 (2026-12-22)
 
 ### Every package

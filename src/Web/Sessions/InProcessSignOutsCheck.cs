@@ -8,11 +8,11 @@ namespace Meadowlark.Foundation.Web.Sessions;
 
 /// <summary>
 /// Logs a warning at startup, outside Development, when sign-outs are kept in the in-process cache, so a sign-out reaches
-/// only this instance.
+/// only this instance and is forgotten when it restarts.
 /// </summary>
 /// <remarks>
-/// A warning rather than a failure, since a service run as one instance needs no shared cache, and the package cannot
-/// tell how many instances run.
+/// A warning rather than a failure, since a service run as one instance with short sessions needs no shared cache, and the
+/// package cannot tell how many instances run.
 /// </remarks>
 internal sealed class InProcessSignOutsCheck : IHostedService
 {

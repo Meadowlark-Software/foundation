@@ -1,6 +1,7 @@
 using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.Web.DependencyInjection;
 using Meadowlark.Foundation.Web.Sessions;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,8 +26,9 @@ public static class OpenIdSignInHostApplicationBuilderExtensions
     /// <exception cref="InvalidOperationException">
     /// The <c>SignIn:OpenId</c> section contains a key <see cref="OpenIdSignInSettings"/> does not read; <c>Authority</c> is
     /// not set outside development, except in the build that writes the API's OpenAPI document; or <c>Authority</c> is set
-    /// and is not an absolute HTTPS address (or HTTP in development), <c>ClientId</c> or <c>NameClaim</c> is empty, or
-    /// <c>CallbackPath</c> is not a path on this site. The message names each setting.
+    /// and is not an absolute HTTPS address (or HTTP in development), <c>ClientId</c> or <c>NameClaim</c> is empty,
+    /// <c>CallbackPath</c> is not a path on this site, or <c>AllowedPeople</c> is a single value, has a blank or padded entry,
+    /// or, outside development, is set and empty. The message names each setting.
     /// </exception>
     /// <remarks>
     /// <para>
@@ -34,7 +36,8 @@ public static class OpenIdSignInHostApplicationBuilderExtensions
     /// <c>AddCookieSignIn</c> unless the service already has; to change the session's timeouts, call it first. The
     /// person's key is the provider's <c>sub</c>, as the <c>NameIdentifier</c> claim, and their name is the claim
     /// <see cref="OpenIdSignInSettings.NameClaim"/> names. The session keeps no other claims except the roles in the claim
-    /// <see cref="OpenIdSignInSettings.RoleClaim"/> names.
+    /// <see cref="OpenIdSignInSettings.RoleClaim"/> names. Set <see cref="OpenIdSignInSettings.AllowedPeople"/> to let in only
+    /// the people it lists; anyone else is sent back signed out, as after a failed sign-in.
     /// </para>
     /// <para>
     /// <c>MapApi</c> or <c>MapSession</c> then maps <c>&lt;session&gt;/sign-in?returnUrl=/a/place</c>, which redirects
@@ -104,10 +107,9 @@ public static class OpenIdSignInHostApplicationBuilderExtensions
             throw new InvalidOperationException("AddOpenIdSignIn was called twice. Call it once, with every setting.");
         }
 
-        var settings = configure(
-            builder.Configuration.GetSection(OpenIdSignInSettings.SectionName).Get<OpenIdSignInSettings>() ?? new OpenIdSignInSettings());
-        var development = builder.Environment.IsDevelopment();
         var check = new SettingsCheck(OpenIdSignInSettings.SectionName).RejectUnknownKeys(builder.Configuration, typeof(OpenIdSignInSettings));
+        var settings = configure(OpenIdSignInSettings.Bind(builder.Configuration, check));
+        var development = builder.Environment.IsDevelopment();
         settings.Check(check, development, ApiDocumentBuild.IsRunning);
         SettingsCheck.ThrowIfAny(check);
 
@@ -133,6 +135,13 @@ public static class OpenIdSignInHostApplicationBuilderExtensions
             .PostConfigure<ILoggerFactory>((options, loggers) => settings.ApplyEventsTo(options, loggers.CreateLogger<OpenIdSignIn>()))
             .ValidateOnStart();
         builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<OpenIdConnectOptions>, OpenIdOptionsValidation>());
+        if (settings.AllowedPeople is not null)
+        {
+            // After AddCookieSignIn's own PostConfigure, and so around its events and the service's.
+            builder.Services.AddOptions<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme)
+                .PostConfigure<ILoggerFactory>((options, loggers) => settings.ApplyEventsTo(options, loggers.CreateLogger<OpenIdSignIn>()));
+        }
+
         if (configureOpenId is not null)
         {
             builder.Services.Configure(OpenIdConnectDefaults.AuthenticationScheme, configureOpenId);
