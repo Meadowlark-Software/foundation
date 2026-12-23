@@ -7,6 +7,23 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.23.0, because `Meadowlark.Foundation.Processes` no longer exposes the helpers its
+  searches divide their work with; the changes are below.
+
+### Meadowlark.Foundation.Hosting
+
+- **Changed** `SettingsCheck.Problems` returns a copy of the problems recorded so far. A list read earlier used to grow as
+  later checks ran.
+- **Upgrading** Read `SettingsCheck.Problems` after the last check, not before.
+
+### Meadowlark.Foundation.Processes
+
+- **Removed** `ScanMerge`, `ScanRun`, `ScanRunPart`, `ScanSchedule`, and `ScanShare`, which only the package's own
+  searches used.
+- **Upgrading** Search with the methods of `RegionSearch`, which divide the work between workers and merge the hits.
+
 ## 0.22.0 (2026-12-22)
 
 ### Every package

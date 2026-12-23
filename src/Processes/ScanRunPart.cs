@@ -5,4 +5,4 @@ namespace Meadowlark.Foundation.Processes;
 /// <param name="Hits">The worker's hits, in ascending order.</param>
 /// <param name="BytesScanned">The number of bytes the worker read and searched.</param>
 /// <param name="ChunksUnreadable">The number of chunks the worker could not read and skipped.</param>
-public readonly record struct ScanRunPart<THit>(List<THit> Hits, long BytesScanned, int ChunksUnreadable);
+internal readonly record struct ScanRunPart<THit>(List<THit> Hits, long BytesScanned, int ChunksUnreadable);

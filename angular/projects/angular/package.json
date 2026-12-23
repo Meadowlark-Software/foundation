@@ -1,6 +1,6 @@
 {
   "name": "@meadowlark-software/angular",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "description": "Shared services, signals, guards, and test helpers for Meadowlark Angular clients: loads, actions, sign-in, page titles, theme, and sorting.",
   "license": "MIT",
   "author": "Meadowlark Software",

@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Processes;
 
 /// <summary>Provides methods that run a search's workers and merge their results.</summary>
-public static class ScanRun
+internal static class ScanRun
 {
     /// <summary>Runs one worker per share, concurrently if there is more than one, and merges their hits in address order.</summary>
     /// <typeparam name="THit">The type of hit.</typeparam>
