@@ -282,6 +282,8 @@ public sealed class PitfallTests
     [InlineData("[MayWait] private async ValueTask Handle(Put put) => await _other.Ask<int>(new Take(), null, default);", "Ask")]
     [InlineData("[MayWait] private async ValueTask Handle(Put put) { BoxMessage any = new Look(); await _other.Ask<int>(any, null, default); }", "Ask")]
     [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Run(async stopping => await _other.TakeAsync(stopping), taken => new Put(taken.Require()));", "TakeAsync")]
+    [InlineData("[MayWait] private async ValueTask Handle(Put put) => await _other.DeliverAsync(new Put(1), null, null, default);", "DeliverAsync")]
+    [InlineData("[MayWait] private async ValueTask Handle(Put put) => await _other.TellAsync(new Put(1), default);", "TellAsync")]
     public async Task AnActorThatKeepsItsStateAndAsksForAChangeIsReported(string handler, string name)
     {
         var reported = await AnalyzerRun.OfAsync(KeepingBox(handler));
@@ -310,6 +312,22 @@ public sealed class PitfallTests
         Assert.Equal(
             "ACT016 Take is sent, but nothing handles its reply; declare 'void HandleReply(Take request, int reply)', empty if the reply does not matter",
             Assert.Single(reported));
+    }
+
+    [Theory]
+    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) { State = new(1); context.Run(_ => Task.FromResult(1), n => new Put(n)); }")]
+    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) { Change(); Start(context); } private void Change() => State = new(1); private void Start(IActorContext<BoxMessage> context) => context.Run(_ => Task.FromResult(1), n => new Put(n));")]
+    public async Task WorkThatASavedChangeWaitsForIsReported(string handler)
+    {
+        Assert.StartsWith("ACT017", Assert.Single(await AnalyzerRun.OfAsync(KeepingBox(handler))), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Run(_ => Task.FromResult(1), n => new Put(n));")]
+    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) { State = new(1); Start(context); } private void Start(IActorContext<BoxMessage> context) => context.Run(_ => Task.FromResult(1), n => new Put(n)); public ValueTask OnSignal(Signal signal, IActorContext<BoxMessage> context) { if (signal is Signal.Started && State.Count == 1) { Start(context); } return default; }")]
+    public async Task WorkThatNothingWaitsForOrIsStartedAgainIsLeftAlone(string handler)
+    {
+        Assert.Empty(await AnalyzerRun.OfAsync(KeepingBox(handler)));
     }
 
     private const string BoxProtocol = """

@@ -11,6 +11,7 @@ key stock: string
 kind orders: Meadowlark.Foundation.Actors.Shop.OrderMessage
 kind payments: Meadowlark.Foundation.Actors.Shop.PaymentMessage
 kind stock: Meadowlark.Foundation.Actors.Shop.StockMessage
+record Meadowlark.Foundation.Actors.Asker<Meadowlark.Foundation.Actors.Shop.OrderSummary> address: string
 record Meadowlark.Foundation.Actors.Shop.Charge amount: decimal
 record Meadowlark.Foundation.Actors.Shop.Declined why: string
 record Meadowlark.Foundation.Actors.Shop.GetOrder
@@ -23,6 +24,10 @@ record Meadowlark.Foundation.Actors.Shop.OrderState note: optional string
 record Meadowlark.Foundation.Actors.Shop.OrderState phase: Meadowlark.Foundation.Actors.Shop.Phase
 record Meadowlark.Foundation.Actors.Shop.OrderState reserved: list Meadowlark.Foundation.Actors.Shop.Sku
 record Meadowlark.Foundation.Actors.Shop.OrderState total: decimal
+record Meadowlark.Foundation.Actors.Shop.OrderState waiting: list Meadowlark.Foundation.Actors.Asker<Meadowlark.Foundation.Actors.Shop.OrderSummary>
+record Meadowlark.Foundation.Actors.Shop.OrderSummary lines: list Meadowlark.Foundation.Actors.Shop.OrderLine
+record Meadowlark.Foundation.Actors.Shop.OrderSummary note: optional string
+record Meadowlark.Foundation.Actors.Shop.OrderSummary phase: Meadowlark.Foundation.Actors.Shop.Phase
 record Meadowlark.Foundation.Actors.Shop.Paid receipt: string
 record Meadowlark.Foundation.Actors.Shop.Place lines: list Meadowlark.Foundation.Actors.Shop.OrderLine
 record Meadowlark.Foundation.Actors.Shop.Place total: decimal
@@ -37,8 +42,10 @@ record Meadowlark.Foundation.Actors.Shop.Sku code: string
 record Meadowlark.Foundation.Actors.Shop.StockState free: int32
 record Meadowlark.Foundation.Actors.Shop.StockState reserved: list Meadowlark.Foundation.Actors.Shop.Reservation
 record Meadowlark.Foundation.Actors.Shop.StockState shipped: int32
-reply orders GetOrder: Meadowlark.Foundation.Actors.Shop.OrderState
-reply orders Place: Meadowlark.Foundation.Actors.Shop.OrderState
+record Meadowlark.Foundation.Actors.Shop.WhenDone
+reply orders GetOrder: Meadowlark.Foundation.Actors.Shop.OrderSummary
+reply orders Place: Meadowlark.Foundation.Actors.Shop.OrderSummary
+reply orders WhenDone: Meadowlark.Foundation.Actors.Shop.OrderSummary
 reply payments Charge: Meadowlark.Foundation.Actors.Shop.PaymentResult
 reply stock GetStock: Meadowlark.Foundation.Actors.Shop.StockState
 reply stock Reserve: boolean
@@ -46,6 +53,7 @@ state Meadowlark.Foundation.Actors.Shop.Order: Meadowlark.Foundation.Actors.Shop
 state Meadowlark.Foundation.Actors.Shop.Stock: Meadowlark.Foundation.Actors.Shop.StockState
 union Meadowlark.Foundation.Actors.Shop.OrderMessage GetOrder: Meadowlark.Foundation.Actors.Shop.GetOrder
 union Meadowlark.Foundation.Actors.Shop.OrderMessage Place: Meadowlark.Foundation.Actors.Shop.Place
+union Meadowlark.Foundation.Actors.Shop.OrderMessage WhenDone: Meadowlark.Foundation.Actors.Shop.WhenDone
 union Meadowlark.Foundation.Actors.Shop.PaymentMessage Charge: Meadowlark.Foundation.Actors.Shop.Charge
 union Meadowlark.Foundation.Actors.Shop.PaymentResult Declined: Meadowlark.Foundation.Actors.Shop.Declined
 union Meadowlark.Foundation.Actors.Shop.PaymentResult Paid: Meadowlark.Foundation.Actors.Shop.Paid

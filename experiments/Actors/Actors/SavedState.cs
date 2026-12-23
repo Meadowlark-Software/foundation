@@ -14,6 +14,7 @@ internal sealed class SavedState
     private readonly IActorStore? _store;
     private readonly Outbox _outbox = new();
     private readonly SetAsideMessages _setAside = new();
+    private readonly WorkMark _mark;
     private readonly bool _isKept;
 
     // Whether the actor handles the reply to a kind's request, while it handles a message.
@@ -23,7 +24,7 @@ internal sealed class SavedState
     private byte[]? _initial;
 
     // Null while what the store holds is unknown: before the first load, and after a save that failed.
-    private StoredState? _saved;
+    private (byte[] Json, ulong Revision)? _saved;
 
     public SavedState(object actor, ActorPath path, ActorRuntime runtime)
     {
@@ -36,13 +37,19 @@ internal sealed class SavedState
         _actor = path;
         _runtime = runtime;
         _store = runtime.Store;
+        _mark = new WorkMark(path, _isKept ? runtime.Store : null);
     }
 
     /// <summary>Gets a value indicating whether the actor's state is kept, but what is in the store is not known.</summary>
     public bool IsUnknown => _isKept && _saved is null;
 
+    /// <summary>Gets the replies that the message being handled leaves for later.</summary>
+    public OwedReplies Owed { get; } = new();
+
     /// <summary>Gets the messages the actor has set aside.</summary>
     public IReadOnlyList<SetAsideMessage> SetAside => _setAside.All;
+
+    private bool HasWork => _outbox.HasMessages || _setAside.All.Count > 0;
 
     /// <summary>Tells whether a saved actor has messages to send, or set aside, without knowing its state.</summary>
     public static bool HasUnfinished(byte[] json)
@@ -68,7 +75,7 @@ internal sealed class SavedState
     public UnsentMessage? FindUnsent(CommandId command) => _outbox.Find(command);
 
     /// <summary>Notes that a sender will not give a command again. That goes with a later save, as it is not worth one.</summary>
-    public void FinishCommand(CommandId command) => _commands.Finish(command, _runtime.Time.GetUtcNow());
+    public void FinishCommand(CommandId command, TimeSpan wait) => _commands.Finish(command, _runtime.Time.GetUtcNow() + Delivery.Extra(wait));
 
     /// <summary>Gives an actor the state last saved, loading it if that is not known.</summary>
     public async Task RestoreAsync(object actor)
@@ -79,13 +86,40 @@ internal sealed class SavedState
         }
 
         _initial ??= Write(stateful);
-        _saved ??= await _store.LoadAsync(_actor).ConfigureAwait(false) ?? new StoredState(_initial, 0);
-        Read(stateful, _saved.Json);
+        if (_saved is null)
+        {
+            var stored = await _store.LoadAsync(_actor).ConfigureAwait(false);
+            _saved = (stored?.Json ?? _initial, stored?.Revision ?? 0);
+        }
+
+        Read(stateful, _saved.Value.Json);
+        if (HasWork)
+        {
+            await _mark.SetAsync().ConfigureAwait(false);
+        }
+
         _outbox.Dispatch(_actor, _runtime.Sends);
     }
 
+    /// <summary>Takes over a mark an earlier run left, so that this one removes it when it stops with nothing to finish.</summary>
+    public Task TakeMarkAsync() => _mark.SetAsync();
+
     /// <summary>Adds a message to those saved, and then sent, when the handler running now is done.</summary>
     public void Send<TOther>(IActorRef<TOther> receiver, TOther message)
+    {
+        CheckCanSend();
+        _outbox.Add(_actor, receiver, message, _wantsReply!, _runtime.Time); // Not null, as was just checked.
+    }
+
+    /// <summary>As <see cref="Send"/>, for a reply to an asker that was kept.</summary>
+    public void SendReply(UnsentMessage reply)
+    {
+        CheckCanSend();
+        _outbox.AddReply(_actor, reply, _runtime.Time);
+    }
+
+    /// <exception cref="InvalidOperationException">What the actor sends now would not be saved.</exception>
+    public void CheckCanSend()
     {
         if (!_isKept || _runtime.Sends is null || _actor.Parent is not { Parent: null })
         {
@@ -97,8 +131,16 @@ internal sealed class SavedState
         {
             throw new InvalidOperationException($"'{_actor}' is not handling a message, so there is no save for this one to go with.");
         }
+    }
 
-        _outbox.Add(_actor, receiver, message, _wantsReply, _runtime.Time);
+    /// <summary>Saves that a request sent was handled, though its reply is to come later.</summary>
+    public async Task AwaitReplyAsync(object actor, UnsentMessage request)
+    {
+        if (actor is IStateful stateful && _store is not null)
+        {
+            _outbox.Await(request);
+            await SaveAsync(stateful, _store).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Saves that a message sent was handled, so it is not sent again.</summary>
@@ -164,9 +206,11 @@ internal sealed class SavedState
         var replies = new HeldReplies();
         HeldReplies.Hold(replies);
         _wantsReply = wantsReply;
+        Owed.Clear();
         try
         {
             await handler().ConfigureAwait(false);
+            Owed.CheckHeldBy(stateful, _actor);
             if (command is not null)
             {
                 _commands.Add(command, delivery?.Reply);
@@ -178,10 +222,21 @@ internal sealed class SavedState
                 _commands.Tidy(_runtime.Time.GetUtcNow());
             }
 
+            // Then nothing is left of the actor, and its state is deleted.
+            if (isLast && _outbox.IsEmpty && Write(stateful, new Outbox()).AsSpan().SequenceEqual(_initial))
+            {
+                _outbox.StartOver();
+            }
+
             await SaveAsync(stateful, _store).ConfigureAwait(false);
             if (command is not null || isLast)
             {
                 _commands.DropNotices();
+            }
+
+            if (isLast && !HasWork)
+            {
+                await _mark.ClearAsync().ConfigureAwait(false);
             }
         }
         catch
@@ -211,19 +266,33 @@ internal sealed class SavedState
             return;
         }
 
+        if (HasWork)
+        {
+            await _mark.SetAsync().ConfigureAwait(false);
+        }
+
         _saved = null;
+        if (json.AsSpan().SequenceEqual(_initial))
+        {
+            // It is as if it never handled anything, so it is not worth keeping.
+            _saved = (json, await store.DeleteAsync(_actor, saved.Revision).ConfigureAwait(false) ?? throw Conflict(saved.Revision));
+            return;
+        }
+
         var revision = await store.SaveAsync(_actor, json, saved.Revision).ConfigureAwait(false)
-            ?? throw new ActorStateConflictException(
-                $"'{_actor}' was changed elsewhere since revision {saved.Revision}, so another copy of it is running.");
-        _saved = new StoredState(json, revision);
+            ?? throw Conflict(saved.Revision);
+        _saved = (json, revision);
     }
 
-    private byte[] Write(IStateful actor) => WireFrame.Write(json =>
+    private ActorStateConflictException Conflict(ulong revision) =>
+        new($"'{_actor}' was changed elsewhere since revision {revision}, so another copy of it is running.");
+
+    private byte[] Write(IStateful actor, Outbox? outbox = null) => WireFrame.Write(json =>
     {
         json.WritePropertyName(State);
         actor.WriteState(new WireWriter(json));
         _commands.Write(json);
-        _outbox.Write(json);
+        (outbox ?? _outbox).Write(json);
         _setAside.Write(json);
     });
 

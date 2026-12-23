@@ -135,6 +135,8 @@ internal sealed class Mailbox<TMessage>
         message?.Handled?.SetResult(new DeliveryOutcome.NotAccepted(TellOutcomes.Stopped));
         (message?.ReplyTo as IReplyChannel)?.Refuse(WireAnswer.Stopped);
         (envelope as Envelope<TMessage>.SentHandled)?.Done.SetResult(false);
+        (envelope as Envelope<TMessage>.LateReply)?.Done.SetResult(false);
+        (envelope as Envelope<TMessage>.SetAsideSettled)?.Done.SetResult(false);
     }
 
     /// <returns>Whether there is more to read.</returns>

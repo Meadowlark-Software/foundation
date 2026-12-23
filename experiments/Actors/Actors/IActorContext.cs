@@ -14,11 +14,36 @@ public interface IActorContext<TMessage>
     /// <summary>Gets a token cancelled when the actor starts to stop.</summary>
     CancellationToken Stopping { get; }
 
+    /// <summary>
+    /// Gets which message is being handled, the same however often it is handled again, or <see langword="null"/> for one that
+    /// was only told or asked, a reply or a signal. Give it to an outside service, so that the service can tell a repeat.
+    /// </summary>
+    CommandId? Command { get; }
+
     /// <summary>Gets where the reply to the request being handled goes. The generated Receive uses it; a handler takes it as a parameter.</summary>
     /// <typeparam name="TReply">The reply's type.</typeparam>
     /// <param name="request">The request being handled.</param>
     /// <returns>The reply channel, which drops the reply when nobody waits for one.</returns>
     IReplyTo<TReply> ReplyTo<TReply>(IRequest<TReply> request);
+
+    /// <summary>
+    /// Makes who asked something the actor's state can hold, to <see cref="Reply"/> to while handling a later message. The
+    /// handler takes the <see cref="IReplyTo{TReply}"/>, and must save what this returns.
+    /// </summary>
+    /// <typeparam name="TReply">The reply's type.</typeparam>
+    /// <param name="replyTo">Where the reply would go now.</param>
+    /// <returns>Who asked.</returns>
+    /// <remarks>
+    /// Only an actor that keeps its state and is served by a node can. One who asked waits only as long as they said, so give
+    /// the ask a long timeout, and ask again after it. An actor that used <see cref="Send"/> waits for good, and handles the reply once.
+    /// </remarks>
+    Asker<TReply> Keep<TReply>(IReplyTo<TReply> replyTo);
+
+    /// <summary>Replies to one kept from an earlier message, once the message being handled is saved.</summary>
+    /// <typeparam name="TReply">The reply's type.</typeparam>
+    /// <param name="asker">Who asked. Take it out of the state now, as each call sends a reply.</param>
+    /// <param name="reply">The reply.</param>
+    void Reply<TReply>(Asker<TReply> asker, TReply reply);
 
     /// <summary>Starts a child actor, which stops when this actor stops or restarts.</summary>
     /// <typeparam name="TChild">The child's protocol.</typeparam>
@@ -39,7 +64,7 @@ public interface IActorContext<TMessage>
     /// Only an actor that keeps its state and is served by a node can send, and only while it handles a message. If the
     /// handler then fails, nothing is sent. Messages to one actor arrive in order. One that keeps its state handles each
     /// once; another may be given one twice. A reply is handled once, however often either process ends in between, and a
-    /// receiver must give it before its handler returns.
+    /// receiver must give it before its handler returns, or <see cref="Keep"/> who sent the request.
     /// </remarks>
     void Send<TOther>(IActorRef<TOther> actor, TOther message);
 

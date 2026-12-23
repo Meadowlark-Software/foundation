@@ -13,7 +13,7 @@ namespace Meadowlark.Foundation.Actors.Generators;
 /// <remarks>
 /// It cannot tell who the other actor is, so it reports every wait but those in work given to <c>IActorContext.Run</c>,
 /// beside which the actor goes on. A tell or a forward waits for nothing. Work can fail as a handler can, so what it asks
-/// must be a question too.
+/// must be a question too. A <c>Tell</c> is left alone, as a choice.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class WaitingAnalyzer : DiagnosticAnalyzer
@@ -31,7 +31,7 @@ public sealed class WaitingAnalyzer : DiagnosticAnalyzer
             {
                 var call = (IInvocationOperation)found.Operation;
                 var called = call.TargetMethod;
-                if (ActorTypes.IsStateful(found.ContainingSymbol.ContainingType) && Asked.IsRequest(call))
+                if (ActorTypes.IsStateful(found.ContainingSymbol.ContainingType) && (Asked.IsRequest(call) || Asked.IsUnsavedDelivery(call)))
                 {
                     // Not reported for waiting too, as it is not to wait but to send.
                     found.ReportDiagnostic(Diagnostic.Create(ActorDiagnostics.RiskyAsk, call.Syntax.GetLocation(), called.Name));

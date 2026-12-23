@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace Meadowlark.Foundation.Actors;
 
 /// <summary>A timer an actor started, which says when it will not tick again.</summary>
@@ -17,6 +19,8 @@ internal sealed class ActorTimer : ITimer
         _timer = time.CreateTimer(
             _ =>
             {
+                // A timer may tick for long, so its ticks are no part of the trace that started it.
+                Activity.Current = null;
                 tick();
                 if (period is null)
                 {

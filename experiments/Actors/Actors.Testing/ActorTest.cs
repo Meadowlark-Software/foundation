@@ -117,7 +117,7 @@ public sealed class ActorTest : IAsyncDisposable
                 if (_placement.ActorOn(name) is { } actor)
                 {
                     INodeActors actors = await node.Value.ConfigureAwait(false);
-                    await actors.ForgetAsync(actor, Nothing).WaitAsync(cancellationToken).ConfigureAwait(false);
+                    await actors.ForgetAsync(actor, Nothing, SentAnswer.None).WaitAsync(cancellationToken).ConfigureAwait(false);
                 }
             }
 

@@ -9,14 +9,15 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
     private readonly ActorChildren _children;
     private readonly WatchList _watches;
     private readonly SavedState _state;
+    private readonly KeptAskers<TMessage> _askers;
     private int _working;
 
-    public CellContext(MailboxActorCell<TMessage> cell, ActorChildren children, WatchList watches, SavedState state)
+    public CellContext(MailboxActorCell<TMessage> cell, ActorChildren children, WatchList watches, (SavedState State, KeptAskers<TMessage> Askers) saved)
     {
         _cell = cell;
         _children = children;
         _watches = watches;
-        _state = state;
+        (_state, _askers) = saved;
     }
 
     public IActorRef<TMessage> Self => _cell;
@@ -25,8 +26,10 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
 
     public CancellationToken Stopping => _cell.Stopping;
 
-    /// <summary>Gets or sets where the reply to the message being handled goes, if it was asked.</summary>
-    public object? Asker { get; set; }
+    /// <summary>Gets where the reply to the message being handled goes, if it was asked.</summary>
+    public object? Asker { get; private set; }
+
+    public CommandId? Command { get; private set; }
 
     /// <summary>Gets a value indicating whether the actor started or watches nothing that a stop would end.</summary>
     public bool IsFree
@@ -46,6 +49,10 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
     public void Send<TOther>(IActorRef<TOther> actor, TOther message) => _state.Send(actor, message);
 
     public IReplyTo<TReply> ReplyTo<TReply>(IRequest<TReply> request) => Asker is null ? new NoAsker<TReply>() : (IReplyTo<TReply>)Asker;
+
+    public Asker<TReply> Keep<TReply>(IReplyTo<TReply> replyTo) => _askers.Keep(replyTo);
+
+    public void Reply<TReply>(Asker<TReply> asker, TReply reply) => _askers.Reply(asker, reply);
 
     public void Watch<TOther>(IActorRef<TOther> other) => _watches.Watch(_cell, WatchList.CellOf(other));
 
@@ -73,7 +80,7 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
         if (replyTo is ISavedReplyTo)
         {
             throw new InvalidOperationException(
-                "A request that came by Send cannot be replied to by work beside the actor, which a crash would lose; await the work in the handler instead.");
+                "A request that came by Send cannot be replied to by work beside the actor, which a crash would lose; await the work in the handler instead, or Keep who sent it in the state.");
         }
 
         HeldReplies.Send(() =>
@@ -84,6 +91,9 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
         },
         dropped: () => (replyTo as IReplyChannel)?.Refuse(WireAnswer.Failed));
     }
+
+    /// <summary>Notes what is handled next.</summary>
+    public void Begin(object? asker, CommandId? command) => (Asker, Command) = (asker, command);
 
     public void Stop() => _cell.RequestStop();
 

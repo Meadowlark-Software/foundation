@@ -17,6 +17,9 @@ public sealed class WireReplies
         return this;
     }
 
+    /// <returns>How a type of reply is written, or <see langword="null"/> if no request has it.</returns>
+    internal IWireValue<TReply>? WireOf<TReply>() => _byRequest.Values.OfType<WireReply<TReply>>().FirstOrDefault()?.Wire;
+
     internal IWireReply Of<TMessage>(TMessage message) =>
         Request.CaseOf(message) is { } request && _byRequest.TryGetValue(request.GetType(), out var reply)
             ? reply

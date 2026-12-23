@@ -7,6 +7,9 @@ internal sealed class NodeReplies
 {
     private readonly ConcurrentDictionary<string, Action<WireReader>> _waiting = new(StringComparer.Ordinal);
     private readonly NodeLink _link;
+
+    // A reply that was kept may come after this process ended and another took its name, whose asks must not pass for these.
+    private readonly string _run = Guid.CreateVersion7().ToString("N");
     private long _last;
 
     public NodeReplies(NodeLink link)
@@ -33,7 +36,7 @@ internal sealed class NodeReplies
             throw new NotSupportedException($"Only the reply channel of an ask can cross to another process, not a {reply.GetType()}.");
         }
 
-        var id = Interlocked.Increment(ref _last).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var id = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{_run}-{Interlocked.Increment(ref _last)}");
         _waiting[id] = frame => Complete(ask, wire, frame);
         ask.WhenEnded(() => _waiting.TryRemove(id, out _));
         return $"{_link.Options.Name}/{id}";

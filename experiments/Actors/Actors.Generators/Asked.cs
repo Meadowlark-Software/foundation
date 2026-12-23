@@ -29,6 +29,11 @@ internal static class Asked
 
     private static bool IsSend(IMethodSymbol method) => method.Name == "Send" && ActorTypes.Is(method.ContainingType, "IActorContext");
 
+    /// <summary>Tells whether a call waits for another actor to take or handle a message, which is not saved to be sent.</summary>
+    public static bool IsUnsavedDelivery(IInvocationOperation call) =>
+        call.TargetMethod.Name is "DeliverAsync" or "TellAsync" && ActorTypes.Is(call.TargetMethod.ContainingType, "IActorRef")
+        && !ActorTypes.IsQuestion(MessageOf(call, call.TargetMethod, null));
+
     private static bool IsTell(IMethodSymbol method) =>
         IsSend(method)
         || (ProtocolOf(method) is not null

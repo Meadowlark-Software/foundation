@@ -8,17 +8,21 @@ internal interface INodeActors
     /// <param name="command">Which it is of its sender's.</param>
     /// <param name="failures">How many times its handler has failed.</param>
     /// <param name="cancellationToken">Stops the wait.</param>
-    /// <returns>As the others, and the reply once done, if the message wants one.</returns>
-    Task<(string? Reason, byte[]? Reply)> DeliverAsync(UnsentMessage message, CommandId command, int failures, CancellationToken cancellationToken);
+    /// <returns>As the others, and what came back once done.</returns>
+    Task<(string? Reason, SentAnswer Answer)> DeliverAsync(UnsentMessage message, CommandId command, int failures, CancellationToken cancellationToken);
 
     /// <summary>Has a sender on this node, started if need be, save that a message was handled, along with what it does on the reply.</summary>
-    Task<string?> ForgetAsync(ActorPath sender, CommandId command, byte[]? reply = null);
+    Task<string?> ForgetAsync(ActorPath sender, CommandId command, SentAnswer answer);
 
     /// <summary>
     /// Tells a receiver, on any node, that a command it handled will not be given again. If that is lost, the receiver only
     /// remembers the command for longer than it needs to.
     /// </summary>
     void Finish(string kind, string key, CommandId command);
+
+    /// <summary>Has an actor, on any node, try a message it set aside again, or drop it.</summary>
+    /// <returns>Whether it did, and is rid of the message.</returns>
+    Task<bool> SettleSetAsideAsync((string Kind, string Key) actor, CommandId command, bool isRetry, CancellationToken cancellationToken);
 
     /// <summary>Tells whoever runs this node that an actor keeps failing at something, which goes on being tried.</summary>
     void ReportStuck(string kind, string key, string problem);

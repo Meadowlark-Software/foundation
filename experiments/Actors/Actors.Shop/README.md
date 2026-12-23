@@ -19,7 +19,8 @@ dotnet run --project Actors.Shop customers
 ```
 
 `customers` places orders for 20 seconds, then checks that what was sold matches each item's stock. Kill and restart the
-shops while it runs. It expects a new server each time, as it stocks the shelves once.
+shops while it runs. It expects a new server each time, as it stocks the shelves once. Given
+`nats://localhost:4222 200` as well, it is 200 customers instead of 8.
 
 ## What helped
 
@@ -31,13 +32,17 @@ shops while it runs. It expects a new server each time, as it stocks the shelves
 - `Stock` and `Payment` know nothing of orders: each replies to a request, and `Send` brings the reply to the order.
 - Killing the nodes 42 times during 2,058 orders lost, oversold and stranded nothing. Nor did killing NATS, with its
   data on a volume, 7 times during 311 orders, or both at once.
+- Nor did freezing a node for 80 seconds while another took its place, or stalling and cutting its connection.
+- With 200 customers at once, two nodes and NATS on one Mac took 17,900 orders in 20 seconds, over half of them refused
+  as the stock ran out, and 15,000 while the nodes were killed. All the stock was right.
+- `customers` waits for each order with one ask, `WhenDone`, which the order keeps in its state until it is done.
 
 ## What got in the way
 
-- **Nobody can wait for an order to be done.** A reply channel cannot be saved, so customers ask again and again.
+All of these are fixed since:
 
-Five more are fixed since, all worse but the last:
-
+- Nobody could wait for an order to be done. A reply channel could not be saved, so customers asked again and again.
+  `Keep` now gives what can be.
 - `Send` had no way to get an answer. `Stock` had to know the order's protocol to answer it, so the two depended on each
   other; each answer was one more message; and `Payment` kept a state that nothing read, only to be able to send.
   `HandleReply` took away three messages and that state.

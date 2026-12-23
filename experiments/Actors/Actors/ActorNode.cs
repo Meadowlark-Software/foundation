@@ -12,6 +12,8 @@ public sealed class ActorNode : IActorNode, INodeActors
     private readonly NodeReplies _replies;
     private readonly ActorRuntime _runtime;
     private readonly NodeSends _sends;
+    private readonly NodeName _name;
+    private readonly Lazy<Task> _stopped;
     private IAsyncDisposable? _listening;
     private bool _started;
 
@@ -34,7 +36,9 @@ public sealed class ActorNode : IActorNode, INodeActors
         _link = new NodeLink(options, transport, time);
         _replies = new NodeReplies(_link);
         _sends = new NodeSends(_link, this);
-        _runtime = new ActorRuntime(Time: time, Store: store, Sends: _sends, Failed: options.ActorFailed);
+        _name = new NodeName(_link, store);
+        _stopped = new Lazy<Task>(StopAsync);
+        _runtime = new ActorRuntime(Time: time, Store: store, Sends: _sends, Replies: _replies, Failed: options.ActorFailed);
     }
 
     private string Name => _link.Options.Name;
@@ -59,13 +63,15 @@ public sealed class ActorNode : IActorNode, INodeActors
     /// <inheritdoc/>
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        // Two nodes of one name would each run the same actors. This catches a slip, not two that start at once.
-        if (await _link.RequestAsync(Name, WireFrame.Write(json => json.WriteBoolean(WireFrame.Ping, true)), cancellationToken).ConfigureAwait(false) is not null)
+        // Two nodes of one name would each run the same actors. This catches a slip. Of two that start at once, or one
+        // that is frozen and does not answer, the claim below ends all but the last.
+        if (await IsRunningAsync(cancellationToken).ConfigureAwait(false))
         {
             throw new InvalidOperationException($"A node named '{Name}' is already running.");
         }
 
         _started = true;
+        await _name.ClaimAsync(Replaced).ConfigureAwait(false);
         _listening = await _transport.ListenAsync(Name, ReceiveAsync, cancellationToken).ConfigureAwait(false);
         if (_runtime.Store is not null)
         {
@@ -90,7 +96,33 @@ public sealed class ActorNode : IActorNode, INodeActors
     }
 
     /// <inheritdoc/>
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync() => new(_stopped.Value);
+
+    private async Task<bool> IsRunningAsync(CancellationToken cancellationToken)
+    {
+        var ping = WireFrame.Write(json => json.WriteBoolean(WireFrame.Ping, true));
+
+        // Without a store there is no claim, so only an answer will do.
+        using var limit = new CancellationTokenSource(_runtime.Store is null ? Timeout.InfiniteTimeSpan : _link.Options.ReplyTimeout, _link.Time);
+        using var wait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
+        try
+        {
+            return await _link.RequestAsync(Name, ping, wait.Token).ConfigureAwait(false) is not null;
+        }
+        catch (OperationCanceledException) when (limit.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            return false;
+        }
+    }
+
+    private void Replaced()
+    {
+        // Not awaited, as stopping waits for what calls this.
+        _ = _stopped.Value;
+        _link.Options.Replaced?.Invoke();
+    }
+
+    private async Task StopAsync()
     {
         await _sends.DisposeAsync().ConfigureAwait(false);
         if (_listening is not null)
@@ -99,14 +131,25 @@ public sealed class ActorNode : IActorNode, INodeActors
         }
 
         await Task.WhenAll(_served.Values.Select(served => served.StopAsync())).ConfigureAwait(false);
+        await _name.DisposeAsync().ConfigureAwait(false);
         _link.Dispose();
     }
 
-    async Task<(string? Reason, byte[]? Reply)> INodeActors.DeliverAsync(UnsentMessage message, CommandId command, int failures, CancellationToken cancellationToken)
+    async Task<(string? Reason, SentAnswer Answer)> INodeActors.DeliverAsync(UnsentMessage message, CommandId command, int failures, CancellationToken cancellationToken)
     {
-        var sending = new Sending(WireConfirm.Handled, _link.Options.ReplyTimeout) { Command = command, Failures = failures, WantsReply = message.WantsReply };
-        var frame = WireFrame.WriteMessage((message.Kind, message.Key), sending, json => json.WriteRawValue(message.Json));
-        var owner = _placement.OwnerOf(message.Kind, message.Key);
+        // Noted before the name is checked, so that whatever holds this up after counts as its age.
+        var sentAt = _link.Time.GetUtcNow();
+        if (!await _name.IsHeldAsync().ConfigureAwait(false))
+        {
+            return (nameof(Replaced), SentAnswer.None);
+        }
+
+        var sending = new Sending(WireConfirm.Handled, _link.Options.ReplyTimeout) { Command = command, SentAt = sentAt, Trace = message.Trace, Failures = failures, WantsReply = message.WantsReply, RepliesTo = message.RepliesTo };
+        var isToAsk = message.Kind == UnsentMessage.ToAsk;
+        var frame = isToAsk
+            ? WireFrame.WriteReply(message.Key, message.Json)
+            : WireFrame.WriteMessage((message.Kind, message.Key), sending, json => json.WriteRawValue(message.Json));
+        var owner = isToAsk ? message.Key.Split('/')[0] : _placement.OwnerOf(message.Kind, message.Key);
 
         // The owner answers within the wait it was given, so twice that means it is gone.
         using var limit = new CancellationTokenSource(sending.Wait * 2, _link.Time);
@@ -114,24 +157,51 @@ public sealed class ActorNode : IActorNode, INodeActors
         var answer = owner == Name
             ? await ReceiveAsync(frame).AsTask().WaitAsync(wait.Token).ConfigureAwait(false)
             : await _link.RequestAsync(owner, frame, wait.Token).ConfigureAwait(false);
+        if (isToAsk)
+        {
+            // An ask ends with its node, so when that is gone nobody waits.
+            return (null, SentAnswer.None);
+        }
+
         if (answer is null)
         {
-            return (nameof(TellOutcome.Unreachable), null);
+            return (nameof(TellOutcome.Unreachable), SentAnswer.None);
         }
 
         var outcome = WireFrame.ReadAnswer(answer).Answer;
-        return outcome == WireAnswer.Handled ? (null, WireFrame.ReadReply(answer)) : (outcome.ToString(), null);
+        return outcome == WireAnswer.Handled ? (null, WireFrame.ReadHandled(answer)) : (outcome.ToString(), SentAnswer.None);
     }
 
-    async Task<string?> INodeActors.ForgetAsync(ActorPath sender, CommandId command, byte[]? reply) =>
-        await ServedOf(sender).ForgetSentAsync(sender.Name, command, reply).ConfigureAwait(false) ? null : "NotSaved";
+    async Task<string?> INodeActors.ForgetAsync(ActorPath sender, CommandId command, SentAnswer answer) =>
+        await ServedOf(sender).ForgetSentAsync(sender.Name, command, answer).ConfigureAwait(false) ? null : "NotSaved";
+
+    /// <summary>Gives the messages that a kind's actors, on any node, have set aside.</summary>
+    /// <typeparam name="TMessage">The kind's protocol.</typeparam>
+    /// <typeparam name="TKey">The type of its keys.</typeparam>
+    /// <param name="kind">The kind, which this node need not serve.</param>
+    /// <returns>The messages, to list, and to try again or drop.</returns>
+    public SetAsideReview<TMessage, TKey> SetAside<TMessage, TKey>(ActorKind<TMessage, TKey> kind) => new(
+        kind, _runtime.Store ?? throw new InvalidOperationException($"'{Name}' was given no {nameof(IActorStore)}, so its actors set nothing aside."), this);
+
+    async Task<bool> INodeActors.SettleSetAsideAsync((string Kind, string Key) actor, CommandId command, bool isRetry, CancellationToken cancellationToken)
+    {
+        var frame = WireFrame.WriteSetAside(actor, command, isRetry);
+        var owner = _placement.OwnerOf(actor.Kind, actor.Key);
+        var answer = owner == Name ? await ReceiveAsync(frame).ConfigureAwait(false) : await _link.RequestAsync(owner, frame, cancellationToken).ConfigureAwait(false);
+        return answer is not null && WireFrame.ReadAnswer(answer).Answer == WireAnswer.Handled;
+    }
 
     void INodeActors.ReportStuck(string kind, string key, string problem) =>
         _runtime.Failed?.Invoke(ActorPath.TopLevel(kind).Child(key), new MessageStuckException(problem));
 
     void INodeActors.Finish(string kind, string key, CommandId command)
     {
-        var frame = WireFrame.WriteFinished((kind, key), command);
+        if (kind == UnsentMessage.ToAsk)
+        {
+            return;
+        }
+
+        var frame = WireFrame.WriteFinished((kind, key), command, _link.Options.ReplyTimeout);
         var owner = _placement.OwnerOf(kind, key);
         if (owner == Name)
         {
@@ -146,8 +216,8 @@ public sealed class ActorNode : IActorNode, INodeActors
     async Task<string?> INodeActors.StartIfUnsentAsync(ActorPath actor)
     {
         if (_runtime.Store is { } store
-            && await store.LoadAsync(actor).ConfigureAwait(false) is { } saved
-            && SavedState.HasUnfinished(saved.Json))
+            && await store.LoadAsync(actor).ConfigureAwait(false) is { Json: { } saved }
+            && SavedState.HasUnfinished(saved))
         {
             ServedOf(actor).Start(actor.Name);
         }
@@ -157,23 +227,24 @@ public sealed class ActorNode : IActorNode, INodeActors
 
     async Task<string?> INodeActors.StartAllUnsentAsync(CancellationToken cancellationToken)
     {
-        foreach (var kind in _served.Keys)
+        foreach (var (kind, served) in _served)
         {
             // Not null, as a node with no store does not ask for this.
-            await foreach (var key in _runtime.Store!.ListKeysAsync(kind, cancellationToken).ConfigureAwait(false))
+            await foreach (var key in _runtime.Store!.ListMarkedAsync(kind, cancellationToken).ConfigureAwait(false))
             {
-                if (_placement.OwnerOf(kind, key) == Name)
+                if (_placement.OwnerOf(kind, key) != Name)
                 {
-                    var actor = ActorPath.TopLevel(kind).Child(key);
-                    try
-                    {
-                        await ((INodeActors)this).StartIfUnsentAsync(actor).ConfigureAwait(false);
-                    }
-                    catch (FormatException error)
-                    {
-                        // Its kind had keys of another type when it was saved. Trying again would only hold up the others.
-                        _runtime.Failed?.Invoke(actor, error);
-                    }
+                    continue;
+                }
+
+                try
+                {
+                    served.StartMarked(key);
+                }
+                catch (FormatException error)
+                {
+                    // Its kind had keys of another type when it was saved. Trying again would only hold up the others.
+                    _runtime.Failed?.Invoke(ActorPath.TopLevel(kind).Child(key), error);
                 }
             }
         }
@@ -218,17 +289,32 @@ public sealed class ActorNode : IActorNode, INodeActors
         var kind = frame.Field(WireFrame.Kind, WireValues.OfString);
         var key = frame.Field(WireFrame.Key, WireValues.OfString);
         var served = ServedHere(kind, key);
+        if (!await _name.MayReceiveAsync().ConfigureAwait(false))
+        {
+            throw new InvalidOperationException($"This process was '{Name}', but another has taken its place.");
+        }
+
         if (frame.Json.TryGetProperty(WireFrame.Finished, out var finished))
         {
-            served.FinishCommand(key, WireFrame.ReadCommand(finished));
+            served.FinishCommand(key, WireFrame.ReadCommand(finished), TimeSpan.FromMilliseconds(finished.GetProperty(WireFrame.Wait).GetInt64()));
             return WireFrame.WriteAnswer(WireAnswer.Accepted);
         }
 
+        if (frame.Json.TryGetProperty(WireFrame.SetAside, out var setAside))
+        {
+            var isRid = await served.SettleSetAsideAsync(key, WireFrame.ReadCommand(setAside), setAside.GetProperty(WireFrame.Retry).GetBoolean()).ConfigureAwait(false);
+            return WireFrame.WriteAnswer(isRid ? WireAnswer.Handled : WireAnswer.Failed);
+        }
+
+        using var span = ActorTracing.Receive(
+            ActorPath.TopLevel(kind).Child(key), frame.Json.TryGetProperty(WireFrame.Trace, out var trace) ? trace.GetString() : null);
         var sending = new Sending(
             frame.Field(WireFrame.Confirm, WireValues.Enum<WireConfirm>()),
             TimeSpan.FromMilliseconds(frame.Field(WireFrame.Wait, WireValues.OfInt64)))
         {
             Command = frame.Json.TryGetProperty(WireFrame.Source, out _) ? WireFrame.ReadCommand(frame.Json) : null,
+            SentAt = frame.Json.TryGetProperty(WireFrame.SentAt, out var sentAt) ? DateTimeOffset.FromUnixTimeMilliseconds(sentAt.GetInt64()) : null,
+            RepliesTo = frame.Json.TryGetProperty(WireFrame.RepliesTo, out var repliesTo) ? WireFrame.ReadCommand(repliesTo) : null,
             WantsReply = frame.Json.TryGetProperty(WireFrame.WantsReply, out var wants) && wants.GetBoolean(),
             Failures = frame.Json.TryGetProperty(WireFrame.Failures, out var failures) ? failures.GetInt32() : 0,
             ReplyTo = frame.Json.TryGetProperty(WireFrame.ReplyTo, out var replyTo) ? WireValues.OfString.Read(new WireReader(replyTo)) : null,

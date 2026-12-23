@@ -12,21 +12,33 @@ internal sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState
         _id = id;
     }
 
-    public OrderState State { get; private set; } = new(Phase: Phase.New, Lines: [], Total: 0m, Reserved: [], Note: null);
+    public OrderState State { get; private set; } = new(Phase: Phase.New, Lines: [], Total: 0m, Reserved: [], Note: null, Waiting: []);
 
-    private OrderState Handle(GetOrder request) => State;
+    private OrderSummary Handle(GetOrder request) => State.Summary;
 
-    private OrderState Handle(Place place, IActorContext<OrderMessage> context)
+    private void Handle(WhenDone request, IReplyTo<OrderSummary> replyTo, IActorContext<OrderMessage> context)
+    {
+        if (State.IsDone)
+        {
+            replyTo.Reply(State.Summary);
+        }
+        else
+        {
+            State = State with { Waiting = [.. State.Waiting, context.Keep(replyTo)] };
+        }
+    }
+
+    private OrderSummary Handle(Place place, IActorContext<OrderMessage> context)
     {
         if (State.Phase != Phase.New)
         {
-            return State;
+            return State.Summary;
         }
 
         if (place.Lines.Count == 0 || place.Lines.Any(line => line.Quantity < 1))
         {
-            State = State with { Phase = Phase.Cancelled, Note = "An order needs lines, each of one or more." };
-            return State;
+            Finish(Phase.Cancelled, "An order needs lines, each of one or more.", context);
+            return State.Summary;
         }
 
         State = State with { Phase = Phase.Reserving, Lines = place.Lines, Total = place.Total };
@@ -35,7 +47,7 @@ internal sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState
             context.Send(_node.Get(StockMessage.Kind, line.Sku), new Reserve(_id, line.Quantity));
         }
 
-        return State;
+        return State.Summary;
     }
 
     private void HandleReply(Reserve reserve, bool isReserved, Sku sku, IActorContext<OrderMessage> context)
@@ -65,7 +77,7 @@ internal sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState
         switch (result)
         {
             case Paid paid:
-                State = State with { Phase = Phase.Confirmed, Note = paid.Receipt };
+                Finish(Phase.Confirmed, paid.Receipt, context);
                 foreach (var line in State.Lines)
                 {
                     context.Send(_node.Get(StockMessage.Kind, line.Sku), new Ship(_id));
@@ -80,10 +92,20 @@ internal sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState
 
     private void Cancel(string why, IActorContext<OrderMessage> context)
     {
-        State = State with { Phase = Phase.Cancelled, Note = why };
+        Finish(Phase.Cancelled, why, context);
         foreach (var line in State.Lines)
         {
             context.Send(_node.Get(StockMessage.Kind, line.Sku), new Release(_id));
+        }
+    }
+
+    private void Finish(Phase phase, string note, IActorContext<OrderMessage> context)
+    {
+        var waiting = State.Waiting;
+        State = State with { Phase = phase, Note = note, Waiting = [] };
+        foreach (var asker in waiting)
+        {
+            context.Reply(asker, State.Summary);
         }
     }
 }

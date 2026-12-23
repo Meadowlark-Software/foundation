@@ -23,11 +23,14 @@ internal sealed class ActorInstance<TMessage>
         _setAsideAfter = setAsideAfter;
         _actor = factory();
         State = new SavedState(_actor, path, runtime);
+        Askers = new KeptAskers<TMessage>(path, kind, runtime, State);
     }
 
     public ActorPath Path { get; }
 
     public SavedState State { get; }
+
+    public KeptAskers<TMessage> Askers { get; }
 
     public bool IsStateful => _actor is IStateful;
 
@@ -41,24 +44,33 @@ internal sealed class ActorInstance<TMessage>
     }
 
     /// <summary>Has the actor handle a message, unless it is a durable command it has handled.</summary>
-    public async Task ReceiveAsync(Envelope<TMessage>.Message told, CellContext<TMessage> context)
+    /// <returns>Whether it is handled, which it is not when it comes too late to tell.</returns>
+    public async Task<bool> ReceiveAsync(Envelope<TMessage>.Message told, CellContext<TMessage> context)
     {
         var delivery = told.Delivery;
         if (delivery?.Command is { } command && State.HasHandled(command))
         {
+            // A handler that did not reply kept who asked, so the reply comes later, or already has.
             delivery.Reply = State.ReplyTo(command);
-            return;
+            delivery.IsReplyKept = delivery is { Wanted: not null, Reply: null };
+            return true;
         }
 
-        context.Asker = delivery?.Wanted?.KeepWith(delivery) ?? told.ReplyTo;
+        if (delivery?.IsStale(_runtime.Time.GetUtcNow()) is true)
+        {
+            return false;
+        }
+
+        context.Begin(delivery?.Wanted?.KeepWith(delivery) ?? told.ReplyTo, delivery?.Command);
         await State.HandleAsync(_actor, ReceiveAsync, delivery, WantsReply).ConfigureAwait(false);
+        return true;
 
         async ValueTask ReceiveAsync()
         {
             await _actor.Receive(told.Value, context).ConfigureAwait(false);
-            if (delivery is { Wanted: not null, Reply: null })
+            if (delivery is { Wanted: not null, Reply: null, IsReplyKept: false })
             {
-                throw new InvalidOperationException($"'{Path}' was sent a request, but its handler returned without replying. What replies later would be lost by a crash.");
+                throw new InvalidOperationException($"'{Path}' was sent a request, but its handler returned without replying. What replies later must be kept in the state, with the context's {nameof(IActorContext<>.Keep)}.");
             }
         }
     }
@@ -68,14 +80,16 @@ internal sealed class ActorInstance<TMessage>
     /// <param name="save">Whether to save, which would overwrite a state that was never loaded.</param>
     public async Task SignalAsync(Signal signal, CellContext<TMessage> context, bool save = true)
     {
+        context.Begin(null, null);
         ValueTask Handle() => _actor.OnSignal(signal, context);
         await (save ? State.HandleAsync(_actor, Handle, null, WantsReply, isLast: signal is Signal.Stopping) : Handle().AsTask()).ConfigureAwait(false);
     }
 
     /// <summary>Has the actor forget a message it sent, now handled, once it has handled the reply if it wants one, and save both.</summary>
     /// <returns>Whether there was a reply to handle.</returns>
-    public async Task<bool> ForgetSentAsync(CommandId command, byte[]? reply, CellContext<TMessage> context)
+    public async Task<bool> ForgetSentAsync(CommandId command, SentAnswer answer, CellContext<TMessage> context)
     {
+        var reply = answer.Reply;
         // It is not there when the save was done, but its answer was lost. The actor may also have stopped wanting it.
         if (State.FindUnsent(command) is not { WantsReply: true } sent
             || _actor is not IReplyHandler<TMessage> handler
@@ -85,14 +99,37 @@ internal sealed class ActorInstance<TMessage>
             return false;
         }
 
+        if (answer.IsLater)
+        {
+            await State.AwaitReplyAsync(_actor, sent).ConfigureAwait(false);
+            return false;
+        }
+
         if (reply is null)
         {
             throw new InvalidOperationException($"'{Path}' wants a reply to what it sent to '{sent.Kind}/{sent.Key}', which gave none.");
         }
 
-        context.Asker = null;
+        context.Begin(null, null);
         await State.HandleReplyAsync(_actor, () => handler.ReceiveReply(new SentReply(sent, reply), context), command, WantsReply).ConfigureAwait(false);
         return true;
+    }
+
+    /// <summary>Has the actor handle the reply to a request that was handled before, unless it has, as the request is then forgotten.</summary>
+    public async Task ReceiveLateReplyAsync(Envelope<TMessage>.LateReply late, CellContext<TMessage> context)
+    {
+        if (State.FindUnsent(late.Request) is not { } sent)
+        {
+            return;
+        }
+
+        var reply = new SentReply(sent, late.Reply);
+        context.Begin(null, null);
+        await State.HandleReplyAsync(
+            _actor,
+            () => _actor is IReplyHandler<TMessage> handler && handler.HandlesReplyTo(reply.Kind, reply.Request) ? handler.ReceiveReply(reply, context) : default,
+            late.Request,
+            WantsReply).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -126,9 +163,12 @@ internal sealed class ActorInstance<TMessage>
 
     /// <summary>Has the actor handle what it set aside, as it may be able to by now. What still fails stays.</summary>
     /// <param name="context">The actor's context.</param>
-    public async Task RetrySetAsideAsync(CellContext<TMessage> context)
+    /// <param name="only">The one to handle, or <see langword="null"/> for all.</param>
+    /// <returns>Whether any was handled.</returns>
+    public async Task<bool> RetrySetAsideAsync(CellContext<TMessage> context, CommandId? only = null)
     {
-        foreach (var message in State.SetAside)
+        var isAnyHandled = false;
+        foreach (var message in State.SetAside.Where(message => only is null || message.Command == only))
         {
             try
             {
@@ -138,8 +178,9 @@ internal sealed class ActorInstance<TMessage>
                     DecodeOutcome<TMessage>.Malformed malformed => throw new FormatException(malformed.Reason),
                     _ => throw new InvalidOperationException($"'{Path}' has no kind to read a message with."),
                 };
-                context.Asker = null;
+                context.Begin(null, message.Command);
                 await State.HandleSetAsideAsync(_actor, () => _actor.Receive(again, context), message, WantsReply).ConfigureAwait(false);
+                isAnyHandled = true;
             }
 #pragma warning disable CA1031 // Whatever is wrong with it, it is kept, and the actor goes on without it.
             catch (Exception error)
@@ -150,6 +191,20 @@ internal sealed class ActorInstance<TMessage>
                 await ReplaceAsync().ConfigureAwait(false);
             }
         }
+
+        return isAnyHandled;
+    }
+
+    /// <returns>Whether the message was set aside, and is not any more.</returns>
+    public async Task<bool> DropSetAsideAsync(CommandId command)
+    {
+        if (State.SetAside.FirstOrDefault(message => message.Command == command) is not { } found)
+        {
+            return false;
+        }
+
+        await State.HandleSetAsideAsync(_actor, () => default, found, WantsReply).ConfigureAwait(false);
+        return true;
     }
 
     private bool WantsReply(string kind, string request) => _actor is IReplyHandler<TMessage> handler && handler.HandlesReplyTo(kind, request);

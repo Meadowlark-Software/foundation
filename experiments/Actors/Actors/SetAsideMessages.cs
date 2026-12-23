@@ -14,6 +14,15 @@ internal sealed class SetAsideMessages
     /// <summary>Tells whether a saved actor has any, without knowing its state.</summary>
     public static bool AreIn(JsonElement saved) => saved.TryGetProperty(SetAside, out _);
 
+    /// <summary>Reads those of a saved actor, without knowing its state.</summary>
+    public static IReadOnlyList<SetAsideMessage> In(byte[] json)
+    {
+        using var document = JsonDocument.Parse(json, WireFrame.Strict);
+        var messages = new SetAsideMessages();
+        messages.Read(document.RootElement);
+        return messages.All;
+    }
+
     public void Add(SetAsideMessage message) => _messages.Add(message);
 
     public void Remove(SetAsideMessage message) => _messages.RemoveAll(each => each.Command == message.Command);

@@ -163,7 +163,7 @@ public sealed class ForgettingTests : IAsyncDisposable
         (await node.Get(VaultMessage.Kind, To).GetReceivedAsync(Cancellation)).Require();
 
     private async Task FinishAsync(int number) => await _network.SendAsync(
-        Near, Encoding.UTF8.GetBytes($$$"""{"kind":"vaults","key":"to","finished":{"source":"source","number":{{{number}}}}}"""));
+        Near, Encoding.UTF8.GetBytes($$$"""{"kind":"vaults","key":"to","finished":{"source":"source","number":{{{number}}},"waitMs":5000}}"""));
 
     /// <summary>Has the receiver save until what it saved has some text so many times.</summary>
     private async Task SavesAsync(ActorNode node, string text, int times)

@@ -12,16 +12,25 @@ enum Meadowlark.Foundation.Actors.Tests.Way Throw
 enum Meadowlark.Foundation.Actors.Tests.Way WaitThenStop
 key accounts: int32
 key buyers: string
+key carts: string
 key desks: string
+key diners: string
+key kitchens: string
 key nappers: string
 key sellers: string
+key stores: string
 key vaults: string
 kind accounts: Meadowlark.Foundation.Actors.Tests.AccountMessage
 kind buyers: Meadowlark.Foundation.Actors.Tests.BuyerMessage
+kind carts: Meadowlark.Foundation.Actors.Tests.CartMessage
 kind desks: Meadowlark.Foundation.Actors.Tests.DeskMessage
+kind diners: Meadowlark.Foundation.Actors.Tests.DinerMessage
+kind kitchens: Meadowlark.Foundation.Actors.Tests.KitchenMessage
 kind nappers: Meadowlark.Foundation.Actors.Tests.NapperMessage
 kind sellers: Meadowlark.Foundation.Actors.Tests.SellerMessage
+kind stores: Meadowlark.Foundation.Actors.Tests.ShelfMessage
 kind vaults: Meadowlark.Foundation.Actors.Tests.VaultMessage
+record Meadowlark.Foundation.Actors.Asker<string> address: string
 record Meadowlark.Foundation.Actors.Tests.AccountId number: int32
 record Meadowlark.Foundation.Actors.Tests.AnswerKept beside: boolean
 record Meadowlark.Foundation.Actors.Tests.AnswerKept thenThrow: boolean
@@ -30,19 +39,30 @@ record Meadowlark.Foundation.Actors.Tests.Buy from: string
 record Meadowlark.Foundation.Actors.Tests.Buy item: string
 record Meadowlark.Foundation.Actors.Tests.Buy way: Meadowlark.Foundation.Actors.Tests.SellerWay
 record Meadowlark.Foundation.Actors.Tests.BuyerState receipts: list string
+record Meadowlark.Foundation.Actors.Tests.CartState count: int32
+record Meadowlark.Foundation.Actors.Tests.Cook dish: string
+record Meadowlark.Foundation.Actors.Tests.Count
 record Meadowlark.Foundation.Actors.Tests.Deposit amount: decimal
 record Meadowlark.Foundation.Actors.Tests.DeskState questions: int32
+record Meadowlark.Foundation.Actors.Tests.Dine dish: string
+record Meadowlark.Foundation.Actors.Tests.DinerState meals: list string
 record Meadowlark.Foundation.Actors.Tests.Fill coins: int32
 record Meadowlark.Foundation.Actors.Tests.GetHistory
+record Meadowlark.Foundation.Actors.Tests.GetMeals
 record Meadowlark.Foundation.Actors.Tests.GetNudges
 record Meadowlark.Foundation.Actors.Tests.GetReceipts
 record Meadowlark.Foundation.Actors.Tests.GetReceived
 record Meadowlark.Foundation.Actors.Tests.Ignore
 record Meadowlark.Foundation.Actors.Tests.InsufficientFunds note: optional string
 record Meadowlark.Foundation.Actors.Tests.InsufficientFunds shortfall: decimal
+record Meadowlark.Foundation.Actors.Tests.KitchenOrder asker: Meadowlark.Foundation.Actors.Asker<string>
+record Meadowlark.Foundation.Actors.Tests.KitchenOrder dish: string
+record Meadowlark.Foundation.Actors.Tests.KitchenState orders: list Meadowlark.Foundation.Actors.Tests.KitchenOrder
+record Meadowlark.Foundation.Actors.Tests.KitchenState served: int32
 record Meadowlark.Foundation.Actors.Tests.Move coins: int32
 record Meadowlark.Foundation.Actors.Tests.Move thenFail: boolean
 record Meadowlark.Foundation.Actors.Tests.Move to: string
+record Meadowlark.Foundation.Actors.Tests.MoveTo cart: string
 record Meadowlark.Foundation.Actors.Tests.NapperState nudges: int32
 record Meadowlark.Foundation.Actors.Tests.Nudge
 record Meadowlark.Foundation.Actors.Tests.NudgeAfterWork milliseconds: int32
@@ -52,6 +72,7 @@ record Meadowlark.Foundation.Actors.Tests.PassTo thenThrow: boolean
 record Meadowlark.Foundation.Actors.Tests.PassTo way: Meadowlark.Foundation.Actors.Tests.Way
 record Meadowlark.Foundation.Actors.Tests.PurseState coins: int32
 record Meadowlark.Foundation.Actors.Tests.PurseState owner: optional string
+record Meadowlark.Foundation.Actors.Tests.PutIn count: int32
 record Meadowlark.Foundation.Actors.Tests.Question way: Meadowlark.Foundation.Actors.Tests.Way
 record Meadowlark.Foundation.Actors.Tests.Relay other: string
 record Meadowlark.Foundation.Actors.Tests.Relay thenThrow: boolean
@@ -59,6 +80,7 @@ record Meadowlark.Foundation.Actors.Tests.Relay way: Meadowlark.Foundation.Actor
 record Meadowlark.Foundation.Actors.Tests.Sell item: string
 record Meadowlark.Foundation.Actors.Tests.Sell way: Meadowlark.Foundation.Actors.Tests.SellerWay
 record Meadowlark.Foundation.Actors.Tests.SellerState sold: int32
+record Meadowlark.Foundation.Actors.Tests.Serve
 record Meadowlark.Foundation.Actors.Tests.StartChild
 record Meadowlark.Foundation.Actors.Tests.VaultState received: list int32
 record Meadowlark.Foundation.Actors.Tests.Withdraw amount: decimal
@@ -71,17 +93,24 @@ reply accounts Ignore: int32
 reply accounts Withdraw: Meadowlark.Foundation.Actors.Tests.Withdrawal
 reply accounts WithdrawFrom: Meadowlark.Foundation.Actors.Tests.Withdrawal
 reply buyers GetReceipts: list string
+reply carts Count: int32
 reply desks PassTo: string
 reply desks Question: string
 reply desks Relay: string
+reply diners GetMeals: list string
+reply kitchens Cook: string
 reply nappers GetNudges: int32
 reply sellers Sell: string
 reply vaults GetReceived: list int32
 state Meadowlark.Foundation.Actors.Tests.Buyer: Meadowlark.Foundation.Actors.Tests.BuyerState
+state Meadowlark.Foundation.Actors.Tests.Cart: Meadowlark.Foundation.Actors.Tests.CartState
 state Meadowlark.Foundation.Actors.Tests.Desk: Meadowlark.Foundation.Actors.Tests.DeskState
+state Meadowlark.Foundation.Actors.Tests.Diner: Meadowlark.Foundation.Actors.Tests.DinerState
+state Meadowlark.Foundation.Actors.Tests.Kitchen: Meadowlark.Foundation.Actors.Tests.KitchenState
 state Meadowlark.Foundation.Actors.Tests.Napper: Meadowlark.Foundation.Actors.Tests.NapperState
 state Meadowlark.Foundation.Actors.Tests.Purse: Meadowlark.Foundation.Actors.Tests.PurseState
 state Meadowlark.Foundation.Actors.Tests.Seller: Meadowlark.Foundation.Actors.Tests.SellerState
+state Meadowlark.Foundation.Actors.Tests.Shelf: Meadowlark.Foundation.Actors.Tests.CartState
 state Meadowlark.Foundation.Actors.Tests.Vault: Meadowlark.Foundation.Actors.Tests.VaultState
 state Meadowlark.Foundation.Actors.Tests.Worker: Meadowlark.Foundation.Actors.Tests.WorkerState
 union Meadowlark.Foundation.Actors.Tests.AccountMessage Break: Meadowlark.Foundation.Actors.Tests.Break
@@ -92,16 +121,24 @@ union Meadowlark.Foundation.Actors.Tests.AccountMessage Withdraw: Meadowlark.Fou
 union Meadowlark.Foundation.Actors.Tests.AccountMessage WithdrawFrom: Meadowlark.Foundation.Actors.Tests.WithdrawFrom
 union Meadowlark.Foundation.Actors.Tests.BuyerMessage Buy: Meadowlark.Foundation.Actors.Tests.Buy
 union Meadowlark.Foundation.Actors.Tests.BuyerMessage GetReceipts: Meadowlark.Foundation.Actors.Tests.GetReceipts
+union Meadowlark.Foundation.Actors.Tests.CartMessage Count: Meadowlark.Foundation.Actors.Tests.Count
+union Meadowlark.Foundation.Actors.Tests.CartMessage MoveTo: Meadowlark.Foundation.Actors.Tests.MoveTo
+union Meadowlark.Foundation.Actors.Tests.CartMessage PutIn: Meadowlark.Foundation.Actors.Tests.PutIn
 union Meadowlark.Foundation.Actors.Tests.DeskMessage AnswerKept: Meadowlark.Foundation.Actors.Tests.AnswerKept
 union Meadowlark.Foundation.Actors.Tests.DeskMessage PassTo: Meadowlark.Foundation.Actors.Tests.PassTo
 union Meadowlark.Foundation.Actors.Tests.DeskMessage Question: Meadowlark.Foundation.Actors.Tests.Question
 union Meadowlark.Foundation.Actors.Tests.DeskMessage Relay: Meadowlark.Foundation.Actors.Tests.Relay
+union Meadowlark.Foundation.Actors.Tests.DinerMessage Dine: Meadowlark.Foundation.Actors.Tests.Dine
+union Meadowlark.Foundation.Actors.Tests.DinerMessage GetMeals: Meadowlark.Foundation.Actors.Tests.GetMeals
+union Meadowlark.Foundation.Actors.Tests.KitchenMessage Cook: Meadowlark.Foundation.Actors.Tests.Cook
+union Meadowlark.Foundation.Actors.Tests.KitchenMessage Serve: Meadowlark.Foundation.Actors.Tests.Serve
 union Meadowlark.Foundation.Actors.Tests.NapperMessage GetNudges: Meadowlark.Foundation.Actors.Tests.GetNudges
 union Meadowlark.Foundation.Actors.Tests.NapperMessage Nudge: Meadowlark.Foundation.Actors.Tests.Nudge
 union Meadowlark.Foundation.Actors.Tests.NapperMessage NudgeAfterWork: Meadowlark.Foundation.Actors.Tests.NudgeAfterWork
 union Meadowlark.Foundation.Actors.Tests.NapperMessage NudgeLater: Meadowlark.Foundation.Actors.Tests.NudgeLater
 union Meadowlark.Foundation.Actors.Tests.NapperMessage StartChild: Meadowlark.Foundation.Actors.Tests.StartChild
 union Meadowlark.Foundation.Actors.Tests.SellerMessage Sell: Meadowlark.Foundation.Actors.Tests.Sell
+union Meadowlark.Foundation.Actors.Tests.ShelfMessage PutIn: Meadowlark.Foundation.Actors.Tests.PutIn
 union Meadowlark.Foundation.Actors.Tests.VaultMessage Fill: Meadowlark.Foundation.Actors.Tests.Fill
 union Meadowlark.Foundation.Actors.Tests.VaultMessage GetReceived: Meadowlark.Foundation.Actors.Tests.GetReceived
 union Meadowlark.Foundation.Actors.Tests.VaultMessage Move: Meadowlark.Foundation.Actors.Tests.Move

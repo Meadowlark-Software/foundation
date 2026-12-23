@@ -16,6 +16,12 @@ public sealed record ActorNodeOptions
     /// </summary>
     public Action<ActorPath, Exception>? ActorFailed { get; init; }
 
+    /// <summary>
+    /// Gets what is told when another process has taken this node's name, as it may when this one was frozen for a while.
+    /// The node then stops by itself, as if disposed. Only one given an <see cref="IActorStore"/> can find out.
+    /// </summary>
+    public Action? Replaced { get; init; }
+
     /// <summary>Gets how long a message sent waits to be tried again at first, then twice that and so on; none in a test.</summary>
     internal TimeSpan FirstRetryDelay { get; init; } = TimeSpan.FromMilliseconds(100);
 }

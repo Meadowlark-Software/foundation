@@ -11,6 +11,12 @@ namespace Meadowlark.Foundation.Actors.Nats;
 /// <remarks>The server refuses a save made from an older revision, so two copies of an actor cannot overwrite each other.</remarks>
 public sealed class NatsActorStore : IActorStore
 {
+    // Not how an escaped name can start, so it is no kind's.
+    private const string Marks = "marked=.";
+
+    // The server keeps a note of each key removed, which would otherwise add up as the keys themselves did.
+    private static readonly TimeSpan RemovalsKept = TimeSpan.FromHours(1);
+
     private readonly INatsKVStore _bucket;
 
     private NatsActorStore(INatsKVStore bucket)
@@ -24,7 +30,7 @@ public sealed class NatsActorStore : IActorStore
     /// <param name="cancellationToken">Stops the opening.</param>
     /// <returns>The store.</returns>
     public static async Task<NatsActorStore> OpenAsync(INatsConnection nats, NatsKVConfig bucket, CancellationToken cancellationToken) =>
-        new(await new NatsKVContext(new NatsJSContext(nats)).CreateOrUpdateStoreAsync(bucket, cancellationToken).ConfigureAwait(false));
+        new(await new NatsKVContext(new NatsJSContext(nats)).CreateOrUpdateStoreAsync(bucket with { LimitMarkerTTL = RemovalsKept }, cancellationToken).ConfigureAwait(false));
 
     /// <inheritdoc/>
     public async ValueTask<StoredState?> LoadAsync(ActorPath actor)
@@ -32,16 +38,21 @@ public sealed class NatsActorStore : IActorStore
         var found = await _bucket.TryGetEntryAsync<byte[]>(Key(actor)).ConfigureAwait(false);
         if (!found.Success)
         {
-            return found.Error is NatsKVKeyNotFoundException or NatsKVKeyDeletedException ? null : throw found.Error;
+            return found.Error switch
+            {
+                NatsKVKeyDeletedException deleted => new StoredState(null, deleted.Revision),
+                NatsKVKeyNotFoundException => null,
+                _ => throw found.Error,
+            };
         }
 
         return new StoredState(found.Value.Value ?? [], found.Value.Revision);
     }
 
     /// <inheritdoc/>
-    public async IAsyncEnumerable<string> ListKeysAsync(string kind, [EnumeratorCancellation] CancellationToken cancellationToken)
+    public async IAsyncEnumerable<string> ListMarkedAsync(string kind, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        var prefix = $"{Escape(kind)}.";
+        var prefix = $"{Marks}{Escape(kind)}.";
         await foreach (var key in _bucket.GetKeysAsync([$"{prefix}*"], cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             yield return Unescape(key[prefix.Length..]);
@@ -49,17 +60,44 @@ public sealed class NatsActorStore : IActorStore
     }
 
     /// <inheritdoc/>
+    public ValueTask<ulong> MarkAsync(ActorPath actor) => _bucket.PutAsync(Marks + Key(actor), Array.Empty<byte>());
+
+    /// <inheritdoc/>
+    public async ValueTask<bool> IsMarkedAsync(ActorPath actor, ulong mark)
+    {
+        var found = await _bucket.TryGetEntryAsync<byte[]>(Marks + Key(actor)).ConfigureAwait(false);
+        return found.Success
+            ? found.Value.Revision == mark
+            : found.Error is NatsKVKeyNotFoundException or NatsKVKeyDeletedException ? false : throw found.Error;
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask UnmarkAsync(ActorPath actor, ulong mark) => await RemoveAsync(Marks + Key(actor), mark).ConfigureAwait(false);
+
+    /// <inheritdoc/>
+    public async ValueTask<ulong?> DeleteAsync(ActorPath actor, ulong revision) =>
+        await RemoveAsync(Key(actor), revision).ConfigureAwait(false)
+        && await LoadAsync(actor).ConfigureAwait(false) is { Json: null, Revision: var deletion }
+            ? deletion
+            : null;
+
+    /// <inheritdoc/>
     public async ValueTask<ulong?> SaveAsync(ActorPath actor, byte[] json, ulong revision)
     {
-        var saved = revision == 0
-            ? await _bucket.TryCreateAsync(Key(actor), json).ConfigureAwait(false)
-            : await _bucket.TryUpdateAsync(Key(actor), json, revision).ConfigureAwait(false);
+        // Even the first is an update, from revision 0, as to create would also bring back what was deleted.
+        var saved = await _bucket.TryUpdateAsync(Key(actor), json, revision).ConfigureAwait(false);
         if (saved.Success)
         {
             return saved.Value;
         }
 
-        return saved.Error is NatsKVCreateException or NatsKVWrongLastRevisionException ? null : throw saved.Error;
+        return saved.Error is NatsKVWrongLastRevisionException ? null : throw saved.Error;
+    }
+
+    private async ValueTask<bool> RemoveAsync(string key, ulong revision)
+    {
+        var removed = await _bucket.TryPurgeAsync(key, RemovalsKept, new NatsKVDeleteOpts { Revision = revision }).ConfigureAwait(false);
+        return removed.Success || (removed.Error is NatsKVWrongLastRevisionException ? false : throw removed.Error);
     }
 
     private static string Key(ActorPath actor)

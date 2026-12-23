@@ -62,8 +62,9 @@ Some mistakes compile, and lose data or stall only when something crashes or is 
 | `ACT012` | An actor that waits for another, by an ask, `DeliverAsync` or `TellAsync`: if that one waits for it too, both stall until a timeout | Ask in work given to `context.Run`, which can also send the reply, or forward the request. Mark the method `[MayWait]` if the other never waits for this one, such as a child that waits for nobody |
 | `ACT013` | `State = State with { Free = Release() }`, where `Release` sets `State` too: the old state was read first, so what `Release` did is overwritten | Call it first, and keep what it returns in a local |
 | `ACT014` | The handler of an `IQuestion` that sets a field or property of the actor, or tells another anything | Make it an `IRequest`, or mark a cache `[NotSaved]` |
-| `ACT015` | An actor that keeps its state asks another an `IRequest`: what that did stands, though the asker then fails and forgets it | `context.Send`, or make the message an `IQuestion` if it only reads |
+| `ACT015` | An actor that keeps its state asks another an `IRequest`, or waits for it with `DeliverAsync` or `TellAsync`: what that did stands, though the asker then fails and forgets it | `context.Send`, or make the message an `IQuestion` if it only reads |
 | `ACT016` | An actor sends an `IRequest`, but has no `HandleReply` for it, so nobody would notice a refusal | Declare it, empty if the reply does not matter |
+| `ACT017` | A handler that changes `State` and gives work to `Run`: a crash loses the work, and the state waits for it | `Send` a message to an actor that does the work in its handler, or have `OnSignal` run again what the state still waits for |
 
 ## In and out of process
 
@@ -121,6 +122,9 @@ key-value bucket. The state is then:
   longer the latest. The actor's supervision is given an `ActorStateConflictException`, and the actor loads the newer
   state.
 
+An actor whose state is what it started as again, with no message to send or remember, has its state deleted, at the
+latest when it stops. So one that is done, such as an emptied cart, need only set `State` back.
+
 An actor whose state cannot be read stops, leaves it as it is, and `ActorNodeOptions.ActorFailed` is told.
 
 ## Changing a state or message
@@ -155,8 +159,8 @@ private void Handle(Transfer transfer, IActorContext<AccountMessage> context)
 ```
 
 The message is saved with the sender's state in one write. Its node then delivers it until the receiver has handled it,
-waiting up to 30 seconds between attempts, and has the sender forget it. A node that starts looks through the states of
-its own actors for messages a crash left.
+waiting up to 30 seconds between attempts, and has the sender forget it. An actor with unsent messages is marked in the store, so a node that starts finds those a crash
+left without reading every state.
 
 - Messages from one actor to another are handled in the order they were sent, and once each if the receiver keeps its
   state. Any other receiver may be given one twice.
@@ -173,14 +177,66 @@ private void HandleReply(Reserve reserve, bool isReserved, Sku sku, IActorContex
 
 The receiver handles it like any other request and knows nothing of who sent it. The sender forgets the message and
 saves what `HandleReply` did in one write, so each reply is handled once, however often either process ends in between.
-If `HandleReply` throws, it is given the reply again. A handler must reply to such a request before it returns: keeping
-the channel, `Run` with it and forwarding the request all throw, as a crash would lose the reply.
+If `HandleReply` throws, it is given the reply again.
+
+### Replying later
+
+A reply that takes other actors, or days, cannot be returned. The handler keeps who asked in its state instead, and
+replies while it handles a later message:
+
+```csharp
+private void Handle(WhenDone request, IReplyTo<OrderSummary> replyTo, IActorContext<OrderMessage> context) =>
+    State = State with { Waiting = [.. State.Waiting, context.Keep(replyTo)] };
+
+private void Finish(IActorContext<OrderMessage> context)
+{
+    var waiting = State.Waiting;
+    State = State with { Waiting = [] };
+    foreach (var asker in waiting)
+    {
+        context.Reply(asker, State.Summary);
+    }
+}
+```
+
+`Waiting` is a list of `Asker<OrderSummary>`, which is saved like the rest of the state, so the actor may stop, crash or
+move in between. The reply is a message sent with `Send`: it goes only if the change is saved, and until it arrives. It
+works the same for one who asked, on any node, and for an actor that used `Send`, whose `HandleReply` is given it once.
+One who asked waits only for its own timeout, and while its node runs.
+
+A handler that keeps an asker, but does not put it in the state, fails at once. So does one that was sent a request and
+neither replied nor kept who sent it, and `Run` with such a request's channel, or forwarding it, as a crash would lose
+the reply.
+
+### Messages that keep failing
 
 A receiver that keeps failing to handle a message holds up those the same sender sent it later, which keeps their order.
 After ten tries, about a minute, `ActorNodeOptions.ActorFailed` is told with a `MessageStuckException`, and the tries go
 on. A kind whose messages do not depend on their order can be served with `SetAsideAfter`: after so many failures the
 message is saved beside the actor's state, those after it pass, and it is tried again each time the actor starts, such
 as when the node restarts with a fix. A request whose sender handles the reply is never set aside.
+
+Any node can list those that all actors of a kind have set aside, and try one again or drop it:
+
+```csharp
+var review = node.SetAside(StockMessage.Kind);
+await foreach (var message in review.ListAsync(cancellationToken))
+{
+    var isHandled = await review.RetryAsync(message, cancellationToken); // Or DropAsync.
+}
+```
+
+### Outside services
+
+A handler that calls an outside service may call it again, as when a crash comes between the call and the save. Only the
+service can tell that it is a repeat, so give it `context.Command`, which is the same each time one message is handled.
+
+### A process that freezes
+
+A node given a store claims its name there, and the last to claim it has it. One that was frozen, such as a virtual
+machine that was paused, finds out that another has its name before it sends or handles anything more. It then stops,
+and tells `ActorNodeOptions.Replaced`. What it was sending when it froze is too old by then, which a receiver can tell
+and refuse, so the clocks of all nodes must agree within ten seconds or so.
 
 ## Testing
 
@@ -267,8 +323,8 @@ its reply comes to the sender's `HandleReply`.
 A request that only reads is an `IQuestion<TReply>`, and the build holds its handler to that. It is always safe to ask
 again, and it is all that an actor that keeps its state may ask of another.
 
-A handler that cannot reply yet takes an `IReplyTo<TReply>` after the message instead, to keep until it can, or to pass
-on with the request:
+A handler that cannot reply yet takes an `IReplyTo<TReply>` after the message instead, to pass on with the request, or
+to [keep in its state](#replying-later):
 
 ```csharp
 private void Handle(Withdraw withdraw, IReplyTo<Withdrawal> replyTo) => _vault.ForwardWithdraw(withdraw.Amount, replyTo);
@@ -307,6 +363,12 @@ where it must change the actor.
 Work that throws is dealt with by the actor's supervision, unless `Run` is given a message to tell it as. For an actor
 that keeps its state, the work starts once the message being handled is saved, and not at all if its handler fails. It
 is cancelled when the actor stops, and lost if the process ends, so what must happen goes through `Send`.
+
+## Tracing
+
+Actors make spans under the `ActivitySource` and count under the `Meter` that are both named
+`Meadowlark.Foundation.Actors`. A handler's span, such as `orders Place`, is the child of what sent its message, on any
+node, and the trace is saved with a message sent, so it goes on after a crash. A failure sets the span's status.
 
 ## Lifecycle and supervision
 
@@ -358,6 +420,12 @@ forget what it holds. An actor with a timer, a child, work it gave `Run`, or a w
   waiting is the default, and what a library owes is to say that something is stuck.
 - A reply to a sent message needs no message of its own: it fits in the confirmation that the message was handled, which
   must arrive anyway. The receiver keeps its last reply to each sender until that sender is done with it.
+- Waiting for a long process needed no new kind of reply, only a way to write down who waits. What took the work was the
+  test kit's lost save: a reply made while handling a later message can be lost just as a message can, so it had to
+  become one.
+- A frozen process is worse than a dead one: it still holds its name, its connection and what it was about to send. A
+  check before sending is not enough, as it can freeze between the two, so the message carries its age as well.
+- Breaking each new guard on purpose, to see a test fail, also found three that did nothing.
 - Stopping an idle actor is a race with its next message. The mailbox decides both under one lock, and a replacement
   takes messages at once but starts only when the old actor is done, so none is lost and two never run together.
 - An ask that refused a full mailbox outright was wrong: with a timeout already given, it waits for room within it.
@@ -367,19 +435,18 @@ forget what it holds. An actor with a timer, a child, work it gave `Run`, or a w
 - Only replies and `Send` wait for the save. What a handler tells another actor goes at once, even if the save then
   fails.
 - An actor forgets a sender a minute after hearing that its messages are done. A process killed just before saying so
-  leaves its number for good. A node that hangs for over a minute while another takes its name, then goes on, could have
-  a message handled twice.
+  leaves its number for good.
 - An actor remembers every `CommandId` source it is given, as only `Send` says when one is done: keep to a few sources.
-- An actor cannot send a request whose reply takes other actors to make, as it must come before the handler returns.
-  That takes a message back, as before.
-- A message set aside waits for the actor to start again. Nothing lists those there are, or retries or drops one by
-  hand.
-- A node that starts reads the state of every actor it owns to find unsent messages, which many actors would make slow.
-- A second copy of an actor cannot save over the first, but answers questions from its old state until it tries to.
-- Each change is a round trip to the store before the next message, and a state is saved whole. Nothing deletes one.
+- A reply kept for one who asked is lost if the asker's node ends, and the asker must ask again.
+- An actor that keeps no state may handle a message again whatever its age, and so may a frozen node's handler that was
+  running: only its save is refused, not what it called.
+- A node that was replaced, but never frozen, answers questions from its old state for a few seconds more, or as long as
+  its store does not answer.
+- Without a store, a node cannot find out that it was replaced.
+- Each change is a round trip to the store before the next message, and a state is saved whole.
 - An actor that saves no state loses it when it stops, restarts or moves.
 - Nodes are a fixed list. One that is down leaves its actors `Unreachable`; nothing moves them, and changing the list
-  means restarting every node together. Two nodes started with one name at the same moment are not detected.
+  means restarting every node together. A process that takes over the name of the one that is down gets them back.
 - An idle actor's fields outside its `State` are lost when it stops, and work a handler started without `Run` or
   awaiting it does not keep it from stopping. `IActorContext<T>.Self` stops working then too: others should find the
   actor by its key.
@@ -387,6 +454,7 @@ forget what it holds. An actor with a timer, a child, work it gave `Run`, or a w
 - Nodes trust each other: there is no authentication beyond the broker's.
 - Escalation stops the failing child, then fails its parent; the child does not wait for the parent's decision.
 - A failure in `OnSignal(Stopping)` only faults the task `StopAsync` and disposal wait on; nothing logs it.
-- An asker still times out if its `IReplyTo<TReply>` was kept by an actor that then stopped or restarted, or was
+- An asker still times out if its `IReplyTo<TReply>` itself was kept by an actor that then stopped or restarted, or was
   forgotten, or if the request was passed on to a node that is down, as that is not known to be lost.
-- No registration with a container and no tracing.
+- No registration with a container.
+- Never run on separate machines. The network between nodes was stalled and cut on one, by a proxy.

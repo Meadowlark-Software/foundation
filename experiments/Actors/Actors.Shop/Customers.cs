@@ -6,13 +6,14 @@ namespace Meadowlark.Foundation.Actors.Shop;
 /// <remarks>Static: it holds nothing between runs.</remarks>
 internal static class Customers
 {
-    private const int Things = 6;
     private const int Each = 400;
 
-    public static async Task RunAsync(IActorNode node, TimeProvider time, CancellationToken cancellationToken)
+    public static async Task RunAsync(IActorNode node, int shoppers, TimeProvider time, CancellationToken cancellationToken)
     {
+        var things = ThingsFor(shoppers);
+
         // Numbered, so one whose answer is lost does not stock the shelves twice.
-        for (var thing = 0; thing < Things; thing++)
+        for (var thing = 0; thing < things; thing++)
         {
             while (await node.Get(StockMessage.Kind, Thing(thing)).DeliverAsync(new Restock(Each), null, new CommandId("supplier", 1), cancellationToken)
                    is not DeliveryOutcome.Handled)
@@ -23,7 +24,7 @@ internal static class Customers
 
         Console.WriteLine("Open.");
         var started = time.GetTimestamp();
-        var placed = (await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => ShopAsync(node, () => time.GetElapsedTime(started), cancellationToken))))
+        var placed = (await Task.WhenAll(Enumerable.Range(0, shoppers).Select(_ => ShopAsync(node, things, () => time.GetElapsedTime(started), cancellationToken))))
             .SelectMany(orders => orders)
             .ToList();
 
@@ -31,7 +32,7 @@ internal static class Customers
         var cancelled = 0;
         foreach (var order in placed)
         {
-            var state = await DoneAsync(node, order, time, cancellationToken);
+            var state = await DoneAsync(node, order, cancellationToken);
             cancelled += state.Phase == Phase.Cancelled ? 1 : 0;
             foreach (var line in state.Phase == Phase.Confirmed ? state.Lines : [])
             {
@@ -40,7 +41,7 @@ internal static class Customers
         }
 
         Console.WriteLine($"Orders: {placed.Count} placed, {cancelled} cancelled.");
-        for (var thing = 0; thing < Things; thing++)
+        for (var thing = 0; thing < things; thing++)
         {
             var shipped = sold.GetValueOrDefault(Thing(thing));
             var stock = await StockAsync(node, Thing(thing), shipped, time, cancellationToken);
@@ -49,19 +50,22 @@ internal static class Customers
         }
     }
 
+    // As many as keep the shelves from being empty at once.
+    private static int ThingsFor(int shoppers) => Math.Max(6, shoppers / 2);
+
     private static Sku Thing(int index) => new($"thing-{index}");
 
-    private static async Task<List<OrderId>> ShopAsync(IActorNode node, Func<TimeSpan> elapsed, CancellationToken cancellationToken)
+    private static async Task<List<OrderId>> ShopAsync(IActorNode node, int things, Func<TimeSpan> elapsed, CancellationToken cancellationToken)
     {
         var placed = new List<OrderId>();
         while (elapsed() < TimeSpan.FromSeconds(20))
         {
             var order = new OrderId(Guid.NewGuid());
-            OrderLine[] lines = [.. Enumerable.Range(0, Random.Shared.Next(1, 4)).Select(_ => new OrderLine(Thing(Random.Shared.Next(Things)), Random.Shared.Next(1, 5)))];
+            OrderLine[] lines = [.. Enumerable.Range(0, Random.Shared.Next(1, 4)).Select(_ => new OrderLine(Thing(Random.Shared.Next(things)), Random.Shared.Next(1, 5)))];
 
             // Safe to repeat, as an order is placed once.
             while (await node.Get(OrderMessage.Kind, order).PlaceAsync(lines, lines.Length * 10m, cancellationToken, TimeSpan.FromSeconds(1))
-                   is not AskOutcome<OrderState>.Replied)
+                   is not AskOutcome<OrderSummary>.Replied)
             {
                 await Task.Delay(TimeSpan.FromMilliseconds(100), TimeProvider.System, cancellationToken);
             }
@@ -73,16 +77,17 @@ internal static class Customers
         return placed;
     }
 
-    private static async Task<OrderState> DoneAsync(IActorNode node, OrderId order, TimeProvider time, CancellationToken cancellationToken)
+    /// <summary>Waits for an order to be done. It asks again only if the ask itself was lost, or took too long.</summary>
+    private static async Task<OrderSummary> DoneAsync(IActorNode node, OrderId order, CancellationToken cancellationToken)
     {
         while (true)
         {
-            if (await node.Get(OrderMessage.Kind, order).GetOrderAsync(cancellationToken) is AskOutcome<OrderState>.Replied { Value: { IsDone: true } done })
+            if (await node.Get(OrderMessage.Kind, order).WhenDoneAsync(cancellationToken, TimeSpan.FromSeconds(10)) is AskOutcome<OrderSummary>.Replied { Value: var done })
             {
                 return done;
             }
 
-            await Task.Delay(TimeSpan.FromMilliseconds(100), time, cancellationToken);
+            await Task.Delay(TimeSpan.FromMilliseconds(100), TimeProvider.System, cancellationToken);
         }
     }
 

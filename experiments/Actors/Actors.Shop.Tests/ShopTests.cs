@@ -50,6 +50,17 @@ public sealed class ShopTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task OneWhoWaitsForAnOrderIsToldOnceItIsDone()
+    {
+        var early = _test.Get(OrderMessage.Kind, _order).WhenDoneAsync(Cancellation).AsTask();
+        await PlaceAsync(_order, new OrderLine(Tea, 3));
+
+        Assert.Equal(Phase.Confirmed, (await early).Require().Phase);
+        await _test.SettleAsync(Cancellation);
+        Assert.Equal(Phase.Confirmed, (await _test.Get(OrderMessage.Kind, _order).WhenDoneAsync(Cancellation)).Require().Phase);
+    }
+
+    [Fact]
     public async Task ADeclinedPaymentPutsTheStockBack()
     {
         _payments.Declines = true;
@@ -115,7 +126,7 @@ public sealed class ShopTests : IAsyncDisposable
 
         var done = await Task.WhenAll(orders.Select(OrderAsync));
         var confirmed = done.Count(order => order.Phase == Phase.Confirmed);
-        Assert.All(done, order => Assert.True(order.IsDone));
+        Assert.All(done, order => Assert.True(order.Phase is Phase.Confirmed or Phase.Cancelled));
         await HasStockAsync(Tea, free: 10 - (3 * confirmed), shipped: 3 * confirmed);
         await HasStockAsync(Cup, free: 2 - confirmed, shipped: confirmed);
         Assert.Equal(20m * confirmed, _payments.Taken);
@@ -124,7 +135,7 @@ public sealed class ShopTests : IAsyncDisposable
     private async Task PlaceAsync(OrderId order, params OrderLine[] lines) =>
         (await _test.Get(OrderMessage.Kind, order).PlaceAsync(lines, lines.Length * 10m, Cancellation)).Require();
 
-    private async Task<OrderState> OrderAsync(OrderId order) => (await _test.Get(OrderMessage.Kind, order).GetOrderAsync(Cancellation)).Require();
+    private async Task<OrderSummary> OrderAsync(OrderId order) => (await _test.Get(OrderMessage.Kind, order).GetOrderAsync(Cancellation)).Require();
 
     private async Task HasStockAsync(Sku sku, int free, int shipped)
     {

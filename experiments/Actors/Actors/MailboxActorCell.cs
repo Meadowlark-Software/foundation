@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace Meadowlark.Foundation.Actors;
 
 /// <summary>
@@ -28,7 +30,7 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         _mailbox = new Mailbox<TMessage>(options.MailboxCapacity);
         _children = new ActorChildren(this, runtime);
         _restarts = new RestartBudget(runtime.Time);
-        _context = new CellContext<TMessage>(this, _children, _watches, actor.State);
+        _context = new CellContext<TMessage>(this, _children, _watches, (actor.State, actor.Askers));
     }
 
     public ActorPath Path => _actor.Path;
@@ -111,6 +113,8 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
 
     private async Task RunAsync(Task after)
     {
+        // The message that started the actor is one of many, each with a span of its own.
+        Activity.Current = null;
         await after.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         Exception? failure = null;
         try
@@ -124,7 +128,7 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
                     await _actor.RetrySetAsideAsync(_context).ConfigureAwait(false);
                 }
 
-                if (_options.RestartsAfterEachMessage && envelope is Envelope<TMessage>.Message or Envelope<TMessage>.SentHandled { Reply: not null } && _actor.IsStateful && _context.IsFree && !IsEnding)
+                if (_options.RestartsAfterEachMessage && envelope is Envelope<TMessage>.Message or Envelope<TMessage>.SentHandled { Answer.Reply: not null } or Envelope<TMessage>.LateReply && _actor.IsStateful && _context.IsFree && !IsEnding)
                 {
                     await StartAgainAsync().ConfigureAwait(false);
                 }
@@ -180,13 +184,14 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
 
     private async Task HandleAsync(Envelope<TMessage> envelope)
     {
+        using var span = ActorTracing.Handle(Path, envelope);
         try
         {
             switch (envelope)
             {
                 case Envelope<TMessage>.Message told:
-                    await _actor.ReceiveAsync(told, _context).ConfigureAwait(false);
-                    told.Handled?.SetResult(new DeliveryOutcome.Handled());
+                    var isHandled = await _actor.ReceiveAsync(told, _context).ConfigureAwait(false);
+                    told.Handled?.SetResult(isHandled ? new DeliveryOutcome.Handled() : new DeliveryOutcome.TimedOut());
                     break;
                 case Envelope<TMessage>.SystemSignal signal:
                     await _actor.SignalAsync(signal.Signal, _context).ConfigureAwait(false);
@@ -196,11 +201,23 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
                     await SuperviseAsync(failed.Error).ConfigureAwait(false);
                     break;
                 case Envelope<TMessage>.SentHandled sent:
-                    await _actor.ForgetSentAsync(sent.Command, sent.Reply, _context).ConfigureAwait(false);
+                    await _actor.ForgetSentAsync(sent.Command, sent.Answer, _context).ConfigureAwait(false);
                     sent.Done.SetResult(true);
                     break;
+                case Envelope<TMessage>.LateReply reply:
+                    await _actor.ReceiveLateReplyAsync(reply, _context).ConfigureAwait(false);
+                    reply.Done.SetResult(true);
+                    break;
+                case Envelope<TMessage>.SetAsideSettled settled:
+                    settled.Done.SetResult(settled.IsRetry
+                        ? await _actor.RetrySetAsideAsync(_context, settled.Command).ConfigureAwait(false)
+                        : await _actor.DropSetAsideAsync(settled.Command).ConfigureAwait(false));
+                    break;
                 case Envelope<TMessage>.CommandFinished finished:
-                    _actor.State.FinishCommand(finished.Command);
+                    _actor.State.FinishCommand(finished.Command, finished.Wait);
+                    break;
+                case Envelope<TMessage>.FoundMarked:
+                    await _actor.State.TakeMarkAsync().ConfigureAwait(false);
                     break;
                 case Envelope<TMessage>.StopRequested:
                     break;
@@ -210,13 +227,18 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         catch (Exception error)
 #pragma warning restore CA1031
         {
+            span?.SetStatus(ActivityStatusCode.Error, error.Message);
+
             // Told first, so a sender learns of the failure even if supervising it fails.
             var message = envelope as Envelope<TMessage>.Message;
             var sent = envelope as Envelope<TMessage>.SentHandled;
-            var isToBlame = _options.Failing?.Invoke(Path, sent?.Command ?? message?.Delivery?.Command, error) ?? true;
+            var late = envelope as Envelope<TMessage>.LateReply;
+            var isToBlame = _options.Failing?.Invoke(Path, sent?.Command ?? late?.Command ?? message?.Delivery?.Command, error) ?? true;
             message?.Handled?.SetResult(isToBlame && await _actor.TrySetAsideAsync(message.Delivery, error).ConfigureAwait(false) ? new DeliveryOutcome.Handled() : new DeliveryOutcome.Failed());
             (message?.ReplyTo as IReplyChannel)?.Refuse(WireAnswer.Failed);
             sent?.Done.SetResult(false);
+            late?.Done.SetResult(false);
+            (envelope as Envelope<TMessage>.SetAsideSettled)?.Done.SetResult(false);
             await SuperviseAsync(error).ConfigureAwait(false);
         }
     }

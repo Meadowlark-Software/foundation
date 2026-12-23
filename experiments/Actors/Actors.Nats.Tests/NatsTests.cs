@@ -166,6 +166,33 @@ public sealed class NatsTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task TheStoreDeletesOnlyTheRevisionAndTheMarkItIsGiven()
+    {
+        var store = await OpenStoreAsync();
+        var actor = (await StartServerAsync()).Get(TallyMessage.Kind, "a").Path;
+        var first = (await store.SaveAsync(actor, "1"u8.ToArray(), 0)).GetValueOrDefault();
+        var second = (await store.SaveAsync(actor, "2"u8.ToArray(), first)).GetValueOrDefault();
+
+        Assert.Null(await store.DeleteAsync(actor, first));
+        Assert.Equal(second, (await store.LoadAsync(actor))?.Revision);
+        var deletion = (await store.DeleteAsync(actor, second)).GetValueOrDefault();
+        Assert.Equal(new StoredState(null, deletion), await store.LoadAsync(actor));
+        Assert.Null(await store.SaveAsync(actor, "3"u8.ToArray(), second));
+
+        // As a copy that was frozen since before the first save would.
+        Assert.Null(await store.SaveAsync(actor, "3"u8.ToArray(), 0));
+        Assert.NotNull(await store.SaveAsync(actor, "3"u8.ToArray(), deletion));
+
+        var old = await store.MarkAsync(actor);
+        var mark = await store.MarkAsync(actor);
+        await store.UnmarkAsync(actor, old);
+        Assert.Equal((false, true), (await store.IsMarkedAsync(actor, old), await store.IsMarkedAsync(actor, mark)));
+        Assert.Equal(["a"], await store.ListMarkedAsync("tallies", Cancellation).ToListAsync(Cancellation));
+        await store.UnmarkAsync(actor, mark);
+        Assert.Empty(await store.ListMarkedAsync("tallies", Cancellation).ToListAsync(Cancellation));
+    }
+
+    [Fact]
     public async Task ActorsWhoseKeysABucketDoesNotAllowAreKeptApart()
     {
         var store = await OpenStoreAsync();
@@ -175,6 +202,7 @@ public sealed class NatsTests : IAsyncDisposable
         foreach (var key in keys)
         {
             Assert.NotNull(await store.SaveAsync(server.Get(TallyMessage.Kind, key).Path, Encoding.UTF8.GetBytes(key), 0));
+            await store.MarkAsync(server.Get(TallyMessage.Kind, key).Path);
         }
 
         foreach (var key in keys)
@@ -183,13 +211,13 @@ public sealed class NatsTests : IAsyncDisposable
         }
 
         var listed = new List<string>();
-        await foreach (var key in store.ListKeysAsync("tallies", Cancellation))
+        await foreach (var key in store.ListMarkedAsync("tallies", Cancellation))
         {
             listed.Add(key);
         }
 
         Assert.Equal(keys.Order(StringComparer.Ordinal), listed.Order(StringComparer.Ordinal));
-        await foreach (var key in store.ListKeysAsync("others", Cancellation))
+        await foreach (var key in store.ListMarkedAsync("others", Cancellation))
         {
             Assert.Fail($"Listed {key} of another kind.");
         }

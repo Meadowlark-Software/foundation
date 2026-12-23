@@ -11,7 +11,10 @@ internal sealed class TestStore : IActorStore
     private readonly Lock _gate = new();
     private readonly Dictionary<string, StoredState> _states = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Actor, CommandId Command, bool IsReply), int> _faults = [];
+    private readonly Dictionary<string, ulong> _marks = new(StringComparer.Ordinal);
     private readonly HashSet<string> _failNext = new(StringComparer.Ordinal);
+
+    private ulong _lastMark;
 
     /// <summary>Gets a value indicating whether any actor has sent a message that is not yet known to be handled.</summary>
     public bool HasUnsent
@@ -20,7 +23,7 @@ internal sealed class TestStore : IActorStore
         {
             lock (_gate)
             {
-                return _states.Values.Any(state => Outbox.HasUnsent(state.Json));
+                return _states.Values.Any(state => state.Json is { } json && Outbox.HasUnsent(json));
             }
         }
     }
@@ -50,12 +53,12 @@ internal sealed class TestStore : IActorStore
         }
     }
 
-    public IAsyncEnumerable<string> ListKeysAsync(string kind, CancellationToken cancellationToken)
+    public IAsyncEnumerable<string> ListMarkedAsync(string kind, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
             var prefix = ActorPath.TopLevel(kind) + "/";
-            string[] keys = [.. _states.Keys.Where(path => path.StartsWith(prefix, StringComparison.Ordinal)).Select(path => path[prefix.Length..])];
+            string[] keys = [.. _marks.Keys.Where(path => path.StartsWith(prefix, StringComparison.Ordinal)).Select(path => path[prefix.Length..])];
             return keys.ToAsyncEnumerable();
         }
     }
@@ -86,6 +89,52 @@ internal sealed class TestStore : IActorStore
             return fault == 2
                 ? throw new SimulatedFailureException($"The second save of a durable message or reply to '{path}' is done, but its answer is lost.")
                 : ValueTask.FromResult<ulong?>(revision + 1);
+        }
+    }
+
+    public ValueTask<ulong?> DeleteAsync(ActorPath actor, ulong revision)
+    {
+        lock (_gate)
+        {
+            var path = actor.ToString();
+            if (_states.GetValueOrDefault(path)?.Revision != revision)
+            {
+                return ValueTask.FromResult<ulong?>(null);
+            }
+
+            _states[path] = new StoredState(null, revision + 1);
+            return ValueTask.FromResult<ulong?>(revision + 1);
+        }
+    }
+
+    public ValueTask<ulong> MarkAsync(ActorPath actor)
+    {
+        lock (_gate)
+        {
+            var path = actor.ToString();
+            return ValueTask.FromResult(_marks[path] = ++_lastMark);
+        }
+    }
+
+    public ValueTask<bool> IsMarkedAsync(ActorPath actor, ulong mark)
+    {
+        lock (_gate)
+        {
+            return ValueTask.FromResult(_marks.GetValueOrDefault(actor.ToString()) == mark);
+        }
+    }
+
+    public ValueTask UnmarkAsync(ActorPath actor, ulong mark)
+    {
+        lock (_gate)
+        {
+            var path = actor.ToString();
+            if (_marks.GetValueOrDefault(path) == mark)
+            {
+                _marks.Remove(path);
+            }
+
+            return ValueTask.CompletedTask;
         }
     }
 

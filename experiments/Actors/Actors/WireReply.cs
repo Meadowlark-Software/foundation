@@ -3,16 +3,16 @@ namespace Meadowlark.Foundation.Actors;
 /// <summary>As <see cref="IWireReply"/>, for a reply of one type.</summary>
 internal sealed class WireReply<TReply> : IWireReply
 {
-    private readonly IWireValue<TReply> _wire;
-
     public WireReply(IWireValue<TReply> wire)
     {
-        _wire = wire;
+        Wire = wire;
     }
 
-    public string? Export(object replyTo, NodeReplies replies) => replies.Export((IReplyTo<TReply>)replyTo, _wire);
+    public IWireValue<TReply> Wire { get; }
 
-    public object Import(string address, NodeReplies replies) => replies.Import(address, _wire);
+    public string? Export(object replyTo, NodeReplies replies) => replies.Export((IReplyTo<TReply>)replyTo, Wire);
 
-    public ISavedReplyTo KeepWith(Delivery delivery) => new SavedReplyTo<TReply>(delivery, _wire);
+    public object Import(string address, NodeReplies replies) => replies.Import(address, Wire);
+
+    public ISavedReplyTo KeepWith(Delivery delivery) => new SavedReplyTo<TReply>(delivery, Wire);
 }

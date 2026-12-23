@@ -112,6 +112,34 @@ public sealed class StuckTests : IAsyncDisposable
         Assert.Contains(_reports, report => report.Error is MessageStuckException);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AMessageSetAsideCanBeFoundTriedAgainAndDroppedFromAnyNode(bool isRetry)
+    {
+        var node = await StartAsync(setAsideAfter: 1);
+        await SendAsync(node, Refusing.Bad);
+        await UntilAsync(() => _store["/vaults/to"]?.Contains("\"setAside\":[{", StringComparison.Ordinal) is true);
+        await using var office = new ActorNode(new ActorNodeOptions { Name = "office" }, Placement, _network, _time, _store);
+        await office.StartAsync(Cancellation);
+        var queue = office.SetAside(VaultMessage.Kind);
+
+        var found = Assert.Single(await queue.ListAsync(Cancellation).ToListAsync(Cancellation));
+        Assert.Equal((To, 1ul), (found.Key, found.Command.Number));
+        Assert.Equal(new Fill(Refusing.Bad), Assert.IsType<DecodeOutcome<VaultMessage>.Decoded>(found.Message).Message.Value);
+
+        Assert.False(await queue.RetryAsync(found, Cancellation));
+        Assert.Single(await queue.ListAsync(Cancellation).ToListAsync(Cancellation));
+
+        _isBroken = false;
+        Assert.True(await (isRetry ? queue.RetryAsync(found, Cancellation) : queue.DropAsync(found, Cancellation)));
+        Assert.Empty(await queue.ListAsync(Cancellation).ToListAsync(Cancellation));
+        Assert.Equal(isRetry ? [Refusing.Bad] : [], await ReceivedAsync(node));
+
+        Assert.False(await queue.RetryAsync(found, Cancellation));
+        Assert.False(await queue.DropAsync(found, Cancellation));
+    }
+
     [Fact]
     public async Task AMessageThatCannotBeSetAsideComesAgain()
     {

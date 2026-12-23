@@ -13,7 +13,7 @@ internal sealed class HandledCommands
     private const string Finished = "finished";
     private const string Replies = "replies";
 
-    // Longer than a repeat already sent can still be on its way. None is sent once the sender has finished.
+    // Longer than a repeat already sent can still be handled, as Delivery.IsStale and NodeName see to.
     private static readonly TimeSpan Kept = TimeSpan.FromMinutes(1);
 
     private readonly Dictionary<string, ulong> _last = new(StringComparer.Ordinal);
@@ -45,11 +45,13 @@ internal sealed class HandledCommands
     }
 
     /// <summary>Notes that a source will not give a command, or any before it, again.</summary>
-    public void Finish(CommandId command, DateTimeOffset now)
+    /// <param name="command">The command.</param>
+    /// <param name="at">When it said so, or later if a copy of the command may take longer than usual.</param>
+    public void Finish(CommandId command, DateTimeOffset at)
     {
         if (Contains(command))
         {
-            _notices[command.Source] = (command.Number, now.ToUnixTimeMilliseconds());
+            _notices[command.Source] = (command.Number, at.ToUnixTimeMilliseconds());
         }
     }
 

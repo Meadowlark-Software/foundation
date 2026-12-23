@@ -121,8 +121,8 @@ internal sealed class NodeSends : INodeSends, IAsyncDisposable
         while (TryPeek(lane, out var message))
         {
             command = command with { Number = message.Number };
-            var reply = await DeliverAsync(sender, message, command, stopping).ConfigureAwait(false);
-            await ForgetAsync(sender, message, (command, reply), stopping).ConfigureAwait(false);
+            var answer = await DeliverAsync(sender, message, command, stopping).ConfigureAwait(false);
+            await ForgetAsync(sender, message, (command, answer with { Trace = message.Trace }), stopping).ConfigureAwait(false);
             lock (_gate)
             {
                 _lanes[lane].Dequeue();
@@ -133,15 +133,15 @@ internal sealed class NodeSends : INodeSends, IAsyncDisposable
         _actors.Finish(lane.Kind, lane.Key, command);
     }
 
-    /// <returns>The reply, if the message wants one.</returns>
-    private async Task<byte[]?> DeliverAsync(ActorPath sender, UnsentMessage message, CommandId command, CancellationToken stopping)
+    /// <returns>What came back once it was handled.</returns>
+    private async Task<SentAnswer> DeliverAsync(ActorPath sender, UnsentMessage message, CommandId command, CancellationToken stopping)
     {
         var failures = 0;
-        byte[]? reply = null;
+        var answer = SentAnswer.None;
         await TryUntilDoneAsync(
             async () =>
             {
-                (var reason, reply) = await _actors.DeliverAsync(message, command, failures, stopping).ConfigureAwait(false);
+                (var reason, answer) = await _actors.DeliverAsync(message, command, failures, stopping).ConfigureAwait(false);
 
                 // Others, such as a node that is down, are not the message's fault.
                 if (reason is nameof(WireAnswer.Failed) or nameof(WireAnswer.Refused) or nameof(WireAnswer.TimedOut) && ++failures == FailuresToReport)
@@ -153,16 +153,16 @@ internal sealed class NodeSends : INodeSends, IAsyncDisposable
                 return reason;
             },
             stopping).ConfigureAwait(false);
-        return reply;
+        return answer;
     }
 
-    private async Task ForgetAsync(ActorPath sender, UnsentMessage message, (CommandId Command, byte[]? Reply) handled, CancellationToken stopping)
+    private async Task ForgetAsync(ActorPath sender, UnsentMessage message, (CommandId Command, SentAnswer Answer) handled, CancellationToken stopping)
     {
         var failures = 0;
         await TryUntilDoneAsync(
             async () =>
             {
-                var reason = await _actors.ForgetAsync(sender, handled.Command, handled.Reply).WaitAsync(stopping).ConfigureAwait(false);
+                var reason = await _actors.ForgetAsync(sender, handled.Command, handled.Answer).WaitAsync(stopping).ConfigureAwait(false);
                 if (reason is not null && ++failures == FailuresToReport)
                 {
                     _actors.ReportStuck(
