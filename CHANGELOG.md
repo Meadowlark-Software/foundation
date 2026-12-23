@@ -16,6 +16,8 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 - **Fixed** `MF0013` no longer counts a union's cases as constructor parameters, so a union can have more than six cases. A
   constructor in the union's body still counts.
+- **Changed** `MF0001` also checks the name of a union, which it used to skip.
+- **Upgrading** Rename each union `MF0001` now reports, such as `IOMessage` to `IoMessage`.
 
 ### Meadowlark.Foundation.Hosting
 
