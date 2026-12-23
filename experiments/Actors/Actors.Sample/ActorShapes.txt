@@ -1,0 +1,25 @@
+# The JSON of this project's saved states and messages. The build writes this file: commit it, and do not add to it.
+# A change that could not read what was written before fails the build (ACT010).
+key accounts: string
+kind accounts: Meadowlark.Foundation.Actors.Sample.AccountMessage
+record Meadowlark.Foundation.Actors.Sample.AccountId name: string
+record Meadowlark.Foundation.Actors.Sample.AccountState balance: decimal
+record Meadowlark.Foundation.Actors.Sample.Balance amount: decimal
+record Meadowlark.Foundation.Actors.Sample.Balance heldBy: string
+record Meadowlark.Foundation.Actors.Sample.Deposit amount: decimal
+record Meadowlark.Foundation.Actors.Sample.GetBalance
+record Meadowlark.Foundation.Actors.Sample.InsufficientFunds shortfall: decimal
+record Meadowlark.Foundation.Actors.Sample.Transfer amount: decimal
+record Meadowlark.Foundation.Actors.Sample.Transfer to: Meadowlark.Foundation.Actors.Sample.AccountId
+record Meadowlark.Foundation.Actors.Sample.Withdraw amount: decimal
+record Meadowlark.Foundation.Actors.Sample.Withdrawn left: decimal
+reply accounts GetBalance: Meadowlark.Foundation.Actors.Sample.Balance
+reply accounts Transfer: Meadowlark.Foundation.Actors.Sample.Withdrawal
+reply accounts Withdraw: Meadowlark.Foundation.Actors.Sample.Withdrawal
+state Meadowlark.Foundation.Actors.Sample.Account: Meadowlark.Foundation.Actors.Sample.AccountState
+union Meadowlark.Foundation.Actors.Sample.AccountMessage Deposit: Meadowlark.Foundation.Actors.Sample.Deposit
+union Meadowlark.Foundation.Actors.Sample.AccountMessage GetBalance: Meadowlark.Foundation.Actors.Sample.GetBalance
+union Meadowlark.Foundation.Actors.Sample.AccountMessage Transfer: Meadowlark.Foundation.Actors.Sample.Transfer
+union Meadowlark.Foundation.Actors.Sample.AccountMessage Withdraw: Meadowlark.Foundation.Actors.Sample.Withdraw
+union Meadowlark.Foundation.Actors.Sample.Withdrawal InsufficientFunds: Meadowlark.Foundation.Actors.Sample.InsufficientFunds
+union Meadowlark.Foundation.Actors.Sample.Withdrawal Withdrawn: Meadowlark.Foundation.Actors.Sample.Withdrawn

@@ -1,0 +1,36 @@
+<Project>
+  <!--
+    Records the JSON shapes of a project's actors in ActorShapes.txt, beside the project, each time it has compiled.
+    A build server records nothing: there the generator reports a file that is not up to date (ACT011).
+  -->
+  <PropertyGroup>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <ActorShapesFile>$(MSBuildProjectDirectory)/ActorShapes.txt</ActorShapesFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CompilerVisibleProperty Include="ContinuousIntegrationBuild" />
+    <AdditionalFiles Include="$(ActorShapesFile)" Condition="Exists('$(ActorShapesFile)')" />
+  </ItemGroup>
+
+  <Target
+    Name="RecordActorShapes"
+    AfterTargets="CoreCompile"
+    Condition="'$(ContinuousIntegrationBuild)' != 'true' and '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_ActorShapesSource Include="$(CompilerGeneratedFilesOutputPath)/*/Meadowlark.Foundation.Actors.Generators.ActorGenerator/ActorShapes.g.cs" />
+    </ItemGroup>
+    <ReadLinesFromFile File="@(_ActorShapesSource)" Condition="'@(_ActorShapesSource)' != ''">
+      <Output TaskParameter="Lines" ItemName="_ActorShapesLine" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <_ActorShapesLine Remove="// &lt;auto-generated/&gt;" />
+    </ItemGroup>
+    <WriteLinesToFile
+      File="$(ActorShapesFile)"
+      Lines="@(_ActorShapesLine->Substring(3))"
+      Overwrite="true"
+      WriteOnlyWhenDifferent="true"
+      Condition="'@(_ActorShapesSource)' != ''" />
+  </Target>
+</Project>

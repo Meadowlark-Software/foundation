@@ -17,6 +17,9 @@ When a shared rule is unclear, contradictory, missing or wrong for a library rep
 
 ## Map
 
+Projects under `experiments/` are for experimenting and learning, not packages;
+[`experiments/README.md`](experiments/README.md) says which rules they may relax.
+
 [`docs/map.md`](docs/map.md) says what each folder holds: the NuGet packages under `src/` and their tests under `test/`,
 the npm workspace under `angular/`, and `scripts/`, `assets/`, `docs/`, and `notes/`. Read it before adding a project or
 folder, and add a row for it there.

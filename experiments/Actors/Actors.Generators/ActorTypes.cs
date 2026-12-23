@@ -1,0 +1,79 @@
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Operations;
+
+namespace Meadowlark.Foundation.Actors.Generators;
+
+/// <summary>Recognizes the runtime's types, and those of records and unions.</summary>
+/// <remarks>Static: pure functions of a symbol.</remarks>
+internal static class ActorTypes
+{
+    public const string WireProtocolAttribute = Namespace + ".WireProtocolAttribute`1";
+
+    private const string Namespace = "Meadowlark.Foundation.Actors";
+
+    /// <summary>A type as generated code names it, wherever that code is.</summary>
+    public static readonly SymbolDisplayFormat Qualified = SymbolDisplayFormat.FullyQualifiedFormat
+        .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
+
+    public static bool Is(ITypeSymbol type, string name) =>
+        type is INamedTypeSymbol { Arity: 1 } named && named.Name == name && named.ContainingNamespace.ToDisplayString() == Namespace;
+
+    /// <summary>Finds the replies a message says it has, of which there should be one at most.</summary>
+    public static IReadOnlyList<ITypeSymbol> RepliesOf(ITypeSymbol message) =>
+        [.. message.AllInterfaces.Where(face => Is(face, "IRequest")).Select(face => face.TypeArguments[0])];
+
+    public static bool IsWireProtocol(INamedTypeSymbol type) =>
+        type.GetAttributes().Any(attribute => attribute.AttributeClass is { } known && Is(known, "WireProtocolAttribute"));
+
+    /// <summary>Tells whether a class is an actor that keeps its state.</summary>
+    public static bool IsStateful(INamedTypeSymbol? type) => type is not null && type.AllInterfaces.Any(face => Is(face, "IStateful"));
+
+    public static bool IsActor(INamedTypeSymbol? type) => type is not null && type.AllInterfaces.Any(face => Is(face, "IActor"));
+
+    /// <summary>Tells whether a message is known to be a request that only reads.</summary>
+    public static bool IsQuestion(ITypeSymbol? message) => message is not null && message.AllInterfaces.Any(face => Is(face, "IQuestion"));
+
+    public static bool IsNotSaved(ISymbol member) =>
+        member.GetAttributes().Any(attribute => IsNamed(attribute.AttributeClass, "NotSavedAttribute"));
+
+    /// <summary>Tells whether a method runs work beside an actor.</summary>
+    public static bool IsRun(IMethodSymbol method) => method.Name == "Run" && Is(method.ContainingType, "IActorContext");
+
+    /// <summary>Tells whether a method starts a timer that ends with the actor.</summary>
+    public static bool IsSchedule(IMethodSymbol method) => method.Name == "Schedule" && Is(method.ContainingType, "IActorContext");
+
+    /// <summary>Tells whether an operation is <c>this</c>, written or not.</summary>
+    public static bool IsThis(IOperation? operation) =>
+        operation is IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance };
+
+    public static bool IsNamed(ITypeSymbol? type, string name) =>
+        type is not null && type.Name == name && type.ContainingNamespace?.ToDisplayString() == Namespace;
+
+    public static bool IsPublic(INamedTypeSymbol type)
+    {
+        for (var each = type; each is not null; each = each.ContainingType)
+        {
+            if (each.DeclaredAccessibility != Accessibility.Public)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Finds the one constructor that sets all a record holds, if it has one.</summary>
+    public static IMethodSymbol? OnlyConstructor(INamedTypeSymbol type)
+    {
+        // Every struct also has one that takes nothing, which nobody declared.
+        var constructors = type.InstanceConstructors
+            .Where(each => each.DeclaredAccessibility == Accessibility.Public && !(type.IsValueType && each.IsImplicitlyDeclared && each.Parameters.IsEmpty))
+            .ToList();
+        var hasRequired = type.GetMembers().OfType<IPropertySymbol>().Any(property => property.IsRequired);
+        return constructors.Count == 1 && !type.IsAbstract && !hasRequired ? constructors[0] : null;
+    }
+
+    public static string CamelCase(string name) => char.ToLowerInvariant(name[0]) + name.Substring(1);
+}

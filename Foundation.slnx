@@ -2,6 +2,19 @@
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/Processes.Benchmarks/Processes.Benchmarks.csproj" />
   </Folder>
+  <Folder Name="/experiments/Actors/">
+    <Project Path="experiments/Actors/Actors/Actors.csproj" />
+    <Project Path="experiments/Actors/Actors.Generators/Actors.Generators.csproj" />
+    <Project Path="experiments/Actors/Actors.Tests/Actors.Tests.csproj" />
+    <Project Path="experiments/Actors/Actors.Generators.Tests/Actors.Generators.Tests.csproj" />
+    <Project Path="experiments/Actors/Actors.Nats/Actors.Nats.csproj" />
+    <Project Path="experiments/Actors/Actors.Nats.Tests/Actors.Nats.Tests.csproj" />
+    <Project Path="experiments/Actors/Actors.Sample/Actors.Sample.csproj" />
+    <Project Path="experiments/Actors/Actors.Shop/Actors.Shop.csproj" />
+    <Project Path="experiments/Actors/Actors.Shop.Tests/Actors.Shop.Tests.csproj" />
+    <Project Path="experiments/Actors/Actors.Testing/Actors.Testing.csproj" />
+    <Project Path="experiments/Actors/Actors.Testing.Tests/Actors.Testing.Tests.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/AppHost/AppHost.csproj" />
     <Project Path="src/AppHost.Azure/AppHost.Azure.csproj" />

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- To restart actors at will, and to know when they have handled what they were sent. -->
+    <InternalsVisibleTo Include="$(OrganizationName).$(ProductName).Actors.Testing" />
+  </ItemGroup>
+</Project>

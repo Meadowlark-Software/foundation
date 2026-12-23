@@ -1,0 +1,202 @@
+namespace Meadowlark.Foundation.Actors;
+
+/// <summary>A node, which reaches the others over a transport, and either shares all actors with them or owns those a fixed rule gives it.</summary>
+public sealed class ActorNode : IActorNode
+{
+    private readonly NodeKinds _kinds = new();
+    private readonly IActorTransport _transport;
+    private readonly INodeStore? _store;
+    private readonly NodePlacement _placement;
+    private readonly NodeLink _link;
+    private readonly NodeReplies _replies;
+    private readonly NodeWork _work;
+    private readonly NodeSends _sends;
+    private readonly NodeReminders _reminders;
+    private readonly NodeName _name;
+    private readonly ActorRuntime _runtime;
+    private readonly Lazy<Task> _stopped;
+    private IAsyncDisposable? _listening;
+    private bool _started;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ActorNode"/> class that shares the actors of each kind with the other nodes
+    /// that serve it. They find each other in the store. When one comes or goes, actors move: at once if it stops in order,
+    /// or some 25 seconds after it was last heard of.
+    /// </summary>
+    /// <param name="options">The node's name and defaults.</param>
+    /// <param name="transport">The way to the other nodes.</param>
+    /// <param name="time">The clock actors read and waits are measured on.</param>
+    /// <param name="store">Where actors that keep their state keep it, and nodes find each other, shared by every node.</param>
+    public ActorNode(ActorNodeOptions options, IActorTransport transport, TimeProvider time, INodeStore store)
+        : this(options, NodePlacement.Shared(options.Name, store, time), transport, time, store)
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="ActorNode"/> class that owns the actors a fixed rule gives it, which are out of reach while it is down.</summary>
+    /// <param name="options">The node's name and defaults.</param>
+    /// <param name="placement">Which node owns each actor, the same on every node.</param>
+    /// <param name="transport">The way to the other nodes.</param>
+    /// <param name="time">The clock actors read and waits are measured on.</param>
+    /// <param name="store">Where actors that keep their state keep it, shared by every node.</param>
+    public ActorNode(ActorNodeOptions options, IActorPlacement placement, IActorTransport transport, TimeProvider time, INodeStore? store = null)
+        : this(options, NodePlacement.Fixed(options.Name, placement, time), transport, time, store)
+    {
+    }
+
+    private ActorNode(ActorNodeOptions options, NodePlacement placement, IActorTransport transport, TimeProvider time, INodeStore? store)
+    {
+        if (options.Name.Length == 0 || !options.Name.All(each => char.IsAsciiLetterOrDigit(each) || each == '-'))
+        {
+            throw new ArgumentException($"Expected a node name of letters, digits and hyphens, but was given '{options.Name}'.", nameof(options));
+        }
+
+        _placement = placement;
+        _transport = transport;
+        _store = store;
+        _link = new NodeLink(options, transport, time);
+        _replies = new NodeReplies(_link);
+        _name = new NodeName(_link, store, placement);
+        Actors = new NodeActors(link: _link, placement: placement, name: _name, kinds: _kinds, store: store);
+        _work = new NodeWork(_link);
+        _sends = new NodeSends(_work, Actors);
+        _reminders = new NodeReminders(_work, Actors, time);
+        _stopped = new Lazy<Task>(StopAsync);
+        _runtime = new ActorRuntime(Time: time, Store: store, Node: new NodeServices(Sends: _sends, Reminders: _reminders, Replies: _replies, Marks: store), Failed: options.ActorFailed);
+        _link.Own = new NodeReceiver(link: _link, placement: placement, name: _name, kinds: _kinds, replies: _replies).ReceiveAsync;
+        placement.Changed = MoveActors;
+    }
+
+    /// <summary>Gets the actors of all nodes, as this one reaches them for what is saved.</summary>
+    internal INodeActors Actors { get; }
+
+    private string Name => _link.Options.Name;
+
+    /// <inheritdoc/>
+    public void Serve<TMessage, TKey>(ActorKind<TMessage, TKey> kind, Func<TKey, IActor<TMessage>> factory, SpawnOptions? options = null)
+    {
+        if (_started)
+        {
+            throw new InvalidOperationException($"'{Name}' has started, so '{kind.Name}' would have refused messages already; serve it first.");
+        }
+
+        _kinds.Add(kind.Name, new ServedKind<TMessage>(kind, Make, options ?? SpawnOptions.Default, _runtime));
+
+        IActor<TMessage> Make(string key) => kind.DecodeKey(key) switch
+        {
+            DecodeOutcome<TKey>.Decoded decoded => factory(decoded.Message),
+            DecodeOutcome<TKey>.Malformed malformed => throw new FormatException(malformed.Reason),
+        };
+    }
+
+    /// <inheritdoc/>
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        // Two nodes of one name would each run the same actors. This catches a slip. Of two that start at once, or one
+        // that is frozen and does not answer, the claim below ends all but the last.
+        if (await IsRunningAsync(cancellationToken).ConfigureAwait(false))
+        {
+            throw new InvalidOperationException($"A node named '{Name}' is already running.");
+        }
+
+        _started = true;
+        await _name.ClaimAsync(_kinds.Names, Replaced).ConfigureAwait(false);
+        _listening = await _transport.ListenAsync(Name, _link.Own!, cancellationToken).ConfigureAwait(false); // Not null, as the constructor sets it.
+        TellOthers();
+        if (_store is not null)
+        {
+            _sends.RecoverAll();
+        }
+    }
+
+    /// <inheritdoc/>
+    public IActorRef<TMessage> Get<TMessage, TKey>(ActorKind<TMessage, TKey> kind, TKey key)
+    {
+        var name = kind.EncodeKey(key);
+        var path = ActorPath.TopLevel(kind.Name).Child(name);
+
+        // One that may move is found at each send, so even one that is here now is sent to as if it were not.
+        if (_placement.IsMoving || !_placement.IsHere(path))
+        {
+            return new RemoteActorRef<TMessage>(kind: kind, path: path, placement: _placement, link: _link, replies: _replies);
+        }
+
+        return _kinds.Find(kind.Name) is ServedKind<TMessage> served
+            ? served.Get(name)
+            : throw new InvalidOperationException($"'{path}' is placed on this node, '{Name}', which does not serve '{kind.Name}'.");
+    }
+
+    /// <summary>Gives the messages that a kind's actors, on any node, have set aside.</summary>
+    /// <typeparam name="TMessage">The kind's protocol.</typeparam>
+    /// <typeparam name="TKey">The type of its keys.</typeparam>
+    /// <param name="kind">The kind, which this node need not serve.</param>
+    /// <returns>The messages, to list, and to try again or drop.</returns>
+    public SetAsideReview<TMessage, TKey> SetAside<TMessage, TKey>(ActorKind<TMessage, TKey> kind) => new(
+        kind, _store ?? throw new InvalidOperationException($"'{Name}' was given no {nameof(INodeStore)}, so its actors set nothing aside."), Actors);
+
+    /// <inheritdoc/>
+    public ValueTask DisposeAsync() => new(_stopped.Value);
+
+    private async Task<bool> IsRunningAsync(CancellationToken cancellationToken)
+    {
+        var ping = WireFrame.Write(json => json.WriteBoolean(WireFrame.Ping, true));
+
+        // Without a store there is no claim, so only an answer will do.
+        using var limit = new CancellationTokenSource(_store is null ? Timeout.InfiniteTimeSpan : _link.Options.ReplyTimeout, _link.Time);
+        using var wait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
+        try
+        {
+            return await _transport.RequestAsync(Name, ping, wait.Token).ConfigureAwait(false) is not null;
+        }
+        catch (OperationCanceledException) when (limit.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Has the other nodes see at once that this one came or went.</summary>
+    private void TellOthers()
+    {
+        var changed = WireFrame.Write(json => json.WriteBoolean(WireFrame.NodesChanged, true));
+        foreach (var other in _placement.Others)
+        {
+            _link.Send(other, changed);
+        }
+    }
+
+    /// <summary>Lets go of the actors that are another node's now, and starts those with work to finish that are this one's.</summary>
+    private void MoveActors()
+    {
+        _sends.DropMoved();
+        _reminders.DropMoved();
+        _kinds.StopMoved(_placement.IsHere);
+
+        _work.TryAgainNow();
+
+        // Before that, there is no other to take over from.
+        if (_listening is not null)
+        {
+            _sends.RecoverAll();
+        }
+    }
+
+    private void Replaced()
+    {
+        // Not awaited, as stopping waits for what calls this.
+        _ = _stopped.Value;
+        _link.Options.Replaced?.Invoke();
+    }
+
+    private async Task StopAsync()
+    {
+        await _work.DisposeAsync().ConfigureAwait(false);
+        if (_listening is not null)
+        {
+            await _listening.DisposeAsync().ConfigureAwait(false);
+        }
+
+        await _kinds.StopAsync().ConfigureAwait(false);
+        await _name.DisposeAsync().ConfigureAwait(false);
+        TellOthers();
+        _link.Dispose();
+    }
+}
