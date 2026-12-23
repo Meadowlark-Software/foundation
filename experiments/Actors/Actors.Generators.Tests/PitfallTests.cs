@@ -322,7 +322,18 @@ public sealed class PitfallTests
         Assert.StartsWith("ACT017", Assert.Single(await AnalyzerRun.OfAsync(KeepingBox(handler))), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task ATimerThatASavedChangeWaitsForIsReported()
+    {
+        var reported = Assert.Single(await AnalyzerRun.OfAsync(KeepingBox(
+            "private void Handle(Put put, IActorContext<BoxMessage> context) { State = new(1); context.Schedule(new Put(2), System.TimeSpan.FromDays(1)); }")));
+        Assert.StartsWith("ACT017", reported, StringComparison.Ordinal);
+        Assert.Contains("use Remind", reported, StringComparison.Ordinal);
+    }
+
     [Theory]
+    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) { State = new(1); context.Remind(new Put(2), System.TimeSpan.FromDays(1)); }")]
+    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Schedule(new Put(2), System.TimeSpan.FromDays(1));")]
     [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Run(_ => Task.FromResult(1), n => new Put(n));")]
     [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) { State = new(1); Start(context); } private void Start(IActorContext<BoxMessage> context) => context.Run(_ => Task.FromResult(1), n => new Put(n)); public ValueTask OnSignal(Signal signal, IActorContext<BoxMessage> context) { if (signal is Signal.Started && State.Count == 1) { Start(context); } return default; }")]
     public async Task WorkThatNothingWaitsForOrIsStartedAgainIsLeftAlone(string handler)

@@ -44,7 +44,8 @@ internal sealed class HeldReplies
         }
     }
 
-    private void Add(Action reply, Action? dropped)
+    /// <summary>As <see cref="Send"/>, whoever calls it.</summary>
+    public void Add(Action reply, Action? dropped)
     {
         lock (_gate)
         {

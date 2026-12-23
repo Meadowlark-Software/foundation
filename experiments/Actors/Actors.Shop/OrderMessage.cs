@@ -12,8 +12,11 @@ internal sealed record GetOrder : IQuestion<OrderSummary>;
 /// <summary>Asks for the order once it is confirmed or cancelled, which may take long, so give the ask a long timeout.</summary>
 internal sealed record WhenDone : IRequest<OrderSummary>;
 
+/// <summary>Has a finished order be forgotten, so that the store does not grow with each there ever was.</summary>
+internal sealed record Expire;
+
 [WireProtocol<OrderId>("orders")]
-internal union OrderMessage(Place, GetOrder, WhenDone);
+internal union OrderMessage(Place, GetOrder, WhenDone, Expire);
 
 internal enum Phase
 {
@@ -30,6 +33,10 @@ internal enum Phase
 internal sealed record OrderState(
     Phase Phase, IReadOnlyList<OrderLine> Lines, decimal Total, IReadOnlyList<Sku> Reserved, string? Note, IReadOnlyList<Asker<OrderSummary>> Waiting)
 {
+    /// <summary>Gets the state of an order not placed yet, or forgotten.</summary>
+    /// <remarks>Static: it cannot change.</remarks>
+    public static OrderState New { get; } = new(Phase: Phase.New, Lines: [], Total: 0m, Reserved: [], Note: null, Waiting: []);
+
     public bool IsDone => Phase is Phase.Confirmed or Phase.Cancelled;
 
     public OrderSummary Summary => new(Phase, Lines, Note);

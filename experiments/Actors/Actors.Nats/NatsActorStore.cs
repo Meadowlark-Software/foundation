@@ -7,12 +7,13 @@ using NATS.Client.KeyValueStore;
 
 namespace Meadowlark.Foundation.Actors.Nats;
 
-/// <summary>Keeps actors' states in a NATS key-value bucket, one key per actor, such as <c>accounts.42</c>.</summary>
+/// <summary>Keeps what nodes share in a NATS key-value bucket: a key per actor for its state, such as <c>accounts.42</c>, and one per node.</summary>
 /// <remarks>The server refuses a save made from an older revision, so two copies of an actor cannot overwrite each other.</remarks>
-public sealed class NatsActorStore : IActorStore
+public sealed class NatsActorStore : INodeStore
 {
-    // Not how an escaped name can start, so it is no kind's.
+    // Neither is how an escaped name can end, so it is no kind's.
     private const string Marks = "marked=.";
+    private const string Nodes = "node=.";
 
     // The server keeps a note of each key removed, which would otherwise add up as the keys themselves did.
     private static readonly TimeSpan RemovalsKept = TimeSpan.FromHours(1);
@@ -63,12 +64,33 @@ public sealed class NatsActorStore : IActorStore
     public ValueTask<ulong> MarkAsync(ActorPath actor) => _bucket.PutAsync(Marks + Key(actor), Array.Empty<byte>());
 
     /// <inheritdoc/>
-    public async ValueTask<bool> IsMarkedAsync(ActorPath actor, ulong mark)
+    public ValueTask<ulong> ClaimAsync(NodeClaim claim) => _bucket.PutAsync(Nodes + claim.Node, Write(claim));
+
+    /// <inheritdoc/>
+    public ValueTask<ulong?> RenewAsync(NodeClaim claim) => UpdateAsync(Nodes + claim.Node, Write(claim), claim.Revision);
+
+    /// <inheritdoc/>
+    public ValueTask<bool> ReleaseAsync(NodeClaim claim) => RemoveAsync(Nodes + claim.Node, claim.Revision);
+
+    /// <inheritdoc/>
+    public async ValueTask<IReadOnlyList<NodeClaim>> ListAsync(CancellationToken cancellationToken)
     {
-        var found = await _bucket.TryGetEntryAsync<byte[]>(Marks + Key(actor)).ConfigureAwait(false);
-        return found.Success
-            ? found.Value.Revision == mark
-            : found.Error is NatsKVKeyNotFoundException or NatsKVKeyDeletedException ? false : throw found.Error;
+        var claims = new List<NodeClaim>();
+        await foreach (var key in _bucket.GetKeysAsync([$"{Nodes}*"], cancellationToken: cancellationToken).ConfigureAwait(false))
+        {
+            var found = await _bucket.TryGetEntryAsync<byte[]>(key, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (found.Success)
+            {
+                string[] lines = Encoding.UTF8.GetString(found.Value.Value ?? []).Split('\n');
+                claims.Add(new NodeClaim(Node: key[Nodes.Length..], Run: lines[0], Kinds: [.. lines.Skip(1)], Revision: found.Value.Revision));
+            }
+            else if (found.Error is not (NatsKVKeyNotFoundException or NatsKVKeyDeletedException))
+            {
+                throw found.Error;
+            }
+        }
+
+        return claims;
     }
 
     /// <inheritdoc/>
@@ -82,10 +104,16 @@ public sealed class NatsActorStore : IActorStore
             : null;
 
     /// <inheritdoc/>
-    public async ValueTask<ulong?> SaveAsync(ActorPath actor, byte[] json, ulong revision)
-    {
+    public ValueTask<ulong?> SaveAsync(ActorPath actor, byte[] json, ulong revision) =>
         // Even the first is an update, from revision 0, as to create would also bring back what was deleted.
-        var saved = await _bucket.TryUpdateAsync(Key(actor), json, revision).ConfigureAwait(false);
+        UpdateAsync(Key(actor), json, revision);
+
+    // A name has no line breaks, nor has the name of a kind.
+    private static byte[] Write(NodeClaim claim) => Encoding.UTF8.GetBytes(string.Join('\n', [claim.Run, .. claim.Kinds]));
+
+    private async ValueTask<ulong?> UpdateAsync(string key, byte[] value, ulong revision)
+    {
+        var saved = await _bucket.TryUpdateAsync(key, value, revision).ConfigureAwait(false);
         if (saved.Success)
         {
             return saved.Value;

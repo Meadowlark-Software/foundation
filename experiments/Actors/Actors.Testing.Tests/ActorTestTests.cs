@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Time.Testing;
+
 namespace Meadowlark.Foundation.Actors.Testing.Tests;
 
 public sealed class ActorTestTests : IAsyncDisposable
@@ -70,6 +72,27 @@ public sealed class ActorTestTests : IAsyncDisposable
 
         Assert.Equal(2, handled);
         Assert.Equal(5, await CountAsync("a"));
+    }
+
+    [Fact]
+    public async Task AReminderIsSettledOnceItIsDueAndIsRepeatedLikeADurableMessage()
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UnixEpoch.AddYears(60));
+        await using var test = new ActorTest(time);
+        var handled = 0;
+        test.Serve(PledgeMessage.Kind, (_, _) => new Pledge(() => Interlocked.Increment(ref handled)));
+        var pledge = test.Get(PledgeMessage.Kind, "a");
+        pledge.Promise(5);
+        pledge.Promise(7);
+        pledge.Promise(-7);
+        await test.SettleAsync(Cancellation);
+        Assert.Equal(0, handled);
+
+        time.Advance(TimeSpan.FromHours(2));
+        await test.SettleAsync(Cancellation);
+
+        Assert.Equal(2, handled);
+        Assert.Equal(5, (await pledge.GetPaidAsync(Cancellation)).Require());
     }
 
     [Fact]

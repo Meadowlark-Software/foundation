@@ -15,6 +15,7 @@ namespace Meadowlark.Foundation.Actors.Testing;
 /// refused, after one whose answer is lost, and once more when it is done.
 /// </item>
 /// <item>The reply to a request sent with <c>Send</c> is handled again after a save that is refused, too.</item>
+/// <item>A reminder set with <c>Remind</c> is handled again after a save that is refused, too, once the test's clock is past it.</item>
 /// <item>One of those whose handler throws is tried again at once, as a node would after a while.</item>
 /// </list>
 /// The same happens each time, with nothing left to chance. A message that is only told or asked arrives once, as losing it
@@ -29,7 +30,7 @@ public sealed class ActorTest : IAsyncDisposable
     private readonly ConcurrentDictionary<string, Lazy<Task<ActorNode>>> _nodes = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, Action<ActorNode>> _kinds = new(StringComparer.Ordinal);
     private readonly TestPlacement _placement = new();
-    private readonly TestStore _store = new();
+    private readonly TestStore _store;
     private readonly TestFailures _failures = new();
     private readonly TestNetwork _network;
     private readonly TimeProvider _time;
@@ -40,6 +41,7 @@ public sealed class ActorTest : IAsyncDisposable
     public ActorTest(TimeProvider? time = null)
     {
         _time = time ?? TimeProvider.System;
+        _store = new TestStore(_time);
         _network = new TestNetwork(_placement, _store, _failures, StartAsync);
         _tester = Make(Tester);
     }
@@ -84,8 +86,8 @@ public sealed class ActorTest : IAsyncDisposable
         _store.FailNextSave(ActorPath.TopLevel(kind.Name).Child(kind.EncodeKey(key)));
 
     /// <summary>
-    /// Waits until every message sent has been handled, and those its handler sent, and so on. It does not wait for a timer,
-    /// for work given to <c>Run</c>, or for what an actor tells itself. A handler may throw on a message that is tried again,
+    /// Waits until every message sent has been handled, and those its handler sent, and so on, and every reminder that
+    /// is due by the test's clock. It does not wait for a timer, for work given to <c>Run</c>, or for what an actor tells itself. A handler may throw on a message that is tried again,
     /// if it then handles it.
     /// </summary>
     /// <param name="cancellationToken">Stops the wait, which has no end while actors go on sending.</param>
@@ -116,8 +118,8 @@ public sealed class ActorTest : IAsyncDisposable
                 // Forgetting a message never sent changes nothing, and is done only after what was sent before it.
                 if (_placement.ActorOn(name) is { } actor)
                 {
-                    INodeActors actors = await node.Value.ConfigureAwait(false);
-                    await actors.ForgetAsync(actor, Nothing, SentAnswer.None).WaitAsync(cancellationToken).ConfigureAwait(false);
+                    var each = await node.Value.ConfigureAwait(false);
+                    await each.Actors.ForgetAsync(actor, Nothing, SentAnswer.None).WaitAsync(cancellationToken).ConfigureAwait(false);
                 }
             }
 

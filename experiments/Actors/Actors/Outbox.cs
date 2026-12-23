@@ -106,13 +106,8 @@ internal sealed class Outbox
         }
     }
 
-    public void Dispatch(ActorPath sender, INodeSends? sends)
-    {
-        if (_source is not null && _unsent.Count > 0)
-        {
-            sends?.Add(sender, _source, _unsent);
-        }
-    }
+    /// <summary>Gets what is to be sent as it is now, and what it is numbered under.</summary>
+    public (string? Source, IReadOnlyList<UnsentMessage> Messages) Take() => (_source, [.. _unsent]);
 
     public void Write(Utf8JsonWriter json)
     {

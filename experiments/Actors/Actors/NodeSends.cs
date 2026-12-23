@@ -6,24 +6,17 @@ namespace Meadowlark.Foundation.Actors;
 /// Delivers what a node's actors have saved to send, trying again until each message is handled, and then has its sender
 /// forget it, and the receiver told so. Those from one sender to one receiver go one at a time, as the receiver knows a repeat by its number.
 /// </summary>
-internal sealed class NodeSends : INodeSends, IAsyncDisposable
+internal sealed class NodeSends : INodeSends
 {
-    // About a minute's worth, by when it is more than a passing fault.
-    private const int FailuresToReport = 10;
-
-    private static readonly TimeSpan LongestDelay = TimeSpan.FromSeconds(30);
-
-    private readonly CancellationTokenSource _stopping = new();
     private readonly Lock _gate = new();
-    private readonly Dictionary<(string Source, string Kind, string Key), Queue<UnsentMessage>> _lanes = [];
+    private readonly Dictionary<(string Source, string Kind, string Key), Lane> _lanes = [];
     private readonly HashSet<(string Source, ulong Number)> _known = [];
-    private readonly HashSet<Task> _running = [];
-    private readonly NodeLink _link;
+    private readonly NodeWork _work;
     private readonly INodeActors _actors;
 
-    public NodeSends(NodeLink link, INodeActors actors)
+    public NodeSends(NodeWork work, INodeActors actors)
     {
-        _link = link;
+        _work = work;
         _actors = actors;
     }
 
@@ -31,18 +24,44 @@ internal sealed class NodeSends : INodeSends, IAsyncDisposable
     {
         lock (_gate)
         {
+            // One that stops as it moves saves a last time, and what it has to send is then the other node's to deliver.
+            if (!_actors.IsHere(sender))
+            {
+                return;
+            }
+
             foreach (var message in messages.Where(message => _known.Add((source, message.Number))))
             {
-                var lane = (source, message.Kind, message.Key);
-                if (_lanes.TryGetValue(lane, out var waiting))
+                var to = (source, message.Kind, message.Key);
+                if (_lanes.TryGetValue(to, out var known))
                 {
-                    waiting.Enqueue(message);
+                    known.Waiting.Enqueue(message);
                 }
                 else
                 {
-                    _lanes[lane] = new Queue<UnsentMessage>([message]);
-                    Run(stopping => DeliverLaneAsync(sender, lane, stopping));
+                    var lane = new Lane(Sender: sender, Source: source, Waiting: new Queue<UnsentMessage>([message]), Moved: new CancellationTokenSource());
+                    _lanes[to] = lane;
+                    _work.Run(stopping => DeliverLaneAsync(lane, to, stopping), lane.Moved.Token);
                 }
+            }
+        }
+    }
+
+    /// <summary>Stops delivering for the actors that another node owns now, which goes on where this one was.</summary>
+    /// <remarks>What this one has under way may arrive too, which the receiver knows by its number.</remarks>
+    public void DropMoved()
+    {
+        lock (_gate)
+        {
+            foreach (var (to, lane) in _lanes.Where(each => !_actors.IsHere(each.Value.Sender)).ToList())
+            {
+                _lanes.Remove(to);
+                foreach (var message in lane.Waiting)
+                {
+                    _known.Remove((lane.Source, message.Number));
+                }
+
+                lane.Moved.Cancel();
             }
         }
     }
@@ -52,85 +71,32 @@ internal sealed class NodeSends : INodeSends, IAsyncDisposable
         // Only an actor found by key can send, or be started again by it.
         if (actor.Parent is { Parent: null })
         {
-            Run(stopping => TryUntilDoneAsync(() => _actors.StartIfUnsentAsync(actor), stopping));
+            _work.Run(stopping => _work.TryUntilDoneAsync(() => _actors.StartIfUnsentAsync(actor), stopping));
         }
     }
 
-    /// <summary>Starts every actor of this node that a stop or crash left with unsent messages.</summary>
-    public void RecoverAll() => Run(stopping => TryUntilDoneAsync(() => _actors.StartAllUnsentAsync(stopping), stopping));
+    /// <summary>Starts every actor of this node that a stop or crash, or another node, left with work to finish.</summary>
+    public void RecoverAll() => _work.Run(stopping => _work.TryUntilDoneAsync(() => _actors.StartAllUnsentAsync(stopping), stopping));
 
-    /// <summary>Stops delivering. What is not yet handled stays saved, for the next start.</summary>
-    public async ValueTask DisposeAsync()
-    {
-        Task[] running;
-        lock (_gate)
-        {
-            if (_stopping.IsCancellationRequested)
-            {
-                return;
-            }
-
-            _stopping.Cancel();
-            running = [.. _running];
-        }
-
-        await Task.WhenAll(running).ConfigureAwait(false);
-        _stopping.Dispose();
-    }
-
-    private void Run(Func<CancellationToken, Task> work)
-    {
-        lock (_gate)
-        {
-            if (_stopping.IsCancellationRequested)
-            {
-                return;
-            }
-
-            var stopping = _stopping.Token;
-            var task = Task.Run(() => RunUntilStoppedAsync(work, stopping), CancellationToken.None);
-            _running.Add(task);
-            _ = task.ContinueWith(Forget, TaskScheduler.Default);
-        }
-    }
-
-    private void Forget(Task task)
-    {
-        lock (_gate)
-        {
-            _running.Remove(task);
-        }
-    }
-
-    private static async Task RunUntilStoppedAsync(Func<CancellationToken, Task> work, CancellationToken stopping)
-    {
-        try
-        {
-            await work(stopping).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (stopping.IsCancellationRequested)
-        {
-            // The node is stopping, and what was left is saved.
-        }
-    }
-
-    private async Task DeliverLaneAsync(ActorPath sender, (string Source, string Kind, string Key) lane, CancellationToken stopping)
+    private async Task DeliverLaneAsync(Lane lane, (string Source, string Kind, string Key) to, CancellationToken stopping)
     {
         // A lane starts with a message.
         var command = new CommandId(lane.Source, 0);
-        while (TryPeek(lane, out var message))
+        while (TryPeek(lane, to, out var message))
         {
             command = command with { Number = message.Number };
-            var answer = await DeliverAsync(sender, message, command, stopping).ConfigureAwait(false);
-            await ForgetAsync(sender, message, (command, answer with { Trace = message.Trace }), stopping).ConfigureAwait(false);
+            var answer = await DeliverAsync(lane.Sender, message, command, stopping).ConfigureAwait(false);
+            await ForgetAsync(lane.Sender, message, (command, answer with { Trace = message.Trace }), stopping).ConfigureAwait(false);
             lock (_gate)
             {
-                _lanes[lane].Dequeue();
+                // Had it moved, the message may be under way again already.
+                stopping.ThrowIfCancellationRequested();
+                lane.Waiting.Dequeue();
                 _known.Remove((lane.Source, message.Number));
             }
         }
 
-        _actors.Finish(lane.Kind, lane.Key, command);
+        _actors.Finish(to.Kind, to.Key, command);
     }
 
     /// <returns>What came back once it was handled.</returns>
@@ -138,13 +104,13 @@ internal sealed class NodeSends : INodeSends, IAsyncDisposable
     {
         var failures = 0;
         var answer = SentAnswer.None;
-        await TryUntilDoneAsync(
+        await _work.TryUntilDoneAsync(
             async () =>
             {
                 (var reason, answer) = await _actors.DeliverAsync(message, command, failures, stopping).ConfigureAwait(false);
 
                 // Others, such as a node that is down, are not the message's fault.
-                if (reason is nameof(WireAnswer.Failed) or nameof(WireAnswer.Refused) or nameof(WireAnswer.TimedOut) && ++failures == FailuresToReport)
+                if (reason is nameof(WireAnswer.Failed) or nameof(WireAnswer.Refused) or nameof(WireAnswer.TimedOut) && ++failures == NodeWork.FailuresToReport)
                 {
                     _actors.ReportStuck(
                         message.Kind, message.Key, $"Message {message.Number} from '{sender}' was given {failures} times without being handled, the last being {reason}. It is tried again until it is, and later ones from there wait.");
@@ -159,11 +125,11 @@ internal sealed class NodeSends : INodeSends, IAsyncDisposable
     private async Task ForgetAsync(ActorPath sender, UnsentMessage message, (CommandId Command, SentAnswer Answer) handled, CancellationToken stopping)
     {
         var failures = 0;
-        await TryUntilDoneAsync(
+        await _work.TryUntilDoneAsync(
             async () =>
             {
                 var reason = await _actors.ForgetAsync(sender, handled.Command, handled.Answer).WaitAsync(stopping).ConfigureAwait(false);
-                if (reason is not null && ++failures == FailuresToReport)
+                if (reason is not null && ++failures == NodeWork.FailuresToReport)
                 {
                     _actors.ReportStuck(
                         sender.Parent!.Name, // Not null, as only an actor of a kind can send.
@@ -176,45 +142,24 @@ internal sealed class NodeSends : INodeSends, IAsyncDisposable
     }
 
     /// <returns>Whether the lane has a message, without which it is removed.</returns>
-    private bool TryPeek((string Source, string Kind, string Key) lane, [NotNullWhen(true)] out UnsentMessage? message)
+    private bool TryPeek(Lane lane, (string Source, string Kind, string Key) to, [NotNullWhen(true)] out UnsentMessage? message)
     {
         lock (_gate)
         {
-            if (_lanes[lane].TryPeek(out message))
+            if (lane.Waiting.TryPeek(out message))
             {
                 return true;
             }
 
-            _lanes.Remove(lane);
+            _lanes.Remove(to);
+            lane.Moved.Dispose();
             return false;
         }
     }
 
-    /// <param name="attempt">Gives <see langword="null"/> once done, or a word for why not.</param>
-    /// <param name="stopping">Ends the attempts.</param>
-    private async Task TryUntilDoneAsync(Func<Task<string?>> attempt, CancellationToken stopping)
-    {
-        for (var delay = _link.Options.FirstRetryDelay; ; delay = delay * 2 < LongestDelay ? delay * 2 : LongestDelay)
-        {
-            string? reason;
-            try
-            {
-                reason = await attempt().ConfigureAwait(false);
-            }
-#pragma warning disable CA1031 // Whatever went wrong, the message is saved, so trying again is all there is to do.
-            catch (Exception error) when (!stopping.IsCancellationRequested)
-#pragma warning restore CA1031
-            {
-                reason = error.GetType().Name;
-            }
-
-            if (reason is null)
-            {
-                return;
-            }
-
-            _link.CountRetried(reason);
-            await Task.Delay(delay, _link.Time, stopping).ConfigureAwait(false);
-        }
-    }
+    /// <param name="Sender">The actor that sent the messages.</param>
+    /// <param name="Source">What they are numbered under.</param>
+    /// <param name="Waiting">The messages, the first of which is being delivered.</param>
+    /// <param name="Moved">Cancelled when the sender is another node's.</param>
+    private sealed record Lane(ActorPath Sender, string Source, Queue<UnsentMessage> Waiting, CancellationTokenSource Moved);
 }

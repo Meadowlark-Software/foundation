@@ -10,4 +10,7 @@ internal enum WireAnswer
     Handled,
     Failed,
     TimedOut,
+
+    /// <summary>The actor is not on the node that was asked, which did nothing.</summary>
+    Moved,
 }

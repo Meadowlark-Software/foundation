@@ -10,7 +10,7 @@ public sealed class ChannelActorSystem : IActorSystem
     /// <param name="store">Where actors that keep their state keep it, by their path.</param>
     public ChannelActorSystem(TimeProvider time, IActorStore? store = null)
     {
-        _topLevel = new ActorChildren(parent: null, new ActorRuntime(Time: time, Store: store, Sends: null, Replies: null, Failed: null));
+        _topLevel = new ActorChildren(parent: null, new ActorRuntime(Time: time, Store: store, Node: null, Failed: null));
     }
 
     /// <inheritdoc/>

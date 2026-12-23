@@ -8,7 +8,7 @@ using NATS.Client.KeyValueStore;
 
 #pragma warning disable RS0030 // The sample is this one file and has no test, so an injected console would only hide what it shows.
 
-// Run "bank-1" and "bank-2" in two processes, then "client" or "transfers" in a third; the server's address may follow the name.
+// Run "bank-1", "bank-2" and any others in a process each, then "client" or "transfers" in one more; the server's address may follow the name.
 var name = args is [var given, ..] ? given : "client";
 var url = args is [_, var server] ? server : "nats://localhost:4222";
 var cancellationToken = CancellationToken.None;
@@ -18,11 +18,9 @@ var commands = new CommandInboxOptions { Stream = "bank", SubjectPrefix = "bank.
 var jetStream = new NatsJSContext(nats);
 await jetStream.CreateOrUpdateStreamAsync(new StreamConfig(commands.Stream, [$"{commands.SubjectPrefix}.*"]), cancellationToken);
 
-// The same in every process: who owns which account.
-var placement = new RendezvousPlacement(new Dictionary<string, IReadOnlyList<string>> { ["accounts"] = ["bank-1", "bank-2"] });
 var store = await NatsActorStore.OpenAsync(nats, new NatsKVConfig("actors"), cancellationToken);
 var options = new ActorNodeOptions { Name = name, ActorFailed = (actor, error) => Console.WriteLine($"{actor} stopped: {error.Message}") };
-await using var node = new ActorNode(options, placement, new NatsActorTransport(nats), TimeProvider.System, store);
+await using var node = new ActorNode(options, new NatsActorTransport(nats), TimeProvider.System, store);
 
 if (name is not ("client" or "transfers"))
 {

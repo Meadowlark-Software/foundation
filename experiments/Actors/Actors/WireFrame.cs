@@ -23,6 +23,7 @@ internal static class WireFrame
     public const string Reply = "reply";
     public const string Value = "value";
     public const string Ping = "ping";
+    public const string NodesChanged = "nodesChanged";
     public const string Finished = "finished";
     public const string Answer = "answer";
     public const string SetAside = "setAside";

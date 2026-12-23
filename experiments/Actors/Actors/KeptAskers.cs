@@ -14,6 +14,9 @@ internal sealed class KeptAskers<TMessage>
     private readonly ActorRuntime _runtime;
     private readonly SavedState _state;
 
+    // Who asked for what is being handled, and the channel to them, which needs no save to reply.
+    private (string Address, object ReplyTo)? _now;
+
     public KeptAskers(ActorPath actor, ActorKind<TMessage>? kind, ActorRuntime runtime, SavedState state)
     {
         _actor = actor;
@@ -21,6 +24,9 @@ internal sealed class KeptAskers<TMessage>
         _runtime = runtime;
         _state = state;
     }
+
+    /// <summary>Notes that another message is handled next.</summary>
+    public void Begin() => _now = null;
 
     public Asker<TReply> Keep<TReply>(IReplyTo<TReply> replyTo)
     {
@@ -31,15 +37,15 @@ internal sealed class KeptAskers<TMessage>
                 return new Asker<TReply>(string.Empty);
             case SavedReplyTo<TReply> saved:
                 var command = saved.Keep();
-                return Owe<TReply>(string.Create(CultureInfo.InvariantCulture, $"{Sent}{command.Number}/{command.Source}"));
-            case ReplyChannel<TReply> when _runtime.Replies?.Export(replyTo, WireOf<TReply>()) is { } address:
-                return Owe<TReply>(Ask + address);
+                return Owe(string.Create(CultureInfo.InvariantCulture, $"{Sent}{command.Number}/{command.Source}"), replyTo);
+            case ReplyChannel<TReply> when _runtime.Node?.Replies.Export(replyTo, WireOf<TReply>()) is { } address:
+                return Owe(Ask + address, replyTo);
             default:
                 throw new ArgumentException($"Expected the reply channel a handler was given, but was given a {replyTo.GetType()}.", nameof(replyTo));
         }
     }
 
-    /// <summary>Sends the reply as <c>Send</c> does a message: it is saved first, and then given until it is taken.</summary>
+    /// <summary>Replies at once to who asked for what is being handled. To another, sends the reply as <c>Send</c> does a message: it is saved first, and then given until it is taken.</summary>
     public void Reply<TReply>(Asker<TReply> asker, TReply reply)
     {
         _state.CheckCanSend();
@@ -49,11 +55,17 @@ internal sealed class KeptAskers<TMessage>
             return;
         }
 
+        if (_now is { ReplyTo: IReplyTo<TReply> channel } now && now.Address == asker.Address)
+        {
+            channel.Reply(reply);
+            return;
+        }
+
         var wire = WireOf<TReply>();
         var json = WireFrame.WriteValue(json => wire.Write(new WireWriter(json), reply));
         if (asker.Address.StartsWith(Ask, StringComparison.Ordinal))
         {
-            _state.SendReply(new UnsentMessage(Number: 0, Kind: UnsentMessage.ToAsk, Key: asker.Address[Ask.Length..], Json: json, WantsReply: false));
+            Send(new UnsentMessage(Number: 0, Kind: UnsentMessage.ToAsk, Key: asker.Address[Ask.Length..], Json: json, WantsReply: false));
         }
         else if (asker.Address.StartsWith(Sent, StringComparison.Ordinal)
             && asker.Address.Split('/', 3) is [_, var number, var source]
@@ -61,20 +73,23 @@ internal sealed class KeptAskers<TMessage>
             // A source is the path of who sends under it, and an ID.
             && source.Split('@')[0].Split('/') is ["", var kind, var key])
         {
-            _state.SendReply(new UnsentMessage(Number: 0, Kind: kind, Key: key, Json: json, WantsReply: false)
+            Send(new UnsentMessage(Number: 0, Kind: kind, Key: key, Json: json, WantsReply: false)
             {
                 RepliesTo = new CommandId(source, ulong.Parse(number, CultureInfo.InvariantCulture)),
             });
         }
         else
         {
-            throw new ArgumentException($"Expected an asker that {nameof(Keep)} made, but was given '{asker.Address}'.", nameof(asker));
+            throw new ArgumentException($"Expected an asker that a handler was given, but was given '{asker.Address}'.", nameof(asker));
         }
     }
 
-    private Asker<TReply> Owe<TReply>(string address)
+    private void Send(UnsentMessage reply) => _state.Work.Outbox.AddReply(_actor, reply, _runtime.Time);
+
+    private Asker<TReply> Owe<TReply>(string address, IReplyTo<TReply> replyTo)
     {
         _state.Owed.Add(address);
+        _now = (address, replyTo);
         return new Asker<TReply>(address);
     }
 

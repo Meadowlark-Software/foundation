@@ -27,6 +27,9 @@ internal sealed class HandledCommands
     // Those not yet saved, which a save that fails must not lose.
     private readonly Dictionary<string, (ulong Number, long At)> _notices = new(StringComparer.Ordinal);
 
+    // Those a save is to include, which are dropped after it. Others may come before that.
+    private readonly Dictionary<string, (ulong Number, long At)> _taken = new(StringComparer.Ordinal);
+
     public bool Contains(CommandId command) => _last.TryGetValue(command.Source, out var last) && command.Number <= last;
 
     /// <returns>The reply to a command handled, if its source wants one and may still not have it.</returns>
@@ -60,6 +63,8 @@ internal sealed class HandledCommands
     {
         foreach (var (source, notice) in _notices)
         {
+            _taken[source] = notice;
+
             // One that has given another command since is not finished.
             if (_last.TryGetValue(source, out var last) && last <= notice.Number)
             {
@@ -77,7 +82,15 @@ internal sealed class HandledCommands
     }
 
     /// <summary>Drops the notices, now that what <see cref="Tidy"/> made of them is saved.</summary>
-    public void DropNotices() => _notices.Clear();
+    public void DropNotices()
+    {
+        foreach (var taken in _taken)
+        {
+            ((ICollection<KeyValuePair<string, (ulong Number, long At)>>)_notices).Remove(taken);
+        }
+
+        _taken.Clear();
+    }
 
     public void Write(Utf8JsonWriter json)
     {
@@ -117,6 +130,7 @@ internal sealed class HandledCommands
         _last.Clear();
         _finished.Clear();
         _replies.Clear();
+        _taken.Clear();
         foreach (var command in saved.GetProperty(Commands).EnumerateObject())
         {
             _last[command.Name] = command.Value.GetUInt64();

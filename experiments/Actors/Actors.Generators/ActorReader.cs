@@ -117,7 +117,7 @@ internal static class ActorReader
 
         handlers.Add(message, new Handler(
             Case: message.ToDisplayString(Qualified),
-            Extras: new EquatableArray<bool>([.. method.Parameters.Skip(1).Select(parameter => ActorTypes.Is(parameter.Type, "IReplyTo"))]),
+            Extras: new EquatableArray<string>([.. method.Parameters.Skip(1).Select(parameter => ExtraOf(parameter.Type))]),
             IsAsync: IsValueTask(method.ReturnType),
             ReturnsReply: Returned(method) is not null));
     }
@@ -140,22 +140,30 @@ internal static class ActorReader
     private static string? ExtrasProblem(IMethodSymbol method, INamedTypeSymbol protocol)
     {
         var extras = method.Parameters.Skip(1).Select(parameter => parameter.Type).ToList();
-        var wrong = extras.FirstOrDefault(type => !ActorTypes.Is(type, "IReplyTo") && !IsContextOf(type, protocol));
+        var wrong = extras.FirstOrDefault(type => ExtraOf(type) == Handler.Context && !IsContextOf(type, protocol));
         if (wrong is not null)
         {
-            return $"may take an IReplyTo<TReply> and IActorContext<{protocol.Name}> after the message, but takes {wrong.ToDisplayString()}";
+            return $"may take an IReplyTo<TReply> or Asker<TReply>, and IActorContext<{protocol.Name}>, after the message, but takes {wrong.ToDisplayString()}";
         }
 
-        return extras.Select(type => type.Name).Distinct().Count() == extras.Count ? null : "must not take the same thing twice";
+        if (extras.Any(type => ExtraOf(type) == Handler.Asker) && !ActorTypes.IsStateful(method.ContainingType))
+        {
+            return "takes an Asker<TReply>, which is to be kept in the actor's state, but the actor does not implement IStateful<TState>; take an IReplyTo<TReply>";
+        }
+
+        // Of the two ways to reply, one is enough.
+        return extras.Select(type => ExtraOf(type) == Handler.Context).Distinct().Count() == extras.Count ? null : "must not take the same thing twice";
     }
 
-    // A request is replied to by returning the reply, or by taking the channel to reply to later, and nothing else is.
+    private static string ExtraOf(ITypeSymbol type) => ActorTypes.Is(type, Handler.ReplyTo) ? Handler.ReplyTo : ActorTypes.Is(type, Handler.Asker) ? Handler.Asker : Handler.Context;
+
+    // A request is replied to by returning the reply, or by taking who to reply to, and nothing else is.
     private static string? ReplyProblem(IMethodSymbol method)
     {
         var message = method.Parameters[0].Type;
         var replies = ActorTypes.RepliesOf(message);
         var returned = Returned(method);
-        var channel = method.Parameters.Skip(1).Select(parameter => parameter.Type).FirstOrDefault(type => ActorTypes.Is(type, "IReplyTo"));
+        var channel = method.Parameters.Skip(1).Select(parameter => parameter.Type).FirstOrDefault(type => ExtraOf(type) != Handler.Context);
         var given = returned ?? (channel as INamedTypeSymbol)?.TypeArguments[0];
         if (replies.Count == 0)
         {
@@ -177,7 +185,7 @@ internal static class ActorReader
         var reply = replies[0].ToDisplayString();
         return SymbolEqualityComparer.Default.Equals(given, replies[0])
             ? null
-            : $"must return {message.Name}'s reply, as {reply} or ValueTask<{reply}>, or take an IReplyTo<{reply}> to reply later";
+            : $"must return {message.Name}'s reply, as {reply} or ValueTask<{reply}>, or take an IReplyTo<{reply}> to pass on, or an Asker<{reply}> to keep in the state and reply later";
     }
 
     /// <summary>Finds what a handler returns, itself or in a task, if anything.</summary>

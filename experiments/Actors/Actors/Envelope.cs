@@ -35,6 +35,10 @@ internal closed record Envelope<TMessage>
     /// <param name="Done">Told whether it is handled.</param>
     public sealed record LateReply(CommandId Request, byte[] Reply, CommandId Command, TaskCompletionSource<bool> Done) : Envelope<TMessage>;
 
+    /// <param name="Command">Which reminder is due.</param>
+    /// <param name="Done">Told whether the actor is rid of it.</param>
+    public sealed record ReminderDue(CommandId Command, TaskCompletionSource<bool> Done) : Envelope<TMessage>;
+
     /// <param name="Command">Which message was set aside.</param>
     /// <param name="IsRetry">Whether to handle it now, rather than drop it.</param>
     /// <param name="Done">Told whether the actor is rid of it.</param>

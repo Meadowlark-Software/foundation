@@ -39,8 +39,8 @@ Which project may reference which.
 | `Actors.Tests` | `Actors`, and `Actors.Generators` as an analyzer; the `Microsoft.Extensions.TimeProvider.Testing` package |
 | `Actors.Generators.Tests` | `Actors`, whose types the snippets use, `Actors.Generators`; the `Microsoft.CodeAnalysis.CSharp` package |
 | `Actors.Nats.Tests` | `Actors.Nats`, and `Actors.Generators` as an analyzer; the `Testcontainers.Nats` package |
-| `Actors.Shop.Tests` | `Actors.Shop`, `Actors.Testing` |
-| `Actors.Testing.Tests` | `Actors.Testing`, and `Actors.Generators` as an analyzer |
+| `Actors.Shop.Tests` | `Actors.Shop`, `Actors.Testing`; the `Microsoft.Extensions.TimeProvider.Testing` package |
+| `Actors.Testing.Tests` | `Actors.Testing`, and `Actors.Generators` as an analyzer; the `Microsoft.Extensions.TimeProvider.Testing` package |
 | `AppHost.Tests` | `AppHost`, `AppHost.Tests.Shared`, `Platform`, `ServiceDefaults`, which says where the probes must ask; the `Aspire.Hosting.Azure.AppContainers` package, for a real Container Apps environment, and `Aspire.Hosting.Docker`, for a real Compose environment |
 | `AppHost.Testing.Tests` | `AppHost.Testing`, `AppHost.Azure`, whose ingress helper the hosts it builds are published with, `AppHost.Tests.Shared`; `Hosting`, `ServiceDefaults` and `Web`, whose settings checks the hosts it builds run |
 | `AppHost.Azure.Tests` | `AppHost.Azure`, `AppHost.Tests.Shared`, for the same model and publish step as `AppHost.Tests`, `Architecture.Xunit`, for the registration check of a method it alone can call, `Platform`; the `Microsoft.Extensions.TimeProvider.Testing` package |

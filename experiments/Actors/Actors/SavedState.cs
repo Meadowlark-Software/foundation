@@ -3,17 +3,19 @@ using System.Text.Json;
 namespace Meadowlark.Foundation.Actors;
 
 /// <summary>One actor's state as last saved, and the durable commands it has handled.</summary>
-/// <remarks>For an actor that keeps no state, it runs the handlers and does nothing else.</remarks>
+/// <remarks>
+/// Handling a message and saving what it did are two steps, so that one save can do for several messages. Until it is done,
+/// whatever they would have others know is held. For an actor that keeps no state, it runs the handlers and does nothing else.
+/// </remarks>
 internal sealed class SavedState
 {
     private const string State = "state";
 
     private readonly HandledCommands _commands = new();
+    private readonly List<HeldReplies> _held = [];
     private readonly ActorPath _actor;
     private readonly ActorRuntime _runtime;
     private readonly IActorStore? _store;
-    private readonly Outbox _outbox = new();
-    private readonly SetAsideMessages _setAside = new();
     private readonly WorkMark _mark;
     private readonly bool _isKept;
 
@@ -26,6 +28,9 @@ internal sealed class SavedState
     // Null while what the store holds is unknown: before the first load, and after a save that failed.
     private (byte[] Json, ulong Revision)? _saved;
 
+    // What the last message left, or null once it is saved.
+    private HandledState? _handled;
+
     public SavedState(object actor, ActorPath path, ActorRuntime runtime)
     {
         _isKept = actor is IStateful;
@@ -36,48 +41,37 @@ internal sealed class SavedState
 
         _actor = path;
         _runtime = runtime;
-        _store = runtime.Store;
-        _mark = new WorkMark(path, _isKept ? runtime.Store : null);
+        _store = _isKept ? runtime.Store : null;
+        _mark = new WorkMark(path, _isKept ? runtime.Node?.Marks : null);
     }
 
     /// <summary>Gets a value indicating whether the actor's state is kept, but what is in the store is not known.</summary>
     public bool IsUnknown => _isKept && _saved is null;
 
+    /// <summary>Gets a value indicating whether messages were handled that no save was made for yet.</summary>
+    public bool IsUnsaved => _held.Count > 0;
+
+    /// <summary>Gets a value indicating whether the last handler had to wait for something.</summary>
+    public bool DidWait { get; private set; }
+
     /// <summary>Gets the replies that the message being handled leaves for later.</summary>
     public OwedReplies Owed { get; } = new();
 
-    /// <summary>Gets the messages the actor has set aside.</summary>
-    public IReadOnlyList<SetAsideMessage> SetAside => _setAside.All;
-
-    private bool HasWork => _outbox.HasMessages || _setAside.All.Count > 0;
-
-    /// <summary>Tells whether a saved actor has messages to send, or set aside, without knowing its state.</summary>
-    public static bool HasUnfinished(byte[] json)
-    {
-        try
-        {
-            using var document = JsonDocument.Parse(json, WireFrame.Strict);
-            return SetAsideMessages.AreIn(document.RootElement) || Outbox.HasUnsent(json);
-        }
-        catch (Exception error) when (error is JsonException or InvalidOperationException)
-        {
-            // Unreadable, which starting the actor would say, so the first message to it does.
-            return false;
-        }
-    }
+    /// <summary>Gets what the actor has still to do. A handler changes it as it does the state.</summary>
+    public SavedWork Work { get; } = new();
 
     public bool HasHandled(CommandId? command) => command is not null && _commands.Contains(command);
 
     /// <returns>The reply to a command handled, if its sender wants one.</returns>
     public byte[]? ReplyTo(CommandId command) => _commands.ReplyTo(command);
 
-    /// <summary>Finds a message sent that is not known to be handled.</summary>
-    public UnsentMessage? FindUnsent(CommandId command) => _outbox.Find(command);
+    /// <summary>Notes that a command is as good as handled, though its handler failed.</summary>
+    public void SkipCommand(CommandId command) => _commands.Add(command);
 
     /// <summary>Notes that a sender will not give a command again. That goes with a later save, as it is not worth one.</summary>
     public void FinishCommand(CommandId command, TimeSpan wait) => _commands.Finish(command, _runtime.Time.GetUtcNow() + Delivery.Extra(wait));
 
-    /// <summary>Gives an actor the state last saved, loading it if that is not known.</summary>
+    /// <summary>Gives an actor the state its last handled message left, loading it if that is not known.</summary>
     public async Task RestoreAsync(object actor)
     {
         if (actor is not IStateful stateful || _store is null)
@@ -85,20 +79,23 @@ internal sealed class SavedState
             return;
         }
 
-        _initial ??= Write(stateful);
+        _initial ??= Write(stateful, Work.Outbox);
         if (_saved is null)
         {
             var stored = await _store.LoadAsync(_actor).ConfigureAwait(false);
             _saved = (stored?.Json ?? _initial, stored?.Revision ?? 0);
         }
 
-        Read(stateful, _saved.Value.Json);
-        if (HasWork)
+        Read(stateful, _handled?.Json ?? _saved.Value.Json);
+        if (_handled is null)
         {
-            await _mark.SetAsync().ConfigureAwait(false);
-        }
+            if (Work.IsAny)
+            {
+                await _mark.SetAsync().ConfigureAwait(false);
+            }
 
-        _outbox.Dispatch(_actor, _runtime.Sends);
+            Dispatch(Take(_saved.Value.Json, isLast: false));
+        }
     }
 
     /// <summary>Takes over a mark an earlier run left, so that this one removes it when it stops with nothing to finish.</summary>
@@ -108,85 +105,25 @@ internal sealed class SavedState
     public void Send<TOther>(IActorRef<TOther> receiver, TOther message)
     {
         CheckCanSend();
-        _outbox.Add(_actor, receiver, message, _wantsReply!, _runtime.Time); // Not null, as was just checked.
-    }
-
-    /// <summary>As <see cref="Send"/>, for a reply to an asker that was kept.</summary>
-    public void SendReply(UnsentMessage reply)
-    {
-        CheckCanSend();
-        _outbox.AddReply(_actor, reply, _runtime.Time);
+        Work.Outbox.Add(_actor, receiver, message, _wantsReply!, _runtime.Time); // Not null, as was just checked.
     }
 
     /// <exception cref="InvalidOperationException">What the actor sends now would not be saved.</exception>
     public void CheckCanSend()
     {
-        if (!_isKept || _runtime.Sends is null || _actor.Parent is not { Parent: null })
+        if (!_isKept || _runtime.Node is null || _actor.Parent is not { Parent: null })
         {
             throw new InvalidOperationException(
-                $"'{_actor}' cannot send a message that must arrive, as it must be saved first; only an {nameof(IStateful)} actor served by a node can.");
+                $"'{_actor}' cannot send a message that must arrive, or be reminded, as that must be saved first; only an {nameof(IStateful)} actor served by a node can.");
         }
 
         if (_wantsReply is null)
         {
-            throw new InvalidOperationException($"'{_actor}' is not handling a message, so there is no save for this one to go with.");
+            throw new InvalidOperationException($"'{_actor}' is not handling a message, so there is no save for this to go with.");
         }
     }
 
-    /// <summary>Saves that a request sent was handled, though its reply is to come later.</summary>
-    public async Task AwaitReplyAsync(object actor, UnsentMessage request)
-    {
-        if (actor is IStateful stateful && _store is not null)
-        {
-            _outbox.Await(request);
-            await SaveAsync(stateful, _store).ConfigureAwait(false);
-        }
-    }
-
-    /// <summary>Saves that a message sent was handled, so it is not sent again.</summary>
-    public async Task ForgetSentAsync(object actor, CommandId command)
-    {
-        if (actor is IStateful stateful && _store is not null)
-        {
-            _outbox.Remove(command.Source, command.Number);
-            await SaveAsync(stateful, _store).ConfigureAwait(false);
-        }
-    }
-
-    /// <summary>Runs the handler of the reply to a message sent, which is forgotten if that and the save succeed.</summary>
-    public Task HandleReplyAsync(object actor, Func<ValueTask> handler, CommandId command, Func<string, string, bool> wantsReply) => HandleAsync(
-        actor,
-        () =>
-        {
-            _outbox.Remove(command.Source, command.Number);
-            return handler();
-        },
-        null,
-        wantsReply);
-
-    /// <summary>Saves a message the actor fails to handle, and that it counts as handled.</summary>
-    public async Task SetAsideAsync(object actor, SetAsideMessage message)
-    {
-        if (actor is IStateful stateful && _store is not null)
-        {
-            _commands.Add(message.Command);
-            _setAside.Add(message);
-            await SaveAsync(stateful, _store).ConfigureAwait(false);
-        }
-    }
-
-    /// <summary>Runs the handler of a message set aside, which is one no longer if that and the save succeed.</summary>
-    public Task HandleSetAsideAsync(object actor, Func<ValueTask> handler, SetAsideMessage message, Func<string, string, bool> wantsReply) => HandleAsync(
-        actor,
-        () =>
-        {
-            _setAside.Remove(message);
-            return handler();
-        },
-        null,
-        wantsReply);
-
-    /// <summary>Runs a handler, then saves the state if it changed, then sends the replies and messages the handler made.</summary>
+    /// <summary>Runs a handler. What it did is saved, and the replies and messages it made are sent, by <see cref="CommitAsync"/>.</summary>
     /// <param name="actor">The actor, already restored.</param>
     /// <param name="handler">The handler.</param>
     /// <param name="delivery">How the message it handles was delivered, if it is to be confirmed.</param>
@@ -194,7 +131,7 @@ internal sealed class SavedState
     /// <param name="isLast">Whether the actor then stops.</param>
     public async Task HandleAsync(object actor, Func<ValueTask> handler, Delivery? delivery, Func<string, string, bool> wantsReply, bool isLast = false)
     {
-        var command = delivery?.Command;
+        DidWait = false;
         if (actor is not IStateful stateful || _store is null)
         {
             // An actor started by another's handler would otherwise have its replies held by that one.
@@ -203,41 +140,38 @@ internal sealed class SavedState
             return;
         }
 
+        if (_saved is null)
+        {
+            throw new InvalidOperationException($"'{_actor}' was not restored before it was given a message.");
+        }
+
         var replies = new HeldReplies();
         HeldReplies.Hold(replies);
         _wantsReply = wantsReply;
         Owed.Clear();
         try
         {
-            await handler().ConfigureAwait(false);
+            await RunAsync(handler).ConfigureAwait(false);
             Owed.CheckHeldBy(stateful, _actor);
-            if (command is not null)
+            if (delivery?.Command is { } command)
             {
-                _commands.Add(command, delivery?.Reply);
+                _commands.Add(command, delivery.Reply);
             }
 
             // Only then, so that a question, which changes nothing, is not a save.
-            if (command is not null || isLast)
+            if (delivery?.Command is not null || isLast)
             {
                 _commands.Tidy(_runtime.Time.GetUtcNow());
             }
 
             // Then nothing is left of the actor, and its state is deleted.
-            if (isLast && _outbox.IsEmpty && Write(stateful, new Outbox()).AsSpan().SequenceEqual(_initial))
+            if (isLast && Work.Outbox.IsEmpty && Write(stateful, new Outbox()).AsSpan().SequenceEqual(_initial))
             {
-                _outbox.StartOver();
+                Work.Outbox.StartOver();
             }
 
-            await SaveAsync(stateful, _store).ConfigureAwait(false);
-            if (command is not null || isLast)
-            {
-                _commands.DropNotices();
-            }
-
-            if (isLast && !HasWork)
-            {
-                await _mark.ClearAsync().ConfigureAwait(false);
-            }
+            _handled = Take(Write(stateful, Work.Outbox), isLast);
+            _held.Add(replies);
         }
         catch
         {
@@ -248,52 +182,143 @@ internal sealed class SavedState
         {
             _wantsReply = null;
         }
-
-        _outbox.Dispatch(_actor, _runtime.Sends);
-        replies.Release();
     }
 
-    private async Task SaveAsync(IStateful actor, IActorStore store)
+    /// <summary>Has something done once the message just handled is saved.</summary>
+    /// <param name="saved">What is done.</param>
+    /// <param name="failed">What is done instead if it cannot be.</param>
+    public void WhenSaved(Action saved, Action failed)
+    {
+        if (_held is [.., var last])
+        {
+            last.Add(saved, failed);
+        }
+        else
+        {
+            saved();
+        }
+    }
+
+    /// <summary>Saves the state if it changed, then sends what the messages handled since the last save have others know.</summary>
+    /// <remarks>If it throws, all of them have failed, and the actor must be restored.</remarks>
+    public async Task CommitAsync()
+    {
+        if (_store is null)
+        {
+            return;
+        }
+
+        // What this has others do is no part of a handler that may be running.
+        HeldReplies.Hold(null);
+        if (_handled is { } handled)
+        {
+            try
+            {
+                await SaveAsync(handled, _store).ConfigureAwait(false);
+            }
+            catch
+            {
+                Abandon();
+                throw;
+            }
+
+            _handled = null;
+            Dispatch(handled);
+        }
+
+        HeldReplies[] held = [.. _held];
+        _held.Clear();
+        foreach (var replies in held)
+        {
+            replies.Release();
+        }
+    }
+
+    /// <summary>Undoes all that was handled and not saved. The actor must then be restored.</summary>
+    public void Abandon()
+    {
+        _handled = null;
+        HeldReplies[] held = [.. _held];
+        _held.Clear();
+        foreach (var replies in held)
+        {
+            replies.Drop();
+        }
+    }
+
+    // A handler that waits for something does not keep those before it waiting too.
+    private async Task RunAsync(Func<ValueTask> handler)
+    {
+        var running = handler().AsTask();
+        DidWait = !running.IsCompleted;
+        if (DidWait && IsUnsaved)
+        {
+            try
+            {
+                await CommitAsync().ConfigureAwait(false);
+            }
+            catch
+            {
+                // It started from what is now undone, so what becomes of it does not matter, but two may not run at once.
+                await running.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                throw;
+            }
+        }
+
+        await running.ConfigureAwait(false);
+    }
+
+    private async Task SaveAsync(HandledState handled, IActorStore store)
     {
         if (_saved is not { } saved)
         {
             throw new InvalidOperationException($"'{_actor}' was not restored before it was saved.");
         }
 
-        var json = Write(actor);
-        if (json.AsSpan().SequenceEqual(saved.Json))
+        if (!handled.Json.AsSpan().SequenceEqual(saved.Json))
         {
-            return;
+            if (handled.HasWork)
+            {
+                await _mark.SetAsync().ConfigureAwait(false);
+            }
+
+            _saved = null;
+
+            // One that is as if it never handled anything is not worth keeping.
+            var revision = handled.Json.AsSpan().SequenceEqual(_initial)
+                ? await store.DeleteAsync(_actor, saved.Revision).ConfigureAwait(false)
+                : await store.SaveAsync(_actor, handled.Json, saved.Revision).ConfigureAwait(false);
+            _saved = (handled.Json, revision ?? throw new ActorStateConflictException(
+                $"'{_actor}' was changed elsewhere since revision {saved.Revision}, so another copy of it is running."));
         }
 
-        if (HasWork)
+        _commands.DropNotices();
+        if (handled is { IsLast: true, HasWork: false })
         {
-            await _mark.SetAsync().ConfigureAwait(false);
+            await _mark.ClearAsync().ConfigureAwait(false);
         }
-
-        _saved = null;
-        if (json.AsSpan().SequenceEqual(_initial))
-        {
-            // It is as if it never handled anything, so it is not worth keeping.
-            _saved = (json, await store.DeleteAsync(_actor, saved.Revision).ConfigureAwait(false) ?? throw Conflict(saved.Revision));
-            return;
-        }
-
-        var revision = await store.SaveAsync(_actor, json, saved.Revision).ConfigureAwait(false)
-            ?? throw Conflict(saved.Revision);
-        _saved = (json, revision);
     }
 
-    private ActorStateConflictException Conflict(ulong revision) =>
-        new($"'{_actor}' was changed elsewhere since revision {revision}, so another copy of it is running.");
+    private void Dispatch(HandledState handled)
+    {
+        if (handled.Unsent is { Source: { } source, Messages: { Count: > 0 } messages })
+        {
+            _runtime.Node?.Sends.Add(_actor, source, messages);
+        }
 
-    private byte[] Write(IStateful actor, Outbox? outbox = null) => WireFrame.Write(json =>
+        _runtime.Node?.Reminders.Set(_actor, handled.Reminders);
+    }
+
+    private HandledState Take(byte[] json, bool isLast) => new(Json: json, Unsent: Work.Outbox.Take(), Reminders: Work.Reminders.All, HasWork: Work.IsAny, IsLast: isLast);
+
+    private byte[] Write(IStateful actor, Outbox outbox) => WireFrame.Write(json =>
     {
         json.WritePropertyName(State);
         actor.WriteState(new WireWriter(json));
         _commands.Write(json);
-        (outbox ?? _outbox).Write(json);
-        _setAside.Write(json);
+        outbox.Write(json);
+        Work.SetAside.Write(json);
+        Work.Reminders.Write(json);
     });
 
     private void Read(IStateful actor, byte[] json)
@@ -301,7 +326,6 @@ internal sealed class SavedState
         using var document = JsonDocument.Parse(json, WireFrame.Strict);
         actor.ReadState(new WireReader(document.RootElement.GetProperty(State)));
         _commands.Read(document.RootElement);
-        _outbox.Read(document.RootElement);
-        _setAside.Read(document.RootElement);
+        Work.Read(document.RootElement);
     }
 }

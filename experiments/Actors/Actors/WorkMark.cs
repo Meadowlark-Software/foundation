@@ -5,26 +5,26 @@ namespace Meadowlark.Foundation.Actors;
 internal sealed class WorkMark
 {
     private readonly ActorPath _actor;
-    private readonly IActorStore? _store;
+    private readonly IWorkMarks? _marks;
     private ulong? _mark;
 
-    public WorkMark(ActorPath actor, IActorStore? store)
+    public WorkMark(ActorPath actor, IWorkMarks? marks)
     {
         _actor = actor;
-        _store = store;
+        _marks = marks;
     }
 
     public async Task SetAsync()
     {
-        if (_mark is null && _store is not null)
+        if (_mark is null && _marks is not null)
         {
-            _mark = await _store.MarkAsync(_actor).ConfigureAwait(false);
+            _mark = await _marks.MarkAsync(_actor).ConfigureAwait(false);
         }
     }
 
     public async Task ClearAsync()
     {
-        if (_mark is not { } mark || _store is null)
+        if (_mark is not { } mark || _marks is null)
         {
             return;
         }
@@ -32,7 +32,7 @@ internal sealed class WorkMark
         _mark = null;
         try
         {
-            await _store.UnmarkAsync(_actor, mark).ConfigureAwait(false);
+            await _marks.UnmarkAsync(_actor, mark).ConfigureAwait(false);
         }
 #pragma warning disable CA1031 // A mark that stays costs one needless start of the actor, which then removes it.
         catch (Exception)

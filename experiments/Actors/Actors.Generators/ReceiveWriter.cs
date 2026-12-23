@@ -22,7 +22,12 @@ internal static class ReceiveWriter
         {
             var name = "message" + index++;
             var replyTo = "context.ReplyTo(" + name + ")";
-            var call = "Handle(" + name + string.Concat(handler.Extras.Select(isReplyTo => isReplyTo ? ", " + replyTo : ", context")) + ")";
+            var call = "Handle(" + name + string.Concat(handler.Extras.Select(extra => extra switch
+            {
+                Handler.ReplyTo => ", " + replyTo,
+                Handler.Asker => ", context.AskerOf(" + name + ")",
+                _ => ", context",
+            })) + ")";
             source.AppendLine("            case " + handler.Case + " " + name + ":");
             if (handler.IsAsync)
             {

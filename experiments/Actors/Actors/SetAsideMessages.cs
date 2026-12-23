@@ -11,8 +11,7 @@ internal sealed class SetAsideMessages
 
     public IReadOnlyList<SetAsideMessage> All => [.. _messages];
 
-    /// <summary>Tells whether a saved actor has any, without knowing its state.</summary>
-    public static bool AreIn(JsonElement saved) => saved.TryGetProperty(SetAside, out _);
+    public bool IsEmpty => _messages.Count == 0;
 
     /// <summary>Reads those of a saved actor, without knowing its state.</summary>
     public static IReadOnlyList<SetAsideMessage> In(byte[] json)

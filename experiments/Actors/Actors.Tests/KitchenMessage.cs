@@ -1,6 +1,6 @@
 namespace Meadowlark.Foundation.Actors.Tests;
 
-/// <summary>Asks for a dish, which is there only once someone says <see cref="Serve"/>. An order for "air" is not written down.</summary>
+/// <summary>Asks for a dish, which is there only once someone says <see cref="Serve"/>. An order for "air" is not written down, and "water" is always there.</summary>
 public sealed record Cook(string Dish) : IRequest<string>;
 
 /// <summary>Replies to everyone who waits.</summary>

@@ -4,7 +4,7 @@ namespace Meadowlark.Foundation.Actors;
 /// <typeparam name="TReply">The reply's type.</typeparam>
 /// <param name="Address">Where the reply goes, which only the runtime reads.</param>
 /// <remarks>
-/// <see cref="IActorContext{TMessage}.Keep"/> makes one, and <see cref="IActorContext{TMessage}.Reply"/> replies to it, however
-/// many messages, restarts or crashes later.
+/// A handler takes one after the request, and must put it in the state or reply to it. <see cref="IActorContext{TMessage}.Reply"/>
+/// replies to it, however many messages, restarts or crashes later.
 /// </remarks>
 public sealed record Asker<TReply>(string Address);

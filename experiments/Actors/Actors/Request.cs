@@ -15,7 +15,7 @@ internal static class Request
         if (replyTo is ISavedReplyTo)
         {
             throw new InvalidOperationException(
-                "A request that came by Send cannot be passed on, as its reply must be saved with what this handler does; reply to it here, or Keep who sent it in the state, and Send the other request.");
+                "A request that came by Send cannot be passed on, as its reply must be saved with what this handler does; reply to it here, or take an Asker, keep it in the state, and Send the other request.");
         }
 
         return replyTo is ReplyChannel<TReply> channel ? channel.PassOn(copy => tell(request, copy)) : tell(request, replyTo);

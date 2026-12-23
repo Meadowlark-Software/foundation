@@ -37,7 +37,7 @@ var balance = (await account.GetBalanceAsync(cancellationToken)).Require();
 Across processes, serve it from a node and find it by key:
 
 ```csharp
-await using var node = new ActorNode(new ActorNodeOptions { Name = "bank-1" }, placement, new NatsActorTransport(nats), TimeProvider.System);
+await using var node = new ActorNode(new ActorNodeOptions { Name = "bank-1" }, new NatsActorTransport(nats), TimeProvider.System, store);
 node.Serve(AccountMessage.Kind, id => new Account());
 await node.StartAsync(cancellationToken);
 
@@ -64,17 +64,17 @@ Some mistakes compile, and lose data or stall only when something crashes or is 
 | `ACT014` | The handler of an `IQuestion` that sets a field or property of the actor, or tells another anything | Make it an `IRequest`, or mark a cache `[NotSaved]` |
 | `ACT015` | An actor that keeps its state asks another an `IRequest`, or waits for it with `DeliverAsync` or `TellAsync`: what that did stands, though the asker then fails and forgets it | `context.Send`, or make the message an `IQuestion` if it only reads |
 | `ACT016` | An actor sends an `IRequest`, but has no `HandleReply` for it, so nobody would notice a refusal | Declare it, empty if the reply does not matter |
-| `ACT017` | A handler that changes `State` and gives work to `Run`: a crash loses the work, and the state waits for it | `Send` a message to an actor that does the work in its handler, or have `OnSignal` run again what the state still waits for |
+| `ACT017` | A handler that changes `State` and gives work to `Run`, or uses `Schedule`: a crash loses the work or timer, and the state waits for it | `Remind` instead of `Schedule`. For work, `Send` a message to an actor that does the work in its handler, or have `OnSignal` run again what the state still waits for |
 
 ## In and out of process
 
 `IActorRef<T>` is the same type for both, and its outcomes are those of the harder case, so code that uses an actor
 does not change when the actor moves:
 
-- **Who owns a key.** `IActorPlacement` answers it, and every node must answer alike. `RendezvousPlacement` hashes the
-  key over a fixed list of nodes for each kind; adding a node moves only the keys it takes over. A node refuses a
-  message for a key its own placement gives to another, so nodes that disagree fail loudly instead of running two
-  copies.
+- **Who owns a key.** The nodes that serve its kind share the keys out by a hash, and [find each
+  other](#nodes-that-come-and-go) in the store. A node given an `IActorPlacement` goes by that instead, which every node
+  must have alike. `RendezvousPlacement` is one over a fixed list of nodes, and needs no store. Its actors never move,
+  and a node refuses a message for a key that it gives to another.
 - **How a message gets there.** To its own node it is passed by reference, with no JSON. To another it goes through the
   generated codec and `IActorTransport`.
 - **When an actor starts.** At the first message to its key, on the node that owns it.
@@ -96,6 +96,24 @@ repeated property is refused, except that a missing one that may be null is null
 same protocol. A union is an object named for its case:
 `{"Deposit":{"amount":10}}`.
 
+### Nodes that come and go
+
+No node is given a list of the others. Each says in the store every five seconds that it runs, and what it serves, and
+sees who else does:
+
+- **One that starts** takes its share of the actors at once.
+- **One that stops in order** gives its own up at once.
+- **One that crashes** is taken off about 25 seconds after it was last heard of, and the others take its actors over
+  with what these had still to send or be reminded of. If it is started again sooner, nothing moves.
+
+An address looks its actor's node up at each send, so whoever holds one notices nothing but a wait. Until a crashed node
+is taken off, its actors are `Unreachable`; `Send` waits for them. A plain `Tell` during a move can be lost, as ever.
+
+For a moment two nodes may each run a copy of an actor. The store refuses the older one's save, so one that keeps its
+state is as safe as with one copy. One that does not starts afresh wherever it moves.
+
+A node that serves nothing, such as a client, takes part in the same way.
+
 ## Saved state
 
 An actor keeps its state by declaring it, and its JSON is generated like a message's:
@@ -111,11 +129,14 @@ public sealed partial class Account : IActor<AccountMessage>, IStateful<AccountS
 }
 ```
 
-Its node or system is given an `IActorStore`, such as `NatsActorStore`, which keeps each actor under its path in a NATS
-key-value bucket. The state is then:
+Its system is given an `IActorStore`, which only loads, saves and deletes states. Its node is given an `INodeStore`,
+which also marks actors with work to finish (`IWorkMarks`) and holds the nodes' claims (`INodeClaims`). `NatsActorStore`
+is one, and keeps each actor under its path in a NATS key-value bucket. The state is then:
 
 - **Loaded** before the first message, on whichever node the actor starts.
-- **Saved** after each message that changed it. A reply waits for the save, so nobody is told of what could be lost.
+- **Saved** before anyone is told of a change. A reply waits for the save, so nobody is told of what could be lost.
+  While more messages wait, up to 5 ms of them share one save. If it fails, all of them have; if one handler fails, the
+  others are saved without it.
 - **Put back** to what was last saved when a handler throws, whatever the supervision strategy decides. The replies that
   handler made are dropped, and their askers are told `Failed`.
 - **Never overwritten by a second copy.** A save names the revision it changed, and the store refuses it if that is no
@@ -159,8 +180,9 @@ private void Handle(Transfer transfer, IActorContext<AccountMessage> context)
 ```
 
 The message is saved with the sender's state in one write. Its node then delivers it until the receiver has handled it,
-waiting up to 30 seconds between attempts, and has the sender forget it. An actor with unsent messages is marked in the store, so a node that starts finds those a crash
-left without reading every state.
+waiting up to 30 seconds between attempts, or until a node comes or goes, and has the sender forget it. An actor with
+unsent messages is marked in the store, so a node that starts or takes over finds those a crash left without reading
+every state.
 
 - Messages from one actor to another are handled in the order they were sent, and once each if the receiver keeps its
   state. Any other receiver may be given one twice.
@@ -185,8 +207,8 @@ A reply that takes other actors, or days, cannot be returned. The handler keeps 
 replies while it handles a later message:
 
 ```csharp
-private void Handle(WhenDone request, IReplyTo<OrderSummary> replyTo, IActorContext<OrderMessage> context) =>
-    State = State with { Waiting = [.. State.Waiting, context.Keep(replyTo)] };
+private void Handle(WhenDone request, Asker<OrderSummary> asker) =>
+    State = State with { Waiting = [.. State.Waiting, asker] };
 
 private void Finish(IActorContext<OrderMessage> context)
 {
@@ -204,9 +226,21 @@ move in between. The reply is a message sent with `Send`: it goes only if the ch
 works the same for one who asked, on any node, and for an actor that used `Send`, whose `HandleReply` is given it once.
 One who asked waits only for its own timeout, and while its node runs.
 
-A handler that keeps an asker, but does not put it in the state, fails at once. So does one that was sent a request and
-neither replied nor kept who sent it, and `Run` with such a request's channel, or forwarding it, as a crash would lose
-the reply.
+A handler that takes an `Asker<T>`, but neither replies nor puts it in the state, fails at once. So does one with an
+`IReplyTo<T>` that was sent the request and does not reply, and `Run` with such a request's channel, or forwarding it,
+as a crash would lose the reply.
+
+### Reminders
+
+`Remind` gives the actor a message later, such as to give up on an order nobody paid, or to forget one that is done:
+
+```csharp
+context.Remind(new Expire(), TimeSpan.FromDays(30));
+```
+
+It is saved with the change, so it outlives a crash and moves with the actor, which may stop in the meantime. It is
+handled once, and given again if its handler fails. To remind with an equal message again puts it off, and
+`CancelReminder` takes it back. `Schedule` keeps a timer in memory only, for what may be lost.
 
 ### Messages that keep failing
 
@@ -234,9 +268,9 @@ service can tell that it is a repeat, so give it `context.Command`, which is the
 ### A process that freezes
 
 A node given a store claims its name there, and the last to claim it has it. One that was frozen, such as a virtual
-machine that was paused, finds out that another has its name before it sends or handles anything more. It then stops,
-and tells `ActorNodeOptions.Replaced`. What it was sending when it froze is too old by then, which a receiver can tell
-and refuse, so the clocks of all nodes must agree within ten seconds or so.
+machine that was paused, finds out that another has its name, or its actors, before it sends or handles anything more.
+It then stops, and tells `ActorNodeOptions.Replaced`. What it was sending when it froze is too old by then, which a
+receiver can tell and refuse, so the clocks of all nodes must agree within ten seconds or so.
 
 ## Testing
 
@@ -257,8 +291,9 @@ Assert.Equal(10m, (await test.Get(AccountMessage.Kind, b).GetBalanceAsync(cancel
 - Each actor has a node of its own, so every message and reply crosses as JSON.
 - An actor that keeps its state starts again after each message, unless it has a timer, a child, a watch or work. What
   it keeps anywhere else is gone.
-- Each message sent with `Send`, or given a `CommandId`, is handled again after a save that is refused and after one
-  whose answer is lost, and arrives once more when it is done. A handler that charges a card then charges it twice.
+- Each message sent with `Send`, given by a reminder that is due, or given a `CommandId`, is handled again after a save
+  that is refused and after one whose answer is lost, and arrives once more when it is done. A handler that charges a
+  card then charges it twice.
 - The reply to a request sent with `Send` is handled again after such saves too, so a `HandleReply` that sends an email
   sends it twice.
 
@@ -324,7 +359,7 @@ A request that only reads is an `IQuestion<TReply>`, and the build holds its han
 again, and it is all that an actor that keeps its state may ask of another.
 
 A handler that cannot reply yet takes an `IReplyTo<TReply>` after the message instead, to pass on with the request, or
-to [keep in its state](#replying-later):
+an `Asker<TReply>` to [keep in its state](#replying-later):
 
 ```csharp
 private void Handle(Withdraw withdraw, IReplyTo<Withdrawal> replyTo) => _vault.ForwardWithdraw(withdraw.Amount, replyTo);
@@ -426,6 +461,11 @@ forget what it holds. An actor with a timer, a child, work it gave `Run`, or a w
 - A frozen process is worse than a dead one: it still holds its name, its connection and what it was about to send. A
   check before sending is not enough, as it can freeze between the two, so the message carries its age as well.
 - Breaking each new guard on purpose, to see a test fail, also found three that did nothing.
+- Nodes can tell that another is gone without agreeing on the time: each watches whether the other's claim still
+  changes, by its own clock, and one that was not looking itself says nothing. The one that is silent gives up first.
+- Once a check on the way in and a save that names its revision are there, moving an actor is mostly letting go of what
+  the old node still does for it. Delays that had grown while a node was down were what kept customers waiting after a
+  move.
 - Stopping an idle actor is a race with its next message. The mailbox decides both under one lock, and a replacement
   takes messages at once but starts only when the old actor is done, so none is lost and two never run together.
 - An ask that refused a full mailbox outright was wrong: with a timeout already given, it waits for room within it.
@@ -443,10 +483,13 @@ forget what it holds. An actor with a timer, a child, work it gave `Run`, or a w
 - A node that was replaced, but never frozen, answers questions from its old state for a few seconds more, or as long as
   its store does not answer.
 - Without a store, a node cannot find out that it was replaced.
-- Each change is a round trip to the store before the next message, and a state is saved whole.
+- A state is saved whole. Messages share a save only while others wait: with 1,000 customers the shop wrote 12% less
+  than when each had its own, and was no faster.
 - An actor that saves no state loses it when it stops, restarts or moves.
-- Nodes are a fixed list. One that is down leaves its actors `Unreachable`; nothing moves them, and changing the list
-  means restarting every node together. A process that takes over the name of the one that is down gets them back.
+- A node that crashed leaves its actors `Unreachable` for some 25 seconds, and moves are by number of keys, not by load.
+- A node cut off from the store, but not from the others, goes on receiving, though it can save nothing. An actor that
+  keeps no state may then run twice until it is back.
+- A reminder is given by the clock of its actor's node, and each is a timer in memory there, however far off it is.
 - An idle actor's fields outside its `State` are lost when it stops, and work a handler started without `Run` or
   awaiting it does not keep it from stopping. `IActorContext<T>.Self` stops working then too: others should find the
   actor by its key.

@@ -1,18 +1,20 @@
 namespace Meadowlark.Foundation.Actors;
 
-/// <summary>The address of an actor that lives on another node.</summary>
+/// <summary>The address of an actor on another node, or on any if actors move, whose node is then looked up at each send.</summary>
 internal sealed class RemoteActorRef<TMessage> : IActorRef<TMessage>, IKeyedRef<TMessage>
 {
+    private static readonly TimeSpan MovingDelay = TimeSpan.FromMilliseconds(50);
+
     private readonly string _key;
-    private readonly string _owner;
+    private readonly NodePlacement _placement;
     private readonly NodeLink _link;
     private readonly NodeReplies _replies;
 
-    public RemoteActorRef(ActorKind<TMessage> kind, ActorPath path, string owner, NodeLink link, NodeReplies replies)
+    public RemoteActorRef(ActorKind<TMessage> kind, ActorPath path, NodePlacement placement, NodeLink link, NodeReplies replies)
     {
         Kind = kind;
         _key = path.Name;
-        _owner = owner;
+        _placement = placement;
         _link = link;
         _replies = replies;
         Path = path;
@@ -23,6 +25,11 @@ internal sealed class RemoteActorRef<TMessage> : IActorRef<TMessage>, IKeyedRef<
     public ActorKind<TMessage> Kind { get; }
 
     private TimeSpan ReplyTimeout => _link.Options.ReplyTimeout;
+
+    private string? Owner => _placement.OwnerOf(Kind.Name, _key);
+
+    // What stands for the name of a node, when none serves the kind.
+    private string NoOwner => $"any node that serves {Kind.Name}";
 
     public TellOutcome Tell(TMessage message) => Tell(message, null);
 
@@ -37,17 +44,18 @@ internal sealed class RemoteActorRef<TMessage> : IActorRef<TMessage>, IKeyedRef<
             // The owner answers within the wait it was given, full mailbox or not, so twice that means it is gone.
             using var limit = new CancellationTokenSource(ReplyTimeout * 2, _link.Time);
             using var wait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
+            string? owner = null;
             byte[]? answer;
             try
             {
-                answer = await _link.RequestAsync(_owner, frame, wait.Token).ConfigureAwait(false);
+                (owner, answer) = await RequestAsync(frame, wait.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (limit.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
             {
                 answer = null;
             }
 
-            var told = answer is null ? new TellOutcome.Unreachable(_owner) : Told(answer);
+            var told = answer is null ? new TellOutcome.Unreachable(owner ?? Owner ?? NoOwner) : Told(answer);
             if (told is not TellOutcome.MailboxFull)
             {
                 return told;
@@ -64,10 +72,10 @@ internal sealed class RemoteActorRef<TMessage> : IActorRef<TMessage>, IKeyedRef<
         try
         {
             var frame = Frame(message, new Sending(WireConfirm.Handled, limit) { Command = command });
-            var answer = await _link.RequestAsync(_owner, frame, wait.Token).ConfigureAwait(false);
+            var (owner, answer) = await RequestAsync(frame, wait.Token).ConfigureAwait(false);
             if (answer is null)
             {
-                return new DeliveryOutcome.NotAccepted(new TellOutcome.Unreachable(_owner));
+                return new DeliveryOutcome.NotAccepted(new TellOutcome.Unreachable(owner ?? NoOwner));
             }
 
             return WireFrame.ReadAnswer(answer).Answer switch
@@ -91,8 +99,34 @@ internal sealed class RemoteActorRef<TMessage> : IActorRef<TMessage>, IKeyedRef<
 
     private TellOutcome Tell(TMessage message, object? replyTo)
     {
-        _link.Send(_owner, Frame(message, new Sending(WireConfirm.None, TimeSpan.Zero) { ReplyTo = Address(message, replyTo) }));
+        if (Owner is not { } owner)
+        {
+            return new TellOutcome.Unreachable(NoOwner);
+        }
+
+        _link.Send(owner, Frame(message, new Sending(WireConfirm.None, TimeSpan.Zero) { ReplyTo = Address(message, replyTo) }));
         return TellOutcomes.Accepted;
+    }
+
+    /// <summary>Asks the actor's node, following the actor if it moves. Each that says so has done nothing.</summary>
+    private async Task<(string? Owner, byte[]? Answer)> RequestAsync(byte[] frame, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            var owner = Owner;
+            var answer = owner is null ? null : await _link.RequestAsync(owner, frame, cancellationToken).ConfigureAwait(false);
+            if (answer is null || WireFrame.ReadAnswer(answer).Answer != WireAnswer.Moved)
+            {
+                return (owner, answer);
+            }
+
+            await _placement.RefreshAsync().WaitAsync(cancellationToken).ConfigureAwait(false);
+            if (Owner == owner)
+            {
+                // The other knows better, so it is known here soon.
+                await Task.Delay(MovingDelay, _link.Time, cancellationToken).ConfigureAwait(false);
+            }
+        }
     }
 
     private string? Address(TMessage message, object? replyTo) =>

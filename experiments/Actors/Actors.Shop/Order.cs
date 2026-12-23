@@ -5,26 +5,34 @@ internal sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState
 {
     private readonly IActorNode _node;
     private readonly OrderId _id;
+    private readonly TimeSpan _keptFor;
 
-    public Order(IActorNode node, OrderId id)
+    /// <param name="node">Reaches the stock and the payment.</param>
+    /// <param name="id">Which order it is.</param>
+    /// <param name="keptFor">How long it can be asked for once it is done.</param>
+    public Order(IActorNode node, OrderId id, TimeSpan keptFor)
     {
         _node = node;
         _id = id;
+        _keptFor = keptFor;
     }
 
-    public OrderState State { get; private set; } = new(Phase: Phase.New, Lines: [], Total: 0m, Reserved: [], Note: null, Waiting: []);
+    public OrderState State { get; private set; } = OrderState.New;
 
     private OrderSummary Handle(GetOrder request) => State.Summary;
 
-    private void Handle(WhenDone request, IReplyTo<OrderSummary> replyTo, IActorContext<OrderMessage> context)
+    // As it was at first, its state is deleted.
+    private void Handle(Expire expire) => State = OrderState.New;
+
+    private void Handle(WhenDone request, Asker<OrderSummary> asker, IActorContext<OrderMessage> context)
     {
         if (State.IsDone)
         {
-            replyTo.Reply(State.Summary);
+            context.Reply(asker, State.Summary);
         }
         else
         {
-            State = State with { Waiting = [.. State.Waiting, context.Keep(replyTo)] };
+            State = State with { Waiting = [.. State.Waiting, asker] };
         }
     }
 
@@ -107,5 +115,7 @@ internal sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState
         {
             context.Reply(asker, State.Summary);
         }
+
+        context.Remind(new Expire(), _keptFor);
     }
 }

@@ -13,12 +13,15 @@ internal sealed partial class Kitchen : IActor<KitchenMessage>, IStateful<Kitche
 
     public KitchenState State { get; private set; } = new([], 0);
 
-    private void Handle(Cook cook, IReplyTo<string> replyTo, IActorContext<KitchenMessage> context)
+    private void Handle(Cook cook, Asker<string> asker, IActorContext<KitchenMessage> context)
     {
-        var asker = context.Keep(replyTo);
-        if (cook.Dish == "air")
+        switch (cook.Dish)
         {
-            return;
+            case "air":
+                return;
+            case "water":
+                context.Reply(asker, "water at once");
+                return;
         }
 
         State = State with { Orders = [.. State.Orders, new KitchenOrder(cook.Dish, asker)] };

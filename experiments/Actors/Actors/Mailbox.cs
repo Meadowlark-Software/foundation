@@ -28,6 +28,9 @@ internal sealed class Mailbox<TMessage>
     /// <summary>Gets a value indicating whether nothing more is taken, though the actor may still be finishing.</summary>
     public bool IsEnding => Volatile.Read(ref _retired) || _stopping.IsCancellationRequested;
 
+    /// <summary>Gets a value indicating whether something is waiting to be read now.</summary>
+    public bool IsAnyWaiting => _queue.Reader.TryPeek(out _);
+
     public TellOutcome Tell(TMessage message, object? replyTo)
     {
         if (_stopping.IsCancellationRequested)
@@ -136,6 +139,7 @@ internal sealed class Mailbox<TMessage>
         (message?.ReplyTo as IReplyChannel)?.Refuse(WireAnswer.Stopped);
         (envelope as Envelope<TMessage>.SentHandled)?.Done.SetResult(false);
         (envelope as Envelope<TMessage>.LateReply)?.Done.SetResult(false);
+        (envelope as Envelope<TMessage>.ReminderDue)?.Done.SetResult(false);
         (envelope as Envelope<TMessage>.SetAsideSettled)?.Done.SetResult(false);
     }
 

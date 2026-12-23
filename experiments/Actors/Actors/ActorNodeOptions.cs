@@ -17,8 +17,8 @@ public sealed record ActorNodeOptions
     public Action<ActorPath, Exception>? ActorFailed { get; init; }
 
     /// <summary>
-    /// Gets what is told when another process has taken this node's name, as it may when this one was frozen for a while.
-    /// The node then stops by itself, as if disposed. Only one given an <see cref="IActorStore"/> can find out.
+    /// Gets what is told when another process has taken this node's name, or the others its actors, as they may when this one was frozen for a while.
+    /// The node then stops by itself, as if disposed. Only one given an <see cref="INodeStore"/> can find out.
     /// </summary>
     public Action? Replaced { get; init; }
 

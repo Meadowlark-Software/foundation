@@ -17,22 +17,19 @@ internal sealed class SavedReplyTo<TReply> : IReplyTo<TReply>, ISavedReplyTo
     /// <returns>The request to reply to.</returns>
     public CommandId Keep()
     {
-        if (_delivery.Reply is not null)
-        {
-            throw new InvalidOperationException("A request that was replied to has nobody left to keep.");
-        }
-
         _delivery.IsReplyKept = true;
         return _delivery.Command!; // Not null, as only a message that was sent has its reply wanted this way.
     }
 
     public void Reply(TReply reply)
     {
-        if (_delivery.Reply is not null || _delivery.IsReplyKept)
+        if (_delivery.Reply is not null)
         {
             throw new InvalidOperationException("A request can be replied to once, but was replied to again.");
         }
 
+        // One who was to be kept, but is replied to at once.
+        _delivery.IsReplyKept = false;
         _delivery.Reply = WireFrame.WriteValue(json => _wire.Write(new WireWriter(json), reply));
     }
 }

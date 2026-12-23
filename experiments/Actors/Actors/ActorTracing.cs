@@ -12,6 +12,7 @@ internal static class ActorTracing
     public static Activity? Handle<TMessage>(ActorPath actor, Envelope<TMessage> envelope) => envelope switch
     {
         Envelope<TMessage>.Message told => Start(ActivityKind.Consumer, actor, Request.CaseOf(told.Value)?.GetType().Name ?? "nothing", envelope.Trace),
+        Envelope<TMessage>.ReminderDue => Start(ActivityKind.Consumer, actor, "reminder", envelope.Trace),
         Envelope<TMessage>.LateReply or Envelope<TMessage>.SentHandled { Answer.Reply: not null } => Start(ActivityKind.Consumer, actor, "reply", envelope.Trace),
         _ => null,
     };

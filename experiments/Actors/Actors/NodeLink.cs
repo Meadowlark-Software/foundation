@@ -23,10 +23,14 @@ internal sealed class NodeLink : IDisposable
 
     public TimeProvider Time { get; }
 
+    /// <summary>Gets or sets what receives the node's own messages, which need no transport.</summary>
+    public Func<ReadOnlyMemory<byte>, ValueTask<byte[]>>? Own { get; set; }
+
     public void Send(string node, byte[] message) => _ = SendAsync(node, message);
 
-    public ValueTask<byte[]?> RequestAsync(string node, byte[] message, CancellationToken cancellationToken) =>
-        _transport.RequestAsync(node, message, cancellationToken);
+    public async ValueTask<byte[]?> RequestAsync(string node, byte[] message, CancellationToken cancellationToken) => node == Options.Name && Own is not null
+        ? await Own(message).AsTask().WaitAsync(cancellationToken).ConfigureAwait(false)
+        : await _transport.RequestAsync(node, message, cancellationToken).ConfigureAwait(false);
 
     public void CountDropped(string reason) => _dropped.Add(1, new KeyValuePair<string, object?>("reason", reason));
 
@@ -38,7 +42,14 @@ internal sealed class NodeLink : IDisposable
     {
         try
         {
-            await _transport.SendAsync(node, message).ConfigureAwait(false);
+            if (node == Options.Name && Own is not null)
+            {
+                await Own(message).ConfigureAwait(false);
+            }
+            else
+            {
+                await _transport.SendAsync(node, message).ConfigureAwait(false);
+            }
         }
 #pragma warning disable CA1031 // A send is at most once and nobody waits for it, so any loss is counted rather than thrown.
         catch (Exception)

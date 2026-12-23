@@ -19,8 +19,15 @@ internal interface IServedKind
     /// <returns>Whether it did, which it does not if it stops first or cannot save.</returns>
     Task<bool> ForgetSentAsync(string key, CommandId command, SentAnswer answer);
 
+    /// <summary>Has an actor handle a reminder that is due, unless it has or no longer wants it.</summary>
+    /// <returns>Whether that is done, which it is not if the actor stops first, fails or cannot save.</returns>
+    Task<bool> RemindAsync(string key, Reminder reminder);
+
     /// <summary>Has an actor forget, in time, a command it handled that its sender will not give again.</summary>
     void FinishCommand(string key, CommandId command, TimeSpan wait);
+
+    /// <summary>Stops the actors that another node owns now.</summary>
+    void StopMoved(Func<ActorPath, bool> isHere);
 
     Task StopAsync();
 

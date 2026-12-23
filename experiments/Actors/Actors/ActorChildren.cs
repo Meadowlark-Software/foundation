@@ -100,6 +100,21 @@ internal sealed class ActorChildren
         }
     }
 
+    /// <summary>Has some stop, without waiting for them.</summary>
+    public void StopWhere(Func<ActorPath, bool> isToStop)
+    {
+        IActorCell[] cells;
+        lock (_gate)
+        {
+            cells = [.. _cells.Values.Where(cell => isToStop(cell.Path))];
+        }
+
+        foreach (var cell in cells)
+        {
+            cell.RequestStop();
+        }
+    }
+
     public void Escalate(Exception error) => _parent?.Supervise(error);
 
     /// <param name="close">Whether to refuse later spawns: <see langword="true"/> when the parent stops, not when it restarts.</param>

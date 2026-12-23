@@ -71,6 +71,18 @@ public sealed class LaterReplyTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task OneCanBeRepliedToAtOnceWithNothingSentLater()
+    {
+        await StartAsync();
+
+        Assert.Equal("water at once", (await Ask("water")).Require());
+        await FrontNode.Get(DinerMessage.Kind, "d").DeliverAsync(new Dine("water"), null, null, Cancellation);
+
+        await UntilSavedAsync(DinerPath, "water: water at once");
+        Assert.DoesNotContain("sends", _store[KitchenPath], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task OneWhoseHandlerFailsAfterKeepingItIsToldAndNotKept()
     {
         await StartAsync();

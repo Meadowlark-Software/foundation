@@ -27,21 +27,21 @@ public interface IActorContext<TMessage>
     IReplyTo<TReply> ReplyTo<TReply>(IRequest<TReply> request);
 
     /// <summary>
-    /// Makes who asked something the actor's state can hold, to <see cref="Reply"/> to while handling a later message. The
-    /// handler takes the <see cref="IReplyTo{TReply}"/>, and must save what this returns.
+    /// Gets who asked for what is being handled, to keep in the state and <see cref="Reply"/> to, now or while handling a later
+    /// message. The generated Receive uses it; a handler takes it as a parameter, and must do either.
     /// </summary>
     /// <typeparam name="TReply">The reply's type.</typeparam>
-    /// <param name="replyTo">Where the reply would go now.</param>
+    /// <param name="request">The request being handled.</param>
     /// <returns>Who asked.</returns>
     /// <remarks>
     /// Only an actor that keeps its state and is served by a node can. One who asked waits only as long as they said, so give
     /// the ask a long timeout, and ask again after it. An actor that used <see cref="Send"/> waits for good, and handles the reply once.
     /// </remarks>
-    Asker<TReply> Keep<TReply>(IReplyTo<TReply> replyTo);
+    Asker<TReply> AskerOf<TReply>(IRequest<TReply> request);
 
-    /// <summary>Replies to one kept from an earlier message, once the message being handled is saved.</summary>
+    /// <summary>Replies to one who asked, now or in an earlier message, once the message being handled is saved.</summary>
     /// <typeparam name="TReply">The reply's type.</typeparam>
-    /// <param name="asker">Who asked. Take it out of the state now, as each call sends a reply.</param>
+    /// <param name="asker">Who asked. If it is in the state, take it out now, as each call sends a reply.</param>
     /// <param name="reply">The reply.</param>
     void Reply<TReply>(Asker<TReply> asker, TReply reply);
 
@@ -64,9 +64,26 @@ public interface IActorContext<TMessage>
     /// Only an actor that keeps its state and is served by a node can send, and only while it handles a message. If the
     /// handler then fails, nothing is sent. Messages to one actor arrive in order. One that keeps its state handles each
     /// once; another may be given one twice. A reply is handled once, however often either process ends in between, and a
-    /// receiver must give it before its handler returns, or <see cref="Keep"/> who sent the request.
+    /// receiver must give it before its handler returns, or keep who sent the request, as an <see cref="Asker{TReply}"/>, in the state.
     /// </remarks>
     void Send<TOther>(IActorRef<TOther> actor, TOther message);
+
+    /// <summary>
+    /// Has the actor handle a message after a delay, though it or its process stops before then. The reminder is saved with this
+    /// actor's state, and is gone only when what its handler did is saved.
+    /// </summary>
+    /// <param name="message">The message. One equal to it that is still to come is replaced, so to remind again is to put off.</param>
+    /// <param name="delay">The delay, by the wall clock. A node that was down at the time gives it when it is back.</param>
+    /// <remarks>
+    /// Only an actor that keeps its state and is served by a node can be reminded, and only while it handles a message. If the
+    /// handler then fails, there is no reminder. An actor that waits for one may stop for being idle, and is started for it. One whose handler fails is
+    /// handled again until it does not.
+    /// </remarks>
+    void Remind(TMessage message, TimeSpan delay);
+
+    /// <summary>Withdraws a <see cref="Remind"/>, once what is being handled is saved.</summary>
+    /// <param name="message">A message equal to the one to be reminded of. If there is none, nothing happens.</param>
+    void CancelReminder(TMessage message);
 
     /// <summary>Asks for a <see cref="Signal.Terminated"/> when another actor stops, at once if it already has.</summary>
     /// <typeparam name="TOther">The other actor's protocol.</typeparam>
@@ -83,6 +100,10 @@ public interface IActorContext<TMessage>
     /// <param name="delay">The delay before the first.</param>
     /// <param name="period">The time between later ones, or <see langword="null"/> for one only.</param>
     /// <returns>The timer, which the caller may dispose to cancel it. One with no period is done once it has ticked.</returns>
+    /// <remarks>
+    /// The timer ends with the actor, and with its process. For what must happen, however long from now, use
+    /// <see cref="Remind"/>. An actor with a timer is not idle.
+    /// </remarks>
     ITimer Schedule(TMessage message, TimeSpan delay, TimeSpan? period = null);
 
     /// <summary>Runs work beside the actor, which goes on handling messages, and tells the actor its result.</summary>

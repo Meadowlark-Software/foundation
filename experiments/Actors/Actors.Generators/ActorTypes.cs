@@ -41,6 +41,9 @@ internal static class ActorTypes
     /// <summary>Tells whether a method runs work beside an actor.</summary>
     public static bool IsRun(IMethodSymbol method) => method.Name == "Run" && Is(method.ContainingType, "IActorContext");
 
+    /// <summary>Tells whether a method starts a timer that ends with the actor.</summary>
+    public static bool IsSchedule(IMethodSymbol method) => method.Name == "Schedule" && Is(method.ContainingType, "IActorContext");
+
     /// <summary>Tells whether an operation is <c>this</c>, written or not.</summary>
     public static bool IsThis(IOperation? operation) =>
         operation is IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance };

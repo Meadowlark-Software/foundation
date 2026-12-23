@@ -26,7 +26,7 @@ internal sealed class OwedReplies
         if (_kept.Any(asker => state.AsSpan().IndexOf(JsonEncodedText.Encode(asker).EncodedUtf8Bytes) < 0))
         {
             throw new InvalidOperationException(
-                $"'{path}' kept who asked, but its state does not hold them, so nobody could reply; put what {nameof(IActorContext<>.Keep)} returns in the state.");
+                $"'{path}' took who asked, but neither replied nor put them in its state, so nobody could reply later.");
         }
     }
 }

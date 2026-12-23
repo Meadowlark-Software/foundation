@@ -1,4 +1,5 @@
 using Meadowlark.Foundation.Actors.Testing;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Meadowlark.Foundation.Actors.Shop.Tests;
 
@@ -7,13 +8,15 @@ public sealed class ShopTests : IAsyncDisposable
     private static readonly Sku Tea = new("tea");
     private static readonly Sku Cup = new("cup");
 
-    private readonly ActorTest _test = new();
+    private readonly FakeTimeProvider _time = new(DateTimeOffset.UnixEpoch.AddYears(60));
+    private readonly ActorTest _test;
     private readonly PaymentsInMemory _payments = new();
     private readonly OrderId _order = new(Guid.NewGuid());
 
     public ShopTests()
     {
-        _test.Serve(OrderMessage.Kind, (node, id) => new Order(node, id));
+        _test = new ActorTest(_time);
+        _test.Serve(OrderMessage.Kind, (node, id) => new Order(node, id, TimeSpan.FromHours(1)));
         _test.Serve(StockMessage.Kind, (_, _) => new Stock());
         _test.Serve(PaymentMessage.Kind, (_, id) => new Payment(id, _payments));
         _test.Get(StockMessage.Kind, Tea).Restock(10);
@@ -58,6 +61,22 @@ public sealed class ShopTests : IAsyncDisposable
         Assert.Equal(Phase.Confirmed, (await early).Require().Phase);
         await _test.SettleAsync(Cancellation);
         Assert.Equal(Phase.Confirmed, (await _test.Get(OrderMessage.Kind, _order).WhenDoneAsync(Cancellation)).Require().Phase);
+    }
+
+    [Fact]
+    public async Task AnOrderIsForgottenAWhileAfterItIsDone()
+    {
+        await PlaceAsync(_order, new OrderLine(Tea, 3));
+        await _test.SettleAsync(Cancellation);
+
+        _time.Advance(TimeSpan.FromMinutes(59));
+        await _test.SettleAsync(Cancellation);
+        Assert.Equal(Phase.Confirmed, (await OrderAsync(_order)).Phase);
+
+        _time.Advance(TimeSpan.FromMinutes(1));
+        await _test.SettleAsync(Cancellation);
+        Assert.Equal(Phase.New, (await OrderAsync(_order)).Phase);
+        await HasStockAsync(Tea, free: 7, shipped: 3);
     }
 
     [Fact]

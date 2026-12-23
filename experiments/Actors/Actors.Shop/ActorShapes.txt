@@ -14,6 +14,7 @@ kind stock: Meadowlark.Foundation.Actors.Shop.StockMessage
 record Meadowlark.Foundation.Actors.Asker<Meadowlark.Foundation.Actors.Shop.OrderSummary> address: string
 record Meadowlark.Foundation.Actors.Shop.Charge amount: decimal
 record Meadowlark.Foundation.Actors.Shop.Declined why: string
+record Meadowlark.Foundation.Actors.Shop.Expire
 record Meadowlark.Foundation.Actors.Shop.GetOrder
 record Meadowlark.Foundation.Actors.Shop.GetStock
 record Meadowlark.Foundation.Actors.Shop.OrderId value: guid
@@ -51,6 +52,7 @@ reply stock GetStock: Meadowlark.Foundation.Actors.Shop.StockState
 reply stock Reserve: boolean
 state Meadowlark.Foundation.Actors.Shop.Order: Meadowlark.Foundation.Actors.Shop.OrderState
 state Meadowlark.Foundation.Actors.Shop.Stock: Meadowlark.Foundation.Actors.Shop.StockState
+union Meadowlark.Foundation.Actors.Shop.OrderMessage Expire: Meadowlark.Foundation.Actors.Shop.Expire
 union Meadowlark.Foundation.Actors.Shop.OrderMessage GetOrder: Meadowlark.Foundation.Actors.Shop.GetOrder
 union Meadowlark.Foundation.Actors.Shop.OrderMessage Place: Meadowlark.Foundation.Actors.Shop.Place
 union Meadowlark.Foundation.Actors.Shop.OrderMessage WhenDone: Meadowlark.Foundation.Actors.Shop.WhenDone

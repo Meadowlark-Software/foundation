@@ -8,10 +8,10 @@ namespace Meadowlark.Foundation.Actors;
 public sealed class SetAsideReview<TMessage, TKey>
 {
     private readonly ActorKind<TMessage, TKey> _kind;
-    private readonly IActorStore _store;
+    private readonly INodeStore _store;
     private readonly INodeActors _actors;
 
-    internal SetAsideReview(ActorKind<TMessage, TKey> kind, IActorStore store, INodeActors actors)
+    internal SetAsideReview(ActorKind<TMessage, TKey> kind, INodeStore store, INodeActors actors)
     {
         _kind = kind;
         _store = store;

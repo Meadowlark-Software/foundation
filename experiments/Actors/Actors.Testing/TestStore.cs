@@ -3,27 +3,35 @@ using System.Text.Json;
 namespace Meadowlark.Foundation.Actors.Testing;
 
 /// <summary>
-/// States kept for one test. The first save of each durable message, and of each reply to one, is refused, and the second
-/// is done but fails as if its answer was lost, so the message or reply is handled again each time.
+/// States kept for one test. The first save of each durable message, of each reply to one and of each reminder is refused,
+/// and the second is done but fails as if its answer was lost, so what it is of is handled again each time.
 /// </summary>
-internal sealed class TestStore : IActorStore
+internal sealed class TestStore : INodeStore
 {
     private readonly Lock _gate = new();
     private readonly Dictionary<string, StoredState> _states = new(StringComparer.Ordinal);
-    private readonly Dictionary<(string Actor, CommandId Command, bool IsReply), int> _faults = [];
+    private readonly Dictionary<(string Actor, CommandId Command, bool IsOwn), int> _faults = [];
+    private readonly Dictionary<string, NodeClaim> _claims = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ulong> _marks = new(StringComparer.Ordinal);
     private readonly HashSet<string> _failNext = new(StringComparer.Ordinal);
 
+    private readonly TimeProvider _time;
     private ulong _lastMark;
 
-    /// <summary>Gets a value indicating whether any actor has sent a message that is not yet known to be handled.</summary>
+    /// <param name="time">The clock reminders are due by.</param>
+    public TestStore(TimeProvider time)
+    {
+        _time = time;
+    }
+
+    /// <summary>Gets a value indicating whether any actor has sent a message that is not yet known to be handled, or has a reminder that is due.</summary>
     public bool HasUnsent
     {
         get
         {
             lock (_gate)
             {
-                return _states.Values.Any(state => state.Json is { } json && Outbox.HasUnsent(json));
+                return _states.Values.Any(state => state.Json is { } json && HasUnsentOrDue(json));
             }
         }
     }
@@ -116,11 +124,42 @@ internal sealed class TestStore : IActorStore
         }
     }
 
-    public ValueTask<bool> IsMarkedAsync(ActorPath actor, ulong mark)
+    public ValueTask<ulong> ClaimAsync(NodeClaim claim)
     {
         lock (_gate)
         {
-            return ValueTask.FromResult(_marks.GetValueOrDefault(actor.ToString()) == mark);
+            _claims[claim.Node] = claim with { Revision = ++_lastMark };
+            return ValueTask.FromResult(_lastMark);
+        }
+    }
+
+    public ValueTask<ulong?> RenewAsync(NodeClaim claim)
+    {
+        lock (_gate)
+        {
+            if (_claims.GetValueOrDefault(claim.Node)?.Revision != claim.Revision)
+            {
+                return ValueTask.FromResult<ulong?>(null);
+            }
+
+            _claims[claim.Node] = claim with { Revision = ++_lastMark };
+            return ValueTask.FromResult<ulong?>(_lastMark);
+        }
+    }
+
+    public ValueTask<bool> ReleaseAsync(NodeClaim claim)
+    {
+        lock (_gate)
+        {
+            return ValueTask.FromResult(_claims.GetValueOrDefault(claim.Node)?.Revision == claim.Revision && _claims.Remove(claim.Node));
+        }
+    }
+
+    public ValueTask<IReadOnlyList<NodeClaim>> ListAsync(CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            return ValueTask.FromResult<IReadOnlyList<NodeClaim>>([.. _claims.Values]);
         }
     }
 
@@ -142,11 +181,11 @@ internal sealed class TestStore : IActorStore
     private int CountFault(string path, byte[]? old, byte[] json)
     {
         // A command appears once it is handled, and a request whose reply is wanted goes once that is. One set aside is left
-        // alone, as it has failed the test already.
-        var (handledBefore, awaitedBefore, asideBefore) = old is null ? ([], [], []) : Read(old);
-        var (handled, awaited, aside) = Read(json);
+        // alone, as it has failed the test already. A reminder that goes before it is due was cancelled.
+        var (handledBefore, ownBefore, asideBefore) = old is null ? ([], [], []) : Read(old);
+        var (handled, own, aside) = Read(json);
         var saved = handled.Except(handledBefore).Except(aside).Except(asideBefore).Select(command => (path, command, false))
-            .Concat(awaitedBefore.Except(awaited).Select(command => (path, command, true)))
+            .Concat(ownBefore.Except(own).Select(command => (path, command, true)))
             .ToList();
         if (saved is not [var first, ..])
         {
@@ -158,12 +197,20 @@ internal sealed class TestStore : IActorStore
         return fault;
     }
 
-    private static (CommandId[] Handled, CommandId[] AwaitingReplies, CommandId[] SetAside) Read(byte[] json)
+    private bool HasUnsentOrDue(byte[] json)
+    {
+        using var document = JsonDocument.Parse(json, WireFrame.Strict);
+        return Outbox.HasUnsent(json) || Due(document.RootElement).Any();
+    }
+
+    private IEnumerable<CommandId> Due(JsonElement saved) => Reminders.In(saved).Where(reminder => reminder.Due <= _time.GetUtcNow()).Select(reminder => reminder.Command);
+
+    private (CommandId[] Handled, CommandId[] Own, CommandId[] SetAside) Read(byte[] json)
     {
         using var document = JsonDocument.Parse(json, WireFrame.Strict);
         var handled = document.RootElement.GetProperty(HandledCommands.Commands).EnumerateObject().Select(each => new CommandId(each.Name, each.Value.GetUInt64()));
         var setAside = new SetAsideMessages();
         setAside.Read(document.RootElement);
-        return ([.. handled], [.. Outbox.AwaitingReplies(document.RootElement)], [.. setAside.All.Select(message => message.Command)]);
+        return ([.. handled], [.. Outbox.AwaitingReplies(document.RootElement), .. Due(document.RootElement)], [.. setAside.All.Select(message => message.Command)]);
     }
 }

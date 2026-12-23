@@ -3,6 +3,9 @@ namespace Meadowlark.Foundation.Actors;
 /// <summary>What delivering saved messages needs of a node. Each gives <see langword="null"/> once done, or a word for why not.</summary>
 internal interface INodeActors
 {
+    /// <summary>Tells whether an actor is this node's now.</summary>
+    bool IsHere(ActorPath actor);
+
     /// <summary>Has a receiver, on any node, handle a message.</summary>
     /// <param name="message">The message.</param>
     /// <param name="command">Which it is of its sender's.</param>
@@ -13,6 +16,9 @@ internal interface INodeActors
 
     /// <summary>Has a sender on this node, started if need be, save that a message was handled, along with what it does on the reply.</summary>
     Task<string?> ForgetAsync(ActorPath sender, CommandId command, SentAnswer answer);
+
+    /// <summary>Has an actor of this node, started if need be, handle a reminder that is due.</summary>
+    Task<string?> RemindAsync(ActorPath actor, Reminder reminder);
 
     /// <summary>
     /// Tells a receiver, on any node, that a command it handled will not be given again. If that is lost, the receiver only

@@ -9,6 +9,9 @@ internal sealed class InMemoryNetwork : IActorTransport
 
     private int _answersToLose;
 
+    /// <summary>Gets or sets the node that is not reached by what nobody waits for an answer to.</summary>
+    public string? LoseSendsTo { get; set; }
+
     /// <summary>Has the next requests be received, but not answered.</summary>
     public void LoseAnswers(int count) => _answersToLose = count;
 
@@ -21,7 +24,7 @@ internal sealed class InMemoryNetwork : IActorTransport
 
     public async ValueTask SendAsync(string node, byte[] message)
     {
-        if (_nodes.TryGetValue(node, out var receive))
+        if (node != LoseSendsTo && _nodes.TryGetValue(node, out var receive))
         {
             await receive(message);
         }

@@ -1,59 +1,60 @@
 namespace Meadowlark.Foundation.Actors;
 
 /// <summary>
-/// A node's claim to its name, in the store all nodes share. One that froze, while another took its name, finds out here
-/// before it sends anything again.
+/// A node's claim to its name, in the store all nodes share. One that froze, while another took its name or its actors, finds
+/// out here before it sends anything again.
 /// </summary>
 internal sealed class NodeName : IAsyncDisposable
 {
+    // Often enough that nothing waits for a check, unless the process was frozen or the store does not answer.
+    public static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(5);
+
     // Added to this, a message may take Delivery.LongestAge to be handled, and clocks may differ by the rest of the minute
     // for which its receiver remembers it.
     private static readonly TimeSpan TrustedFor = TimeSpan.FromSeconds(15);
 
-    // Often enough that nothing waits for a check, unless the process was frozen or the store does not answer.
-    private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(5);
-
-    // Not a name the kind of an actor should have.
-    private static readonly ActorPath Nodes = ActorPath.TopLevel("=nodes");
-
     private readonly CancellationTokenSource _stopping = new();
     private readonly NodeLink _link;
-    private readonly IActorStore? _store;
-    private readonly ActorPath _path;
-    private ulong _claim;
+    private readonly INodeClaims? _claims;
+    private readonly NodePlacement _placement;
+    private NodeClaim _claim;
     private DateTimeOffset _checked;
     private volatile bool _isLost;
     private Task _checking = Task.CompletedTask;
 
-    public NodeName(NodeLink link, IActorStore? store)
+    public NodeName(NodeLink link, INodeClaims? claims, NodePlacement placement)
     {
         _link = link;
-        _store = store;
-        _path = Nodes.Child(link.Options.Name);
+        _claims = claims;
+        _placement = placement;
+        _claim = new NodeClaim(Node: link.Options.Name, Run: Guid.CreateVersion7().ToString("N"), Kinds: [], Revision: 0);
     }
 
     /// <summary>Takes the name, from any other that has it.</summary>
-    /// <param name="lost">Told once if another then takes it.</param>
-    public async Task ClaimAsync(Action lost)
+    /// <param name="kinds">What the node serves.</param>
+    /// <param name="lost">Told once if another then takes it, or this node is taken off for having been silent.</param>
+    public async Task ClaimAsync(IEnumerable<string> kinds, Action lost)
     {
-        if (_store is not null)
+        if (_claims is not null)
         {
             var now = _link.Time.GetUtcNow();
-            _claim = await _store.MarkAsync(_path).ConfigureAwait(false);
+            var claim = _claim with { Kinds = [.. kinds] };
+            _claim = claim with { Revision = await _claims.ClaimAsync(claim).ConfigureAwait(false) };
+            await _placement.RefreshAsync().ConfigureAwait(false);
             _checked = now;
-            _checking = Task.Run(() => KeepCheckingAsync(_store, lost));
+            _checking = Task.Run(() => KeepCheckingAsync(_claims, lost));
         }
     }
 
     /// <summary>Tells whether the name was still this node's a few seconds ago at most, by the wall clock, which runs on while a process is frozen.</summary>
     public async Task<bool> IsHeldAsync()
     {
-        if (_store is null || _isLost || (_link.Time.GetUtcNow() - _checked).Duration() < TrustedFor)
+        if (_claims is null || _isLost || (_link.Time.GetUtcNow() - _checked).Duration() < TrustedFor)
         {
             return !_isLost;
         }
 
-        return await CheckAsync(_store).ConfigureAwait(false);
+        return await CheckAsync(_claims).ConfigureAwait(false);
     }
 
     /// <summary>As <see cref="IsHeldAsync"/>, but goes on while the store cannot say, as what is received is not lost by that.</summary>
@@ -77,16 +78,16 @@ internal sealed class NodeName : IAsyncDisposable
         await _stopping.CancelAsync().ConfigureAwait(false);
         await _checking.ConfigureAwait(false);
         _stopping.Dispose();
-        if (_store is null || _claim == 0)
+        if (_claims is null || _claim.Revision == 0 || _isLost)
         {
             return;
         }
 
         try
         {
-            await _store.UnmarkAsync(_path, _claim).ConfigureAwait(false);
+            await _claims.ReleaseAsync(_claim).ConfigureAwait(false);
         }
-#pragma warning disable CA1031 // A claim that stays does no harm, as the next node of this name takes it.
+#pragma warning disable CA1031 // The next node of this name takes a claim that stays, or another takes it off.
         catch (Exception)
 #pragma warning restore CA1031
         {
@@ -94,27 +95,39 @@ internal sealed class NodeName : IAsyncDisposable
         }
     }
 
-    private async Task<bool> CheckAsync(IActorStore store)
+    private async Task<bool> CheckAsync(INodeClaims claims)
     {
         var now = _link.Time.GetUtcNow();
-        if (!await store.IsMarkedAsync(_path, _claim).ConfigureAwait(false))
+        var claim = _claim;
+        if (await claims.RenewAsync(claim).ConfigureAwait(false) is { } renewed)
+        {
+            _claim = claim with { Revision = renewed };
+        }
+        else if ((await claims.ListAsync(CancellationToken.None).ConfigureAwait(false)).FirstOrDefault(each => each.Run == claim.Run) is { } saved)
+        {
+            // It was renewed by another check at the same time, or by one whose answer was lost.
+            _claim = saved;
+        }
+        else
         {
             _isLost = true;
             return false;
         }
 
+        // An actor that moved is as bad to send for as a name that was lost, so one check is of both.
+        await _placement.RefreshAsync().ConfigureAwait(false);
         _checked = now;
         return true;
     }
 
-    private async Task KeepCheckingAsync(IActorStore store, Action lost)
+    private async Task KeepCheckingAsync(INodeClaims claims, Action lost)
     {
         while (!_isLost)
         {
             try
             {
                 await Task.Delay(CheckEvery, _link.Time, _stopping.Token).ConfigureAwait(false);
-                await CheckAsync(store).ConfigureAwait(false);
+                await CheckAsync(claims).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (_stopping.IsCancellationRequested)
             {

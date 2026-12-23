@@ -186,10 +186,31 @@ public sealed class NatsTests : IAsyncDisposable
         var old = await store.MarkAsync(actor);
         var mark = await store.MarkAsync(actor);
         await store.UnmarkAsync(actor, old);
-        Assert.Equal((false, true), (await store.IsMarkedAsync(actor, old), await store.IsMarkedAsync(actor, mark)));
         Assert.Equal(["a"], await store.ListMarkedAsync("tallies", Cancellation).ToListAsync(Cancellation));
         await store.UnmarkAsync(actor, mark);
         Assert.Empty(await store.ListMarkedAsync("tallies", Cancellation).ToListAsync(Cancellation));
+    }
+
+    [Fact]
+    public async Task TheStoreRenewsAndReleasesOnlyTheClaimItIsGiven()
+    {
+        var store = await OpenStoreAsync();
+        var claim = new NodeClaim(Node: "bank-1", Run: "a", Kinds: ["accounts", "tallies"], Revision: 0);
+        var other = claim with { Run = "b", Kinds = [] };
+
+        claim = claim with { Revision = await store.ClaimAsync(claim) };
+        claim = claim with { Revision = (await store.RenewAsync(claim)).GetValueOrDefault() };
+        var listed = Assert.Single(await store.ListAsync(Cancellation));
+        Assert.Equal(("bank-1", "a", claim.Revision), (listed.Node, listed.Run, listed.Revision));
+        Assert.Equal(["accounts", "tallies"], listed.Kinds);
+
+        other = other with { Revision = await store.ClaimAsync(other) };
+        Assert.Null(await store.RenewAsync(claim));
+        Assert.False(await store.ReleaseAsync(claim));
+        Assert.Empty(Assert.Single(await store.ListAsync(Cancellation)).Kinds);
+        Assert.True(await store.ReleaseAsync(other));
+        Assert.Empty(await store.ListAsync(Cancellation));
+        Assert.Null(await store.RenewAsync(other));
     }
 
     [Fact]

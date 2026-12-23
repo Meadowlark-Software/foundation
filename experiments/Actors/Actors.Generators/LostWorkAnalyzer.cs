@@ -7,11 +7,11 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Meadowlark.Foundation.Actors.Generators;
 
 /// <summary>
-/// Reports a handler that both changes <c>State</c> and starts work with <c>Run</c>: a crash leaves a state that waits for
-/// work that nobody does.
+/// Reports a handler that both changes <c>State</c> and starts work with <c>Run</c>, or a timer with <c>Schedule</c>: a crash
+/// leaves a state that waits for what never comes.
 /// </summary>
 /// <remarks>
-/// An actor that also runs work in <c>OnSignal</c> is left alone, as it can start again there what its state still waits
+/// An actor that also starts either in <c>OnSignal</c> is left alone, as it can start again there what its state still waits
 /// for. So is work that only replies, whose asker is told, or asks again.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -20,7 +20,7 @@ public sealed class LostWorkAnalyzer : DiagnosticAnalyzer
     private enum Step
     {
         SetsState,
-        Runs,
+        Starts,
     }
 
     /// <inheritdoc/>
@@ -42,13 +42,13 @@ public sealed class LostWorkAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        var methods = new OwnMethods<(Step Step, Location At)>();
+        var methods = new OwnMethods<(Step Step, Location At, string With)>();
         context.RegisterOperationAction(
             found =>
             {
                 if (((IAssignmentOperation)found.Operation).Target is IPropertyReferenceOperation { Property.Name: "State" } state && ActorTypes.IsThis(state.Instance))
                 {
-                    methods.Does(found.ContainingSymbol, (Step.SetsState, found.Operation.Syntax.GetLocation()));
+                    methods.Does(found.ContainingSymbol, (Step.SetsState, found.Operation.Syntax.GetLocation(), string.Empty));
                 }
             },
             OperationKind.SimpleAssignment);
@@ -56,9 +56,9 @@ public sealed class LostWorkAnalyzer : DiagnosticAnalyzer
             found =>
             {
                 var call = (IInvocationOperation)found.Operation;
-                if (ActorTypes.IsRun(call.TargetMethod) && !ActorTypes.Is(call.TargetMethod.Parameters[0].Type, "IReplyTo"))
+                if (ActorTypes.IsSchedule(call.TargetMethod) || (ActorTypes.IsRun(call.TargetMethod) && !ActorTypes.Is(call.TargetMethod.Parameters[0].Type, "IReplyTo")))
                 {
-                    methods.Does(found.ContainingSymbol, (Step.Runs, call.Syntax.GetLocation()));
+                    methods.Does(found.ContainingSymbol, (Step.Starts, call.Syntax.GetLocation(), call.TargetMethod.Name));
                 }
                 else if (ActorTypes.IsThis(call.Instance))
                 {
@@ -68,7 +68,7 @@ public sealed class LostWorkAnalyzer : DiagnosticAnalyzer
             OperationKind.Invocation);
         context.RegisterSymbolEndAction(end =>
         {
-            if (actor.GetMembers("OnSignal").Any(method => methods.DoneBy(method).Any(each => each.Step == Step.Runs)))
+            if (actor.GetMembers("OnSignal").Any(method => methods.DoneBy(method).Any(each => each.Step == Step.Starts)))
             {
                 return;
             }
@@ -76,12 +76,16 @@ public sealed class LostWorkAnalyzer : DiagnosticAnalyzer
             var lost = actor.GetMembers("Handle").Concat(actor.GetMembers(RepliesReader.MethodName))
                 .Select(methods.DoneBy)
                 .Where(done => done.Any(each => each.Step == Step.SetsState))
-                .SelectMany(done => done.Where(each => each.Step == Step.Runs))
-                .Select(each => each.At)
+                .SelectMany(done => done.Where(each => each.Step == Step.Starts))
                 .Distinct();
-            foreach (var at in lost)
+            foreach (var each in lost)
             {
-                end.ReportDiagnostic(Diagnostic.Create(ActorDiagnostics.LostWork, at));
+                end.ReportDiagnostic(Diagnostic.Create(
+                    ActorDiagnostics.LostWork,
+                    each.At,
+                    each.With == "Schedule"
+                        ? "starts a timer that a crash loses, which leaves the state waiting for it; use Remind, whose reminder is saved with the state"
+                        : "starts work that a crash loses, which leaves the state waiting for it; send a message to an actor that does the work in its handler, or have OnSignal run what the state still waits for when the actor starts"));
             }
         });
     }
