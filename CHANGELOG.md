@@ -42,6 +42,8 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 - **Added** `OpenIdSignInSettings.AllowedPeople` lists who may sign in, by verified email address or by the provider's
   `sub`. It is checked at sign-in and on each request, so a person taken off it loses their sessions when the app restarts.
   Without it, everyone the provider signs in is still let in.
+- **Fixed** A person whose sign-in fails in an event, such as one `AllowedPeople` or the service's own `OnTokenValidated`
+  refuses, returns to the path they started from. The browser used to go to `/`.
 
 ## 0.22.0 (2026-12-22)
 
