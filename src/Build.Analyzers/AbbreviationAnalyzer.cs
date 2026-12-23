@@ -30,6 +30,7 @@ public sealed class AbbreviationAnalyzer : DiagnosticAnalyzer
         SyntaxKind.StructDeclaration,
         SyntaxKind.RecordDeclaration,
         SyntaxKind.RecordStructDeclaration,
+        SyntaxKind.UnionDeclaration,
         SyntaxKind.InterfaceDeclaration,
         SyntaxKind.EnumDeclaration,
         SyntaxKind.EnumMemberDeclaration,
