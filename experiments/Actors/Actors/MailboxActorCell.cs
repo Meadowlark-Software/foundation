@@ -192,6 +192,7 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
                     await _actor.SignalAsync(signal.Signal, _context).ConfigureAwait(false);
                     break;
                 case Envelope<TMessage>.FailedOutside failed:
+                    _options.Failing?.Invoke(Path, null, failed.Error);
                     await SuperviseAsync(failed.Error).ConfigureAwait(false);
                     break;
                 case Envelope<TMessage>.SentHandled sent:
@@ -211,9 +212,11 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         {
             // Told first, so a sender learns of the failure even if supervising it fails.
             var message = envelope as Envelope<TMessage>.Message;
-            message?.Handled?.SetResult(await _actor.TrySetAsideAsync(message.Delivery, error).ConfigureAwait(false) ? new DeliveryOutcome.Handled() : new DeliveryOutcome.Failed());
+            var sent = envelope as Envelope<TMessage>.SentHandled;
+            var isToBlame = _options.Failing?.Invoke(Path, sent?.Command ?? message?.Delivery?.Command, error) ?? true;
+            message?.Handled?.SetResult(isToBlame && await _actor.TrySetAsideAsync(message.Delivery, error).ConfigureAwait(false) ? new DeliveryOutcome.Handled() : new DeliveryOutcome.Failed());
             (message?.ReplyTo as IReplyChannel)?.Refuse(WireAnswer.Failed);
-            (envelope as Envelope<TMessage>.SentHandled)?.Done.SetResult(false);
+            sent?.Done.SetResult(false);
             await SuperviseAsync(error).ConfigureAwait(false);
         }
     }

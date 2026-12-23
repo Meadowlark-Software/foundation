@@ -203,11 +203,14 @@ Assert.Equal(10m, (await test.Get(AccountMessage.Kind, b).GetBalanceAsync(cancel
   it keeps anywhere else is gone.
 - Each message sent with `Send`, or given a `CommandId`, is handled again after a save that is refused and after one
   whose answer is lost, and arrives once more when it is done. A handler that charges a card then charges it twice.
+- The reply to a request sent with `Send` is handled again after such saves too, so a `HandleReply` that sends an email
+  sends it twice.
 
 This happens the same way each time. `SettleAsync` waits until every message is handled, and throws what any handler
-threw; a test that expects a failure takes it with `TakeFailuresAsync`. `FailNextSave` has one save fail. A message that
-is only told or asked is not lost or repeated, and an actor's supervision is not asked about the failures the kit
-causes.
+threw. A failure on a message or reply that is tried again, as by a service that is down for a moment, does not count if
+it is then handled; it is tried up to ten times, at once, and whatever clock the test has. A test that expects a failure
+takes it with `TakeFailuresAsync`. `FailNextSave` has one save fail. A message that is only told or asked is not lost or
+repeated, and an actor's supervision is not asked about the failures the kit causes.
 
 ## Message broker
 
@@ -341,8 +344,9 @@ forget what it holds. An actor with a timer, a child, work it gave `Run`, or a w
   Moving a message's `string` to a key record does change its JSON, which `ACT010` caught in this very project.
 - A generator may not write files, but the build can take what it generated and do so. Recording safe changes without
   being asked makes the record free to keep, and the diff is where a person sees it.
-- With transport, store and placement behind interfaces, a hostile test needs no hooks in the runtime but one, to start
-  an actor again. Giving each actor its own node made every hazard of distribution apply to every message.
+- With transport, store and placement behind interfaces, a hostile test needs few hooks in the runtime: to start an
+  actor again, to say which message a failure was on, and to try again without a wait. Giving each actor its own node
+  made every hazard of distribution apply to every message.
 - A reply channel belongs to one actor at a time. Giving each actor its own copy settled who may tell the asker of a
   failure: whoever holds the request now.
 - Saving a command's number with the state is all that handling it once takes, given a store that checks revisions.

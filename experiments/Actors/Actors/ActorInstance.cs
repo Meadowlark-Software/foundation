@@ -109,6 +109,9 @@ internal sealed class ActorInstance<TMessage>
         try
         {
             await RestoreAsync().ConfigureAwait(false);
+            // Before the save, whose answer may be lost: rather told twice than never.
+            _runtime.Failed?.Invoke(Path, new MessageStuckException(
+                $"'{Path}' failed {delivery.Failures + 1} times to handle message {command.Number} of '{command.Source}', and sets it aside until it next starts.", error));
             await State.SetAsideAsync(_actor, new SetAsideMessage(command, json)).ConfigureAwait(false);
         }
 #pragma warning disable CA1031 // Then the message is not set aside, and comes again.
@@ -118,8 +121,6 @@ internal sealed class ActorInstance<TMessage>
             return false;
         }
 
-        _runtime.Failed?.Invoke(Path, new MessageStuckException(
-            $"'{Path}' failed {delivery.Failures + 1} times to handle message {command.Number} of '{command.Source}', and set it aside until it next starts.", error));
         return true;
     }
 

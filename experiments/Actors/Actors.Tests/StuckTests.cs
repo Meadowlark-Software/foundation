@@ -96,6 +96,23 @@ public sealed class StuckTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task AMessageSetAsideIsReportedThoughTheAnswerToItsSaveIsLost()
+    {
+        var node = await StartAsync(setAsideAfter: 1);
+        _store.FailSavesOf = "/vaults/to";
+        await SendAsync(node, Refusing.Bad);
+        await UntilAsync(() => !_reports.IsEmpty);
+        await node.DisposeAsync();
+        _reports.Clear();
+        _store.FailSavesOf = null;
+
+        await StartAsync(setAsideAfter: 1, loseNextAnswer: true);
+        await UntilAsync(() => _store["/vaults/to"]?.Contains("\"setAside\":[{", StringComparison.Ordinal) is true);
+
+        Assert.Contains(_reports, report => report.Error is MessageStuckException);
+    }
+
+    [Fact]
     public async Task AMessageThatCannotBeSetAsideComesAgain()
     {
         var node = await StartAsync(setAsideAfter: 1);
@@ -154,8 +171,9 @@ public sealed class StuckTests : IAsyncDisposable
         }
     }
 
-    private async Task<ActorNode> StartAsync(int? setAsideAfter)
+    private async Task<ActorNode> StartAsync(int? setAsideAfter, bool loseNextAnswer = false)
     {
+        _store.LoseNextAnswer = loseNextAnswer;
         var node = new ActorNode(new ActorNodeOptions { Name = Bank, ActorFailed = Report }, Placement, _network, _time, _store);
         _nodes.Add(node);
         node.Serve(

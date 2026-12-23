@@ -65,7 +65,7 @@ internal sealed class TestNetwork
             }
 
             return CommandIn(message) is { } command && _placement.ActorOn(node) is { } actor
-                ? await RepeatAsync(receive, message, () => _store.FaultsOf(actor, command)).ConfigureAwait(false)
+                ? await RepeatAsync(receive, message, (actor, command)).ConfigureAwait(false)
                 : await receive(message).ConfigureAwait(false);
         }
         finally
@@ -74,21 +74,27 @@ internal sealed class TestNetwork
         }
     }
 
-    private static async Task<byte[]> RepeatAsync(Func<ReadOnlyMemory<byte>, ValueTask<byte[]>> receive, byte[] message, Func<int> faults)
+    private async Task<byte[]> RepeatAsync(Func<ReadOnlyMemory<byte>, ValueTask<byte[]>> receive, byte[] message, (ActorPath Actor, CommandId Id) command)
     {
         // At once, where a node would wait a while. A failure that is the actor's own goes back to the sender.
         byte[] answer;
         int before;
         do
         {
-            before = faults();
+            before = _store.FaultsOf(command.Actor, command.Id);
             answer = await receive(message).ConfigureAwait(false);
         }
-        while (faults() != before);
+        while (_store.FaultsOf(command.Actor, command.Id) != before);
 
         if (WireFrame.ReadAnswer(answer).Answer == WireAnswer.Handled)
         {
+            _failures.Forgive(command.Actor, command.Id);
             await receive(message).ConfigureAwait(false);
+        }
+        else
+        {
+            // Nodes here try again at once, and one that is refused each time would keep a processor busy.
+            await Task.Delay(TimeSpan.FromMilliseconds(1), TimeProvider.System).ConfigureAwait(false);
         }
 
         return answer;

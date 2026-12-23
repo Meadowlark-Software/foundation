@@ -15,4 +15,7 @@ public sealed record ActorNodeOptions
     /// <see cref="MessageStuckException"/>, of an actor that keeps failing to handle a message sent to it with <c>Send</c>.
     /// </summary>
     public Action<ActorPath, Exception>? ActorFailed { get; init; }
+
+    /// <summary>Gets how long a message sent waits to be tried again at first, then twice that and so on; none in a test.</summary>
+    internal TimeSpan FirstRetryDelay { get; init; } = TimeSpan.FromMilliseconds(100);
 }

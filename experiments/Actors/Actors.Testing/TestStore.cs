@@ -3,14 +3,14 @@ using System.Text.Json;
 namespace Meadowlark.Foundation.Actors.Testing;
 
 /// <summary>
-/// States kept for one test. The first save of each durable message is refused, and the second is done but fails as if
-/// its answer was lost, so the message is handled again each time.
+/// States kept for one test. The first save of each durable message, and of each reply to one, is refused, and the second
+/// is done but fails as if its answer was lost, so the message or reply is handled again each time.
 /// </summary>
 internal sealed class TestStore : IActorStore
 {
     private readonly Lock _gate = new();
     private readonly Dictionary<string, StoredState> _states = new(StringComparer.Ordinal);
-    private readonly Dictionary<(string Actor, CommandId Command), int> _faults = [];
+    private readonly Dictionary<(string Actor, CommandId Command, bool IsReply), int> _faults = [];
     private readonly HashSet<string> _failNext = new(StringComparer.Ordinal);
 
     /// <summary>Gets a value indicating whether any actor has sent a message that is not yet known to be handled.</summary>
@@ -38,7 +38,7 @@ internal sealed class TestStore : IActorStore
     {
         lock (_gate)
         {
-            return _faults.GetValueOrDefault((actor.ToString(), command));
+            return _faults.GetValueOrDefault((actor.ToString(), command, false));
         }
     }
 
@@ -79,33 +79,42 @@ internal sealed class TestStore : IActorStore
             var fault = CountFault(path, old?.Json, json);
             if (fault == 1)
             {
-                throw new SimulatedFailureException($"The first save of a durable message to '{path}' is refused.");
+                throw new SimulatedFailureException($"The first save of a durable message or reply to '{path}' is refused.");
             }
 
             _states[path] = new StoredState(json, revision + 1);
             return fault == 2
-                ? throw new SimulatedFailureException($"The second save of a durable message to '{path}' is done, but its answer is lost.")
+                ? throw new SimulatedFailureException($"The second save of a durable message or reply to '{path}' is done, but its answer is lost.")
                 : ValueTask.FromResult<ulong?>(revision + 1);
         }
     }
 
-    /// <returns>Which save of a durable message this is, or 0 when it is of none.</returns>
+    /// <returns>Which save of a durable message or reply this is, or 0 when it is of none.</returns>
     private int CountFault(string path, byte[]? old, byte[] json)
     {
-        var before = old is null ? [] : CommandsIn(old);
-        foreach (var command in CommandsIn(json).Except(before))
+        // A command appears once it is handled, and a request whose reply is wanted goes once that is. One set aside is left
+        // alone, as it has failed the test already.
+        var (handledBefore, awaitedBefore, asideBefore) = old is null ? ([], [], []) : Read(old);
+        var (handled, awaited, aside) = Read(json);
+        var saved = handled.Except(handledBefore).Except(aside).Except(asideBefore).Select(command => (path, command, false))
+            .Concat(awaitedBefore.Except(awaited).Select(command => (path, command, true)))
+            .ToList();
+        if (saved is not [var first, ..])
         {
-            var fault = _faults.GetValueOrDefault((path, command)) + 1;
-            _faults[(path, command)] = fault;
-            return fault;
+            return 0;
         }
 
-        return 0;
+        var fault = _faults.GetValueOrDefault(first) + 1;
+        _faults[first] = fault;
+        return fault;
     }
 
-    private static CommandId[] CommandsIn(byte[] json)
+    private static (CommandId[] Handled, CommandId[] AwaitingReplies, CommandId[] SetAside) Read(byte[] json)
     {
         using var document = JsonDocument.Parse(json, WireFrame.Strict);
-        return [.. document.RootElement.GetProperty(HandledCommands.Commands).EnumerateObject().Select(each => new CommandId(each.Name, each.Value.GetUInt64()))];
+        var handled = document.RootElement.GetProperty(HandledCommands.Commands).EnumerateObject().Select(each => new CommandId(each.Name, each.Value.GetUInt64()));
+        var setAside = new SetAsideMessages();
+        setAside.Read(document.RootElement);
+        return ([.. handled], [.. Outbox.AwaitingReplies(document.RootElement)], [.. setAside.All.Select(message => message.Command)]);
     }
 }

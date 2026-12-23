@@ -38,6 +38,12 @@ public sealed record SpawnOptions
     /// </summary>
     internal bool RestartsAfterEachMessage { get; init; }
 
+    /// <summary>
+    /// Gets what a test is told by of each failure, before anyone else is: the actor, the message if it is one that is tried
+    /// again, and the error. It gives whether the actor is to blame, without which the message is not set aside.
+    /// </summary>
+    internal Func<ActorPath, CommandId?, Exception, bool>? Failing { get; init; }
+
     /// <summary>Gets what happens when the actor fails; by default it restarts, at most three times a minute.</summary>
     public SupervisionStrategy Supervision { get; init; } =
         static (_, _) => new SupervisorDirective.Restart(MaxRestarts: 3, Within: TimeSpan.FromMinutes(1));

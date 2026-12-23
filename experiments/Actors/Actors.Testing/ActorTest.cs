@@ -14,6 +14,8 @@ namespace Meadowlark.Foundation.Actors.Testing;
 /// Each durable message, sent with <c>Send</c> or given a <see cref="CommandId"/>, is handled again after a save that is
 /// refused, after one whose answer is lost, and once more when it is done.
 /// </item>
+/// <item>The reply to a request sent with <c>Send</c> is handled again after a save that is refused, too.</item>
+/// <item>One of those whose handler throws is tried again at once, as a node would after a while.</item>
 /// </list>
 /// The same happens each time, with nothing left to chance. A message that is only told or asked arrives once, as losing it
 /// would fail a test of an actor that is right.
@@ -54,11 +56,8 @@ public sealed class ActorTest : IAsyncDisposable
         var hostile = given with
         {
             RestartsAfterEachMessage = true,
-            Supervision = (actor, error) =>
-            {
-                _failures.Add(actor, error);
-                return error is SimulatedFailureException ? new SupervisorDirective.Resume() : given.Supervision(actor, error);
-            },
+            Failing = _failures.Fail,
+            Supervision = (actor, error) => error is SimulatedFailureException ? new SupervisorDirective.Resume() : given.Supervision(actor, error),
         };
         if (!_kinds.TryAdd(kind.Name, node => node.Serve(kind, key => factory(node, key), hostile)))
         {
@@ -86,11 +85,12 @@ public sealed class ActorTest : IAsyncDisposable
 
     /// <summary>
     /// Waits until every message sent has been handled, and those its handler sent, and so on. It does not wait for a timer,
-    /// for work given to <c>Run</c>, or for what an actor tells itself.
+    /// for work given to <c>Run</c>, or for what an actor tells itself. A handler may throw on a message that is tried again,
+    /// if it then handles it.
     /// </summary>
     /// <param name="cancellationToken">Stops the wait, which has no end while actors go on sending.</param>
     /// <returns>A task that completes when all is handled.</returns>
-    /// <exception cref="AggregateException">A handler threw, or a message was lost.</exception>
+    /// <exception cref="AggregateException">A handler threw, ten times where the message is tried again, or a message was lost.</exception>
     public async Task SettleAsync(CancellationToken cancellationToken)
     {
         if (await TakeFailuresAsync(cancellationToken).ConfigureAwait(false) is { Count: > 0 } failures)
@@ -121,8 +121,8 @@ public sealed class ActorTest : IAsyncDisposable
                 }
             }
 
-            if (_failures.Take() is var failures
-                && (failures.Count > 0 || (_network.IsQuiet && _network.Carried == carried && !_store.HasUnsent)))
+            var isSettled = _network.IsQuiet && _network.Carried == carried && !_store.HasUnsent;
+            if (_failures.Take(isSettled) is var failures && (failures.Count > 0 || isSettled))
             {
                 return failures;
             }
@@ -144,7 +144,7 @@ public sealed class ActorTest : IAsyncDisposable
     }
 
     private ActorNode Make(string name) => new(
-        options: new ActorNodeOptions { Name = name, ActorFailed = _failures.Add },
+        options: new ActorNodeOptions { Name = name, ActorFailed = _failures.Add, FirstRetryDelay = TimeSpan.Zero },
         placement: _placement,
         transport: new TestTransport(_network, name),
         time: _time,

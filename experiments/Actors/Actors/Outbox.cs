@@ -31,6 +31,14 @@ internal sealed class Outbox
         }
     }
 
+    /// <summary>Lists the requests in a saved actor whose replies it has yet to handle.</summary>
+    public static IEnumerable<CommandId> AwaitingReplies(JsonElement saved)
+    {
+        var outbox = new Outbox();
+        outbox.Read(saved);
+        return outbox._unsent.Where(message => message.WantsReply).Select(message => new CommandId(outbox._source!, message.Number)); // Not null once anything was sent.
+    }
+
     /// <param name="sender">The actor.</param>
     /// <param name="receiver">Whom it sends to.</param>
     /// <param name="message">The message.</param>

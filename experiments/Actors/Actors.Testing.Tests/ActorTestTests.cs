@@ -120,52 +120,134 @@ public sealed class ActorTestTests : IAsyncDisposable
         _test.Serve(CupMessage.Kind, (node, _) =>
         {
             Interlocked.Increment(ref made);
-            return new Cup(node);
+            return new Cup(node, () => { });
         });
 
         _test.Get(CupMessage.Kind, "cup").Draw(new JarId("a"), 1);
         await _test.SettleAsync(Cancellation);
 
-        // At first, after what it was told, and after the reply.
-        Assert.Equal(3, made);
+        // At first, after what it was told, and after each of the three times it is given the reply.
+        Assert.Equal(5, made);
     }
 
     [Fact]
-    public async Task AReplyIsHandledOnceThoughSavesFail()
+    public async Task WhatAHandlerDoesOutsideItsStateHappensAgainForAReply()
     {
-        // Before the cup saves what it does on the reply this gives.
-        Serve(coins =>
-        {
-            if (coins < 0)
-            {
-                _test.FailNextSave(CupMessage.Kind, "cup");
-            }
-        });
-        _test.Serve(CupMessage.Kind, (node, _) => new Cup(node));
-        var cup = _test.Get(CupMessage.Kind, "cup");
+        var filled = 0;
+        Serve();
+        var cup = ServeCup(() => filled++);
         Get("a").Put(10);
         await _test.SettleAsync(Cancellation);
 
         cup.Draw(new JarId("a"), 4);
-        await _test.SettleAsync(Cancellation);
         cup.Draw(new JarId("a"), 7);
-
         await _test.SettleAsync(Cancellation);
 
+        Assert.Equal(4, filled);
         Assert.Equal(new CupState(4, 1), (await cup.LookAsync(Cancellation)).Require());
         Assert.Equal(6, await CountAsync("a"));
     }
 
     [Fact]
-    public async Task SettlingFailsWithWhatAHandlerThrew()
+    public async Task AHandlerThatFailsAndThenHandlesWhatItWasSentIsRight()
     {
-        Serve(_ => throw new InvalidOperationException("The jar is cracked."));
+        var (arrivals, fillings) = (0, 0);
+        Serve(coins => ThrowUntil(9, coins < 0 ? ++arrivals : 9));
+        var cup = ServeCup(() => ThrowUntil(9, ++fillings));
+
+        cup.Draw(new JarId("a"), 4);
+        await _test.SettleAsync(Cancellation);
+
+        Assert.Equal(new CupState(0, 1), (await cup.LookAsync(Cancellation)).Require());
+    }
+
+    [Fact]
+    public async Task ATestsOwnClockNeedNotMoveForAMessageToBeTriedAgain()
+    {
+        await using var test = new ActorTest(new StoppedClock());
+        var arrivals = 0;
+        test.Serve(JarMessage.Kind, (node, _) => new Jar(node, _ => ThrowUntil(4, ++arrivals)));
+
+        test.Get(JarMessage.Kind, new JarId("a")).Pour(new JarId("b"), 5);
+        await test.SettleAsync(Cancellation);
+
+        Assert.Equal(5, (await test.Get(JarMessage.Kind, new JarId("b")).CountAsync(Cancellation)).Require());
+    }
+
+    [Fact]
+    public async Task SettlingFailsWithWhatAHandlerGoesOnThrowing()
+    {
+        var isCracked = true;
+        Serve(_ => ThrowUntil(1, isCracked ? 0 : 1));
 
         Get("a").Pour(new JarId("b"), 5);
         var error = await Assert.ThrowsAsync<AggregateException>(() => _test.SettleAsync(Cancellation));
 
-        Assert.StartsWith("Failed: '/jars/b'", error.Message, StringComparison.Ordinal);
-        Assert.Equal("The jar is cracked.", error.InnerExceptions[0].Message);
+        Assert.Equal("Failed: '/jars/b'. (The jar is cracked.)", error.Message);
+
+        // It is still tried, so it fails again, until it is handled.
+        await Assert.ThrowsAsync<AggregateException>(() => _test.SettleAsync(Cancellation));
+        isCracked = false;
+        await _test.TakeFailuresAsync(Cancellation);
+        await _test.SettleAsync(Cancellation);
+        Assert.Equal(5, await CountAsync("b"));
+    }
+
+    [Fact]
+    public async Task SettlingFailsWithWhatTheHandlerOfAReplyGoesOnThrowing()
+    {
+        Serve();
+        var cup = ServeCup(() => ThrowUntil(1, 0));
+
+        cup.Draw(new JarId("a"), 1);
+        var error = await Assert.ThrowsAsync<AggregateException>(() => _test.SettleAsync(Cancellation));
+
+        Assert.Equal("Failed: '/cups/cup'. (The jar is cracked.)", error.Message);
+    }
+
+    [Fact]
+    public async Task AMessageThatIsOnlyToldFailsTheTestAtOnce()
+    {
+        var handled = 0;
+        Serve(_ => ThrowUntil(2, ++handled));
+
+        Get("a").Put(5);
+
+        await Assert.ThrowsAsync<AggregateException>(() => _test.SettleAsync(Cancellation));
+        Assert.Equal(1, handled);
+    }
+
+    [Fact]
+    public async Task ACommandThatFailsAndIsNotGivenAgainFailsTheTest()
+    {
+        var handled = 0;
+        Serve(_ => ThrowUntil(2, ++handled));
+        var command = new CommandId("orders", 1);
+
+        Assert.IsType<DeliveryOutcome.Failed>(await Get("a").DeliverAsync(new Put(5), null, command, Cancellation));
+        await Assert.ThrowsAsync<AggregateException>(() => _test.SettleAsync(Cancellation));
+
+        handled = 0;
+        Assert.IsType<DeliveryOutcome.Failed>(await Get("a").DeliverAsync(new Put(5), null, command, Cancellation));
+        Assert.IsType<DeliveryOutcome.Handled>(await Get("a").DeliverAsync(new Put(5), null, command, Cancellation));
+        await _test.SettleAsync(Cancellation);
+    }
+
+    [Fact]
+    public async Task AMessageSetAsideFailsTheTestButARefusedSaveSetsNoneAside()
+    {
+        var isCracked = false;
+        _test.Serve(JarMessage.Kind, (node, _) => new Jar(node, _ => ThrowUntil(1, isCracked ? 0 : 1)), new SpawnOptions { SetAsideAfter = 1 });
+
+        Get("a").Pour(new JarId("b"), 5);
+        await _test.SettleAsync(Cancellation);
+        Assert.Equal(5, await CountAsync("b"));
+
+        isCracked = true;
+        Get("a").Pour(new JarId("b"), 5);
+        var failure = Assert.Single(await _test.TakeFailuresAsync(Cancellation));
+        Assert.IsType<MessageStuckException>(failure.Error);
+        await _test.SettleAsync(Cancellation);
     }
 
     [Fact]
@@ -191,6 +273,20 @@ public sealed class ActorTestTests : IAsyncDisposable
     public void AKindThatIsNotServedHasNoActors()
     {
         Assert.Throws<InvalidOperationException>(() => Get("a"));
+    }
+
+    private static void ThrowUntil(int needed, int count)
+    {
+        if (count < needed)
+        {
+            throw new InvalidOperationException("The jar is cracked.");
+        }
+    }
+
+    private IActorRef<CupMessage> ServeCup(Action filling)
+    {
+        _test.Serve(CupMessage.Kind, (node, _) => new Cup(node, filling));
+        return _test.Get(CupMessage.Kind, "cup");
     }
 
     private void Serve(Action<int>? arrived = null) => _test.Serve(JarMessage.Kind, (node, _) => new Jar(node, arrived ?? (_ => { })));

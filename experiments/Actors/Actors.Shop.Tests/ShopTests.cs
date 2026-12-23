@@ -98,10 +98,7 @@ public sealed class ShopTests : IAsyncDisposable
         _payments.FailNext(6);
 
         await PlaceAsync(_order, new OrderLine(Tea, 3));
-        while (await _test.TakeFailuresAsync(Cancellation) is { Count: > 0 } failures)
-        {
-            Assert.All(failures, failure => Assert.IsType<HttpRequestException>(failure.Error));
-        }
+        await _test.SettleAsync(Cancellation);
 
         Assert.Equal(Phase.Confirmed, (await OrderAsync(_order)).Phase);
         await HasStockAsync(Tea, free: 7, shipped: 3);

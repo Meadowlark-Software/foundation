@@ -11,7 +11,6 @@ internal sealed class NodeSends : INodeSends, IAsyncDisposable
     // About a minute's worth, by when it is more than a passing fault.
     private const int FailuresToReport = 10;
 
-    private static readonly TimeSpan FirstDelay = TimeSpan.FromMilliseconds(100);
     private static readonly TimeSpan LongestDelay = TimeSpan.FromSeconds(30);
 
     private readonly CancellationTokenSource _stopping = new();
@@ -195,7 +194,7 @@ internal sealed class NodeSends : INodeSends, IAsyncDisposable
     /// <param name="stopping">Ends the attempts.</param>
     private async Task TryUntilDoneAsync(Func<Task<string?>> attempt, CancellationToken stopping)
     {
-        for (var delay = FirstDelay; ; delay = delay * 2 < LongestDelay ? delay * 2 : LongestDelay)
+        for (var delay = _link.Options.FirstRetryDelay; ; delay = delay * 2 < LongestDelay ? delay * 2 : LongestDelay)
         {
             string? reason;
             try

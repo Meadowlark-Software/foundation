@@ -34,13 +34,9 @@ shops while it runs. It expects a new server each time, as it stocks the shelves
 
 ## What got in the way
 
-Worst first:
+- **Nobody can wait for an order to be done.** A reply channel cannot be saved, so customers ask again and again.
 
-1. **The test kit takes a failure that will be retried for a failed test.** A test of a payment service that fails must
-   take failures in a loop until there are none.
-2. **Nobody can wait for an order to be done.** A reply channel cannot be saved, so customers ask again and again.
-
-Four more, all worse, are fixed since:
+Five more are fixed since, all worse but the last:
 
 - `Send` had no way to get an answer. `Stock` had to know the order's protocol to answer it, so the two depended on each
   other; each answer was one more message; and `Payment` kept a state that nothing read, only to be able to send.
@@ -52,3 +48,5 @@ Four more, all worse, are fixed since:
   actor stood when the asker then failed, so one failed payment lost its stock for good. `ACT015` now reports it.
 - `State = State with { Free = State.Free + Unreserve(order) }` silently lost what `Unreserve` did to `State`, as `with`
   had already copied the old one. Only a test found it; `ACT013` now does.
+- The test kit took a failure that would be retried for a failed test, so a test of a payment service that fails had to
+  take failures in a loop. A failure now counts only if the message goes on failing.
