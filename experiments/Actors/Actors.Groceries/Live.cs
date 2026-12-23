@@ -10,7 +10,7 @@ namespace Meadowlark.Foundation.Actors.Groceries;
 internal sealed class Live
 {
     // Shorter than what lies between may take a silent connection for dead.
-    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(25);
+    private static readonly TimeSpan Beat = TimeSpan.FromSeconds(25);
 
     private readonly IActorNode _node;
     private readonly TimeProvider _time;
@@ -32,16 +32,14 @@ internal sealed class Live
         var changes = Channel.CreateBounded<SseItem<string>>(8);
         using var ending = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _closing);
         var stopping = ending.Token;
-        var list = _node.Get(GroceryMessage.Kind, HouseholdId.Home);
-        var plan = _node.Get(WeekMessage.Kind, week);
-        var cookbook = _node.Get(CookbookMessage.Kind, HouseholdId.Home);
         var following = Task.WhenAll(
-            FollowAsync("list", seen => list.WhenGroceriesChangeAsync(seen, stopping, Wait), view => view.Version, WebJson.Default.GroceryView, changes.Writer, stopping),
-            FollowAsync("week", seen => plan.WhenWeekChangesAsync(seen, stopping, Wait), view => view.Version, WebJson.Default.WeekView, changes.Writer, stopping),
-            FollowAsync("cookbook", seen => cookbook.WhenCookbookChangesAsync(seen, stopping, Wait), view => view.Version, WebJson.Default.CookbookView, changes.Writer, stopping));
+            WriteAsync("list", _node.Get(GroceryMessage.Kind, HouseholdId.Home).FollowGroceries(stopping), WebJson.Default.GroceryView, changes, stopping),
+            WriteAsync("week", _node.Get(WeekMessage.Kind, week).FollowWeek(stopping), WebJson.Default.WeekState, changes, stopping),
+            WriteAsync("cookbook", _node.Get(CookbookMessage.Kind, HouseholdId.Home).FollowCookbook(stopping), WebJson.Default.CookbookState, changes, stopping),
+            BeatAsync(changes, stopping));
         try
         {
-            while (await NextAsync(changes.Reader, stopping) is { } change)
+            while (await NextAsync(changes, stopping) is { } change)
             {
                 yield return change;
             }
@@ -50,6 +48,15 @@ internal sealed class Live
         {
             await ending.CancelAsync();
             await following.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        }
+    }
+
+    private static async Task WriteAsync<TView>(
+        string name, IAsyncEnumerable<TView> views, JsonTypeInfo<TView> json, ChannelWriter<SseItem<string>> changes, CancellationToken stopping)
+    {
+        await foreach (var view in views)
+        {
+            await changes.WriteAsync(new SseItem<string>(JsonSerializer.Serialize(view, json), name), stopping);
         }
     }
 
@@ -66,32 +73,13 @@ internal sealed class Live
         }
     }
 
-    private async Task FollowAsync<TView>(
-        string name,
-        Func<long, ValueTask<AskOutcome<TView>>> whenChanged,
-        Func<TView, long> versionOf,
-        JsonTypeInfo<TView> json,
-        ChannelWriter<SseItem<string>> changes,
-        CancellationToken stopping)
+    // Something must be written now and then, or nobody notices that the page is gone.
+    private async Task BeatAsync(ChannelWriter<SseItem<string>> changes, CancellationToken stopping)
     {
-        var seen = -1L;
         while (true)
         {
-            switch (await whenChanged(seen))
-            {
-                case AskOutcome<TView>.Replied { Value: var view } when versionOf(view) != seen:
-                    seen = versionOf(view);
-                    await changes.WriteAsync(new SseItem<string>(JsonSerializer.Serialize(view, json), name), stopping);
-                    break;
-                case AskOutcome<TView>.TimedOut or AskOutcome<TView>.Replied:
-                    // Something must be written now and then, or nobody notices that the page is gone.
-                    await changes.WriteAsync(new SseItem<string>(string.Empty, "still-here"), stopping);
-                    break;
-                default:
-                    // The store is down, or the actor is moving.
-                    await Task.Delay(TimeSpan.FromSeconds(1), _time, stopping);
-                    break;
-            }
+            await Task.Delay(Beat, _time, stopping);
+            await changes.WriteAsync(new SseItem<string>(string.Empty, "still-here"), stopping);
         }
     }
 }

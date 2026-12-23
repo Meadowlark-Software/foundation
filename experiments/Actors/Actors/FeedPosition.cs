@@ -3,11 +3,13 @@ using System.Text.Json;
 namespace Meadowlark.Foundation.Actors;
 
 /// <summary>Represents how far a kind's events have been given, as it is saved beside the actors' states.</summary>
+/// <param name="Stream">The name of the stream they are of.</param>
 /// <param name="Log">Which log they are of.</param>
 /// <param name="Last">The last one that all it was for have handled.</param>
 /// <param name="Revision">Which save this is, or 0 for one not saved yet.</param>
-internal sealed record FeedPosition(string Log, ulong Last, ulong Revision)
+internal sealed record FeedPosition(string Stream, string Log, ulong Last, ulong Revision)
 {
+    private const string StreamName = "stream";
     private const string LogName = "log";
     private const string LastName = "last";
 
@@ -26,7 +28,11 @@ internal sealed record FeedPosition(string Log, ulong Last, ulong Revision)
         }
 
         using var document = JsonDocument.Parse(json, WireFrame.Strict);
-        return new FeedPosition(document.RootElement.GetProperty(LogName).GetString() ?? string.Empty, document.RootElement.GetProperty(LastName).GetUInt64(), revision);
+        return new FeedPosition(
+            Stream: document.RootElement.GetProperty(StreamName).GetString() ?? string.Empty,
+            Log: document.RootElement.GetProperty(LogName).GetString() ?? string.Empty,
+            Last: document.RootElement.GetProperty(LastName).GetUInt64(),
+            Revision: revision);
     }
 
     /// <returns>The position as saved, or <see langword="null"/> when another reader saved its own since.</returns>
@@ -34,6 +40,7 @@ internal sealed record FeedPosition(string Log, ulong Last, ulong Revision)
     {
         var json = WireFrame.Write(json =>
         {
+            json.WriteString(StreamName, Stream);
             json.WriteString(LogName, Log);
             json.WriteNumber(LastName, Last);
         });

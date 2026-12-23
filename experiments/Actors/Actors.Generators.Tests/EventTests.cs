@@ -13,9 +13,17 @@ public sealed class EventTests
         """;
 
     private const string Protocol = """
-        [WireProtocol<string>("item-sales")] public union SalesMessage(OrderEvent, GetSales);
+        [Projection<string>("item-sales")] public union SalesMessage(GetSales);
 
         """;
+
+    private const string ReactionProtocol = """
+        [WireProtocol<string>("item-sales")] public union SalesMessage(GetSales);
+
+        """;
+
+    private const string Projection = "IProjection<OrderEvent, SalesMessage, Sales>";
+    private const string Reaction = "ISavedActor<SalesMessage, Sales>, IReaction<OrderEvent>";
 
     private const string Handlers = """
             public Sales State { get; private set; } = new(0);
@@ -31,42 +39,41 @@ public sealed class EventTests
     [Fact]
     public void AUnionOfEventsGetsAStreamAndAProjectionReadsIt()
     {
-        var run = GeneratorRun.Of(Events + Protocol + Class("IProjection<OrderEvent, string>") + """
+        var run = GeneratorRun.Of(Events + Protocol + Class() + """
             public static class Use
             {
                 public static string Name => OrderEvent.Stream.Name;
-                public static void Serve(IActorNode node) => node.Serve(SalesMessage.Kind, OrderEvent.Stream, _ => new ItemSales());
+                public static void Serve(IActorNode node) => node.Serve(SalesMessage.Kind, _ => new ItemSales());
             }
             """);
 
         Assert.Empty(run.Reported);
         Assert.Empty(run.CompileErrors);
-        Assert.Contains(".ReadsFromTheFirst => true;", run.Generated, StringComparison.Ordinal);
-        Assert.Contains("stream: \"order-events\"", run.Generated, StringComparison.Ordinal);
+        Assert.Contains("isFromTheFirst: true", run.Generated, StringComparison.Ordinal);
     }
 
     [Fact]
     public void AReactionDoesNotReadFromTheFirst()
     {
-        var run = GeneratorRun.Of(Events + Protocol + Class("IReaction<OrderEvent, string>"));
+        var run = GeneratorRun.Of(Events + ReactionProtocol + Class(Reaction));
 
         Assert.Empty(run.Reported);
         Assert.Empty(run.CompileErrors);
-        Assert.Contains(".ReadsFromTheFirst => false;", run.Generated, StringComparison.Ordinal);
+        Assert.Contains("isFromTheFirst: false", run.Generated, StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData("node.Get(OrderEvent.Stream, 1)")]
     [InlineData("context.Publish(OrderEvent.Stream, 1, new Returned(\"a\"))")]
     [InlineData("context.Publish(OrderEvent.Stream, new GetSales())")]
-    [InlineData("node.Serve(SalesMessage.Kind, OrderEvent.Stream, _ => new NoReader())")]
+    [InlineData("node.Serve(SalesMessage.Kind, _ => new NoReader())")]
     public void AStreamIsNoActorAndTakesOnlyItsOwnEventsAndReaders(string wrong)
     {
         const string Use = """
             public sealed class NoReader { }
             public static class Use
             {
-                public static void Do(IActorNode node, IActorContext<SalesMessage> context) { WRONG; }
+                public static void Do(IActorNode node, ISavedContext<SalesMessage> context) { WRONG; }
             }
             """;
 
@@ -91,33 +98,29 @@ public sealed class EventTests
             """);
 
     [Fact]
-    public void TheEventsMustBeACaseOfTheProtocol() =>
-        AssertReported("ACT018", "SalesMessage must have OrderEvent as a case", Events + """
-            [WireProtocol<string>("item-sales")] public union SalesMessage(GetSales);
-            public sealed partial class ItemSales : IActor<SalesMessage>, IStateful<Sales>, IProjection<OrderEvent, string>
-            {
-                public Sales State { get; private set; } = new(0);
-                public static IEnumerable<string> KeysOf(OrderEvent given) => ["a"];
-                private int Handle(GetSales request) => State.Count;
-            }
+    public void EventsAreNoCaseOfAProtocol() =>
+        AssertReported("ACT005", "OrderEvent", Events + """
+            [WireProtocol<string>("item-sales")] public union SalesMessage(OrderEvent, GetSales);
             """);
 
-    [Fact]
-    public void AProjectionKeepsItsState() =>
-        AssertReported("ACT018", "must keep what it works out", Events + Protocol + Class("IProjection<OrderEvent, string>").Replace("IStateful<Sales>, ", string.Empty, StringComparison.Ordinal));
+    [Theory]
+    [InlineData("[WireProtocol<string>(\"item-sales\")] public union SalesMessage(GetSales);", Projection, "[Projection<")]
+    [InlineData("[Projection<string>(\"item-sales\")] public union SalesMessage(GetSales);", Reaction, "SalesMessage must be marked with [WireProtocol<TKey>")]
+    public void TheAttributeOfTheProtocolGoesWithTheRole(string protocol, string role, string text) =>
+        AssertReported("ACT018", text, Events + protocol + Class(role));
 
     [Fact]
     public void AProjectionTakesNoOtherMessageThatChangesIt() =>
         AssertReported("ACT018", "but Reset is no IQuestion<TReply>", Events + """
             public sealed record Reset;
-            [WireProtocol<string>("item-sales")] public union SalesMessage(OrderEvent, GetSales, Reset);
+            [Projection<string>("item-sales")] public union SalesMessage(GetSales, Reset);
 
-            """ + Class("IProjection<OrderEvent, string>", "private void Handle(Reset reset) => State = new Sales(0);"));
+            """ + Class(more: "private void Handle(Reset reset) => State = new Sales(0);"));
 
     [Fact]
     public void AProjectionGetsNoContext() =>
-        AssertReported("ACT018", "but Handle takes one", Events + Protocol + Class("IProjection<OrderEvent, string>")
-            .Replace("Handle(OrderEvent given)", "Handle(OrderEvent given, IActorContext<SalesMessage> context)", StringComparison.Ordinal));
+        AssertReported("ACT018", "but Handle takes one", Events + Protocol + Class()
+            .Replace("Handle(OrderEvent given)", "Handle(OrderEvent given, ISavedContext<SalesMessage> context)", StringComparison.Ordinal));
 
     [Theory]
     [InlineData("KeysOf(OrderEvent given)", "Handle(OrderEvent given, EventInfo<int> info)")]
@@ -125,12 +128,9 @@ public sealed class EventTests
     [InlineData("KeysOf(OrderEvent given, EventInfo<int> info)", "Handle(OrderEvent given, EventInfo<int> info)")]
     public async Task AReaderMayTakeWhatIsKnownOfAnEvent(string keys, string handle)
     {
-        foreach (var reader in new[] { "IProjection", "IReaction" })
-        {
-            Assert.Empty(await AnalyzerRun.OfAsync(Events + Protocol + Reader(reader, keys, handle)));
-        }
-
-        Assert.Empty(await AnalyzerRun.OfAsync(Events + Protocol + Reader("IReaction", keys, "Handle(OrderEvent given, IActorContext<SalesMessage> context, EventInfo<int> info)")));
+        Assert.Empty(await AnalyzerRun.OfAsync(Events + Protocol + Reader(Projection, keys, handle)));
+        Assert.Empty(await AnalyzerRun.OfAsync(Events + ReactionProtocol + Reader(Reaction, keys, handle)));
+        Assert.Empty(await AnalyzerRun.OfAsync(Events + ReactionProtocol + Reader(Reaction, keys, "Handle(OrderEvent given, ISavedContext<SalesMessage> context, EventInfo<int> info)")));
     }
 
     [Theory]
@@ -139,7 +139,7 @@ public sealed class EventTests
     [InlineData("internal static IReadOnlyList<string> KeysOf(OrderEvent given)")]
     public void KeysMayBeInAnyListAndNeedNotBePublic(string keys)
     {
-        var run = GeneratorRun.Of(Events + Protocol + Class("IProjection<OrderEvent, string>").Replace("public static IEnumerable<string> KeysOf(OrderEvent given)", keys, StringComparison.Ordinal));
+        var run = GeneratorRun.Of(Events + Protocol + Class().Replace("public static IEnumerable<string> KeysOf(OrderEvent given)", keys, StringComparison.Ordinal));
 
         Assert.Empty(run.Reported);
         Assert.Empty(run.CompileErrors);
@@ -159,7 +159,7 @@ public sealed class EventTests
     [InlineData("static IEnumerable<string> KeysOf(OrderEvent given, EventInfo<string> info) => [];", "ACT018 ItemSales has a KeysOf that takes Meadowlark.Foundation.Actors.EventInfo<string>, but each OrderEvent is about one int; take an EventInfo<int>")]
     public void AKeysOfThatCouldNotBeCalledIsReported(string keys, string expected)
     {
-        var reported = Assert.Single(GeneratorRun.Of(Events + Protocol + Class("IProjection<OrderEvent, string>")
+        var reported = Assert.Single(GeneratorRun.Of(Events + Protocol + Class()
             .Replace("public static IEnumerable<string> KeysOf(OrderEvent given) => [\"a\"];", keys, StringComparison.Ordinal)).Reported);
 
         Assert.StartsWith(expected, $"{reported.Id} {reported.GetMessage(null)}", StringComparison.Ordinal);
@@ -170,7 +170,7 @@ public sealed class EventTests
     [InlineData("Handle(OrderEvent given, EventInfo<int> info, EventInfo<int> more)", "Handle must not take the same thing twice")]
     public void AHandlerThatTakesWhatIsKnownWronglyIsReported(string handle, string expected)
     {
-        var reported = Assert.Single(GeneratorRun.Of(Events + Protocol + Reader("IReaction", "KeysOf(OrderEvent given)", handle)).Reported);
+        var reported = Assert.Single(GeneratorRun.Of(Events + ReactionProtocol + Reader(Reaction, "KeysOf(OrderEvent given)", handle)).Reported);
 
         Assert.Equal("ACT004", reported.Id);
         Assert.Equal(expected, reported.GetMessage(null));
@@ -178,12 +178,15 @@ public sealed class EventTests
 
     [Fact]
     public void AnotherMessageHasNoEventInfo() =>
-        AssertReported("ACT004", "which is known only of the events that a projection or reaction reads, but GetSales is a message", Events + Protocol + Class("IReaction<OrderEvent, string>")
+        AssertReported("ACT004", "which is known only of the events that a projection or reaction reads, but GetSales is a message", Events + ReactionProtocol + Class(Reaction)
             .Replace("Handle(GetSales request)", "Handle(GetSales request, EventInfo<int> info)", StringComparison.Ordinal));
 
     [Fact]
     public void AnActorReadsOneStream() =>
-        AssertReported("ACT018", "must read one union of events", Events + Protocol + Class("IProjection<OrderEvent, string>, IReaction<OrderEvent, string>"));
+        AssertReported("ACT018", "must read one union of events", Events + ReactionProtocol + """
+            [EventStream<int>("other-events")] public union OtherEvent(Sold);
+
+            """ + Class($"{Reaction}, IReaction<OtherEvent>"));
 
     [Fact]
     public void AStreamIsRecordedAndAnEventThatIsGoneIsReported()
@@ -198,8 +201,8 @@ public sealed class EventTests
         Assert.Contains("ACT010", GeneratorRun.Of(Events.Replace("[EventStream<int>(\"order-events\")]", string.Empty, StringComparison.Ordinal), shapes).ReportedIds);
     }
 
-    private static string Class(string reads, string more = "") => $$"""
-        public sealed partial class ItemSales : IActor<SalesMessage>, IStateful<Sales>, {{reads}}
+    private static string Class(string role = Projection, string more = "") => $$"""
+        public sealed partial class ItemSales : {{role}}
         {
         {{Handlers}}
             {{more}}
@@ -207,7 +210,7 @@ public sealed class EventTests
 
         """;
 
-    private static string Reader(string reader, string keys, string handle) => Class($"{reader}<OrderEvent, string>")
+    private static string Reader(string role, string keys, string handle) => Class(role)
         .Replace("KeysOf(OrderEvent given)", keys, StringComparison.Ordinal)
         .Replace("Handle(OrderEvent given)", handle, StringComparison.Ordinal);
 

@@ -12,17 +12,17 @@ internal static class WireSourceWriter
     public static string Write(WireModel model)
     {
         var protocol = model.Helpers;
-        if (model.IsStream)
+        if (model.Sort == WireSort.Stream)
         {
             return WriteStream(model);
         }
 
-        var kind = Runtime + "ActorKind<" + protocol.Protocol + ", " + model.Key.Shape + ">";
+        var kind = Runtime + (model.Sort == WireSort.Projection ? "ProjectionKind<" : "ActorKind<") + protocol.Protocol + ", " + model.Key.Shape + ">";
         var source = SourceText.Begin(protocol.Namespace)
             .AppendLine((protocol.IsPublic ? "public" : "internal") + " static class " + protocol.Name + "Wire")
             .AppendLine("{")
             .AppendLine("    private static readonly " + kind + " kind = new(\"" + model.Kind + "\", " + model.Key.Code + ", new " + model.Codecs.First().Name + "(), new " + Runtime + "WireReplies()"
-                + string.Concat(model.Requests.Select(request => ".With<" + request.Type + ", " + request.Reply + ">(" + request.Wire + ")")) + (model.Holds is { } stream ? ", stream: \"" + stream + "\"" : string.Empty) + ");")
+                + string.Concat(model.Requests.Select(request => ".With<" + request.Type + ", " + request.Reply + ">(" + request.Wire + ")")) + ");")
             .AppendLine()
             .AppendLine("    extension(" + protocol.Protocol + ")")
             .AppendLine("    {")

@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Actors.Testing.Tests;
 
 /// <summary>A jar that counts coins in an object of its own, where ACT008 does not see that they are not saved.</summary>
-internal sealed partial class HidingJar : IActor<JarMessage>, IStateful<JarState>
+internal sealed partial class HidingJar : ISavedActor<JarMessage, JarState>
 {
     private readonly Pocket _pocket = new();
 

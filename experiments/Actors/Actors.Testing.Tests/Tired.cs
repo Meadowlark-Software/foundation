@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Actors.Testing.Tests;
 
 /// <summary>Adds up what was poured, but fails at its third event in a row unless it starts again in between.</summary>
-internal sealed partial class Tired : IActor<FloorMessage>, IStateful<FloorState>, IProjection<SpoutEvent, string>
+internal sealed partial class Tired : IProjection<SpoutEvent, FloorMessage, FloorState>
 {
     [NotSaved]
     private int _handled;

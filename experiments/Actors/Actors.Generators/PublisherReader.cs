@@ -9,10 +9,10 @@ namespace Meadowlark.Foundation.Actors.Generators;
 internal static class PublisherReader
 {
     /// <returns>The unions of events it can publish, as generated code names them.</returns>
-    public static IReadOnlyList<string> Read(INamedTypeSymbol type, INamedTypeSymbol protocol, ICollection<DiagnosticInfo> diagnostics)
+    public static IReadOnlyList<string> Read(INamedTypeSymbol type, INamedTypeSymbol? protocol, ICollection<DiagnosticInfo> diagnostics)
     {
         var published = new List<string>();
-        foreach (var given in ActorTypes.PublishedBy(type))
+        foreach (var given in RoleFaces.PublishedBy(type))
         {
             if (Problem(type, protocol, given) is { } problem)
             {
@@ -27,16 +27,16 @@ internal static class PublisherReader
         return published;
     }
 
-    private static string? Problem(INamedTypeSymbol type, INamedTypeSymbol protocol, ITypeSymbol given)
+    private static string? Problem(INamedTypeSymbol type, INamedTypeSymbol? protocol, ITypeSymbol given)
     {
         if (ActorTypes.KeyOf(given, "EventStreamAttribute") is not { } about)
         {
             return "which must be a union marked with [EventStream<TKey>]";
         }
 
-        if (!ActorTypes.IsStateful(type))
+        if (protocol is null || !type.AllInterfaces.Any(RoleFaces.IsSavedActor))
         {
-            return "which is saved with its state first, so it must implement IStateful<TState>";
+            return "which is saved with its state first, so it must be an ISavedActor<TMessage, TState>";
         }
 
         if (ActorTypes.KeyOf(protocol, "WireProtocolAttribute") is not { } key)

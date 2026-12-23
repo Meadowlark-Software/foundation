@@ -15,4 +15,15 @@ public closed record DeliveryOutcome
 
     /// <summary>The message was not handled in time. It may still be.</summary>
     public sealed record TimedOut : DeliveryOutcome;
+
+    /// <summary>Returns if the message was handled, for a caller to which anything else is a bug.</summary>
+    /// <exception cref="InvalidOperationException">It was not, or may not have been.</exception>
+    public void Require()
+    {
+        if (this is not Handled)
+        {
+            throw new InvalidOperationException($"Expected the message to be handled, but the outcome was {this}."
+                + (this is Failed ? $" What went wrong was told to {nameof(ActorNodeOptions.ActorFailed)}, where the actor lives." : string.Empty));
+        }
+    }
 }

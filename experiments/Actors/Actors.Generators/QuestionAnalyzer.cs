@@ -31,7 +31,7 @@ public sealed class QuestionAnalyzer : DiagnosticAnalyzer
         var questions = actor.GetMembers("Handle").OfType<IMethodSymbol>()
             .Where(method => method.Parameters.Length > 0 && ActorTypes.IsQuestion(method.Parameters[0].Type))
             .ToList();
-        if (!ActorTypes.IsActor(actor) || questions.Count == 0)
+        if (!RoleFaces.IsActor(actor) || questions.Count == 0)
         {
             return;
         }
@@ -85,7 +85,7 @@ public sealed class QuestionAnalyzer : DiagnosticAnalyzer
     /// <summary>Tells whether a method has the actor do something else, now or later.</summary>
     private static bool DoesMore(IMethodSymbol method) =>
         method.Name is "Publish" or "Remind" or "CancelReminder" or "Schedule" or "Stop"
-        && ActorTypes.Is((method.ReducedFrom ?? method) is { IsExtensionMethod: true } extension ? extension.Parameters[0].Type : method.ContainingType, "IActorContext");
+        && ActorTypes.IsContext((method.ReducedFrom ?? method) is { IsExtensionMethod: true } extension ? extension.Parameters[0].Type : method.ContainingType);
 
     private static ImmutableArray<IOperation> TargetsOf(IOperation operation) => operation switch
     {

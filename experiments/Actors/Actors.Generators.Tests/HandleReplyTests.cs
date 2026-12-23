@@ -9,7 +9,7 @@ public sealed class HandleReplyTests
     public void EachReplyIsReadWithItsRequestAndGivenToItsMethod()
     {
         var run = GeneratorRun.Of(Buyer(Buy + """
-            private void HandleReply(Quote quote, Price reply, IActorContext<BuyerMessage> context, SellerId from) { }
+            private void HandleReply(Quote quote, Price reply, ISavedContext<BuyerMessage> context, SellerId from) { }
             private ValueTask HandleReply(Order order, bool isTaken) => default;
             """));
 
@@ -35,7 +35,7 @@ public sealed class HandleReplyTests
     [InlineData("private void HandleReply(Quote quote, int reply) { }", "must take Quote's reply second, which is Price, but takes int")]
     [InlineData("private void HandleReply(Buy buy, int reply) { }", "must take a request first, but Buy has no one reply; it must implement IRequest<TReply>")]
     [InlineData("private int HandleReply(Quote quote, Price reply) => 0;", "must return void or ValueTask, as nobody waits for what it returns")]
-    [InlineData("private void HandleReply(Quote quote, Price reply, string from) { }", "may take the SellerId of the actor that replied and IActorContext<BuyerMessage> after the reply, but takes string")]
+    [InlineData("private void HandleReply(Quote quote, Price reply, string from) { }", "may take the SellerId of the actor that replied and ISavedContext<BuyerMessage> after the reply, but takes string")]
     [InlineData("private void HandleReply(Quote quote, Price reply, SellerId from, SellerId again) { }", "must not take the same thing twice")]
     [InlineData("private void HandleReply(Near near, int reply) { }", "is for Near, which must be a case of a wire protocol in its own namespace")]
     [InlineData("private void HandleReply(Order order, bool reply) { } private void HandleReply(Order order, bool reply, SellerId from) { }", "for Order must be declared once, but is declared again here")]
@@ -58,7 +58,7 @@ public sealed class HandleReplyTests
             }
             """);
 
-        Assert.StartsWith("HandleReply needs the actor to keep its state", Assert.Single(run.Reported).GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        Assert.StartsWith("HandleReply needs an ISavedActor<TMessage, TState>", Assert.Single(run.Reported).GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
     private const string Protocols = """
@@ -76,7 +76,7 @@ public sealed class HandleReplyTests
         """;
 
     private static string Buyer(string members) => Protocols + $$"""
-        public sealed partial class Buyer : IActor<BuyerMessage>, IStateful<BuyerState>
+        public sealed partial class Buyer : ISavedActor<BuyerMessage, BuyerState>
         {
             public BuyerState State { get; private set; } = new(0);
             {{members}}

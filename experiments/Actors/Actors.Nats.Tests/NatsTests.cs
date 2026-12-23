@@ -45,7 +45,7 @@ public sealed class NatsTests : IAsyncDisposable
 
         for (var each = 0; each < 100; each++)
         {
-            tally.Add(1);
+            tally.Tell(new Add(1));
         }
 
         Assert.Equal(100, (await tally.GetTotalAsync(Cancellation)).Require());

@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Actors.Groceries;
 
 /// <summary>What a household buys time and again, worked out from its trips, to offer when the list is written.</summary>
-internal sealed partial class Habits : IActor<HabitsMessage>, IStateful<HabitsState>, IProjection<TripEvent, HouseholdId>
+internal sealed partial class Habits : IProjection<TripEvent, HabitsMessage, HabitsState>
 {
     public HabitsState State { get; private set; } = new([]);
 

@@ -42,7 +42,7 @@ internal sealed class SavedState
 
         if (actor is IPublisher && runtime.Node is not { CanPublish: true })
         {
-            throw new InvalidOperationException($"'{path}' publishes events, so it must be served by a node that is given an {nameof(IEventLog)}, as {nameof(ActorNodeOptions)}.{nameof(ActorNodeOptions.Events)}.");
+            throw new InvalidOperationException($"'{path}' publishes events, so it must be served by a node that is given an {nameof(IEventLog)}.");
         }
 
         _actor = path;
@@ -56,6 +56,9 @@ internal sealed class SavedState
 
     /// <summary>Gets a value indicating whether messages were handled that no save was made for yet.</summary>
     public bool IsUnsaved => _held.Count > 0;
+
+    /// <summary>Gets how often what is saved was found or made to be other than before.</summary>
+    public long Changes { get; private set; }
 
     /// <summary>Gets a value indicating whether the last handler had to wait for something.</summary>
     public bool DidWait { get; private set; }
@@ -90,6 +93,7 @@ internal sealed class SavedState
         {
             var stored = await _store.LoadAsync(_actor).ConfigureAwait(false);
             _saved = (stored?.Json ?? _initial, stored?.Revision ?? 0);
+            Changes++;
         }
 
         Read(stateful, _handled?.Json ?? _saved.Value.Json);
@@ -111,7 +115,7 @@ internal sealed class SavedState
     public Task TakeMarkAsync() => _mark.SetAsync();
 
     /// <summary>Adds a message to those saved, and then sent, when the handler running now is done.</summary>
-    public void Send<TOther>(IActorRef<TOther> receiver, TOther message)
+    public void Send<TOther>((ActorKind<TOther> Kind, string Key) receiver, TOther message)
     {
         CheckCanSend();
         Work.Outbox.Add(_actor, receiver, message, _wantsReply!, _runtime.Time); // Not null, as was just checked.
@@ -123,7 +127,7 @@ internal sealed class SavedState
         CheckCanSend();
         if (_runtime.Node is not { CanPublish: true })
         {
-            throw new InvalidOperationException($"'{_actor}' cannot publish, as its node was given no {nameof(IEventLog)}; set {nameof(ActorNodeOptions)}.{nameof(ActorNodeOptions.Events)}.");
+            throw new InvalidOperationException($"'{_actor}' cannot publish, as its node was given no {nameof(IEventLog)}.");
         }
 
         Work.Outbox.Add(_actor, published, _runtime.Time);
@@ -311,6 +315,7 @@ internal sealed class SavedState
                 : await store.SaveAsync(_actor, handled.Json, saved.Revision).ConfigureAwait(false);
             _saved = (handled.Json, revision ?? throw new ActorStateConflictException(
                 $"'{_actor}' was changed elsewhere since revision {saved.Revision}, so another copy of it is running."));
+            Changes++;
         }
 
         _commands.DropNotices();

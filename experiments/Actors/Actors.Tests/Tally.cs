@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Actors.Tests;
 
 /// <summary>Adds up, at once, slowly or later.</summary>
-internal sealed partial class Tally : IActor<TallyMessage>, IStateful<TallyState>
+internal sealed partial class Tally : ISavedActor<TallyMessage, TallyState>
 {
     private readonly Func<Task> _slowly;
     private readonly Action<CommandId?> _adding;
@@ -16,7 +16,7 @@ internal sealed partial class Tally : IActor<TallyMessage>, IStateful<TallyState
 
     public TallyState State { get; private set; } = new(0);
 
-    private int Handle(Add add, IActorContext<TallyMessage> context)
+    private int Handle(Add add, ISavedContext<TallyMessage> context)
     {
         State = new TallyState(State.Total + add.Count);
         _adding(context.Command);
@@ -31,7 +31,7 @@ internal sealed partial class Tally : IActor<TallyMessage>, IStateful<TallyState
 
     private int Handle(GetTally request) => State.Total;
 
-    private static void Handle(AddIn later, IActorContext<TallyMessage> context)
+    private static void Handle(AddIn later, ISavedContext<TallyMessage> context)
     {
         context.Remind(new Add(later.Count), TimeSpan.FromMinutes(later.Minutes));
         if (later.ThenFail)
@@ -40,5 +40,5 @@ internal sealed partial class Tally : IActor<TallyMessage>, IStateful<TallyState
         }
     }
 
-    private static void Handle(DoNotAdd not, IActorContext<TallyMessage> context) => context.CancelReminder(new Add(not.Count));
+    private static void Handle(DoNotAdd not, ISavedContext<TallyMessage> context) => context.CancelReminder(new Add(not.Count));
 }

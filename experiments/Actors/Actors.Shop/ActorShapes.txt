@@ -15,7 +15,7 @@ kind item-sales: Meadowlark.Foundation.Actors.Shop.ItemSalesMessage
 kind orders: Meadowlark.Foundation.Actors.Shop.OrderMessage
 kind payments: Meadowlark.Foundation.Actors.Shop.PaymentMessage
 kind stock: Meadowlark.Foundation.Actors.Shop.StockMessage
-kind suppliers: Meadowlark.Foundation.Actors.Shop.SupplierMessage
+kind suppliers: none
 projection Meadowlark.Foundation.Actors.Shop.ItemSales: de9eb307c1460b4f
 record Meadowlark.Foundation.Actors.Asker<Meadowlark.Foundation.Actors.Shop.OrderSummary> address: string
 record Meadowlark.Foundation.Actors.Shop.Charge amount: decimal
@@ -57,7 +57,6 @@ record Meadowlark.Foundation.Actors.Shop.Sku code: string
 record Meadowlark.Foundation.Actors.Shop.StockState free: int32
 record Meadowlark.Foundation.Actors.Shop.StockState reserved: list Meadowlark.Foundation.Actors.Shop.Reservation
 record Meadowlark.Foundation.Actors.Shop.StockState shipped: int32
-record Meadowlark.Foundation.Actors.Shop.SupplierState sent: int32
 record Meadowlark.Foundation.Actors.Shop.WhenDone
 reply item-sales GetSales: Meadowlark.Foundation.Actors.Shop.Sales
 reply orders GetOrder: Meadowlark.Foundation.Actors.Shop.OrderSummary
@@ -69,10 +68,8 @@ reply stock Reserve: boolean
 state Meadowlark.Foundation.Actors.Shop.ItemSales: Meadowlark.Foundation.Actors.Shop.Sales
 state Meadowlark.Foundation.Actors.Shop.Order: Meadowlark.Foundation.Actors.Shop.OrderState
 state Meadowlark.Foundation.Actors.Shop.Stock: Meadowlark.Foundation.Actors.Shop.StockState
-state Meadowlark.Foundation.Actors.Shop.Supplier: Meadowlark.Foundation.Actors.Shop.SupplierState
 stream order-events: Meadowlark.Foundation.Actors.Shop.OrderEvent
 union Meadowlark.Foundation.Actors.Shop.ItemSalesMessage GetSales: Meadowlark.Foundation.Actors.Shop.GetSales
-union Meadowlark.Foundation.Actors.Shop.ItemSalesMessage OrderEvent: Meadowlark.Foundation.Actors.Shop.OrderEvent
 union Meadowlark.Foundation.Actors.Shop.OrderEvent OrderCancelled: Meadowlark.Foundation.Actors.Shop.OrderCancelled
 union Meadowlark.Foundation.Actors.Shop.OrderEvent OrderConfirmed: Meadowlark.Foundation.Actors.Shop.OrderConfirmed
 union Meadowlark.Foundation.Actors.Shop.OrderMessage Expire: Meadowlark.Foundation.Actors.Shop.Expire
@@ -87,4 +84,3 @@ union Meadowlark.Foundation.Actors.Shop.StockMessage Release: Meadowlark.Foundat
 union Meadowlark.Foundation.Actors.Shop.StockMessage Reserve: Meadowlark.Foundation.Actors.Shop.Reserve
 union Meadowlark.Foundation.Actors.Shop.StockMessage Restock: Meadowlark.Foundation.Actors.Shop.Restock
 union Meadowlark.Foundation.Actors.Shop.StockMessage Ship: Meadowlark.Foundation.Actors.Shop.Ship
-union Meadowlark.Foundation.Actors.Shop.SupplierMessage OrderEvent: Meadowlark.Foundation.Actors.Shop.OrderEvent

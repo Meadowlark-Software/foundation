@@ -23,12 +23,11 @@ internal static class Api
         // Put, as another site's page could post without a body.
         app.MapPut("/api/list/finish", async (CancellationToken stopping) => Answer(await list.FinishTripAsync(stopping)));
 
+        // After the list, so that a trip just finished counts.
         app.MapGet("/api/habits", async (CancellationToken stopping) =>
-        {
-            // So that a trip just finished counts. If that takes long, those before it do for now.
-            _ = await node.CatchUpAsync(HabitsMessage.Kind, TripEvent.Stream, after: list, stopping, TimeSpan.FromSeconds(1));
-            return Answer(await node.Get(HabitsMessage.Kind, HouseholdId.Home).GetHabitsAsync(stopping));
-        });
+            await node.Get(HabitsMessage.Kind, HouseholdId.Home).GetHabitsAsync(stopping, after: list) is AskOutcome<HabitsState>.Replied { Value: var habits }
+                ? (IResult)TypedResults.Ok(habits)
+                : TypedResults.StatusCode(StatusCodes.Status503ServiceUnavailable));
 
         app.MapPut("/api/weeks/{monday}/{day}", async (string monday, DayOfWeek day, PlanRequest body, CancellationToken stopping) =>
             WeekOf(monday) is { } week && Enum.IsDefined(day) && IsName(body.Title) && LinesOf(body.Lines) is { } lines
@@ -52,11 +51,11 @@ internal static class Api
             WeekOf(monday) is { } week ? (IResult)TypedResults.ServerSentEvents(live.FollowAsync(week, stopping)) : Wrong("A week is written as the date of its Monday."));
     }
 
-    // Safe to ask again, as each says how things should be, and not what to change.
-    private static IResult Answer<TView>(AskOutcome<TView> outcome) =>
-        outcome is AskOutcome<TView>.Replied { Value: var view } ? TypedResults.Ok(view) : TypedResults.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    // Safe to say again, as each says how things should be, and not what to change. The page sees what came of it as it follows the actor.
+    private static IResult Answer(DeliveryOutcome outcome) =>
+        Results.StatusCode(outcome is DeliveryOutcome.Handled ? StatusCodes.Status204NoContent : StatusCodes.Status503ServiceUnavailable);
 
-    private static ContentHttpResult Wrong(string why) => TypedResults.Text(why, statusCode: StatusCodes.Status400BadRequest);
+    private static IResult Wrong(string why) => Results.Text(why, statusCode: StatusCodes.Status400BadRequest);
 
     private static bool IsName(string text) => text.Trim().Length is > 0 and <= LongestName;
 

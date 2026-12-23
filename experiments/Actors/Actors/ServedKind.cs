@@ -6,12 +6,12 @@ namespace Meadowlark.Foundation.Actors;
 internal sealed class ServedKind<TMessage> : IServedKind
 {
     private readonly ActorKind<TMessage> _kind;
-    private readonly Func<string, IActor<TMessage>> _factory;
+    private readonly Func<string, IActorRole<TMessage>> _factory;
     private readonly SpawnOptions _options;
     private readonly ActorRuntime _runtime;
     private readonly ActorChildren _actors;
 
-    public ServedKind(ActorKind<TMessage> kind, Func<string, IActor<TMessage>> factory, SpawnOptions options, ActorRuntime runtime)
+    public ServedKind(ActorKind<TMessage> kind, Func<string, IActorRole<TMessage>> factory, SpawnOptions options, ActorRuntime runtime)
     {
         _kind = kind;
         _factory = factory;
@@ -25,6 +25,9 @@ internal sealed class ServedKind<TMessage> : IServedKind
     public TimeProvider Time => _runtime.Time;
 
     public TimeSpan ReplyTimeout => _options.ReplyTimeout;
+
+    /// <summary>Gets what follows its actors. Not null, as only a node serves a kind.</summary>
+    public NodeFollows Follows => _runtime.Node!.Follows;
 
     public MailboxActorCell<TMessage>? Find(string key)
     {
@@ -73,13 +76,18 @@ internal sealed class ServedKind<TMessage> : IServedKind
             return WireFrame.WriteAnswer(isHandled ? WireAnswer.Handled : WireAnswer.Failed);
         }
 
+        if (sending is { Event: { } given, Command: { } number })
+        {
+            var delivery = new Delivery(number) { Event = given, Wait = sending.Wait };
+            return Answer(await Get(key).DeliverAsync(default, sending.Wait, delivery, CancellationToken.None).ConfigureAwait(false), delivery);
+        }
+
         // Until the message is in the mailbox nothing here awaits, unless the mailbox is full, so messages keep their order.
         return _kind.Decode(message) switch
         {
             DecodeOutcome<TMessage>.Malformed malformed => WireFrame.WriteAnswer(WireAnswer.Refused, malformed.Reason),
             DecodeOutcome<TMessage>.Decoded decoded => await GiveAsync(Get(key), decoded.Message, sending, replies, new Delivery(sending.Command)
             {
-                Event = sending.Event,
                 SentAt = sending.SentAt,
                 Wait = sending.Wait,
                 Failures = sending.Failures,
@@ -99,20 +107,27 @@ internal sealed class ServedKind<TMessage> : IServedKind
     private async ValueTask<byte[]> GiveAsync(KeyedActorRef<TMessage> actor, TMessage message, Sending sending, NodeReplies replies, Delivery delivery)
     {
         var replyTo = sending.ReplyTo is null ? null : _kind.Replies.Of(message).Import(sending.ReplyTo, replies);
+        if (replyTo is not null && sending.Known is { } known)
+        {
+            replyTo = _kind.Replies.Of(message).Follow(replyTo, known, Time);
+        }
+
         return sending.Confirm switch
         {
             WireConfirm.None => WireFrame.WriteAnswer(actor.Tell(message, replyTo)),
             WireConfirm.Taken => await TakeAsync(actor, message, replyTo, sending.Wait).ConfigureAwait(false),
-            WireConfirm.Handled => await actor.DeliverAsync(message, sending.Wait, delivery, CancellationToken.None).ConfigureAwait(false) switch
-            {
-                DeliveryOutcome.Handled => WireFrame.WriteHandled(new SentAnswer(delivery.Reply, delivery.IsReplyKept)),
-                DeliveryOutcome.Failed => WireFrame.WriteAnswer(WireAnswer.Failed),
-                DeliveryOutcome.TimedOut => WireFrame.WriteAnswer(WireAnswer.TimedOut),
-                DeliveryOutcome.NotAccepted refused => WireFrame.WriteAnswer(refused.Reason),
-            },
+            WireConfirm.Handled => Answer(await actor.DeliverAsync(message, sending.Wait, delivery, CancellationToken.None).ConfigureAwait(false), delivery),
             _ => throw new ArgumentOutOfRangeException(nameof(sending), sending.Confirm, "Expected None, Taken or Handled."),
         };
     }
+
+    private static byte[] Answer(DeliveryOutcome outcome, Delivery delivery) => outcome switch
+    {
+        DeliveryOutcome.Handled => WireFrame.WriteHandled(new SentAnswer(delivery.Reply, delivery.IsReplyKept)),
+        DeliveryOutcome.Failed => WireFrame.WriteAnswer(WireAnswer.Failed),
+        DeliveryOutcome.TimedOut => WireFrame.WriteAnswer(WireAnswer.TimedOut),
+        DeliveryOutcome.NotAccepted refused => WireFrame.WriteAnswer(refused.Reason),
+    };
 
     private async ValueTask<byte[]> TakeAsync(KeyedActorRef<TMessage> actor, TMessage message, object? replyTo, TimeSpan wait)
     {

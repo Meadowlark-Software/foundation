@@ -2,7 +2,6 @@ using Meadowlark.Foundation.Actors;
 using Meadowlark.Foundation.Actors.Nats;
 using Meadowlark.Foundation.Actors.Shop;
 using NATS.Client.Core;
-using NATS.Client.KeyValueStore;
 
 #pragma warning disable RS0030 // As in the other sample, an injected console would only hide what this shows.
 
@@ -15,11 +14,9 @@ var cancellationToken = CancellationToken.None;
 var stop = new TaskCompletionSource();
 
 await using var nats = new NatsConnection(new NatsOpts { Url = url });
-var store = await NatsActorStore.OpenAsync(nats, new NatsKVConfig("shop"), cancellationToken);
 var options = new ActorNodeOptions
 {
     Name = name,
-    Events = new NatsEventLog(nats, "shop"),
     ActorFailed = (actor, error) => Console.WriteLine($"{actor} failed: {error.Message}"),
     Replaced = () =>
     {
@@ -27,7 +24,7 @@ var options = new ActorNodeOptions
         stop.TrySetResult();
     },
 };
-await using var node = new ActorNode(options, new NatsActorTransport(nats), TimeProvider.System, store);
+await using var node = new ActorNode(options, await NatsActors.OpenAsync(nats, "shop", cancellationToken), TimeProvider.System);
 
 if (name == "customers")
 {
@@ -44,11 +41,11 @@ if (name == "auditor")
 
 var keptFor = TimeSpan.FromSeconds(number ?? 3600);
 var payments = new SimulatedPayments(Random.Shared, TimeProvider.System);
-node.Serve(OrderMessage.Kind, id => new Order(node, id, keptFor));
+node.Serve(OrderMessage.Kind, id => new Order(id, keptFor));
 node.Serve(StockMessage.Kind, _ => new Stock());
 node.Serve(PaymentMessage.Kind, id => new Payment(id, payments), new SpawnOptions { IdleTimeout = TimeSpan.FromMinutes(1) });
-node.Serve(ItemSalesMessage.Kind, OrderEvent.Stream, sku => new ItemSales(sku));
-node.Serve(SupplierMessage.Kind, OrderEvent.Stream, sku => new Supplier(node, sku));
+node.Serve(ItemSalesMessage.Kind, sku => new ItemSales(sku));
+node.Serve(Supplier.Kind, sku => new Supplier(sku));
 await node.StartAsync(cancellationToken);
 
 Console.WriteLine($"{name} is open. Press Ctrl+C to stop.");

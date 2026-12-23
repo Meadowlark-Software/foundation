@@ -17,7 +17,7 @@ internal static class RepliesWriter
             .AppendLine("    bool " + face + ".HandlesReplyTo(string kind, string request) => (kind, request) is "
                 + string.Join(" or ", model.Methods.Select(Name)) + ";")
             .AppendLine()
-            .AppendLine("    global::System.Threading.Tasks.ValueTask " + face + ".ReceiveReply(" + Runtime + "SentReply reply, " + Runtime + "IActorContext<" + model.Protocol + "> context)")
+            .AppendLine("    global::System.Threading.Tasks.ValueTask " + face + ".ReceiveReply(" + Runtime + "SentReply reply, " + Runtime + "ISavedContext<" + model.Protocol + "> context)")
             .AppendLine("    {")
             .AppendLine("        switch ((reply.Kind, reply.Request))")
             .AppendLine("        {");

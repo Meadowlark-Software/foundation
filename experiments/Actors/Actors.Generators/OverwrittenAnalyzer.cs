@@ -28,7 +28,7 @@ public sealed class OverwrittenAnalyzer : DiagnosticAnalyzer
 
     private static void Start(SymbolStartAnalysisContext context)
     {
-        if (!ActorTypes.IsStateful((INamedTypeSymbol)context.Symbol))
+        if (!RoleFaces.IsStateful((INamedTypeSymbol)context.Symbol))
         {
             return;
         }

@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Actors.Shop;
 
 /// <summary>What was ever sold of one thing, worked out from the orders' events.</summary>
-internal sealed partial class ItemSales : IActor<ItemSalesMessage>, IStateful<Sales>, IProjection<OrderEvent, Sku>
+internal sealed partial class ItemSales : IProjection<OrderEvent, ItemSalesMessage, Sales>
 {
     private readonly Sku _sku;
 

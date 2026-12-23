@@ -2,7 +2,7 @@ namespace Meadowlark.Foundation.Actors.Tests;
 
 public sealed class WorkTests : IAsyncDisposable
 {
-    private readonly ChannelActorSystem _system = new(TimeProvider.System, Ignored.Failure, new InMemoryStore());
+    private readonly ChannelActorSystem _system = new(TimeProvider.System, Ignored.Failure);
     private readonly TaskCompletionSource<Exception> _supervised = new();
     private readonly IActorRef<WorkerMessage> _worker;
 
@@ -71,25 +71,8 @@ public sealed class WorkTests : IAsyncDisposable
         Assert.False(_supervised.Task.IsCompleted);
     }
 
-    [Fact]
-    public async Task AHandlerThatFailsStartsNoWork()
-    {
-        var started = false;
-        Task<int> Work(CancellationToken stopping)
-        {
-            started = true;
-            return Task.FromResult(1);
-        }
-
-        var outcome = await _worker.DeliverAsync(new StartWork(Work, TellFailure: false, ThenFail: true), null, null, Cancellation);
-
-        Assert.IsType<DeliveryOutcome.Failed>(outcome);
-        await Task.Delay(TimeSpan.FromMilliseconds(50), TimeProvider.System, Cancellation);
-        Assert.False(started);
-    }
-
     private async Task StartAsync(Func<CancellationToken, Task<int>> work, bool tellFailure = false) => Assert.IsType<DeliveryOutcome.Handled>(
-        await _worker.DeliverAsync(new StartWork(work, tellFailure, false), null, null, Cancellation));
+        await _worker.DeliverAsync(new StartWork(work, tellFailure), null, null, Cancellation));
 
     private async Task<IReadOnlyList<string>> ResultsAsync() => (await _worker.GetResultsAsync(Cancellation)).Require();
 

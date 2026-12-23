@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Actors;
 
 /// <summary>What an actor's handlers are given: its children, watches, timers, work and saved sends.</summary>
-internal sealed class CellContext<TMessage> : IActorContext<TMessage>, IGivenEvent
+internal sealed class CellContext<TMessage> : IActorContext<TMessage>, ISavedContext<TMessage>
 {
     private readonly Lock _gate = new();
     private readonly HashSet<ActorTimer> _timers = [];
@@ -33,8 +33,6 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>, IGivenEve
 
     public CommandId? Command { get; private set; }
 
-    public GivenEvent? Event { get; private set; }
-
     /// <summary>Gets a value indicating whether the actor started or watches nothing that a stop would end.</summary>
     public bool IsFree
     {
@@ -50,7 +48,7 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>, IGivenEve
     public IActorRef<TChild> Spawn<TChild>(string name, Func<IActor<TChild>> factory, SpawnOptions? options = null) =>
         _children.Spawn(name, factory, options);
 
-    public void Send<TOther>(IActorRef<TOther> actor, TOther message) => _state.Send(actor, message);
+    public ISendTo<TOther> To<TOther, TKey>(ActorKind<TOther, TKey> kind, TKey key) => new SendTo<TOther>(_state, kind, kind.EncodeKey(key));
 
     public void Publish<TEvent, TKey>(EventStream<TEvent, TKey> stream, TEvent published)
     {
@@ -98,9 +96,9 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>, IGivenEve
     public void Run<TReply>(IReplyTo<TReply> replyTo, Func<CancellationToken, Task<TReply>> work) => _work.Run(replyTo, work);
 
     /// <summary>Notes what is handled next.</summary>
-    public void Begin(object? asker, CommandId? command, GivenEvent? given = null)
+    public void Begin(object? asker, CommandId? command)
     {
-        (Asker, Command, Event) = (asker, command, given);
+        (Asker, Command) = (asker, command);
         _askers.Begin();
     }
 

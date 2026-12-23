@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Actors.Tests;
 
 /// <summary>Keeps who asked for each dish, and replies to them while handling a later message.</summary>
-internal sealed partial class Kitchen : IActor<KitchenMessage>, IStateful<KitchenState>
+internal sealed partial class Kitchen : ISavedActor<KitchenMessage, KitchenState>
 {
     private readonly Action<CommandId?> _cooking;
 
@@ -13,7 +13,7 @@ internal sealed partial class Kitchen : IActor<KitchenMessage>, IStateful<Kitche
 
     public KitchenState State { get; private set; } = new([], 0);
 
-    private void Handle(Cook cook, Asker<string> asker, IActorContext<KitchenMessage> context)
+    private void Handle(Cook cook, Asker<string> asker, ISavedContext<KitchenMessage> context)
     {
         switch (cook.Dish)
         {
@@ -28,7 +28,7 @@ internal sealed partial class Kitchen : IActor<KitchenMessage>, IStateful<Kitche
         _cooking(context.Command);
     }
 
-    private void Handle(Serve serve, IActorContext<KitchenMessage> context)
+    private void Handle(Serve serve, ISavedContext<KitchenMessage> context)
     {
         var served = State.Served;
         foreach (var order in State.Orders)

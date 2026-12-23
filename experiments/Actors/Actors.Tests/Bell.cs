@@ -1,7 +1,8 @@
 namespace Meadowlark.Foundation.Actors.Tests;
 
 /// <summary>Rings on each event, and keeps nothing.</summary>
-internal sealed partial class Bell : IActor<BellMessage>, IReaction<BoxEvent, string>
+[Reaction<string>("bells")]
+internal sealed partial class Bell : IReaction<BoxEvent>
 {
     private readonly Action _ring;
 

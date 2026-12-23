@@ -8,14 +8,16 @@ internal sealed class NodeActors : INodeActors
     private readonly NodeName _name;
     private readonly NodeKinds _kinds;
     private readonly INodeStore? _store;
+    private readonly IEventLog? _events;
 
-    public NodeActors(NodeLink link, NodePlacement placement, NodeName name, NodeKinds kinds, INodeStore? store)
+    public NodeActors(NodeLink link, NodePlacement placement, NodeName name, NodeKinds kinds, INodeStore? store, IEventLog? events)
     {
         _link = link;
         _placement = placement;
         _name = name;
         _kinds = kinds;
         _store = store;
+        _events = events;
     }
 
     public bool IsHere(ActorPath actor) => _placement.IsHere(actor);
@@ -32,7 +34,7 @@ internal sealed class NodeActors : INodeActors
         if (message.Stream is { } stream)
         {
             // Not null, as an actor of a node with none cannot publish. One saved before events had a time gets that of now.
-            await _link.Options.Events!.AppendAsync(stream: stream, key: message.Key, json: message.Json, publishedAt: message.PublishedAt ?? sentAt, id: command, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _events!.AppendAsync(stream: stream, key: message.Key, json: message.Json, publishedAt: message.PublishedAt ?? sentAt, id: command, cancellationToken: cancellationToken).ConfigureAwait(false);
             return (null, SentAnswer.None);
         }
 

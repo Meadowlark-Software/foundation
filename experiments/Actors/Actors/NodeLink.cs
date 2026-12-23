@@ -29,6 +29,9 @@ internal sealed class NodeLink : IDisposable
     /// <summary>Gets or sets a value indicating whether the node has joined the others, before which none is known.</summary>
     public bool IsStarted { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the node stops, after which it reaches nobody.</summary>
+    public bool IsEnded { get; set; }
+
     /// <summary>Gets or sets what receives the node's own messages, which need no transport.</summary>
     public Func<ReadOnlyMemory<byte>, ValueTask<byte[]>>? Own { get; set; }
 

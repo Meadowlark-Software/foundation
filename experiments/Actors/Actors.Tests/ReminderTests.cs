@@ -139,15 +139,6 @@ public sealed class ReminderTests : IAsyncDisposable
         Assert.DoesNotContain("reminders", _store[TallyPath], StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task OnlyAnActorOnANodeCanBeReminded()
-    {
-        await using var system = new ChannelActorSystem(_time, Ignored.Failure, _store);
-        var alone = system.Spawn("alone", () => new Tally(() => Task.CompletedTask, _ => { }));
-
-        Assert.IsType<DeliveryOutcome.Failed>(await alone.DeliverAsync(new AddIn(5, 60, ThenFail: false), null, null, Cancellation));
-    }
-
     private int Total => _store[TallyPath] is { } saved ? System.Text.Json.JsonElement.Parse(saved).GetProperty("state").GetProperty("total").GetInt32() : 0;
 
     private static async Task GiveAsync(ActorNode node, TallyMessage message) =>

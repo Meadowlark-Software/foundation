@@ -35,7 +35,7 @@ public sealed class SendTests : IAsyncDisposable
 
         for (var coins = 1; coins <= 20; coins++)
         {
-            first.Get(VaultMessage.Kind, From).Move(to, coins, false);
+            first.Get(VaultMessage.Kind, From).Tell(new Move(to, coins, false));
         }
 
         await ReceivedAsync(first, to, Enumerable.Range(1, 20));
@@ -62,8 +62,8 @@ public sealed class SendTests : IAsyncDisposable
         await StartAsync(Second);
         _network.LoseAnswers(2);
 
-        first.Get(VaultMessage.Kind, From).Move(Far, 1, false);
-        first.Get(VaultMessage.Kind, From).Move(Far, 2, false);
+        first.Get(VaultMessage.Kind, From).Tell(new Move(Far, 1, false));
+        first.Get(VaultMessage.Kind, From).Tell(new Move(Far, 2, false));
 
         await ForgottenAsync();
         await ReceivedAsync(first, Far, [1, 2]);
@@ -116,7 +116,7 @@ public sealed class SendTests : IAsyncDisposable
         _store["/accounts/ann"] = Unsent;
         _store[$"/vaults/{From}"] = Unsent;
         node.Serve(AccountMessage.Kind, _ => new Account(node));
-        node.Serve(VaultMessage.Kind, _ => new Vault(node));
+        node.Serve(VaultMessage.Kind, _ => new Vault());
 
         await node.StartAsync(Cancellation);
 
@@ -138,26 +138,6 @@ public sealed class SendTests : IAsyncDisposable
 
         await ForgottenAsync();
         await ReceivedAsync(first, Near, [1]);
-    }
-
-    [Fact]
-    public async Task AnActorThatIsNotServedByANodeCannotSend()
-    {
-        var first = await StartAsync(First);
-        await using var system = new ChannelActorSystem(TimeProvider.System, Ignored.Failure, _store);
-        var failure = new TaskCompletionSource<Exception>();
-        var options = new SpawnOptions
-        {
-            Supervision = (_, error) =>
-            {
-                failure.TrySetResult(error);
-                return new SupervisorDirective.Stop();
-            },
-        };
-
-        system.Spawn("loose", () => new Vault(first), options).Move(Near, 1, false);
-
-        Assert.Contains("only an IStateful actor served by a node", (await failure.Task.WaitAsync(Cancellation)).Message, StringComparison.Ordinal);
     }
 
     private static string KeyOn(string node, int skip) =>
@@ -193,7 +173,7 @@ public sealed class SendTests : IAsyncDisposable
     {
         var node = new ActorNode(new ActorNodeOptions { Name = name, ActorFailed = Ignored.Failure }, Placement, _network, TimeProvider.System, _store);
         _nodes.Add(node);
-        node.Serve(VaultMessage.Kind, _ => new Vault(node));
+        node.Serve(VaultMessage.Kind, _ => new Vault());
         await node.StartAsync(Cancellation);
         return node;
     }

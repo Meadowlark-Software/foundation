@@ -55,12 +55,19 @@ public sealed class FailureTests : IAsyncDisposable
     [Fact]
     public async Task AReportThatThrowsDoesNotStopTheActor()
     {
-        await using var system = new ChannelActorSystem(_time, (_, _) => throw new TimeZoneNotFoundException(), _store);
-        var purse = system.Spawn("purse", () => new Purse());
+        await using var node = new ActorNode(
+            new ActorNodeOptions { Name = "a", ActorFailed = (_, _) => throw new TimeZoneNotFoundException() },
+            new RendezvousPlacement(new Dictionary<string, IReadOnlyList<string>> { ["tallies"] = ["a"] }),
+            _network,
+            _time,
+            _store);
+        node.Serve(TallyMessage.Kind, _ => Tally());
+        await node.StartAsync(Cancellation);
+        var tally = node.Get(TallyMessage.Kind, "t");
 
-        Assert.IsType<AskOutcome<int>.Failed>(await purse.TakeAsync(1, thenFail: true, Cancellation));
+        Assert.IsType<AskOutcome<int>.Failed>(await tally.AddAsync(13, Cancellation));
 
-        Assert.Equal(0, (await purse.LookAsync(Cancellation)).Require());
+        Assert.Equal(0, (await tally.GetTallyAsync(Cancellation)).Require());
     }
 
     [Fact]
@@ -135,13 +142,13 @@ public sealed class FailureTests : IAsyncDisposable
         await using var logless = Make("logless");
 
         Assert.Contains(nameof(INodeStore), Assert.Throws<InvalidOperationException>(() => bare.Serve(TallyMessage.Kind, _ => Tally())).Message, StringComparison.Ordinal);
-        Assert.Contains(nameof(ActorNodeOptions.Events), Assert.Throws<InvalidOperationException>(() => logless.Serve(BoxMessage.Kind, _ => new Box())).Message, StringComparison.Ordinal);
+        Assert.Contains(nameof(IEventLog), Assert.Throws<InvalidOperationException>(() => logless.Serve(BoxMessage.Kind, _ => new Box())).Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task WhatAnActorLacksIsToldThoughItsClassIsNotKnownWhenServed()
     {
-        var node = await StartAsync(node => node.Serve(BoxMessage.Kind, _ => (IActor<BoxMessage>)new Box()));
+        var node = await StartAsync(node => node.Serve(BoxMessage.Kind, _ => (IActorRole<BoxMessage>)new Box()));
 
         node.Get(BoxMessage.Kind, "box").Tell(new Pack(1, null));
 
@@ -188,7 +195,7 @@ public sealed class FailureTests : IAsyncDisposable
     [Fact]
     public async Task ARequestThatCannotBePassedOnIsRefusedAtOnce()
     {
-        await using var system = new ChannelActorSystem(_time, Tell, _store);
+        await using var system = new ChannelActorSystem(_time, Tell);
         var stopped = system.Spawn("stopped", () => new Counter(new EventLog()));
         await system.StopAsync(stopped);
         var front = system.Spawn("front", () => new Front(stopped));
@@ -205,7 +212,7 @@ public sealed class FailureTests : IAsyncDisposable
 
     private ActorNode Make(string name)
     {
-        var node = new ActorNode(new ActorNodeOptions { Name = name, ActorFailed = Tell }, _network, _time, _store);
+        var node = new ActorNode(new ActorNodeOptions { Name = name, ActorFailed = Tell }, new ActorBackend(_network, _store), _time);
         _nodes.Add(node);
         return node;
     }

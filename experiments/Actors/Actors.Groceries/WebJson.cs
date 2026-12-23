@@ -13,7 +13,7 @@ namespace Meadowlark.Foundation.Actors.Groceries;
 [JsonSerializable(typeof(MoveRequest))]
 [JsonSerializable(typeof(MealRequest))]
 [JsonSerializable(typeof(GroceryView))]
-[JsonSerializable(typeof(WeekView))]
-[JsonSerializable(typeof(CookbookView))]
+[JsonSerializable(typeof(WeekState))]
+[JsonSerializable(typeof(CookbookState))]
 [JsonSerializable(typeof(HabitsState))]
 internal sealed partial class WebJson : JsonSerializerContext;

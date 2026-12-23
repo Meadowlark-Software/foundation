@@ -2,8 +2,8 @@ namespace Meadowlark.Foundation.Actors.Shop;
 
 internal sealed record GetSales : IQuestion<Sales>;
 
-[WireProtocol<Sku>("item-sales")]
-internal union ItemSalesMessage(OrderEvent, GetSales);
+[Projection<Sku>("item-sales")]
+internal union ItemSalesMessage(GetSales);
 
 /// <param name="Sold">How many were sold.</param>
 /// <param name="Orders">How many orders sold any.</param>

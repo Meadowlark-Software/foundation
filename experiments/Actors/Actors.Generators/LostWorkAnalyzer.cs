@@ -7,11 +7,11 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Meadowlark.Foundation.Actors.Generators;
 
 /// <summary>
-/// Reports a handler that both changes <c>State</c> and starts work with <c>Run</c>, or a timer with <c>Schedule</c>: a crash
-/// leaves a state that waits for what never comes.
+/// Reports a handler that both changes <c>State</c> and starts work with <c>Run</c>: a crash leaves a state that waits for
+/// what never comes.
 /// </summary>
 /// <remarks>
-/// An actor that also starts either in <c>OnSignal</c> is left alone, as it can start again there what its state still waits
+/// An actor that also starts work in <c>OnSignal</c> is left alone, as it can start again there what its state still waits
 /// for. So is work that only replies, whose asker is told, or asks again, and
 /// what one call of the handler never does together with a change.
 /// </remarks>
@@ -38,18 +38,18 @@ public sealed class LostWorkAnalyzer : DiagnosticAnalyzer
     private static void Start(SymbolStartAnalysisContext context)
     {
         var actor = (INamedTypeSymbol)context.Symbol;
-        if (!ActorTypes.IsStateful(actor) || !ActorTypes.IsActor(actor))
+        if (!RoleFaces.IsStateful(actor) || !RoleFaces.IsActor(actor))
         {
             return;
         }
 
-        var methods = new OwnMethods<(Step Step, SyntaxNode At, string With)>();
+        var methods = new OwnMethods<(Step Step, SyntaxNode At)>();
         context.RegisterOperationAction(
             found =>
             {
                 if (((IAssignmentOperation)found.Operation).Target is IPropertyReferenceOperation { Property.Name: "State" } state && ActorTypes.IsThis(state.Instance))
                 {
-                    methods.Does(found.ContainingSymbol, (Step.SetsState, found.Operation.Syntax, string.Empty));
+                    methods.Does(found.ContainingSymbol, (Step.SetsState, found.Operation.Syntax));
                 }
             },
             OperationKind.SimpleAssignment);
@@ -57,11 +57,11 @@ public sealed class LostWorkAnalyzer : DiagnosticAnalyzer
             found =>
             {
                 var call = (IInvocationOperation)found.Operation;
-                if (ActorTypes.IsSchedule(call.TargetMethod) || (ActorTypes.IsRun(call.TargetMethod) && !ActorTypes.Is(call.TargetMethod.Parameters[0].Type, "IReplyTo")))
+                if (ActorTypes.IsRun(call.TargetMethod) && !ActorTypes.Is(call.TargetMethod.Parameters[0].Type, "IReplyTo"))
                 {
                     if (!found.ContainingSymbol.GetAttributes().Any(attribute => ActorTypes.IsNamed(attribute.AttributeClass, "MayLoseAttribute")))
                     {
-                        methods.Does(found.ContainingSymbol, (Step.Starts, call.Syntax, call.TargetMethod.Name));
+                        methods.Does(found.ContainingSymbol, (Step.Starts, call.Syntax));
                     }
                 }
                 else if (ActorTypes.IsThis(call.Instance))
@@ -83,12 +83,7 @@ public sealed class LostWorkAnalyzer : DiagnosticAnalyzer
                 .Distinct();
             foreach (var each in lost)
             {
-                end.ReportDiagnostic(Diagnostic.Create(
-                    ActorDiagnostics.LostWork,
-                    each.At.GetLocation(),
-                    each.With == "Schedule"
-                        ? "starts a timer that a crash loses, which leaves the state waiting for it; use Remind, whose reminder is saved with the state, or mark the method that starts it [MayLose] if the state does not wait for it"
-                        : "starts work that a crash loses, which leaves the state waiting for it; send a message to an actor that does the work in its handler, or have OnSignal run what the state still waits for when the actor starts, or mark the method that starts it [MayLose] if the state does not wait for it"));
+                end.ReportDiagnostic(Diagnostic.Create(ActorDiagnostics.LostWork, each.At.GetLocation()));
             }
         });
     }

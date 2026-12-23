@@ -10,26 +10,20 @@ namespace Meadowlark.Foundation.Actors.Testing;
 internal static class Rebuild
 {
     /// <param name="kind">The projection's kind.</param>
-    /// <param name="stream">The stream it reads.</param>
+    /// <param name="reads">Which events it is given.</param>
     /// <param name="make">Makes the actor of a key.</param>
     /// <param name="events">All the events, each of which was handled.</param>
     /// <param name="kept">The state that is kept for each key.</param>
     /// <returns>A failure for each actor that is not as it was.</returns>
-    public static async Task<IReadOnlyList<ActorFailure>> CompareAsync<TActor, TMessage, TKey, TEvent, TAbout>(
-        ActorKind<TMessage, TKey> kind, EventStream<TEvent, TAbout> stream, Func<TKey, TActor> make, IReadOnlyList<LoggedEvent> events, IReadOnlyDictionary<string, JsonElement> kept)
-        where TActor : IActor<TMessage>, IEventReader<TEvent, TAbout, TKey, TMessage>
+    public static IReadOnlyList<ActorFailure> Compare<TMessage, TKey>(
+        ActorKind<TMessage, TKey> kind, EventReading<TKey> reads, Func<TKey, IProjection> make, IReadOnlyList<LoggedEvent> events, IReadOnlyDictionary<string, JsonElement> kept)
     {
-        var actors = new Dictionary<string, TActor>(StringComparer.Ordinal);
+        var actors = new Dictionary<string, IProjection>(StringComparer.Ordinal);
         var failures = new Dictionary<string, Exception>(StringComparer.Ordinal);
         foreach (var each in events)
         {
-            if (stream.Decode(each.Json) is not DecodeOutcome<TEvent>.Decoded { Message: var given })
-            {
-                continue; // It has failed the test already.
-            }
-
-            var about = new GivenEvent(each.Key, each.PublishedAt);
-            foreach (var (name, key) in TActor.KeysOf(given, stream.InfoOf(about)).Select(key => (kind.EncodeKey(key), key)).DistinctBy(each => each.Item1))
+            var given = new GivenEvent(each.Json, each.Key, each.PublishedAt);
+            foreach (var (name, key) in KeysOf(reads, given).Select(key => (kind.EncodeKey(key), key)).DistinctBy(each => each.Item1))
             {
                 if (!actors.TryGetValue(name, out var actor))
                 {
@@ -38,7 +32,7 @@ internal static class Rebuild
 
                 try
                 {
-                    await actor.Receive(TActor.MessageOf(given), new RebuildContext<TMessage> { Event = about }).ConfigureAwait(false);
+                    actor.Apply(given);
                 }
 #pragma warning disable CA1031 // Whatever the handler throws is told to the test.
                 catch (Exception error)
@@ -63,9 +57,21 @@ internal static class Rebuild
         ];
     }
 
-    private static InvalidOperationException? Difference(JsonElement kept, object? actor)
+    private static IReadOnlyList<TKey> KeysOf<TKey>(EventReading<TKey> reads, GivenEvent given)
     {
-        var again = actor is IStateful stateful ? StateOf(stateful) : default;
+        try
+        {
+            return [.. reads.KeysOf(given)];
+        }
+        catch (FormatException)
+        {
+            return []; // It has failed the test already.
+        }
+    }
+
+    private static InvalidOperationException? Difference(JsonElement kept, IProjection? actor)
+    {
+        var again = actor is null ? default : StateOf(actor);
         var isSame = kept.ValueKind == again.ValueKind && (kept.ValueKind == JsonValueKind.Undefined || JsonElement.DeepEquals(kept, again));
         return isSame ? null : new InvalidOperationException($"It was {Show(kept)}, and is now {Show(again)}.");
     }

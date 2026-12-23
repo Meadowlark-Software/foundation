@@ -11,7 +11,7 @@ public sealed class ProjectionTests
         [EventStream<int>("order-events")] public union OrderEvent(Sold, Returned);
         public sealed record GetSales : IQuestion<int>;
         public sealed record Sales(long Count);
-        [WireProtocol<string>("item-sales")] public union SalesMessage(OrderEvent, GetSales);
+        [Projection<string>("item-sales")] public union SalesMessage(GetSales);
         public static class Shared { public static int Count; public static readonly int Limit = 3; }
 
         """;
@@ -68,7 +68,9 @@ public sealed class ProjectionTests
 
     [Fact]
     public async Task AReactionMayUseTheTime() =>
-        Assert.Empty(await AnalyzerRun.OfAsync(Before + Class(value: "DateTimeOffset.UtcNow.Ticks").Replace("IProjection", "IReaction", StringComparison.Ordinal)));
+        Assert.Empty(await AnalyzerRun.OfAsync((Before + Class(value: "DateTimeOffset.UtcNow.Ticks"))
+            .Replace("IProjection<OrderEvent, SalesMessage, Sales>", "ISavedActor<SalesMessage, Sales>, IReaction<OrderEvent>", StringComparison.Ordinal)
+            .Replace("[Projection<", "[WireProtocol<", StringComparison.Ordinal)));
 
     [Theory]
     [InlineData("private readonly TimeProvider _time; public ItemSales(string item, TimeProvider time) { _time = time; }", "but also takes System.TimeProvider time")]
@@ -97,7 +99,7 @@ public sealed class ProjectionTests
     }
 
     private static string Class(string value = "1", string answer = "(int)State.Count", string keys = "\"a\"", string initial = "0", string more = "") => $$"""
-        public sealed partial class ItemSales : IActor<SalesMessage>, IStateful<Sales>, IProjection<OrderEvent, string>
+        public sealed partial class ItemSales : IProjection<OrderEvent, SalesMessage, Sales>
         {
             public Sales State { get; private set; } = new({{initial}});
             public static IEnumerable<string> KeysOf(OrderEvent given) => [{{keys}}];

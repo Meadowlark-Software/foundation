@@ -9,7 +9,7 @@ public enum Way
     Keep,
     KeepThenThrow,
 
-    /// <summary>Waits for the test, then stops the desk.</summary>
+    /// <summary>Waits for the test, then has the desk stopped.</summary>
     WaitThenStop,
 }
 

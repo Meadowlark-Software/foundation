@@ -3,18 +3,18 @@ namespace Meadowlark.Foundation.Actors;
 /// <summary>The actor object a cell runs now, together with its saved state, and what running each kind of envelope does to both.</summary>
 internal sealed class ActorInstance<TMessage>
 {
-    private readonly Func<IActor<TMessage>> _factory;
+    private readonly Func<IActorRole<TMessage>> _factory;
     private readonly ActorKind<TMessage>? _kind;
     private readonly ActorRuntime _runtime;
     private readonly int? _setAsideAfter;
-    private IActor<TMessage> _actor;
+    private IActorRole<TMessage> _actor;
 
     /// <param name="path">The actor's path.</param>
     /// <param name="factory">Makes the actor.</param>
     /// <param name="kind">Its kind, if it is found by key.</param>
     /// <param name="runtime">What it shares with others.</param>
     /// <param name="setAsideAfter">As <see cref="SpawnOptions.SetAsideAfter"/>.</param>
-    public ActorInstance(ActorPath path, Func<IActor<TMessage>> factory, ActorKind<TMessage>? kind, ActorRuntime runtime, int? setAsideAfter)
+    public ActorInstance(ActorPath path, Func<IActorRole<TMessage>> factory, ActorKind<TMessage>? kind, ActorRuntime runtime, int? setAsideAfter)
     {
         Path = path;
         _factory = factory;
@@ -73,13 +73,19 @@ internal sealed class ActorInstance<TMessage>
             return false;
         }
 
-        context.Begin(delivery?.Wanted?.KeepWith(delivery) ?? told.ReplyTo, delivery?.Command, delivery?.Event);
+        context.Begin(delivery?.Wanted?.KeepWith(delivery) ?? told.ReplyTo, delivery?.Command);
         await State.HandleAsync(_actor, ReceiveAsync, delivery, WantsReply).ConfigureAwait(false);
         return true;
 
         async ValueTask ReceiveAsync()
         {
-            await _actor.Receive(told.Value, context).ConfigureAwait(false);
+            if (delivery?.Event is { } given)
+            {
+                await _actor.ReceiveEventAsync(given, context).ConfigureAwait(false);
+                return;
+            }
+
+            await _actor.ReceiveAsync(told.Value!, context).ConfigureAwait(false); // Not null, as only an event leaves it out.
             if (delivery is { Wanted: not null, Reply: null, IsReplyKept: false })
             {
                 throw new InvalidOperationException($"'{Path}' was sent a request, but its handler returned without replying. To reply later, take an {nameof(Asker<>)} and keep it in the state.");
@@ -93,7 +99,7 @@ internal sealed class ActorInstance<TMessage>
     public async Task SignalAsync(Signal signal, CellContext<TMessage> context, bool save = true)
     {
         context.Begin(null, null);
-        ValueTask Handle() => _actor.OnSignal(signal, context);
+        ValueTask Handle() => _actor.SignalAsync(signal, context);
         await (save ? State.HandleAsync(_actor, Handle, null, WantsReply, isLast: signal is Signal.Stopping) : Handle().AsTask()).ConfigureAwait(false);
     }
 
@@ -154,7 +160,7 @@ internal sealed class ActorInstance<TMessage>
             () =>
             {
                 State.Work.Reminders.Remove(due);
-                return _actor.Receive(message, context);
+                return _actor.ReceiveAsync(message, context);
             },
             null,
             WantsReply).ConfigureAwait(false);
@@ -212,7 +218,7 @@ internal sealed class ActorInstance<TMessage>
                     () =>
                     {
                         State.Work.SetAside.Remove(message);
-                        return _actor.Receive(again, context);
+                        return _actor.ReceiveAsync(again, context);
                     },
                     null,
                     WantsReply).ConfigureAwait(false);

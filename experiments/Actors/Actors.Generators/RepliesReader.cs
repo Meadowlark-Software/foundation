@@ -16,8 +16,7 @@ internal static class RepliesReader
     public static RepliesModel? Read(INamedTypeSymbol type, CancellationToken cancellationToken)
     {
         var methods = type.GetMembers(MethodName).OfType<IMethodSymbol>().ToList();
-        var actor = type.AllInterfaces.FirstOrDefault(face => ActorTypes.Is(face, "IActor"));
-        if (methods.Count == 0 || actor is null || ActorReader.ClassProblem(type, cancellationToken) is not null)
+        if (methods.Count == 0 || ActorRole.Of(type).Role is not { } role || ActorReader.ClassProblem(type, cancellationToken) is not null)
         {
             return null;
         }
@@ -28,9 +27,9 @@ internal static class RepliesReader
         foreach (var method in methods)
         {
             var kinds = KindsOf(method);
-            var problem = ActorTypes.IsStateful(type)
-                ? Problem(method, kinds, actor.TypeArguments[0])
-                : "needs the actor to keep its state, as only such an actor can send";
+            var problem = role.IsSaved
+                ? Problem(method, kinds, role)
+                : "needs an ISavedActor<TMessage, TState>, as no other can send a request";
             var read = problem is null ? kinds.Select(kind => Read(method, kind, wire)).ToList() : [];
             if (read.Any(each => found.Any(other => other.Kind == each.Kind && other.Request == each.Request)))
             {
@@ -50,7 +49,7 @@ internal static class RepliesReader
         return new RepliesModel(
             Namespace: type.ContainingNamespace.IsGlobalNamespace ? string.Empty : type.ContainingNamespace.ToDisplayString(),
             Name: type.Name,
-            Protocol: actor.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+            Protocol: role.ProtocolName,
             Methods: new EquatableArray<ReplyMethod>(isRight ? [.. found] : []),
             Codecs: wire.Codecs,
             Diagnostics: new EquatableArray<DiagnosticInfo>(diagnostics.ToImmutable()));
@@ -65,7 +64,7 @@ internal static class RepliesReader
             RequestWire: wire.Value(request, request.Name).Code,
             ReplyWire: wire.Value(ActorTypes.RepliesOf(request)[0], $"{request.Name}'s reply").Code,
             Extras: new EquatableArray<string>([.. method.Parameters.Skip(2)
-                .Select(each => ActorTypes.Is(each.Type, "IActorContext") ? string.Empty : wire.Key(kind.Key, kind.Protocol, kind.Name).Code)]),
+                .Select(each => ActorTypes.IsContext(each.Type) ? string.Empty : wire.Key(kind.Key, kind.Protocol, kind.Name).Code)]),
             IsAsync: !method.ReturnsVoid);
     }
 
@@ -76,18 +75,18 @@ internal static class RepliesReader
             : [.. beside.GetTypeMembers()
                 .Where(each => each.IsUnion && each.UnionCaseTypes.Contains(request, SymbolEqualityComparer.Default))
                 .SelectMany(each => each.GetAttributes()
-                    .Where(attribute => attribute.AttributeClass is { } known && ActorTypes.Is(known, "WireProtocolAttribute"))
+                    .Where(attribute => attribute.AttributeClass is { } known && (ActorTypes.Is(known, "WireProtocolAttribute") || ActorTypes.Is(known, "ProjectionAttribute")))
                     .Where(attribute => attribute.ConstructorArguments.FirstOrDefault().Value is string)
                     .Select(attribute => ((string)attribute.ConstructorArguments[0].Value!, attribute.AttributeClass!.TypeArguments[0], each)))]; // Neither is null: both were just looked at.
 
-    private static string? Problem(IMethodSymbol method, IReadOnlyList<(string Name, ITypeSymbol Key, INamedTypeSymbol Protocol)> kinds, ITypeSymbol own)
+    private static string? Problem(IMethodSymbol method, IReadOnlyList<(string Name, ITypeSymbol Key, INamedTypeSymbol Protocol)> kinds, ActorRole role)
     {
         if (method.IsGenericMethod || method.Parameters.Length < 2 || method.Parameters.Any(parameter => parameter.RefKind != RefKind.None))
         {
             return "must take the request and its reply first, everything by value, and not be generic";
         }
 
-        if (ActorReader.WaitProblem(method) is { } problem)
+        if (HandlerReader.WaitProblem(method) is { } problem)
         {
             return problem;
         }
@@ -110,19 +109,17 @@ internal static class RepliesReader
 
         return kinds.Count == 0
             ? $"is for {request.Name}, which must be a case of a wire protocol in its own namespace"
-            : ExtrasProblem([.. method.Parameters.Skip(2).Select(parameter => parameter.Type)], kinds, own);
+            : ExtrasProblem([.. method.Parameters.Skip(2).Select(parameter => parameter.Type)], kinds, role);
     }
 
     private static string? ExtrasProblem(
-        IReadOnlyList<ITypeSymbol> extras, IReadOnlyList<(string Name, ITypeSymbol Key, INamedTypeSymbol Protocol)> kinds, ITypeSymbol own)
+        IReadOnlyList<ITypeSymbol> extras, IReadOnlyList<(string Name, ITypeSymbol Key, INamedTypeSymbol Protocol)> kinds, ActorRole role)
     {
         foreach (var extra in extras)
         {
-            var isContext = extra is INamedTypeSymbol named && ActorTypes.Is(named, "IActorContext")
-                && SymbolEqualityComparer.Default.Equals(named.TypeArguments[0], own);
-            if (!isContext && !kinds.All(kind => SymbolEqualityComparer.Default.Equals(kind.Key, extra)))
+            if (!role.IsContext(extra) && !kinds.All(kind => SymbolEqualityComparer.Default.Equals(kind.Key, extra)))
             {
-                return $"may take the {kinds[0].Key.Name} of the actor that replied and IActorContext<{own.Name}> after the reply, but takes {extra.ToDisplayString()}";
+                return $"may take the {kinds[0].Key.Name} of the actor that replied and {role.ContextName} after the reply, but takes {extra.ToDisplayString()}";
             }
         }
 

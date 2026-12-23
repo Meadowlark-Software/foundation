@@ -11,17 +11,17 @@ public sealed class GroceryTests : IAsyncDisposable
     public GroceryTests()
     {
         _test = new ActorTest(_time);
-        _test.Serve(GroceryMessage.Kind, (_, _) => new GroceryList());
-        _test.Serve(WeekMessage.Kind, (node, _) => new Week(node));
-        _test.Serve(CookbookMessage.Kind, (_, _) => new Cookbook());
-        _test.Serve(HabitsMessage.Kind, TripEvent.Stream, (_, _) => new Habits());
+        _test.Serve(GroceryMessage.Kind, _ => new GroceryList());
+        _test.Serve(WeekMessage.Kind, _ => new Week());
+        _test.Serve(CookbookMessage.Kind, _ => new Cookbook());
+        _test.Serve(HabitsMessage.Kind, _ => new Habits());
     }
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    private IActorRef<GroceryMessage> List => _test.Get(GroceryMessage.Kind, HouseholdId.Home);
+    private IKeyedActorRef<GroceryMessage> List => _test.Get(GroceryMessage.Kind, HouseholdId.Home);
 
-    private IActorRef<WeekMessage> Week => _test.Get(WeekMessage.Kind, new WeekId("2026-12-21"));
+    private IKeyedActorRef<WeekMessage> Week => _test.Get(WeekMessage.Kind, new WeekId("2026-12-21"));
 
     public ValueTask DisposeAsync() => _test.DisposeAsync();
 
@@ -152,31 +152,16 @@ public sealed class GroceryTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task OneWhoWaitsIsToldOfTheNextChangeAndOneWhoIsBehindAtOnce()
+    public async Task OneWhoFollowsTheListSeesWhatADinnerNeeds()
     {
-        var seen = (await List.WhenGroceriesChangeAsync(-1, Cancellation)).Require();
-        var next = List.WhenGroceriesChangeAsync(seen.Version, Cancellation).AsTask();
-        await _test.SettleAsync(Cancellation);
-        Assert.False(next.IsCompleted);
+        await using var views = List.FollowGroceries(Cancellation).GetAsyncEnumerator(Cancellation);
+        Assert.True(await views.MoveNextAsync());
+        Assert.Empty(views.Current.Items);
 
-        await AddAsync("milk", "Dan");
+        await PlanAsync(DayOfWeek.Monday, "Tacos", "beans");
 
-        Assert.Equal("milk", Assert.Single((await next).Require().Items).Name);
-        Assert.NotEqual(seen.Version, (await List.WhenGroceriesChangeAsync(seen.Version, Cancellation)).Require().Version);
-    }
-
-    [Fact]
-    public async Task ThoseWhoWaitedLongestAreToldWhenThereAreTooMany()
-    {
-        var seen = (await List.WhenGroceriesChangeAsync(-1, Cancellation)).Require().Version;
-        var first = List.WhenGroceriesChangeAsync(seen, Cancellation).AsTask();
-        await _test.SettleAsync(Cancellation);
-
-        var others = Enumerable.Range(0, 20).Select(_ => List.WhenGroceriesChangeAsync(seen, Cancellation).AsTask()).ToList();
-
-        Assert.Equal(seen, (await first).Require().Version);
-        await _test.SettleAsync(Cancellation);
-        Assert.DoesNotContain(others, each => each.IsCompleted);
+        Assert.True(await views.MoveNextAsync());
+        Assert.Equal("beans", Assert.Single(views.Current.Items).Name);
     }
 
     [Fact]
@@ -187,9 +172,10 @@ public sealed class GroceryTests : IAsyncDisposable
         (await cookbook.SaveMealAsync(tacos, Cancellation)).Require();
         (await cookbook.SaveMealAsync(tacos with { Name = "Bean tacos" }, Cancellation)).Require();
 
-        Assert.Equal("Bean tacos", Assert.Single((await cookbook.WhenCookbookChangesAsync(-1, Cancellation)).Require().Meals).Name);
+        Assert.Equal("Bean tacos", Assert.Single((await cookbook.GetCookbookAsync(Cancellation)).Require().Meals).Name);
 
-        Assert.Empty((await cookbook.ForgetMealAsync(tacos.Id, Cancellation)).Require().Meals);
+        (await cookbook.ForgetMealAsync(tacos.Id, Cancellation)).Require();
+        Assert.Empty((await cookbook.GetCookbookAsync(Cancellation)).Require().Meals);
     }
 
     private async Task AddAsync(string text, string by) => (await List.AddAsync(Line.Parse(text)!, by, Cancellation)).Require(); // Not null, as each test names a thing.
@@ -199,12 +185,12 @@ public sealed class GroceryTests : IAsyncDisposable
     private async Task PlanAsync(DayOfWeek day, string title, params string[] lines) =>
         (await Week.PlanAsync(day, title, [.. lines.Select(Line.Parse).OfType<Line>()], Cancellation)).Require();
 
-    private async Task<WeekView> WeekAsync() => (await Week.WhenWeekChangesAsync(-1, Cancellation)).Require();
+    private async Task<WeekState> WeekAsync() => (await Week.GetWeekAsync(Cancellation)).Require();
 
     private async Task<GroceryView> ViewAsync()
     {
         await _test.SettleAsync(Cancellation);
-        return (await List.WhenGroceriesChangeAsync(-1, Cancellation)).Require();
+        return (await List.GetGroceriesAsync(Cancellation)).Require();
     }
 
     private async Task<IEnumerable<string>> ListAsync() => (await ViewAsync()).Items.OrderBy(each => each.Name, StringComparer.Ordinal).Select(item =>

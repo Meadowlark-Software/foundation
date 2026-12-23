@@ -16,7 +16,7 @@ internal static class PublisherWriter
         {
             source
                 .AppendLine("    /// <summary>Publishes an event about this actor: it is saved with the actor's state, and then added to its stream, once.</summary>")
-                .AppendLine("    public static void Publish(this " + Runtime + "IActorContext<" + actor.Protocol + "> context, " + published + " published) =>")
+                .AppendLine("    public static void Publish(this " + Runtime + "ISavedContext<" + actor.Protocol + "> context, " + published + " published) =>")
                 .AppendLine("        context.Publish(" + published + ".Stream, published);")
                 .AppendLine();
         }

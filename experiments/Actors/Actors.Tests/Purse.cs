@@ -1,6 +1,6 @@
 namespace Meadowlark.Foundation.Actors.Tests;
 
-internal sealed partial class Purse : IActor<PurseMessage>, IStateful<PurseState>
+internal sealed partial class Purse : ISavedActor<PurseMessage, PurseState>
 {
     public PurseState State { get; private set; } = new(0, null);
 
@@ -17,10 +17,4 @@ internal sealed partial class Purse : IActor<PurseMessage>, IStateful<PurseState
     }
 
     private int Handle(Look look) => State.Coins;
-
-    private static void Handle(SpawnThenFail spawn, IActorContext<PurseMessage> context)
-    {
-        spawn.Spawned.SetResult(context.Spawn("counter", () => new Counter(new EventLog())));
-        throw new InvalidOperationException("Failed after spawning.");
-    }
 }

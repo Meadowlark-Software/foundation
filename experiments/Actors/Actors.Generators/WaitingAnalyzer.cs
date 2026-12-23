@@ -13,7 +13,7 @@ namespace Meadowlark.Foundation.Actors.Generators;
 /// asks another to change, which its own failure would not undo.
 /// </summary>
 /// <remarks>
-/// It cannot tell who the other actor is, so it reports every wait but those in work given to <c>IActorContext.Run</c>,
+/// It cannot tell who the other actor is, so it reports every wait but those in work given to the context's <c>Run</c>,
 /// or in a method that only such work calls, beside which the actor goes on. A tell or a forward waits for nothing. Work can fail as a handler can, so what it asks
 /// must be a question too. A <c>Tell</c> is left alone, as a choice.
 /// </remarks>
@@ -34,7 +34,7 @@ public sealed class WaitingAnalyzer : DiagnosticAnalyzer
     private static void Start(SymbolStartAnalysisContext context)
     {
         var actor = (INamedTypeSymbol)context.Symbol;
-        if (!ActorTypes.IsActor(actor))
+        if (!RoleFaces.IsActor(actor))
         {
             return;
         }
@@ -63,7 +63,7 @@ public sealed class WaitingAnalyzer : DiagnosticAnalyzer
             {
                 var call = (IInvocationOperation)found.Operation;
                 var target = call.TargetMethod;
-                if (ActorTypes.IsStateful(actor) && (Asked.IsRequest(call) || Asked.IsUnsavedDelivery(call)))
+                if (RoleFaces.IsStateful(actor) && (Asked.IsRequest(call) || Asked.IsUnsavedDelivery(call)))
                 {
                     // Not reported for waiting too, as it is not to wait but to send.
                     found.ReportDiagnostic(Diagnostic.Create(ActorDiagnostics.RiskyAsk, call.Syntax.GetLocation(), target.Name));
@@ -90,11 +90,12 @@ public sealed class WaitingAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    // An ask, a delivery or a tell that waits for room, whether the address's own method or a generated one.
+    // An ask, a delivery, a tell that waits for room, or following, which never ends, whether the address's own method or a generated one.
     private static bool Waits(IMethodSymbol method) =>
-        (ActorTypes.Is(method.ContainingType, "IActorRef") || (method.IsExtensionMethod && ActorTypes.Is(method.Parameters[0].Type, "IActorRef")))
-        && method.ReturnType is INamedTypeSymbol { Name: "ValueTask", TypeArguments: { Length: 1 } results }
-        && (ActorTypes.Is(results[0], "AskOutcome") || ActorTypes.IsNamed(results[0], "DeliveryOutcome") || ActorTypes.IsNamed(results[0], "TellOutcome"));
+        ActorTypes.IsAddress(method.IsExtensionMethod ? method.Parameters[0].Type : method.ContainingType)
+        && method.ReturnType is INamedTypeSymbol { TypeArguments: { Length: 1 } results } returned
+        && (returned.Name == "IAsyncEnumerable"
+            || (returned.Name == "ValueTask" && (ActorTypes.Is(results[0], "AskOutcome") || ActorTypes.IsNamed(results[0], "DeliveryOutcome") || ActorTypes.IsNamed(results[0], "TellOutcome"))));
 
     // The generated code calls a handler, though it is private.
     private static bool MayBeCalledFromElsewhere(ISymbol method) =>

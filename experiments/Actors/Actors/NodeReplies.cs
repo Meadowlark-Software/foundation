@@ -25,6 +25,12 @@ internal sealed class NodeReplies
             return null;
         }
 
+        // On a third node it is answered though the asker has the answer, as only the actor that was asked tells it apart.
+        if (reply is FollowReplyTo<TReply> follower)
+        {
+            return Export(follower.Asker, wire);
+        }
+
         // A request passed on to a third process keeps the first asker's address.
         if (reply is RemoteReplyTo<TReply> remote)
         {

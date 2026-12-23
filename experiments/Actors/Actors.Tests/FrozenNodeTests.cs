@@ -151,7 +151,7 @@ public sealed class FrozenNodeTests : IAsyncDisposable
     {
         var node = new ActorNode(new ActorNodeOptions { Name = name, Replaced = () => Interlocked.Increment(ref _replaced), ActorFailed = Ignored.Failure }, Placement, transport, time ?? _time, _store);
         _nodes.Add(node);
-        node.Serve(CartMessage.Kind, _ => new Cart(node));
+        node.Serve(CartMessage.Kind, _ => new Cart());
         node.Serve(ShelfMessage.Kind, _ => new Shelf());
         await node.StartAsync(Cancellation);
         return node;

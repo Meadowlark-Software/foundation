@@ -19,15 +19,15 @@ internal sealed class RemoteReplyTo<TReply> : ReplyChannel<TReply>
 
     public string Address { get; }
 
-    protected override ReplyChannel<TReply> Copy() => new RemoteReplyTo<TReply>(Address, _node, _id, _wire, _link);
+    protected internal override ReplyChannel<TReply> Copy() => new RemoteReplyTo<TReply>(Address, _node, _id, _wire, _link);
 
-    protected override void Send(TReply reply) => _link.Send(_node, WireFrame.Write(json =>
+    protected internal override void Send(TReply reply) => _link.Send(_node, WireFrame.Write(json =>
     {
         json.WriteString(WireFrame.Reply, _id);
         new WireWriter(json).Field(WireFrame.Value, reply, _wire);
     }));
 
-    protected override void SendRefusal(WireAnswer why) => _link.Send(_node, WireFrame.Write(json =>
+    protected internal override void SendRefusal(WireAnswer why) => _link.Send(_node, WireFrame.Write(json =>
     {
         json.WriteString(WireFrame.Reply, _id);
         json.WriteString(WireFrame.Answer, why.ToString());

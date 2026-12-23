@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Actors.Tests;
 
 /// <summary>What carts are emptied onto.</summary>
-internal sealed partial class Shelf : IActor<ShelfMessage>, IStateful<CartState>
+internal sealed partial class Shelf : ISavedActor<ShelfMessage, CartState>
 {
     public CartState State { get; private set; } = new(0);
 

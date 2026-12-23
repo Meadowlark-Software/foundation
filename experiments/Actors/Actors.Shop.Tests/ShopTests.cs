@@ -16,12 +16,12 @@ public sealed class ShopTests : IAsyncDisposable
     public ShopTests()
     {
         _test = new ActorTest(_time);
-        _test.Serve(OrderMessage.Kind, (node, id) => new Order(node, id, TimeSpan.FromHours(1)));
-        _test.Serve(StockMessage.Kind, (_, _) => new Stock());
-        _test.Serve(PaymentMessage.Kind, (_, id) => new Payment(id, _payments));
-        _test.Serve(ItemSalesMessage.Kind, OrderEvent.Stream, (_, sku) => new ItemSales(sku));
-        _test.Get(StockMessage.Kind, Tea).Restock(10);
-        _test.Get(StockMessage.Kind, Cup).Restock(2);
+        _test.Serve(OrderMessage.Kind, id => new Order(id, TimeSpan.FromHours(1)));
+        _test.Serve(StockMessage.Kind, _ => new Stock());
+        _test.Serve(PaymentMessage.Kind, id => new Payment(id, _payments));
+        _test.Serve(ItemSalesMessage.Kind, sku => new ItemSales(sku));
+        _test.Get(StockMessage.Kind, Tea).Tell(new Restock(10));
+        _test.Get(StockMessage.Kind, Cup).Tell(new Restock(2));
     }
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -69,7 +69,7 @@ public sealed class ShopTests : IAsyncDisposable
     [Fact]
     public async Task ASupplierSendsOneMoreForEachOrderThatSoldAny()
     {
-        _test.Serve(SupplierMessage.Kind, OrderEvent.Stream, (node, sku) => new Supplier(node, sku));
+        _test.Serve(Supplier.Kind, sku => new Supplier(sku));
 
         await PlaceAsync(_order, new OrderLine(Tea, 3), new OrderLine(Tea, 1));
         await PlaceAsync(new OrderId(Guid.NewGuid()), new OrderLine(Cup, 3));

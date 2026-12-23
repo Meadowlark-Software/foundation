@@ -32,12 +32,18 @@ internal sealed class WireReader
     /// <summary>Gets a codec for each type it was given, and those they hold.</summary>
     public EquatableArray<WireCodec> Codecs => new([.. _codecs.Values]);
 
+    /// <summary>Gets what it was given that cannot be written.</summary>
+    public IEnumerable<DiagnosticInfo> Diagnostics => _diagnostics;
+
+    /// <summary>Gets the lines that record what it was given, or <see langword="null"/> if any of it cannot be written.</summary>
+    public EquatableArray<string>? Shapes => _diagnostics.Count == 0 ? new EquatableArray<string>([.. _shapes]) : null;
+
     private bool IsState => _rule.Id == ActorDiagnostics.CannotSave.Id;
 
     /// <summary>Makes one for the requests an actor sends and their replies.</summary>
     public static WireReader ForReplies(INamedTypeSymbol actor) => new(ActorDiagnostics.CannotCross, actor.Locations[0]);
 
-    public static WireModel? Read(INamedTypeSymbol protocol, AttributeData attribute, bool isStream)
+    public static WireModel? Read(INamedTypeSymbol protocol, AttributeData attribute, WireSort sort)
     {
         if (attribute.ConstructorArguments.FirstOrDefault().Value is not string kind
             || attribute.AttributeClass is not { TypeArguments: { Length: 1 } arguments })
@@ -47,6 +53,7 @@ internal sealed class WireReader
 
         var reader = new WireReader(ActorDiagnostics.CannotCross, protocol.Locations[0]);
         List<WireRequest> requests = [];
+        var isStream = sort == WireSort.Stream;
         var key = reader.Key(arguments[0], protocol, kind);
         if (!protocol.IsUnion)
         {
@@ -55,8 +62,13 @@ internal sealed class WireReader
         else
         {
             reader.CheckKind(kind);
-            reader._shapes.Add($"{(isStream ? Shapes.Stream : Shapes.Kind)} {kind}: {reader.Codec(protocol, protocol.Name).Shape}");
+            reader._shapes.Add($"{(isStream ? Generators.Shapes.Stream : Generators.Shapes.Kind)} {kind}: {reader.Codec(protocol, protocol.Name).Shape}");
             requests = reader.Requests(protocol, kind);
+            foreach (var events in isStream ? [] : protocol.UnionCaseTypes.Where(each => ActorTypes.StreamOf(each) is not null))
+            {
+                reader.Refuse($"{protocol.Name} has {events.Name} as a case, but events are no messages; take it out, and have the actor be an IProjection or IReaction of {events.Name}");
+            }
+
             foreach (var request in isStream ? protocol.UnionCaseTypes.Where(each => ActorTypes.RepliesOf(each).Count > 0) : [])
             {
                 reader.Refuse($"{request.Name} is an event, which nobody replies to, but implements IRequest<TReply>");
@@ -68,12 +80,11 @@ internal sealed class WireReader
             Kind: kind,
             Key: key,
             Codecs: new EquatableArray<WireCodec>(reader._diagnostics.Count == 0 ? [.. reader._codecs.Values] : []),
-            Shapes: reader.ShapesIfRight(),
+            Shapes: reader.Shapes,
             Requests: new EquatableArray<WireRequest>([.. requests]),
             Diagnostics: new EquatableArray<DiagnosticInfo>(reader._diagnostics.ToImmutable()))
         {
-            IsStream = isStream,
-            Holds = protocol.IsUnion ? protocol.UnionCaseTypes.Select(ActorTypes.StreamOf).FirstOrDefault(name => name is not null) : null,
+            Sort = sort,
         };
     }
 
@@ -98,10 +109,10 @@ internal sealed class WireReader
         {
             var value = reader.Value(state, $"{type.Name}'s state");
             wire = value.Code;
-            reader._shapes.Add($"{Shapes.State} {Label(type)}: {value.Shape}");
-            if (type.AllInterfaces.FirstOrDefault(ActorTypes.IsProjection) is { } projection)
+            reader._shapes.Add($"{Generators.Shapes.State} {Label(type)}: {value.Shape}");
+            if (type.AllInterfaces.FirstOrDefault(RoleFaces.IsProjection) is { } projection)
             {
-                reader._shapes.Add($"{Shapes.Projection} {Label(type)}: {Fingerprint.Of(type, projection.TypeArguments[0], cancellationToken)}");
+                reader._shapes.Add($"{Generators.Shapes.Projection} {Label(type)}: {Fingerprint.Of(type, projection.TypeArguments[0], cancellationToken)}");
             }
         }
 
@@ -111,7 +122,7 @@ internal sealed class WireReader
             State: state.ToDisplayString(ActorTypes.Qualified),
             Wire: wire,
             Codecs: new EquatableArray<WireCodec>([.. reader._codecs.Values]),
-            Shapes: reader.ShapesIfRight(),
+            Shapes: reader.Shapes,
             Diagnostics: new EquatableArray<DiagnosticInfo>(reader._diagnostics.ToImmutable()));
     }
 
@@ -128,8 +139,6 @@ internal sealed class WireReader
     private void Record(string sort, ITypeSymbol type, IEnumerable<string> members) =>
         _shapes.UnionWith(members.DefaultIfEmpty(string.Empty).Select(member => $"{sort} {Label(type)}{member}"));
 
-    private EquatableArray<string>? ShapesIfRight() => _diagnostics.Count == 0 ? new EquatableArray<string>([.. _shapes]) : null;
-
     private void CheckKind(string kind)
     {
         if (kind.Length == 0 || !kind.All(each => each is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-'))
@@ -138,14 +147,29 @@ internal sealed class WireReader
         }
     }
 
+    /// <summary>Gives the expression that makes the kind of a reaction with no protocol.</summary>
+    /// <param name="mark">Its <c>ReactionAttribute</c>.</param>
+    /// <param name="type">The reaction.</param>
+    public string KindOf(AttributeData mark, INamedTypeSymbol type)
+    {
+        var kind = mark.ConstructorArguments.FirstOrDefault().Value as string ?? string.Empty;
+        var key = Key(mark.AttributeClass!.TypeArguments[0], type, kind); // Not null, as it was found by its class.
+        CheckKind(kind);
+        _shapes.Add($"{Generators.Shapes.Kind} {kind}: none");
+        return $"global::Meadowlark.Foundation.Actors.NoMessages.KindOf<{key.Shape}>(\"{kind}\", {key.Code})";
+    }
+
     /// <summary>Gives the expression for how a kind's keys are written, and their type.</summary>
-    public WireType Key(ITypeSymbol type, INamedTypeSymbol protocol, string kind)
+    /// <param name="type">The type of the keys.</param>
+    /// <param name="owner">What they are declared for, to name if they are wrong.</param>
+    /// <param name="kind">The kind's name.</param>
+    public WireType Key(ITypeSymbol type, INamedTypeSymbol owner, string kind)
     {
         const string Keys = "global::Meadowlark.Foundation.Actors.ActorKeys.";
         var name = type.ToDisplayString(ActorTypes.Qualified);
         if (KeyPrimitive(type) is { } plain)
         {
-            _shapes.Add($"{Shapes.Key} {kind}: {ActorTypes.CamelCase(plain.Substring("Of".Length))}");
+            _shapes.Add($"{Generators.Shapes.Key} {kind}: {ActorTypes.CamelCase(plain.Substring("Of".Length))}");
             return new WireType(Keys + plain, name);
         }
 
@@ -155,11 +179,11 @@ internal sealed class WireReader
             && record.GetMembers(parameters[0].Name).OfType<IPropertySymbol>().Any()
             && record.GetMembers().OfType<IPropertySymbol>().All(property => property.Name == parameters[0].Name || property.IsStatic || property.SetMethod is null))
         {
-            _shapes.Add($"{Shapes.Key} {kind}: {ActorTypes.CamelCase(wrapped.Substring("Of".Length))}");
+            _shapes.Add($"{Generators.Shapes.Key} {kind}: {ActorTypes.CamelCase(wrapped.Substring("Of".Length))}");
             return new WireType($"{Keys}Of({Keys}{wrapped}, ({name} key) => key.{parameters[0].Name}, value => new {name}(value))", name);
         }
 
-        Refuse($"{protocol.Name}'s key is {type.ToDisplayString()}, which cannot name an actor; use a positional record of one string, Guid, int or long, or one of those");
+        Refuse($"{owner.Name}'s key is {type.ToDisplayString()}, which cannot name an actor; use a positional record of one string, Guid, int or long, or one of those");
         return Nothing;
     }
 
@@ -172,13 +196,13 @@ internal sealed class WireReader
         if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
         {
             var value = Value(nullable.TypeArguments[0], where);
-            return new WireType(Values + "OptionalValue(" + value.Code + ")", Shapes.OptionalOf(value.Shape));
+            return new WireType(Values + "OptionalValue(" + value.Code + ")", Generators.Shapes.OptionalOf(value.Shape));
         }
 
         if (type.IsReferenceType && type.NullableAnnotation == NullableAnnotation.Annotated)
         {
             var value = Value(type.WithNullableAnnotation(NullableAnnotation.NotAnnotated), where);
-            return new WireType(Values + "Optional(" + value.Code + ")", Shapes.OptionalOf(value.Shape));
+            return new WireType(Values + "Optional(" + value.Code + ")", Generators.Shapes.OptionalOf(value.Shape));
         }
 
         if (Primitive(type) is { } primitive)
@@ -193,7 +217,7 @@ internal sealed class WireReader
 
         if (named.TypeKind == TypeKind.Enum)
         {
-            Record(Shapes.Enum, named, named.GetMembers().OfType<IFieldSymbol>().Where(field => field.IsConst).Select(field => " " + field.Name));
+            Record(Generators.Shapes.Enum, named, named.GetMembers().OfType<IFieldSymbol>().Where(field => field.IsConst).Select(field => " " + field.Name));
             return new WireType(Values + "Enum<" + named.ToDisplayString(ActorTypes.Qualified) + ">()", Label(named));
         }
 
@@ -206,7 +230,7 @@ internal sealed class WireReader
         if (named.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IReadOnlyList_T)
         {
             var item = Value(named.TypeArguments[0], where);
-            return new WireType(Values + "List(" + item.Code + ")", Shapes.ListOf(item.Shape));
+            return new WireType(Values + "List(" + item.Code + ")", Generators.Shapes.ListOf(item.Shape));
         }
 
         return named.IsUnion || named.IsRecord ? Codec(named, where) : Refuse(named, where);
@@ -226,7 +250,7 @@ internal sealed class WireReader
                 Type: type.ToDisplayString(ActorTypes.Qualified),
                 IsUnion: type.IsUnion,
                 Members: new EquatableArray<WireMember>([.. members.Select(member => member.Member)])));
-            Record(type.IsUnion ? Shapes.Union : Shapes.Record, type, members.Select(member => " " + member.Member.WireName + ": " + member.Shape));
+            Record(type.IsUnion ? Generators.Shapes.Union : Generators.Shapes.Record, type, members.Select(member => " " + member.Member.WireName + ": " + member.Shape));
         }
 
         return new WireType("new " + name + "()", Label(type));
@@ -247,7 +271,7 @@ internal sealed class WireReader
             {
                 var wire = Value(reply, $"{each.Name}'s reply");
                 requests.Add(new WireRequest(each.ToDisplayString(ActorTypes.Qualified), reply.ToDisplayString(ActorTypes.Qualified), wire.Code));
-                _shapes.Add($"{Shapes.Reply} {kind} {each.Name}: {wire.Shape}");
+                _shapes.Add($"{Generators.Shapes.Reply} {kind} {each.Name}: {wire.Shape}");
             }
         }
 

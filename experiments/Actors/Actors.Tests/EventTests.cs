@@ -135,12 +135,12 @@ public sealed class EventTests : IAsyncDisposable
     public async Task AReactionWithoutAStateIsGivenAnEventOnceThoughItNamesAKeyTwice()
     {
         var rings = 0;
-        var node = await StartAsync("a", serve: each => each.Serve(BellMessage.Kind, BoxEvent.Stream, _ => new Bell(() => Interlocked.Increment(ref rings))));
+        var node = await StartAsync("a", serve: each => each.Serve(Bell.Kind, _ => new Bell(() => Interlocked.Increment(ref rings))));
 
         await PackAsync(node, "box", (1, null), (2, null));
 
         await CaughtUpAsync(node);
-        await UntilAsync(async () => await node.CountUnreadAsync(BellMessage.Kind, BoxEvent.Stream, Cancellation) == 0);
+        await UntilAsync(async () => await node.CountUnreadAsync(Bell.Kind, Cancellation) == 0);
         Assert.Equal(2, rings);
     }
 
@@ -166,7 +166,7 @@ public sealed class EventTests : IAsyncDisposable
         await CaughtUpAsync(node);
 
         // As one that was frozen finds it.
-        _store["/=readers/labels"] = """{"log":"1","last":0}""";
+        _store["/=readers/labels"] = """{"stream":"box-events","log":"1","last":0}""";
         await PackAsync(node, "box", (2, "tea"), (3, "tea"));
 
         await CaughtUpAsync(node);
@@ -285,8 +285,8 @@ public sealed class EventTests : IAsyncDisposable
         await CaughtUpAsync(node);
         var again = LabelMessage.Kind.As("labels-2");
 
-        var other = await StartAsync("b", serve: each => each.Serve(again, BoxEvent.Stream, _ => new Label()));
-        await UntilAsync(async () => await other.CountUnreadAsync(again, BoxEvent.Stream, Cancellation) == 0);
+        var other = await StartAsync("b", serve: each => each.Serve(again, _ => new Label()));
+        await UntilAsync(async () => await other.CountUnreadAsync(again, Cancellation) == 0);
 
         Assert.Equal(3, (await other.Get(again, "tea").GetSumAsync(Cancellation)).Require());
         Assert.Equal(3, await SumAsync(other, "tea"));
@@ -301,8 +301,8 @@ public sealed class EventTests : IAsyncDisposable
         _log.FailAppends = int.MaxValue;
         await PackAsync(node, "box", (5, "tea"));
 
-        var caughtUp = node.CatchUpAsync(LabelMessage.Kind, BoxEvent.Stream, node.Get(BoxMessage.Kind, "box"), Cancellation, ALongTime);
-        (await node.CatchUpAsync(LabelMessage.Kind, BoxEvent.Stream, Cancellation)).Require();
+        var caughtUp = node.CatchUpAsync(LabelMessage.Kind, node.Get(BoxMessage.Kind, "box"), Cancellation, ALongTime);
+        (await node.CatchUpAsync(LabelMessage.Kind, Cancellation)).Require();
         await PassAsync();
         Assert.False(caughtUp.IsCompleted);
 
@@ -313,15 +313,47 @@ public sealed class EventTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task AQuestionAfterAnActorIsAnsweredWithAllThatItPublishedOrNotAtAll()
+    {
+        var node = await StartAsync("a");
+        await CaughtUpAsync(node);
+        var box = node.Get(BoxMessage.Kind, "box");
+        var tea = node.Get(LabelMessage.Kind, "tea");
+        _log.FailAppends = int.MaxValue;
+        await PackAsync(node, "box", (5, "tea"));
+
+        var tooSoon = tea.GetSumAsync(Cancellation, TimeSpan.FromSeconds(2), after: box).AsTask();
+        await UntilAsync(() => Task.FromResult(tooSoon.IsCompleted));
+        Assert.IsType<AskOutcome<int>.TimedOut>(await tooSoon);
+        Assert.Equal(0, (await tea.GetSumAsync(Cancellation)).Require());
+
+        var sum = tea.GetSumAsync(Cancellation, ALongTime, after: box).AsTask();
+        _log.FailAppends = 0;
+        await UntilAsync(() => Task.FromResult(sum.IsCompleted));
+        Assert.Equal(5, (await sum).Require());
+    }
+
+    [Fact]
+    public async Task AQuestionAfterAnActorOfAProjectionThatNobodyServesIsNotAccepted()
+    {
+        var publisher = await StartAsync("a", reads: false);
+        await PackAsync(publisher, "box", (5, "tea"));
+
+        var outcome = await publisher.Get(LabelMessage.Kind, "tea").GetSumAsync(Cancellation, after: publisher.Get(BoxMessage.Kind, "box"));
+
+        Assert.IsType<TellOutcome.Unreachable>(Assert.IsType<AskOutcome<int>.NotAccepted>(outcome).Reason);
+    }
+
+    [Fact]
     public async Task ToCatchUpWaitsForThoseThatArePublishedButNotYetHandled()
     {
         var isOpen = false;
         var node = await StartAsync("a", reads: false, serve: each => each.Serve(
-            LabelMessage.Kind, BoxEvent.Stream, _ => Volatile.Read(ref isOpen) ? new Label() : throw new InvalidOperationException("Not yet open.")));
+            LabelMessage.Kind, _ => Volatile.Read(ref isOpen) ? new Label() : throw new InvalidOperationException("Not yet open.")));
         await PackAsync(node, "box", (5, "tea"));
         await UntilAsync(() => Task.FromResult(_log.Events.Count == 1 && _store.AreAllSent));
 
-        var caughtUp = node.CatchUpAsync(LabelMessage.Kind, BoxEvent.Stream, node.Get(BoxMessage.Kind, "box"), Cancellation, ALongTime);
+        var caughtUp = node.CatchUpAsync(LabelMessage.Kind, node.Get(BoxMessage.Kind, "box"), Cancellation, ALongTime);
         await PassAsync();
         Assert.False(caughtUp.IsCompleted);
 
@@ -338,7 +370,7 @@ public sealed class EventTests : IAsyncDisposable
         await PackAsync(node, "box", (1, "poison"));
         var started = _time.GetUtcNow();
 
-        var caughtUp = node.CatchUpAsync(LabelMessage.Kind, BoxEvent.Stream, node.Get(BoxMessage.Kind, "box"), Cancellation);
+        var caughtUp = node.CatchUpAsync(LabelMessage.Kind, node.Get(BoxMessage.Kind, "box"), Cancellation);
         await UntilAsync(() => Task.FromResult(caughtUp.IsCompleted));
 
         var outcome = Assert.IsType<CatchUpOutcome.TimedOut>(await caughtUp);
@@ -354,15 +386,15 @@ public sealed class EventTests : IAsyncDisposable
         await CaughtUpAsync(reader);
         await reader.DisposeAsync();
         var publisher = await StartAsync("a", reads: false);
-        Assert.IsType<CatchUpOutcome.CaughtUp>(await publisher.CatchUpAsync(LabelMessage.Kind, BoxEvent.Stream, Cancellation));
+        Assert.IsType<CatchUpOutcome.CaughtUp>(await publisher.CatchUpAsync(LabelMessage.Kind, Cancellation));
         await PackAsync(publisher, "box", (5, "tea"));
         await UntilAsync(() => Task.FromResult(_log.Events.Count == 2 && _store.AreAllSent));
 
         // The clock stands still, so it does not end by its limit.
-        var outcome = Assert.IsType<CatchUpOutcome.NotServed>(await publisher.CatchUpAsync(LabelMessage.Kind, BoxEvent.Stream, Cancellation).WaitAsync(TimeSpan.FromSeconds(10), Cancellation));
+        var outcome = Assert.IsType<CatchUpOutcome.NotServed>(await publisher.CatchUpAsync(LabelMessage.Kind, Cancellation).WaitAsync(TimeSpan.FromSeconds(10), Cancellation));
 
         Assert.Contains("no node serves it", Assert.Throws<InvalidOperationException>(outcome.Require).Message, StringComparison.Ordinal);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Make("b", _log).CatchUpAsync(LabelMessage.Kind, BoxEvent.Stream, Cancellation));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Make("b", _log).CatchUpAsync(LabelMessage.Kind, Cancellation));
     }
 
     [Fact]
@@ -380,12 +412,12 @@ public sealed class EventTests : IAsyncDisposable
         var again = DayMessage.Kind.As("days-2");
         var node = await StartAsync("b", serve: each =>
         {
-            each.Serve(DayMessage.Kind, BoxEvent.Stream, _ => new Day());
-            each.Serve(again, BoxEvent.Stream, _ => new Day());
+            each.Serve(DayMessage.Kind, _ => new Day());
+            each.Serve(again, _ => new Day());
         });
         await UntilAsync(async () => _log.Events.Count == 1
-            && await node.CountUnreadAsync(DayMessage.Kind, BoxEvent.Stream, Cancellation) == 0
-            && await node.CountUnreadAsync(again, BoxEvent.Stream, Cancellation) == 0);
+            && await node.CountUnreadAsync(DayMessage.Kind, Cancellation) == 0
+            && await node.CountUnreadAsync(again, Cancellation) == 0);
 
         Assert.NotEqual(publishedAt, _time.GetUtcNow());
         var expected = new DayState(5, "box", publishedAt);
@@ -405,33 +437,18 @@ public sealed class EventTests : IAsyncDisposable
     public async Task AFixedPlacementGivesWhatIsKnownOfAnEventToo()
     {
         var kinds = new[] { BoxMessage.Kind.Name, DayMessage.Kind.Name }.ToDictionary(kind => kind, _ => (IReadOnlyList<string>)["a"], StringComparer.Ordinal);
-        var options = new ActorNodeOptions { Name = "a", Events = _log, ActorFailed = (_, error) => _failed.Enqueue(error) };
-        var node = new ActorNode(options, new RendezvousPlacement(kinds), _network, _time, _store);
+        var options = new ActorNodeOptions { Name = "a", ActorFailed = (_, error) => _failed.Enqueue(error) };
+        var node = new ActorNode(options, new RendezvousPlacement(kinds), _network, _time, _store, _log);
         _nodes.Add(node);
         node.Serve(BoxMessage.Kind, _ => new Box());
-        node.Serve(DayMessage.Kind, BoxEvent.Stream, _ => new Day());
+        node.Serve(DayMessage.Kind, _ => new Day());
         await node.StartAsync(Cancellation);
         var publishedAt = _time.GetUtcNow();
 
         await PackAsync(node, "box", (5, "tea"));
-        await UntilAsync(async () => _log.Events.Count == 1 && await node.CountUnreadAsync(DayMessage.Kind, BoxEvent.Stream, Cancellation) == 0);
+        await UntilAsync(async () => _log.Events.Count == 1 && await node.CountUnreadAsync(DayMessage.Kind, Cancellation) == 0);
 
         Assert.Equal(new DayState(5, "box", publishedAt), (await node.Get(DayMessage.Kind, Day.NameOf(publishedAt)).GetDayAsync(Cancellation)).Require());
-    }
-
-    [Fact]
-    public async Task AnEventToldAsAMessageIsRefusedByAHandlerThatNeedsToKnowMore()
-    {
-        var node = await StartAsync("a", reads: false, serve: each => each.Serve(DayMessage.Kind, BoxEvent.Stream, _ => new Day()));
-
-        // One that was published comes first, as what is known of it must not be taken for the other's.
-        var today = Day.NameOf(_time.GetUtcNow());
-        await PackAsync(node, "box", (5, "tea"));
-        await UntilAsync(async () => (await node.Get(DayMessage.Kind, today).GetDayAsync(Cancellation)).Require().Sum == 5);
-        var told = await node.Get(DayMessage.Kind, today).DeliverAsync(new BoxEvent(new Packed(1, "tea")), null, null, Cancellation);
-
-        Assert.IsType<DeliveryOutcome.Failed>(told);
-        await UntilAsync(() => Task.FromResult(_failed.Any(error => error.Message.Contains($"was told to '/days/{today}' as a message", StringComparison.Ordinal))));
     }
 
     [Fact]
@@ -442,7 +459,7 @@ public sealed class EventTests : IAsyncDisposable
         await CaughtUpAsync(node);
         _log.FailAppends = int.MaxValue;
         await PackAsync(node, "box", (2, "tea"));
-        var caughtUp = node.CatchUpAsync(LabelMessage.Kind, BoxEvent.Stream, node.Get(BoxMessage.Kind, "box"), Cancellation, ALongTime);
+        var caughtUp = node.CatchUpAsync(LabelMessage.Kind, node.Get(BoxMessage.Kind, "box"), Cancellation, ALongTime);
 
         // There is one it does not wait for all the while, until it is done.
         var started = TimeProvider.System.GetTimestamp();
@@ -466,8 +483,8 @@ public sealed class EventTests : IAsyncDisposable
         await UntilAsync(() => Task.FromResult(_log.Events.Count == 2));
         var isOpen = false;
         await StartAsync("b", reads: false, serve: each => each.Serve(
-            LabelMessage.Kind, BoxEvent.Stream, _ => Volatile.Read(ref isOpen) ? new Label() : throw new InvalidOperationException("Not yet open.")));
-        var caughtUp = publisher.CatchUpAsync(LabelMessage.Kind, BoxEvent.Stream, Cancellation, ALongTime);
+            LabelMessage.Kind, _ => Volatile.Read(ref isOpen) ? new Label() : throw new InvalidOperationException("Not yet open.")));
+        var caughtUp = publisher.CatchUpAsync(LabelMessage.Kind, Cancellation, ALongTime);
         await PassAsync();
         Assert.False(caughtUp.IsCompleted);
 
@@ -485,12 +502,12 @@ public sealed class EventTests : IAsyncDisposable
         _log.FailAppends = int.MaxValue;
         await PackAsync(node, "box", (5, "tea"));
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
-        var caughtUp = node.CatchUpAsync(LabelMessage.Kind, BoxEvent.Stream, node.Get(BoxMessage.Kind, "box"), stop.Token);
+        var caughtUp = node.CatchUpAsync(LabelMessage.Kind, node.Get(BoxMessage.Kind, "box"), stop.Token);
 
         await stop.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => caughtUp);
-        await Assert.ThrowsAsync<ArgumentException>(() => node.CatchUpAsync(BoxMessage.Kind, BoxEvent.Stream, Cancellation));
+        await Assert.ThrowsAsync<ArgumentException>(() => node.CatchUpAsync(BoxMessage.Kind, Cancellation));
     }
 
     [Fact]
@@ -506,7 +523,7 @@ public sealed class EventTests : IAsyncDisposable
 
         await UntilAsync(() => Task.FromResult(_failed.Any(error => error is MessageStuckException && error.Message.Contains("Event 2 of 'box-events'", StringComparison.Ordinal))));
         Assert.Equal(1, await SumAsync(node, "tea"));
-        Assert.Equal(2UL, await node.CountUnreadAsync(LabelMessage.Kind, BoxEvent.Stream, Cancellation));
+        Assert.Equal(2UL, await node.CountUnreadAsync(LabelMessage.Kind, Cancellation));
     }
 
     [Fact]
@@ -521,7 +538,7 @@ public sealed class EventTests : IAsyncDisposable
 
         // Those for others in the same page are handled, and none of the next page.
         await UntilAsync(async () => await SumAsync(node, "tea") == 2);
-        Assert.NotEqual(0UL, await node.CountUnreadAsync(LabelMessage.Kind, BoxEvent.Stream, Cancellation));
+        Assert.NotEqual(0UL, await node.CountUnreadAsync(LabelMessage.Kind, Cancellation));
     }
 
     [Fact]
@@ -559,7 +576,7 @@ public sealed class EventTests : IAsyncDisposable
     public void ANodeWithNoLogCannotPublishOrRead()
     {
         var node = Make("a", events: null);
-        Assert.Throws<InvalidOperationException>(() => node.Serve(LabelMessage.Kind, BoxEvent.Stream, _ => new Label()));
+        Assert.Throws<InvalidOperationException>(() => node.Serve(LabelMessage.Kind, _ => new Label()));
         Assert.Throws<InvalidOperationException>(() => node.Serve(BoxMessage.Kind, _ => new Box()));
     }
 
@@ -575,12 +592,17 @@ public sealed class EventTests : IAsyncDisposable
     }
 
     [Fact]
-    public void AKindThatIsGivenEventsCannotBeServedWithoutThem()
+    public async Task AnActorThatIsGivenEventsCannotBeServedWithoutItsClass()
     {
         var node = Make("a", _log);
 
-        Assert.Contains("box-events", Assert.Throws<ArgumentException>(() => node.Serve(LabelMessage.Kind, _ => new Label())).Message, StringComparison.Ordinal);
-        Assert.Throws<ArgumentException>(() => node.Serve(LabelMessage.Kind.As("labels-2"), _ => new Label()));
+        Assert.Throws<ArgumentException>(() => node.Serve(LabelMessage.Kind, _ => (IActorRole<LabelMessage>)new Label()));
+        Assert.Throws<ArgumentException>(() => node.Serve(Bell.Kind, _ => (IActorRole<NoMessages>)new Bell(() => { })));
+
+        node.Serve(AlarmMessage.Kind, _ => (IActorRole<AlarmMessage>)new Alarm());
+        await node.StartAsync(Cancellation);
+        Assert.IsType<AskOutcome<int>.NotAccepted>(await node.Get(AlarmMessage.Kind, "all").GetAlarmsAsync(Cancellation));
+        Assert.Contains("reacts to events", Assert.Single(_failed).Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -588,7 +610,7 @@ public sealed class EventTests : IAsyncDisposable
     {
         var node = Make("a", _log);
 
-        Assert.Throws<ArgumentException>(() => node.Serve(LabelMessage.Kind, BoxEvent.Stream, _ => new Label(), new SpawnOptions { SetAsideAfter = 3 }));
+        Assert.Throws<ArgumentException>(() => node.Serve(LabelMessage.Kind, _ => new Label(), new SpawnOptions { SetAsideAfter = 3 }));
     }
 
     private static async Task<int> SumAsync(ActorNode node, string label) => (await node.Get(LabelMessage.Kind, label).GetSumAsync(Cancellation)).Require();
@@ -621,13 +643,13 @@ public sealed class EventTests : IAsyncDisposable
     /// <summary>Waits until all boxes' events are published, and given.</summary>
     private Task CaughtUpAsync(ActorNode node) => UntilAsync(async () =>
         _store.AreAllSent
-        && await node.CountUnreadAsync(LabelMessage.Kind, BoxEvent.Stream, Cancellation) == 0
-        && await node.CountUnreadAsync(AlarmMessage.Kind, BoxEvent.Stream, Cancellation) == 0);
+        && await node.CountUnreadAsync(LabelMessage.Kind, Cancellation) == 0
+        && await node.CountUnreadAsync(AlarmMessage.Kind, Cancellation) == 0);
 
     private ActorNode Make(string name, IEventLog? events)
     {
-        var options = new ActorNodeOptions { Name = name, Events = events, ActorFailed = (_, error) => _failed.Enqueue(error) };
-        var node = new ActorNode(options, _network, _time, _store);
+        var options = new ActorNodeOptions { Name = name, ActorFailed = (_, error) => _failed.Enqueue(error) };
+        var node = new ActorNode(options, new ActorBackend(_network, _store, events), _time);
         _nodes.Add(node);
         return node;
     }
@@ -639,8 +661,8 @@ public sealed class EventTests : IAsyncDisposable
         node.Serve(ShelfMessage.Kind, _ => new Shelf());
         if (reads)
         {
-            node.Serve(LabelMessage.Kind, BoxEvent.Stream, _ => new Label());
-            node.Serve(AlarmMessage.Kind, BoxEvent.Stream, _ => new Alarm(node));
+            node.Serve(LabelMessage.Kind, _ => new Label());
+            node.Serve(AlarmMessage.Kind, _ => new Alarm());
         }
 
         serve?.Invoke(node);

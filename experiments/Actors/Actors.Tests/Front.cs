@@ -4,21 +4,20 @@ public sealed record CountFor : IRequest<int>;
 
 public sealed record CountOrElse : IRequest<int>;
 
-public sealed record FrontState(int Refused);
+public sealed record CountThenFail : IRequest<int>;
 
-public union FrontMessage(CountFor, CountOrElse);
+public union FrontMessage(CountFor, CountOrElse, CountThenFail);
 
 /// <summary>Has a counter answer for it, or answers itself if that one will not.</summary>
-internal sealed partial class Front : IActor<FrontMessage>, IStateful<FrontState>
+internal sealed partial class Front : IActor<FrontMessage>
 {
     private readonly IActorRef<CounterMessage> _counter;
+    private int _refused;
 
     public Front(IActorRef<CounterMessage> counter)
     {
         _counter = counter;
     }
-
-    public FrontState State { get; private set; } = new(0);
 
     private void Handle(CountFor request, IReplyTo<int> replyTo) => _counter.ForwardGetCount(replyTo);
 
@@ -26,8 +25,13 @@ internal sealed partial class Front : IActor<FrontMessage>, IStateful<FrontState
     {
         if (_counter.ForwardGetCount(replyTo) is not TellOutcome.Accepted)
         {
-            State = new FrontState(State.Refused + 1);
-            replyTo.Reply(-State.Refused);
+            replyTo.Reply(-++_refused);
         }
+    }
+
+    private void Handle(CountThenFail request, IReplyTo<int> replyTo)
+    {
+        _counter.ForwardGetCount(replyTo);
+        throw new InvalidOperationException("Failed after passing the request on.");
     }
 }

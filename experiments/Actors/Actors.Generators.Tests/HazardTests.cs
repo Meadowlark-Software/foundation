@@ -17,7 +17,8 @@ public sealed class HazardTests
     private const string Events = """
         public sealed record Sold(int Count);
         [EventStream<string>("order-events")] public union OrderEvent(Sold);
-        [WireProtocol<string>("sales")] public union SalesMessage(OrderEvent);
+        public sealed record GetSales : IQuestion<int>;
+        [Projection<string>("sales")] public union SalesMessage(GetSales);
 
         """;
 
@@ -28,7 +29,7 @@ public sealed class HazardTests
     [Theory]
     [InlineData("private async void Handle(Go go) { await Task.Yield(); }", "ACT004 Handle is async, but returns void")]
     [InlineData("private async Task Handle(Go go) { await Task.Yield(); }", "ACT004 Handle must return ValueTask, not Task")]
-    [InlineData("private void Handle(Go go) { } private ValueTask OnSignal(Signal signal, IActorContext<ShopMessage> context) => default;", "ACT004 OnSignal is never called, unless it is declared as 'public ValueTask OnSignal(Signal signal, IActorContext<ShopMessage> context)'")]
+    [InlineData("private void Handle(Go go) { } private ValueTask OnSignal(Signal signal, ISavedContext<ShopMessage> context) => default;", "ACT004 OnSignal is never called, unless it is declared as 'public ValueTask OnSignal(Signal signal, ISavedContext<ShopMessage> context)'")]
     [InlineData("private void Handle(Go go) { } public void OnSignal(Signal signal) { }", "ACT004 OnSignal is never called")]
     public void AHandlerThatWouldNotBeAwaitedOrCalledIsReportedOnce(string members, string expected)
     {
@@ -38,8 +39,8 @@ public sealed class HazardTests
     }
 
     [Theory]
-    [InlineData("public ValueTask OnSignal(Signal signal, IActorContext<ShopMessage> context) => default;")]
-    [InlineData("ValueTask IActor<ShopMessage>.OnSignal(Signal signal, IActorContext<ShopMessage> context) => default;")]
+    [InlineData("public ValueTask OnSignal(Signal signal, ISavedContext<ShopMessage> context) => default;")]
+    [InlineData("ValueTask ISavedActor<ShopMessage, ShopState>.OnSignal(Signal signal, ISavedContext<ShopMessage> context) => default;")]
     public void AnOnSignalThatIsCalledIsLeftAlone(string method) =>
         Assert.Empty(GeneratorRun.Of(Before + Shop("private void Handle(Go go) { } " + method)).Reported);
 
@@ -73,26 +74,26 @@ public sealed class HazardTests
     [InlineData("System.Func<CancellationToken, Task<int>> ask = async stopping => (await _other.SeeAsync(stopping)).Require(); context.Run(ask, n => new Loaded(n)); }")]
     [InlineData("context.Run(stopping => TwiceAsync(stopping), n => new Loaded(n)); } private async Task<int> TwiceAsync(CancellationToken stopping) => 2 * await AskAsync(stopping);" + AskOther)]
     public async Task WorkMayBeInAMethodOfItsOwn(string rest) =>
-        Assert.Empty(await AnalyzerRun.OfAsync(Before + Shop("private void Handle(Go go, IActorContext<ShopMessage> context) { " + rest)));
+        Assert.Empty(await AnalyzerRun.OfAsync(Before + Shop("private void Handle(Go go, ISavedContext<ShopMessage> context) { " + rest)));
 
     [Theory]
     [InlineData("context.Run(_ => CountAsync(), n => new Loaded(n)); }" + Count, "ACT009 'State', through 'CountAsync' is used by work")]
     [InlineData("context.Run(_ => TwiceAsync(), n => new Loaded(n)); } private async Task<int> TwiceAsync() => 2 * await CountAsync();" + Count, "ACT009 'State', through 'TwiceAsync' is used by work")]
     [InlineData("context.Run(_ => LaterAsync(), n => new Loaded(n)); async Task<int> LaterAsync() { await Task.Yield(); return State.Count; } }", "ACT009 'State', through 'LaterAsync' is used by work")]
     [InlineData("System.Func<CancellationToken, Task<int>> work = async _ => { await Task.Yield(); return State.Count; }; context.Run(work, n => new Loaded(n)); }", "ACT009 'State', through 'work' is used by work")]
-    [InlineData("context.Run(_ => StopAsync(context), n => new Loaded(n)); } private static async Task<int> StopAsync(IActorContext<ShopMessage> context) { await Task.Yield(); context.Stop(); return 1; }", "ACT009 'Stop', through 'StopAsync' is used by work")]
+    [InlineData("context.Run(_ => StopAsync(context), n => new Loaded(n)); } private static async Task<int> StopAsync(ISavedContext<ShopMessage> context) { await Task.Yield(); context.CancelReminder(new Go(1)); return 1; }", "ACT009 'CancelReminder', through 'StopAsync' is used by work")]
     public async Task WorkThatUsesTheActorThroughAnotherMethodIsReported(string rest, string expected)
     {
-        var reported = await AnalyzerRun.OfAsync(Before + Shop("private void Handle(Go go, IActorContext<ShopMessage> context) { " + rest));
+        var reported = await AnalyzerRun.OfAsync(Before + Shop("private void Handle(Go go, ISavedContext<ShopMessage> context) { " + rest));
 
         Assert.StartsWith(expected, Assert.Single(reported), StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("private async ValueTask Handle(Go go, IActorContext<ShopMessage> context) { context.Run(AskAsync, n => new Loaded(n)); await AskAsync(default); }" + AskOther)]
-    [InlineData("private void Handle(Go go, IActorContext<ShopMessage> context) => context.Run(AskAsync, n => new Loaded(n)); internal async Task<int> AskAsync(CancellationToken stopping) => (await _other.SeeAsync(stopping)).Require();")]
+    [InlineData("private async ValueTask Handle(Go go, ISavedContext<ShopMessage> context) { context.Run(AskAsync, n => new Loaded(n)); await AskAsync(default); }" + AskOther)]
+    [InlineData("private void Handle(Go go, ISavedContext<ShopMessage> context) => context.Run(AskAsync, n => new Loaded(n)); internal async Task<int> AskAsync(CancellationToken stopping) => (await _other.SeeAsync(stopping)).Require();")]
     [InlineData("private void Handle(Go go) { }" + AskOther)]
-    [InlineData("private async ValueTask Handle(Go go) => _ = await _other.SeeAsync(); private void Use(IActorContext<ShopMessage> context) => context.Run(async _ => { await Handle(new Go(1)); return 1; }, n => new Loaded(n));")]
+    [InlineData("private async ValueTask Handle(Go go) => _ = await _other.SeeAsync(); private void Use(ISavedContext<ShopMessage> context) => context.Run(async _ => { await Handle(new Go(1)); return 1; }, n => new Loaded(n));")]
     public async Task AWaitThatAHandlerMayReachIsStillReported(string members) =>
         Assert.StartsWith("ACT012 'SeeAsync'", Assert.Single(await AnalyzerRun.OfAsync(Before + Shop(members))), StringComparison.Ordinal);
 
@@ -111,7 +112,7 @@ public sealed class HazardTests
     [InlineData("switch (go.Count) { case 1: State = new ShopState(0); goto default; default: context.Run(FetchAsync, n => new Loaded(n)); break; }", true)]
     public async Task WorkIsLostOnlyWhereTheStateIsChangedToo(string statements, bool isReported)
     {
-        var reported = await AnalyzerRun.OfAsync(Before + Shop($"private void Handle(Go go, IActorContext<ShopMessage> context) {{ {statements} }} {Fetch}"));
+        var reported = await AnalyzerRun.OfAsync(Before + Shop($"private void Handle(Go go, ISavedContext<ShopMessage> context) {{ {statements} }} {Fetch}"));
 
         Assert.Equal(isReported ? ["ACT017"] : [], reported.Select(each => each[..6]));
     }
@@ -119,7 +120,7 @@ public sealed class HazardTests
     [Fact]
     public async Task WorkTheStateDoesNotWaitForCanBeMarked() =>
         Assert.Empty(await AnalyzerRun.OfAsync(Before + Shop(
-            "[MayLose] private void Handle(Go go, IActorContext<ShopMessage> context) { State = new ShopState(1); context.Run(FetchAsync, n => new Loaded(n)); }" + Fetch)));
+            "[MayLose] private void Handle(Go go, ISavedContext<ShopMessage> context) { State = new ShopState(1); context.Run(FetchAsync, n => new Loaded(n)); }" + Fetch)));
 
     [Theory]
     [InlineData("await shop.AddAsync();", "ACT023 This AskOutcome is ignored")]
@@ -128,13 +129,15 @@ public sealed class HazardTests
     [InlineData("shop.AddAsync();", "ACT023 This AskOutcome is ignored")]
     [InlineData("await shop.DeliverAsync(new Go(1), null, null, default);", "ACT023 This DeliveryOutcome is ignored")]
     [InlineData("await shop.TellAsync(new Go(1), default);", "ACT023 This TellOutcome is ignored")]
-    [InlineData("await node.CatchUpAsync(SalesMessage.Kind, OrderEvent.Stream, default);", "ACT023 This CatchUpOutcome is ignored")]
-    [InlineData("(await node.CatchUpAsync(SalesMessage.Kind, OrderEvent.Stream, default)).Require();", null)]
+    [InlineData("await node.CatchUpAsync(SalesMessage.Kind, default);", "ACT023 This CatchUpOutcome is ignored")]
+    [InlineData("(await node.CatchUpAsync(SalesMessage.Kind, default)).Require();", null)]
     [InlineData("_ = await shop.AddAsync();", null)]
     [InlineData("_ = shop.AddAsync();", null)]
     [InlineData("(await shop.AddAsync()).Require();", null)]
     [InlineData("var added = await shop.AddAsync();", null)]
-    [InlineData("shop.Go(1);", null)]
+    [InlineData("await shop.GoAsync(1);", "ACT023 This DeliveryOutcome is ignored")]
+    [InlineData("(await shop.GoAsync(1)).Require();", null)]
+    [InlineData("shop.Tell(new Go(1));", null)]
     [InlineData("await Task.Yield();", null)]
     public async Task AnOutcomeThatNobodyLooksAtIsReported(string statement, string? expected)
     {
@@ -144,7 +147,6 @@ public sealed class HazardTests
     }
 
     [Theory]
-    [InlineData("context.Remind(new Go(1), System.TimeSpan.Zero);", "calls Remind")]
     [InlineData("context.Schedule(new Go(1), System.TimeSpan.Zero);", "calls Schedule")]
     [InlineData("context.Stop();", "calls Stop")]
     [InlineData("(_a, _b) = (1, 2);", "sets _a")]
@@ -181,7 +183,7 @@ public sealed class HazardTests
             {{kept}}
             public sealed record Go(int Count);
             public union KeeperMessage(Go);
-            public sealed partial class Keeper : IActor<KeeperMessage>, IStateful<Kept>
+            public sealed partial class Keeper : ISavedActor<KeeperMessage, Kept>
             {
                 public Kept State { get; private set; } = null!;
                 private void Handle(Go go) { }
@@ -222,12 +224,14 @@ public sealed class HazardTests
             public sealed record Sold(int Count);
             [EventStream<string>("order-events")] public union OrderEvent(Sold);
             public sealed record Sales(int Count);
-            [WireProtocol<string>("sales")] public union SalesMessage(Sold);
-            public sealed partial class ItemSales : IActor<SalesMessage>, IStateful<Sales>, IProjection<Sold, string>
+            public sealed record GetSales : IQuestion<int>;
+            [Projection<string>("sales")] public union SalesMessage(GetSales);
+            public sealed partial class ItemSales : IProjection<Sold, SalesMessage, Sales>
             {
                 public Sales State { get; private set; } = new(0);
                 public static IEnumerable<string> KeysOf(Sold sold) => ["a"];
                 private void Handle(Sold sold) => State = new Sales(State.Count + sold.Count);
+                private int Handle(GetSales request) => State.Count;
             }
             """).Reported);
 
@@ -244,7 +248,7 @@ public sealed class HazardTests
     }
 
     private static string Shop(string members) => $$"""
-        public sealed partial class Shop(IActorRef<ShopMessage> other) : IActor<ShopMessage>, IStateful<ShopState>
+        public sealed partial class Shop(IActorRef<ShopMessage> other) : ISavedActor<ShopMessage, ShopState>
         {
             private readonly IActorRef<ShopMessage> _other = other;
             private readonly System.Net.Http.HttpClient _http = new();

@@ -20,7 +20,7 @@ public sealed class StateTests
             public sealed record Stay;
             public union Message(Go, Stay);
 
-            public sealed partial class Account : IActor<Message>, IStateful<AccountState>
+            public sealed partial class Account : ISavedActor<Message, AccountState>
             {
                 public AccountState State { get; private set; } = new(new Closed(), [], null);
                 private void Handle(Go go) => State = State with { Note = "gone" };
@@ -43,7 +43,7 @@ public sealed class StateTests
             public sealed record Stay;
             public union Message(Go, Stay);
 
-            public sealed partial class Account : IActor<Message>, IStateful<AccountState>
+            public sealed partial class Account : ISavedActor<Message, AccountState>
             {
                 public AccountState State { get; private set; } = null!;
                 private static void Handle(Go go) { }
@@ -88,7 +88,7 @@ public sealed class StateTests
         public sealed record Stay;
         public union Message(Go, Stay);
 
-        public sealed partial class Account : IActor<Message>, IStateful<AccountState>
+        public sealed partial class Account : ISavedActor<Message, AccountState>
         {
             {{members}}
             private static void Handle(Go go) { }

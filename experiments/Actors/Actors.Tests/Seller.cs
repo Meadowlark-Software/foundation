@@ -1,6 +1,6 @@
 namespace Meadowlark.Foundation.Actors.Tests;
 
-internal sealed partial class Seller : IActor<SellerMessage>, IStateful<SellerState>
+internal sealed partial class Seller : ISavedActor<SellerMessage, SellerState>
 {
     private readonly IActorNode _node;
 
@@ -11,7 +11,7 @@ internal sealed partial class Seller : IActor<SellerMessage>, IStateful<SellerSt
 
     public SellerState State { get; private set; } = new(0);
 
-    private void Handle(Sell sell, IReplyTo<string> replyTo, IActorContext<SellerMessage> context)
+    private void Handle(Sell sell, IReplyTo<string> replyTo, ISavedContext<SellerMessage> context)
     {
         State = new SellerState(State.Sold + 1);
         var receipt = $"{sell.Item} #{State.Sold}";

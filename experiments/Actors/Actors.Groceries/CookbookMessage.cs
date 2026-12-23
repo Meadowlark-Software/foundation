@@ -6,20 +6,14 @@ internal sealed record MealId(Guid Value);
 internal sealed record Meal(MealId Id, string Name, IReadOnlyList<Line> Lines);
 
 /// <summary>Keeps a meal, in place of the one with its ID if there is one.</summary>
-internal sealed record SaveMeal(Meal Meal) : IRequest<CookbookView>;
+internal sealed record SaveMeal(Meal Meal);
 
 /// <summary>Forgets a meal. Dinners planned from it stay as they are.</summary>
-internal sealed record ForgetMeal(MealId Id) : IRequest<CookbookView>;
+internal sealed record ForgetMeal(MealId Id);
 
-/// <summary>Asks for the meals once they are not those that the asker has seen, which may take long.</summary>
-/// <param name="Seen">Their version, or -1 for none.</param>
-internal sealed record WhenCookbookChanges(long Seen) : IRequest<CookbookView>;
+internal sealed record GetCookbook : IQuestion<CookbookState>;
 
 [WireProtocol<HouseholdId>("cookbooks")]
-internal union CookbookMessage(SaveMeal, ForgetMeal, WhenCookbookChanges);
+internal union CookbookMessage(SaveMeal, ForgetMeal, GetCookbook);
 
-/// <param name="Version">How many changes there were.</param>
-/// <param name="Waiting">Who is told of the next change.</param>
-internal sealed record CookbookState(long Version, IReadOnlyList<Meal> Meals, IReadOnlyList<Asker<CookbookView>> Waiting);
-
-internal sealed record CookbookView(long Version, IReadOnlyList<Meal> Meals);
+internal sealed record CookbookState(IReadOnlyList<Meal> Meals);

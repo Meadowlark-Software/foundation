@@ -8,6 +8,12 @@ internal interface IWireReply
 
     object Import(string address, NodeReplies replies);
 
+    /// <param name="replyTo">The channel to one who follows the actor.</param>
+    /// <param name="known">The reply they have.</param>
+    /// <param name="time">The actor's clock.</param>
+    /// <returns>A channel that tells them only another.</returns>
+    object Follow(object replyTo, KnownReply known, TimeProvider time);
+
     /// <returns>A channel whose reply is kept with a delivery.</returns>
     ISavedReplyTo KeepWith(Delivery delivery);
 }

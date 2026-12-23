@@ -1,13 +1,34 @@
 # The JSON of this project's saved states and messages. The build writes this file: commit it, and do not add to it.
 # A change that could not read what was written before fails the build (ACT010), as does one to how a projection counts (ACT020).
+key meters: string
+key printer-events: string
+key printers: string
 key tallies: string
+kind meters: Meadowlark.Foundation.Actors.Nats.Tests.MeterMessage
+kind printers: Meadowlark.Foundation.Actors.Nats.Tests.PrinterMessage
 kind tallies: Meadowlark.Foundation.Actors.Nats.Tests.TallyMessage
+projection Meadowlark.Foundation.Actors.Nats.Tests.Meter: f5bc95e4d11b8f2e
 record Meadowlark.Foundation.Actors.Nats.Tests.Add amount: int32
 record Meadowlark.Foundation.Actors.Nats.Tests.AddOnSecondTry amount: int32
+record Meadowlark.Foundation.Actors.Nats.Tests.GetPages
+record Meadowlark.Foundation.Actors.Nats.Tests.GetPrinted
 record Meadowlark.Foundation.Actors.Nats.Tests.GetTotal
+record Meadowlark.Foundation.Actors.Nats.Tests.MeterState pages: int32
+record Meadowlark.Foundation.Actors.Nats.Tests.Print pages: int32
+record Meadowlark.Foundation.Actors.Nats.Tests.Printed pages: int32
+record Meadowlark.Foundation.Actors.Nats.Tests.PrinterState pages: int32
 record Meadowlark.Foundation.Actors.Nats.Tests.TallyState total: int32
+reply meters GetPages: int32
+reply printers GetPrinted: int32
 reply tallies GetTotal: int32
+state Meadowlark.Foundation.Actors.Nats.Tests.Meter: Meadowlark.Foundation.Actors.Nats.Tests.MeterState
+state Meadowlark.Foundation.Actors.Nats.Tests.Printer: Meadowlark.Foundation.Actors.Nats.Tests.PrinterState
 state Meadowlark.Foundation.Actors.Nats.Tests.Tally: Meadowlark.Foundation.Actors.Nats.Tests.TallyState
+stream printer-events: Meadowlark.Foundation.Actors.Nats.Tests.PrinterEvent
+union Meadowlark.Foundation.Actors.Nats.Tests.MeterMessage GetPages: Meadowlark.Foundation.Actors.Nats.Tests.GetPages
+union Meadowlark.Foundation.Actors.Nats.Tests.PrinterEvent Printed: Meadowlark.Foundation.Actors.Nats.Tests.Printed
+union Meadowlark.Foundation.Actors.Nats.Tests.PrinterMessage GetPrinted: Meadowlark.Foundation.Actors.Nats.Tests.GetPrinted
+union Meadowlark.Foundation.Actors.Nats.Tests.PrinterMessage Print: Meadowlark.Foundation.Actors.Nats.Tests.Print
 union Meadowlark.Foundation.Actors.Nats.Tests.TallyMessage Add: Meadowlark.Foundation.Actors.Nats.Tests.Add
 union Meadowlark.Foundation.Actors.Nats.Tests.TallyMessage AddOnSecondTry: Meadowlark.Foundation.Actors.Nats.Tests.AddOnSecondTry
 union Meadowlark.Foundation.Actors.Nats.Tests.TallyMessage GetTotal: Meadowlark.Foundation.Actors.Nats.Tests.GetTotal

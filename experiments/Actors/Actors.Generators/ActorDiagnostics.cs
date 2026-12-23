@@ -54,14 +54,6 @@ internal static class ActorDiagnostics
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
-    public static readonly DiagnosticDescriptor UnsafeTell = new(
-        "ACT007",
-        "An actor that keeps its state tells another by the short form",
-        "'{0}' can be lost, and is sent even if this actor's state is then not saved; use the context's Send, or Tell if that is fine",
-        "Actors",
-        DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
-
     public static readonly DiagnosticDescriptor Unsaved = new(
         "ACT008",
         "An actor that keeps its state can change something that is not saved",
@@ -97,7 +89,7 @@ internal static class ActorDiagnostics
     public static readonly DiagnosticDescriptor Waiting = new(
         "ACT012",
         "An actor waits for another",
-        "'{0}' holds up this actor until another is ready, and both stall if that one waits for this; call it in work given to the context's Run, forward the request, or mark the method [MayWait] if the other never waits for this actor",
+        "'{0}' holds up this actor until another is ready, and both stall if that one waits for this; call it in work given to the context's Run, forward the request, use Tell if it may be lost, or mark the method [MayWait] if the other never waits for this actor",
         "Actors",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -121,7 +113,7 @@ internal static class ActorDiagnostics
     public static readonly DiagnosticDescriptor RiskyAsk = new(
         "ACT015",
         "An actor that keeps its state asks another to change",
-        "What '{0}' does to the other actor stands even if this one then fails or is not saved; use the context's Send, or if the other only reads, make its message an IQuestion",
+        "What '{0}' does to the other actor stands even if this one then fails or is not saved; send it with the context's To, or if the other only reads, make its message an IQuestion",
         "Actors",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -137,7 +129,7 @@ internal static class ActorDiagnostics
     public static readonly DiagnosticDescriptor LostWork = new(
         "ACT017",
         "Work that an actor's state waits for is lost by a crash",
-        "This handler saves a change and {0}",
+        "This handler saves a change and starts work that a crash loses, which leaves the state waiting for it; send a message to an actor that does the work in its handler, or have OnSignal run what the state still waits for when the actor starts, or mark the method that starts it [MayLose] if the state does not wait for it",
         "Actors",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -170,7 +162,7 @@ internal static class ActorDiagnostics
     public static readonly DiagnosticDescriptor Lagging = new(
         "ACT021",
         "An actor that keeps its state goes by an answer that may be old",
-        "The answer of {0} lags behind {1}, so what this actor does by it may be wrong by now; ask the actor that publishes them, or mark the method [MayLag] if an old answer does no harm",
+        "The answer of {0} lags behind the events it is worked out from, so what this actor does by it may be wrong by now; ask the actor that publishes them, or mark the method [MayLag] if an old answer does no harm",
         "Actors",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);

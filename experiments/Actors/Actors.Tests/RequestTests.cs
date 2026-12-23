@@ -2,7 +2,7 @@ namespace Meadowlark.Foundation.Actors.Tests;
 
 public sealed class RequestTests : IAsyncDisposable
 {
-    private readonly ChannelActorSystem _system = new(TimeProvider.System, Ignored.Failure, new InMemoryStore());
+    private readonly ChannelActorSystem _system = new(TimeProvider.System, Ignored.Failure);
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -11,7 +11,8 @@ public sealed class RequestTests : IAsyncDisposable
     [Fact]
     public async Task ARequestNobodyWaitsOnIsHandledAndItsReplyGoesNowhere()
     {
-        var purse = _system.Spawn("purse", () => new Purse());
+        await using var purses = new Purses();
+        var purse = await purses.StartAsync();
 
         Assert.IsType<TellOutcome.Accepted>(purse.Tell(new Take(3, ThenFail: false)));
         Assert.IsType<DeliveryOutcome.Handled>(await purse.DeliverAsync(new Take(4, ThenFail: false), null, null, Cancellation));
@@ -22,7 +23,8 @@ public sealed class RequestTests : IAsyncDisposable
     [Fact]
     public async Task AskingForAReplyTheMessageDoesNotHaveThrows()
     {
-        var purse = _system.Spawn("purse", () => new Purse());
+        await using var purses = new Purses();
+        var purse = await purses.StartAsync();
 
         await Assert.ThrowsAsync<ArgumentException>(() => purse.Ask<string>(new Look(), null, Cancellation).AsTask());
         await Assert.ThrowsAsync<ArgumentException>(() => purse.Ask<int>(new Put(1), null, Cancellation).AsTask());

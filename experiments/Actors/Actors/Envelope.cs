@@ -8,7 +8,8 @@ internal closed record Envelope<TMessage>
     /// <summary>Gets the span that posted it, as a W3C traceparent, if it is traced.</summary>
     public string? Trace { get; init; } = Activity.Current?.Id;
 
-    public sealed record Message(TMessage Value) : Envelope<TMessage>
+    /// <param name="Value">The message, or none if it is an event, which the delivery then has.</param>
+    public sealed record Message(TMessage? Value) : Envelope<TMessage>
     {
         /// <summary>Gets what is told what became of the message, when its sender waits for that.</summary>
         public TaskCompletionSource<DeliveryOutcome>? Handled { get; init; }
@@ -53,6 +54,19 @@ internal closed record Envelope<TMessage>
 
     /// <summary>The node that had the actor before has let go of it, and may have saved it since this one read its state.</summary>
     public sealed record SavedElsewhere : Envelope<TMessage>;
+
+    /// <summary>A question of one who follows the actor, which takes no room in the mailbox, as it was let in before.</summary>
+    /// <param name="Question">The question, with a new channel to its asker.</param>
+    public abstract record FromFollower(Message Question) : Envelope<TMessage>;
+
+    /// <summary>The question was answered with what its asker has.</summary>
+    /// <param name="Question">As before.</param>
+    /// <param name="Change">How often the actor had changed when it answered.</param>
+    public sealed record SameReply(Message Question, long Change) : FromFollower(Question);
+
+    /// <summary>The actor has changed since, so its answer may be another.</summary>
+    /// <param name="Question">As before.</param>
+    public sealed record AskedAgain(Message Question) : FromFollower(Question);
 
     public sealed record StopRequested : Envelope<TMessage>;
 }

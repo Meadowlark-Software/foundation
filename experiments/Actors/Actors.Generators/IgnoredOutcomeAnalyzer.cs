@@ -33,8 +33,8 @@ public sealed class IgnoredOutcomeAnalyzer : DiagnosticAnalyzer
 
                 // Of several that are awaited together.
                 outcome = outcome is IArrayTypeSymbol all ? all.ElementType : outcome;
-                var isRequired = ActorTypes.Is(outcome, "AskOutcome") || ActorTypes.IsNamed(outcome, "CatchUpOutcome");
-                if (isRequired || ActorTypes.IsNamed(outcome, "DeliveryOutcome") || ActorTypes.IsNamed(outcome, "TellOutcome"))
+                var isRequired = ActorTypes.Is(outcome, "AskOutcome") || ActorTypes.IsNamed(outcome, "CatchUpOutcome") || ActorTypes.IsNamed(outcome, "DeliveryOutcome");
+                if (isRequired || ActorTypes.IsNamed(outcome, "TellOutcome"))
                 {
                     found.ReportDiagnostic(Diagnostic.Create(
                         ActorDiagnostics.IgnoredOutcome, ignored.Syntax.GetLocation(), outcome.Name, isRequired ? "call Require() on it" : "look at it"));

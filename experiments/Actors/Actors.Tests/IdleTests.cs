@@ -4,9 +4,10 @@ public sealed class IdleTests : IAsyncDisposable
 {
     private const string Server = "server";
     private const string Path = "/nappers/a";
+    private const string DozerPath = "/dozers/a";
 
     private static readonly TimeSpan Short = TimeSpan.FromMilliseconds(30);
-    private static readonly RendezvousPlacement Placement = new(new Dictionary<string, IReadOnlyList<string>> { ["nappers"] = [Server] });
+    private static readonly RendezvousPlacement Placement = new(new Dictionary<string, IReadOnlyList<string>> { ["nappers"] = [Server], ["dozers"] = [Server] });
 
     private readonly InMemoryNetwork _network = new();
     private readonly InMemoryStore _store = new();
@@ -27,10 +28,10 @@ public sealed class IdleTests : IAsyncDisposable
     public async Task AnIdleActorStopsAndTheNextMessageStartsItAsItWas()
     {
         var napper = (await StartAsync(Server, Short)).Get(NapperMessage.Kind, "a");
-        napper.Nudge();
+        napper.Tell(new Nudge());
         await _log.Reached($"{Path} stopping");
 
-        napper.Nudge();
+        napper.Tell(new Nudge());
 
         Assert.Equal(2, (await napper.GetNudgesAsync(Cancellation)).Require());
         Assert.Equal([$"{Path} started", $"{Path} stopping", $"{Path} started"], _log.Entries.Take(3));
@@ -39,12 +40,12 @@ public sealed class IdleTests : IAsyncDisposable
     [Fact]
     public async Task AnActorWithATimerWaitsForItToTick()
     {
-        var napper = (await StartAsync(Server, Short)).Get(NapperMessage.Kind, "a");
+        var dozer = (await StartAsync(Server, Short)).Get(DozerMessage.Kind, "a");
 
-        napper.NudgeLater(300);
-        await _log.Reached($"{Path} stopping");
+        dozer.Tell(new NudgeLater(300));
+        await _log.Reached($"{DozerPath} stopping");
 
-        Assert.Contains("\"nudges\":1", _store[Path], StringComparison.Ordinal);
+        Assert.Equal([$"{DozerPath} started", $"{DozerPath} nudged", $"{DozerPath} stopping"], _log.Entries);
     }
 
     [Fact]
@@ -52,7 +53,7 @@ public sealed class IdleTests : IAsyncDisposable
     {
         var napper = (await StartAsync(Server, Short)).Get(NapperMessage.Kind, "a");
 
-        napper.NudgeAfterWork(300);
+        napper.Tell(new NudgeAfterWork(300));
         await _log.Reached($"{Path} stopping");
 
         Assert.Contains("\"nudges\":1", _store[Path], StringComparison.Ordinal);
@@ -61,12 +62,12 @@ public sealed class IdleTests : IAsyncDisposable
     [Fact]
     public async Task AnActorWithAChildIsNotIdle()
     {
-        var napper = (await StartAsync(Server, Short)).Get(NapperMessage.Kind, "a");
+        var dozer = (await StartAsync(Server, Short)).Get(DozerMessage.Kind, "a");
 
-        napper.StartChild();
+        dozer.Tell(new StartChild());
         await Task.Delay(Short * 10, TimeProvider.System, Cancellation);
 
-        Assert.Equal([$"{Path} started", $"{Path}/child started"], _log.Entries);
+        Assert.Equal([$"{DozerPath} started", $"{DozerPath}/child started"], _log.Entries);
     }
 
     [Fact]
@@ -87,9 +88,9 @@ public sealed class IdleTests : IAsyncDisposable
     [Fact]
     public async Task OnlyAnActorServedByANodeCanStopWhenIdle()
     {
-        await using var system = new ChannelActorSystem(TimeProvider.System, Ignored.Failure, _store);
+        await using var system = new ChannelActorSystem(TimeProvider.System, Ignored.Failure);
 
-        Assert.Throws<ArgumentException>(() => system.Spawn("a", () => new Napper(_log), new SpawnOptions { IdleTimeout = Short }));
+        Assert.Throws<ArgumentException>(() => system.Spawn("a", () => new Dozer(_log), new SpawnOptions { IdleTimeout = Short }));
     }
 
     private static async Task NudgeAsync(IActorRef<NapperMessage> napper, int way)
@@ -124,7 +125,8 @@ public sealed class IdleTests : IAsyncDisposable
         _nodes.Add(node);
         if (name == Server)
         {
-            node.Serve(NapperMessage.Kind, _ => new Napper(_log), new SpawnOptions { IdleTimeout = idleness });
+            node.Serve(NapperMessage.Kind, key => new Napper(key, _log), new SpawnOptions { IdleTimeout = idleness });
+            node.Serve(DozerMessage.Kind, _ => new Dozer(_log), new SpawnOptions { IdleTimeout = idleness });
         }
 
         await node.StartAsync(Cancellation);

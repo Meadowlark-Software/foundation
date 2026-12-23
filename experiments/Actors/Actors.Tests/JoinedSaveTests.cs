@@ -3,10 +3,10 @@ using Microsoft.Extensions.Time.Testing;
 namespace Meadowlark.Foundation.Actors.Tests;
 
 /// <summary>Several messages that wait together, whose changes go in one save.</summary>
-public sealed class JoinedSaveTests : IAsyncDisposable
+public sealed class JoinedSaveTests : IAsyncLifetime
 {
     private readonly InMemoryStore _store = new();
-    private readonly ChannelActorSystem _system;
+    private readonly ActorNode _node;
     private readonly IActorRef<TallyMessage> _tally;
     private readonly TaskCompletionSource _slowly = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _startedSlowly = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -15,18 +15,26 @@ public sealed class JoinedSaveTests : IAsyncDisposable
     public JoinedSaveTests()
     {
         // A clock that stands still, so that no message takes too long to be joined.
-        _system = new ChannelActorSystem(new FakeTimeProvider(), Ignored.Failure, _store);
-        _tally = _system.Spawn("t", () => new Tally(SlowlyAsync, _ => { }));
+        _node = new ActorNode(
+            new ActorNodeOptions { Name = "a", ActorFailed = Ignored.Failure },
+            new RendezvousPlacement(new Dictionary<string, IReadOnlyList<string>> { ["tallies"] = ["a"] }),
+            new InMemoryNetwork(),
+            new FakeTimeProvider(),
+            _store);
+        _node.Serve(TallyMessage.Kind, _ => new Tally(SlowlyAsync, _ => { }));
+        _tally = _node.Get(TallyMessage.Kind, "t");
     }
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync() => await _node.StartAsync(Cancellation);
 
     public async ValueTask DisposeAsync()
     {
         _store.FailSavesOf = null;
         _saving.TrySetResult();
         _slowly.TrySetResult();
-        await _system.DisposeAsync();
+        await _node.DisposeAsync();
     }
 
     [Fact]
@@ -57,7 +65,7 @@ public sealed class JoinedSaveTests : IAsyncDisposable
 
         _saving.SetResult();
         await Task.WhenAll(others);
-        Assert.Contains("\"total\":3", _store["/t"], StringComparison.Ordinal);
+        Assert.Contains("\"total\":3", _store["/tallies/t"], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -73,7 +81,7 @@ public sealed class JoinedSaveTests : IAsyncDisposable
         Assert.Equal(3, (await before).Require());
         Assert.IsType<AskOutcome<int>.Failed>(await failing);
         Assert.Equal(6, (await after).Require());
-        Assert.Contains("\"total\":6", _store["/t"], StringComparison.Ordinal);
+        Assert.Contains("\"total\":6", _store["/tallies/t"], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -88,7 +96,7 @@ public sealed class JoinedSaveTests : IAsyncDisposable
         // The first is past where it could fail, as it waits to be saved.
         var held = _saving;
         _store.BeforeSave = Task.CompletedTask;
-        _store.FailSavesOf = "/t";
+        _store.FailSavesOf = "/tallies/t";
         held.SetResult();
         _ = await first;
 
@@ -99,7 +107,7 @@ public sealed class JoinedSaveTests : IAsyncDisposable
 
         _store.FailSavesOf = null;
         Assert.IsType<DeliveryOutcome.Handled>(await DeliverAsync(new Add(3), 1));
-        Assert.Contains("\"total\":4}", _store["/t"], StringComparison.Ordinal);
+        Assert.Contains("\"total\":4}", _store["/tallies/t"], StringComparison.Ordinal);
     }
 
     [Theory]
@@ -112,7 +120,7 @@ public sealed class JoinedSaveTests : IAsyncDisposable
         var slow = DeliverAsync(new AddSlowly(), 1);
         var after = AskAsync(new Add(3));
         _store.BeforeSave = Task.CompletedTask;
-        _store.FailSavesOf = cannotSave ? "/t" : null;
+        _store.FailSavesOf = cannotSave ? "/tallies/t" : null;
         _saving.SetResult();
         _ = await first;
         await _startedSlowly.Task.WaitAsync(Cancellation);

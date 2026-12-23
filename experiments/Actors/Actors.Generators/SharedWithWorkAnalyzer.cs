@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Meadowlark.Foundation.Actors.Generators;
 
 /// <summary>
-/// Reports what goes on beside an actor's handlers and uses the actor: work given to <c>IActorContext.Run</c>, and a task that
+/// Reports what goes on beside an actor's handlers and uses the actor: work given to the context's <c>Run</c>, and a task that
 /// nobody awaits.
 /// </summary>
 /// <remarks>
@@ -32,7 +32,7 @@ public sealed class SharedWithWorkAnalyzer : DiagnosticAnalyzer
     private static void Start(SymbolStartAnalysisContext context)
     {
         var type = (INamedTypeSymbol)context.Symbol;
-        var isActor = ActorTypes.IsActor(type);
+        var isActor = RoleFaces.IsActor(type);
         var methods = new OwnMethods<(int At, string Name)>();
         var beside = new ConcurrentBag<(ISymbol Called, Beside.Way Way, Location At)>();
         context.RegisterOperationAction(
@@ -117,7 +117,7 @@ public sealed class SharedWithWorkAnalyzer : DiagnosticAnalyzer
     private static string? Shared(IOperation used, INamedTypeSymbol type) => used switch
     {
         // The context is for the handler it was given to; its clock, token and address are safe anywhere.
-        IInvocationOperation call when ActorTypes.Is(call.TargetMethod.ContainingType, "IActorContext") => call.TargetMethod.Name,
+        IInvocationOperation call when ActorTypes.IsContext(call.TargetMethod.ContainingType) || ActorTypes.Is(call.TargetMethod.ContainingType, "ISendTo") => call.TargetMethod.Name,
         IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance } => used.Parent switch
         {
             // Its own methods are followed instead.

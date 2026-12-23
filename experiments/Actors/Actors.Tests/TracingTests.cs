@@ -135,8 +135,8 @@ public sealed class TracingTests : IAsyncDisposable
         {
             var node = new ActorNode(new ActorNodeOptions { Name = name, ActorFailed = Ignored.Failure }, placement, _network, TimeProvider.System, _store);
             _nodes.Add(node);
-            node.Serve(DinerMessage.Kind, _ => new Diner(node));
-            node.Serve(CartMessage.Kind, _ => new Cart(node));
+            node.Serve(DinerMessage.Kind, _ => new Diner());
+            node.Serve(CartMessage.Kind, _ => new Cart());
             node.Serve(KitchenMessage.Kind, _ => new Kitchen(Cooking));
             await node.StartAsync(Cancellation);
         }

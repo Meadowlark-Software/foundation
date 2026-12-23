@@ -32,7 +32,7 @@ public sealed class PublisherAnalyzer : DiagnosticAnalyzer
                 var type = (INamedTypeSymbol)found.Symbol;
                 if (type.TypeKind == TypeKind.Class && !type.IsAbstract)
                 {
-                    foreach (var published in ActorTypes.PublishedBy(type))
+                    foreach (var published in RoleFaces.PublishedBy(type))
                     {
                         publishers.Add((published, type));
                     }
@@ -59,7 +59,7 @@ public sealed class PublisherAnalyzer : DiagnosticAnalyzer
     private static void CheckCall(OperationAnalysisContext context)
     {
         var call = (IInvocationOperation)context.Operation;
-        if (call.TargetMethod.Name == "Publish" && ActorTypes.Is(call.TargetMethod.ContainingType, "IActorContext"))
+        if (call.TargetMethod.Name == "Publish" && ActorTypes.IsContext(call.TargetMethod.ContainingType))
         {
             var published = call.TargetMethod.TypeArguments[0].Name;
             context.ReportDiagnostic(Diagnostic.Create(

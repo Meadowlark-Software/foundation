@@ -1,13 +1,11 @@
 namespace Meadowlark.Foundation.Actors.Sample;
 
-internal sealed partial class Account : IActor<AccountMessage>, IStateful<AccountState>
+internal sealed partial class Account : ISavedActor<AccountMessage, AccountState>
 {
-    private readonly IActorNode _node;
     private readonly string _name;
 
-    public Account(IActorNode node, string name)
+    public Account(string name)
     {
-        _node = node;
         _name = name;
     }
 
@@ -28,12 +26,12 @@ internal sealed partial class Account : IActor<AccountMessage>, IStateful<Accoun
         return new Withdrawn(State.Balance);
     }
 
-    private Withdrawal Handle(Transfer transfer, IActorContext<AccountMessage> context)
+    private Withdrawal Handle(Transfer transfer, ISavedContext<AccountMessage> context)
     {
         var withdrawal = Handle(new Withdraw(transfer.Amount));
         if (withdrawal is Withdrawn)
         {
-            context.Send(_node.Get(AccountMessage.Kind, transfer.To), new Deposit(transfer.Amount));
+            context.To(AccountMessage.Kind, transfer.To).Deposit(transfer.Amount);
         }
 
         return withdrawal;

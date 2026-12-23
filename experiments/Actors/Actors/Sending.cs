@@ -10,7 +10,7 @@ internal sealed record Sending(WireConfirm Confirm, TimeSpan Wait)
     /// <summary>Gets which durable command it is, if one.</summary>
     public CommandId? Command { get; init; }
 
-    /// <summary>Gets what is known of the event, if it is one from a stream.</summary>
+    /// <summary>Gets the event, if it is one from a stream and no message.</summary>
     public GivenEvent? Event { get; init; }
 
     /// <summary>Gets when it was given, if it must not be handled long after.</summary>
@@ -30,4 +30,7 @@ internal sealed record Sending(WireConfirm Confirm, TimeSpan Wait)
 
     /// <summary>Gets where its reply goes, if it was asked.</summary>
     public string? ReplyTo { get; init; }
+
+    /// <summary>Gets the reply its asker has, if it follows the actor.</summary>
+    public KnownReply? Known { get; init; }
 }

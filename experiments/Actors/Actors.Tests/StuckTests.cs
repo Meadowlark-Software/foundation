@@ -161,7 +161,7 @@ public sealed class StuckTests : IAsyncDisposable
         var node = new ActorNode(
             new ActorNodeOptions { Name = Bank, ActorFailed = Report }, new Split(elsewhere, Placement), _network, _time, _store);
         _nodes.Add(node);
-        node.Serve(VaultMessage.Kind, _ => new Vault(node));
+        node.Serve(VaultMessage.Kind, _ => new Vault());
         await node.StartAsync(Cancellation);
 
         await SendAsync(node, 1);
@@ -206,7 +206,7 @@ public sealed class StuckTests : IAsyncDisposable
         _nodes.Add(node);
         node.Serve(
             VaultMessage.Kind,
-            _ => new Refusing(new Vault(node), () => _isBroken),
+            _ => new Refusing(new Vault(), () => _isBroken),
             new SpawnOptions { SetAsideAfter = setAsideAfter, Supervision = (_, _) => new SupervisorDirective.Resume() });
         await node.StartAsync(Cancellation);
         return node;
@@ -222,7 +222,7 @@ public sealed class StuckTests : IAsyncDisposable
     }
 
     /// <summary>A vault that cannot take one amount while it is broken.</summary>
-    private sealed class Refusing : IActor<VaultMessage>, IStateful
+    private sealed class Refusing : ISavedActor<VaultMessage, VaultState>
     {
         public const int Bad = 13;
 
@@ -235,11 +235,13 @@ public sealed class StuckTests : IAsyncDisposable
             _isBroken = isBroken;
         }
 
+        public VaultState State => _vault.State;
+
         public void WriteState(WireWriter writer) => ((IStateful)_vault).WriteState(writer);
 
         public void ReadState(WireReader reader) => ((IStateful)_vault).ReadState(reader);
 
-        public ValueTask Receive(VaultMessage message, IActorContext<VaultMessage> context) =>
+        public ValueTask Receive(VaultMessage message, ISavedContext<VaultMessage> context) =>
             message is Fill { Coins: Bad } && _isBroken() ? throw new InvalidOperationException("The vault cannot take 13.") : _vault.Receive(message, context);
     }
 

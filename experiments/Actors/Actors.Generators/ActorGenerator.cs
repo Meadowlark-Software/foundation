@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -14,9 +15,9 @@ public sealed class ActorGenerator : IIncrementalGenerator
     /// <inheritdoc/>
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        // Collected, as a partial class naming IActor twice, or two actors of one protocol, would write a file twice.
+        // Collected, as a partial class naming its role twice, or two actors of one protocol, would write a file twice.
         var actors = context.SyntaxProvider.CreateSyntaxProvider(
-                static (node, _) => node is ClassDeclarationSyntax { BaseList: { } bases } && bases.Types.Any(each => Names(each, "IActor")),
+                static (node, _) => node is ClassDeclarationSyntax { BaseList: { } bases } && bases.Types.Any(IsRole),
                 static (found, cancellationToken) => found.SemanticModel.GetDeclaredSymbol(found.Node, cancellationToken) is INamedTypeSymbol type
                     ? ActorReader.Read(type, cancellationToken)
                     : null)
@@ -40,7 +41,7 @@ public sealed class ActorGenerator : IIncrementalGenerator
             static (output, helpers) => AddHelpers(output, helpers));
 
         var replies = context.SyntaxProvider.CreateSyntaxProvider(
-                static (node, _) => node is ClassDeclarationSyntax { BaseList: { } bases } && bases.Types.Any(each => Names(each, "IActor")),
+                static (node, _) => node is ClassDeclarationSyntax { BaseList: { } bases } && bases.Types.Any(IsRole),
                 static (found, cancellationToken) => found.SemanticModel.GetDeclaredSymbol(found.Node, cancellationToken) is INamedTypeSymbol type
                     ? RepliesReader.Read(type, cancellationToken)
                     : null)
@@ -57,7 +58,7 @@ public sealed class ActorGenerator : IIncrementalGenerator
         });
 
         var states = context.SyntaxProvider.CreateSyntaxProvider(
-                static (node, _) => node is ClassDeclarationSyntax { BaseList: { } bases } && bases.Types.Any(each => Names(each, "IStateful")),
+                static (node, _) => node is ClassDeclarationSyntax { BaseList: { } bases } && bases.Types.Any(each => IsRole(each) || Names(each, "IStateful")),
                 static (found, cancellationToken) => found.SemanticModel.GetDeclaredSymbol(found.Node, cancellationToken) is INamedTypeSymbol type
                     ? WireReader.ReadState(type, cancellationToken)
                     : null)
@@ -76,11 +77,15 @@ public sealed class ActorGenerator : IIncrementalGenerator
         var protocols = context.SyntaxProvider.ForAttributeWithMetadataName(
             ActorTypes.WireProtocolAttribute,
             static (_, _) => true,
-            static (attributed, _) => WireReader.Read((INamedTypeSymbol)attributed.TargetSymbol, attributed.Attributes[0], isStream: false));
+            static (attributed, _) => WireReader.Read((INamedTypeSymbol)attributed.TargetSymbol, attributed.Attributes[0], WireSort.Protocol));
+        var questions = context.SyntaxProvider.ForAttributeWithMetadataName(
+            ActorTypes.ProjectionAttribute,
+            static (_, _) => true,
+            static (attributed, _) => WireReader.Read((INamedTypeSymbol)attributed.TargetSymbol, attributed.Attributes[0], WireSort.Projection));
         var streams = context.SyntaxProvider.ForAttributeWithMetadataName(
             ActorTypes.EventStreamAttribute,
             static (_, _) => true,
-            static (attributed, _) => WireReader.Read((INamedTypeSymbol)attributed.TargetSymbol, attributed.Attributes[0], isStream: true));
+            static (attributed, _) => WireReader.Read((INamedTypeSymbol)attributed.TargetSymbol, attributed.Attributes[0], WireSort.Stream));
 
         // A stream's events have no address, so no methods are written for them.
         context.RegisterSourceOutput(streams, static (output, model) =>
@@ -95,26 +100,14 @@ public sealed class ActorGenerator : IIncrementalGenerator
             }
         });
 
-        context.RegisterSourceOutput(protocols, static (output, model) =>
-        {
-            if (model is null)
-            {
-                return;
-            }
+        context.RegisterSourceOutput(protocols, static (output, model) => AddProtocol(output, model));
+        context.RegisterSourceOutput(questions, static (output, model) => AddProtocol(output, model));
 
-            Report(output, model.Diagnostics);
-            AddHelpers(output, model.Helpers);
-            if (!model.Codecs.IsEmpty)
-            {
-                output.AddSource(FileName(model.Helpers.Namespace, model.Helpers.Name, "Wire"), WireSourceWriter.Write(model));
-            }
-        });
-
-        var shapes = states.Select(static (model, _) => model.Shapes).Collect()
-            .Combine(protocols.Collect().SelectMany(static (all, _) => all.OfType<WireModel>()).Select(static (model, _) => model.Shapes).Collect())
-            .Select(static (both, _) => both.Left.AddRange(both.Right))
-            .Combine(streams.Collect().SelectMany(static (all, _) => all.OfType<WireModel>()).Select(static (model, _) => model.Shapes).Collect())
-            .Select(static (both, _) => both.Left.AddRange(both.Right));
+        var reactions = actors.SelectMany(static (all, _) => all.OfType<ActorModel>().Where(model => model.Actor?.Sort == ActorSort.Reaction).Distinct());
+        var shapes = ShapesOf(protocols).Combine(ShapesOf(questions)).Select(static (both, _) => both.Left.AddRange(both.Right))
+            .Combine(ShapesOf(streams)).Select(static (both, _) => both.Left.AddRange(both.Right))
+            .Combine(states.Select(static (model, _) => model.Shapes).Collect()).Select(static (both, _) => both.Left.AddRange(both.Right))
+            .Combine(reactions.Select(static (model, _) => model.Shapes).Collect()).Select(static (both, _) => both.Left.AddRange(both.Right));
         var recorded = context.AdditionalTextsProvider
             .Where(static file => System.IO.Path.GetFileName(file.Path) == Shapes.FileName)
             .Collect();
@@ -125,6 +118,12 @@ public sealed class ActorGenerator : IIncrementalGenerator
             shapes.Combine(recorded).Combine(isServer),
             static (output, all) => ShapesOutput.Write(output, all.Left.Left, all.Left.Right.FirstOrDefault(), all.Right));
     }
+
+    private static IncrementalValueProvider<ImmutableArray<EquatableArray<string>?>> ShapesOf(IncrementalValuesProvider<WireModel?> unions) =>
+        unions.Collect().SelectMany(static (all, _) => all.OfType<WireModel>()).Select(static (model, _) => model.Shapes).Collect();
+
+    private static bool IsRole(BaseTypeSyntax type) =>
+        Names(type, "IActor") || Names(type, "ISavedActor") || Names(type, "IProjection") || Names(type, "IReaction");
 
     private static bool Names(BaseTypeSyntax type, string face)
     {
@@ -137,6 +136,21 @@ public sealed class ActorGenerator : IIncrementalGenerator
         foreach (var diagnostic in diagnostics)
         {
             output.ReportDiagnostic(diagnostic.ToDiagnostic());
+        }
+    }
+
+    private static void AddProtocol(SourceProductionContext output, WireModel? model)
+    {
+        if (model is null)
+        {
+            return;
+        }
+
+        Report(output, model.Diagnostics);
+        AddHelpers(output, model.Helpers);
+        if (!model.Codecs.IsEmpty)
+        {
+            output.AddSource(FileName(model.Helpers.Namespace, model.Helpers.Name, "Wire"), WireSourceWriter.Write(model));
         }
     }
 

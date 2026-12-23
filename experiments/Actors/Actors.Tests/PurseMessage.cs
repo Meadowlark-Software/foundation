@@ -7,9 +7,7 @@ public sealed record Take(int Coins, bool ThenFail) : IRequest<int>;
 
 public sealed record Look : IQuestion<int>;
 
-/// <summary>Starts a counter, then fails.</summary>
-public sealed record SpawnThenFail(TaskCompletionSource<IActorRef<CounterMessage>> Spawned);
-
-public union PurseMessage(Put, Take, Look, SpawnThenFail);
+[WireProtocol<string>("purses")]
+public union PurseMessage(Put, Take, Look);
 
 public sealed record PurseState(int Coins, string? Owner);
