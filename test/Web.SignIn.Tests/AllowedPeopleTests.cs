@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Meadowlark.Foundation.Web.SignIn.DependencyInjection;
 using Meadowlark.Foundation.Web.Testing;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -18,6 +19,7 @@ public sealed class AllowedPeopleTests : IAsyncLifetime
     private const string SomeoneElsesSubject = "248289761002";
     private const string Email = "ada@example.com";
     private const string SomeoneElsesEmail = "grace@example.com";
+    private const string Place = "/orders";
 
     private readonly FakeOpenIdProvider _provider = new(ClientId, FakeClientSecret, Subject, "Ada Lovelace", TimeProvider.System);
     private readonly HttpClient _browser = new(new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false });
@@ -102,6 +104,33 @@ public sealed class AllowedPeopleTests : IAsyncLifetime
         Assert.DoesNotContain(logs, logged => logged.Message.Contains(Email, StringComparison.OrdinalIgnoreCase));
     }
 
+    // The browser used to go to "/", because failing the sign-in in an event drops the properties that hold the place.
+    [Fact]
+    public async Task SomeoneNotListedComesBackToTheirPlaceWithTheFailureMarked()
+    {
+        var site = await StartAsync(SomeoneElsesSubject);
+
+        using var callback = await CallBackAsync(site, Place);
+
+        AssertSentBackSignedOut(callback);
+    }
+
+    [Fact]
+    public async Task SomeoneTheServicesOwnHandlerRefusesComesBackToTheirPlaceWithTheFailureMarked()
+    {
+        var site = await StartAsync([], register: builder => builder.Services.Configure<OpenIdConnectOptions>(
+            OpenIdConnectDefaults.AuthenticationScheme,
+            options => options.Events.OnTokenValidated = context =>
+            {
+                context.Fail("The service refused the person.");
+                return Task.CompletedTask;
+            }));
+
+        using var callback = await CallBackAsync(site, Place);
+
+        AssertSentBackSignedOut(callback);
+    }
+
     [Theory]
     [InlineData(Subject)]
     [InlineData(Email)]
@@ -153,6 +182,14 @@ public sealed class AllowedPeopleTests : IAsyncLifetime
         Assert.Equal(1, validated);
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfWhoAsync(takenOff, session));
         Assert.Equal(1, validated);
+    }
+
+    private static void AssertSentBackSignedOut(HttpResponseMessage callback)
+    {
+        Assert.Equal(HttpStatusCode.Redirect, callback.StatusCode);
+        Assert.Equal(Place, callback.Headers.Location?.OriginalString);
+        Assert.Contains(SetCookies(callback), cookie => cookie.StartsWith("sign-in-failed=1;", StringComparison.Ordinal));
+        Assert.Null(SessionCookieOf(callback));
     }
 
     private static List<string> SetCookies(HttpResponseMessage response) =>
@@ -219,9 +256,9 @@ public sealed class AllowedPeopleTests : IAsyncLifetime
         return session?.Split(';')[0];
     }
 
-    private async Task<HttpResponseMessage> CallBackAsync(LoopbackSite site)
+    private async Task<HttpResponseMessage> CallBackAsync(LoopbackSite site, string returnUrl = "/")
     {
-        using var signIn = await SendAsync(site, "/api/session/sign-in");
+        using var signIn = await SendAsync(site, $"/api/session/sign-in?returnUrl={Uri.EscapeDataString(returnUrl)}");
         using var atProvider = await _browser.GetAsync(signIn.Headers.Location, Token);
         return await SendAsync(
             site, atProvider.Headers.Location?.PathAndQuery ?? "/", string.Join("; ", SetCookies(signIn).Select(cookie => cookie.Split(';')[0])));

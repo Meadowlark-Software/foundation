@@ -251,7 +251,7 @@ public sealed record OpenIdSignInSettings
 
             SignInLog.OpenIdSignInFailed(logger, context.Failure?.Message ?? "no reason given");
             SignInFailure.Mark(context.HttpContext);
-            context.Response.Redirect(context.Properties?.RedirectUri is { } place && OwnPlace.Is(place) ? place : "/");
+            context.Response.Redirect(StartOf(context, options) is { } place && OwnPlace.Is(place) ? place : "/");
             context.HandleResponse();
         };
     }
@@ -319,6 +319,18 @@ public sealed record OpenIdSignInSettings
             context.Properties ??= new AuthenticationProperties();
             context.Properties.Items[AllowedEmailItem] = email;
         }
+    }
+
+    /// <summary>Gets the place a failed sign-in started from, or <see langword="null"/> if the callback does not say.</summary>
+    /// <remarks>
+    /// An event that fails the sign-in leaves the failure without its properties, so they are read again from the state,
+    /// which only this service can have protected.
+    /// </remarks>
+    private static string? StartOf(RemoteFailureContext context, OpenIdConnectOptions options)
+    {
+        var properties = context.Properties
+            ?? options.StateDataFormat.Unprotect(context.Request.Query[OpenIdConnectParameterNames.State]);
+        return properties?.RedirectUri;
     }
 
     // ASP.NET declares an event's Result as non-nullable, but it is null until a handler answers the request or fails the
