@@ -19,10 +19,8 @@ internal sealed record Need(DinnerId Dinner, string Title, IReadOnlyList<Line> L
 
 internal sealed record GetGroceries : IQuestion<GroceryView>;
 
-#pragma warning disable MF0013 // It takes one of these at a time: they are the union's cases, not parameters.
 [WireProtocol<HouseholdId>("groceries")]
 internal union GroceryMessage(Add, Tick, Remove, Shelve, FinishTrip, Need, GetGroceries);
-#pragma warning restore MF0013
 
 /// <param name="Dinner">The dinner it is for, or none if it was put on the list by hand.</param>
 /// <param name="For">That dinner's title, or who put it on the list.</param>

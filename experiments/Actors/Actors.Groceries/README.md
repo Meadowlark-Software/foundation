@@ -59,8 +59,6 @@ follows. Until then it shows what the person did as done.
 
 ## What got in the way
 
-- A protocol of more than six messages fails the build with `MF0013`, which takes a union's cases for the parameters of
-  a constructor.
 - At first, three actors each kept a version and those who wait for the next one, with a handler to use them. An actor
   cannot tell that one who asked has given up, so those had to be limited too. The library follows actors now, and all
   of it is gone.

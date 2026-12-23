@@ -79,6 +79,18 @@ public sealed class AbbreviationAnalyzerTests
             await Snippet.ReportedTextAsync(Analyzer, Source));
     }
 
+    // Union names were once not checked.
+    [Fact]
+    public async Task AUnionIsReportedForItsOwnNamesButNotForTheNamesOfItsCases()
+    {
+        const string Source = """
+            public union IOMessage<TIOValue>(string, System.IO.IOException, TIOValue) { public void ReadXML() { } }
+            public union ReadResult(string, System.IO.IOException);
+            """;
+
+        Assert.Equal(["IOMessage", "TIOValue", "ReadXML"], await Snippet.ReportedTextAsync(Analyzer, Source));
+    }
+
     [Fact]
     public async Task AnOverrideAndAnInterfaceImplementationAreReportedOnlyWhereTheirNamesAreDeclared()
     {
