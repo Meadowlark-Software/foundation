@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Meadowlark.Foundation.Web.Sessions;
 
-/// <summary>Represents the session lifetime settings, bound from the <c>SignIn</c> configuration section.</summary>
+/// <summary>Represents the settings of how long a session lasts, bound from the <c>SignIn</c> configuration section.</summary>
 /// <remarks>
 /// Using a session renews it, but never past its maximum age. An idle timeout that is not positive, or is longer than the
 /// maximum age, stops the app from starting.
@@ -32,6 +32,16 @@ public sealed record SignInSettings : ICheckedSettings
 
     /// <summary>Gets how long after sign-in a session ends, however much it is used. The default is 12 hours.</summary>
     public TimeSpan MaxAge { get; init; } = TimeSpan.FromHours(12);
+
+    /// <summary>
+    /// Gets a value indicating whether the browser keeps the session's cookie after it closes. The default is
+    /// <see langword="false"/>, which ends the session with the browser.
+    /// </summary>
+    /// <remarks>
+    /// The cookie then lasts until the session does, by <see cref="IdleTimeout"/> and <see cref="MaxAge"/>, so on a shared
+    /// computer the next person finds the session open unless its owner signed out. A change applies from the next sign-in.
+    /// </remarks>
+    public bool IsPersistent { get; init; }
 
     void ICheckedSettings.Check(SettingsCheck check) => check
         .Require(IdleTimeout > TimeSpan.Zero, nameof(IdleTimeout), $"above zero; it is {IdleTimeout}")
@@ -77,6 +87,12 @@ public sealed record SignInSettings : ICheckedSettings
         options.Events.OnSigningIn = async context =>
         {
             context.Properties.Items.TryAdd(SignedInAtItem, time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture));
+            // Never set to false, so that a service's own sign-in can still ask for one session to be kept.
+            if (IsPersistent)
+            {
+                context.Properties.IsPersistent = true;
+            }
+
             await EndReplacedAsync(context).ConfigureAwait(false);
             await signingIn(context).ConfigureAwait(false);
         };

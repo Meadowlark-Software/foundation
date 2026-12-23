@@ -52,6 +52,9 @@ internal sealed class FakeOpenIdProvider : IAsyncDisposable
 
     public IReadOnlyDictionary<string, string> LastAuthorizationQuery => _authorization;
 
+    // Claims to add to the next ID tokens, such as an email address.
+    public Dictionary<string, object> MoreClaims { get; } = new(StringComparer.Ordinal);
+
     // Acts as the browser that follows the provider's redirects.
     public HttpClient Client => _site.Client;
 
@@ -123,7 +126,7 @@ internal sealed class FakeOpenIdProvider : IAsyncDisposable
             IssuedAt = now,
             NotBefore = now,
             Expires = now.AddMinutes(5),
-            Claims = new Dictionary<string, object>
+            Claims = new Dictionary<string, object>(MoreClaims)
             {
                 ["sub"] = _subject,
                 ["name"] = _name,

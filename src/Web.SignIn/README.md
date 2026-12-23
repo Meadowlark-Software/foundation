@@ -35,6 +35,20 @@ provider and returns to that path on this site, signed in. Signing out ends the 
 If the sign-in fails, or the person cancels it, the browser returns to the same path, signed out. The reason is in the
 log, and `Session.signInFailed` in `@meadowlark-software/angular` tells the client's sign-in page to say so.
 
+## Who may sign in
+
+By default, everyone the provider signs in gets a session. For a private app, list the people it is for in
+`OpenIdSignInSettings.AllowedPeople`, each by an email address or by the provider's `sub`.
+
+```shell
+SignIn__OpenId__AllowedPeople__0=ada@example.com
+SignIn__OpenId__AllowedPeople__1=248289761001
+```
+
+An email address counts only if the provider says it is verified. Google does; for Microsoft Entra ID, which does not,
+list the `sub`, which the log gives when someone is refused. A person taken off the list loses their sessions when the
+app restarts.
+
 ## Claims
 
 The person's key is the provider's `sub`, which `PersonKey` in `Meadowlark.Foundation.Hosting` returns. Their name and

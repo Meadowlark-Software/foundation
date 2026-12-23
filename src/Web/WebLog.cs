@@ -50,7 +50,7 @@ internal static partial class WebLog
     [LoggerMessage(
         EventId = 8,
         Level = LogLevel.Warning,
-        Message = "No shared IDistributedCache is registered, so a sign-out ends the person's other sessions only on this instance. If the service runs as more than one instance, register a shared cache, such as Redis, or keep the sessions in the database with AddPostgresSessions.")]
+        Message = "No shared IDistributedCache is registered, so a sign-out ends the person's other sessions only on this instance and only until it restarts. If the service runs as more than one instance, or its sessions outlast a restart, register a shared cache that persists, such as Redis with persistence, or keep the sessions in the database with AddPostgresSessions.")]
     public static partial void SignOutsInProcess(ILogger logger);
 
     [LoggerMessage(
