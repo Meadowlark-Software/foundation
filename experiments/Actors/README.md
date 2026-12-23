@@ -67,6 +67,8 @@ Some mistakes compile, and lose data or stall only when something crashes or is 
 | `ACT017` | A handler that changes `State` and gives work to `Run`, or uses `Schedule`: a crash loses the work or timer, and the state waits for it | `Remind` instead of `Schedule`. For work, `Send` a message to an actor that does the work in its handler, or have `OnSignal` run again what the state still waits for |
 | `ACT018` | A projection that is told anything but its events and questions, keeps no state, takes a context, or uses the time, a random value, or a service: working it out again would lose that, do it twice, or come out otherwise. Or a reader of events that are no case of its protocol | Publish what it needs as an event, or make it an `IReaction` |
 | `ACT019` | An actor that publishes events about something other than its own key, or that another class publishes too: events of two actors about one key have no order | Have the one actor whose key it is implement `IPublisher<TEvent>`, and send it a message |
+| `ACT020` | A projection whose code works out its state in another way than when it was recorded: later events count the new way, and those before stay as they were | Serve it under another name too, with `As`, to work it all out again. Then, or if it comes out the same, delete its line in `ActorShapes.txt` |
+| `ACT021` | An actor that keeps its state asks a projection, or a reaction, and may change by the answer, which lags behind the events | Ask the actor that publishes them, or mark the method `[MayLag]` if an old answer does no harm |
 
 ## In and out of process
 
@@ -284,7 +286,7 @@ A message tells one actor what to do. An event says what happened, to whoever wa
 | Say that something happened | `Publish`, from an `IPublisher` |
 | Show or count what happened | `IProjection` |
 | Do something whenever it happens | `IReaction` |
-| Decide something now | The actor that owns the data. A projection lags, so its answer may be old |
+| Decide something now | The actor that owns the data. A projection lags, so its answer may be old (`ACT021`) |
 
 - Name an event for what happened, in the past tense: `OrderConfirmed`, not `ConfirmOrder`.
 - Put all that a reader needs in the event, such as the price at the time. A reader that has to ask gets today's answer,
@@ -363,16 +365,29 @@ would leave it waiting for nothing, throws.
 A projection may be worked out again years later, on another machine. So it takes only its key, and `ACT018` reports one
 that uses the time, a random value or a service: the publisher puts that in the event instead.
 
-A projection lags behind what it is worked out from. `ActorNode.CountUnreadAsync` says by how many events.
+A projection lags behind what it is worked out from, mostly by milliseconds. To show someone what they just did, wait
+until it includes that:
+
+```csharp
+var order = node.Get(OrderMessage.Kind, id);
+await order.PlaceAsync(lines, total, cancellationToken);
+await node.CatchUpAsync(ItemSalesMessage.Kind, OrderEvent.Stream, after: order, cancellationToken);
+```
+
+That waits for every event the order had saved by then, published or not. Without `after`, it waits for all that is
+published. Give it a time limit, as an event that cannot be handled holds up its kind. `CountUnreadAsync` says how many
+events a kind is behind.
 
 To work a projection out again, after a fix or with a new state, serve it under another name beside the old one, and
-move the questions over once `CountUnreadAsync` gives 0:
+move the questions over once `CatchUpAsync` is done:
 
 ```csharp
 node.Serve(ItemSalesMessage.Kind.As("item-sales-2"), OrderEvent.Stream, sku => new ItemSales());
 ```
 
-A change to `KeysOf` or `Handle` applies only to events from then on, so it needs that too.
+A change to `KeysOf` or `Handle` applies only to events from then on, so it needs that too. The build notices one
+(`ACT020`): `ActorShapes.txt` holds a sum of the code that each event goes through. Comments, layout and what answers
+questions are no part of it, but a local's new name is, so it sometimes asks about a change that makes no difference.
 
 One of the nodes that serve a kind reads for all of it, a page of up to 256 events at a time. It gives each actor its
 events in order, different actors theirs at once, and then saves how far it is. Another node goes on from there if that
@@ -596,6 +611,8 @@ forget what it holds. An actor with a timer, a child, work it gave `Run`, or a w
   needs no list, but misses what differs only on another day or machine. Each finds some of what the other cannot.
 - An event published under another actor's key compiled and looked right. Taking the key away made that mistake
   impossible, and the call shorter.
+- "Wait until the reader has read all there is" was not enough to see what one just did, as an event is published only
+  after the reply that it is saved. So the wait has to name the actor that publishes.
 - A stream drops a repeat by its ID for a while only, two minutes in JetStream. An outbox may repeat after hours, so the
   log looks at the last event about the key as well.
 - An ask that refused a full mailbox outright was wrong: with a timeout already given, it waits for room within it.
@@ -635,8 +652,11 @@ forget what it holds. An actor with a timer, a child, work it gave `Run`, or a w
   a repeat of one may be added twice if the other published in between and more than two minutes have passed.
 - `ACT018` does not see into the other classes a projection calls, and the test kit finds only what differs within a
   test.
-- A fix to a projection's `Handle` or `KeysOf` applies to later events only, and nothing says so when it is made.
-- A reader cannot wait until a projection has caught up with what it just did, other than by `CountUnreadAsync`.
+- `ACT020` does not see a change in another class that a projection calls, nor whether it was in fact served again.
+- `ACT021` sees who asks a projection, not what becomes of the answer. Code outside an actor can still ask one and then
+  tell an actor what to do by it.
+- `CatchUpAsync` looks at the store every 10 milliseconds, and waits for all of a kind's actors, not only the one
+  that is asked next.
 - An event that cannot be handled holds up its whole kind, not only its own actor.
 - One node reads all of a kind's events, so a kind handles no more than that node can give.
 - Nothing removes the states of a projection served under a name no longer used, nor old events.

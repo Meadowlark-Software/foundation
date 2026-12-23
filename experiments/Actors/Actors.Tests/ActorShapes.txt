@@ -1,5 +1,5 @@
 # The JSON of this project's saved states and messages. The build writes this file: commit it, and do not add to it.
-# A change that could not read what was written before fails the build (ACT010).
+# A change that could not read what was written before fails the build (ACT010), as does one to how a projection counts (ACT020).
 enum Meadowlark.Foundation.Actors.Tests.SellerWay Forward
 enum Meadowlark.Foundation.Actors.Tests.SellerWay Keep
 enum Meadowlark.Foundation.Actors.Tests.SellerWay Return
@@ -43,6 +43,7 @@ kind stores: Meadowlark.Foundation.Actors.Tests.ShelfMessage
 kind strangers: Meadowlark.Foundation.Actors.Tests.StrangerMessage
 kind tallies: Meadowlark.Foundation.Actors.Tests.TallyMessage
 kind vaults: Meadowlark.Foundation.Actors.Tests.VaultMessage
+projection Meadowlark.Foundation.Actors.Tests.Label: e25d454322ed31ab
 record Meadowlark.Foundation.Actors.Asker<string> address: string
 record Meadowlark.Foundation.Actors.Tests.AccountId number: int32
 record Meadowlark.Foundation.Actors.Tests.Add count: int32

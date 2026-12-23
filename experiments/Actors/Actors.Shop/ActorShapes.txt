@@ -1,5 +1,5 @@
 # The JSON of this project's saved states and messages. The build writes this file: commit it, and do not add to it.
-# A change that could not read what was written before fails the build (ACT010).
+# A change that could not read what was written before fails the build (ACT010), as does one to how a projection counts (ACT020).
 enum Meadowlark.Foundation.Actors.Shop.Phase Cancelled
 enum Meadowlark.Foundation.Actors.Shop.Phase Confirmed
 enum Meadowlark.Foundation.Actors.Shop.Phase New
@@ -16,6 +16,7 @@ kind orders: Meadowlark.Foundation.Actors.Shop.OrderMessage
 kind payments: Meadowlark.Foundation.Actors.Shop.PaymentMessage
 kind stock: Meadowlark.Foundation.Actors.Shop.StockMessage
 kind suppliers: Meadowlark.Foundation.Actors.Shop.SupplierMessage
+projection Meadowlark.Foundation.Actors.Shop.ItemSales: de9eb307c1460b4f
 record Meadowlark.Foundation.Actors.Asker<Meadowlark.Foundation.Actors.Shop.OrderSummary> address: string
 record Meadowlark.Foundation.Actors.Shop.Charge amount: decimal
 record Meadowlark.Foundation.Actors.Shop.Declined why: string

@@ -1,5 +1,5 @@
 # The JSON of this project's saved states and messages. The build writes this file: commit it, and do not add to it.
-# A change that could not read what was written before fails the build (ACT010).
+# A change that could not read what was written before fails the build (ACT010), as does one to how a projection counts (ACT020).
 key accounts: string
 kind accounts: Meadowlark.Foundation.Actors.Sample.AccountMessage
 record Meadowlark.Foundation.Actors.Sample.AccountId name: string

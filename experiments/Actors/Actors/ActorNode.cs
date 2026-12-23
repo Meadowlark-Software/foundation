@@ -61,7 +61,7 @@ public sealed class ActorNode : IActorNode
         _work = new NodeWork(_link);
         _sends = new NodeSends(_work, Actors);
         _reminders = new NodeReminders(_work, Actors, time);
-        _feeds = new NodeFeeds(work: _work, placement: placement, actors: Actors, log: options.Events, store: store);
+        _feeds = new NodeFeeds(work: _work, placement: placement, actors: Actors, log: options.Events, store: store, time: time);
         _stopped = new Lazy<Task>(StopAsync);
         _runtime = new ActorRuntime(Time: time, Store: store, Node: new NodeServices(Sends: _sends, Reminders: _reminders, Replies: _replies, Marks: store, CanPublish: options.Events is not null), Failed: options.ActorFailed);
         _link.Own = new NodeReceiver(link: _link, placement: placement, name: _name, kinds: _kinds, replies: _replies).ReceiveAsync;
@@ -135,6 +135,35 @@ public sealed class ActorNode : IActorNode
     public Task<ulong> CountUnreadAsync<TMessage, TKey, TEvent, TAbout>(ActorKind<TMessage, TKey> kind, EventStream<TEvent, TAbout> stream, CancellationToken cancellationToken) =>
         _feeds.CountUnreadAsync(kind.Name, stream.Name, cancellationToken);
 
+    /// <summary>Waits until a projection includes what an actor did, so that a question asked next is answered with it.</summary>
+    /// <typeparam name="TMessage">The kind's protocol.</typeparam>
+    /// <typeparam name="TKey">The type of its keys.</typeparam>
+    /// <typeparam name="TEvent">The union of the stream's events.</typeparam>
+    /// <typeparam name="TAbout">What an event is about.</typeparam>
+    /// <typeparam name="TPublisher">The other actor's protocol.</typeparam>
+    /// <param name="kind">The projection's kind, or a reaction's, which some node must serve, or there is no end to the wait.</param>
+    /// <param name="stream">The stream it reads.</param>
+    /// <param name="after">The actor that publishes, once it has replied to what it was asked to do.</param>
+    /// <param name="cancellationToken">Stops the wait. Give it a limit, as an event that cannot be handled holds up its kind.</param>
+    /// <returns>A task that completes when every event the actor had saved at the call, and all published before those, are handled.</returns>
+    /// <exception cref="ArgumentException">The kind does not read the stream.</exception>
+    public Task CatchUpAsync<TMessage, TKey, TEvent, TAbout, TPublisher>(
+        ActorKind<TMessage, TKey> kind, EventStream<TEvent, TAbout> stream, IActorRef<TPublisher> after, CancellationToken cancellationToken) =>
+        CatchUpAsync(kind, stream, after.Path, cancellationToken);
+
+    /// <summary>Waits until a kind has handled every event that was published by now.</summary>
+    /// <typeparam name="TMessage">The kind's protocol.</typeparam>
+    /// <typeparam name="TKey">The type of its keys.</typeparam>
+    /// <typeparam name="TEvent">The union of the stream's events.</typeparam>
+    /// <typeparam name="TAbout">What an event is about.</typeparam>
+    /// <param name="kind">The kind, which some node must serve, or there is no end to the wait.</param>
+    /// <param name="stream">The stream it reads.</param>
+    /// <param name="cancellationToken">Stops the wait. Give it a limit, as an event that cannot be handled holds up its kind.</param>
+    /// <returns>A task that completes when they are handled. What an actor did a moment ago may not be published yet: give that actor too to wait for it.</returns>
+    /// <exception cref="ArgumentException">The kind does not read the stream.</exception>
+    public Task CatchUpAsync<TMessage, TKey, TEvent, TAbout>(ActorKind<TMessage, TKey> kind, EventStream<TEvent, TAbout> stream, CancellationToken cancellationToken) =>
+        CatchUpAsync(kind, stream, publisher: null, cancellationToken);
+
     /// <inheritdoc/>
     public IActorRef<TMessage> Get<TMessage, TKey>(ActorKind<TMessage, TKey> kind, TKey key)
     {
@@ -162,6 +191,11 @@ public sealed class ActorNode : IActorNode
 
     /// <inheritdoc/>
     public ValueTask DisposeAsync() => new(_stopped.Value);
+
+    private Task CatchUpAsync<TMessage, TKey, TEvent, TAbout>(
+        ActorKind<TMessage, TKey> kind, EventStream<TEvent, TAbout> stream, ActorPath? publisher, CancellationToken cancellationToken) => kind.Stream == stream.Name
+        ? _feeds.CatchUpAsync(kind.Name, stream.Name, publisher, cancellationToken)
+        : throw new ArgumentException($"'{kind.Name}' is not given the events of '{stream.Name}', so it would never catch up.", nameof(kind));
 
     private async Task<bool> IsRunningAsync(CancellationToken cancellationToken)
     {

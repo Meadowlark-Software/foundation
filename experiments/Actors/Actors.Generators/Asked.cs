@@ -27,6 +27,18 @@ internal static class Asked
     public static ITypeSymbol? SentWithSend(IInvocationOperation call) =>
         IsSend(call.TargetMethod) ? TypeOf(call.Arguments.FirstOrDefault(argument => argument.Parameter?.Ordinal == 1)) : null;
 
+    /// <summary>Finds the protocol of the actor that a call has answer this one, by an ask or by a request sent with <c>Send</c>.</summary>
+    public static ITypeSymbol? AskedForAnswer(IInvocationOperation call)
+    {
+        var method = call.TargetMethod.ReducedFrom ?? call.TargetMethod;
+        if (SentWithSend(call) is { } message)
+        {
+            return ActorTypes.RepliesOf(message).Count > 0 ? method.TypeArguments[0] : null;
+        }
+
+        return ResultOf(method) is { } result && ActorTypes.Is(result, "AskOutcome") ? ProtocolOf(method) : null;
+    }
+
     private static bool IsSend(IMethodSymbol method) => method.Name == "Send" && ActorTypes.Is(method.ContainingType, "IActorContext");
 
     /// <summary>Tells whether a call waits for another actor to take or handle a message, which is not saved to be sent.</summary>

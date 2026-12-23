@@ -99,6 +99,10 @@ internal sealed class WireReader
             var value = reader.Value(state, $"{type.Name}'s state");
             wire = value.Code;
             reader._shapes.Add($"{Shapes.State} {Label(type)}: {value.Shape}");
+            if (type.AllInterfaces.FirstOrDefault(ActorTypes.IsProjection) is { } projection)
+            {
+                reader._shapes.Add($"{Shapes.Projection} {Label(type)}: {Fingerprint.Of(type, projection.TypeArguments[0], cancellationToken)}");
+            }
         }
 
         return new StateModel(

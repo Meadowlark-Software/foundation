@@ -8,7 +8,7 @@ internal static class Customers
 {
     private const int Each = 300;
 
-    public static async Task RunAsync(IActorNode node, int shoppers, TimeProvider time, CancellationToken cancellationToken)
+    public static async Task RunAsync(ActorNode node, int shoppers, TimeProvider time, CancellationToken cancellationToken)
     {
         var things = ThingsFor(shoppers);
 
@@ -43,6 +43,12 @@ internal static class Customers
             }
         }
 
+        // Each order has replied that it is done, so once these are counted, all are, and asking once is enough.
+        await Parallel.ForEachAsync(
+            placed,
+            cancellationToken,
+            async (order, stopping) => await node.CatchUpAsync(ItemSalesMessage.Kind, OrderEvent.Stream, node.Get(OrderMessage.Kind, order), stopping));
+
         Console.WriteLine($"Orders: {placed.Count} placed, {cancelled} cancelled.");
         for (var thing = 0; thing < things; thing++)
         {
@@ -54,7 +60,7 @@ internal static class Customers
                 stock => stock.Shipped == expected.Sold && stock.Free == free && stock.Reserved.Count == 0,
                 time,
                 cancellationToken);
-            var sales = await UntilAsync(() => node.Get(ItemSalesMessage.Kind, Thing(thing)).GetSalesAsync(cancellationToken), sales => sales == expected, time, cancellationToken);
+            var sales = await UntilAsync(() => node.Get(ItemSalesMessage.Kind, Thing(thing)).GetSalesAsync(cancellationToken), _ => true, time, cancellationToken);
             var isRight = stock.Shipped == expected.Sold && stock.Free == free && stock.Reserved.Count == 0 && sales == expected;
             Console.WriteLine($"{Thing(thing).Code}: {stock.Free} left, {stock.Shipped} shipped, {stock.Reserved.Count} set aside, {sales.Sold} counted as sold: "
                 + $"{(isRight ? "right" : $"WRONG, as it should be {free} left and {expected}, not {sales}")}.");
@@ -66,7 +72,7 @@ internal static class Customers
 
     public static Sku Thing(int index) => new($"thing-{index}");
 
-    private static async Task<List<OrderId>> ShopAsync(IActorNode node, int things, Func<TimeSpan> elapsed, CancellationToken cancellationToken)
+    private static async Task<List<OrderId>> ShopAsync(ActorNode node, int things, Func<TimeSpan> elapsed, CancellationToken cancellationToken)
     {
         var placed = new List<OrderId>();
         while (elapsed() < TimeSpan.FromSeconds(20))
@@ -89,7 +95,7 @@ internal static class Customers
     }
 
     /// <summary>Waits for an order to be done. It asks again only if the ask itself was lost, or took too long.</summary>
-    private static async Task<OrderSummary> DoneAsync(IActorNode node, OrderId order, CancellationToken cancellationToken)
+    private static async Task<OrderSummary> DoneAsync(ActorNode node, OrderId order, CancellationToken cancellationToken)
     {
         while (true)
         {

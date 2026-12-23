@@ -12,20 +12,25 @@ internal sealed class NodeFeeds
 
     private const int PageSize = 256;
 
+    // Between looks at how far another node is, which the store does not tell of itself.
+    private static readonly TimeSpan LookDelay = TimeSpan.FromMilliseconds(10);
+
     private readonly List<IEventFeed> _feeds = [];
     private readonly NodeWork _work;
     private readonly NodePlacement _placement;
     private readonly INodeActors _actors;
     private readonly IEventLog? _log;
     private readonly INodeStore? _store;
+    private readonly TimeProvider _time;
 
-    public NodeFeeds(NodeWork work, NodePlacement placement, INodeActors actors, IEventLog? log, INodeStore? store)
+    public NodeFeeds(NodeWork work, NodePlacement placement, INodeActors actors, IEventLog? log, INodeStore? store, TimeProvider time)
     {
         _work = work;
         _placement = placement;
         _actors = actors;
         _log = log;
         _store = store;
+        _time = time;
     }
 
     public void Add(IEventFeed feed)
@@ -61,6 +66,39 @@ internal sealed class NodeFeeds
         var position = await FeedPosition.LoadAsync(store, kind).ConfigureAwait(false);
         var end = await log.FindEndAsync(stream, cancellationToken).ConfigureAwait(false);
         return position?.Log == end.Log ? end.Last - Math.Min(end.Last, position.Last) : end.Last;
+    }
+
+    /// <summary>Waits until a kind was given all the events of a stream that there are, and those that an actor has saved but not published.</summary>
+    /// <param name="kind">The kind.</param>
+    /// <param name="stream">The stream.</param>
+    /// <param name="publisher">The actor, or <see langword="null"/> for none.</param>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    public async Task CatchUpAsync(string kind, string stream, ActorPath? publisher, CancellationToken cancellationToken)
+    {
+        var (log, store) = Require();
+        if (publisher is not null)
+        {
+            // Only those there are now, as it may go on publishing for good.
+            var unpublished = await UnpublishedAsync().ConfigureAwait(false);
+            while (unpublished.Count > 0 && (await UnpublishedAsync().ConfigureAwait(false)).Intersect(unpublished).Any())
+            {
+                await Task.Delay(LookDelay, _time, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        var end = await log.FindEndAsync(stream, cancellationToken).ConfigureAwait(false);
+        while (await FeedPosition.LoadAsync(store, kind).ConfigureAwait(false) is var position && (position?.Log != end.Log || position.Last < end.Last))
+        {
+            await Task.Delay(LookDelay, _time, cancellationToken).ConfigureAwait(false);
+            if (position?.Log != end.Log)
+            {
+                // The log may have started over, and then has another end.
+                end = await log.FindEndAsync(stream, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        async Task<IReadOnlyList<CommandId>> UnpublishedAsync() =>
+            await store.LoadAsync(publisher).ConfigureAwait(false) is { Json: { } json } ? Outbox.UnpublishedIn(json, stream) : [];
     }
 
     private (IEventLog Log, INodeStore Store) Require() => _log is not null && _store is not null

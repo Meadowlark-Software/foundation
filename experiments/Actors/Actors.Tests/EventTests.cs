@@ -291,6 +291,99 @@ public sealed class EventTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task ToCatchUpWaitsForWhatAnActorSavedButHasNotPublished()
+    {
+        var node = await StartAsync("a");
+        await CaughtUpAsync(node);
+        _log.FailAppends = int.MaxValue;
+        await PackAsync(node, "box", (5, "tea"));
+
+        var caughtUp = node.CatchUpAsync(LabelMessage.Kind, BoxEvent.Stream, node.Get(BoxMessage.Kind, "box"), Cancellation);
+        await node.CatchUpAsync(LabelMessage.Kind, BoxEvent.Stream, Cancellation);
+        await PassAsync();
+        Assert.False(caughtUp.IsCompleted);
+
+        _log.FailAppends = 0;
+        await UntilAsync(() => Task.FromResult(caughtUp.IsCompleted));
+        await caughtUp;
+        Assert.Equal(5, await SumAsync(node, "tea"));
+    }
+
+    [Fact]
+    public async Task ToCatchUpWaitsForThoseThatArePublishedButNotYetHandled()
+    {
+        var reader = await StartAsync("c");
+        await PackAsync(reader, "box", (1, "tea"));
+        await CaughtUpAsync(reader);
+        await reader.DisposeAsync();
+        var publisher = await StartAsync("a", reads: false);
+        await PackAsync(publisher, "box", (5, "tea"));
+        await UntilAsync(() => Task.FromResult(_log.Events.Count == 2 && _store.AreAllSent));
+
+        // No node serves the kind any more.
+        var caughtUp = publisher.CatchUpAsync(LabelMessage.Kind, BoxEvent.Stream, publisher.Get(BoxMessage.Kind, "box"), Cancellation);
+        await PassAsync();
+        Assert.False(caughtUp.IsCompleted);
+
+        var node = await StartAsync("b");
+        await UntilAsync(() => Task.FromResult(caughtUp.IsCompleted));
+        await caughtUp;
+        Assert.Equal(6, await SumAsync(node, "tea"));
+    }
+
+    [Fact]
+    public async Task ToCatchUpDoesNotWaitForWhatTheActorDoesLater()
+    {
+        var node = await StartAsync("a");
+        await PackAsync(node, "box", (1, "tea"));
+        await CaughtUpAsync(node);
+        _log.FailAppends = int.MaxValue;
+        await PackAsync(node, "box", (2, "tea"));
+        var caughtUp = node.CatchUpAsync(LabelMessage.Kind, BoxEvent.Stream, node.Get(BoxMessage.Kind, "box"), Cancellation);
+
+        // There is one it does not wait for all the while, until it is done.
+        for (var each = 0; !caughtUp.IsCompleted && each < 500; each++)
+        {
+            await PackAsync(node, "box", (1, null));
+            _log.FailAppends = each % 2 == 0 ? 0 : 1;
+            await PassAsync(times: 1);
+        }
+
+        Assert.True(caughtUp.IsCompleted);
+        await caughtUp;
+        Assert.Equal(3, await SumAsync(node, "tea"));
+    }
+
+    [Fact]
+    public async Task ToCatchUpGoesOnThoughTheLogStartsOver()
+    {
+        var publisher = await StartAsync("a", reads: false);
+        await PackAsync(publisher, "box", (1, "tea"), (2, "tea"));
+        await UntilAsync(() => Task.FromResult(_log.Events.Count == 2));
+        var caughtUp = publisher.CatchUpAsync(LabelMessage.Kind, BoxEvent.Stream, Cancellation);
+        _log.StartOver();
+
+        await StartAsync("b");
+
+        await UntilAsync(() => Task.FromResult(caughtUp.IsCompleted));
+        await caughtUp;
+    }
+
+    [Fact]
+    public async Task ToCatchUpEndsWhenItIsStoppedAndNeedsAKindThatReadsTheStream()
+    {
+        var node = await StartAsync("a", reads: false);
+        await PackAsync(node, "box", (5, "tea"));
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
+        var caughtUp = node.CatchUpAsync(LabelMessage.Kind, BoxEvent.Stream, node.Get(BoxMessage.Kind, "box"), stop.Token);
+
+        await stop.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => caughtUp);
+        await Assert.ThrowsAsync<ArgumentException>(() => node.CatchUpAsync(BoxMessage.Kind, BoxEvent.Stream, Cancellation));
+    }
+
+    [Fact]
     public async Task AnEventThatCannotBeReadIsReportedAndNotSkipped()
     {
         var node = await StartAsync("a");
@@ -405,6 +498,16 @@ public sealed class EventTests : IAsyncDisposable
             {
                 await Task.Delay(TimeSpan.FromMilliseconds(1), TimeProvider.System, Cancellation);
             }
+        }
+    }
+
+    /// <summary>Gives what goes on some time.</summary>
+    private async Task PassAsync(int times = 30)
+    {
+        for (var each = 0; each < times; each++)
+        {
+            _time.Advance(TimeSpan.FromMilliseconds(20));
+            await Task.Delay(TimeSpan.FromMilliseconds(2), TimeProvider.System, Cancellation);
         }
     }
 

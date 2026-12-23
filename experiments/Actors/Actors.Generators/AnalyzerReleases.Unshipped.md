@@ -24,3 +24,5 @@ ACT016  | Actors   | Error    | LostReplyAnalyzer, nothing handles the reply to 
 ACT017  | Actors   | Error    | LostWorkAnalyzer, a crash loses work that an actor's state waits for
 ACT018  | Actors   | Error    | ActorGenerator, ProjectionAnalyzer, an actor cannot be given events, or does what a projection must not
 ACT019  | Actors   | Error    | ActorGenerator, PublisherAnalyzer, an actor publishes events that are not its own
+ACT020  | Actors   | Error    | ActorGenerator, a projection works out its state in another way than before
+ACT021  | Actors   | Error    | LaggingAnalyzer, an actor that keeps its state goes by an answer that may be old

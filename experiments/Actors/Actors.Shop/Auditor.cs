@@ -18,12 +18,8 @@ internal static class Auditor
         await node.StartAsync(cancellationToken);
 
         var started = time.GetTimestamp();
-        while (await node.CountUnreadAsync(again, OrderEvent.Stream, cancellationToken) > 0
-               || await node.CountUnreadAsync(ItemSalesMessage.Kind, OrderEvent.Stream, cancellationToken) > 0)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(20), time, cancellationToken);
-        }
-
+        await node.CatchUpAsync(again, OrderEvent.Stream, cancellationToken);
+        await node.CatchUpAsync(ItemSalesMessage.Kind, OrderEvent.Stream, cancellationToken);
         Console.WriteLine($"Worked out again in {time.GetElapsedTime(started).TotalSeconds:F1} seconds.");
         for (var thing = 0; thing < Customers.ThingsFor(shoppers); thing++)
         {

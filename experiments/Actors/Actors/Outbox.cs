@@ -41,6 +41,15 @@ internal sealed class Outbox
         }
     }
 
+    /// <summary>Finds the events that a saved actor has yet to publish to a stream, by the numbers of its own that they have.</summary>
+    public static IReadOnlyList<CommandId> UnpublishedIn(byte[] json, string stream)
+    {
+        using var document = JsonDocument.Parse(json, WireFrame.Strict);
+        var outbox = new Outbox();
+        outbox.Read(document.RootElement);
+        return [.. outbox._unsent.Where(message => message.Stream == stream).Select(message => new CommandId(outbox._source!, message.Number))]; // Not null once anything was sent.
+    }
+
     /// <summary>Lists the requests in a saved actor whose replies it has yet to handle.</summary>
     public static IEnumerable<CommandId> AwaitingReplies(JsonElement saved)
     {

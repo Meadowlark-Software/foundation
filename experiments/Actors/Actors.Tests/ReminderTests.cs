@@ -64,7 +64,9 @@ public sealed class ReminderTests : IAsyncDisposable
     {
         var node = await StartAsync();
         _time.JumpBeforeNextLongTimer();
-        await GiveAsync(node, new AddIn(5, 60, ThenFail: false));
+
+        // Only told, as the jump would also end a wait for whether it is handled.
+        node.Get(TallyMessage.Kind, "t").Tell(new AddIn(5, 60, ThenFail: false));
 
         // The clock stands still from then on, as a test's own does.
         var started = TimeProvider.System.GetTimestamp();

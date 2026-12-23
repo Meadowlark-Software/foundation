@@ -159,6 +159,22 @@ internal static class ActorDiagnostics
         isEnabledByDefault: true,
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
+    public static readonly DiagnosticDescriptor ChangedProjection = new(
+        "ACT020",
+        "A projection works out its state in another way than before",
+        "'{0}' was changed, which applies only to events from now on, and leaves what it worked out before as it was; to have all of it worked out again, serve it under another name too, with its kind's As; then, or if it comes out the same, delete this line",
+        "Actors",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor Lagging = new(
+        "ACT021",
+        "An actor that keeps its state goes by an answer that may be old",
+        "The answer of {0} lags behind {1}, so what this actor does by it may be wrong by now; ask the actor that publishes them, or mark the method [MayLag] if an old answer does no harm",
+        "Actors",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     /// <summary>Finds a rule the generator reports from a model; the others are reported where they are found.</summary>
     public static DiagnosticDescriptor ById(string id) => id switch
     {

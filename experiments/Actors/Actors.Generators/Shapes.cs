@@ -6,7 +6,8 @@ namespace Meadowlark.Foundation.Actors.Generators;
 /// <summary>The JSON shapes of a project's kinds and saved states, as lines of text that a review can read.</summary>
 /// <remarks>
 /// A line is a root (<c>kind accounts: Bank.AccountMessage</c>, <c>state Bank.Account: Bank.AccountState</c>), or a
-/// member of a type a root leads to (<c>record Bank.AccountState balance: decimal</c>, <c>enum Bank.Currency Usd</c>).
+/// member of a type a root leads to (<c>record Bank.AccountState balance: decimal</c>, <c>enum Bank.Currency Usd</c>), or sums up
+/// how a projection works out its state (<c>projection Bank.Totals: 1f0c5a7e9b3d2468</c>).
 /// </remarks>
 internal sealed class Shapes
 {
@@ -16,6 +17,7 @@ internal sealed class Shapes
     public const string Key = "key";
     public const string Reply = "reply";
     public const string State = "state";
+    public const string Projection = "projection";
     public const string Record = "record";
     public const string Union = "union";
     public const string Enum = "enum";
@@ -24,6 +26,7 @@ internal sealed class Shapes
     private const string List = "list ";
 
     private readonly List<(int Line, string Name, string Shape)> _roots = [];
+    private readonly List<(int Line, string Name, string Sum)> _projections = [];
     private readonly Dictionary<string, (string Sort, Dictionary<string, string> Members)> _types = new(StringComparer.Ordinal);
 
     public Shapes(IEnumerable<string> lines)
@@ -61,6 +64,12 @@ internal sealed class Shapes
         }
     }
 
+    /// <summary>Finds the projections that worked out their state otherwise when these shapes were written.</summary>
+    /// <returns>Each one's name, and the index of the line that recorded it.</returns>
+    public IEnumerable<(int Line, string Name)> ChangedProjectionsIn(Shapes now) => _projections
+        .Where(old => now._projections.Any(each => each.Name == old.Name && each.Sum != old.Sum))
+        .Select(old => (old.Line, old.Name));
+
     private void Read(string line, int index)
     {
         if (line.Length == 0 || line[0] == '#')
@@ -75,6 +84,10 @@ internal sealed class Shapes
         if (words[0] is Kind or Stream or Key or State or Reply)
         {
             _roots.Add((index, name, shape));
+        }
+        else if (words[0] == Projection && words.Length > 1)
+        {
+            _projections.Add((index, words[1], shape));
         }
         else if (words.Length > 1)
         {
