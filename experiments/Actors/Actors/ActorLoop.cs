@@ -236,14 +236,15 @@ internal sealed class ActorLoop<TMessage>
 
     /// <summary>Tells of a failure, before anyone who waits is.</summary>
     /// <returns>Whether it is the actor's own, and not what a test did to it.</returns>
-    private bool Blame(CommandId? command, Exception error)
+    private bool Blame(CommandId? command, Exception error, GivenEvent? given = null)
     {
         if (_options.Failing is { } failing)
         {
             return failing(_actor.Path, command, error);
         }
 
-        _failures.Tell(_actor.Path, error);
+        _failures.Tell(_actor.Path, given is null || command is null ? error : new EventFailedException(
+            $"'{_actor.Path}' failed to handle event {command.Number} of '{command.Source.Split('@')[0]}', about '{given.About}', and is given it again until it does. {error.Message}", error));
         return true;
     }
 
@@ -261,7 +262,7 @@ internal sealed class ActorLoop<TMessage>
             Envelope<TMessage>.ReminderDue due => due.Command,
             _ => message?.Delivery?.Command,
         };
-        var isToBlame = Blame(command, error);
+        var isToBlame = Blame(command, error, message?.Delivery?.Event);
         var isSetAside = isToBlame && await _actor.TrySetAsideAsync(message?.Delivery, error).ConfigureAwait(false);
         Fail(envelope, isSetAside ? new DeliveryOutcome.Handled() : new DeliveryOutcome.Failed());
         await SuperviseAsync(error, isToBlame, isStarting: envelope is Envelope<TMessage>.SystemSignal { Signal: Signal.Started or Signal.Restarted }).ConfigureAwait(false);

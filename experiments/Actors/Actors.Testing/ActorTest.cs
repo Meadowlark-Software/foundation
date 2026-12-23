@@ -93,14 +93,14 @@ public sealed class ActorTest : IAsyncDisposable
 
         // Saved now, as the reader itself looks for the end only once it runs, by when the test may have published. The store does it at once.
         var end = _log.EndOf(reads.Stream);
-        _ = new FeedPosition(Stream: reads.Stream, Log: end.Log, Last: reads.IsFromTheFirst ? 0 : end.Last, Revision: 0).SaveAsync(_store, kind.Name);
+        _ = new FeedPosition(Stream: reads.Stream, Log: end.Log, Read: reads.IsFromTheFirst ? 0 : end.Last, Revision: 0).SaveAsync(_store, kind.Name);
         _unread.Add(cancellationToken => _tester.CountUnreadAsync(kind, cancellationToken));
         if (reads.IsFromTheFirst)
         {
             _rebuilds.Add(() => Rebuild.Compare(kind, reads, key => (IProjection)factory(_tester, key), _log.All(reads.Stream), _store.StatesOf(kind.Name)));
         }
 
-        _ = StartAsync(_placement.OwnerOf(kind.Name, NodeFeeds.Reader));
+        _ = StartAsync(_placement.OwnerOf(kind.Name, FeedReader.Key));
     }
 
     /// <summary>Publishes an event, as an actor that the test does not serve would, at the time of the test's clock.</summary>
@@ -206,7 +206,7 @@ public sealed class ActorTest : IAsyncDisposable
             foreach (var (name, node) in _nodes)
             {
                 // Forgetting a message never sent changes nothing, and is done only after what was sent before it.
-                if (_placement.ActorOn(name) is { Name: not NodeFeeds.Reader } actor)
+                if (_placement.ActorOn(name) is { Name: not FeedReader.Key } actor)
                 {
                     var each = await node.Value.ConfigureAwait(false);
                     await each.Actors.ForgetAsync(actor, Nothing, SentAnswer.None).WaitAsync(cancellationToken).ConfigureAwait(false);

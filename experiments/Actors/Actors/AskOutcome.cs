@@ -14,7 +14,7 @@ public closed record AskOutcome<TReply>
 
     /// <summary>
     /// The handler threw, or its actor's state could not be saved. The actor's supervision was given the error, which is
-    /// not told here, as the asker may be another process.
+    /// not told here, as the asker may be another process. For a question <c>after:</c> an actor, that may be on an event before.
     /// </summary>
     /// <remarks>
     /// Some of what the handler did may stand: what it did outside the actor's state, or a save whose answer was lost.

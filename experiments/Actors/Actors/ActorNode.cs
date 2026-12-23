@@ -155,7 +155,7 @@ public sealed class ActorNode : IActorNode
     /// <exception cref="ArgumentException">The kind is given no events.</exception>
     /// <exception cref="InvalidOperationException">The node has not started, or its fixed placement does not have the kind.</exception>
     public Task<CatchUpOutcome> CatchUpAsync<TMessage, TKey>(ActorKind<TMessage, TKey> kind, IActorRef after, CancellationToken cancellationToken, TimeSpan? timeout = null) =>
-        CatchUpAsync(kind, after.Path, timeout, cancellationToken);
+        CatchUpAsync(kind, after.Path, key: null, timeout, cancellationToken);
 
     /// <summary>Waits until a projection or reaction has handled every event that was published by now.</summary>
     /// <typeparam name="TMessage">The kind's protocol.</typeparam>
@@ -167,14 +167,14 @@ public sealed class ActorNode : IActorNode
     /// <exception cref="ArgumentException">The kind is given no events.</exception>
     /// <exception cref="InvalidOperationException">The node has not started, or its fixed placement does not have the kind.</exception>
     public Task<CatchUpOutcome> CatchUpAsync<TMessage, TKey>(ActorKind<TMessage, TKey> kind, CancellationToken cancellationToken, TimeSpan? timeout = null) =>
-        CatchUpAsync(kind, publisher: null, timeout, cancellationToken);
+        CatchUpAsync(kind, publisher: null, key: null, timeout, cancellationToken);
 
     /// <inheritdoc/>
     public IKeyedActorRef<TMessage> Get<TMessage, TKey>(ActorKind<TMessage, TKey> kind, TKey key) => Find(kind, kind.EncodeKey(key));
 
     /// <inheritdoc/>
     public IProjectionRef<TMessage> Get<TMessage, TKey>(ProjectionKind<TMessage, TKey> kind, TKey key) => new ProjectionRef<TMessage>(
-        Find(kind, kind.EncodeKey(key)), (after, timeout, cancellationToken) => CatchUpAsync(kind, after, timeout, cancellationToken), _link.Options.ReplyTimeout, _link.Time);
+        Find(kind, kind.EncodeKey(key)), (after, timeout, cancellationToken) => CatchUpAsync(kind, after, kind.EncodeKey(key), timeout, cancellationToken), _link.Options.ReplyTimeout, _link.Time);
 
     /// <summary>Gives the messages that a kind's actors, on any node, have set aside.</summary>
     /// <typeparam name="TMessage">The kind's protocol.</typeparam>
@@ -202,13 +202,13 @@ public sealed class ActorNode : IActorNode
             : throw new InvalidOperationException($"'{path}' is placed on this node, '{Name}', which does not serve '{kind.Name}'.");
     }
 
-    private Task<CatchUpOutcome> CatchUpAsync<TMessage>(ActorKind<TMessage> kind, ActorPath? publisher, TimeSpan? timeout, CancellationToken cancellationToken)
+    private Task<CatchUpOutcome> CatchUpAsync<TMessage>(ActorKind<TMessage> kind, ActorPath? publisher, string? key, TimeSpan? timeout, CancellationToken cancellationToken)
     {
         CheckIsGiven(kind);
 
         // Until then it knows of no other, and would say that none serves the kind.
         return _link.IsStarted
-            ? _feeds.CatchUpAsync(kind.Name, publisher, timeout ?? _link.Options.ReplyTimeout, cancellationToken)
+            ? _feeds.CatchUpAsync(kind.Name, publisher, key, timeout ?? _link.Options.ReplyTimeout, cancellationToken)
             : throw new InvalidOperationException($"'{Name}' has not started, so it cannot tell how far '{kind.Name}' is; await {nameof(StartAsync)} first.");
     }
 

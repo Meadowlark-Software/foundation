@@ -378,7 +378,7 @@ public sealed class EventTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task ToCatchUpEndsInTimeThoughAnEventCannotBeHandled()
+    public async Task ToCatchUpEndsSoonThoughAnEventCannotBeHandled()
     {
         var node = await StartAsync("a");
         await PackAsync(node, "box", (1, "poison"));
@@ -387,9 +387,9 @@ public sealed class EventTests : IAsyncDisposable
         var caughtUp = node.CatchUpAsync(LabelMessage.Kind, node.Get(BoxMessage.Kind, "box"), Cancellation);
         await UntilAsync(() => Task.FromResult(caughtUp.IsCompleted));
 
-        var outcome = Assert.IsType<CatchUpOutcome.TimedOut>(await caughtUp);
-        Assert.InRange(_time.GetUtcNow() - started, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(7));
-        Assert.Contains("did not in time", Assert.Throws<InvalidOperationException>(outcome.Require).Message, StringComparison.Ordinal);
+        var outcome = Assert.IsType<CatchUpOutcome.Held>(await caughtUp);
+        Assert.InRange(_time.GetUtcNow() - started, TimeSpan.Zero, TimeSpan.FromSeconds(5));
+        Assert.Contains("it fails to handle one", Assert.Throws<InvalidOperationException>(outcome.Require).Message, StringComparison.Ordinal);
     }
 
     [Fact]

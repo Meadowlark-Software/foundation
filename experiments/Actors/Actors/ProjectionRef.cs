@@ -49,6 +49,8 @@ internal sealed class ProjectionRef<TMessage> : IProjectionRef<TMessage>
         {
             case CatchUpOutcome.TimedOut:
                 return new AskOutcome<TReply>.TimedOut();
+            case CatchUpOutcome.Held:
+                return new AskOutcome<TReply>.Failed();
             case CatchUpOutcome.NotServed:
                 return new AskOutcome<TReply>.NotAccepted(new TellOutcome.Unreachable($"any node that serves {Path.Parent?.Name}"));
         }

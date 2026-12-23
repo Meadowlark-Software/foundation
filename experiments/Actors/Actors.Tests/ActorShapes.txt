@@ -31,6 +31,7 @@ key strangers: int32
 key switches: string
 key tallies: string
 key vaults: string
+key weights: string
 kind accounts: Meadowlark.Foundation.Actors.Tests.AccountMessage
 kind alarms: Meadowlark.Foundation.Actors.Tests.AlarmMessage
 kind bells: none
@@ -51,8 +52,10 @@ kind strangers: Meadowlark.Foundation.Actors.Tests.StrangerMessage
 kind switches: Meadowlark.Foundation.Actors.Tests.SwitchMessage
 kind tallies: Meadowlark.Foundation.Actors.Tests.TallyMessage
 kind vaults: Meadowlark.Foundation.Actors.Tests.VaultMessage
+kind weights: Meadowlark.Foundation.Actors.Tests.WeightMessage
 projection Meadowlark.Foundation.Actors.Tests.Day: d01bf3d8a61216eb
 projection Meadowlark.Foundation.Actors.Tests.Label: e25d454322ed31ab
+projection Meadowlark.Foundation.Actors.Tests.Weight: 996890fa47516076
 record Meadowlark.Foundation.Actors.Asker<string> address: string
 record Meadowlark.Foundation.Actors.Tests.AccountId number: int32
 record Meadowlark.Foundation.Actors.Tests.Add count: int32
@@ -94,6 +97,7 @@ record Meadowlark.Foundation.Actors.Tests.GetReceipts
 record Meadowlark.Foundation.Actors.Tests.GetReceived
 record Meadowlark.Foundation.Actors.Tests.GetSum
 record Meadowlark.Foundation.Actors.Tests.GetTally
+record Meadowlark.Foundation.Actors.Tests.GetWeights
 record Meadowlark.Foundation.Actors.Tests.Ignore
 record Meadowlark.Foundation.Actors.Tests.InsufficientFunds note: optional string
 record Meadowlark.Foundation.Actors.Tests.InsufficientFunds shortfall: decimal
@@ -137,6 +141,7 @@ record Meadowlark.Foundation.Actors.Tests.Take coins: int32
 record Meadowlark.Foundation.Actors.Tests.Take thenFail: boolean
 record Meadowlark.Foundation.Actors.Tests.TallyState total: int32
 record Meadowlark.Foundation.Actors.Tests.VaultState received: list int32
+record Meadowlark.Foundation.Actors.Tests.WeightState counts: string
 record Meadowlark.Foundation.Actors.Tests.Withdraw amount: decimal
 record Meadowlark.Foundation.Actors.Tests.WithdrawFrom amount: decimal
 record Meadowlark.Foundation.Actors.Tests.WithdrawFrom other: Meadowlark.Foundation.Actors.Tests.AccountId
@@ -164,6 +169,7 @@ reply switches IsOn: boolean
 reply tallies Add: int32
 reply tallies GetTally: int32
 reply vaults GetReceived: list int32
+reply weights GetWeights: string
 state Meadowlark.Foundation.Actors.Tests.Alarm: Meadowlark.Foundation.Actors.Tests.AlarmState
 state Meadowlark.Foundation.Actors.Tests.Box: Meadowlark.Foundation.Actors.Tests.BoxState
 state Meadowlark.Foundation.Actors.Tests.Buyer: Meadowlark.Foundation.Actors.Tests.BuyerState
@@ -180,6 +186,7 @@ state Meadowlark.Foundation.Actors.Tests.Shelf: Meadowlark.Foundation.Actors.Tes
 state Meadowlark.Foundation.Actors.Tests.Stranger: Meadowlark.Foundation.Actors.Tests.BoxState
 state Meadowlark.Foundation.Actors.Tests.Tally: Meadowlark.Foundation.Actors.Tests.TallyState
 state Meadowlark.Foundation.Actors.Tests.Vault: Meadowlark.Foundation.Actors.Tests.VaultState
+state Meadowlark.Foundation.Actors.Tests.Weight: Meadowlark.Foundation.Actors.Tests.WeightState
 stream box-events: Meadowlark.Foundation.Actors.Tests.BoxEvent
 union Meadowlark.Foundation.Actors.Tests.AccountMessage Break: Meadowlark.Foundation.Actors.Tests.Break
 union Meadowlark.Foundation.Actors.Tests.AccountMessage Deposit: Meadowlark.Foundation.Actors.Tests.Deposit
@@ -229,5 +236,6 @@ union Meadowlark.Foundation.Actors.Tests.TallyMessage GetTally: Meadowlark.Found
 union Meadowlark.Foundation.Actors.Tests.VaultMessage Fill: Meadowlark.Foundation.Actors.Tests.Fill
 union Meadowlark.Foundation.Actors.Tests.VaultMessage GetReceived: Meadowlark.Foundation.Actors.Tests.GetReceived
 union Meadowlark.Foundation.Actors.Tests.VaultMessage Move: Meadowlark.Foundation.Actors.Tests.Move
+union Meadowlark.Foundation.Actors.Tests.WeightMessage GetWeights: Meadowlark.Foundation.Actors.Tests.GetWeights
 union Meadowlark.Foundation.Actors.Tests.Withdrawal InsufficientFunds: Meadowlark.Foundation.Actors.Tests.InsufficientFunds
 union Meadowlark.Foundation.Actors.Tests.Withdrawal Withdrawn: Meadowlark.Foundation.Actors.Tests.Withdrawn

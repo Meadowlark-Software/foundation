@@ -485,11 +485,12 @@ var sales = await node.Get(ItemSalesMessage.Kind, sku).GetSalesAsync(cancellatio
 
 The answer then has every event that the order had saved by the time it was asked. If that takes longer than the
 question's `timeout`, 5 seconds unless one is given, the outcome is `TimedOut`, and without `after` there is still the
-older answer to show. An event that cannot be handled holds it up, and `ActorFailed` is told of that.
+older answer to show. If the projection is [held](#an-event-that-fails) at an event before, the outcome is `Failed`, at
+once.
 
 `CatchUpAsync` waits in the same way without a question: for the events of one actor, or for all that is published. Its
-outcome is `CaughtUp`, `TimedOut`, or, when no node serves the kind, `NotServed`. `CountUnreadAsync` says how many
-events a kind is behind.
+outcome is `CaughtUp`, `TimedOut`, `Held` if any key fails to handle an event, or, when no node serves the kind,
+`NotServed`. `CountUnreadAsync` says how many events a kind is behind.
 
 To work a projection out again, after a fix or with a new state, serve it under another name beside the old one, and
 move the questions over once `CatchUpAsync`, given a `timeout` that is long enough, says `CaughtUp`:
@@ -504,10 +505,28 @@ questions are no part of it, but a local's new name is, so it sometimes asks abo
 
 One of the nodes that serve a kind reads for all of it, a page of up to 256 events at a time. It gives each actor its
 events in order, different actors theirs at once, and then saves how far it is. Another node goes on from there if that
-one stops. An event that cannot be read or handled is reported to `ActorFailed` and never skipped, so its kind waits.
+one stops.
 
 `ActorShapes.txt` records a stream as it does a kind, so a change that cannot read the old events fails the build
 (`ACT010`).
+
+### An event that fails
+
+No event is ever skipped, as a projection would then be wrong with nobody knowing. One that fails is given again until
+it is handled:
+
+- `ActorFailed` is told each time, with an `EventFailedException` that says which event it was, and holds what the
+  handler threw.
+- After three times, its key is held there, which `ActorFailed` is told too. Later events for that key wait, and all
+  others are given theirs.
+- Once it is handled, as after a node starts with a handler that is mended, the key is given what it missed, in order.
+  Nobody has to do anything for that, and it survives a restart.
+
+If more than 100 keys fail, it is not a few events that are wrong, but the handler or something it needs. The kind then
+waits until fewer do. It also waits at an event that cannot be read, as nobody can tell who that is for.
+
+An event that is to be ignored needs a handler that ignores it. That is reviewed as any change is, and does the same
+when the projection is worked out again.
 
 ## Testing
 
@@ -773,6 +792,8 @@ forget what it holds. An actor with a timer, a child, work it gave `Run`, or a w
   that, a copy with a mistake in it would be found only by the data it cannot read.
 - Data that the last version of the groceries really saved found what no check did: the library had changed JSON of its
   own, for how far a reader has come, and the app did not start.
+- What a saved number means is worth keeping when the way it is worked out changes. `last` is still the event up to
+  which all is handled, so a build that knows nothing of held keys reads some events again, and skips none.
 
 ## Not done
 
@@ -838,7 +859,11 @@ forget what it holds. An actor with a timer, a child, work it gave `Run`, or a w
   tell an actor what to do by it.
 - `CatchUpAsync` looks at the store every 10 milliseconds, and waits for all of a kind's actors, not only the one
   that is asked next.
-- An event that cannot be handled holds up its whole kind, not only its own actor.
+- An event that cannot be read holds up its whole kind.
+- A key that is held reads all events since the one it is held at when it goes on, those for others among them. After a
+  long time, that is slow.
+- No page or call lists the keys that are held. `ActorFailed` is told of each, and `CountUnreadAsync` counts from the
+  first of them.
 - One node reads all of a kind's events, so a kind handles no more than that node can give.
 - Nothing removes the states of a projection served under a name no longer used, nor old events.
 - `PublishedAt` is by the publisher's node's clock, so it may go back a little in a stream, or when an actor moves.
