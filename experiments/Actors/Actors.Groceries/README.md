@@ -56,8 +56,6 @@ change, as in `WhenGroceriesChange`, and the actor keeps the `Asker` in its stat
 
 ## What got in the way
 
-- A protocol of more than six messages fails the build with `MF0013`, which takes a union's cases for the parameters of
-  a constructor.
 - `Version`, `Waiting`, and the handler that uses them are the same in three actors. Following an actor's state is
   common enough for a page that the library could offer it.
 - An actor cannot tell that one who asked has given up, so those who wait pile up until the next change. `Waiters` keeps
