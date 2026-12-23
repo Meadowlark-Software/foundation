@@ -18,11 +18,7 @@ internal sealed class NodeKinds
     public Task StopAsync() => Task.WhenAll(_served.Values.Select(served => served.StopAsync()));
 
     /// <summary>Stops the actors that another node owns now.</summary>
-    public void StopMoved(Func<ActorPath, bool> isHere)
-    {
-        foreach (var served in _served.Values)
-        {
-            served.StopMoved(isHere);
-        }
-    }
+    /// <returns>Those, and when each has stopped.</returns>
+    public IReadOnlyList<(ActorPath Actor, Task Stopped)> StopMoved(Func<ActorPath, bool> isHere) =>
+        [.. _served.Values.SelectMany(served => served.StopMoved(isHere))];
 }

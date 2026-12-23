@@ -184,7 +184,8 @@ public sealed class HandleReplyTests : IAsyncDisposable
         var started = TimeProvider.System.GetTimestamp();
         while (TimeProvider.System.GetElapsedTime(started) < TimeSpan.FromSeconds(10))
         {
-            receipts = (await node.Get(BuyerMessage.Kind, "ann").GetReceiptsAsync(Cancellation)).Require();
+            // A question fails with a save it was joined to.
+            receipts = await node.Get(BuyerMessage.Kind, "ann").GetReceiptsAsync(Cancellation) is AskOutcome<IReadOnlyList<string>>.Replied { Value: var known } ? known : receipts;
             if (receipts.Count >= expected.Count)
             {
                 break;

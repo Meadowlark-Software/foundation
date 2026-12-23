@@ -41,6 +41,13 @@ internal sealed class ActorInstance<TMessage>
 
     public Task RestoreAsync() => State.RestoreAsync(_actor);
 
+    /// <summary>Gives the actor the state the store holds, which another node may have saved, and sends what is unsent in it.</summary>
+    public Task ReadAgainAsync()
+    {
+        State.Forget();
+        return RestoreAsync();
+    }
+
     /// <summary>Makes the actor anew, with the state last saved.</summary>
     public async Task ReplaceAsync()
     {

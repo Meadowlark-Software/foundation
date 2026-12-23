@@ -13,6 +13,7 @@ public sealed class ActorNode : IActorNode
     private readonly NodeSends _sends;
     private readonly NodeReminders _reminders;
     private readonly NodeName _name;
+    private readonly NodeFeeds _feeds;
     private readonly ActorRuntime _runtime;
     private readonly Lazy<Task> _stopped;
     private IAsyncDisposable? _listening;
@@ -60,8 +61,9 @@ public sealed class ActorNode : IActorNode
         _work = new NodeWork(_link);
         _sends = new NodeSends(_work, Actors);
         _reminders = new NodeReminders(_work, Actors, time);
+        _feeds = new NodeFeeds(work: _work, placement: placement, actors: Actors, log: options.Events, store: store);
         _stopped = new Lazy<Task>(StopAsync);
-        _runtime = new ActorRuntime(Time: time, Store: store, Node: new NodeServices(Sends: _sends, Reminders: _reminders, Replies: _replies, Marks: store), Failed: options.ActorFailed);
+        _runtime = new ActorRuntime(Time: time, Store: store, Node: new NodeServices(Sends: _sends, Reminders: _reminders, Replies: _replies, Marks: store, CanPublish: options.Events is not null), Failed: options.ActorFailed);
         _link.Own = new NodeReceiver(link: _link, placement: placement, name: _name, kinds: _kinds, replies: _replies).ReceiveAsync;
         placement.Changed = MoveActors;
     }
@@ -74,18 +76,27 @@ public sealed class ActorNode : IActorNode
     /// <inheritdoc/>
     public void Serve<TMessage, TKey>(ActorKind<TMessage, TKey> kind, Func<TKey, IActor<TMessage>> factory, SpawnOptions? options = null)
     {
-        if (_started)
+        if (kind.Stream is not null)
         {
-            throw new InvalidOperationException($"'{Name}' has started, so '{kind.Name}' would have refused messages already; serve it first.");
+            // It would run, and never be given one.
+            throw new ArgumentException($"'{kind.Name}' is given the events of '{kind.Stream}'; pass that stream to {nameof(Serve)} too.", nameof(kind));
         }
 
-        _kinds.Add(kind.Name, new ServedKind<TMessage>(kind, Make, options ?? SpawnOptions.Default, _runtime));
+        Add(kind, factory, options);
+    }
 
-        IActor<TMessage> Make(string key) => kind.DecodeKey(key) switch
+    /// <inheritdoc/>
+    public void Serve<TActor, TMessage, TKey, TEvent, TAbout>(
+        ActorKind<TMessage, TKey> kind, EventStream<TEvent, TAbout> stream, Func<TKey, TActor> factory, SpawnOptions? options = null)
+        where TActor : IActor<TMessage>, IReadsEvents<TEvent, TKey>, IEventReader<TEvent, TMessage>
+    {
+        if (options?.SetAsideAfter is not null)
         {
-            DecodeOutcome<TKey>.Decoded decoded => factory(decoded.Message),
-            DecodeOutcome<TKey>.Malformed malformed => throw new FormatException(malformed.Reason),
-        };
+            throw new ArgumentException($"'{kind.Name}' is given events, which come in order, so none can be set aside; leave {nameof(SpawnOptions.SetAsideAfter)} out.", nameof(options));
+        }
+
+        _feeds.Add(new EventFeed<TActor, TMessage, TKey, TEvent, TAbout>(kind, stream, key => Get(kind, key)));
+        Add(kind, key => factory(key), options);
     }
 
     /// <inheritdoc/>
@@ -98,6 +109,8 @@ public sealed class ActorNode : IActorNode
             throw new InvalidOperationException($"A node named '{Name}' is already running.");
         }
 
+        // Before others can reach the node, and have its actors publish.
+        await _feeds.PrepareAsync(cancellationToken).ConfigureAwait(false);
         _started = true;
         await _name.ClaimAsync(_kinds.Names, Replaced).ConfigureAwait(false);
         _listening = await _transport.ListenAsync(Name, _link.Own!, cancellationToken).ConfigureAwait(false); // Not null, as the constructor sets it.
@@ -106,7 +119,21 @@ public sealed class ActorNode : IActorNode
         {
             _sends.RecoverAll();
         }
+
+        _feeds.Start();
     }
+
+    /// <summary>Counts the events that a kind has yet to be given, on whichever node it is read.</summary>
+    /// <typeparam name="TMessage">The kind's protocol.</typeparam>
+    /// <typeparam name="TKey">The type of its keys.</typeparam>
+    /// <typeparam name="TEvent">The union of the stream's events.</typeparam>
+    /// <typeparam name="TAbout">What an event is about.</typeparam>
+    /// <param name="kind">The kind, which this node need not serve.</param>
+    /// <param name="stream">The stream.</param>
+    /// <param name="cancellationToken">Stops the count.</param>
+    /// <returns>The count. When it is 0, the kind's actors have handled every event there was at the call.</returns>
+    public Task<ulong> CountUnreadAsync<TMessage, TKey, TEvent, TAbout>(ActorKind<TMessage, TKey> kind, EventStream<TEvent, TAbout> stream, CancellationToken cancellationToken) =>
+        _feeds.CountUnreadAsync(kind.Name, stream.Name, cancellationToken);
 
     /// <inheritdoc/>
     public IActorRef<TMessage> Get<TMessage, TKey>(ActorKind<TMessage, TKey> kind, TKey key)
@@ -168,7 +195,10 @@ public sealed class ActorNode : IActorNode
     {
         _sends.DropMoved();
         _reminders.DropMoved();
-        _kinds.StopMoved(_placement.IsHere);
+        foreach (var (actor, stopped) in _kinds.StopMoved(_placement.IsHere))
+        {
+            _sends.HandOver(actor, stopped);
+        }
 
         _work.TryAgainNow();
 
@@ -198,5 +228,21 @@ public sealed class ActorNode : IActorNode
         await _name.DisposeAsync().ConfigureAwait(false);
         TellOthers();
         _link.Dispose();
+    }
+
+    private void Add<TMessage, TKey>(ActorKind<TMessage, TKey> kind, Func<TKey, IActor<TMessage>> factory, SpawnOptions? options)
+    {
+        if (_started)
+        {
+            throw new InvalidOperationException($"'{Name}' has started, so '{kind.Name}' would have refused messages already; serve it first.");
+        }
+
+        _kinds.Add(kind.Name, new ServedKind<TMessage>(kind, Make, options ?? SpawnOptions.Default, _runtime));
+
+        IActor<TMessage> Make(string key) => kind.DecodeKey(key) switch
+        {
+            DecodeOutcome<TKey>.Decoded decoded => factory(decoded.Message),
+            DecodeOutcome<TKey>.Malformed malformed => throw new FormatException(malformed.Reason),
+        };
     }
 }

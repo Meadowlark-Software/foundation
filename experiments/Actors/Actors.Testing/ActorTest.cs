@@ -16,6 +16,7 @@ namespace Meadowlark.Foundation.Actors.Testing;
 /// </item>
 /// <item>The reply to a request sent with <c>Send</c> is handled again after a save that is refused, too.</item>
 /// <item>A reminder set with <c>Remind</c> is handled again after a save that is refused, too, once the test's clock is past it.</item>
+/// <item>An event that is published reaches each projection and reaction of its stream, and is handled again as a message sent with <c>Send</c> is.</item>
 /// <item>One of those whose handler throws is tried again at once, as a node would after a while.</item>
 /// </list>
 /// The same happens each time, with nothing left to chance. A message that is only told or asked arrives once, as losing it
@@ -32,6 +33,8 @@ public sealed class ActorTest : IAsyncDisposable
     private readonly TestPlacement _placement = new();
     private readonly TestStore _store;
     private readonly TestFailures _failures = new();
+    private readonly TestEventLog _log = new();
+    private readonly ConcurrentBag<Func<CancellationToken, Task<ulong>>> _unread = [];
     private readonly TestNetwork _network;
     private readonly TimeProvider _time;
     private readonly ActorNode _tester;
@@ -54,18 +57,53 @@ public sealed class ActorTest : IAsyncDisposable
     /// <param name="options">Each actor's mailbox and supervision, or <see cref="SpawnOptions.Default"/>.</param>
     public void Serve<TMessage, TKey>(ActorKind<TMessage, TKey> kind, Func<IActorNode, TKey, IActor<TMessage>> factory, SpawnOptions? options = null)
     {
-        var given = options ?? SpawnOptions.Default;
-        var hostile = given with
-        {
-            RestartsAfterEachMessage = true,
-            Failing = _failures.Fail,
-            Supervision = (actor, error) => error is SimulatedFailureException ? new SupervisorDirective.Resume() : given.Supervision(actor, error),
-        };
-        if (!_kinds.TryAdd(kind.Name, node => node.Serve(kind, key => factory(node, key), hostile)))
-        {
-            throw new InvalidOperationException($"'{kind.Name}' is already served.");
-        }
+        var hostile = MakeHostile(options);
+        Add(kind.Name, node => node.Serve(kind, key => factory(node, key), hostile));
     }
+
+    /// <summary>Serves a projection or reaction, which is given what is published from now on, and a projection what was before.</summary>
+    /// <typeparam name="TActor">The actor's class.</typeparam>
+    /// <typeparam name="TMessage">The kind's protocol.</typeparam>
+    /// <typeparam name="TKey">The type of its keys.</typeparam>
+    /// <typeparam name="TEvent">The union of the stream's events.</typeparam>
+    /// <typeparam name="TAbout">What an event is about.</typeparam>
+    /// <param name="kind">The kind.</param>
+    /// <param name="stream">The stream.</param>
+    /// <param name="factory">Makes the actor of a key, given the node it finds others on. It is called after each message, not once.</param>
+    /// <param name="options">Each actor's mailbox and supervision, or <see cref="SpawnOptions.Default"/>.</param>
+    public void Serve<TActor, TMessage, TKey, TEvent, TAbout>(
+        ActorKind<TMessage, TKey> kind, EventStream<TEvent, TAbout> stream, Func<IActorNode, TKey, TActor> factory, SpawnOptions? options = null)
+        where TActor : IActor<TMessage>, IReadsEvents<TEvent, TKey>, IEventReader<TEvent, TMessage>
+    {
+        var hostile = MakeHostile(options);
+        Add(kind.Name, node => node.Serve(kind, stream, key => factory(node, key), hostile));
+
+        // Saved now, as the reader itself looks for the end only once it runs, by when the test may have published. The store does it at once.
+        var end = _log.EndOf(stream.Name);
+        _ = new FeedPosition(end.Log, TActor.ReadsFromTheFirst ? 0 : end.Last, 0).SaveAsync(_store, kind.Name);
+        _unread.Add(cancellationToken => _tester.CountUnreadAsync(kind, stream, cancellationToken));
+        _ = StartAsync(_placement.OwnerOf(kind.Name, NodeFeeds.Reader));
+    }
+
+    /// <summary>Publishes an event, as an actor that the test does not serve would.</summary>
+    /// <typeparam name="TEvent">The union of the stream's events.</typeparam>
+    /// <typeparam name="TKey">What an event is about.</typeparam>
+    /// <param name="stream">The stream.</param>
+    /// <param name="key">What this one is about.</param>
+    /// <param name="published">The event.</param>
+    public void Publish<TEvent, TKey>(EventStream<TEvent, TKey> stream, TKey key, TEvent published) =>
+        _log.Add(stream.Name, stream.EncodeKey(key), stream.Encode(published));
+
+    /// <summary>Gets what was published to a stream, such as after <see cref="SettleAsync"/>.</summary>
+    /// <typeparam name="TEvent">The union of the stream's events.</typeparam>
+    /// <typeparam name="TKey">What an event is about.</typeparam>
+    /// <param name="stream">The stream.</param>
+    /// <returns>The events, in order.</returns>
+    public IReadOnlyList<TEvent> Published<TEvent, TKey>(EventStream<TEvent, TKey> stream) => [.. _log.All(stream.Name).Select(each => stream.Decode(each.Json) switch
+    {
+        DecodeOutcome<TEvent>.Decoded decoded => decoded.Message,
+        DecodeOutcome<TEvent>.Malformed malformed => throw new FormatException(malformed.Reason),
+    })];
 
     /// <summary>Gets the address of an actor, as another process would.</summary>
     /// <typeparam name="TMessage">The kind's protocol.</typeparam>
@@ -86,7 +124,7 @@ public sealed class ActorTest : IAsyncDisposable
         _store.FailNextSave(ActorPath.TopLevel(kind.Name).Child(kind.EncodeKey(key)));
 
     /// <summary>
-    /// Waits until every message sent has been handled, and those its handler sent, and so on, and every reminder that
+    /// Waits until every message sent has been handled, and those its handler sent, and so on, every event published has been given to who reads it, and every reminder that
     /// is due by the test's clock. It does not wait for a timer, for work given to <c>Run</c>, or for what an actor tells itself. A handler may throw on a message that is tried again,
     /// if it then handles it.
     /// </summary>
@@ -116,14 +154,16 @@ public sealed class ActorTest : IAsyncDisposable
             foreach (var (name, node) in _nodes)
             {
                 // Forgetting a message never sent changes nothing, and is done only after what was sent before it.
-                if (_placement.ActorOn(name) is { } actor)
+                if (_placement.ActorOn(name) is { Name: not NodeFeeds.Reader } actor)
                 {
                     var each = await node.Value.ConfigureAwait(false);
                     await each.Actors.ForgetAsync(actor, Nothing, SentAnswer.None).WaitAsync(cancellationToken).ConfigureAwait(false);
                 }
             }
 
-            var isSettled = _network.IsQuiet && _network.Carried == carried && !_store.HasUnsent;
+            // What is carried is looked at last, as giving an event has more sent.
+            var isSettled = _network.IsQuiet && !_store.HasUnsent && await IsAllReadAsync(cancellationToken).ConfigureAwait(false)
+                && _network.IsQuiet && !_store.HasUnsent && _network.Carried == carried;
             if (_failures.Take(isSettled) is var failures && (failures.Count > 0 || isSettled))
             {
                 return failures;
@@ -145,8 +185,40 @@ public sealed class ActorTest : IAsyncDisposable
         await _tester.DisposeAsync().ConfigureAwait(false);
     }
 
+    private async Task<bool> IsAllReadAsync(CancellationToken cancellationToken)
+    {
+        foreach (var count in _unread)
+        {
+            if (await count(cancellationToken).ConfigureAwait(false) > 0)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private SpawnOptions MakeHostile(SpawnOptions? options)
+    {
+        var given = options ?? SpawnOptions.Default;
+        return given with
+        {
+            RestartsAfterEachMessage = true,
+            Failing = _failures.Fail,
+            Supervision = (actor, error) => error is SimulatedFailureException ? new SupervisorDirective.Resume() : given.Supervision(actor, error),
+        };
+    }
+
+    private void Add(string kind, Action<ActorNode> serve)
+    {
+        if (!_kinds.TryAdd(kind, serve))
+        {
+            throw new InvalidOperationException($"'{kind}' is already served.");
+        }
+    }
+
     private ActorNode Make(string name) => new(
-        options: new ActorNodeOptions { Name = name, ActorFailed = _failures.Add, FirstRetryDelay = TimeSpan.Zero },
+        options: new ActorNodeOptions { Name = name, ActorFailed = _failures.Add, FirstRetryDelay = TimeSpan.Zero, Events = _log },
         placement: _placement,
         transport: new TestTransport(_network, name),
         time: _time,

@@ -101,7 +101,8 @@ internal sealed class ActorChildren
     }
 
     /// <summary>Has some stop, without waiting for them.</summary>
-    public void StopWhere(Func<ActorPath, bool> isToStop)
+    /// <returns>Those, and when each has stopped.</returns>
+    public IReadOnlyList<(ActorPath Actor, Task Stopped)> StopWhere(Func<ActorPath, bool> isToStop)
     {
         IActorCell[] cells;
         lock (_gate)
@@ -113,6 +114,8 @@ internal sealed class ActorChildren
         {
             cell.RequestStop();
         }
+
+        return [.. cells.Select(cell => (cell.Path, cell.Terminated))];
     }
 
     public void Escalate(Exception error) => _parent?.Supervise(error);

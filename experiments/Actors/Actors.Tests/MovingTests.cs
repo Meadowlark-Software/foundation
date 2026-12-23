@@ -122,6 +122,35 @@ public sealed class MovingTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task ANewOwnerDoesNotGoOnAnsweringFromBeforeWhatTheOldOneSavedLast()
+    {
+        var a = await StartAsync("a");
+        foreach (var key in Keys)
+        {
+            await a.Get(TallyMessage.Kind, key).DeliverAsync(new Add(1), null, null, Cancellation);
+        }
+
+        // It does not hear at once of the new one, which has read the state of those that are its own now.
+        _network.LoseSendsTo = "a";
+        var b = await StartAsync("b");
+        foreach (var key in Keys)
+        {
+            Assert.Equal(1, (await b.Get(TallyMessage.Kind, key).GetTallyAsync(Cancellation)).Require());
+        }
+
+        foreach (var key in Keys)
+        {
+            Assert.IsType<DeliveryOutcome.Handled>(await a.Get(TallyMessage.Kind, key).DeliverAsync(new Add(1), null, null, Cancellation));
+        }
+
+        await PassAsync(10);
+        foreach (var key in Keys)
+        {
+            await UntilAsync(async () => await b.Get(TallyMessage.Kind, key).GetTallyAsync(Cancellation) is AskOutcome<int>.Replied { Value: 2 });
+        }
+    }
+
+    [Fact]
     public async Task AReminderMovesWithItsActor()
     {
         var a = await StartAsync("a");
@@ -174,7 +203,10 @@ public sealed class MovingTests : IAsyncDisposable
 
         foreach (var key in Keys)
         {
-            Assert.Equal(2, (await a.Get(CartMessage.Kind, key).CountAsync(Cancellation)).Require());
+            // It may not have seen the other go yet.
+            int? count = null;
+            await UntilAsync(async () => (count = await a.Get(CartMessage.Kind, key).CountAsync(Cancellation) is AskOutcome<int>.Replied { Value: var known } ? known : null) is not null);
+            Assert.Equal(2, count);
         }
     }
 
@@ -232,8 +264,10 @@ public sealed class MovingTests : IAsyncDisposable
             // An actor that is moving may fail to save, and is then given it again, as by Send.
             var command = new CommandId($"test-{Guid.NewGuid()}", 1);
             DeliveryOutcome? outcome = null;
-            for (var tries = 0; outcome is not DeliveryOutcome.Handled && tries < 5; tries++)
+            for (var tries = 0; outcome is not DeliveryOutcome.Handled && tries < 200; tries++)
             {
+                // Send waits between tries too, as the nodes may not all have seen the change yet.
+                await Task.Delay(TimeSpan.FromMilliseconds(tries == 0 ? 0 : 5), TimeProvider.System, Cancellation);
                 outcome = await from.Get(CartMessage.Kind, key).DeliverAsync(new PutIn(1), null, command, Cancellation);
             }
 
@@ -273,10 +307,12 @@ public sealed class MovingTests : IAsyncDisposable
         }
     }
 
-    private async Task UntilAsync(Func<bool> isDone, TimeSpan? step = null)
+    private Task UntilAsync(Func<bool> isDone, TimeSpan? step = null) => UntilAsync(() => Task.FromResult(isDone()), step);
+
+    private async Task UntilAsync(Func<Task<bool>> isDone, TimeSpan? step = null)
     {
         var started = TimeProvider.System.GetTimestamp();
-        while (!isDone())
+        while (!await isDone())
         {
             Assert.True(
                 TimeProvider.System.GetElapsedTime(started) < TimeSpan.FromSeconds(10),

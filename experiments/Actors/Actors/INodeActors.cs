@@ -26,6 +26,9 @@ internal interface INodeActors
     /// </summary>
     void Finish(string kind, string key, CommandId command);
 
+    /// <summary>Has an actor that this node let go of read its state again where it is now, as this node may have saved it last.</summary>
+    Task<string?> HandOverAsync(ActorPath actor, CancellationToken cancellationToken);
+
     /// <summary>Has an actor, on any node, try a message it set aside again, or drop it.</summary>
     /// <returns>Whether it did, and is rid of the message.</returns>
     Task<bool> SettleSetAsideAsync((string Kind, string Key) actor, CommandId command, bool isRetry, CancellationToken cancellationToken);

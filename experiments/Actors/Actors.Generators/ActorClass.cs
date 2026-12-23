@@ -5,4 +5,8 @@ namespace Meadowlark.Foundation.Actors.Generators;
 /// <param name="Name">The class's name.</param>
 /// <param name="Protocol">The protocol's fully qualified name, with <c>global::</c>.</param>
 /// <param name="Handlers">The handlers, in the order of the protocol's cases.</param>
-internal sealed record ActorClass(string Namespace, string Name, string Protocol, EquatableArray<Handler> Handlers);
+internal sealed record ActorClass(string Namespace, string Name, string Protocol, EquatableArray<Handler> Handlers)
+{
+    /// <summary>Gets how it is given events, if it is.</summary>
+    public EventReaderClass? Reads { get; init; }
+}

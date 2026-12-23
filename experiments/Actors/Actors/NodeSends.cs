@@ -47,6 +47,22 @@ internal sealed class NodeSends : INodeSends
         }
     }
 
+    public void HandOverIfMoved(ActorPath actor)
+    {
+        if (!_actors.IsHere(actor))
+        {
+            HandOver(actor, Task.CompletedTask);
+        }
+    }
+
+    /// <summary>Has an actor read its state again where it is now, once it has stopped here, and so saved a last time.</summary>
+    public void HandOver(ActorPath actor, Task stopped) => _work.Run(async stopping =>
+    {
+        await stopped.WaitAsync(stopping).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        stopping.ThrowIfCancellationRequested();
+        await _work.TryUntilDoneAsync(() => _actors.HandOverAsync(actor, stopping), stopping).ConfigureAwait(false);
+    });
+
     /// <summary>Stops delivering for the actors that another node owns now, which goes on where this one was.</summary>
     /// <remarks>What this one has under way may arrive too, which the receiver knows by its number.</remarks>
     public void DropMoved()
@@ -62,6 +78,9 @@ internal sealed class NodeSends : INodeSends
                 }
 
                 lane.Moved.Cancel();
+
+                // It may have stopped here long ago, for being idle.
+                HandOver(lane.Sender, Task.CompletedTask);
             }
         }
     }

@@ -53,11 +53,15 @@ internal static class ActorReader
             diagnostics.Add(DiagnosticInfo.At(ActorDiagnostics.MissingHandler, location, missing.ToDisplayString()));
         }
 
+        var reader = EventReaderReader.Read(type, protocol, diagnostics);
         var actor = new ActorClass(
             Namespace: type.ContainingNamespace.IsGlobalNamespace ? string.Empty : type.ContainingNamespace.ToDisplayString(),
             Name: type.Name,
             Protocol: protocol.ToDisplayString(Qualified),
-            Handlers: new EquatableArray<Handler>([.. cases.Where(handlers.ContainsKey).Select(@case => handlers[@case])]));
+            Handlers: new EquatableArray<Handler>([.. cases.Where(handlers.ContainsKey).Select(@case => handlers[@case])]))
+        {
+            Reads = reader,
+        };
         return new ActorModel(actor, HelpersFor(protocol, type.ContainingAssembly), new EquatableArray<DiagnosticInfo>(diagnostics.ToImmutable()));
     }
 

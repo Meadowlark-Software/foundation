@@ -9,6 +9,9 @@ internal interface INodeSends
     /// <param name="messages">Every message the sender has saved, in order.</param>
     void Add(ActorPath sender, string source, IEnumerable<UnsentMessage> messages);
 
+    /// <summary>Has an actor that another node owns now read its state again there, as what this node saved for it to do is not done here.</summary>
+    void HandOverIfMoved(ActorPath actor);
+
     /// <summary>Starts an actor again if it has unsent messages, once the store can say, as it stopped not knowing.</summary>
     void Recover(ActorPath actor);
 }

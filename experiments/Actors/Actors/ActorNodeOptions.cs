@@ -22,6 +22,9 @@ public sealed record ActorNodeOptions
     /// </summary>
     public Action? Replaced { get; init; }
 
+    /// <summary>Gets where the events that actors publish, and are given, are kept, the same for every node.</summary>
+    public IEventLog? Events { get; init; }
+
     /// <summary>Gets how long a message sent waits to be tried again at first, then twice that and so on; none in a test.</summary>
     internal TimeSpan FirstRetryDelay { get; init; } = TimeSpan.FromMilliseconds(100);
 }

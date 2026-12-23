@@ -37,7 +37,7 @@ internal sealed class WireReader
     /// <summary>Makes one for the requests an actor sends and their replies.</summary>
     public static WireReader ForReplies(INamedTypeSymbol actor) => new(ActorDiagnostics.CannotCross, actor.Locations[0]);
 
-    public static WireModel? Read(INamedTypeSymbol protocol, AttributeData attribute)
+    public static WireModel? Read(INamedTypeSymbol protocol, AttributeData attribute, bool isStream)
     {
         if (attribute.ConstructorArguments.FirstOrDefault().Value is not string kind
             || attribute.AttributeClass is not { TypeArguments: { Length: 1 } arguments })
@@ -50,13 +50,17 @@ internal sealed class WireReader
         var key = reader.Key(arguments[0], protocol, kind);
         if (!protocol.IsUnion)
         {
-            reader.Refuse($"{protocol.Name} must be a union to be a wire protocol");
+            reader.Refuse($"{protocol.Name} must be a union to be {(isStream ? "a stream of events" : "a wire protocol")}");
         }
         else
         {
             reader.CheckKind(kind);
-            reader._shapes.Add($"{Shapes.Kind} {kind}: {reader.Codec(protocol, protocol.Name).Shape}");
+            reader._shapes.Add($"{(isStream ? Shapes.Stream : Shapes.Kind)} {kind}: {reader.Codec(protocol, protocol.Name).Shape}");
             requests = reader.Requests(protocol, kind);
+            foreach (var request in isStream ? protocol.UnionCaseTypes.Where(each => ActorTypes.RepliesOf(each).Count > 0) : [])
+            {
+                reader.Refuse($"{request.Name} is an event, which nobody replies to, but implements IRequest<TReply>");
+            }
         }
 
         return new WireModel(
@@ -66,7 +70,11 @@ internal sealed class WireReader
             Codecs: new EquatableArray<WireCodec>(reader._diagnostics.Count == 0 ? [.. reader._codecs.Values] : []),
             Shapes: reader.ShapesIfRight(),
             Requests: new EquatableArray<WireRequest>([.. requests]),
-            Diagnostics: new EquatableArray<DiagnosticInfo>(reader._diagnostics.ToImmutable()));
+            Diagnostics: new EquatableArray<DiagnosticInfo>(reader._diagnostics.ToImmutable()))
+        {
+            IsStream = isStream,
+            Holds = protocol.IsUnion ? protocol.UnionCaseTypes.Select(ActorTypes.StreamOf).FirstOrDefault(name => name is not null) : null,
+        };
     }
 
     /// <returns>The model, or <see langword="null"/> when the class keeps no state, or none can be generated for it.</returns>

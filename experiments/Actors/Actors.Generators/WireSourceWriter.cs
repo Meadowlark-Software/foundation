@@ -12,17 +12,40 @@ internal static class WireSourceWriter
     public static string Write(WireModel model)
     {
         var protocol = model.Helpers;
+        if (model.IsStream)
+        {
+            return WriteStream(model);
+        }
+
         var kind = Runtime + "ActorKind<" + protocol.Protocol + ", " + model.Key.Shape + ">";
         var source = SourceText.Begin(protocol.Namespace)
             .AppendLine((protocol.IsPublic ? "public" : "internal") + " static class " + protocol.Name + "Wire")
             .AppendLine("{")
             .AppendLine("    private static readonly " + kind + " kind = new(\"" + model.Kind + "\", " + model.Key.Code + ", new " + model.Codecs.First().Name + "(), new " + Runtime + "WireReplies()"
-                + string.Concat(model.Requests.Select(request => ".With<" + request.Type + ", " + request.Reply + ">(" + request.Wire + ")")) + ");")
+                + string.Concat(model.Requests.Select(request => ".With<" + request.Type + ", " + request.Reply + ">(" + request.Wire + ")")) + (model.Holds is { } stream ? ", stream: \"" + stream + "\"" : string.Empty) + ");")
             .AppendLine()
             .AppendLine("    extension(" + protocol.Protocol + ")")
             .AppendLine("    {")
             .AppendLine("        /// <summary>Gets the kind of actor that takes these messages, found by key in any process.</summary>")
             .AppendLine("        public static " + kind + " Kind => kind;")
+            .AppendLine("    }")
+            .AppendLine("}");
+        return WriteCodecs(source, model.Codecs);
+    }
+
+    private static string WriteStream(WireModel model)
+    {
+        var events = model.Helpers;
+        var stream = Runtime + "EventStream<" + events.Protocol + ", " + model.Key.Shape + ">";
+        var source = SourceText.Begin(events.Namespace)
+            .AppendLine((events.IsPublic ? "public" : "internal") + " static class " + events.Name + "Wire")
+            .AppendLine("{")
+            .AppendLine("    private static readonly " + stream + " stream = new(\"" + model.Kind + "\", " + model.Key.Code + ", new " + model.Codecs.First().Name + "());")
+            .AppendLine()
+            .AppendLine("    extension(" + events.Protocol + ")")
+            .AppendLine("    {")
+            .AppendLine("        /// <summary>Gets the stream that keeps these events.</summary>")
+            .AppendLine("        public static " + stream + " Stream => stream;")
             .AppendLine("    }")
             .AppendLine("}");
         return WriteCodecs(source, model.Codecs);

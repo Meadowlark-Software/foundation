@@ -142,6 +142,14 @@ internal static class ActorDiagnostics
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    public static readonly DiagnosticDescriptor BadReader = new(
+        "ACT018",
+        "An actor cannot be given events, or does what a projection must not",
+        "{0}",
+        "Actors",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     /// <summary>Finds a rule the generator reports from a model; the others are reported where they are found.</summary>
     public static DiagnosticDescriptor ById(string id) => id switch
     {
@@ -151,6 +159,7 @@ internal static class ActorDiagnostics
         "ACT004" => BadHandler,
         "ACT005" => CannotCross,
         "ACT006" => CannotSave,
-        _ => throw new ArgumentOutOfRangeException(nameof(id), id, "Expected ACT001 to ACT006."),
+        "ACT018" => BadReader,
+        _ => throw new ArgumentOutOfRangeException(nameof(id), id, "Expected ACT001 to ACT006, or ACT018."),
     };
 }

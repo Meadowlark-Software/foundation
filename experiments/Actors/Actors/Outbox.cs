@@ -70,11 +70,11 @@ internal sealed class Outbox
             WantsReply: Request.CaseOf(message) is { } request && wantsReply(kind.Name, request.GetType().Name)));
     }
 
-    /// <summary>Adds a reply, which is numbered as the messages are.</summary>
-    public void AddReply(ActorPath sender, UnsentMessage reply, TimeProvider time)
+    /// <summary>Adds a reply or an event, which is numbered as the messages are.</summary>
+    public void Add(ActorPath sender, UnsentMessage other, TimeProvider time)
     {
         Begin(sender, time);
-        _unsent.Add(reply with { Number = ++_last });
+        _unsent.Add(other with { Number = ++_last });
     }
 
     /// <summary>Numbers what is sent from now on as another source would, once all sent before is handled.</summary>

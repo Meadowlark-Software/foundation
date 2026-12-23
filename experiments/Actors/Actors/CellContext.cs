@@ -50,6 +50,9 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
 
     public void Send<TOther>(IActorRef<TOther> actor, TOther message) => _state.Send(actor, message);
 
+    public void Publish<TEvent, TKey>(EventStream<TEvent, TKey> stream, TKey key, TEvent published) =>
+        _state.Publish(UnsentMessage.Event(stream.Name, stream.EncodeKey(key), stream.Encode(published)));
+
     public IReplyTo<TReply> ReplyTo<TReply>(IRequest<TReply> request) => Asker is null ? new NoAsker<TReply>() : (IReplyTo<TReply>)Asker;
 
     public Asker<TReply> AskerOf<TReply>(IRequest<TReply> request) => _askers.Keep(ReplyTo(request));

@@ -27,6 +27,7 @@ internal static class WireFrame
     public const string Finished = "finished";
     public const string Answer = "answer";
     public const string SetAside = "setAside";
+    public const string ReadAgain = "readAgain";
     public const string Retry = "retry";
 
     private const string Reason = "reason";
@@ -128,6 +129,13 @@ internal static class WireFrame
         json.WriteNumber(Number, command.Number);
         json.WriteBoolean(Retry, isRetry);
         json.WriteEndObject();
+    });
+
+    public static byte[] WriteReadAgain((string Kind, string Key) actor) => Write(json =>
+    {
+        json.WriteString(Kind, actor.Kind);
+        json.WriteString(Key, actor.Key);
+        json.WriteBoolean(ReadAgain, true);
     });
 
     public static void WriteCommand(Utf8JsonWriter json, string property, CommandId command)

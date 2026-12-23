@@ -45,7 +45,7 @@ internal sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState
 
         if (place.Lines.Count == 0 || place.Lines.Any(line => line.Quantity < 1))
         {
-            Finish(Phase.Cancelled, "An order needs lines, each of one or more.", context);
+            Cancel("An order needs lines, each of one or more.", context);
             return State.Summary;
         }
 
@@ -86,6 +86,7 @@ internal sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState
         {
             case Paid paid:
                 Finish(Phase.Confirmed, paid.Receipt, context);
+                context.Publish(OrderEvent.Stream, _id, new OrderConfirmed(State.Lines, State.Total));
                 foreach (var line in State.Lines)
                 {
                     context.Send(_node.Get(StockMessage.Kind, line.Sku), new Ship(_id));
@@ -101,6 +102,7 @@ internal sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState
     private void Cancel(string why, IActorContext<OrderMessage> context)
     {
         Finish(Phase.Cancelled, why, context);
+        context.Publish(OrderEvent.Stream, _id, new OrderCancelled(State.Lines, why));
         foreach (var line in State.Lines)
         {
             context.Send(_node.Get(StockMessage.Kind, line.Sku), new Release(_id));

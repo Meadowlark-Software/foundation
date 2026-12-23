@@ -38,6 +38,9 @@ internal sealed class NodeWork : IAsyncDisposable
         _stopping.Dispose();
     }
 
+    /// <summary>Gets a task that completes when a node next comes or goes.</summary>
+    public Task Changed => _changed.Task;
+
     /// <summary>Has all that waits to be tried again be tried now, and often again, as a node came or went, so it may well work.</summary>
     public void TryAgainNow() =>
         Interlocked.Exchange(ref _changed, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)).SetResult();
@@ -110,7 +113,9 @@ internal sealed class NodeWork : IAsyncDisposable
             {
                 await work(stopping.Token).ConfigureAwait(false);
             }
-            catch (OperationCanceledException) when (stopping.IsCancellationRequested)
+#pragma warning disable CA1031 // A store or broker may fail in its own way just then, which must not keep the node from stopping.
+            catch (Exception) when (stopping.IsCancellationRequested)
+#pragma warning restore CA1031
             {
                 // What was left is saved, or not wanted any more.
             }

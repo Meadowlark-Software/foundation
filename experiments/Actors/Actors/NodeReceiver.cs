@@ -90,6 +90,12 @@ internal sealed class NodeReceiver
             return WireFrame.WriteAnswer(WireAnswer.Accepted);
         }
 
+        if (frame.Json.TryGetProperty(WireFrame.ReadAgain, out _))
+        {
+            served.ReadAgain(key);
+            return WireFrame.WriteAnswer(WireAnswer.Accepted);
+        }
+
         if (frame.Json.TryGetProperty(WireFrame.SetAside, out var setAside))
         {
             var isRid = await served.SettleSetAsideAsync(key, WireFrame.ReadCommand(setAside), setAside.GetProperty(WireFrame.Retry).GetBoolean()).ConfigureAwait(false);

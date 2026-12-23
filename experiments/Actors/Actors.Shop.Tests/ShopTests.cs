@@ -19,6 +19,7 @@ public sealed class ShopTests : IAsyncDisposable
         _test.Serve(OrderMessage.Kind, (node, id) => new Order(node, id, TimeSpan.FromHours(1)));
         _test.Serve(StockMessage.Kind, (_, _) => new Stock());
         _test.Serve(PaymentMessage.Kind, (_, id) => new Payment(id, _payments));
+        _test.Serve(ItemSalesMessage.Kind, OrderEvent.Stream, (_, sku) => new ItemSales(sku));
         _test.Get(StockMessage.Kind, Tea).Restock(10);
         _test.Get(StockMessage.Kind, Cup).Restock(2);
     }
@@ -50,6 +51,32 @@ public sealed class ShopTests : IAsyncDisposable
         await HasStockAsync(Tea, free: 10, shipped: 0);
         await HasStockAsync(Cup, free: 2, shipped: 0);
         Assert.Equal(0, _payments.Calls);
+    }
+
+    [Fact]
+    public async Task SalesCountEachOrderOnceHoweverManyLinesItHas()
+    {
+        await PlaceAsync(_order, new OrderLine(Tea, 3), new OrderLine(Tea, 1), new OrderLine(Cup, 2));
+        await _test.SettleAsync(Cancellation);
+        await PlaceAsync(new OrderId(Guid.NewGuid()), new OrderLine(Tea, 1), new OrderLine(Cup, 1));
+        await _test.SettleAsync(Cancellation);
+
+        Assert.Equal(new Sales(Sold: 4, Orders: 1, Cancelled: 1), (await _test.Get(ItemSalesMessage.Kind, Tea).GetSalesAsync(Cancellation)).Require());
+        Assert.Equal(new Sales(Sold: 2, Orders: 1, Cancelled: 1), (await _test.Get(ItemSalesMessage.Kind, Cup).GetSalesAsync(Cancellation)).Require());
+        Assert.Equal(2, _test.Published(OrderEvent.Stream).Count);
+    }
+
+    [Fact]
+    public async Task ASupplierSendsOneMoreForEachOrderThatSoldAny()
+    {
+        _test.Serve(SupplierMessage.Kind, OrderEvent.Stream, (node, sku) => new Supplier(node, sku));
+
+        await PlaceAsync(_order, new OrderLine(Tea, 3), new OrderLine(Tea, 1));
+        await PlaceAsync(new OrderId(Guid.NewGuid()), new OrderLine(Cup, 3));
+        await _test.SettleAsync(Cancellation);
+
+        await HasStockAsync(Tea, free: 7, shipped: 4);
+        await HasStockAsync(Cup, free: 2, shipped: 0);
     }
 
     [Fact]

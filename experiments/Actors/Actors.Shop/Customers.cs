@@ -2,11 +2,11 @@
 
 namespace Meadowlark.Foundation.Actors.Shop;
 
-/// <summary>Places orders for 20 seconds, then checks that no stock was lost, sold twice or left set aside. Kill the shops while it runs.</summary>
+/// <summary>Places orders for 20 seconds, then checks that no stock was lost, sold twice or left set aside, and that each sale was counted and restocked once. Kill the shops while it runs.</summary>
 /// <remarks>Static: it holds nothing between runs.</remarks>
 internal static class Customers
 {
-    private const int Each = 400;
+    private const int Each = 300;
 
     public static async Task RunAsync(IActorNode node, int shoppers, TimeProvider time, CancellationToken cancellationToken)
     {
@@ -28,32 +28,43 @@ internal static class Customers
             .SelectMany(orders => orders)
             .ToList();
 
-        var sold = new Dictionary<Sku, int>();
+        var sold = new Dictionary<Sku, Sales>();
         var cancelled = 0;
         foreach (var order in placed)
         {
             var state = await DoneAsync(node, order, cancellationToken);
             cancelled += state.Phase == Phase.Cancelled ? 1 : 0;
-            foreach (var line in state.Phase == Phase.Confirmed ? state.Lines : [])
+            foreach (var lines in state.Lines.GroupBy(line => line.Sku))
             {
-                sold[line.Sku] = sold.GetValueOrDefault(line.Sku) + line.Quantity;
+                var before = sold.GetValueOrDefault(lines.Key) ?? new Sales(0, 0, 0);
+                sold[lines.Key] = state.Phase == Phase.Confirmed
+                    ? before with { Sold = before.Sold + lines.Sum(line => line.Quantity), Orders = before.Orders + 1 }
+                    : before with { Cancelled = before.Cancelled + 1 };
             }
         }
 
         Console.WriteLine($"Orders: {placed.Count} placed, {cancelled} cancelled.");
         for (var thing = 0; thing < things; thing++)
         {
-            var shipped = sold.GetValueOrDefault(Thing(thing));
-            var stock = await StockAsync(node, Thing(thing), shipped, time, cancellationToken);
-            var isRight = stock.Shipped == shipped && stock.Free == Each - shipped && stock.Reserved.Count == 0;
-            Console.WriteLine($"{Thing(thing).Code}: {stock.Free} left, {stock.Shipped} shipped, {stock.Reserved.Count} set aside: {(isRight ? "right" : $"WRONG, as {shipped} were sold")}.");
+            // One more came for each order that sold any.
+            var expected = sold.GetValueOrDefault(Thing(thing)) ?? new Sales(0, 0, 0);
+            var free = Each - expected.Sold + expected.Orders;
+            var stock = await UntilAsync(
+                () => node.Get(StockMessage.Kind, Thing(thing)).GetStockAsync(cancellationToken),
+                stock => stock.Shipped == expected.Sold && stock.Free == free && stock.Reserved.Count == 0,
+                time,
+                cancellationToken);
+            var sales = await UntilAsync(() => node.Get(ItemSalesMessage.Kind, Thing(thing)).GetSalesAsync(cancellationToken), sales => sales == expected, time, cancellationToken);
+            var isRight = stock.Shipped == expected.Sold && stock.Free == free && stock.Reserved.Count == 0 && sales == expected;
+            Console.WriteLine($"{Thing(thing).Code}: {stock.Free} left, {stock.Shipped} shipped, {stock.Reserved.Count} set aside, {sales.Sold} counted as sold: "
+                + $"{(isRight ? "right" : $"WRONG, as it should be {free} left and {expected}, not {sales}")}.");
         }
     }
 
     // As many as keep the shelves from being empty at once.
-    private static int ThingsFor(int shoppers) => Math.Max(6, shoppers / 2);
+    public static int ThingsFor(int shoppers) => Math.Max(6, shoppers / 2);
 
-    private static Sku Thing(int index) => new($"thing-{index}");
+    public static Sku Thing(int index) => new($"thing-{index}");
 
     private static async Task<List<OrderId>> ShopAsync(IActorNode node, int things, Func<TimeSpan> elapsed, CancellationToken cancellationToken)
     {
@@ -91,16 +102,15 @@ internal static class Customers
         }
     }
 
-    /// <summary>Waits up to 45 seconds for what was shipped or released to arrive, and gives what there is then.</summary>
-    private static async Task<StockState> StockAsync(IActorNode node, Sku sku, int shipped, TimeProvider time, CancellationToken cancellationToken)
+    /// <summary>Asks until the answer is right, for up to 45 seconds, and gives the last.</summary>
+    private static async Task<T> UntilAsync<T>(Func<ValueTask<AskOutcome<T>>> ask, Func<T, bool> isRight, TimeProvider time, CancellationToken cancellationToken)
     {
         var started = time.GetTimestamp();
         while (true)
         {
-            if (await node.Get(StockMessage.Kind, sku).GetStockAsync(cancellationToken) is AskOutcome<StockState>.Replied { Value: var stock }
-                && ((stock.Shipped == shipped && stock.Reserved.Count == 0) || time.GetElapsedTime(started) > TimeSpan.FromSeconds(45)))
+            if (await ask() is AskOutcome<T>.Replied { Value: var answer } && (isRight(answer) || time.GetElapsedTime(started) > TimeSpan.FromSeconds(45)))
             {
-                return stock;
+                return answer;
             }
 
             await Task.Delay(TimeSpan.FromMilliseconds(100), time, cancellationToken);

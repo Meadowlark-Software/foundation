@@ -87,7 +87,7 @@ internal sealed class TestStore : INodeStore
                 return ValueTask.FromResult<ulong?>(null);
             }
 
-            var fault = CountFault(path, old?.Json, json);
+            var fault = FeedPosition.IsPath(path) ? 0 : CountFault(path, old?.Json, json);
             if (fault == 1)
             {
                 throw new SimulatedFailureException($"The first save of a durable message or reply to '{path}' is refused.");

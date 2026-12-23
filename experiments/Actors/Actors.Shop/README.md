@@ -6,6 +6,9 @@ An `Order` reserves its lines from each `Stock`, then has its `Payment` charge a
 in five, then ships, or puts the stock back. Every step is a message sent with `Send`, so a crash at any point resumes
 there.
 
+Each order publishes what became of it as an `OrderEvent`. `ItemSales` works out what was sold of each item from those,
+and `Supplier` sends one more of an item for each order that sold any. Neither is known to the order.
+
 ```bash
 podman run --rm -p 4222:4222 nats:2.12.15-alpine -js
 ```
@@ -16,13 +19,17 @@ Then, each in its own terminal, from `experiments/Actors/`:
 dotnet run --project Actors.Shop shop-1
 dotnet run --project Actors.Shop shop-2
 dotnet run --project Actors.Shop customers
+dotnet run --project Actors.Shop auditor
 ```
 
 The shops find each other, so start as many as you like, stop some, and add others under any name.
 
-`customers` places orders for 20 seconds, then checks that what was sold matches each item's stock. Kill and restart the
-shops while it runs. It expects a new server each time, as it stocks the shelves once. Given
-`nats://localhost:4222 200` as well, it is 200 customers instead of 8.
+`customers` places orders for 20 seconds, then checks that what was sold matches each item's stock, its sales, and
+what its supplier sent. Kill and restart the shops while it runs. It expects a new server each time, as it stocks the
+shelves once. Given `nats://localhost:4222 200` as well, it is 200 customers instead of 8.
+
+Once they are done, `auditor` works all sales out again from the first event, while the shops still answer from theirs,
+and compares the two. Give it the same number of customers.
 
 An order that is done is forgotten after an hour, by a reminder to itself. Given the server and `75` as well, a shop
 does so after 75 seconds. That must be longer than customers take to ask, as an order that is forgotten looks like one
@@ -44,6 +51,12 @@ not placed yet, and `WhenDone` then waits for it.
 - Of three shops, one killed for good, one stopped, and a fourth started meanwhile, in three runs: the others took all
   over, and customers were done 20 to 26 seconds after opening. The stock was right and each order was forgotten in
   time.
+- With the events added, killing the shops 128 times during 6,197 orders, in nine runs, counted and restocked each sale
+  once, and working the sales out again gave the same. So did killing one for good, freezing one for 24 seconds, and
+  pausing NATS three times.
+- Events cost the shop nothing that shows: 200 customers placed 17,800 orders in 20 seconds. Working them all out again
+  took 2.4 seconds.
+- `Order` took two lines to publish, and `ItemSales` and `Supplier` needed nothing changed in the others.
 - `customers` waits for each order with one ask, `WhenDone`, which the order keeps in its state until it is done.
 
 ## What got in the way

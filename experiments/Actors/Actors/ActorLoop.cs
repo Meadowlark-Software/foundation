@@ -170,7 +170,12 @@ internal sealed class ActorLoop<TMessage>
                 State.FinishCommand(finished.Command, finished.Wait);
                 break;
             case Envelope<TMessage>.FoundMarked:
+                // The node that had it before may have crashed after it saved something that this one has not read.
                 await State.TakeMarkAsync().ConfigureAwait(false);
+                await _actor.ReadAgainAsync().ConfigureAwait(false);
+                break;
+            case Envelope<TMessage>.SavedElsewhere:
+                await _actor.ReadAgainAsync().ConfigureAwait(false);
                 break;
             case Envelope<TMessage>.StopRequested:
                 break;

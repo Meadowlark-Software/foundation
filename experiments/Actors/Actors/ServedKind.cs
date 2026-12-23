@@ -32,6 +32,8 @@ internal sealed class ServedKind<TMessage> : IServedKind
 
     public void StartMarked(string key) => Find(key)?.Post(new Envelope<TMessage>.FoundMarked());
 
+    public void ReadAgain(string key) => Find(key)?.Post(new Envelope<TMessage>.SavedElsewhere());
+
     public Task<bool> ForgetSentAsync(string key, CommandId command, SentAnswer answer) =>
         PostAsync(key, done => new Envelope<TMessage>.SentHandled(command, answer, done) { Trace = answer.Trace });
 
@@ -45,7 +47,7 @@ internal sealed class ServedKind<TMessage> : IServedKind
 
     public KeyedActorRef<TMessage> Get(string key) => new(this, key, ActorPath.TopLevel(_kind.Name).Child(key));
 
-    public void StopMoved(Func<ActorPath, bool> isHere) => _actors.StopWhere(actor => !isHere(actor));
+    public IReadOnlyList<(ActorPath Actor, Task Stopped)> StopMoved(Func<ActorPath, bool> isHere) => _actors.StopWhere(actor => !isHere(actor));
 
     // What an actor throws as it stops is reported as any failure is, and must not keep the node from stopping.
     public async Task StopAsync() => await _actors.StopAllAsync(close: true).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);

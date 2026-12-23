@@ -5,4 +5,5 @@ namespace Meadowlark.Foundation.Actors;
 /// <param name="Reminders">Gives them their reminders when due.</param>
 /// <param name="Replies">Finds an ask made on any node.</param>
 /// <param name="Marks">Where those with work to finish are marked, if the node has a store.</param>
-internal sealed record NodeServices(INodeSends Sends, NodeReminders Reminders, NodeReplies Replies, IWorkMarks? Marks);
+/// <param name="CanPublish">Whether the node has a log for events.</param>
+internal sealed record NodeServices(INodeSends Sends, NodeReminders Reminders, NodeReplies Replies, IWorkMarks? Marks, bool CanPublish);

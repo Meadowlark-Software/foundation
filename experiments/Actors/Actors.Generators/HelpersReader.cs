@@ -29,7 +29,8 @@ internal static class HelpersReader
 
         foreach (var each in protocol.UnionCaseTypes.OfType<INamedTypeSymbol>())
         {
-            var parameters = ActorTypes.OnlyConstructor(each)?.Parameters;
+            // A union in the protocol is of events, which are published and not sent.
+            var parameters = each.IsUnion ? null : ActorTypes.OnlyConstructor(each)?.Parameters;
             if (parameters is not { } known)
             {
                 continue;
