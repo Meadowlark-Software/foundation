@@ -57,8 +57,8 @@ public sealed class EventTests
 
     [Theory]
     [InlineData("node.Get(OrderEvent.Stream, 1)")]
-    [InlineData("context.Publish(OrderEvent.Stream, \"1\", new Returned(\"a\"))")]
-    [InlineData("context.Publish(OrderEvent.Stream, 1, new GetSales())")]
+    [InlineData("context.Publish(OrderEvent.Stream, 1, new Returned(\"a\"))")]
+    [InlineData("context.Publish(OrderEvent.Stream, new GetSales())")]
     [InlineData("node.Serve(SalesMessage.Kind, OrderEvent.Stream, _ => new NoReader())")]
     public void AStreamIsNoActorAndTakesOnlyItsOwnEventsAndReaders(string wrong)
     {
@@ -73,7 +73,7 @@ public sealed class EventTests
         var run = GeneratorRun.Of(Events + Protocol + Use.Replace("WRONG", wrong, StringComparison.Ordinal));
         Assert.NotEmpty(run.CompileErrors);
 
-        var right = GeneratorRun.Of(Events + Protocol + Use.Replace("WRONG", "context.Publish(OrderEvent.Stream, 1, new Returned(\"a\"))", StringComparison.Ordinal));
+        var right = GeneratorRun.Of(Events + Protocol + Use.Replace("WRONG", "context.Publish(OrderEvent.Stream, new Returned(\"a\"))", StringComparison.Ordinal));
         Assert.Empty(right.CompileErrors);
     }
 

@@ -61,6 +61,7 @@ internal static class ActorReader
             Handlers: new EquatableArray<Handler>([.. cases.Where(handlers.ContainsKey).Select(@case => handlers[@case])]))
         {
             Reads = reader,
+            Publishes = new EquatableArray<string>([.. PublisherReader.Read(type, protocol, diagnostics)]),
         };
         return new ActorModel(actor, HelpersFor(protocol, type.ContainingAssembly), new EquatableArray<DiagnosticInfo>(diagnostics.ToImmutable()));
     }

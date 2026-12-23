@@ -63,5 +63,51 @@ public sealed class EventTests : IAsyncDisposable
         Assert.Contains("Thirteen is not counted.", error.InnerExceptions[0].Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task AProjectionThatComesOutOtherwiseWhenWorkedOutAgainFailsTheTestOnce()
+    {
+        _test.Serve(FloorMessage.Kind, SpoutEvent.Stream, (_, _) => new Leak());
+        _test.Publish(SpoutEvent.Stream, "a", new Poured("a", 1));
+        _test.Publish(SpoutEvent.Stream, "b", new Poured("b", 1));
+        await _test.SettleAsync(Cancellation);
+        _test.Publish(SpoutEvent.Stream, "a", new Poured("a", 1));
+
+        var error = await Assert.ThrowsAsync<AggregateException>(() => _test.SettleAsync(Cancellation));
+
+        Assert.Contains("'/floors/a'", error.Message, StringComparison.Ordinal);
+        Assert.Contains("""It was {"coins":2}, and is now {"coins":3}.""", Assert.Single(error.InnerExceptions).Message, StringComparison.Ordinal);
+        await _test.SettleAsync(Cancellation);
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(3, true)]
+    public async Task AProjectionThatThrowsOnlyWhenWorkedOutAgainFailsTheTest(int events, bool fails)
+    {
+        _test.Serve(FloorMessage.Kind, SpoutEvent.Stream, (_, _) => new Tired());
+        for (var each = 0; each < events; each++)
+        {
+            _test.Publish(SpoutEvent.Stream, "a", new Poured("a", 1));
+        }
+
+        var failures = await _test.TakeFailuresAsync(Cancellation);
+
+        Assert.Equal(fails, failures.Any(failure => failure.Error.Message.Contains("Three is too many.", StringComparison.Ordinal)));
+        Assert.Equal(fails ? 1 : 0, failures.Count);
+    }
+
+    [Fact]
+    public async Task AProjectionToldWhatWasNeverPublishedFailsTheTest()
+    {
+        _test.Serve(FloorMessage.Kind, SpoutEvent.Stream, (_, _) => new Floor());
+        _test.Get(FloorMessage.Kind, "floor").Tell(new SpoutEvent(new Poured("a", 4)));
+
+        // Told, so nothing waits for it, but asking comes after it.
+        Assert.Equal(4, await PouredAsync());
+        var failure = Assert.Single(await _test.TakeFailuresAsync(Cancellation));
+
+        Assert.Contains("is now never given an event", failure.Error.Message, StringComparison.Ordinal);
+    }
+
     private async Task<int> PouredAsync() => (await _test.Get(FloorMessage.Kind, "floor").GetPouredAsync(Cancellation)).Require();
 }

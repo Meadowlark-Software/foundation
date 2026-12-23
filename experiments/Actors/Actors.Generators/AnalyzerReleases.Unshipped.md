@@ -22,4 +22,5 @@ ACT014  | Actors   | Error    | QuestionAnalyzer, the handler of a question does
 ACT015  | Actors   | Error    | WaitingAnalyzer, an actor that keeps its state asks another to change
 ACT016  | Actors   | Error    | LostReplyAnalyzer, nothing handles the reply to a request an actor sends
 ACT017  | Actors   | Error    | LostWorkAnalyzer, a crash loses work that an actor's state waits for
-ACT018  | Actors   | Error    | ActorGenerator, an actor cannot be given events, or does what a projection must not
+ACT018  | Actors   | Error    | ActorGenerator, ProjectionAnalyzer, an actor cannot be given events, or does what a projection must not
+ACT019  | Actors   | Error    | ActorGenerator, PublisherAnalyzer, an actor publishes events that are not its own

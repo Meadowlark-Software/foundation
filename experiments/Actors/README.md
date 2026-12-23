@@ -65,7 +65,8 @@ Some mistakes compile, and lose data or stall only when something crashes or is 
 | `ACT015` | An actor that keeps its state asks another an `IRequest`, or waits for it with `DeliverAsync` or `TellAsync`: what that did stands, though the asker then fails and forgets it | `context.Send`, or make the message an `IQuestion` if it only reads |
 | `ACT016` | An actor sends an `IRequest`, but has no `HandleReply` for it, so nobody would notice a refusal | Declare it, empty if the reply does not matter |
 | `ACT017` | A handler that changes `State` and gives work to `Run`, or uses `Schedule`: a crash loses the work or timer, and the state waits for it | `Remind` instead of `Schedule`. For work, `Send` a message to an actor that does the work in its handler, or have `OnSignal` run again what the state still waits for |
-| `ACT018` | A projection that is told anything but its events and questions, keeps no state, or takes a context: working it out again would lose that, or do it twice. Or a reader of events that are no case of its protocol | Publish what it needs as an event, or make it an `IReaction` |
+| `ACT018` | A projection that is told anything but its events and questions, keeps no state, takes a context, or uses the time, a random value, or a service: working it out again would lose that, do it twice, or come out otherwise. Or a reader of events that are no case of its protocol | Publish what it needs as an event, or make it an `IReaction` |
+| `ACT019` | An actor that publishes events about something other than its own key, or that another class publishes too: events of two actors about one key have no order | Have the one actor whose key it is implement `IPublisher<TEvent>`, and send it a message |
 
 ## In and out of process
 
@@ -275,8 +276,22 @@ receiver can tell and refuse, so the clocks of all nodes must agree within ten s
 
 ## Events
 
-A message tells one actor what to do. An event says what happened, to whoever wants to know, now or later. Its stream
-keeps it for good, in order:
+A message tells one actor what to do. An event says what happened, to whoever wants to know, now or later. Which to use:
+
+| You want to | Use |
+|---|---|
+| Have one actor do something | `Send` |
+| Say that something happened | `Publish`, from an `IPublisher` |
+| Show or count what happened | `IProjection` |
+| Do something whenever it happens | `IReaction` |
+| Decide something now | The actor that owns the data. A projection lags, so its answer may be old |
+
+- Name an event for what happened, in the past tense: `OrderConfirmed`, not `ConfirmOrder`.
+- Put all that a reader needs in the event, such as the price at the time. A reader that has to ask gets today's answer,
+  and a projection cannot ask at all.
+- An event is kept for good and cannot be taken back. To correct one, publish another that says what changed.
+
+A stream keeps its events in order:
 
 ```csharp
 public sealed record OrderConfirmed(IReadOnlyList<OrderLine> Lines, decimal Total);
@@ -286,15 +301,26 @@ public sealed record OrderCancelled(IReadOnlyList<OrderLine> Lines, string Why);
 public union OrderEvent(OrderConfirmed, OrderCancelled);
 ```
 
-An actor that keeps its state publishes one while it handles a message:
+An actor that keeps its state says that it publishes them, and does so while it handles a message:
 
 ```csharp
-context.Publish(OrderEvent.Stream, _id, new OrderConfirmed(State.Lines, State.Total));
+public sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState>, IPublisher<OrderEvent>
+{
+    private void Handle(Confirm confirm, IActorContext<OrderMessage> context)
+    {
+        State = State with { IsConfirmed = true };
+        context.Publish(new OrderConfirmed(State.Lines, State.Total));
+    }
+}
 ```
+
+The event is about the actor that publishes it, so it is given that actor's key. Only an actor found by an `OrderId` can
+publish what is about one, and only one class in a project can publish a stream's events (`ACT019`), which keeps the
+events about each order in the order they happened.
 
 As with `Send`, the event is saved with the state and then added to the stream, once. A change that is not saved
 publishes nothing, and one that is saved publishes for certain. A stream is not an actor, so sending to one does not
-compile, and neither does publishing an event of another stream or with the wrong key.
+compile, and neither does publishing an event of another stream.
 
 Whoever reads events is an actor too, with the events as one case of its protocol:
 
@@ -327,11 +353,15 @@ node.Serve(ItemSalesMessage.Kind, OrderEvent.Stream, sku => new ItemSales());
 |---|---|---|
 | For | A view worked out from events | Something to do when an event happens |
 | Starts | At the first event there ever was | At the end of the stream when its kind is first served |
+| Must | Come out the same each time it is worked out | |
 | May | Change its state, and answer questions | Do what any actor may, such as `Send` or `Publish` |
 
 Either that keeps its state handles each event once. The node needs a store, and a log in
 `ActorNodeOptions.Events`: `NatsEventLog` keeps each stream in JetStream. Serving such a kind without its stream, which
 would leave it waiting for nothing, throws.
+
+A projection may be worked out again years later, on another machine. So it takes only its key, and `ACT018` reports one
+that uses the time, a random value or a service: the publisher puts that in the event instead.
 
 A projection lags behind what it is worked out from. `ActorNode.CountUnreadAsync` says by how many events.
 
@@ -382,7 +412,10 @@ it is then handled; it is tried up to ten times, at once, and whatever clock the
 takes it with `TakeFailuresAsync`. `FailNextSave` has one save fail. A message that is only told or asked is not lost or
 repeated, and an actor's supervision is not asked about the failures the kit causes.
 
-`SettleAsync` also waits until each event has reached all who read it, and each is handled again as a message is.
+`SettleAsync` also waits until each event has reached all who read it, and each is handled again as a message is. Then
+it works each projection out again from the first event, and fails the test if any comes out otherwise. That finds what
+`ACT018` cannot see, such as the time read by another class.
+
 `test.Publish` publishes an event by hand, to test a reader alone, and `test.Published` gives what was published.
 
 ## Message broker
@@ -559,6 +592,10 @@ forget what it holds. An actor with a timer, a child, work it gave `Run`, or a w
   `switch` that the compiler checks.
 - A reader need not save its place exactly: anything it gives again is skipped. That lets it save once a page.
 - What makes a projection safe to work out again is all it must not do. Each of those is a rule a compiler can check.
+- What a projection must not use is a list of names, and never complete. Working it out twice in a test and comparing
+  needs no list, but misses what differs only on another day or machine. Each finds some of what the other cannot.
+- An event published under another actor's key compiled and looked right. Taking the key away made that mistake
+  impossible, and the call shorter.
 - A stream drops a repeat by its ID for a while only, two minutes in JetStream. An outbox may repeat after hours, so the
   log looks at the last event about the key as well.
 - An ask that refused a full mailbox outright was wrong: with a timeout already given, it waits for room within it.
@@ -594,8 +631,12 @@ forget what it holds. An actor with a timer, a child, work it gave `Run`, or a w
 - A failure in `OnSignal(Stopping)` only faults the task `StopAsync` and disposal wait on; nothing logs it.
 - An asker still times out if its `IReplyTo<TReply>` itself was kept by an actor that then stopped or restarted, or was
   forgotten, or if the request was passed on to a node that is down, as that is not known to be lost.
-- Two actors that publish about the same key have no order between them, and a repeat of one may be added twice if the
-  other published in between and more than two minutes have passed.
+- `ACT019` sees one project. If classes in two projects publish the same events, those about one key have no order, and
+  a repeat of one may be added twice if the other published in between and more than two minutes have passed.
+- `ACT018` does not see into the other classes a projection calls, and the test kit finds only what differs within a
+  test.
+- A fix to a projection's `Handle` or `KeysOf` applies to later events only, and nothing says so when it is made.
+- A reader cannot wait until a projection has caught up with what it just did, other than by `CountUnreadAsync`.
 - An event that cannot be handled holds up its whole kind, not only its own actor.
 - One node reads all of a kind's events, so a kind handles no more than that node can give.
 - Nothing removes the states of a projection served under a name no longer used, nor old events.

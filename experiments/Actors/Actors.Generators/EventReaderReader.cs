@@ -41,7 +41,7 @@ internal static class EventReaderReader
         }
         else if (ActorTypes.IsProjection(readers[0]))
         {
-            foreach (var problem in ProjectionProblems(type, protocol, given))
+            foreach (var problem in ProjectionProblems(type, protocol, readers[0]))
             {
                 yield return problem;
             }
@@ -49,8 +49,9 @@ internal static class EventReaderReader
     }
 
     // Anything but its events would be lost, or done again, when it is worked out again.
-    private static IEnumerable<(Location Location, string Problem)> ProjectionProblems(INamedTypeSymbol type, INamedTypeSymbol protocol, ITypeSymbol given)
+    private static IEnumerable<(Location Location, string Problem)> ProjectionProblems(INamedTypeSymbol type, INamedTypeSymbol protocol, INamedTypeSymbol projection)
     {
+        var (given, key) = (projection.TypeArguments[0], projection.TypeArguments[1]);
         if (!ActorTypes.IsStateful(type))
         {
             yield return (type.Locations[0], "is a projection, so it must keep what it works out, by implementing IStateful<TState>");
@@ -64,6 +65,18 @@ internal static class EventReaderReader
         foreach (var method in type.GetMembers().OfType<IMethodSymbol>().Where(method => method.Parameters.Any(parameter => ActorTypes.Is(parameter.Type, "IActorContext"))))
         {
             yield return (method.Locations[0], $"is a projection, which would do all it does with a context again whenever it is worked out again, but {method.Name} takes one; do it in an IReaction");
+        }
+
+        foreach (var method in type.GetMembers("Handle").OfType<IMethodSymbol>()
+            .Where(method => !method.ReturnsVoid && method.Parameters.Length > 0 && SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type, given)))
+        {
+            yield return (method.Locations[0], $"is a projection, which has all it needs in the event, but its handler can wait for something else; return void, and have the publisher put what is missing in the event");
+        }
+
+        // Whatever else it is given may differ by the time it is worked out again.
+        foreach (var other in type.InstanceConstructors.SelectMany(each => each.Parameters).Where(each => !SymbolEqualityComparer.Default.Equals(each.Type, key)))
+        {
+            yield return (other.Locations[0], $"is a projection, so it can be made from its key alone, a {key.ToDisplayString()}, but also takes {other.Type.ToDisplayString()} {other.Name}; have the publisher put what it needs in the event, or make this an IReaction");
         }
     }
 }

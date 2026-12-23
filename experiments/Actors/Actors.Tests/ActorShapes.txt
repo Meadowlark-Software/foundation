@@ -24,6 +24,7 @@ key labels: string
 key nappers: string
 key sellers: string
 key stores: string
+key strangers: int32
 key tallies: string
 key vaults: string
 kind accounts: Meadowlark.Foundation.Actors.Tests.AccountMessage
@@ -39,6 +40,7 @@ kind labels: Meadowlark.Foundation.Actors.Tests.LabelMessage
 kind nappers: Meadowlark.Foundation.Actors.Tests.NapperMessage
 kind sellers: Meadowlark.Foundation.Actors.Tests.SellerMessage
 kind stores: Meadowlark.Foundation.Actors.Tests.ShelfMessage
+kind strangers: Meadowlark.Foundation.Actors.Tests.StrangerMessage
 kind tallies: Meadowlark.Foundation.Actors.Tests.TallyMessage
 kind vaults: Meadowlark.Foundation.Actors.Tests.VaultMessage
 record Meadowlark.Foundation.Actors.Asker<string> address: string
@@ -151,6 +153,7 @@ state Meadowlark.Foundation.Actors.Tests.Napper: Meadowlark.Foundation.Actors.Te
 state Meadowlark.Foundation.Actors.Tests.Purse: Meadowlark.Foundation.Actors.Tests.PurseState
 state Meadowlark.Foundation.Actors.Tests.Seller: Meadowlark.Foundation.Actors.Tests.SellerState
 state Meadowlark.Foundation.Actors.Tests.Shelf: Meadowlark.Foundation.Actors.Tests.CartState
+state Meadowlark.Foundation.Actors.Tests.Stranger: Meadowlark.Foundation.Actors.Tests.BoxState
 state Meadowlark.Foundation.Actors.Tests.Tally: Meadowlark.Foundation.Actors.Tests.TallyState
 state Meadowlark.Foundation.Actors.Tests.Vault: Meadowlark.Foundation.Actors.Tests.VaultState
 state Meadowlark.Foundation.Actors.Tests.Worker: Meadowlark.Foundation.Actors.Tests.WorkerState
@@ -190,6 +193,7 @@ union Meadowlark.Foundation.Actors.Tests.NapperMessage NudgeLater: Meadowlark.Fo
 union Meadowlark.Foundation.Actors.Tests.NapperMessage StartChild: Meadowlark.Foundation.Actors.Tests.StartChild
 union Meadowlark.Foundation.Actors.Tests.SellerMessage Sell: Meadowlark.Foundation.Actors.Tests.Sell
 union Meadowlark.Foundation.Actors.Tests.ShelfMessage PutIn: Meadowlark.Foundation.Actors.Tests.PutIn
+union Meadowlark.Foundation.Actors.Tests.StrangerMessage Pack: Meadowlark.Foundation.Actors.Tests.Pack
 union Meadowlark.Foundation.Actors.Tests.TallyMessage Add: Meadowlark.Foundation.Actors.Tests.Add
 union Meadowlark.Foundation.Actors.Tests.TallyMessage AddIn: Meadowlark.Foundation.Actors.Tests.AddIn
 union Meadowlark.Foundation.Actors.Tests.TallyMessage AddSlowly: Meadowlark.Foundation.Actors.Tests.AddSlowly

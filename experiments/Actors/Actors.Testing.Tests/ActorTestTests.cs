@@ -149,7 +149,13 @@ public sealed class ActorTestTests : IAsyncDisposable
         _test.Get(CupMessage.Kind, "cup").Draw(new JarId("a"), 1);
         await _test.SettleAsync(Cancellation);
 
-        // At first, after what it was told, and after each of the three times it is given the reply.
+        // At first, after what it was told, and after each of the three times it is given the reply. It is made again only
+        // once the last is known to be handled, which is all that the test kit waits for.
+        for (var waited = 0; Volatile.Read(ref made) < 5 && waited < 2000; waited++)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(5), TimeProvider.System, Cancellation);
+        }
+
         Assert.Equal(5, made);
     }
 

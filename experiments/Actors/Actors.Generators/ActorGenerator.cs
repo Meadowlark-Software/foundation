@@ -28,6 +28,10 @@ public sealed class ActorGenerator : IIncrementalGenerator
             if (model.Actor is { } actor)
             {
                 output.AddSource(FileName(actor.Namespace, actor.Name, "Receive"), ReceiveWriter.Write(actor));
+                if (!actor.Publishes.IsEmpty)
+                {
+                    output.AddSource(FileName(actor.Namespace, actor.Name, "Publish"), PublisherWriter.Write(actor));
+                }
             }
         });
 

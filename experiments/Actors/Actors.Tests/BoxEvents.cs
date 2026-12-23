@@ -18,6 +18,9 @@ public sealed record GetPacked : IQuestion<int>;
 [WireProtocol<string>("boxes")]
 public union BoxMessage(Pack, GetPacked);
 
+[WireProtocol<int>("strangers")]
+public union StrangerMessage(Pack);
+
 public sealed record BoxState(int Count);
 
 public sealed record GetSum : IQuestion<int>;

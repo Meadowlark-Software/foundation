@@ -9,7 +9,8 @@ namespace Meadowlark.Foundation.Actors;
 /// </remarks>
 internal sealed class SavedState
 {
-    private const string State = "state";
+    /// <summary>The property that holds what the actor itself keeps.</summary>
+    public const string State = "state";
 
     private readonly HandledCommands _commands = new();
     private readonly List<HeldReplies> _held = [];

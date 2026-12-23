@@ -17,6 +17,7 @@ namespace Meadowlark.Foundation.Actors.Testing;
 /// <item>The reply to a request sent with <c>Send</c> is handled again after a save that is refused, too.</item>
 /// <item>A reminder set with <c>Remind</c> is handled again after a save that is refused, too, once the test's clock is past it.</item>
 /// <item>An event that is published reaches each projection and reaction of its stream, and is handled again as a message sent with <c>Send</c> is.</item>
+/// <item>Once all is handled, each projection is worked out again from the first event, and must come out the same.</item>
 /// <item>One of those whose handler throws is tried again at once, as a node would after a while.</item>
 /// </list>
 /// The same happens each time, with nothing left to chance. A message that is only told or asked arrives once, as losing it
@@ -35,6 +36,10 @@ public sealed class ActorTest : IAsyncDisposable
     private readonly TestFailures _failures = new();
     private readonly TestEventLog _log = new();
     private readonly ConcurrentBag<Func<CancellationToken, Task<ulong>>> _unread = [];
+    private readonly ConcurrentBag<Func<Task<IReadOnlyList<ActorFailure>>>> _rebuilds = [];
+
+    // Those already told, as they would come out otherwise for good.
+    private readonly HashSet<ActorPath> _rebuiltOtherwise = [];
     private readonly TestNetwork _network;
     private readonly TimeProvider _time;
     private readonly ActorNode _tester;
@@ -82,6 +87,11 @@ public sealed class ActorTest : IAsyncDisposable
         var end = _log.EndOf(stream.Name);
         _ = new FeedPosition(end.Log, TActor.ReadsFromTheFirst ? 0 : end.Last, 0).SaveAsync(_store, kind.Name);
         _unread.Add(cancellationToken => _tester.CountUnreadAsync(kind, stream, cancellationToken));
+        if (TActor.ReadsFromTheFirst)
+        {
+            _rebuilds.Add(() => Rebuild.CompareAsync(kind, stream, key => factory(_tester, key), _log.All(stream.Name), _store.StatesOf(kind.Name)));
+        }
+
         _ = StartAsync(_placement.OwnerOf(kind.Name, NodeFeeds.Reader));
     }
 
@@ -130,7 +140,7 @@ public sealed class ActorTest : IAsyncDisposable
     /// </summary>
     /// <param name="cancellationToken">Stops the wait, which has no end while actors go on sending.</param>
     /// <returns>A task that completes when all is handled.</returns>
-    /// <exception cref="AggregateException">A handler threw, ten times where the message is tried again, or a message was lost.</exception>
+    /// <exception cref="AggregateException">A handler threw, ten times where the message is tried again, a message was lost, or a projection came out otherwise when worked out again.</exception>
     public async Task SettleAsync(CancellationToken cancellationToken)
     {
         if (await TakeFailuresAsync(cancellationToken).ConfigureAwait(false) is { Count: > 0 } failures)
@@ -166,7 +176,7 @@ public sealed class ActorTest : IAsyncDisposable
                 && _network.IsQuiet && !_store.HasUnsent && _network.Carried == carried;
             if (_failures.Take(isSettled) is var failures && (failures.Count > 0 || isSettled))
             {
-                return failures;
+                return failures.Count > 0 ? failures : await RebuildAsync().ConfigureAwait(false);
             }
 
             // On the real clock, as a test's own may stand still.
@@ -183,6 +193,17 @@ public sealed class ActorTest : IAsyncDisposable
         }
 
         await _tester.DisposeAsync().ConfigureAwait(false);
+    }
+
+    private async Task<IReadOnlyList<ActorFailure>> RebuildAsync()
+    {
+        var failures = new List<ActorFailure>();
+        foreach (var rebuild in _rebuilds)
+        {
+            failures.AddRange((await rebuild().ConfigureAwait(false)).Where(failure => _rebuiltOtherwise.Add(failure.Actor)));
+        }
+
+        return failures;
     }
 
     private async Task<bool> IsAllReadAsync(CancellationToken cancellationToken)

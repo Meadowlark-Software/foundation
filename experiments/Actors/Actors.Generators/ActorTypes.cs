@@ -48,6 +48,16 @@ internal static class ActorTypes
     /// <summary>Tells whether an interface says that an actor does something on events.</summary>
     public static bool IsReaction(INamedTypeSymbol face) => face.Arity == 2 && IsNamed(face, "IReaction");
 
+    /// <summary>Finds the unions of events that an actor says it publishes.</summary>
+    public static IEnumerable<ITypeSymbol> PublishedBy(INamedTypeSymbol type) =>
+        type.AllInterfaces.Where(face => Is(face, "IPublisher")).Select(face => face.TypeArguments[0]);
+
+    /// <summary>Finds the type of the keys that a protocol or stream was marked with.</summary>
+    /// <param name="type">The union.</param>
+    /// <param name="attribute">Which mark, by its name.</param>
+    public static ITypeSymbol? KeyOf(ITypeSymbol type, string attribute) =>
+        type.GetAttributes().Select(each => each.AttributeClass).FirstOrDefault(known => known is not null && Is(known, attribute))?.TypeArguments[0];
+
     public static bool IsNotSaved(ISymbol member) =>
         member.GetAttributes().Any(attribute => IsNamed(attribute.AttributeClass, "NotSavedAttribute"));
 

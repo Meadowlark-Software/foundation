@@ -5,7 +5,8 @@ namespace Meadowlark.Foundation.Actors;
 /// <typeparam name="TKey">The type of the actor's keys.</typeparam>
 /// <remarks>
 /// It handles each event once. It can be worked out again at any time by serving it as another kind, see
-/// <see cref="ActorKind{TMessage, TKey}.As"/>. So it may do nothing else: its handlers get no context, and every other message of
-/// its protocol must be an <see cref="IQuestion{TReply}"/>, or the build fails.
+/// <see cref="ActorKind{TMessage, TKey}.As"/>. So it may do nothing else, and must come out the same each time, or the build fails:
+/// its handlers get no context, its constructor takes only its key, it does not use the time or anything random, and every other
+/// message of its protocol must be an <see cref="IQuestion{TReply}"/>.
 /// </remarks>
 public interface IProjection<in TEvent, out TKey> : IReadsEvents<TEvent, TKey>;

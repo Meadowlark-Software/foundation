@@ -9,4 +9,7 @@ internal sealed record ActorClass(string Namespace, string Name, string Protocol
 {
     /// <summary>Gets how it is given events, if it is.</summary>
     public EventReaderClass? Reads { get; init; }
+
+    /// <summary>Gets the unions of events it publishes, as generated code names them.</summary>
+    public EquatableArray<string> Publishes { get; init; }
 }

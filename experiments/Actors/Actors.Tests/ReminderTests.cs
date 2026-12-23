@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using Microsoft.Extensions.Time.Testing;
 
 namespace Meadowlark.Foundation.Actors.Tests;
 
@@ -9,7 +8,7 @@ public sealed class ReminderTests : IAsyncDisposable
     private const string Name = "here";
     private const string TallyPath = "/tallies/t";
 
-    private readonly FakeTimeProvider _time = new(DateTimeOffset.UnixEpoch.AddYears(60));
+    private readonly JumpingClock _time = new();
     private readonly InMemoryNetwork _network = new();
     private readonly InMemoryStore _store = new();
     private readonly ConcurrentQueue<CommandId?> _added = new();
@@ -58,6 +57,24 @@ public sealed class ReminderTests : IAsyncDisposable
 
         await UntilAsync(() => Total == 5);
         Assert.Single(_added);
+    }
+
+    [Fact]
+    public async Task AReminderComesThoughTheClockPassesItJustAsItStartsToWait()
+    {
+        var node = await StartAsync();
+        _time.JumpBeforeNextLongTimer();
+        await GiveAsync(node, new AddIn(5, 60, ThenFail: false));
+
+        // The clock stands still from then on, as a test's own does.
+        var started = TimeProvider.System.GetTimestamp();
+        while (Total != 5 && TimeProvider.System.GetElapsedTime(started) < TimeSpan.FromSeconds(5))
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(5), TimeProvider.System, Cancellation);
+        }
+
+        Assert.True(_time.HasJumped);
+        Assert.Equal(5, Total);
     }
 
     [Fact]

@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Actors.Shop;
 
 /// <summary>Takes one order from its stock to its payment, and undoes what was done if either fails.</summary>
-internal sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState>
+internal sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState>, IPublisher<OrderEvent>
 {
     private readonly IActorNode _node;
     private readonly OrderId _id;
@@ -86,7 +86,7 @@ internal sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState
         {
             case Paid paid:
                 Finish(Phase.Confirmed, paid.Receipt, context);
-                context.Publish(OrderEvent.Stream, _id, new OrderConfirmed(State.Lines, State.Total));
+                context.Publish(new OrderConfirmed(State.Lines, State.Total));
                 foreach (var line in State.Lines)
                 {
                     context.Send(_node.Get(StockMessage.Kind, line.Sku), new Ship(_id));
@@ -102,7 +102,7 @@ internal sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState
     private void Cancel(string why, IActorContext<OrderMessage> context)
     {
         Finish(Phase.Cancelled, why, context);
-        context.Publish(OrderEvent.Stream, _id, new OrderCancelled(State.Lines, why));
+        context.Publish(new OrderCancelled(State.Lines, why));
         foreach (var line in State.Lines)
         {
             context.Send(_node.Get(StockMessage.Kind, line.Sku), new Release(_id));

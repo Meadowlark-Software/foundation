@@ -264,6 +264,17 @@ public sealed class EventTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task AnEventIsAboutTheActorThatPublishesIt()
+    {
+        var node = await StartAsync("a", reads: false);
+        await PackAsync(node, "crate", (1, null));
+
+        await UntilAsync(() => Task.FromResult(_log.Events.Count == 1));
+
+        Assert.Equal("crate", _log.Events[0].Key);
+    }
+
+    [Fact]
     public async Task AProjectionServedAsAnotherKindIsWorkedOutAgainWhileTheOldOneAnswers()
     {
         var node = await StartAsync("a");
@@ -345,11 +356,22 @@ public sealed class EventTests : IAsyncDisposable
     {
         var node = Make("a", events: null);
         Assert.Throws<InvalidOperationException>(() => node.Serve(LabelMessage.Kind, BoxEvent.Stream, _ => new Label()));
-        node.Serve(BoxMessage.Kind, name => new Box(name));
+        node.Serve(BoxMessage.Kind, _ => new Box());
         await node.StartAsync(Cancellation);
 
         Assert.IsType<DeliveryOutcome.Failed>(await node.Get(BoxMessage.Kind, "box").DeliverAsync(new Pack(1, "tea"), null, null, Cancellation));
         Assert.Null(_store["/boxes/box"]);
+    }
+
+    [Fact]
+    public async Task AnActorCannotPublishAboutWhatItsKeyIsNot()
+    {
+        var node = await StartAsync("a", reads: false, serve: served => served.Serve(StrangerMessage.Kind, _ => new Stranger()));
+
+        Assert.IsType<DeliveryOutcome.Failed>(await node.Get(StrangerMessage.Kind, 7).DeliverAsync(new Pack(1, "tea"), null, null, Cancellation));
+
+        Assert.Empty(_log.Events);
+        Assert.Null(_store["/strangers/7"]);
     }
 
     [Fact]
@@ -403,7 +425,7 @@ public sealed class EventTests : IAsyncDisposable
     private async Task<ActorNode> StartAsync(string name, bool reads = true, Action<ActorNode>? serve = null)
     {
         var node = Make(name, _log);
-        node.Serve(BoxMessage.Kind, box => new Box(box), _boxOptions);
+        node.Serve(BoxMessage.Kind, _ => new Box(), _boxOptions);
         node.Serve(ShelfMessage.Kind, _ => new Shelf());
         if (reads)
         {
