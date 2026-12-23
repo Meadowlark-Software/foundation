@@ -1,1 +1,4 @@
 #nullable enable
+Meadowlark.Foundation.Hosting.PlainSettings
+Meadowlark.Foundation.Hosting.SettingsCheck.RejectUnknownKeys<TSettings>(Microsoft.Extensions.Configuration.IConfiguration! configuration, params string![]! others) -> Meadowlark.Foundation.Hosting.SettingsCheck!
+static Meadowlark.Foundation.Hosting.PlainSettings.Bind<TSettings>(Microsoft.Extensions.Configuration.IConfiguration! configuration, string! section) -> TSettings!

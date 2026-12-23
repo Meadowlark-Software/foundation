@@ -2,6 +2,7 @@
   <PropertyGroup>
     <Description>Scheduled and run-once background jobs for the .NET generic host, with a status board, single-process locking, and step timings.</Description>
     <PackageTags>hosting;background-service;jobs;timing</PackageTags>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
   <ItemGroup>

@@ -68,6 +68,7 @@ Then, from the root:
 
 ```bash
 scripts/check-templates.sh
+scripts/check-native.sh
 scripts/check-changelogs.sh origin/main
 shellcheck --external-sources --severity=warning scripts/*.sh src/Templates/content/Repository/scripts/*.sh
 ```
@@ -79,6 +80,8 @@ into `artifacts/`, and fails when `@meadowlark-software/angular`'s public API di
 `npm run api:update` rewrites them, and the change shows in review.
 `scripts/check-templates.sh` creates a repository with the templates and its client with the schematics, checks both,
 adds a second slice, and checks them again, all against the packages in `artifacts/`. It needs Docker or Podman.
+`scripts/check-native.sh` publishes `test/Web.SignIn.Native` with native AOT and checks its answers. It needs the
+platform's C toolchain.
 Install `shellcheck` yourself; CI's `build` job runs it too.
 
 ## Project rules

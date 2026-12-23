@@ -2,6 +2,9 @@
   <PropertyGroup>
     <Description>Secure ASP.NET Core defaults for a web API that serves its own client: forwarded headers, HSTS, security headers, problem details, sessions, rate limits, and client files.</Description>
     <PackageTags>aspnetcore;security;forwarded-headers;hsts;spa</PackageTags>
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- Maps the package's own endpoints with generated code, because native AOT cannot create it at run time. -->
+    <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
   </PropertyGroup>
 
   <ItemGroup>

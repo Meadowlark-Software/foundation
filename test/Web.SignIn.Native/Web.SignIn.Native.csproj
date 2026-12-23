@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <!-- An app that checks itself, not an xUnit project: xUnit finds its tests by reflection. -->
+    <IsTestSupportProject>true</IsTestSupportProject>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Reports each warning in a package instead of one for the package. -->
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Remove="xunit.v3;NSubstitute;NSubstitute.Analyzers.CSharp" />
+    <Using Remove="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Web.SignIn/Web.SignIn.csproj" />
+    <ProjectReference Include="../../src/Web.Testing/Web.Testing.csproj" />
+  </ItemGroup>
+</Project>

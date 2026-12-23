@@ -67,6 +67,7 @@
     <Project Path="test/ServiceDefaults.Tests/ServiceDefaults.Tests.csproj" />
     <Project Path="test/Templates.Tests/Templates.Tests.csproj" />
     <Project Path="test/Shared/Tests.Shared/Tests.Shared.csproj" />
+    <Project Path="test/Web.SignIn.Native/Web.SignIn.Native.csproj" />
     <Project Path="test/Web.SignIn.Tests/Web.SignIn.Tests.csproj" />
     <Project Path="test/Web.Tests/Web.Tests.csproj" />
   </Folder>

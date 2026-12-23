@@ -114,13 +114,13 @@ public sealed record OpenIdSignInSettings
     /// of a list.
     /// </summary>
     /// <remarks>
-    /// The binder leaves the property <see langword="null"/>, which lets everyone in, for an empty list, an empty value, and a
+    /// Binding leaves the property <see langword="null"/>, which lets everyone in, for an empty list, an empty value, and a
     /// single value, so a key that is present but bound to nothing becomes an empty list.
     /// </remarks>
     internal static OpenIdSignInSettings Bind(IConfiguration configuration, SettingsCheck check)
     {
         var section = configuration.GetSection(SectionName);
-        var settings = section.Get<OpenIdSignInSettings>() ?? new OpenIdSignInSettings();
+        var settings = PlainSettings.Bind<OpenIdSignInSettings>(configuration, SectionName);
         var isSingleValue = !string.IsNullOrEmpty(section[nameof(AllowedPeople)]);
         check.Require(!isSingleValue, nameof(AllowedPeople), $"a list, such as {SectionName}:{nameof(AllowedPeople)}:0; it is a single value");
         return settings.AllowedPeople is null

@@ -32,6 +32,21 @@ public sealed record MarketSettings : ICheckedSettings
 `SettingsReader` reads and checks a section without registering it and, for tests, lists the problems with settings
 created in code. If you bind sections yourself, check them with `SettingsCheck`.
 
+### With trimming or native AOT
+
+`AddSettings` and `SettingsReader` bind by reflection, so they do not work in an app published with trimming or native
+AOT. The configuration binder's source generator is no substitute: it does not set `init` properties, and does not say
+so. Use `PlainSettings` instead, for a record that holds only single values and lists of text:
+
+```csharp
+var market = PlainSettings.Bind<MarketSettings>(builder.Configuration, "Market");
+var check = new SettingsCheck("Market").RejectUnknownKeys<MarketSettings>(builder.Configuration);
+market.Check(check);
+SettingsCheck.ThrowIfAny(check);
+```
+
+It rejects a type it cannot bind in full, including one with data annotations. Check values in `ICheckedSettings`.
+
 ## Local settings
 
 `AddLocalSettings` reads `appsettings.Local.json` in Development only, so that a developer can change settings on their

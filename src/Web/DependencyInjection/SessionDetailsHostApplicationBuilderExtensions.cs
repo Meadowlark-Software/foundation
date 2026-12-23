@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Meadowlark.Foundation.Web.Sessions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -18,7 +19,7 @@ public static class SessionDetailsHostApplicationBuilderExtensions
     /// <returns>The <paramref name="builder"/>, for chaining.</returns>
     /// <exception cref="InvalidOperationException">An <see cref="ISessionDetails"/> is already registered.</exception>
     /// <remarks>A <see cref="ServiceUnavailableException"/> from <typeparamref name="TDetails"/> is answered 503.</remarks>
-    public static IHostApplicationBuilder AddSessionDetails<TDetails>(this IHostApplicationBuilder builder)
+    public static IHostApplicationBuilder AddSessionDetails<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TDetails>(this IHostApplicationBuilder builder)
         where TDetails : class, ISessionDetails
     {
         if (builder.Services.Any(descriptor => descriptor.ServiceType == typeof(ISessionDetails)))
