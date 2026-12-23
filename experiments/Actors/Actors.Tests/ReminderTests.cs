@@ -142,7 +142,7 @@ public sealed class ReminderTests : IAsyncDisposable
     [Fact]
     public async Task OnlyAnActorOnANodeCanBeReminded()
     {
-        await using var system = new ChannelActorSystem(_time, _store);
+        await using var system = new ChannelActorSystem(_time, Ignored.Failure, _store);
         var alone = system.Spawn("alone", () => new Tally(() => Task.CompletedTask, _ => { }));
 
         Assert.IsType<DeliveryOutcome.Failed>(await alone.DeliverAsync(new AddIn(5, 60, ThenFail: false), null, null, Cancellation));

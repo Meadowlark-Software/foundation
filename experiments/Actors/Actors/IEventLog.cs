@@ -8,13 +8,14 @@ public interface IEventLog
     /// <param name="stream">The stream's name. It need not exist yet.</param>
     /// <param name="key">What the event is about.</param>
     /// <param name="json">The event.</param>
+    /// <param name="publishedAt">When it was published, to keep with it. That may be long before, if the log was down.</param>
     /// <param name="id">
     /// Which event of its publisher's this is. One publisher adds its events about one key in order, each until that succeeds, so a
     /// repeat is of the last that it added.
     /// </param>
     /// <param name="cancellationToken">Stops the wait, though the event may then be added.</param>
     /// <returns>A task that completes when the event is kept.</returns>
-    ValueTask AppendAsync(string stream, string key, byte[] json, CommandId id, CancellationToken cancellationToken);
+    ValueTask AppendAsync(string stream, string key, byte[] json, DateTimeOffset publishedAt, CommandId id, CancellationToken cancellationToken);
 
     /// <summary>Finds the end of a stream.</summary>
     /// <param name="stream">The stream's name. It need not exist yet.</param>

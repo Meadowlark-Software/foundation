@@ -179,6 +179,11 @@ internal sealed class Outbox
                 WireFrame.WriteCommand(json, WireFrame.RepliesTo, request);
             }
 
+            if (message.PublishedAt is { } publishedAt)
+            {
+                json.WriteNumber(WireFrame.PublishedAt, publishedAt.ToUnixTimeMilliseconds());
+            }
+
             if (message.Trace is not null)
             {
                 json.WriteString(WireFrame.Trace, message.Trace);
@@ -202,6 +207,7 @@ internal sealed class Outbox
                 Json: System.Text.Encoding.UTF8.GetBytes(each.GetProperty(WireFrame.Message).GetRawText()),
                 WantsReply: each.TryGetProperty(WireFrame.WantsReply, out _))
             {
+                PublishedAt = WireFrame.ReadPublishedAt(each),
                 Trace = each.TryGetProperty(WireFrame.Trace, out var trace) ? trace.GetString() : null,
                 RepliesTo = each.TryGetProperty(WireFrame.RepliesTo, out var request) ? WireFrame.ReadCommand(request) : null,
             };

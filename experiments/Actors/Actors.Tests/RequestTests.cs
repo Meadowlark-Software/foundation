@@ -2,7 +2,7 @@ namespace Meadowlark.Foundation.Actors.Tests;
 
 public sealed class RequestTests : IAsyncDisposable
 {
-    private readonly ChannelActorSystem _system = new(TimeProvider.System, new InMemoryStore());
+    private readonly ChannelActorSystem _system = new(TimeProvider.System, Ignored.Failure, new InMemoryStore());
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 

@@ -55,9 +55,9 @@ public sealed class LaterReplyTests : IAsyncDisposable
     public async Task OneWhoSentIsRepliedToByALaterMessageOnce(bool restarts)
     {
         await StartAsync();
-        await FrontNode.Get(DinerMessage.Kind, "d").DeliverAsync(new Dine("soup"), null, null, Cancellation);
+        _ = await FrontNode.Get(DinerMessage.Kind, "d").DeliverAsync(new Dine("soup"), null, null, Cancellation);
         await UntilSavedAsync(DinerPath, "\"awaited\":[{");
-        await FrontNode.Get(DinerMessage.Kind, "d").DeliverAsync(new Dine("stew"), null, null, Cancellation);
+        _ = await FrontNode.Get(DinerMessage.Kind, "d").DeliverAsync(new Dine("stew"), null, null, Cancellation);
         await UntilSavedAsync(KitchenPath, "\"dish\":\"stew\"");
 
         await RestartBackAsync(restarts);
@@ -76,7 +76,7 @@ public sealed class LaterReplyTests : IAsyncDisposable
         await StartAsync();
 
         Assert.Equal("water at once", (await Ask("water")).Require());
-        await FrontNode.Get(DinerMessage.Kind, "d").DeliverAsync(new Dine("water"), null, null, Cancellation);
+        _ = await FrontNode.Get(DinerMessage.Kind, "d").DeliverAsync(new Dine("water"), null, null, Cancellation);
 
         await UntilSavedAsync(DinerPath, "water: water at once");
         Assert.DoesNotContain("sends", _store[KitchenPath], StringComparison.Ordinal);
@@ -100,7 +100,7 @@ public sealed class LaterReplyTests : IAsyncDisposable
     {
         await StartAsync();
         _isBurning = true;
-        await FrontNode.Get(DinerMessage.Kind, "d").DeliverAsync(new Dine("soup"), null, null, Cancellation);
+        _ = await FrontNode.Get(DinerMessage.Kind, "d").DeliverAsync(new Dine("soup"), null, null, Cancellation);
         while (_cooked.Count < 3)
         {
             await Task.Delay(TimeSpan.FromMilliseconds(5), TimeProvider.System, Cancellation);
@@ -109,7 +109,7 @@ public sealed class LaterReplyTests : IAsyncDisposable
         Assert.StartsWith("/diners/d@", Assert.Single(_cooked.Distinct())?.Source, StringComparison.Ordinal);
         _cooked.Clear();
         _isBurning = false;
-        await FrontNode.Get(KitchenMessage.Kind, "other").DeliverAsync(new Cook("stew"), null, null, Cancellation);
+        _ = await FrontNode.Get(KitchenMessage.Kind, "other").DeliverAsync(new Cook("stew"), null, null, Cancellation);
         Assert.Contains(null, _cooked);
     }
 
@@ -125,7 +125,7 @@ public sealed class LaterReplyTests : IAsyncDisposable
     public async Task NobodyIsRepliedToWhenTheRequestWasOnlyTold()
     {
         await StartAsync();
-        await FrontNode.Get(KitchenMessage.Kind, "k").DeliverAsync(new Cook("soup"), null, null, Cancellation);
+        _ = await FrontNode.Get(KitchenMessage.Kind, "k").DeliverAsync(new Cook("soup"), null, null, Cancellation);
 
         await ServeAsync();
 
@@ -186,7 +186,7 @@ public sealed class LaterReplyTests : IAsyncDisposable
 
     private async Task<ActorNode> StartNodeAsync(string name)
     {
-        var node = new ActorNode(new ActorNodeOptions { Name = name }, Placement, _network, TimeProvider.System, _store);
+        var node = new ActorNode(new ActorNodeOptions { Name = name, ActorFailed = Ignored.Failure }, Placement, _network, TimeProvider.System, _store);
         node.Serve(KitchenMessage.Kind, _ => new Kitchen(Cooking));
         node.Serve(DinerMessage.Kind, _ => new Diner(node));
         await node.StartAsync(Cancellation);

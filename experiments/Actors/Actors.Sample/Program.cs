@@ -19,7 +19,7 @@ var jetStream = new NatsJSContext(nats);
 await jetStream.CreateOrUpdateStreamAsync(new StreamConfig(commands.Stream, [$"{commands.SubjectPrefix}.*"]), cancellationToken);
 
 var store = await NatsActorStore.OpenAsync(nats, new NatsKVConfig("actors"), cancellationToken);
-var options = new ActorNodeOptions { Name = name, ActorFailed = (actor, error) => Console.WriteLine($"{actor} stopped: {error.Message}") };
+var options = new ActorNodeOptions { Name = name, ActorFailed = (actor, error) => Console.WriteLine($"{actor} failed: {error.Message}") };
 await using var node = new ActorNode(options, new NatsActorTransport(nats), TimeProvider.System, store);
 
 if (name is not ("client" or "transfers"))

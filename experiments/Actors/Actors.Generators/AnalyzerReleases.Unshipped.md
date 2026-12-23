@@ -26,3 +26,5 @@ ACT018  | Actors   | Error    | ActorGenerator, ProjectionAnalyzer, an actor can
 ACT019  | Actors   | Error    | ActorGenerator, PublisherAnalyzer, an actor publishes events that are not its own
 ACT020  | Actors   | Error    | ActorGenerator, a projection works out its state in another way than before
 ACT021  | Actors   | Error    | LaggingAnalyzer, an actor that keeps its state goes by an answer that may be old
+ACT022  | Actors   | Error    | SharedWithWorkAnalyzer, an actor starts something that nobody waits for
+ACT023  | Actors   | Error    | IgnoredOutcomeAnalyzer, what became of a message or a wait is ignored

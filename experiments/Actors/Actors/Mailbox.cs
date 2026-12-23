@@ -23,10 +23,16 @@ internal sealed class Mailbox<TMessage>
         _room = new SemaphoreSlim(capacity);
     }
 
+    /// <summary>Gets how many messages were dropped that nobody waits to hear of.</summary>
+    public int Lost { get; private set; }
+
     public CancellationToken Stopping => _stopping.Token;
 
     /// <summary>Gets a value indicating whether nothing more is taken, though the actor may still be finishing.</summary>
-    public bool IsEnding => Volatile.Read(ref _retired) || _stopping.IsCancellationRequested;
+    public bool IsEnding => IsRetired || _stopping.IsCancellationRequested;
+
+    /// <summary>Gets a value indicating whether the actor stopped for being idle, so that whatever is refused was never queued.</summary>
+    public bool IsRetired => Volatile.Read(ref _retired);
 
     /// <summary>Gets a value indicating whether something is waiting to be read now.</summary>
     public bool IsAnyWaiting => _queue.Reader.TryPeek(out _);
@@ -132,9 +138,14 @@ internal sealed class Mailbox<TMessage>
         }
     }
 
-    private static void Drop(Envelope<TMessage> envelope)
+    private void Drop(Envelope<TMessage> envelope)
     {
         var message = envelope as Envelope<TMessage>.Message;
+        if (message is { Handled: null, ReplyTo: null })
+        {
+            Lost++;
+        }
+
         message?.Handled?.SetResult(new DeliveryOutcome.NotAccepted(TellOutcomes.Stopped));
         (message?.ReplyTo as IReplyChannel)?.Refuse(WireAnswer.Stopped);
         (envelope as Envelope<TMessage>.SentHandled)?.Done.SetResult(false);

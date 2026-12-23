@@ -40,6 +40,11 @@ internal sealed class SavedState
             throw new InvalidOperationException($"'{path}' keeps its state, so its system or node must be given an {nameof(IActorStore)}.");
         }
 
+        if (actor is IPublisher && runtime.Node is not { CanPublish: true })
+        {
+            throw new InvalidOperationException($"'{path}' publishes events, so it must be served by a node that is given an {nameof(IEventLog)}, as {nameof(ActorNodeOptions)}.{nameof(ActorNodeOptions.Events)}.");
+        }
+
         _actor = path;
         _runtime = runtime;
         _store = _isKept ? runtime.Store : null;

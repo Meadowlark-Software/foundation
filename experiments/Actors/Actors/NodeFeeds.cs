@@ -72,8 +72,23 @@ internal sealed class NodeFeeds
     /// <param name="kind">The kind.</param>
     /// <param name="stream">The stream.</param>
     /// <param name="publisher">The actor, or <see langword="null"/> for none.</param>
+    /// <param name="timeout">How long to wait at most.</param>
     /// <param name="cancellationToken">Stops the wait.</param>
-    public async Task CatchUpAsync(string kind, string stream, ActorPath? publisher, CancellationToken cancellationToken)
+    public async Task<CatchUpOutcome> CatchUpAsync(string kind, string stream, ActorPath? publisher, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        using var limit = new CancellationTokenSource(timeout, _time);
+        using var wait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
+        try
+        {
+            return await CatchUpAsync(kind, stream, publisher, wait.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (limit.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            return new CatchUpOutcome.TimedOut();
+        }
+    }
+
+    private async Task<CatchUpOutcome> CatchUpAsync(string kind, string stream, ActorPath? publisher, CancellationToken cancellationToken)
     {
         var (log, store) = Require();
         if (publisher is not null)
@@ -89,12 +104,30 @@ internal sealed class NodeFeeds
         var end = await log.FindEndAsync(stream, cancellationToken).ConfigureAwait(false);
         while (await FeedPosition.LoadAsync(store, kind).ConfigureAwait(false) is var position && (position?.Log != end.Log || position.Last < end.Last))
         {
+            if (!await IsServedAsync().WaitAsync(cancellationToken).ConfigureAwait(false))
+            {
+                return new CatchUpOutcome.NotServed();
+            }
+
             await Task.Delay(LookDelay, _time, cancellationToken).ConfigureAwait(false);
             if (position?.Log != end.Log)
             {
                 // The log may have started over, and then has another end.
                 end = await log.FindEndAsync(stream, cancellationToken).ConfigureAwait(false);
             }
+        }
+
+        return new CatchUpOutcome.CaughtUp();
+
+        // One that has just come may not be known here yet.
+        async Task<bool> IsServedAsync()
+        {
+            if (_placement.OwnerOf(kind, Reader) is null)
+            {
+                await _placement.RefreshAsync().ConfigureAwait(false);
+            }
+
+            return _placement.OwnerOf(kind, Reader) is not null;
         }
 
         async Task<IReadOnlyList<CommandId>> UnpublishedAsync() =>

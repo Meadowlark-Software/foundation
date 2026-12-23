@@ -32,6 +32,14 @@ internal static class ShapesOutput
         }
 
         string[] now = [.. shapes.SelectMany(each => each ?? default).Distinct().OrderBy(line => line, StringComparer.Ordinal)];
+        foreach (var name in now.Where(line => line.StartsWith(Shapes.Kind + " ", StringComparison.Ordinal) || line.StartsWith(Shapes.Stream + " ", StringComparison.Ordinal))
+            .GroupBy(line => line.Substring(0, line.IndexOf(':'))).Where(same => same.Count() > 1).Select(same => same.Key))
+        {
+            output.ReportDiagnostic(Diagnostic.Create(
+                ActorDiagnostics.CannotCross, Location.None, $"Two unions are marked as {name}, by which actors and events are found and saved; give one of them another name"));
+            return;
+        }
+
         var text = recorded?.GetText(output.CancellationToken);
         string[] before = [.. (text?.Lines ?? Enumerable.Empty<TextLine>()).Select(line => line.ToString())];
         var (old, current) = (new Shapes(before), new Shapes(now));

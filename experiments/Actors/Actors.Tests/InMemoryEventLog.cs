@@ -46,17 +46,17 @@ internal sealed class InMemoryEventLog : IEventLog
         }
     }
 
-    public void Add(string key, byte[] json)
+    public void Add(string key, byte[] json, DateTimeOffset publishedAt = default)
     {
         lock (_gate)
         {
-            _events.Add(new LoggedEvent((ulong)_events.Count + 1, key, json));
+            _events.Add(new LoggedEvent(Number: (ulong)_events.Count + 1, Key: key, Json: json, PublishedAt: publishedAt));
             _added.SetResult();
             _added = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         }
     }
 
-    public ValueTask AppendAsync(string stream, string key, byte[] json, CommandId id, CancellationToken cancellationToken)
+    public ValueTask AppendAsync(string stream, string key, byte[] json, DateTimeOffset publishedAt, CommandId id, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -72,7 +72,7 @@ internal sealed class InMemoryEventLog : IEventLog
             }
 
             _lastOf[key] = id;
-            Add(key, json);
+            Add(key, json, publishedAt);
             if (LoseAnswers > 0)
             {
                 LoseAnswers--;

@@ -10,7 +10,7 @@ public sealed class HierarchyTests : IAsyncDisposable
 
     public HierarchyTests()
     {
-        _system = new ChannelActorSystem(_time);
+        _system = new ChannelActorSystem(_time, Ignored.Failure);
     }
 
     public async ValueTask DisposeAsync() => await _system.DisposeAsync();

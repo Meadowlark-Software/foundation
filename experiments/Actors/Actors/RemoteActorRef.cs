@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Actors;
 
 /// <summary>The address of an actor on another node, or on any if actors move, whose node is then looked up at each send.</summary>
-internal sealed class RemoteActorRef<TMessage> : IActorRef<TMessage>, IKeyedRef<TMessage>
+internal sealed class RemoteActorRef<TMessage> : IKeyedRef<TMessage>
 {
     private static readonly TimeSpan MovingDelay = TimeSpan.FromMilliseconds(50);
 
@@ -26,7 +26,9 @@ internal sealed class RemoteActorRef<TMessage> : IActorRef<TMessage>, IKeyedRef<
 
     private TimeSpan ReplyTimeout => _link.Options.ReplyTimeout;
 
-    private string? Owner => _placement.OwnerOf(Kind.Name, _key);
+    private string? Owner => _link.IsStarted
+        ? _placement.OwnerOf(Kind.Name, _key)
+        : throw new InvalidOperationException($"'{_link.Options.Name}' has not started, so it cannot reach '{Path}' yet; await {nameof(ActorNode.StartAsync)} first.");
 
     // What stands for the name of a node, when none serves the kind.
     private string NoOwner => $"any node that serves {Kind.Name}";
@@ -63,15 +65,18 @@ internal sealed class RemoteActorRef<TMessage> : IActorRef<TMessage>, IKeyedRef<
         }
     }
 
+    public ValueTask<DeliveryOutcome> DeliverAsync(TMessage message, TimeSpan? timeout, CommandId? command, CancellationToken cancellationToken) =>
+        DeliverAsync(message, timeout, command, null, cancellationToken);
+
     public async ValueTask<DeliveryOutcome> DeliverAsync(
-        TMessage message, TimeSpan? timeout, CommandId? command, CancellationToken cancellationToken)
+        TMessage message, TimeSpan? timeout, CommandId? command, GivenEvent? given, CancellationToken cancellationToken)
     {
         var limit = timeout ?? ReplyTimeout;
         using var deadline = new CancellationTokenSource(limit, _link.Time);
         using var wait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
         try
         {
-            var frame = Frame(message, new Sending(WireConfirm.Handled, limit) { Command = command });
+            var frame = Frame(message, new Sending(WireConfirm.Handled, limit) { Command = command, Event = given });
             var (owner, answer) = await RequestAsync(frame, wait.Token).ConfigureAwait(false);
             if (answer is null)
             {

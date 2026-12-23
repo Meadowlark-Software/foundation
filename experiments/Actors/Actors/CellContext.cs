@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Actors;
 
 /// <summary>What an actor's handlers are given: its children, watches, timers, work and saved sends.</summary>
-internal sealed class CellContext<TMessage> : IActorContext<TMessage>
+internal sealed class CellContext<TMessage> : IActorContext<TMessage>, IGivenEvent
 {
     private readonly Lock _gate = new();
     private readonly HashSet<ActorTimer> _timers = [];
@@ -33,6 +33,8 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
 
     public CommandId? Command { get; private set; }
 
+    public GivenEvent? Event { get; private set; }
+
     /// <summary>Gets a value indicating whether the actor started or watches nothing that a stop would end.</summary>
     public bool IsFree
     {
@@ -59,7 +61,7 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
         }
 
         // Keys of one type are written alike for a kind and a stream.
-        _state.Publish(UnsentMessage.Event(stream.Name, _cell.Path.Name, stream.Encode(published)));
+        _state.Publish(UnsentMessage.Event(stream.Name, _cell.Path.Name, stream.Encode(published), Time.GetUtcNow()));
     }
 
     public IReplyTo<TReply> ReplyTo<TReply>(IRequest<TReply> request) => Asker is null ? new NoAsker<TReply>() : (IReplyTo<TReply>)Asker;
@@ -96,9 +98,9 @@ internal sealed class CellContext<TMessage> : IActorContext<TMessage>
     public void Run<TReply>(IReplyTo<TReply> replyTo, Func<CancellationToken, Task<TReply>> work) => _work.Run(replyTo, work);
 
     /// <summary>Notes what is handled next.</summary>
-    public void Begin(object? asker, CommandId? command)
+    public void Begin(object? asker, CommandId? command, GivenEvent? given = null)
     {
-        (Asker, Command) = (asker, command);
+        (Asker, Command, Event) = (asker, command, given);
         _askers.Begin();
     }
 

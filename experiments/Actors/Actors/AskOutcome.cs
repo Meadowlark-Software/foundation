@@ -31,5 +31,6 @@ public closed record AskOutcome<TReply>
     /// <returns>The reply; any other outcome throws <see cref="InvalidOperationException"/>.</returns>
     public TReply Require() => this is Replied replied
         ? replied.Value
-        : throw new InvalidOperationException($"Expected a reply of type {typeof(TReply)}, but the outcome was {this}.");
+        : throw new InvalidOperationException($"Expected a reply of type {typeof(TReply)}, but the outcome was {this}."
+            + (this is Failed ? $" What went wrong was told to {nameof(ActorNodeOptions.ActorFailed)}, where the actor lives." : string.Empty));
 }

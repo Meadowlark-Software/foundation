@@ -52,15 +52,20 @@ public sealed class ActorTest : IAsyncDisposable
         _store = new TestStore(_time);
         _network = new TestNetwork(_placement, _store, _failures, StartAsync);
         _tester = Make(Tester);
+
+        // At once, as the test's transport does not wait, so that the test need not start it.
+        _ = StartAsync(Tester);
     }
 
     /// <summary>Serves a kind, starting each of its actors at the first message to its key.</summary>
+    /// <typeparam name="TActor">The actor's class.</typeparam>
     /// <typeparam name="TMessage">The kind's protocol.</typeparam>
     /// <typeparam name="TKey">The type of its keys.</typeparam>
     /// <param name="kind">The kind.</param>
     /// <param name="factory">Makes the actor of a key, given the node it finds others on. It is called after each message, not once.</param>
     /// <param name="options">Each actor's mailbox and supervision, or <see cref="SpawnOptions.Default"/>.</param>
-    public void Serve<TMessage, TKey>(ActorKind<TMessage, TKey> kind, Func<IActorNode, TKey, IActor<TMessage>> factory, SpawnOptions? options = null)
+    public void Serve<TActor, TMessage, TKey>(ActorKind<TMessage, TKey> kind, Func<IActorNode, TKey, TActor> factory, SpawnOptions? options = null)
+        where TActor : class, IActor<TMessage>
     {
         var hostile = MakeHostile(options);
         Add(kind.Name, node => node.Serve(kind, key => factory(node, key), hostile));
@@ -78,7 +83,7 @@ public sealed class ActorTest : IAsyncDisposable
     /// <param name="options">Each actor's mailbox and supervision, or <see cref="SpawnOptions.Default"/>.</param>
     public void Serve<TActor, TMessage, TKey, TEvent, TAbout>(
         ActorKind<TMessage, TKey> kind, EventStream<TEvent, TAbout> stream, Func<IActorNode, TKey, TActor> factory, SpawnOptions? options = null)
-        where TActor : IActor<TMessage>, IReadsEvents<TEvent, TKey>, IEventReader<TEvent, TMessage>
+        where TActor : IActor<TMessage>, IEventReader<TEvent, TAbout, TKey, TMessage>
     {
         var hostile = MakeHostile(options);
         Add(kind.Name, node => node.Serve(kind, stream, key => factory(node, key), hostile));
@@ -95,14 +100,14 @@ public sealed class ActorTest : IAsyncDisposable
         _ = StartAsync(_placement.OwnerOf(kind.Name, NodeFeeds.Reader));
     }
 
-    /// <summary>Publishes an event, as an actor that the test does not serve would.</summary>
+    /// <summary>Publishes an event, as an actor that the test does not serve would, at the time of the test's clock.</summary>
     /// <typeparam name="TEvent">The union of the stream's events.</typeparam>
     /// <typeparam name="TKey">What an event is about.</typeparam>
     /// <param name="stream">The stream.</param>
     /// <param name="key">What this one is about.</param>
     /// <param name="published">The event.</param>
     public void Publish<TEvent, TKey>(EventStream<TEvent, TKey> stream, TKey key, TEvent published) =>
-        _log.Add(stream.Name, stream.EncodeKey(key), stream.Encode(published));
+        _log.Add(stream.Name, stream.EncodeKey(key), stream.Encode(published), _time.GetUtcNow());
 
     /// <summary>Gets what was published to a stream, such as after <see cref="SettleAsync"/>.</summary>
     /// <typeparam name="TEvent">The union of the stream's events.</typeparam>
@@ -219,16 +224,11 @@ public sealed class ActorTest : IAsyncDisposable
         return true;
     }
 
-    private SpawnOptions MakeHostile(SpawnOptions? options)
+    private SpawnOptions MakeHostile(SpawnOptions? options) => (options ?? SpawnOptions.Default) with
     {
-        var given = options ?? SpawnOptions.Default;
-        return given with
-        {
-            RestartsAfterEachMessage = true,
-            Failing = _failures.Fail,
-            Supervision = (actor, error) => error is SimulatedFailureException ? new SupervisorDirective.Resume() : given.Supervision(actor, error),
-        };
-    }
+        RestartsAfterEachMessage = true,
+        Failing = _failures.Fail,
+    };
 
     private void Add(string kind, Action<ActorNode> serve)
     {

@@ -15,6 +15,7 @@ internal sealed class NodeLink : IDisposable
         Options = options;
         Time = time;
         _transport = transport;
+        Failures = new FailureReport(options.ActorFailed);
         _dropped = _meter.CreateCounter<long>("actors.messages.dropped", description: "Messages no sender was told were lost.");
         _retried = _meter.CreateCounter<long>("actors.sends.retried", description: "Attempts to deliver a saved message that must be repeated.");
     }
@@ -22,6 +23,11 @@ internal sealed class NodeLink : IDisposable
     public ActorNodeOptions Options { get; }
 
     public TimeProvider Time { get; }
+
+    public FailureReport Failures { get; }
+
+    /// <summary>Gets or sets a value indicating whether the node has joined the others, before which none is known.</summary>
+    public bool IsStarted { get; set; }
 
     /// <summary>Gets or sets what receives the node's own messages, which need no transport.</summary>
     public Func<ReadOnlyMemory<byte>, ValueTask<byte[]>>? Own { get; set; }

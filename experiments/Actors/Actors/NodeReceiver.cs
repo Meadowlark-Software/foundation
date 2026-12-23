@@ -108,6 +108,7 @@ internal sealed class NodeReceiver
             TimeSpan.FromMilliseconds(frame.Field(WireFrame.Wait, WireValues.OfInt64)))
         {
             Command = frame.Json.TryGetProperty(WireFrame.Source, out _) ? WireFrame.ReadCommand(frame.Json) : null,
+            Event = WireFrame.ReadPublishedAt(frame.Json) is { } publishedAt ? new GivenEvent(frame.Field(WireFrame.About, WireValues.OfString), publishedAt) : null,
             SentAt = frame.Json.TryGetProperty(WireFrame.SentAt, out var sentAt) ? DateTimeOffset.FromUnixTimeMilliseconds(sentAt.GetInt64()) : null,
             RepliesTo = frame.Json.TryGetProperty(WireFrame.RepliesTo, out var repliesTo) ? WireFrame.ReadCommand(repliesTo) : null,
             WantsReply = frame.Json.TryGetProperty(WireFrame.WantsReply, out var wants) && wants.GetBoolean(),

@@ -38,4 +38,20 @@ public sealed class EventStream<TEvent, TKey>
     /// <returns>The text.</returns>
     /// <exception cref="ArgumentException">The key is empty or contains <c>/</c>.</exception>
     public string EncodeKey(TKey key) => _events.EncodeKey(key);
+
+    /// <summary>Gets what is known of the event that an actor is handling. Generated code calls it for a handler that takes an <see cref="EventInfo{TKey}"/>.</summary>
+    /// <typeparam name="TMessage">The actor's protocol.</typeparam>
+    /// <param name="context">The context that came with the event.</param>
+    /// <returns>What it is about, and when it was published.</returns>
+    /// <exception cref="InvalidOperationException">The event came from no stream, but was told to the actor as a message.</exception>
+    public EventInfo<TKey> InfoOf<TMessage>(IActorContext<TMessage> context) => context is IGivenEvent { Event: { } given }
+        ? InfoOf(given)
+        : throw new InvalidOperationException($"An event of '{Name}' was told to '{context.Self.Path}' as a message, so nobody knows what it is about or when it was published. Publish it instead.");
+
+    /// <exception cref="FormatException">The key is not one of this stream's.</exception>
+    internal EventInfo<TKey> InfoOf(GivenEvent given) => _events.DecodeKey(given.Key) switch
+    {
+        DecodeOutcome<TKey>.Decoded decoded => new EventInfo<TKey>(decoded.Message, given.PublishedAt),
+        DecodeOutcome<TKey>.Malformed malformed => throw new FormatException(malformed.Reason),
+    };
 }

@@ -2,13 +2,13 @@ namespace Meadowlark.Foundation.Actors;
 
 /// <summary>Represents the events that a projection's or reaction's kind is given.</summary>
 internal sealed class EventFeed<TActor, TMessage, TKey, TEvent, TAbout> : IEventFeed
-    where TActor : IReadsEvents<TEvent, TKey>, IEventReader<TEvent, TMessage>
+    where TActor : IEventReader<TEvent, TAbout, TKey, TMessage>
 {
     private readonly ActorKind<TMessage, TKey> _kind;
     private readonly EventStream<TEvent, TAbout> _stream;
-    private readonly Func<TKey, IActorRef<TMessage>> _find;
+    private readonly Func<TKey, IKeyedRef<TMessage>> _find;
 
-    public EventFeed(ActorKind<TMessage, TKey> kind, EventStream<TEvent, TAbout> stream, Func<TKey, IActorRef<TMessage>> find)
+    public EventFeed(ActorKind<TMessage, TKey> kind, EventStream<TEvent, TAbout> stream, Func<TKey, IKeyedRef<TMessage>> find)
     {
         _kind = kind;
         _stream = stream;
@@ -28,10 +28,12 @@ internal sealed class EventFeed<TActor, TMessage, TKey, TEvent, TAbout> : IEvent
             DecodeOutcome<TEvent>.Decoded decoded => decoded.Message,
             DecodeOutcome<TEvent>.Malformed malformed => throw new FormatException(malformed.Reason),
         };
+        var about = new GivenEvent(logged.Key, logged.PublishedAt);
+        var info = _stream.InfoOf(about);
         var message = TActor.MessageOf(given);
-        return [.. TActor.KeysOf(given).Select(key => (Name: _kind.EncodeKey(key), Key: key)).DistinctBy(each => each.Name).Select(each => (each.Name, Giving(each.Key)))];
+        return [.. TActor.KeysOf(given, info).Select(key => (Name: _kind.EncodeKey(key), Key: key)).DistinctBy(each => each.Name).Select(each => (each.Name, Giving(each.Key)))];
 
         Func<CommandId, CancellationToken, ValueTask<DeliveryOutcome>> Giving(TKey key) =>
-            (command, cancellationToken) => _find(key).DeliverAsync(message, null, command, cancellationToken);
+            (command, cancellationToken) => _find(key).DeliverAsync(message, null, command, about, cancellationToken);
     }
 }

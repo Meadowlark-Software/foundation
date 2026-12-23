@@ -2,6 +2,7 @@ namespace Meadowlark.Foundation.Actors.Tests;
 
 internal sealed partial class Account : IActor<AccountMessage>
 {
+    [NotSaved]
     private readonly List<decimal> _history = [];
     private readonly IActorNode _node;
 

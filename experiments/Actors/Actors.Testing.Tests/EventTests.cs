@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Time.Testing;
+
 namespace Meadowlark.Foundation.Actors.Testing.Tests;
 
 public sealed class EventTests : IAsyncDisposable
@@ -37,6 +39,23 @@ public sealed class EventTests : IAsyncDisposable
         await _test.SettleAsync(Cancellation);
 
         Assert.Equal(3, await PouredAsync());
+    }
+
+    [Fact]
+    public async Task AProjectionKnowsWhatAnEventIsAboutAndWhenItWasPublishedWhenItIsWorkedOutAgainToo()
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UnixEpoch.AddYears(60));
+        await using var test = new ActorTest(time);
+        test.Serve(SpoutMessage.Kind, (_, name) => new Spout(name));
+        test.Serve(GaugeMessage.Kind, SpoutEvent.Stream, (_, _) => new Gauge());
+        test.Get(SpoutMessage.Kind, "a").PourOut(1);
+        await test.SettleAsync(Cancellation);
+        time.Advance(TimeSpan.FromHours(1));
+        test.Publish(SpoutEvent.Stream, "a", new Poured("other", 1));
+
+        await test.SettleAsync(Cancellation);
+
+        Assert.Equal(new GaugeState(DateTimeOffset.UnixEpoch.AddYears(60).AddHours(1), 2), (await test.Get(GaugeMessage.Kind, "a").GetGaugeAsync(Cancellation)).Require());
     }
 
     [Fact]

@@ -14,6 +14,8 @@ internal static class WireFrame
     public const string Source = "source";
     public const string Trace = "trace";
     public const string SentAt = "sentAt";
+    public const string About = "about";
+    public const string PublishedAt = "publishedAt";
     public const string Number = "number";
     public const string WantsReply = "wantsReply";
     public const string RepliesTo = "repliesTo";
@@ -78,6 +80,12 @@ internal static class WireFrame
         if (sending.SentAt is { } sentAt)
         {
             json.WriteNumber(SentAt, sentAt.ToUnixTimeMilliseconds());
+        }
+
+        if (sending.Event is { } given)
+        {
+            json.WriteString(About, given.Key);
+            json.WriteNumber(PublishedAt, given.PublishedAt.ToUnixTimeMilliseconds());
         }
 
         if (sending.RepliesTo is { } request)
@@ -148,6 +156,10 @@ internal static class WireFrame
 
     public static CommandId ReadCommand(JsonElement json) =>
         new(new WireReader(json).Field(Source, WireValues.OfString), json.GetProperty(Number).GetUInt64());
+
+    /// <returns>When an event was published, or <see langword="null"/> if that is not said.</returns>
+    public static DateTimeOffset? ReadPublishedAt(JsonElement json) =>
+        json.TryGetProperty(PublishedAt, out var at) ? DateTimeOffset.FromUnixTimeMilliseconds(at.GetInt64()) : null;
 
     public static byte[] WriteAnswer(WireAnswer answer, string? reason = null) => Write(json =>
     {

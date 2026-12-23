@@ -58,6 +58,14 @@ internal static class ActorTypes
     public static ITypeSymbol? KeyOf(ITypeSymbol type, string attribute) =>
         type.GetAttributes().Select(each => each.AttributeClass).FirstOrDefault(known => known is not null && Is(known, attribute))?.TypeArguments[0];
 
+    /// <summary>Finds why something may not take what is known of an event, which only what is given that event can.</summary>
+    /// <param name="info">The <c>EventInfo</c> that is taken.</param>
+    /// <param name="given">The union of events.</param>
+    public static string? InfoProblem(ITypeSymbol info, ITypeSymbol given) =>
+        KeyOf(given, "EventStreamAttribute") is not { } about || SymbolEqualityComparer.Default.Equals(((INamedTypeSymbol)info).TypeArguments[0], about)
+            ? null
+            : $"takes {info.ToDisplayString()}, but each {given.Name} is about one {about.ToDisplayString()}; take an EventInfo<{about.ToDisplayString()}>";
+
     public static bool IsNotSaved(ISymbol member) =>
         member.GetAttributes().Any(attribute => IsNamed(attribute.AttributeClass, "NotSavedAttribute"));
 

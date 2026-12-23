@@ -10,6 +10,9 @@ internal sealed record Sending(WireConfirm Confirm, TimeSpan Wait)
     /// <summary>Gets which durable command it is, if one.</summary>
     public CommandId? Command { get; init; }
 
+    /// <summary>Gets what is known of the event, if it is one from a stream.</summary>
+    public GivenEvent? Event { get; init; }
+
     /// <summary>Gets when it was given, if it must not be handled long after.</summary>
     public DateTimeOffset? SentAt { get; init; }
 

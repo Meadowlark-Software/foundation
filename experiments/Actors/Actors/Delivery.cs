@@ -7,6 +7,9 @@ internal sealed record Delivery(CommandId? Command)
     // Less than HandledCommands remembers a message for, so that no copy of one comes after that.
     private static readonly TimeSpan LongestAge = TimeSpan.FromSeconds(30);
 
+    /// <summary>Gets what is known of the event, if it is one from a stream.</summary>
+    public GivenEvent? Event { get; init; }
+
     /// <summary>Gets when its sender gave it, by the wall clock, or <see langword="null"/> if it may come at any time.</summary>
     public DateTimeOffset? SentAt { get; init; }
 

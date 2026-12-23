@@ -5,7 +5,8 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Meadowlark.Foundation.Actors.Generators;
 
-/// <summary>Reports what can change in an actor that keeps its state, but is no part of that state.</summary>
+/// <summary>Reports what can change in an actor that keeps its state, but is no part of that state, and in one that is found by key and keeps none.</summary>
+/// <remarks>One that is only spawned lives as long as whoever spawned it, and is left alone.</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnsavedAnalyzer : DiagnosticAnalyzer
 {
@@ -26,7 +27,7 @@ public sealed class UnsavedAnalyzer : DiagnosticAnalyzer
         var member = context.Symbol;
         var type = member.ContainingType;
         var field = member as IFieldSymbol ?? Mutability.BackingFieldOf((IPropertySymbol)member);
-        if (field is null || field.IsStatic || !Mutability.CanChange(field) || !ActorTypes.IsStateful(type) || WritesOwnState(type))
+        if (field is null || field.IsStatic || !Mutability.CanChange(field) || !(ActorTypes.IsStateful(type) || IsFoundByKey(type)) || WritesOwnState(type))
         {
             return;
         }
@@ -37,9 +38,12 @@ public sealed class UnsavedAnalyzer : DiagnosticAnalyzer
             .Any(state => SymbolEqualityComparer.Default.Equals(type.FindImplementationForInterfaceMember(state), member));
         if (!isState && !ActorTypes.IsNotSaved(member))
         {
-            context.ReportDiagnostic(Diagnostic.Create(ActorDiagnostics.Unsaved, member.Locations[0], member.Name));
+            context.ReportDiagnostic(Diagnostic.Create(ActorDiagnostics.Unsaved, member.Locations[0], member.Name, ActorTypes.IsStateful(type) ? "move it into State" : "keep it in a State, by implementing IStateful<TState>"));
         }
     }
+
+    private static bool IsFoundByKey(INamedTypeSymbol type) =>
+        type.AllInterfaces.Any(face => ActorTypes.Is(face, "IActor") && face.TypeArguments[0] is INamedTypeSymbol protocol && ActorTypes.IsWireProtocol(protocol));
 
     // Such an actor may save whatever it likes. The generator's own implementation is told apart by its file.
     private static bool WritesOwnState(INamedTypeSymbol type) => type.AllInterfaces

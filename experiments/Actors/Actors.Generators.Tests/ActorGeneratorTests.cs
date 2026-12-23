@@ -85,7 +85,7 @@ public sealed class ActorGeneratorTests
             }
             """);
 
-        Assert.Equal(["ACT004", "ACT001"], run.ReportedIds);
+        Assert.Equal(["ACT004"], run.ReportedIds);
     }
 
     [Fact]
@@ -268,7 +268,7 @@ public sealed class ActorGeneratorTests
 
     private static void AssertBadHandler(GeneratorRun run, string expected)
     {
-        Assert.Equal(["ACT004", "ACT001"], run.ReportedIds);
+        Assert.Equal(["ACT004"], run.ReportedIds);
         Assert.Contains(expected, run.Reported[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 }

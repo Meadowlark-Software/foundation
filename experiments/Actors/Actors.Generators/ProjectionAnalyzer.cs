@@ -61,7 +61,7 @@ public sealed class ProjectionAnalyzer : DiagnosticAnalyzer
                 end.ReportDiagnostic(Diagnostic.Create(
                     ActorDiagnostics.BadReader,
                     at,
-                    $"{actor.Name} is a projection, which must come out the same whenever it is worked out again, but uses {what}; have the publisher put the value in the event, or do this in an IReaction"));
+                    $"{actor.Name} is a projection, which must come out the same whenever it is worked out again, but uses {what}; have the publisher put the value in the event, take an EventInfo<TKey> for when it was published, or do this in an IReaction"));
             }
         });
     }

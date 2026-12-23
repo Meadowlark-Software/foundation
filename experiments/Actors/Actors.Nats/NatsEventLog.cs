@@ -16,6 +16,7 @@ namespace Meadowlark.Foundation.Actors.Nats;
 public sealed class NatsEventLog : IEventLog
 {
     private const string IdHeader = "Nats-Msg-Id";
+    private const string PublishedAtHeader = "Published-At";
     private const int NoMessageFound = 10037;
 
     private readonly ConcurrentDictionary<string, bool> _made = new(StringComparer.Ordinal);
@@ -39,7 +40,7 @@ public sealed class NatsEventLog : IEventLog
     /// JetStream itself drops a repeat for two minutes only. So the last event about the key is looked at first, and the new one is
     /// refused if another came in between.
     /// </remarks>
-    public async ValueTask AppendAsync(string stream, string key, byte[] json, CommandId id, CancellationToken cancellationToken)
+    public async ValueTask AppendAsync(string stream, string key, byte[] json, DateTimeOffset publishedAt, CommandId id, CancellationToken cancellationToken)
     {
         await MakeAsync(stream, cancellationToken).ConfigureAwait(false);
         var subject = $"{_name}.{stream}.{NatsNames.Escape(key)}";
@@ -52,6 +53,7 @@ public sealed class NatsEventLog : IEventLog
         var answer = await _jetStream.PublishAsync(
             subject: subject,
             data: json,
+            headers: new NatsHeaders { [PublishedAtHeader] = publishedAt.ToString("O", CultureInfo.InvariantCulture) },
             opts: new NatsJSPubOpts { MsgId = Write(id), ExpectedLastSubjectSequence = last.Sequence },
             cancellationToken: cancellationToken).ConfigureAwait(false);
         answer.EnsureSuccess();
@@ -75,12 +77,21 @@ public sealed class NatsEventLog : IEventLog
         await foreach (var message in consumer.ConsumeAsync<byte[]>(cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             var number = message.Metadata?.Sequence.Stream ?? throw new InvalidOperationException($"An event of '{stream}' came without its number.");
-            yield return new LoggedEvent(number, NatsNames.Unescape(message.Subject[prefix.Length..]), message.Data ?? []);
+            yield return new LoggedEvent(
+                Number: number,
+                Key: NatsNames.Unescape(message.Subject[prefix.Length..]),
+                Json: message.Data ?? [],
+                PublishedAt: PublishedAtOf(message.Headers) ?? message.Metadata.Value.Timestamp);
         }
     }
 
     // Its source may hold any character, and a header may not.
     private static string Write(CommandId id) => $"{NatsNames.Escape(id.Source)}.{id.Number.ToString(CultureInfo.InvariantCulture)}";
+
+    // One that another service published may not say, and is then as old as the server's copy of it.
+    private static DateTimeOffset? PublishedAtOf(NatsHeaders? headers) =>
+        headers is not null && headers.TryGetLastValue(PublishedAtHeader, out var written)
+        && DateTimeOffset.TryParseExact(written, "O", CultureInfo.InvariantCulture, DateTimeStyles.None, out var publishedAt) ? publishedAt : null;
 
     private static CommandId? ReadId(string? headers)
     {

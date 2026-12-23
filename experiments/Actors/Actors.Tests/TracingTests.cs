@@ -47,11 +47,11 @@ public sealed class TracingTests : IAsyncDisposable
         var diner = node.Get(DinerMessage.Kind, "d");
         var kitchen = node.Get(KitchenMessage.Kind, "k");
         var dining = Root("dining");
-        await diner.DeliverAsync(new Dine("soup"), null, null, Cancellation);
+        _ = await diner.DeliverAsync(new Dine("soup"), null, null, Cancellation);
         dining.Stop();
         await UntilAsync(() => _store["/diners/d"]?.Contains("\"awaited\":[{", StringComparison.Ordinal) is true);
         var serving = Root("serving");
-        await kitchen.DeliverAsync(new Serve(), null, null, Cancellation);
+        _ = await kitchen.DeliverAsync(new Serve(), null, null, Cancellation);
         serving.Stop();
         await UntilAsync(() => Named("diners reply").Any());
 
@@ -69,11 +69,11 @@ public sealed class TracingTests : IAsyncDisposable
         var node = await StartAsync();
         var kitchen = node.Get(KitchenMessage.Kind, _key);
         var first = Root("first");
-        await kitchen.DeliverAsync(new Serve(), null, null, Cancellation);
+        _ = await kitchen.DeliverAsync(new Serve(), null, null, Cancellation);
         first.Stop();
         Activity.Current = null;
 
-        await kitchen.DeliverAsync(new Cook("soup"), null, null, Cancellation);
+        _ = await kitchen.DeliverAsync(new Cook("soup"), null, null, Cancellation);
 
         await UntilAsync(() => Named("kitchens Cook").Any());
         Assert.Equal(first.TraceId, Assert.Single(Named("kitchens Serve")).TraceId);
@@ -89,10 +89,10 @@ public sealed class TracingTests : IAsyncDisposable
         var cart = node.Get(CartMessage.Kind, "a");
         _store.FailSavesOf = $"/carts/{_key}";
         var first = Root("first");
-        await cart.DeliverAsync(new MoveTo(_key), null, null, Cancellation);
+        _ = await cart.DeliverAsync(new MoveTo(_key), null, null, Cancellation);
         first.Stop();
         Activity.Current = null;
-        await cart.DeliverAsync(new MoveTo(_key), null, null, Cancellation);
+        _ = await cart.DeliverAsync(new MoveTo(_key), null, null, Cancellation);
 
         _store.FailSavesOf = null;
         await UntilAsync(() => _store["/carts/a"]?.Contains("\"unsent\":[]", StringComparison.Ordinal) is true);
@@ -107,7 +107,7 @@ public sealed class TracingTests : IAsyncDisposable
         var node = await StartAsync();
         _isBurning = true;
 
-        await node.Get(KitchenMessage.Kind, _key).DeliverAsync(new Cook("soup"), null, null, Cancellation);
+        _ = await node.Get(KitchenMessage.Kind, _key).DeliverAsync(new Cook("soup"), null, null, Cancellation);
 
         await UntilAsync(() => Named("kitchens Cook").Any());
         var span = Assert.Single(Named("kitchens Cook"));
@@ -133,7 +133,7 @@ public sealed class TracingTests : IAsyncDisposable
         var placement = new RendezvousPlacement(new Dictionary<string, IReadOnlyList<string>> { ["diners"] = ["front"], ["kitchens"] = ["back"], ["carts"] = ["front"] });
         foreach (var name in new[] { "back", "front" })
         {
-            var node = new ActorNode(new ActorNodeOptions { Name = name }, placement, _network, TimeProvider.System, _store);
+            var node = new ActorNode(new ActorNodeOptions { Name = name, ActorFailed = Ignored.Failure }, placement, _network, TimeProvider.System, _store);
             _nodes.Add(node);
             node.Serve(DinerMessage.Kind, _ => new Diner(node));
             node.Serve(CartMessage.Kind, _ => new Cart(node));

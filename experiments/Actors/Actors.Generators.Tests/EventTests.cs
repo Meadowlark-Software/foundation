@@ -119,6 +119,68 @@ public sealed class EventTests
         AssertReported("ACT018", "but Handle takes one", Events + Protocol + Class("IProjection<OrderEvent, string>")
             .Replace("Handle(OrderEvent given)", "Handle(OrderEvent given, IActorContext<SalesMessage> context)", StringComparison.Ordinal));
 
+    [Theory]
+    [InlineData("KeysOf(OrderEvent given)", "Handle(OrderEvent given, EventInfo<int> info)")]
+    [InlineData("KeysOf(OrderEvent given, EventInfo<int> info)", "Handle(OrderEvent given)")]
+    [InlineData("KeysOf(OrderEvent given, EventInfo<int> info)", "Handle(OrderEvent given, EventInfo<int> info)")]
+    public async Task AReaderMayTakeWhatIsKnownOfAnEvent(string keys, string handle)
+    {
+        foreach (var reader in new[] { "IProjection", "IReaction" })
+        {
+            Assert.Empty(await AnalyzerRun.OfAsync(Events + Protocol + Reader(reader, keys, handle)));
+        }
+
+        Assert.Empty(await AnalyzerRun.OfAsync(Events + Protocol + Reader("IReaction", keys, "Handle(OrderEvent given, IActorContext<SalesMessage> context, EventInfo<int> info)")));
+    }
+
+    [Theory]
+    [InlineData("static string[] KeysOf(OrderEvent given)")]
+    [InlineData("private static List<string> KeysOf(OrderEvent given)")]
+    [InlineData("internal static IReadOnlyList<string> KeysOf(OrderEvent given)")]
+    public void KeysMayBeInAnyListAndNeedNotBePublic(string keys)
+    {
+        var run = GeneratorRun.Of(Events + Protocol + Class("IProjection<OrderEvent, string>").Replace("public static IEnumerable<string> KeysOf(OrderEvent given)", keys, StringComparison.Ordinal));
+
+        Assert.Empty(run.Reported);
+        Assert.Empty(run.CompileErrors);
+    }
+
+    [Theory]
+    [InlineData("", "ACT018 ItemSales must say which actors are given an event, by 'static IEnumerable<string> KeysOf(OrderEvent given)'")]
+    [InlineData("static IEnumerable<string> KeysOf(OrderEvent given) => []; static IEnumerable<string> KeysOf(OrderEvent given, EventInfo<int> info) => [];", "ACT018 ItemSales must have one KeysOf")]
+    [InlineData("IEnumerable<string> KeysOf(OrderEvent given) => [];", "ACT018 ItemSales must declare KeysOf as")]
+    [InlineData("static IEnumerable<string> KeysOf<T>(OrderEvent given) => [];", "ACT018 ItemSales must declare KeysOf as")]
+    [InlineData("static IEnumerable<string> KeysOf() => [];", "ACT018 ItemSales must declare KeysOf as")]
+    [InlineData("static IEnumerable<string> KeysOf(ref OrderEvent given) => [];", "ACT018 ItemSales must declare KeysOf as")]
+    [InlineData("static IEnumerable<string> KeysOf(Sold given) => [];", "ACT018 ItemSales must declare KeysOf as")]
+    [InlineData("static IEnumerable<string> KeysOf(OrderEvent given, int count) => [];", "ACT018 ItemSales must declare KeysOf as")]
+    [InlineData("static IEnumerable<int> KeysOf(OrderEvent given) => [];", "ACT018 ItemSales must declare KeysOf as")]
+    [InlineData("static string KeysOf(OrderEvent given) => \"a\";", "ACT018 ItemSales must declare KeysOf as")]
+    [InlineData("static IEnumerable<string> KeysOf(OrderEvent given, EventInfo<string> info) => [];", "ACT018 ItemSales has a KeysOf that takes Meadowlark.Foundation.Actors.EventInfo<string>, but each OrderEvent is about one int; take an EventInfo<int>")]
+    public void AKeysOfThatCouldNotBeCalledIsReported(string keys, string expected)
+    {
+        var reported = Assert.Single(GeneratorRun.Of(Events + Protocol + Class("IProjection<OrderEvent, string>")
+            .Replace("public static IEnumerable<string> KeysOf(OrderEvent given) => [\"a\"];", keys, StringComparison.Ordinal)).Reported);
+
+        Assert.StartsWith(expected, $"{reported.Id} {reported.GetMessage(null)}", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Handle(OrderEvent given, EventInfo<string> info)", "Handle takes Meadowlark.Foundation.Actors.EventInfo<string>, but each OrderEvent is about one int; take an EventInfo<int>")]
+    [InlineData("Handle(OrderEvent given, EventInfo<int> info, EventInfo<int> more)", "Handle must not take the same thing twice")]
+    public void AHandlerThatTakesWhatIsKnownWronglyIsReported(string handle, string expected)
+    {
+        var reported = Assert.Single(GeneratorRun.Of(Events + Protocol + Reader("IReaction", "KeysOf(OrderEvent given)", handle)).Reported);
+
+        Assert.Equal("ACT004", reported.Id);
+        Assert.Equal(expected, reported.GetMessage(null));
+    }
+
+    [Fact]
+    public void AnotherMessageHasNoEventInfo() =>
+        AssertReported("ACT004", "which is known only of the events that a projection or reaction reads, but GetSales is a message", Events + Protocol + Class("IReaction<OrderEvent, string>")
+            .Replace("Handle(GetSales request)", "Handle(GetSales request, EventInfo<int> info)", StringComparison.Ordinal));
+
     [Fact]
     public void AnActorReadsOneStream() =>
         AssertReported("ACT018", "must read one union of events", Events + Protocol + Class("IProjection<OrderEvent, string>, IReaction<OrderEvent, string>"));
@@ -144,6 +206,10 @@ public sealed class EventTests
         }
 
         """;
+
+    private static string Reader(string reader, string keys, string handle) => Class($"{reader}<OrderEvent, string>")
+        .Replace("KeysOf(OrderEvent given)", keys, StringComparison.Ordinal)
+        .Replace("Handle(OrderEvent given)", handle, StringComparison.Ordinal);
 
     private static void AssertReported(string id, string text, string source) =>
         Assert.Contains(GeneratorRun.Of(source).Reported, reported => reported.Id == id && reported.GetMessage(null).Contains(text, StringComparison.Ordinal));

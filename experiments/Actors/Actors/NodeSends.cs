@@ -129,10 +129,12 @@ internal sealed class NodeSends : INodeSends
                 (var reason, answer) = await _actors.DeliverAsync(message, command, failures, stopping).ConfigureAwait(false);
 
                 // Others, such as a node that is down, are not the message's fault.
-                if (reason is nameof(WireAnswer.Failed) or nameof(WireAnswer.Refused) or nameof(WireAnswer.TimedOut) && ++failures == NodeWork.FailuresToReport)
+                if (reason is nameof(WireAnswer.Failed) or nameof(WireAnswer.Refused) or nameof(WireAnswer.TimedOut) or INodeActors.NotServed && ++failures == NodeWork.FailuresToReport)
                 {
-                    _actors.ReportStuck(
-                        message.Kind, message.Key, $"Message {message.Number} from '{sender}' was given {failures} times without being handled, the last being {reason}. It is tried again until it is, and later ones from there wait.");
+                    var why = reason == INodeActors.NotServed
+                        ? $"has waited through {failures} tries, as no node serves '{message.Kind}'"
+                        : $"was given {failures} times without being handled, the last being {reason}";
+                    _actors.ReportStuck(message.Kind, message.Key, $"Message {message.Number} from '{sender}' {why}. It is tried again until it is handled, and later ones from there wait.");
                 }
 
                 return reason;

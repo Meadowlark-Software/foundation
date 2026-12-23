@@ -10,7 +10,7 @@ public sealed class WaitingTests : IAsyncDisposable
 
     public WaitingTests()
     {
-        _system = new ChannelActorSystem(_time);
+        _system = new ChannelActorSystem(_time, Ignored.Failure);
     }
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;

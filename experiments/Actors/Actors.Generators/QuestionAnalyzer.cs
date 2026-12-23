@@ -40,21 +40,26 @@ public sealed class QuestionAnalyzer : DiagnosticAnalyzer
         context.RegisterOperationAction(
             found =>
             {
-                if (TargetOf(found.Operation) is { } target && OwnMemberIn(target) is { } member && !ActorTypes.IsNotSaved(member))
+                foreach (var target in TargetsOf(found.Operation))
                 {
-                    methods.Does(found.ContainingSymbol, (found.Operation.Syntax.SpanStart, $"sets {member.Name}"));
+                    if (OwnMemberIn(target) is { } member && !ActorTypes.IsNotSaved(member))
+                    {
+                        methods.Does(found.ContainingSymbol, (target.Syntax.SpanStart, $"sets {member.Name}"));
+                    }
                 }
             },
             OperationKind.SimpleAssignment,
             OperationKind.CompoundAssignment,
             OperationKind.CoalesceAssignment,
+            OperationKind.DeconstructionAssignment,
+            OperationKind.Argument,
             OperationKind.Increment,
             OperationKind.Decrement);
         context.RegisterOperationAction(
             found =>
             {
                 var call = (IInvocationOperation)found.Operation;
-                if (Asked.MayChangeAnother(call))
+                if (Asked.MayChangeAnother(call) || DoesMore(call.TargetMethod))
                 {
                     methods.Does(found.ContainingSymbol, (call.Syntax.SpanStart, $"calls {call.TargetMethod.Name}"));
                 }
@@ -77,11 +82,18 @@ public sealed class QuestionAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    private static IOperation? TargetOf(IOperation operation) => operation switch
+    /// <summary>Tells whether a method has the actor do something else, now or later.</summary>
+    private static bool DoesMore(IMethodSymbol method) =>
+        method.Name is "Publish" or "Remind" or "CancelReminder" or "Schedule" or "Stop"
+        && ActorTypes.Is((method.ReducedFrom ?? method) is { IsExtensionMethod: true } extension ? extension.Parameters[0].Type : method.ContainingType, "IActorContext");
+
+    private static ImmutableArray<IOperation> TargetsOf(IOperation operation) => operation switch
     {
-        IAssignmentOperation assignment => assignment.Target,
-        IIncrementOrDecrementOperation step => step.Target,
-        _ => null,
+        IDeconstructionAssignmentOperation { Target: ITupleOperation tuple } => tuple.Elements,
+        IAssignmentOperation assignment => [assignment.Target],
+        IIncrementOrDecrementOperation step => [step.Target],
+        IArgumentOperation { Parameter.RefKind: RefKind.Ref or RefKind.Out } given => [given.Value],
+        _ => [],
     };
 
     /// <returns>The actor's field or property that is set, or that holds what is, such as an array.</returns>

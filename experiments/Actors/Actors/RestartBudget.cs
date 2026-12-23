@@ -13,6 +13,11 @@ internal sealed class RestartBudget
 
     public bool TryTake(SupervisorDirective.Restart restart)
     {
+        if (restart.MaxRestarts == int.MaxValue)
+        {
+            return true;
+        }
+
         while (_restarts.Count > 0 && _time.GetElapsedTime(_restarts.Peek()) >= restart.Within)
         {
             _restarts.Dequeue();

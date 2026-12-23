@@ -54,7 +54,7 @@ public sealed class FailedAskTests : IAsyncDisposable
         // Handled after the failure, so the asker would have been told of it by now.
         Assert.Equal("answer", (await AskAsync(node, from, new Question(Way.Reply))).Require());
         Assert.False(asked.IsCompleted);
-        await node.Get(DeskMessage.Kind, to).DeliverAsync(new AnswerKept(Beside: false, ThenThrow: false), null, null, Cancellation);
+        _ = await node.Get(DeskMessage.Kind, to).DeliverAsync(new AnswerKept(Beside: false, ThenThrow: false), null, null, Cancellation);
 
         Assert.Equal("late answer", (await asked).Require());
     }
@@ -72,7 +72,7 @@ public sealed class FailedAskTests : IAsyncDisposable
     [Fact]
     public async Task AFailureAfterAnotherActorRefusedTheRequestIsTold()
     {
-        await using var system = new ChannelActorSystem(_time, _store);
+        await using var system = new ChannelActorSystem(_time, Ignored.Failure, _store);
         var stopped = system.Spawn("stopped", () => new Desk(_ => throw new InvalidOperationException(), _wait.Task));
         await system.StopAsync(stopped);
         var desk = system.Spawn("desk", () => new Desk(_ => stopped, _wait.Task));
@@ -92,7 +92,7 @@ public sealed class FailedAskTests : IAsyncDisposable
         var node = await StartBothAsync();
         var asked = AskAsync(node, desk, new Question(Way.Keep));
 
-        await node.Get(DeskMessage.Kind, desk).DeliverAsync(new AnswerKept(beside, ThenThrow: true), null, null, Cancellation);
+        _ = await node.Get(DeskMessage.Kind, desk).DeliverAsync(new AnswerKept(beside, ThenThrow: true), null, null, Cancellation);
 
         Assert.IsType<AskOutcome<string>.Failed>(await asked);
     }
@@ -164,8 +164,8 @@ public sealed class FailedAskTests : IAsyncDisposable
         Assert.IsType<AskOutcome<string>.Failed>(await AskAsync(node, first, new Relay(second, Way.Throw, ThenThrow: false)));
 
         // Each handled after the failure there was supervised.
-        await AskAsync(node, first, new Question(Way.Reply));
-        await AskAsync(node, second, new Question(Way.Reply));
+        _ = await AskAsync(node, first, new Question(Way.Reply));
+        _ = await AskAsync(node, second, new Question(Way.Reply));
         Assert.Equal([first, second], _supervised.Order(StringComparer.Ordinal).OrderBy(name => name != first));
     }
 
@@ -176,7 +176,7 @@ public sealed class FailedAskTests : IAsyncDisposable
 
         Assert.IsType<AskOutcome<string>.Failed>(await AskAsync(node, Here, new Relay(There, Way.Reply, ThenThrow: true)));
 
-        await AskAsync(node, There, new Question(Way.Reply));
+        _ = await AskAsync(node, There, new Question(Way.Reply));
         Assert.Contains("\"questions\":1", _store[$"/desks/{There}"], StringComparison.Ordinal);
     }
 
@@ -209,7 +209,7 @@ public sealed class FailedAskTests : IAsyncDisposable
         var node = await StartBothAsync();
         var asked = AskAsync(node, There, new Question(Way.Keep));
 
-        await node.Get(DeskMessage.Kind, There).DeliverAsync(new AnswerKept(Beside: true, ThenThrow: false), null, null, Cancellation);
+        _ = await node.Get(DeskMessage.Kind, There).DeliverAsync(new AnswerKept(Beside: true, ThenThrow: false), null, null, Cancellation);
 
         Assert.Equal("late answer", (await asked).Require());
     }
@@ -229,11 +229,11 @@ public sealed class FailedAskTests : IAsyncDisposable
 
     private async Task<ActorNode> StartAsync(string name)
     {
-        var node = new ActorNode(new ActorNodeOptions { Name = name }, new DeskPlacement(), _network, _time, _store);
+        var node = new ActorNode(new ActorNodeOptions { Name = name, ActorFailed = Ignored.Failure }, new DeskPlacement(), _network, _time, _store);
         _nodes.Add(node);
         node.Serve(
             DeskMessage.Kind,
-            key => key.EndsWith(Loose, StringComparison.Ordinal) ? new LooseDesk(Find) : new Desk(Find, _wait.Task),
+            key => key.EndsWith(Loose, StringComparison.Ordinal) ? (IActor<DeskMessage>)new LooseDesk(Find) : new Desk(Find, _wait.Task),
             new SpawnOptions { Supervision = Resume });
         await node.StartAsync(Cancellation);
         return node;

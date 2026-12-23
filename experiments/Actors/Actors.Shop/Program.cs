@@ -20,7 +20,7 @@ var options = new ActorNodeOptions
 {
     Name = name,
     Events = new NatsEventLog(nats, "shop"),
-    ActorFailed = (actor, error) => Console.WriteLine($"{actor}: {error.Message}"),
+    ActorFailed = (actor, error) => Console.WriteLine($"{actor} failed: {error.Message}"),
     Replaced = () =>
     {
         Console.WriteLine($"Another process is {name} now.");

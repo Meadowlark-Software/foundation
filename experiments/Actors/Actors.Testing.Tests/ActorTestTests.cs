@@ -41,7 +41,7 @@ public sealed class ActorTestTests : IAsyncDisposable
     [Fact]
     public async Task ADurableMessageIsHandledTwiceByAnActorThatKeepsNoState()
     {
-        _test.Serve(JarMessage.Kind, (node, key) => key.Name == "loose" ? new LooseJar() : new Jar(node, _ => { }));
+        _test.Serve(JarMessage.Kind, (node, key) => key.Name == "loose" ? (IActor<JarMessage>)new LooseJar() : new Jar(node, _ => { }));
 
         Get("a").Pour(new JarId("loose"), 5);
         await _test.SettleAsync(Cancellation);
@@ -284,7 +284,7 @@ public sealed class ActorTestTests : IAsyncDisposable
     {
         Serve(_ => throw new InvalidOperationException("The jar is cracked."));
 
-        await Get("a").DeliverAsync(new Put(1), null, null, Cancellation);
+        _ = await Get("a").DeliverAsync(new Put(1), null, null, Cancellation);
 
         Assert.Equal("/jars/a", Assert.Single(await _test.TakeFailuresAsync(Cancellation)).Actor.ToString());
         await _test.SettleAsync(Cancellation);

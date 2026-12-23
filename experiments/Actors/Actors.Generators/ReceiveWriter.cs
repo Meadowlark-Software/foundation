@@ -26,6 +26,7 @@ internal static class ReceiveWriter
             {
                 Handler.ReplyTo => ", " + replyTo,
                 Handler.Asker => ", context.AskerOf(" + name + ")",
+                Handler.EventInfo => ", " + handler.Case + ".Stream.InfoOf(context)",
                 _ => ", context",
             })) + ")";
             source.AppendLine("            case " + handler.Case + " " + name + ":");
@@ -62,6 +63,9 @@ internal static class ReceiveWriter
                 .AppendLine()
                 .AppendLine("    static bool " + ReaderOf(events, actor) + ".ReadsFromTheFirst => " + (events.IsProjection ? "true" : "false") + ";")
                 .AppendLine()
+                .AppendLine("    static global::System.Collections.Generic.IEnumerable<" + events.Key + "> " + ReaderOf(events, actor)
+                    + ".KeysOf(" + events.Event + " given, global::Meadowlark.Foundation.Actors.EventInfo<" + events.About + "> info) => KeysOf(given" + (events.KeysTakeInfo ? ", info" : string.Empty) + ");")
+                .AppendLine()
                 .AppendLine("    static " + actor.Protocol + " " + ReaderOf(events, actor) + ".MessageOf(" + events.Event + " given) => new " + actor.Protocol + "(given);");
         }
 
@@ -71,5 +75,5 @@ internal static class ReceiveWriter
     }
 
     private static string ReaderOf(EventReaderClass reads, ActorClass actor) =>
-        "global::Meadowlark.Foundation.Actors.IEventReader<" + reads.Event + ", " + actor.Protocol + ">";
+        "global::Meadowlark.Foundation.Actors.IEventReader<" + reads.Event + ", " + reads.About + ", " + reads.Key + ", " + actor.Protocol + ">";
 }

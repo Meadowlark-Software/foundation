@@ -60,7 +60,7 @@ public sealed class MovingTests : IAsyncDisposable
         await PutInAllAsync(frozen);
         foreach (var key in Keys)
         {
-            await frozen.Get(CartMessage.Kind, key).DeliverAsync(new MoveTo("shelf"), null, null, Cancellation);
+            _ = await frozen.Get(CartMessage.Kind, key).DeliverAsync(new MoveTo("shelf"), null, null, Cancellation);
         }
 
         // Nobody serves the shelf yet, so all of it is still to be sent.
@@ -127,7 +127,7 @@ public sealed class MovingTests : IAsyncDisposable
         var a = await StartAsync("a");
         foreach (var key in Keys)
         {
-            await a.Get(TallyMessage.Kind, key).DeliverAsync(new Add(1), null, null, Cancellation);
+            _ = await a.Get(TallyMessage.Kind, key).DeliverAsync(new Add(1), null, null, Cancellation);
         }
 
         // It does not hear at once of the new one, which has read the state of those that are its own now.
@@ -156,7 +156,7 @@ public sealed class MovingTests : IAsyncDisposable
         var a = await StartAsync("a");
         foreach (var each in Enumerable.Range(1, 10))
         {
-            await a.Get(TallyMessage.Kind, $"t{each}").DeliverAsync(new AddIn(each, 60, ThenFail: false), null, null, Cancellation);
+            _ = await a.Get(TallyMessage.Kind, $"t{each}").DeliverAsync(new AddIn(each, 60, ThenFail: false), null, null, Cancellation);
         }
 
         await StartAsync("b");
@@ -177,11 +177,12 @@ public sealed class MovingTests : IAsyncDisposable
         await PutInAllAsync(a);
         foreach (var key in Keys)
         {
-            await a.Get(CartMessage.Kind, key).DeliverAsync(new MoveTo("shelf"), null, null, Cancellation);
+            _ = await a.Get(CartMessage.Kind, key).DeliverAsync(new MoveTo("shelf"), null, null, Cancellation);
         }
 
         // By then it tries every 30 seconds.
         await PassAsync(100);
+        await UntilAsync(() => !_failed.IsEmpty);
         await StartAsync("b");
 
         await UntilAsync(() => CountOnShelf() == Keys.Length, TimeSpan.Zero);
@@ -189,7 +190,7 @@ public sealed class MovingTests : IAsyncDisposable
         // The one that had those that moved does not go on for them.
         await PassAsync(120, step: 5);
         Assert.Equal(Keys.Length, CountOnShelf());
-        Assert.Empty(_failed.OfType<MessageStuckException>());
+        Assert.All(_failed, error => Assert.Contains("no node serves 'stores'", Assert.IsType<MessageStuckException>(error).Message, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -216,7 +217,7 @@ public sealed class MovingTests : IAsyncDisposable
         var a = await StartAsync("a");
         foreach (var each in Enumerable.Range(1, 10))
         {
-            await a.Get(TallyMessage.Kind, $"t{each}").DeliverAsync(new AddIn(each, 2, ThenFail: false), null, null, Cancellation);
+            _ = await a.Get(TallyMessage.Kind, $"t{each}").DeliverAsync(new AddIn(each, 2, ThenFail: false), null, null, Cancellation);
         }
 
         await StartAsync("b");
@@ -239,8 +240,7 @@ public sealed class MovingTests : IAsyncDisposable
         await Task.Delay(TimeSpan.FromMilliseconds(100), TimeProvider.System, Cancellation);
         Assert.Contains("a", _store.Claims);
 
-        await PassAsync(30);
-        Assert.Equal(["b"], _store.Claims);
+        await UntilAsync(() => _store.Claims.SequenceEqual(["b"]));
     }
 
     [Fact]

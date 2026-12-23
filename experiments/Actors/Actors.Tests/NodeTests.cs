@@ -187,7 +187,7 @@ public sealed class NodeTests : IAsyncDisposable
 
     private ActorNode Node(string name, IActorPlacement? placement = null)
     {
-        var node = new ActorNode(new ActorNodeOptions { Name = name }, placement ?? Placement, _network, _time);
+        var node = new ActorNode(new ActorNodeOptions { Name = name, ActorFailed = Ignored.Failure }, placement ?? Placement, _network, _time);
         _nodes.Add(node);
         return node;
     }

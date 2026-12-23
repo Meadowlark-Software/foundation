@@ -274,9 +274,8 @@ internal sealed class WireReader
     private List<(WireMember Member, string Shape)> Properties(INamedTypeSymbol record, string where)
     {
         var members = new List<(WireMember Member, string Shape)>();
-        var properties = record.GetMembers().OfType<IPropertySymbol>()
-            .Where(property => property.DeclaredAccessibility == Accessibility.Public && !property.IsStatic)
-            .ToList();
+        var all = Held(record).ToList();
+        var properties = all.OfType<IPropertySymbol>().Where(property => property.DeclaredAccessibility == Accessibility.Public).ToList();
         if (ActorTypes.OnlyConstructor(record) is not { } constructor)
         {
             Refuse($"{where} is {record.ToDisplayString()}, which is not a positional record with one public constructor");
@@ -295,13 +294,32 @@ internal sealed class WireReader
             members.Add((new WireMember(ActorTypes.CamelCase(parameter.Name), parameter.Name, wire.Code), wire.Shape));
         }
 
-        foreach (var lost in properties.Where(property => property.SetMethod is not null && members.All(member => member.Member.Source != property.Name)))
+        foreach (var lost in all.Where(each => HoldsAValue(each) && members.All(member => member.Member.Source != each.Name)))
         {
-            Refuse($"{record.Name}.{lost.Name} is not a constructor parameter, so its value would be lost");
+            Refuse($"{record.Name}.{lost.Name} is not a constructor parameter, so its value would be lost; make it one, or work it out from them each time, with =>");
         }
 
         return members;
     }
+
+    /// <summary>Finds the fields and properties of a record and those it derives from.</summary>
+    private static IEnumerable<ISymbol> Held(INamedTypeSymbol record)
+    {
+        for (var each = record; each is { SpecialType: SpecialType.None }; each = each.BaseType)
+        {
+            foreach (var member in each.GetMembers().Where(member => member is IFieldSymbol or IPropertySymbol && !member.IsStatic && !member.IsImplicitlyDeclared))
+            {
+                yield return member;
+            }
+        }
+    }
+
+    // Another assembly's property does not show whether it is computed, but one that can be set is not.
+    private static bool HoldsAValue(ISymbol member) => member switch
+    {
+        IPropertySymbol property => property.SetMethod is not null || Mutability.BackingFieldOf(property) is not null,
+        _ => true,
+    };
 
     private static string? Primitive(ITypeSymbol type) => type.SpecialType switch
     {

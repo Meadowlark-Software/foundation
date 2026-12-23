@@ -25,6 +25,10 @@ internal sealed record UnsentMessage(ulong Number, string Kind, string Key, byte
     /// <summary>Gets the request it is the reply to, if it is a reply and not a message of the receiver's protocol.</summary>
     public CommandId? RepliesTo { get; init; }
 
+    /// <summary>Gets when it was published, if it is an event.</summary>
+    public DateTimeOffset? PublishedAt { get; init; }
+
     /// <summary>Makes an event to publish, which its outbox then numbers.</summary>
-    public static UnsentMessage Event(string stream, string key, byte[] json) => new(Number: 0, Kind: ToStream + stream, Key: key, Json: json, WantsReply: false);
+    public static UnsentMessage Event(string stream, string key, byte[] json, DateTimeOffset publishedAt) =>
+        new(Number: 0, Kind: ToStream + stream, Key: key, Json: json, WantsReply: false) { PublishedAt = publishedAt };
 }

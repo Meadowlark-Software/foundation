@@ -144,7 +144,7 @@ public sealed class SendTests : IAsyncDisposable
     public async Task AnActorThatIsNotServedByANodeCannotSend()
     {
         var first = await StartAsync(First);
-        await using var system = new ChannelActorSystem(TimeProvider.System, _store);
+        await using var system = new ChannelActorSystem(TimeProvider.System, Ignored.Failure, _store);
         var failure = new TaskCompletionSource<Exception>();
         var options = new SpawnOptions
         {
@@ -191,7 +191,7 @@ public sealed class SendTests : IAsyncDisposable
 
     private async Task<ActorNode> StartAsync(string name)
     {
-        var node = new ActorNode(new ActorNodeOptions { Name = name }, Placement, _network, TimeProvider.System, _store);
+        var node = new ActorNode(new ActorNodeOptions { Name = name, ActorFailed = Ignored.Failure }, Placement, _network, TimeProvider.System, _store);
         _nodes.Add(node);
         node.Serve(VaultMessage.Kind, _ => new Vault(node));
         await node.StartAsync(Cancellation);

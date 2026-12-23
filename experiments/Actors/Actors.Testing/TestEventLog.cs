@@ -28,24 +28,24 @@ internal sealed class TestEventLog : IEventLog
         }
     }
 
-    public void Add(string stream, string key, byte[] json)
+    public void Add(string stream, string key, byte[] json, DateTimeOffset publishedAt)
     {
         lock (_gate)
         {
             var events = EventsOf(stream);
-            events.Add(new LoggedEvent((ulong)events.Count + 1, key, json));
+            events.Add(new LoggedEvent(Number: (ulong)events.Count + 1, Key: key, Json: json, PublishedAt: publishedAt));
             _changed.SetResult();
             _changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         }
     }
 
-    public ValueTask AppendAsync(string stream, string key, byte[] json, CommandId id, CancellationToken cancellationToken)
+    public ValueTask AppendAsync(string stream, string key, byte[] json, DateTimeOffset publishedAt, CommandId id, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
             if (_added.Add(id))
             {
-                Add(stream, key, json);
+                Add(stream, key, json, publishedAt);
             }
 
             return ValueTask.CompletedTask;

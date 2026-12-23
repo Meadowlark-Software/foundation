@@ -43,7 +43,7 @@ public sealed class LaggingTests
     [Fact]
     public async Task AnActorThatKeepsNoStateMayGoByIt() =>
         Assert.Empty(await AnalyzerRun.OfAsync(Before + Shop(
-            "private int Handle(Peek peek) => 1; [MayWait] private async Task Use() => await _sales.GetSalesAsync();")
+            "private int Handle(Peek peek) => 1; [MayWait] private async Task Use() => _ = await _sales.GetSalesAsync();")
             .Replace(", IStateful<ShopState>", string.Empty, StringComparison.Ordinal)));
 
     private static string Shop(string more) => $$"""

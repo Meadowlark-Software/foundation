@@ -12,6 +12,11 @@ internal sealed class ActorLoop<TMessage>
     // Short beside a save, so that nobody waits much longer for a reply than if each message was saved by itself.
     private static readonly TimeSpan LongestUnsaved = TimeSpan.FromMilliseconds(5);
 
+    private static readonly SupervisorDirective RestartAlways = new SupervisorDirective.Restart(MaxRestarts: int.MaxValue, Within: TimeSpan.Zero);
+
+    // One that fails each time it starts would otherwise do so for good.
+    private static readonly SupervisorDirective RestartSome = new SupervisorDirective.Restart(MaxRestarts: 3, Within: TimeSpan.FromMinutes(1));
+
     private readonly ActorInstance<TMessage> _actor;
     private readonly Mailbox<TMessage> _mailbox;
     private readonly CellContext<TMessage> _context;
@@ -19,20 +24,25 @@ internal sealed class ActorLoop<TMessage>
     private readonly ActorChildren _children;
     private readonly ActorChildren _siblings;
     private readonly TimeProvider _time;
+    private readonly FailureReport _failures;
     private readonly RestartBudget _restarts;
     private long _savedAt;
 
     public ActorLoop(
-        ActorInstance<TMessage> actor, Mailbox<TMessage> mailbox, CellContext<TMessage> context, SpawnOptions options, (ActorChildren Children, ActorChildren Siblings) family, TimeProvider time)
+        ActorInstance<TMessage> actor, Mailbox<TMessage> mailbox, CellContext<TMessage> context, SpawnOptions options, (ActorChildren Children, ActorChildren Siblings) family, ActorRuntime runtime)
     {
         _actor = actor;
         _mailbox = mailbox;
         _context = context;
         _options = options;
         (_children, _siblings) = family;
-        _time = time;
-        _restarts = new RestartBudget(time);
+        _time = runtime.Time;
+        _failures = runtime.Failures;
+        _restarts = new RestartBudget(_time);
     }
+
+    /// <summary>Gets the failure that supervision stopped the actor for, if one did.</summary>
+    public Exception? StoppedFor { get; private set; }
 
     private SavedState State => _actor.State;
 
@@ -144,13 +154,16 @@ internal sealed class ActorLoop<TMessage>
         {
             case Envelope<TMessage>.Message told:
                 var isHandled = await _actor.ReceiveAsync(told, _context).ConfigureAwait(false);
-                return () => told.Handled?.SetResult(isHandled ? new DeliveryOutcome.Handled() : new DeliveryOutcome.TimedOut());
+                return () =>
+                {
+                    (told.ReplyTo as IReplyChannel)?.EndHandler();
+                    told.Handled?.SetResult(isHandled ? new DeliveryOutcome.Handled() : new DeliveryOutcome.TimedOut());
+                };
             case Envelope<TMessage>.SystemSignal signal:
                 await _actor.SignalAsync(signal.Signal, _context).ConfigureAwait(false);
                 break;
             case Envelope<TMessage>.FailedOutside failed:
-                _options.Failing?.Invoke(_actor.Path, null, failed.Error);
-                await SuperviseAsync(failed.Error).ConfigureAwait(false);
+                await SuperviseAsync(failed.Error, Blame(null, failed.Error)).ConfigureAwait(false);
                 break;
             case Envelope<TMessage>.SentHandled sent:
                 await _actor.ForgetSentAsync(sent.Command, sent.Answer, _context).ConfigureAwait(false);
@@ -195,8 +208,21 @@ internal sealed class ActorLoop<TMessage>
         catch (Exception error)
 #pragma warning restore CA1031
         {
-            await SuperviseAsync(error).ConfigureAwait(false);
+            await SuperviseAsync(error, Blame(null, error)).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>Tells of a failure, before anyone who waits is.</summary>
+    /// <returns>Whether it is the actor's own, and not what a test did to it.</returns>
+    private bool Blame(CommandId? command, Exception error)
+    {
+        if (_options.Failing is { } failing)
+        {
+            return failing(_actor.Path, command, error);
+        }
+
+        _failures.Tell(_actor.Path, error);
+        return true;
     }
 
     private async Task FailAsync(Envelope<TMessage> envelope, Exception error)
@@ -213,10 +239,10 @@ internal sealed class ActorLoop<TMessage>
             Envelope<TMessage>.ReminderDue due => due.Command,
             _ => message?.Delivery?.Command,
         };
-        var isToBlame = _options.Failing?.Invoke(_actor.Path, command, error) ?? true;
+        var isToBlame = Blame(command, error);
         var isSetAside = isToBlame && await _actor.TrySetAsideAsync(message?.Delivery, error).ConfigureAwait(false);
         Fail(envelope, isSetAside ? new DeliveryOutcome.Handled() : new DeliveryOutcome.Failed());
-        await SuperviseAsync(error).ConfigureAwait(false);
+        await SuperviseAsync(error, isToBlame, isStarting: envelope is Envelope<TMessage>.SystemSignal { Signal: Signal.Started or Signal.Restarted }).ConfigureAwait(false);
     }
 
     private static void Fail(Envelope<TMessage> envelope, DeliveryOutcome outcome)
@@ -242,11 +268,11 @@ internal sealed class ActorLoop<TMessage>
         }
     }
 
-    private async Task SuperviseAsync(Exception error)
+    private async Task SuperviseAsync(Exception error, bool isToBlame, bool isStarting = false)
     {
         // Whatever the strategy decides, what the failed handler did to the state is undone.
         await _actor.RestoreAsync().ConfigureAwait(false);
-        switch (_options.Supervision(_actor.Path, error))
+        switch (isToBlame ? _options.Supervision?.Invoke(_actor.Path, error) ?? (isStarting ? RestartSome : RestartAlways) : new SupervisorDirective.Resume())
         {
             case SupervisorDirective.Resume:
                 break;
@@ -257,9 +283,11 @@ internal sealed class ActorLoop<TMessage>
                 break;
             case SupervisorDirective.Restart:
             case SupervisorDirective.Stop:
+                StoppedFor = error;
                 _mailbox.RequestStop();
                 break;
             case SupervisorDirective.Escalate:
+                StoppedFor = error;
                 _mailbox.RequestStop();
                 _siblings.Escalate(error);
                 break;

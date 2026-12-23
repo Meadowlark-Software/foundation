@@ -11,7 +11,7 @@ public sealed class StateTests : IAsyncDisposable
 
     public StateTests()
     {
-        _system = new ChannelActorSystem(TimeProvider.System, _store);
+        _system = new ChannelActorSystem(TimeProvider.System, Ignored.Failure, _store);
     }
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -86,14 +86,14 @@ public sealed class StateTests : IAsyncDisposable
     {
         var first = new CommandId("bank", 1);
         var purse = Spawn();
-        await purse.DeliverAsync(new Put(5), null, first, Cancellation);
+        _ = await purse.DeliverAsync(new Put(5), null, first, Cancellation);
         Assert.IsType<DeliveryOutcome.Handled>(await purse.DeliverAsync(new Put(5), null, first, Cancellation));
         await _system.StopAsync(purse);
         purse = Spawn();
 
         Assert.IsType<DeliveryOutcome.Handled>(await purse.DeliverAsync(new Put(5), null, first, Cancellation));
-        await purse.DeliverAsync(new Put(5), null, new CommandId("bank", 2), Cancellation);
-        await purse.DeliverAsync(new Put(5), null, new CommandId("other", 1), Cancellation);
+        _ = await purse.DeliverAsync(new Put(5), null, new CommandId("bank", 2), Cancellation);
+        _ = await purse.DeliverAsync(new Put(5), null, new CommandId("other", 1), Cancellation);
 
         Assert.Equal(15, await CoinsAsync(purse));
     }
@@ -160,7 +160,7 @@ public sealed class StateTests : IAsyncDisposable
     [Fact]
     public async Task AnActorThatKeepsItsStateNeedsSomewhereToKeepIt()
     {
-        await using var system = new ChannelActorSystem(TimeProvider.System);
+        await using var system = new ChannelActorSystem(TimeProvider.System, Ignored.Failure);
 
         var error = Assert.Throws<InvalidOperationException>(() => system.Spawn("purse", () => new Purse()));
 

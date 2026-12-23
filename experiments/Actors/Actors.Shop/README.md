@@ -56,7 +56,8 @@ not placed yet, and `WhenDone` then waits for it.
   pausing NATS three times.
 - Events cost the shop nothing that shows: 200 customers placed 17,800 orders in 20 seconds. Working them all out again
   took 2.4 seconds.
-- `customers` asks for each item's sales once, after `CatchUpAsync` for each order, and need not ask until it is right.
+- `customers` asks for each item's sales once, after `CatchUpAsync` for each order says `CaughtUp`, and need not ask
+  until it is right.
 - `Order` took three lines to publish, and `ItemSales` and `Supplier` needed nothing changed in the others.
 - `customers` waits for each order with one ask, `WhenDone`, which the order keeps in its state until it is done.
 

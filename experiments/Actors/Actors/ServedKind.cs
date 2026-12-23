@@ -26,7 +26,19 @@ internal sealed class ServedKind<TMessage> : IServedKind
 
     public TimeSpan ReplyTimeout => _options.ReplyTimeout;
 
-    public MailboxActorCell<TMessage>? Find(string key) => _actors.FindOrSpawn(key, () => _factory(key), _options, _kind);
+    public MailboxActorCell<TMessage>? Find(string key)
+    {
+        try
+        {
+            return _actors.FindOrSpawn(key, () => _factory(key), _options, _kind);
+        }
+        catch (Exception error)
+        {
+            // Its factory's, or what it lacks. A sender on another node learns of it, if it waits for an answer at all.
+            _runtime.Failures.Tell(ActorPath.TopLevel(_kind.Name).Child(key), error);
+            throw;
+        }
+    }
 
     public void Start(string key) => Find(key);
 
@@ -67,6 +79,7 @@ internal sealed class ServedKind<TMessage> : IServedKind
             DecodeOutcome<TMessage>.Malformed malformed => WireFrame.WriteAnswer(WireAnswer.Refused, malformed.Reason),
             DecodeOutcome<TMessage>.Decoded decoded => await GiveAsync(Get(key), decoded.Message, sending, replies, new Delivery(sending.Command)
             {
+                Event = sending.Event,
                 SentAt = sending.SentAt,
                 Wait = sending.Wait,
                 Failures = sending.Failures,

@@ -43,11 +43,18 @@ internal static class Customers
             }
         }
 
-        // Each order has replied that it is done, so once these are counted, all are, and asking once is enough.
+        // Each order has replied that it is done, so once these are counted, all are, and asking once is enough. A shop that was
+        // killed may be the one that counted, so this waits for the next.
         await Parallel.ForEachAsync(
             placed,
             cancellationToken,
-            async (order, stopping) => await node.CatchUpAsync(ItemSalesMessage.Kind, OrderEvent.Stream, node.Get(OrderMessage.Kind, order), stopping));
+            async (order, stopping) =>
+            {
+                while (await node.CatchUpAsync(ItemSalesMessage.Kind, OrderEvent.Stream, node.Get(OrderMessage.Kind, order), stopping) is not CatchUpOutcome.CaughtUp)
+                {
+                    await Task.Delay(TimeSpan.FromMilliseconds(100), time, stopping);
+                }
+            });
 
         Console.WriteLine($"Orders: {placed.Count} placed, {cancelled} cancelled.");
         for (var thing = 0; thing < things; thing++)

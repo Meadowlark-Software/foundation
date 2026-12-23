@@ -31,8 +31,8 @@ internal sealed class NodeActors : INodeActors
 
         if (message.Stream is { } stream)
         {
-            // Not null, as an actor of a node with none cannot publish.
-            await _link.Options.Events!.AppendAsync(stream: stream, key: message.Key, json: message.Json, id: command, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // Not null, as an actor of a node with none cannot publish. One saved before events had a time gets that of now.
+            await _link.Options.Events!.AppendAsync(stream: stream, key: message.Key, json: message.Json, publishedAt: message.PublishedAt ?? sentAt, id: command, cancellationToken: cancellationToken).ConfigureAwait(false);
             return (null, SentAnswer.None);
         }
 
@@ -51,6 +51,11 @@ internal sealed class NodeActors : INodeActors
         {
             // An ask ends with its node, so when that is gone nobody waits.
             return (null, SentAnswer.None);
+        }
+
+        if (owner is null)
+        {
+            return (INodeActors.NotServed, SentAnswer.None);
         }
 
         if (answer is null)
@@ -104,7 +109,7 @@ internal sealed class NodeActors : INodeActors
     }
 
     public void ReportStuck(string kind, string key, string problem) =>
-        _link.Options.ActorFailed?.Invoke(ActorPath.TopLevel(kind).Child(key), new MessageStuckException(problem));
+        _link.Failures.Tell(ActorPath.TopLevel(kind).Child(key), new MessageStuckException(problem));
 
     public void Finish(string kind, string key, CommandId command)
     {
@@ -143,10 +148,9 @@ internal sealed class NodeActors : INodeActors
                 {
                     _kinds.Of(actor).StartMarked(key);
                 }
-                catch (FormatException error)
+                catch (FormatException)
                 {
-                    // Its kind had keys of another type when it was saved. Trying again would only hold up the others.
-                    _link.Options.ActorFailed?.Invoke(actor, error);
+                    // Its kind had keys of another type when it was saved, which was told. Trying again would only hold up the others.
                 }
             }
         }

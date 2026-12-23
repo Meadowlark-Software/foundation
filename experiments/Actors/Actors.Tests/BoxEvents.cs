@@ -39,3 +39,10 @@ public sealed record AlarmState(int Alarms);
 
 [WireProtocol<string>("bells")]
 public union BellMessage(BoxEvent);
+
+public sealed record GetDay : IQuestion<DayState>;
+
+[WireProtocol<string>("days")]
+public union DayMessage(BoxEvent, GetDay);
+
+public sealed record DayState(int Sum, string? LastBox, DateTimeOffset? LastAt);

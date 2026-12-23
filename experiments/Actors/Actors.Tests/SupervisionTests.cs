@@ -12,7 +12,7 @@ public sealed class SupervisionTests : IAsyncDisposable
 
     public SupervisionTests()
     {
-        _system = new ChannelActorSystem(_time);
+        _system = new ChannelActorSystem(_time, Ignored.Failure);
     }
 
     public async ValueTask DisposeAsync() => await _system.DisposeAsync();

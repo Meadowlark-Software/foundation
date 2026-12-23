@@ -17,7 +17,7 @@ internal static class Rebuild
     /// <returns>A failure for each actor that is not as it was.</returns>
     public static async Task<IReadOnlyList<ActorFailure>> CompareAsync<TActor, TMessage, TKey, TEvent, TAbout>(
         ActorKind<TMessage, TKey> kind, EventStream<TEvent, TAbout> stream, Func<TKey, TActor> make, IReadOnlyList<LoggedEvent> events, IReadOnlyDictionary<string, JsonElement> kept)
-        where TActor : IActor<TMessage>, IReadsEvents<TEvent, TKey>, IEventReader<TEvent, TMessage>
+        where TActor : IActor<TMessage>, IEventReader<TEvent, TAbout, TKey, TMessage>
     {
         var actors = new Dictionary<string, TActor>(StringComparer.Ordinal);
         var failures = new Dictionary<string, Exception>(StringComparer.Ordinal);
@@ -28,7 +28,8 @@ internal static class Rebuild
                 continue; // It has failed the test already.
             }
 
-            foreach (var (name, key) in TActor.KeysOf(given).Select(key => (kind.EncodeKey(key), key)).DistinctBy(each => each.Item1))
+            var about = new GivenEvent(each.Key, each.PublishedAt);
+            foreach (var (name, key) in TActor.KeysOf(given, stream.InfoOf(about)).Select(key => (kind.EncodeKey(key), key)).DistinctBy(each => each.Item1))
             {
                 if (!actors.TryGetValue(name, out var actor))
                 {
@@ -37,8 +38,7 @@ internal static class Rebuild
 
                 try
                 {
-                    // Null, as a projection's handlers take no context, or it does not compile.
-                    await actor.Receive(TActor.MessageOf(given), null!).ConfigureAwait(false);
+                    await actor.Receive(TActor.MessageOf(given), new RebuildContext<TMessage> { Event = about }).ConfigureAwait(false);
                 }
 #pragma warning disable CA1031 // Whatever the handler throws is told to the test.
                 catch (Exception error)

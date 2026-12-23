@@ -3,6 +3,9 @@ namespace Meadowlark.Foundation.Actors;
 /// <summary>What delivering saved messages needs of a node. Each gives <see langword="null"/> once done, or a word for why not.</summary>
 internal interface INodeActors
 {
+    /// <summary>The word for a kind that no node serves now.</summary>
+    const string NotServed = "NotServed";
+
     /// <summary>Tells whether an actor is this node's now.</summary>
     bool IsHere(ActorPath actor);
 

@@ -121,7 +121,7 @@ public sealed class HandleReplyTests : IAsyncDisposable
         for (var number = 1ul; _store[SellerPath]?.Contains("tea #1", StringComparison.Ordinal) is true; number++)
         {
             Assert.True(TimeProvider.System.GetElapsedTime(started) < TimeSpan.FromSeconds(10), _store[SellerPath]);
-            await node.Get(SellerMessage.Kind, "bob").DeliverAsync(new Sell("jam", SellerWay.Return), null, new CommandId("shelf", number), Cancellation);
+            _ = await node.Get(SellerMessage.Kind, "bob").DeliverAsync(new Sell("jam", SellerWay.Return), null, new CommandId("shelf", number), Cancellation);
             await Task.Delay(TimeSpan.FromMilliseconds(5), TimeProvider.System, Cancellation);
         }
     }
@@ -211,9 +211,9 @@ public sealed class HandleReplyTests : IAsyncDisposable
         var options = new SpawnOptions { SetAsideAfter = setAsideAfter, Supervision = Resume };
         foreach (var name in new[] { There, Here })
         {
-            var node = new ActorNode(new ActorNodeOptions { Name = name }, placement, _network, TimeProvider.System, _store);
+            var node = new ActorNode(new ActorNodeOptions { Name = name, ActorFailed = Ignored.Failure }, placement, _network, TimeProvider.System, _store);
             _nodes.Add(node);
-            node.Serve(SellerMessage.Kind, key => key == "loose" ? new LooseSeller() : new Seller(node), options);
+            node.Serve(SellerMessage.Kind, key => key == "loose" ? (IActor<SellerMessage>)new LooseSeller() : new Seller(node), options);
             node.Serve(BuyerMessage.Kind, _ => new Buyer(node, Receiving), options);
             await node.StartAsync(Cancellation);
         }

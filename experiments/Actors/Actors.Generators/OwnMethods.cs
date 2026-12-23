@@ -13,14 +13,23 @@ internal sealed class OwnMethods<T>
     private readonly ConcurrentBag<(ISymbol Method, T Done)> _direct = [];
     private readonly ConcurrentBag<(ISymbol Caller, ISymbol Called)> _calls = [];
 
+    /// <summary>Gets those that do something, or call another.</summary>
+    public IEnumerable<ISymbol> All => _direct.Select(each => each.Method).Concat(_calls.Select(each => each.Caller)).Distinct<ISymbol>(SymbolEqualityComparer.Default);
+
     public void Does(ISymbol method, T done) => _direct.Add((method.OriginalDefinition, done));
 
     public void Calls(ISymbol caller, ISymbol called) => _calls.Add((caller.OriginalDefinition, called.OriginalDefinition));
 
     /// <summary>Finds all that a method does, following the calls it makes.</summary>
-    public IReadOnlyList<T> DoneBy(ISymbol method)
+    public IReadOnlyList<T> DoneBy(ISymbol method) => DoneIn(ReachedFrom([method]));
+
+    /// <summary>Finds what some methods do themselves.</summary>
+    public IReadOnlyList<T> DoneIn(HashSet<ISymbol> methods) => [.. _direct.Where(each => methods.Contains(each.Method)).Select(each => each.Done)];
+
+    /// <summary>Finds some methods and all they call, directly or not.</summary>
+    public HashSet<ISymbol> ReachedFrom(IEnumerable<ISymbol> methods)
     {
-        var reached = new HashSet<ISymbol>(SymbolEqualityComparer.Default) { method.OriginalDefinition };
+        var reached = new HashSet<ISymbol>(methods.Select(each => each.OriginalDefinition), SymbolEqualityComparer.Default);
         var next = new Queue<ISymbol>(reached);
         while (next.Count > 0)
         {
@@ -34,6 +43,6 @@ internal sealed class OwnMethods<T>
             }
         }
 
-        return [.. _direct.Where(each => reached.Contains(each.Method)).Select(each => each.Done)];
+        return reached;
     }
 }

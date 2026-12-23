@@ -7,7 +7,13 @@ internal sealed class NodeKinds
 
     public IReadOnlyCollection<string> Names => _served.Keys;
 
-    public void Add(string kind, IServedKind served) => _served.Add(kind, served);
+    public void Add(string kind, IServedKind served)
+    {
+        if (!_served.TryAdd(kind, served))
+        {
+            throw new InvalidOperationException($"A kind named '{kind}' is already served, and actors are found and saved by that name; give one of the two another in its [WireProtocol], or with As.");
+        }
+    }
 
     /// <returns>The kind, or <see langword="null"/> if this node does not serve it.</returns>
     public IServedKind? Find(string kind) => _served.GetValueOrDefault(kind);

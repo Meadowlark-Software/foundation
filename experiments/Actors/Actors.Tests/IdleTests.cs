@@ -72,7 +72,7 @@ public sealed class IdleTests : IAsyncDisposable
     [Fact]
     public async Task NoMessageIsLostAndNoTwoRunTogetherHoweverOftenAnActorStops()
     {
-        var idleness = TimeSpan.FromMilliseconds(1);
+        var idleness = TimeSpan.FromTicks(1);
         var here = (await StartAsync(Server, idleness)).Get(NapperMessage.Kind, "a");
         var there = (await StartAsync("client", idleness)).Get(NapperMessage.Kind, "a");
 
@@ -87,7 +87,7 @@ public sealed class IdleTests : IAsyncDisposable
     [Fact]
     public async Task OnlyAnActorServedByANodeCanStopWhenIdle()
     {
-        await using var system = new ChannelActorSystem(TimeProvider.System, _store);
+        await using var system = new ChannelActorSystem(TimeProvider.System, Ignored.Failure, _store);
 
         Assert.Throws<ArgumentException>(() => system.Spawn("a", () => new Napper(_log), new SpawnOptions { IdleTimeout = Short }));
     }
@@ -120,7 +120,7 @@ public sealed class IdleTests : IAsyncDisposable
 
     private async Task<ActorNode> StartAsync(string name, TimeSpan idleness)
     {
-        var node = new ActorNode(new ActorNodeOptions { Name = name }, Placement, _network, TimeProvider.System, _store);
+        var node = new ActorNode(new ActorNodeOptions { Name = name, ActorFailed = Ignored.Failure }, Placement, _network, TimeProvider.System, _store);
         _nodes.Add(node);
         if (name == Server)
         {
