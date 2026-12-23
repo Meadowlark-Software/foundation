@@ -1,9 +1,9 @@
 namespace Meadowlark.Foundation.Actors.Groceries;
 
 /// <param name="Text">What a person typed, such as "2 lb ground beef".</param>
-internal sealed record AddRequest(string Text, string By);
+internal sealed record AddRequest(string Text);
 
-internal sealed record TickRequest(string Name, bool IsBought, string By);
+internal sealed record TickRequest(string Name, bool IsBought);
 
 internal sealed record RemoveRequest(string Name);
 

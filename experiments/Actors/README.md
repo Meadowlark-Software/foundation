@@ -75,8 +75,14 @@ var rates = system.Spawn("rates", () => new Rates(http));
 throws at `Serve` if the actor needs an event log that it was not given, and at the first send if it was not started.
 
 `NatsActors.OpenAsync` gives all the nodes of one application share: the way between them, the bucket of their states,
-and the log of their events. Applications of other names share nothing. Another store or transport is given as an
-`ActorBackend`.
+and the log of their events. Applications of other names share nothing. Give it `mostBytes` where the server's space is
+limited, as some hosted servers require: the bucket and each stream may then take that much, and refuse more when full.
+Another store or transport is given as an `ActorBackend`.
+
+No two processes that run at once may have one `Name`, or the later takes it from the earlier. During a deployment the
+old version still runs as the new one starts, so take the name from the container, as from its `HOSTNAME`.
+
+What only asks and tells actors, such as an endpoint, needs no node: `IActors` has both `Get` methods.
 
 A key is a record of one `string`, `Guid`, `int` or `long`, or one of those itself. With a record, another kind's key,
 or any other text at hand, does not compile. `Kind.EncodeKey` and `DecodeKey` give the text it has in paths, the store
@@ -544,6 +550,8 @@ await test.SettleAsync(cancellationToken);
 Assert.Equal(10m, (await test.Get(AccountMessage.Kind, b).GetBalanceAsync(cancellationToken)).Require());
 ```
 
+`ActorTest` is an `IActors` too, so an app's endpoints can be tested with it over HTTP.
+
 - Each actor has a node of its own, so every message and reply crosses as JSON.
 - An actor that keeps its state starts again after each message, unless it has work. What it keeps anywhere else is
   gone.
@@ -614,6 +622,7 @@ total. Kill and restart the banks while it runs.
 
 [`Actors.Shop`](Actors.Shop/README.md) is a larger sample, an order system, and says what was hard about writing it.
 [`Actors.Groceries`](Actors.Groceries/README.md) is an app to use at home, a grocery list and meal plan for the phone.
+It is the example of a web app with sign-in that is hosted.
 
 `dotnet publish Actors.Sample -c Release` makes one native executable of it, with no trimming or AOT warnings.
 
@@ -797,6 +806,7 @@ forget what it holds. An actor with a timer, a child, work it gave `Run`, or a w
 
 ## Not done
 
+- A node does not choose its own name, so an app that gives a fixed one finds out only when it is deployed.
 - `ActorShapes.txt` does not record the JSON that the library itself writes around a state or message, so nothing but a
   test notices a change to that.
 - An old version of a record cannot be dropped once nothing is saved in it, as nothing knows when that is.

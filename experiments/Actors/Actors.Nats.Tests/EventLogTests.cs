@@ -43,6 +43,26 @@ public sealed class EventLogTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task AFullLogRefusesAnEventRatherThanDropTheFirst()
+    {
+        // Though a stream would drop the first unless told not to.
+        var log = Open(config => config with { MaxBytes = 2_000, Discard = StreamConfigDiscard.Old });
+        var number = 0UL;
+
+        await Assert.ThrowsAsync<NatsJSApiException>(async () =>
+        {
+            while (number < 100)
+            {
+                await AppendAsync(log, "a", $"{number + 1}", ++number);
+            }
+        });
+
+        Assert.True(number > 2);
+        await using var events = log.ReadAsync(Stream, 0, Cancellation).GetAsyncEnumerator(Cancellation);
+        Assert.Equal((1UL, "a", "1"), await NextAsync(events));
+    }
+
+    [Fact]
     public async Task ARepeatIsNotAddedThoughTheServerHasForgottenItsId()
     {
         // The shortest that a server allows.

@@ -6,5 +6,11 @@
   <ItemGroup>
     <ProjectReference Include="../Actors.Groceries/Actors.Groceries.csproj" />
     <ProjectReference Include="../Actors.Testing/Actors.Testing.csproj" />
+    <ProjectReference Include="../../../src/Web.Testing/Web.Testing.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The provider that Web.SignIn's own tests sign in through. -->
+    <Compile Include="../../../test/Web.SignIn.Tests/FakeOpenIdProvider.cs" Link="FakeOpenIdProvider.cs" />
   </ItemGroup>
 </Project>

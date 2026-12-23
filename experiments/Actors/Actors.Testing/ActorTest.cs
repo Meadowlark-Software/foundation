@@ -23,7 +23,7 @@ namespace Meadowlark.Foundation.Actors.Testing;
 /// The same happens each time, with nothing left to chance. A message that is only told or asked arrives once, as losing it
 /// would fail a test of an actor that is right.
 /// </remarks>
-public sealed class ActorTest : IAsyncDisposable
+public sealed class ActorTest : IActors, IAsyncDisposable
 {
     private const string Tester = "test";
 

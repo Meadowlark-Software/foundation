@@ -16,6 +16,7 @@ let monday = mondayOf(new Date());
 let habits = [];
 let problem = "";
 let isLive = true;
+let isSignedIn = true;
 
 // What this phone did that the server has not confirmed, oldest first, kept so that a dead spot in the store loses nothing.
 let waiting = saved("waiting", []);
@@ -68,7 +69,8 @@ async function send() {
         body: next.body ? JSON.stringify(next.body) : undefined,
         signal: AbortSignal.timeout(10000),
       });
-      if (answer.status >= 500) throw new Error("later");
+      if (answer.status === 401) return void askSignIn();
+      if (answer.status >= 500 || answer.status === 429) throw new Error("later");
       if (!answer.ok) say(await answer.text() || "That could not be saved.");
       waiting.shift();
       if (answer.ok && next.path.startsWith("/api/list/")) confirmed.push(next);
@@ -92,17 +94,18 @@ function say(text) {
 
 let live;
 let isFirst = {};
+let losing;
 
 function follow() {
   live?.close();
   isFirst = { list: true, week: true, cookbook: true };
   live = new EventSource(`/api/live/${written(monday)}`);
-  live.onopen = () => { isLive = true; isFirst = { list: true, week: true, cookbook: true }; send(); render(); };
+  live.onopen = () => { clearTimeout(losing); losing = undefined; isLive = true; isFirst = { list: true, week: true, cookbook: true }; send(); render(); };
   live.onerror = () => {
-    isLive = false;
-    render();
-    // The browser gives up for good on some errors.
-    if (live.readyState === EventSource.CLOSED) setTimeout(follow, 3000);
+    // A host may end a connection every few minutes, and the next is there before anyone need know.
+    losing ??= setTimeout(() => { isLive = false; render(); }, 4000);
+    // The browser gives up for good on some errors, such as when nobody is signed in.
+    if (live.readyState === EventSource.CLOSED) setTimeout(async () => { if (await findMe()) follow(); }, 1000);
   };
   for (const name of ["list", "week", "cookbook"]) {
     live.addEventListener(name, event => { take(name, JSON.parse(event.data), isFirst[name]); isFirst[name] = false; render(); });
@@ -135,7 +138,7 @@ async function learnHabits() {
 function itemsNow() {
   let items = list.items;
   for (const { path, body } of [...confirmed, ...waiting]) {
-    if (path === "/api/list/tick") items = items.map(item => item.name === body.name ? { ...item, boughtBy: body.isBought ? body.by : null } : item);
+    if (path === "/api/list/tick") items = items.map(item => item.name === body.name ? { ...item, boughtBy: body.isBought ? me : null } : item);
     if (path === "/api/list/remove") items = items.filter(item => item.name !== body.name);
     if (path === "/api/list/finish") items = items.filter(item => !item.boughtBy);
   }
@@ -154,7 +157,7 @@ function row(item) {
   const tick = el("button", { type: "button", className: item.boughtBy ? "item has" : "item" },
     el("span", { className: "box" }), el("span", { className: "name" }, item.name), el("span", { className: "why" }, why(item)));
   tick.setAttribute("aria-pressed", item.boughtBy ? "true" : "false");
-  tick.onclick = () => tell("POST", "/api/list/tick", { name: item.name, isBought: !item.boughtBy, by: me });
+  tick.onclick = () => tell("POST", "/api/list/tick", { name: item.name, isBought: !item.boughtBy });
   const more = el("button", { type: "button", className: "more" }, "⋯");
   more.setAttribute("aria-label", `Change ${item.name}`);
   more.onclick = () => changeItem(item);
@@ -191,7 +194,7 @@ function showList() {
   if (usuals.length > 0) {
     shown.push(el("section", { className: "usuals" }, el("h2", {}, "You often buy"), el("div", {}, ...usuals.map(habit => {
       const add = el("button", { type: "button" }, habit.name);
-      add.onclick = () => tell("POST", "/api/list/add", { text: habit.name, by: me }, habit.name);
+      add.onclick = () => tell("POST", "/api/list/add", { text: habit.name }, habit.name);
       return add;
     }))));
   }
@@ -261,6 +264,8 @@ function changeDinner(day, dinner) {
 function showMeals() {
   const add = el("button", { type: "button", className: "main-action" }, "Add a meal");
   add.onclick = () => editMeal(null);
+  const out = el("button", { type: "button", className: "plain-action" }, "Sign out");
+  out.onclick = signOut;
   const meals = [...cookbook.meals].sort((one, other) => one.name.localeCompare(other.name));
   $("meals-content").replaceChildren(
     meals.length > 0
@@ -271,7 +276,7 @@ function showMeals() {
         return el("li", {}, edit);
       }))
       : el("div", { className: "empty" }, el("h2", {}, "No meals yet"), el("p", {}, "Add the dinners you make often. Planning one puts what it needs on the list.")),
-    add);
+    add, el("p", { className: "account" }, `Signed in as ${me}.`, out));
 }
 
 // randomUUID is missing where the page came without HTTPS, as it does at home.
@@ -317,20 +322,65 @@ function close() {
   $("dialog").close();
 }
 
-function askName() {
-  const name = el("input", { maxLength: 40, required: true, autocomplete: "given-name", value: me });
-  const form = el("form", {}, el("label", {}, "Your name, so that the other knows who has what", name), el("button", { className: "main-action" }, "Start"));
-  form.onsubmit = event => {
-    event.preventDefault();
-    if (!name.value.trim()) return;
-    me = name.value.trim();
-    save("me", me);
-    close();
-    render();
-  };
-  open("Who is this?", form);
-  $("dialog").addEventListener("cancel", event => { if (!me) event.preventDefault(); }, { once: true });
+// ---- Who it is.
+
+// Asks the server who is signed in, and goes on with whom it last was if there is no connection.
+async function findMe() {
+  try {
+    const answer = await fetch("/api/session");
+    if (answer.status === 401) { askSignIn(); return false; }
+    if (answer.ok) {
+      me = (await answer.json()).name ?? "Someone";
+      save("me", me);
+      if (!isSignedIn) { isSignedIn = true; close(); }
+      render();
+    }
+  } catch { /* As above. */ }
+  return true;
 }
+
+async function askSignIn() {
+  if (!isSignedIn) return;
+  isSignedIn = false;
+  live?.close();
+  clearTimeout(losing);
+  losing = undefined;
+  isLive = true;
+  render();
+  const failed = document.cookie.split("; ").some(each => each.startsWith("sign-in-failed="));
+  if (failed) document.cookie = "sign-in-failed=; path=/; max-age=0";
+  const why = el("p", {}, failed ? "That did not work. Only accounts that were let in can use this list." : "This list is for those who share it.");
+  const go = el("button", { type: "button", className: "main-action" }, "Sign in");
+  go.onclick = () => { location.href = "/api/session/sign-in?returnUrl=/"; };
+  open("Groceries", why, await isDevelopment() ? nameForm() : go);
+}
+
+// On a developer's computer there is no provider, and a name is enough.
+async function isDevelopment() {
+  try { return (await fetch("/api/session/development")).status === 204; } catch { return false; }
+}
+
+function nameForm() {
+  const name = el("input", { maxLength: 40, required: true, autocomplete: "given-name", value: me });
+  const form = el("form", {}, el("label", {}, "Your name", name), el("button", { className: "main-action" }, "Sign in"));
+  form.onsubmit = async event => {
+    event.preventDefault();
+    await fetch("/api/session/development", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: name.value }) });
+    if (await findMe()) { follow(); send(); }
+  };
+  return form;
+}
+
+async function signOut() {
+  if (waiting.length > 0 && !confirm("Some changes were not sent yet, and will be lost. Sign out?")) return;
+  try {
+    if (!(await fetch("/api/session", { method: "DELETE" })).ok) throw new Error("later");
+    localStorage.clear();
+    location.reload();
+  } catch { say("You are still signed in, as there is no connection."); render(); }
+}
+
+$("dialog").addEventListener("cancel", event => { if (!isSignedIn) event.preventDefault(); });
 
 // ---- All of it.
 
@@ -342,7 +392,8 @@ function render() {
     : !isLive ? "No connection. You can go on, and it is sent later." : "");
   $("notice").textContent = notice;
   $("notice").hidden = !notice;
-  for (const name of ["list", "week", "meals"]) $(name).hidden = name !== view;
+  for (const name of ["list", "week", "meals"]) $(name).hidden = name !== view || !isSignedIn;
+  document.querySelector("footer").hidden = !isSignedIn;
   $("add").hidden = view !== "list";
   for (const tab of document.querySelectorAll(".tabs button")) {
     if (tab.dataset.view === view) tab.setAttribute("aria-current", "page"); else tab.removeAttribute("aria-current");
@@ -362,7 +413,7 @@ function turnTo(other) {
 $("add").onsubmit = event => {
   event.preventDefault();
   const typed = $("add-text").value.trim();
-  if (typed) tell("POST", "/api/list/add", { text: typed, by: me }, typed);
+  if (typed) tell("POST", "/api/list/add", { text: typed }, typed);
   $("add-text").value = "";
 };
 $("week-before").onclick = () => turnTo(plus(monday, -7));
@@ -370,9 +421,7 @@ $("week-after").onclick = () => turnTo(plus(monday, 7));
 for (const tab of document.querySelectorAll(".tabs button")) tab.onclick = () => { view = tab.dataset.view; scrollTo(0, 0); render(); };
 
 // A phone that slept may hold a connection that is dead without knowing.
-document.addEventListener("visibilitychange", () => { if (!document.hidden) follow(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && isSignedIn) follow(); });
 
 render();
-follow();
-send();
-if (!me) askName();
+findMe().then(isIn => { if (isIn) { follow(); send(); } });
