@@ -11,8 +11,8 @@ export interface SortOrder<K extends string = string> {
  *
  * @param current - The current sort order.
  * @param by - The column that was clicked.
- * @param firstDescending - A function that says whether a newly sorted column starts descending. The default starts every column descending.
- * @returns The current column reversed, or the clicked column in its first direction.
+ * @param firstDescending - A function that determines whether a column starts in descending order. By default, every column does.
+ * @returns The reverse of the current order if `by` is its column; otherwise, `by` in its starting direction.
  */
 export function nextOrder<K extends string>(current: SortOrder<K>, by: K, firstDescending: (column: K) => boolean = () => true): SortOrder<K> {
     return by === current.by ? { by, descending: !current.descending } : { by, descending: firstDescending(by) };
@@ -22,11 +22,11 @@ export function nextOrder<K extends string>(current: SortOrder<K>, by: K, firstD
  * Sorts rows by a column.
  *
  * @remarks
- * Text is compared in the locale's order, with embedded numbers by size, and numbers by size. Rows with a `null` value
+ * Text is compared in the locale's order, and numbers, including those within text, by value. Rows with a `null` value
  * come last in either direction. The sort is stable.
  *
- * Use it only for a table that holds every row; rows loaded a page at a time come in the API's order, as
- * {@link pagedLoadable} says.
+ * Use it only for a table that holds every row. For rows loaded a page at a time with {@link pagedLoadable}, the API
+ * sorts the rows.
  *
  * @param rows - The rows to sort.
  * @param order - The sort order.
@@ -72,13 +72,13 @@ export function sortParamOf<K extends string>(order: SortOrder<K>, start: K, sta
 }
 
 /**
- * Returns the sort order in a query parameter value written by {@link sortParamOf}.
+ * Returns the sort order for a query parameter value from {@link sortParamOf}.
  *
  * @param param - The query parameter value.
  * @param columns - The table's sortable columns.
  * @param start - The column the table starts sorted by.
  * @param startDescending - Whether the table starts in descending order.
- * @returns The sort order, or the starting order if `param` is missing or names no column.
+ * @returns The sort order, or the starting order if `param` is `null` or names no column in `columns`.
  */
 export function sortOrderFrom<K extends string>(param: string | null, columns: readonly K[], start: K, startDescending = false): SortOrder<K> {
     const descending = param?.startsWith('-') ?? false;

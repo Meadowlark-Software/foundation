@@ -33,7 +33,7 @@ public static class JobBoardEndpointExtensions
         if (endpoints.ServiceProvider.GetService<IJobBoard>() is null)
         {
             throw new InvalidOperationException(
-                "MapJobBoard needs the job board builder.AddJobsServices() registers, as AddScheduledJob does; call it before builder.Build().");
+                "MapJobBoard needs the job board that builder.AddJobsServices() or AddScheduledJob registers. Call either before builder.Build().");
         }
 
         return endpoints.MapGet(pattern, (IJobBoard board) => TypedResults.Ok(board.Snapshot().Select(JobOnBoard.Of).ToList()))

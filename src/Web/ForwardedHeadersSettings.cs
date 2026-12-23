@@ -22,11 +22,11 @@ public sealed record ForwardedHeadersSettings : ICheckedSettings
     /// </summary>
     internal const string AspNetReadsHeaders = "FORWARDEDHEADERS_ENABLED";
 
-    /// <summary>Gets the addresses of trusted proxies, such as <c>10.0.0.5</c>.</summary>
+    /// <summary>Gets the addresses of trusted proxies, such as <c>10.0.0.5</c>. The default is empty.</summary>
     /// <remarks>An entry that is not an IP address stops the app from starting.</remarks>
     public IReadOnlyList<string> KnownProxies { get; init; } = [];
 
-    /// <summary>Gets the networks of trusted proxies, such as <c>10.0.0.0/8</c>.</summary>
+    /// <summary>Gets the networks of trusted proxies, such as <c>10.0.0.0/8</c>. The default is empty.</summary>
     /// <remarks>An entry that is not a network stops the app from starting.</remarks>
     public IReadOnlyList<string> KnownNetworks { get; init; } = [];
 
@@ -35,8 +35,8 @@ public sealed record ForwardedHeadersSettings : ICheckedSettings
     /// one. The default is 1.
     /// </summary>
     /// <remarks>
-    /// Too low, and every visitor seems to come from the nearest proxy; too high, and a browser can spoof its address. A value
-    /// below 1 stops the app from starting.
+    /// If the value is too low, every visitor appears to come from the nearest proxy. If it is too high, a client can spoof
+    /// its address. A value below 1 stops the app from starting.
     /// </remarks>
     public int ForwardLimit { get; init; } = 1;
 
@@ -78,7 +78,7 @@ public sealed record ForwardedHeadersSettings : ICheckedSettings
         !aspNetReadsHeaders || TrustAnyProxy || KnownProxies.Count > 0 || KnownNetworks.Count > 0,
         nameof(TrustAnyProxy),
         $"true, or a proxy listed in {SectionName}:{nameof(KnownProxies)} or {nameof(KnownNetworks)}, while ASPNETCORE_{AspNetReadsHeaders} " +
-        "is set, or ASP.NET would take any sender's word for its address and scheme; set it only where nothing but the platform's ingress can reach the API");
+        "is set, because ASP.NET otherwise trusts the address and scheme that any sender gives; set it to true only where nothing but the platform's ingress can reach the API");
 
     internal void ApplyTo(ForwardedHeadersOptions options)
     {

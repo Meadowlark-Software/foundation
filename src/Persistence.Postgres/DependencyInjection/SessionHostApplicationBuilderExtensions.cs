@@ -16,7 +16,7 @@ namespace Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 /// <summary>Provides extension methods that store signed-in sessions in a Postgres context instead of the cookie.</summary>
 public static class SessionHostApplicationBuilderExtensions
 {
-    /// <summary>The default name of the job that removes expired sessions, as used on the job board and in <c>Jobs:Off</c>.</summary>
+    /// <summary>The default name of the job that removes expired sessions, as used on the job board and in the <c>Jobs</c> settings.</summary>
     public const string SweeperJobName = "session-sweeper";
 
     /// <summary>
@@ -30,10 +30,13 @@ public static class SessionHostApplicationBuilderExtensions
     /// <remarks>
     /// <para>
     /// Each request reads its session's row. Ending a session deletes the row, so it ends in every browser that holds a
-    /// copy of the cookie. It registers an <see cref="IPersonSignOuts"/> that deletes all of a person's rows, in place of
-    /// any other and whether called before or after <c>AddCookieSignIn</c>, whose sign-out then also ends the person's other
-    /// sessions, on every instance and with no <c>IDistributedCache</c>. The tickets are protected with data protection, whose keys every process must share, as
+    /// copy of the cookie. The tickets are protected with data protection, whose keys every process must share, as
     /// <c>AddPostgresDataProtection</c> arranges.
+    /// </para>
+    /// <para>
+    /// It registers an <see cref="IPersonSignOuts"/> that deletes all of a person's rows, in place of any other, whether
+    /// called before or after <c>AddCookieSignIn</c>. Signing out with <c>AddCookieSignIn</c> then also ends the person's
+    /// other sessions, on every instance, without an <c>IDistributedCache</c>.
     /// </para>
     /// <para>
     /// With <c>AddCookieSignIn</c>, signing in on a request that already carries a session ends that session and gives
@@ -41,9 +44,10 @@ public static class SessionHostApplicationBuilderExtensions
     /// call <c>HttpContext.SignOutAsync</c> before signing in, or the old key opens the new session.
     /// </para>
     /// <para>
-    /// It registers a scheduled job named <see cref="SweeperJobName"/> that removes expired sessions with <see cref="SessionSettings"/>' defaults; the job does not run in the build that
-    /// writes the OpenAPI document. The context's model must call <see cref="SessionModelBuilderExtensions.HasSessions"/>,
-    /// or the host fails to start with an <see cref="OptionsValidationException"/>.
+    /// It registers a scheduled job named <see cref="SweeperJobName"/> that removes expired sessions, with the default
+    /// <see cref="SessionSettings"/>. The job does not run in the build that writes the OpenAPI document. The context's
+    /// model must call <see cref="SessionModelBuilderExtensions.HasSessions"/>, or the host fails to start with an
+    /// <see cref="OptionsValidationException"/>.
     /// </para>
     /// </remarks>
     public static IHostApplicationBuilder AddPostgresSessions<TContext>(this IHostApplicationBuilder builder)
@@ -75,7 +79,7 @@ public static class SessionHostApplicationBuilderExtensions
         builder.Services.AddPostgresServices();
         builder.Services.AddDataProtection();
         builder.Services.AddSingleton<ContextTicketStore<TContext>>();
-        // Replaced, as AddCookieSignIn, if called first, has registered its own record of sign-outs, and kept if called next.
+        // Replace, because AddCookieSignIn registers its own IPersonSignOuts if called first. Called later, it keeps this one.
         builder.Services.Replace(ServiceDescriptor.Singleton<IPersonSignOuts, ContextPersonSignOuts<TContext>>());
         builder.Services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IValidateOptions<CookieAuthenticationOptions>, ContextSessionsValidation<TContext>>());
@@ -86,7 +90,7 @@ public static class SessionHostApplicationBuilderExtensions
         builder.Services.AddScheduledJob<SessionSweeperJob<TContext>>(new JobSchedule
         {
             Name = settings.SweeperJobName,
-            Description = $"Removes the sessions in {typeof(TContext).Name} that have lapsed.",
+            Description = $"Removes expired sessions from {typeof(TContext).Name}.",
             RetryAfterFailure = settings.RetryAfterFailure,
         });
         return builder;

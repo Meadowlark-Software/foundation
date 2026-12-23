@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Routing;
 
 namespace Meadowlark.Foundation.Web.Testing;
 
-/// <summary>Represents the registrations, endpoints and settings of an <see cref="ApiSite"/>.</summary>
+/// <summary>Represents the registrations, endpoints, and settings of an <see cref="ApiSite"/>.</summary>
 public sealed class ApiSiteOptions
 {
     /// <summary>
@@ -18,9 +18,8 @@ public sealed class ApiSiteOptions
     /// them in the service. The default is empty, which hosts none.
     /// </summary>
     /// <remarks>
-    /// Only these controllers are hosted, whatever else their assemblies hold, so one test's controllers do not answer
-    /// another's requests. Their routes are under <see cref="Prefix"/>, so a controller routed <c>notes</c> answers
-    /// <c>api/notes</c>.
+    /// Other controllers in the same assemblies are not hosted. With the default <see cref="Prefix"/>, a controller routed
+    /// <c>notes</c> answers <c>api/notes</c>.
     /// </remarks>
     public IReadOnlyList<Type> Controllers { get; init; } = [];
 
@@ -28,7 +27,7 @@ public sealed class ApiSiteOptions
     /// Gets the action that registers the services the endpoints need, such as a substitute for a service they call. It runs
     /// after <c>AddWebDefaults</c> and the test sign-in are registered.
     /// </summary>
-    /// <remarks>Do not register another sign-in, such as <c>AddCookieSignIn</c>; it would replace the test's.</remarks>
+    /// <remarks>Do not register another sign-in, such as <c>AddCookieSignIn</c>, which would replace the test sign-in.</remarks>
     public Action<WebApplicationBuilder>? Register { get; init; }
 
     /// <summary>
@@ -48,7 +47,7 @@ public sealed class ApiSiteOptions
     /// <summary>Gets the path the endpoints are mapped under. The default is <c>api</c>.</summary>
     public string Prefix { get; init; } = "api";
 
-    /// <summary>Gets the host environment's name. The default is <c>Production</c>, so tests see what users see.</summary>
+    /// <summary>Gets the host environment's name. The default is <c>Production</c>.</summary>
     public string Environment { get; init; } = "Production";
 
     /// <summary>

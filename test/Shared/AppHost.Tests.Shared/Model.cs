@@ -15,7 +15,8 @@ public static class Model
 
     public static IDistributedApplicationBuilder CreateBuilder() => CreateBuilder([]);
 
-    // As `aspire publish` starts an app host, and as a service's test builds its app host's model to read what a deployment gives.
+    // Uses the arguments with which `aspire publish` starts an app host, and with which a service's test builds its
+    // model.
     public static IDistributedApplicationBuilder CreatePublishBuilder() => CreateBuilder(["--operation", "publish"]);
 
     // The publishers read the model only as the app starts, so running the publish step is the only way to see what
@@ -47,8 +48,9 @@ public static class Model
         }
     }
 
-    // Raised as the app starts, before the orchestrator or any publisher reads the model. When run, Aspire's own handlers
-    // of it ask for the orchestrator's paths though they start nothing, so they are given ones that are not there.
+    // Raises the event that Aspire raises when the app starts, before the orchestrator or any publisher reads the
+    // model. When run, Aspire's own handlers need the orchestrator's paths but start nothing, so the paths do not have
+    // to exist.
     public static async Task StartingAsync(IDistributedApplicationBuilder builder)
     {
         if (!builder.ExecutionContext.IsPublishMode)
@@ -70,7 +72,7 @@ public static class Model
             ProjectDirectory = Path.Combine(RepositoryRoot, "src", "Templates", "content", "Repository", "src", "AppHost"),
         });
 
-    // Publishing writes each value as the expression a deployment resolves, so nothing has to be started or allocated.
+    // Reads each value as the expression a deployment resolves, so nothing has to be started or allocated.
     public static async Task<IReadOnlyDictionary<string, string>> EnvironmentAsync(IResource resource)
     {
         var configuration = await ExecutionConfigurationBuilder.Create(resource)
@@ -80,7 +82,7 @@ public static class Model
         return configuration.EnvironmentVariables.ToDictionary(variable => variable.Key, variable => variable.Value, StringComparer.Ordinal);
     }
 
-    // Aspire makes every .NET project wait for the build of the projects, an internal resource that is not ours to check.
+    // Aspire makes every .NET project wait for the build of the projects, an internal resource that the tests ignore.
     public static IReadOnlyList<WaitAnnotation> Waits(IResource resource) =>
         [.. resource.Annotations.OfType<WaitAnnotation>().Where(wait => wait.Resource.GetType().Name != "DotnetProjectBuildResource")];
 }

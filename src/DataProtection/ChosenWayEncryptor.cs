@@ -18,7 +18,7 @@ internal sealed class ChosenWayEncryptor : IXmlEncryptor
 
     public ChosenWayEncryptor(KeyProtectionCheck check, IConfigurationSection section, IReadOnlyList<WayEncryption> ways, IServiceProvider services)
     {
-        // A failed attempt is not kept, so a secret that becomes readable later is used then.
+        // A failed attempt is not cached, so a secret that becomes readable later is used then.
         _encryptor = new Lazy<IXmlEncryptor>(() => Make(check, section, ways, services), LazyThreadSafetyMode.PublicationOnly);
     }
 
@@ -31,7 +31,7 @@ internal sealed class ChosenWayEncryptor : IXmlEncryptor
     private static IXmlEncryptor Make(KeyProtectionCheck check, IConfigurationSection section, IReadOnlyList<WayEncryption> ways, IServiceProvider services)
     {
         var chosen = check.Chosen()
-            ?? throw new InvalidOperationException("No way was chosen to encrypt the keys, so none should have been asked to encrypt one.");
+            ?? throw new InvalidOperationException("An encryptor was requested, but no way of encrypting the keys is chosen.");
         var options = new KeyManagementOptions();
         foreach (var way in ways.Where(way => string.Equals(way.Way, chosen, StringComparison.OrdinalIgnoreCase)))
         {
@@ -39,13 +39,13 @@ internal sealed class ChosenWayEncryptor : IXmlEncryptor
                 ?? way.Configuration.ImplementationFactory?.Invoke(services)
                 ?? ActivatorUtilities.CreateInstance(
                     services,
-                    // A descriptor that is not keyed has an instance, a factory or a type.
+                    // A descriptor that is not keyed has an instance, a factory, or a type.
                     way.Configuration.ImplementationType!));
             configuration.Configure(options);
         }
 
         return options.XmlEncryptor
             ?? throw new InvalidOperationException(
-                $"{SharedDataProtection.SectionName}:{SharedDataProtection.ProtectionKey} is {section[SharedDataProtection.ProtectionKey]}, whose way registered no encryptor of new keys.");
+                $"{SharedDataProtection.SectionName}:{SharedDataProtection.ProtectionKey} is '{section[SharedDataProtection.ProtectionKey]}', but that way registered no encryptor for new keys.");
     }
 }

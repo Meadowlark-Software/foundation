@@ -26,7 +26,7 @@ public sealed class AnswerCacheTests : IAsyncLifetime
         _site = WebSite.Create(
             app =>
             {
-                // No API prefix, so an answer's Cache-Control is only what the cache and the endpoint set.
+                // Without an API prefix, only the cache and the endpoint set Cache-Control.
                 app.UseWebDefaults(new WebPipeline { ServesClientFiles = false, ApiPrefix = null });
                 app.MapGet(Kept, () => TypedResults.Ok(Interlocked.Increment(ref _answers)))
                     .CacheAnswers(TimeSpan.FromMinutes(5))
@@ -53,8 +53,8 @@ public sealed class AnswerCacheTests : IAsyncLifetime
 
     public ValueTask DisposeAsync() => _site.DisposeAsync();
 
-    // The server copies an answer's headers to keep as its body starts, before OnStarting runs, so a Cache-Control set
-    // there would be missing from every answer the cache replays.
+    // The output cache copies a response's headers before OnStarting runs, so a Cache-Control set there would be missing
+    // from every replayed response.
     [Fact]
     public async Task AKeptAnswerIsReplayedWithTheCacheControlItWasFirstGiven()
     {
@@ -111,7 +111,6 @@ public sealed class AnswerCacheTests : IAsyncLifetime
         Assert.NotEqual(true, response.Headers.CacheControl?.Public);
     }
 
-    // Before, CacheAnswers wrote its own header over the one the endpoint set.
     [Fact]
     public async Task AnEndpointsOwnCacheControlIsKept()
     {

@@ -1,15 +1,71 @@
-import { provideRouter } from '@angular/router';
-import { assertAccessible } from '@meadowlark-software/angular/testing';
-import { render, screen } from '@testing-library/angular';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { Session, provideSession } from '@meadowlark-software/angular';
+import { assertAccessible, flushProblem } from '@meadowlark-software/angular/testing';
+import { fireEvent, render, screen, waitFor } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
 import { App } from './app';
 
+const SESSION = '/api/session';
+
+async function renderApp() {
+    const rendered = await render(App, {
+        providers: [
+            provideHttpClient(),
+            provideHttpClientTesting(),
+            provideRouter([{ path: 'sign-in', children: [] }]),
+            provideSession({ loadOnStart: false }),
+        ],
+    });
+    return { ...rendered, http: TestBed.inject(HttpTestingController) };
+}
+
+async function renderSignedIn() {
+    const rendered = await renderApp();
+    const known = TestBed.inject(Session).refresh();
+    rendered.http.expectOne(SESSION).flush({ name: 'Ada', roles: [] });
+    await known;
+    return rendered;
+}
+
 describe('App', () => {
     it('links to each page from its navigation', async () => {
-        const { container } = await render(App, { providers: [provideRouter([])] });
+        const { container } = await renderApp();
 
         const navigation = screen.getByRole('navigation', { name: 'Main' });
         expect(navigation.querySelector('a')?.getAttribute('href')).toBe('/<%= sliceFile %>');
         await assertAccessible(container);
+    });
+
+    it('offers no sign-out when no one is signed in', async () => {
+        await renderApp();
+
+        expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
+    });
+
+    it('names the signed-in user and signs them out, to the sign-in page', async () => {
+        const { container, http } = await renderSignedIn();
+        expect(await screen.findByText('Ada')).toBeTruthy();
+        await assertAccessible(container);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+        http.expectOne({ method: 'DELETE', url: SESSION }).flush(null, { status: 204, statusText: 'No Content' });
+
+        await waitFor(() => {
+            expect(TestBed.inject(Router).url).toBe('/sign-in');
+        });
+        expect(screen.queryByText('Ada')).toBeNull();
+    });
+
+    it('says so when signing out fails, and keeps the user signed in', async () => {
+        const { http } = await renderSignedIn();
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+        flushProblem(http.expectOne({ method: 'DELETE', url: SESSION }), 503);
+
+        expect((await screen.findByRole('alert')).textContent).toContain('Signing out failed. Try again.');
+        expect(screen.getByText('Ada')).toBeTruthy();
     });
 });

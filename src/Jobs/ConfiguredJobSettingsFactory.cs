@@ -4,20 +4,19 @@ using Microsoft.Extensions.Options;
 namespace Meadowlark.Foundation.Jobs;
 
 /// <summary>
-/// Creates <see cref="JobSettings"/> from the host configuration's <see cref="JobSettings.SectionName"/> section, reading
-/// both <c>Jobs:Off:&lt;i&gt;</c> and each <c>Jobs:&lt;name&gt;:Enabled</c>, then configures and validates them as the
-/// default factory does.
+/// Represents an options factory that creates <see cref="JobSettings"/> from the host configuration's
+/// <see cref="JobSettings.SectionName"/> section, and then configures and validates them as the default factory does.
 /// </summary>
 /// <remarks>
 /// The configuration comes from the container, where the generic host always registers it, so the section takes effect
-/// with nothing more than a job's registration: a call the composition root had to remember would leave jobs running,
-/// silently, when it forgot. A container without configuration, as in a test, gets empty settings. Read here rather
-/// than by the configuration binder, which cannot gather keys named after jobs into one property, and which this
-/// package does not depend on. Other keys under a job's name are left to the service.
+/// without a call that the composition root could forget. A container without configuration, such as in a test, gets empty
+/// settings. The configuration binder is not used because it cannot gather keys named after jobs into one property, and
+/// this package does not depend on it. Other keys under a job's name are ignored.
 /// </remarks>
 internal sealed class ConfiguredJobSettingsFactory : OptionsFactory<JobSettings>
 {
     private const string EnabledKey = "Enabled";
+    private const string RetiredOffKey = "Off";
 
     private readonly IConfiguration? _configuration;
 
@@ -39,10 +38,10 @@ internal sealed class ConfiguredJobSettingsFactory : OptionsFactory<JobSettings>
         }
 
         var section = _configuration.GetSection(JobSettings.SectionName);
-        var off = section.GetSection(nameof(JobSettings.Off)).GetChildren().Select(entry => entry.Value).OfType<string>().ToList();
+        var off = section.GetSection(RetiredOffKey).GetChildren().Select(entry => entry.Value).OfType<string>().ToList();
         var enabled = new Dictionary<string, string>(StringComparer.Ordinal);
         var timings = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal);
-        foreach (var job in section.GetChildren().Where(job => !string.Equals(job.Key, nameof(JobSettings.Off), StringComparison.Ordinal)))
+        foreach (var job in section.GetChildren())
         {
             if (job[EnabledKey] is { } value)
             {
@@ -64,6 +63,6 @@ internal sealed class ConfiguredJobSettingsFactory : OptionsFactory<JobSettings>
             }
         }
 
-        return new JobSettings { Off = off, EnabledByJob = enabled, TimingsByJob = timings };
+        return new JobSettings { RetiredOff = off, EnabledByJob = enabled, TimingsByJob = timings };
     }
 }

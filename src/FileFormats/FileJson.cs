@@ -6,8 +6,8 @@ namespace Meadowlark.Foundation.FileFormats;
 
 /// <summary>Provides the JSON serializer options that files are read with.</summary>
 /// <remarks>
-/// Unlike the <c>JsonDefaults</c> of <c>Meadowlark.Foundation.Platform</c>, an unknown member is an error, because a
-/// misspelled name is the most likely mistake in a handwritten file.
+/// Unlike <c>JsonDefaults</c> in <c>Meadowlark.Foundation.Platform</c>, these options reject an unknown member, because
+/// a misspelled name is the most likely mistake in a handwritten file.
 /// </remarks>
 internal static class FileJson
 {

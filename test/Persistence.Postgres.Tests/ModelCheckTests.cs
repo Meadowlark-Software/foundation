@@ -40,7 +40,7 @@ public sealed class ModelCheckTests
     {
         var builder = TestHosts.Builder(
             "Host=unused",
-            new() { ["Jobs:Off:0"] = SessionHostApplicationBuilderExtensions.SweeperJobName });
+            new() { [$"Jobs:{SessionHostApplicationBuilderExtensions.SweeperJobName}:Enabled"] = "false" });
         builder.AddPostgresContext<BareContext>(Bare);
         builder.AddPostgresSessions<BareContext>();
         using var host = builder.Build();

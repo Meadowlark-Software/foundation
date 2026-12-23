@@ -8,7 +8,7 @@ internal interface IPatchedKeyState
     void Hold(int virtualKey);
 
     /// <summary>Stops reporting a key as held, and restores the original <c>GetKeyState</c> when no key is held.</summary>
-    /// <remarks>Keys are held together, so a modifier held around a pressed key stays down after the key is released.</remarks>
     /// <param name="virtualKey">The virtual-key code to release.</param>
+    /// <remarks>Several keys can be held at once, so releasing a key leaves a modifier held around it down.</remarks>
     void Release(int virtualKey);
 }

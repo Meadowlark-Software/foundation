@@ -4,14 +4,14 @@ using Meadowlark.Foundation.Processes.Input;
 
 namespace Meadowlark.Foundation.Processes.Windows.Tests.Input;
 
-/// <summary>The patched keyboard: a press keeps the posted event and adds the polled state, and a hold is state alone.</summary>
+/// <summary>Tests that a press posts messages and patches the key state, and that a hold patches only the key state.</summary>
 public sealed class PatchedKeyboardTests
 {
     [Fact]
     public async Task APressHoldsTheKeyStateAroundThePostedPair()
     {
-        // The order is the mechanism: the state is down before the posted down, and restored after the posted up, so
-        // a target that polls while it handles either message sees the key held.
+        // The state must be held before the posted down and released after the posted up, so that a target that polls while
+        // it handles either message sees the key as down.
         var presses = Substitute.For<IKeyboard>();
         var state = new RecordingState();
         var keyboard = new PatchedKeyboard(presses, state);
@@ -27,8 +27,7 @@ public sealed class PatchedKeyboardTests
     [Fact]
     public async Task AKeyDownAndUpSupplyStateWithoutPostingAnything()
     {
-        // A hold is not an event: the modifier around a click is read by the target while it handles the click, and a
-        // posted key message would set no state.
+        // A posted key message would not set the key state that the target reads while it handles a click.
         var presses = Substitute.For<IKeyboard>();
         var state = new RecordingState();
         var keyboard = new PatchedKeyboard(presses, state);
@@ -47,8 +46,7 @@ public sealed class PatchedKeyboardTests
     [Fact]
     public async Task AReleaseForAKeyOtherThanTheOneHeldIsIgnored()
     {
-        // A release names its key, so a second caller's release must not end the first's hold. The session's own
-        // Release enforces the same rule; this is the keyboard half that keeps the call shapes honest.
+        // KeyStatePatch ignores the release of a key that is not held. This checks that the keyboard names the right key.
         var state = new RecordingSessionState();
         var keyboard = new PatchedKeyboard(Substitute.For<IKeyboard>(), state);
 
@@ -72,7 +70,7 @@ public sealed class PatchedKeyboardTests
         public void Release(int virtualKey) => Calls.Add(("release", virtualKey));
     }
 
-    /// <summary>A state that answers the way the session does for one key: a foreign release is ignored.</summary>
+    /// <summary>Represents the state of one key, which ignores the release of any other, as <see cref="KeyStatePatch"/> does.</summary>
     private sealed class RecordingSessionState : IPatchedKeyState
     {
         public int? Held { get; private set; }

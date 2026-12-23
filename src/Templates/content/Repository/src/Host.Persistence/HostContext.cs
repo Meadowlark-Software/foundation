@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Meadowlark.Starling.Host.Persistence;
 
-// What the API keeps that belongs to no slice, its data protection keys and its sessions, so a slice can be removed without losing it.
+// Holds the data protection keys and the sessions, which belong to no slice, so removing a slice does not lose them.
 internal sealed class HostContext : DbContext
 {
     public const string Schema = "host";

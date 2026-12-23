@@ -2,6 +2,8 @@
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "app_name": "<%= product %>",
   "nav_label": "Main",
+  "request_failed": "Something went wrong. Try again in a moment.",
+  "request_rate_limited": "Too many requests at once. Try again in a moment.",
   "sign_in_title": "Sign in",
   "sign_in_submit": "Sign in",
   "sign_in_loading": "Loading…",
@@ -9,5 +11,7 @@
   "sign_in_by_name_hint": "In development, anyone may sign in by giving a name.",
   "sign_in_name_label": "Name",
   "sign_in_name_required": "Give a name.",
-  "sign_in_name_too_long": "That name is too long."
+  "sign_in_name_too_long": "That name is too long.",
+  "sign_out": "Sign out",
+  "sign_out_failed": "Signing out failed. Try again."
 }

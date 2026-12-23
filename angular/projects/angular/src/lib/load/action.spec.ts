@@ -5,15 +5,18 @@ import { EMPTY, Subject, map, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import type { Action } from './action';
 import { action } from './action';
-import { provideFailureWords } from './failure-words';
+import type { Failure } from './failure';
 
+const WORDS = { failed: () => 'No.' };
 const UNAVAILABLE = new HttpErrorResponse({ status: 503 });
 
 describe('action', () => {
-    it('is pending with its argument while it runs, and tells done when the server has done it', () => {
+    it('is pending with its argument while it runs, and tells onDone when the server has done it', () => {
         const answer = new Subject<string>();
         const done = vi.fn();
-        const deleting = TestBed.runInInjectionContext(() => action((id: string) => answer.pipe(map((said) => `${id} ${said}`)), { done }));
+        const deleting = TestBed.runInInjectionContext(() =>
+            action((id: string) => answer.pipe(map((said) => `${id} ${said}`)), { onDone: done, words: WORDS }),
+        );
 
         deleting.run('order-17');
 
@@ -29,7 +32,7 @@ describe('action', () => {
 
     it('ignores a run while another is under way', () => {
         const request = vi.fn(() => new Subject<void>());
-        const saving = TestBed.runInInjectionContext(() => action(request));
+        const saving = TestBed.runInInjectionContext(() => action(request, { words: WORDS }));
 
         saving.run();
         saving.run();
@@ -39,7 +42,7 @@ describe('action', () => {
 
     it('counts a run whose argument is null as one', () => {
         const request = vi.fn<(reason: string | null) => Subject<void>>(() => new Subject<void>());
-        const clearing = TestBed.runInInjectionContext(() => action((reason: string | null) => request(reason)));
+        const clearing = TestBed.runInInjectionContext(() => action((reason: string | null) => request(reason), { words: WORDS }));
 
         clearing.run(null);
         clearing.run(null);
@@ -48,50 +51,47 @@ describe('action', () => {
         expect(request).toHaveBeenCalledExactlyOnceWith(null);
     });
 
-    it('keeps the failure and the words the page gives it, until the next run', () => {
+    it('keeps the failure and its words until the next run, and tells onFailed', () => {
         let failing = true;
         const answer = new Subject<void>();
-        const failed = vi.fn(() => 'The order could not be saved.');
-        const saving = TestBed.runInInjectionContext(() => action(() => (failing ? throwError(() => UNAVAILABLE) : answer), { failed }));
+        const onFailed = vi.fn();
+        const words = { failed: (_: Failure, id: string) => `${id} could not be saved.` };
+        const saving = TestBed.runInInjectionContext(() =>
+            action((id: string) => (failing ? throwError(() => UNAVAILABLE) : answer.pipe(map(() => id))), { words, onFailed }),
+        );
 
-        saving.run();
+        saving.run('order-17');
 
         expect(saving.failure()).toMatchObject({ reason: 'unavailable', status: 503 });
-        expect(saving.problem()).toBe('The order could not be saved.');
-        expect(failed).toHaveBeenCalledWith(expect.objectContaining({ reason: 'unavailable' }), undefined, UNAVAILABLE);
+        expect(saving.problem()).toBe('order-17 could not be saved.');
+        expect(onFailed).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ reason: 'unavailable' }), 'order-17', UNAVAILABLE);
 
         failing = false;
-        saving.run();
+        saving.run('order-17');
 
         expect(saving.failure()).toBeNull();
         expect(saving.problem()).toBeNull();
     });
 
-    it('words a failure as the app does, unless the page words it itself, even as nothing', () => {
-        TestBed.configureTestingModule({ providers: [provideFailureWords((failure) => `Failed: ${failure.reason}`)] });
-        const fail = () => throwError(() => UNAVAILABLE);
-        const app = TestBed.runInInjectionContext(() => action(fail));
-        const page = TestBed.runInInjectionContext(() => action(fail, { failed: () => null }));
-
-        app.run();
-        page.run();
-
-        expect(app.problem()).toBe('Failed: unavailable');
-        expect(page.problem()).toBeNull();
-        expect(page.failure()).not.toBeNull();
+    // A failed action once showed nothing when no one had worded it, so the page looked as if nothing had been asked.
+    it('is refused when a failure would show nothing', () => {
+        expect(() => TestBed.runInInjectionContext(() => action(() => EMPTY))).toThrow('provideFailureWords');
+        expect(() => TestBed.runInInjectionContext(() => action(() => EMPTY, { words: { conflict: () => 'Taken.' } }))).toThrow('provideFailureWords');
     });
 
-    it('says nothing of a failure when neither the app nor the page words it', () => {
-        const saving = TestBed.runInInjectionContext(() => action(() => throwError(() => UNAVAILABLE)));
+    it('needs no words when onFailed tells of the failure', () => {
+        const onFailed = vi.fn();
+        const saving = TestBed.runInInjectionContext(() => action(() => throwError(() => UNAVAILABLE), { onFailed }));
 
         saving.run();
 
+        expect(onFailed).toHaveBeenCalledOnce();
         expect(saving.problem()).toBeNull();
         expect(saving.failure()?.reason).toBe('unavailable');
     });
 
     it('forgets the last failure when asked', () => {
-        const saving = TestBed.runInInjectionContext(() => action(() => throwError(() => UNAVAILABLE), { failed: () => 'No.' }));
+        const saving = TestBed.runInInjectionContext(() => action(() => throwError(() => UNAVAILABLE), { words: WORDS }));
         saving.run();
 
         saving.clearProblem();
@@ -100,9 +100,9 @@ describe('action', () => {
         expect(saving.failure()).toBeNull();
     });
 
-    it('ends when the request gives no value, without telling done', () => {
+    it('ends when the request gives no value, without telling onDone', () => {
         const done = vi.fn();
-        const deleting = TestBed.runInInjectionContext(() => action((id: string) => EMPTY.pipe(map(() => id)), { done }));
+        const deleting = TestBed.runInInjectionContext(() => action((id: string) => EMPTY.pipe(map(() => id)), { onDone: done, words: WORDS }));
 
         deleting.run('order-17');
 
@@ -111,11 +111,12 @@ describe('action', () => {
         expect(done).not.toHaveBeenCalled();
     });
 
-    it('keeps the run that done started under way when the first request completes', () => {
+    it('keeps the run that onDone started under way when the first request completes', () => {
         const answers = [new Subject<string>(), new Subject<string>()];
         const saving: Action<number> = TestBed.runInInjectionContext(() =>
             action((step: number) => answers[step] ?? EMPTY, {
-                done: (_, step) => {
+                words: WORDS,
+                onDone: (_, step) => {
                     saving.run(step + 1);
                 },
             }),
@@ -133,14 +134,14 @@ describe('action', () => {
         const request = vi.fn<(id: string) => Observable<string>>(() => {
             throw refused;
         });
-        const failed = vi.fn(() => 'Choose an order.');
-        const deleting = TestBed.runInInjectionContext(() => action(request, { failed }));
+        const onFailed = vi.fn();
+        const deleting = TestBed.runInInjectionContext(() => action(request, { words: { failed: () => 'Choose an order.' }, onFailed }));
 
         deleting.run('order-17');
 
         expect(deleting.running()).toBe(false);
         expect(deleting.problem()).toBe('Choose an order.');
-        expect(failed).toHaveBeenCalledWith(expect.anything(), 'order-17', refused);
+        expect(onFailed).toHaveBeenCalledWith(expect.anything(), 'order-17', refused);
 
         deleting.run('order-17');
         expect(request).toHaveBeenCalledTimes(2);

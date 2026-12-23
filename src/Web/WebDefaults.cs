@@ -32,7 +32,7 @@ public sealed record WebDefaults
     /// <see langword="null"/>.
     /// </summary>
     /// <remarks>
-    /// What the callback sets wins, such as its own <see cref="RateLimiterOptions.GlobalLimiter"/> in place of
+    /// A value the callback sets takes precedence, such as its own <see cref="RateLimiterOptions.GlobalLimiter"/> in place of
     /// <see cref="RateLimits"/>, or its own <see cref="RateLimiterOptions.OnRejected"/>. <see cref="Web.RateLimits.SignIn"/>,
     /// <see cref="Web.RateLimits.Costly"/>, and the limit on the client's files remain. When set, the <c>RateLimits</c>
     /// section may hold the service's own settings, which <see cref="OwnRateLimitSettings"/> names.

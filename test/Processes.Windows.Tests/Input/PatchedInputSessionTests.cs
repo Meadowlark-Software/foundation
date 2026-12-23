@@ -5,16 +5,14 @@ using Meadowlark.Foundation.Processes.Input;
 
 namespace Meadowlark.Foundation.Processes.Windows.Tests.Input;
 
-/// <summary>Pins the patched reads: the cursor reports what the session aimed at, and <c>GetKeyState</c> a held key.</summary>
+/// <summary>Tests that a session's target reads the cursor position the session aims at and the keys it holds.</summary>
 /// <remarks>
-/// The session is applied to this process and its own exports are then called: if the cursor reports where the mouse
-/// is, every later reading is about a click that went to the wrong place.
+/// The tests patch this process and call its own exports.
 /// </remarks>
 [Collection(PatchedUser32CollectionDefinition.Name)]
 public sealed partial class PatchedInputSessionTests
 {
-    /// <summary>A session aimed at a point makes the target's own cursor read report it, and re-aiming is one write.</summary>
-    /// <remarks>Read by calling <c>GetCursorPos</c>, because bytes can match while the call answers differently.</remarks>
+    /// <remarks>The test calls <c>GetCursorPos</c>, because comparing bytes cannot show what the call returns.</remarks>
     [Fact]
     public async Task ASessionMakesTheTargetsOwnCursorReadReportItsAim()
     {
@@ -38,15 +36,10 @@ public sealed partial class PatchedInputSessionTests
         Assert.Equal(1111, reaimed.X);
         Assert.Equal(222, reaimed.Y);
 
-        // The pointer answers with the aim rather than with the mouse.
+        // The pointer reports the aim, not the position of the mouse.
         Assert.Equal(new DiscretePoint(1111, 222), await session.Pointer.GetPosition());
     }
 
-    /// <summary>Disposing the session puts every patched export back to the bytes the image shipped.</summary>
-    /// <remarks>
-    /// Asserted as bytes, so a restore that wrote the right length of the wrong bytes fails here rather than leaving a
-    /// stub behind.
-    /// </remarks>
     [Fact]
     public void DisposingASessionRestoresEveryExportItPatched()
     {
@@ -62,8 +55,7 @@ public sealed partial class PatchedInputSessionTests
                 Substitute.For<IKeyboard>(),
                 new DiscretePoint(10, 20));
 
-            // Something is patched while the session is alive, or the assertions after it would pass on a session
-            // that did nothing.
+            // Check that something is patched; otherwise, a session that did nothing would pass.
             Assert.True(GetCursorPos(out var patched));
             Assert.Equal(10, patched.X);
         }
@@ -75,11 +67,28 @@ public sealed partial class PatchedInputSessionTests
         }
     }
 
-    /// <summary>A session patches exactly the exports it says it patched, and leaves the fourth alone.</summary>
+    [Fact]
+    public void ASessionThatOwnsItsProcessClosesItOnceTheTargetIsRestored()
+    {
+        using var readOnly = Inputs.Processes(TestProcesses.Manager).Open(TestProcesses.SelfId);
+        var user32 = readOnly.Module("user32.dll");
+        var pristine = ReadExports(readOnly, user32);
+        var target = Inputs.Processes(TestProcesses.Manager).OpenForWrite(TestProcesses.SelfId);
+
+        using (var session = Inputs.Patches().Apply(
+            target, Substitute.For<IPointer>(), Substitute.For<IKeyboard>(), new DiscretePoint(10, 20)))
+        {
+            session.CloseWhenRestored(target);
+        }
+
+        var restored = ReadExports(readOnly, user32);
+        Assert.All(pristine, export => Assert.Equal(export.Value, restored[export.Key]));
+        Assert.Throws<ObjectDisposedException>(() => target.Modules());
+    }
+
     /// <remarks>
-    /// A past bug: the applied set was a slice of the four names that took <c>GetKeyState</c> and omitted
-    /// <c>TrackMouseEvent</c>, so the image's bytes are read rather than the claimed list. <c>GetKeyState</c> is untouched
-    /// only at start: a session patches it for the duration of a key press or hold.
+    /// The test compares <see cref="PatchedInputSession.Applied"/> with the bytes that changed. A session patches
+    /// <c>GetKeyState</c> only while a key is pressed or held.
     /// </remarks>
     [Fact]
     public void ASessionPatchesExactlyWhatItSaysItPatched()
@@ -112,8 +121,7 @@ public sealed partial class PatchedInputSessionTests
         }
     }
 
-    /// <summary>What a session says it applied cannot be changed by whoever reads it.</summary>
-    /// <remarks>A past bug: it was the array every session shares, so a caller that cast it back could change them all.</remarks>
+    /// <remarks>Every session shares the list, so a caller that could change it would change it for them all.</remarks>
     [Fact]
     public void TheAppliedExportsCannotBeChangedThroughTheListASessionGives()
     {
@@ -129,11 +137,9 @@ public sealed partial class PatchedInputSessionTests
         Assert.Throws<NotSupportedException>(() => applied[0] = "GetKeyState");
     }
 
-    /// <summary>A session asked for the position half alone leaves <c>TrackMouseEvent</c> exactly as the image shipped it.</summary>
     /// <remarks>
-    /// This is a measurement's control: a three-stub session changes the position read and the mouse-leave flag at once,
-    /// so a run that separates them must leave <c>TrackMouseEvent</c> alone. The aim is asserted too, because a subset that
-    /// stopped aiming would make the separator measure nothing.
+    /// A diagnostic uses such a session to separate the effect of the cursor position from that of the mouse-leave flag, so
+    /// it must still aim.
     /// </remarks>
     [Fact]
     public void ASessionWithoutTheMouseLeavePatchLeavesTrackMouseEventAloneAndStillAims()
@@ -174,11 +180,7 @@ public sealed partial class PatchedInputSessionTests
         }
     }
 
-    /// <summary>A held key makes the target's own <c>GetKeyState</c> report it down, and releasing it restores the read.</summary>
-    /// <remarks>
-    /// A posted <c>WM_KEYDOWN</c> is an event, while a program that polls <c>GetKeyState</c> sees only the real keyboard. The
-    /// export is called after each transition, because a stub present but answering the wrong key passes a byte check.
-    /// </remarks>
+    /// <remarks>The test calls the export, because comparing bytes cannot show which key it reports.</remarks>
     [Fact]
     public async Task AHeldKeyPatchesGetKeyStateAndRestoresIt()
     {
@@ -204,11 +206,9 @@ public sealed partial class PatchedInputSessionTests
         Assert.DoesNotContain("GetKeyState", session.Applied);
     }
 
-    /// <summary>A session applied to a target this process already patched is refused by name.</summary>
     /// <remarks>
-    /// A killed session leaves this state, and without the check it read as a Windows update: the mouse-leave relocation
-    /// read its own stub as the code to move. The stubs are the patcher's own bytes; in this process no pristine copy exists. The
-    /// first session is left alive on purpose, the state a person meets.
+    /// The first session stays open, which leaves the target as a terminated session would. This process is the target, so
+    /// it has no unpatched copy to restore from.
     /// </remarks>
     [Fact]
     public void ASessionOnATargetThisProcessPatchedIsRefusedBecauseNoPristineCopyExists()
@@ -227,18 +227,18 @@ public sealed partial class PatchedInputSessionTests
             Substitute.For<IKeyboard>(),
             new DiscretePoint(33, 44)));
 
-        // The refusal names the export it found and the process; another process would have been repaired instead.
+        // The message names a patched export and the process. Another process would have been repaired instead.
         Assert.Contains("GetCursorPos", refused.Message, StringComparison.Ordinal);
         Assert.Contains(TestProcesses.SelfId.ToString(System.Globalization.CultureInfo.InvariantCulture), refused.Message, StringComparison.Ordinal);
         Assert.Contains("the target is this process", refused.Message, StringComparison.Ordinal);
 
-        // And the first session still aims, so the refusal was about the second one.
+        // The refusal did not affect the first session.
         Assert.True(GetCursorPos(out var aimed));
         Assert.Equal(11, aimed.X);
         Assert.Equal(22, aimed.Y);
     }
 
-    /// <summary>The first bytes of each export a session may patch, as the process holds them now.</summary>
+    /// <summary>Reads the first bytes of each export a session may patch.</summary>
     private static Dictionary<string, byte[]> ReadExports(RemoteProcess process, RemoteModule user32) =>
         PatchedInputSession.PatchedExports.ToDictionary(
             name => name,

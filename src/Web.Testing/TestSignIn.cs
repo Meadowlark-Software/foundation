@@ -11,12 +11,12 @@ using Microsoft.Extensions.Options;
 namespace Meadowlark.Foundation.Web.Testing;
 
 /// <summary>
-/// Represents an authentication handler that signs in whoever a request's test headers name, with the claims a session
-/// cookie would give, so tests need no sign-in flow.
+/// Represents an authentication handler that signs in the person a request's test headers name, with the claims a session
+/// cookie would give.
 /// </summary>
 /// <remarks>
-/// The values are percent-encoded, because a header carries only ASCII. It trusts any request, so it exists only in a
-/// package that tests use.
+/// The values are percent-encoded, because a header carries only ASCII. The handler trusts every request, so it must never
+/// be in a package that a service uses.
 /// </remarks>
 internal sealed class TestSignIn(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
@@ -26,12 +26,12 @@ internal sealed class TestSignIn(IOptionsMonitor<AuthenticationSchemeOptions> op
     public const string NameHeader = "X-Test-Person-Name";
     public const string RolesHeader = "X-Test-Person-Roles";
 
-    /// <summary>Represents the header of other claims, each <c>type=value</c> with both percent-encoded, separated by commas.</summary>
+    /// <summary>Represents the header of additional claims, as comma-separated <c>type=value</c> pairs with both parts percent-encoded.</summary>
     public const string ClaimsHeader = "X-Test-Person-Claims";
 
     /// <summary>
-    /// Registers the test sign-in and the fallback policy <c>AddCookieSignIn</c> sets, so only signed-in people reach an
-    /// endpoint unless it allows anonymous requests.
+    /// Registers the test sign-in and the fallback policy <c>AddCookieSignIn</c> sets, which requires a signed-in person for
+    /// every endpoint that does not allow anonymous requests.
     /// </summary>
     public static void AddTo(IServiceCollection services)
     {
@@ -47,7 +47,7 @@ internal sealed class TestSignIn(IOptionsMonitor<AuthenticationSchemeOptions> op
     {
         if (string.IsNullOrEmpty(key) && string.IsNullOrEmpty(name))
         {
-            throw new ArgumentException("A person needs a key, a name or both; the site's Client sends requests from no one.", nameof(key));
+            throw new ArgumentException("A person needs a key, a name, or both. For requests with no one signed in, use the site's Client.", nameof(key));
         }
 
         if (!string.IsNullOrEmpty(key))
@@ -81,7 +81,7 @@ internal sealed class TestSignIn(IOptionsMonitor<AuthenticationSchemeOptions> op
             return null;
         }
 
-        // Each role percent-encoded on its own, joined by commas, which encoding never leaves in a role.
+        // Each role is percent-encoded, which leaves no commas in it, so a comma always separates two roles.
         var roles = request.Headers[RolesHeader].ToString()
             .Split(',', StringSplitOptions.RemoveEmptyEntries)
             .Select(Uri.UnescapeDataString)

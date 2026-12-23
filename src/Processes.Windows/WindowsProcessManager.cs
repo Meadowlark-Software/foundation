@@ -10,7 +10,7 @@ namespace Meadowlark.Foundation.Processes.Windows;
 [SuppressMessage(
     "ApiDesign",
     "RS0030:Do not use banned APIs",
-    Justification = "The process seam: the one implementation permitted to find and open a process.")]
+    Justification = "This is the only implementation permitted to find and open a process.")]
 internal sealed class WindowsProcessManager : IProcessManager
 {
     private readonly IEnvironment _environment;
@@ -23,8 +23,8 @@ internal sealed class WindowsProcessManager : IProcessManager
     /// <summary>Finds a process by name, opens it for reading, and checks that this reader can read it.</summary>
     /// <param name="processName">The process name, with or without <c>.exe</c>.</param>
     /// <exception cref="InvalidOperationException">
-    /// No process has the name, several do and they cannot be told apart, the process is not 64-bit, or a module has no
-    /// version resource.
+    /// No process has the name, several do and they cannot be told apart, the process or this one is not 64-bit, or the
+    /// process reports no loaded modules.
     /// </exception>
     /// <exception cref="Win32Exception">The process cannot be opened, even with the debug privilege.</exception>
     public ITargetProcess Open(string processName)
@@ -44,7 +44,7 @@ internal sealed class WindowsProcessManager : IProcessManager
             if (running.Length == 0)
             {
                 throw new InvalidOperationException(
-                    $"No process named '{name}' is running, so there is nothing to read.");
+                    $"No process named '{name}' is running.");
             }
 
             return Target(Select(running, name), name);
@@ -77,8 +77,7 @@ internal sealed class WindowsProcessManager : IProcessManager
         catch (ArgumentException exception)
         {
             throw new InvalidOperationException(
-                $"No process with id {processId} is running, so there is nothing to read. A window's owning " +
-                "process can exit between the handle being resolved and this call.", exception);
+                $"No process with ID {processId} is running. It may have exited.", exception);
         }
 
         using (process)
@@ -102,15 +101,15 @@ internal sealed class WindowsProcessManager : IProcessManager
             {
                 throw new Win32Exception(
                     Marshal.GetLastPInvokeError(),
-                    $"IsWow64Process failed for '{process.ProcessName}' (pid {process.Id}), so the target's " +
-                    "bitness cannot be established and every pointer read would be a guess.");
+                    $"IsWow64Process failed for '{process.ProcessName}' (pid {process.Id}), so whether it " +
+                    "is a 64-bit process is unknown.");
             }
 
             if (isWow64)
             {
                 throw new InvalidOperationException(
-                    $"'{process.ProcessName}' (pid {process.Id}) is a 32-bit process under WOW64, and this " +
-                    "reader reads 64-bit pointers. Nothing here would mean anything against it.");
+                    $"'{process.ProcessName}' (pid {process.Id}) is a 32-bit process. Only a 64-bit " +
+                    "process can be read.");
             }
 
             var modules = ReadModules(process, name);
@@ -118,8 +117,7 @@ internal sealed class WindowsProcessManager : IProcessManager
             if (modules.Count == 0)
             {
                 throw new InvalidOperationException(
-                    $"'{process.ProcessName}' (pid {process.Id}) reports no loaded modules, so there is no " +
-                    "image to read.");
+                    $"'{process.ProcessName}' (pid {process.Id}) reports no loaded modules.");
             }
 
             var executable = modules[0];
@@ -145,8 +143,7 @@ internal sealed class WindowsProcessManager : IProcessManager
         if (!_environment.Is64BitProcess)
         {
             throw new InvalidOperationException(
-                $"This process is {IntPtr.Size * 8}-bit, so it cannot read the 64-bit target's pointers. " +
-                "Run it as a 64-bit process.");
+                $"This process is {IntPtr.Size * 8}-bit, so it cannot read a 64-bit target. Run it as a 64-bit process.");
         }
     }
 
@@ -168,8 +165,7 @@ internal sealed class WindowsProcessManager : IProcessManager
 
         throw new InvalidOperationException(
             $"Found {running.Length} processes named '{name}', and {withWindow.Count} of them have a main " +
-            "window, so which one is the target cannot be decided here. Reading the wrong one would produce a " +
-            "plausible reading of something else. Close the others, or use a name only the target has.");
+            "window, so the target is ambiguous. Close the others, or use a name that only the target has.");
     }
 
     private static bool HasMainWindow(Process process)
@@ -180,7 +176,7 @@ internal sealed class WindowsProcessManager : IProcessManager
         }
         catch (InvalidOperationException)
         {
-            // A process that exited between enumeration and inspection has no window and no memory.
+            // The process exited after it was listed.
             return false;
         }
     }
@@ -202,9 +198,8 @@ internal sealed class WindowsProcessManager : IProcessManager
                 error,
                 $"OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, pid {process.Id}) failed. " +
                 (error == NativeMethods.ErrorAccessDenied
-                    ? "Access is denied, which usually means the target is running " +
-                      "elevated and this process is not. " + privilege
-                    : "The target may have exited, or the handle may be owned by a higher integrity level."));
+                    ? "Access is denied, which usually means that the target is elevated and this process is not. " + privilege
+                    : "The target may have exited."));
         }
 
         return (new SafeProcessHandle(raw, ownsHandle: true), privilege);
@@ -264,9 +259,7 @@ internal sealed class WindowsProcessManager : IProcessManager
             }
             catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or IOException)
             {
-                // A module whose version resource cannot be read is still a module with an image base, and
-                // the image base is what an rva needs. The failure is not swallowed silently: the null
-                // build is what makes the module's line in a report say so.
+                // The module is still needed for its base address, so list it with a null build.
             }
 
             modules.Add(new LoadedModule(
@@ -274,7 +267,7 @@ internal sealed class WindowsProcessManager : IProcessManager
                 build));
         }
 
-        // The main module first, because it is the one whose version is the target's build label.
+        // The main module goes first, because its version is the target's build.
         var main = process.MainModule?.ModuleName;
 
         if (!string.IsNullOrWhiteSpace(main))

@@ -9,8 +9,9 @@ namespace Meadowlark.Foundation.Web;
 /// refuses them outside development.
 /// </summary>
 /// <remarks>
-/// Unread, every visitor seems to come from the proxy over plain HTTP, and ASP.NET logs this only at debug level. Only
-/// <c>X-Forwarded-Proto</c> counts: <c>X-Forwarded-For</c> alone may come from a proxy in front of the browser.
+/// When the headers are ignored, every visitor appears to come from the proxy over plain HTTP, and ASP.NET logs this only
+/// at debug level. Only <c>X-Forwarded-Proto</c> counts, because <c>X-Forwarded-For</c> alone may come from a proxy in
+/// front of the browser.
 /// </remarks>
 internal sealed class UnlistedProxyGuard
 {

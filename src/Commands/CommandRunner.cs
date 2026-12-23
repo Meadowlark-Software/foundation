@@ -6,20 +6,20 @@ namespace Meadowlark.Foundation.Commands;
 
 /// <summary>Provides methods that run a command-line tool built from <see cref="ICommandDefinition"/> instances.</summary>
 /// <remarks>
-/// Only the command that runs registers its services, in its own container, so no command can depend by accident on a
-/// service another command registers.
+/// Only the command that runs registers its services, in its own container, so a command cannot use a service that
+/// another command registers.
 /// </remarks>
 public static class CommandRunner
 {
-    /// <summary>Runs a tool whose commands are below a root that does nothing itself.</summary>
+    /// <summary>Runs a tool whose root only groups its commands.</summary>
     /// <param name="args">The command-line arguments, without the executable's name.</param>
     /// <param name="definitions">The tool's commands.</param>
     /// <param name="rootDescription">The tool's description, shown in <c>--help</c>.</param>
     /// <param name="console">The console that commands, help, and parse errors write to, and that commands read input from.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>
-    /// A task whose result is the command's exit code, or <see cref="StandardExitCodes.Usage"/> if the command line does not
-    /// parse.
+    /// A task whose result is the command's exit code, or <see cref="StandardExitCodes.Usage"/> if the command line cannot
+    /// be parsed.
     /// </returns>
     public static Task<int> RunAsync(
         string[] args,
@@ -35,16 +35,16 @@ public static class CommandRunner
         return InvokeAsync(root, args, console, cancellationToken);
     }
 
-    /// <summary>Runs a tool whose root is itself a command, which can also have sub-commands.</summary>
+    /// <summary>Runs a tool whose root is itself a command, which can also have subcommands.</summary>
     /// <param name="args">The command-line arguments, without the executable's name.</param>
     /// <param name="rootDefinition">The root command. Its <see cref="ICommandDefinition.Name"/> is not used.</param>
     /// <param name="console">The console that commands, help, and parse errors write to, and that commands read input from.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>
-    /// A task whose result is the command's exit code, or <see cref="StandardExitCodes.Usage"/> if the command line does not
-    /// parse.
+    /// A task whose result is the command's exit code, or <see cref="StandardExitCodes.Usage"/> if the command line cannot
+    /// be parsed.
     /// </returns>
-    /// <remarks>The root runs when no sub-command is named; otherwise the named sub-command runs instead.</remarks>
+    /// <remarks>The root runs when no subcommand is named; otherwise, the named subcommand runs.</remarks>
     public static Task<int> RunAsync(
         string[] args,
         ICommandDefinition rootDefinition,
@@ -82,7 +82,7 @@ public static class CommandRunner
 
             Bind(command, definition, console);
 
-            // A command with sub-commands only groups them, so naming it alone is a usage error.
+            // A command with subcommands only groups them, so naming it alone is a usage error.
             if (command.Subcommands.Count == 0)
             {
                 SetAction(command, definition, console);
@@ -114,7 +114,7 @@ public static class CommandRunner
 
             definition.Register(services);
 
-            // Last, so it is the console even when the command registers the platform services.
+            // Registered last, to replace any console the command registers with the platform services.
             services.AddSingleton(console);
 
             await using var provider = services.BuildServiceProvider();

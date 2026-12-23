@@ -89,8 +89,8 @@ public sealed partial class StepTimings : IDisposable
     }
 
     /// <summary>
-    /// The steps as the log line lists them, in the order each first ended: <c>skills=812 ms, inputs.quotes=4100 ms cold</c>.
-    /// A step marked more than once is listed once, with its times added up, how many there were and its notes:
+    /// Formats the steps for the log, in the order each first ended: <c>skills=812 ms, inputs.quotes=4100 ms cold</c>. A
+    /// step marked more than once is listed once, with its total time, count, and distinct notes:
     /// <c>sweeps=3200 ms x24 cold/warm</c>.
     /// </summary>
     internal static string Describe(IEnumerable<TimedStep> steps)
@@ -126,7 +126,7 @@ public sealed partial class StepTimings : IDisposable
 
     private static long Milliseconds(TimeSpan span) => (long)Math.Round(span.TotalMilliseconds);
 
-    /// <summary>What a run's sections share.</summary>
+    /// <summary>Represents the state that a run and its sections share.</summary>
     internal sealed class Run
     {
         public Run(string name, ILogger logger, TimeSpan slowAfter, TimeProvider time)

@@ -24,6 +24,14 @@ header {
     align-items: baseline;
 }
 
+header .session {
+    margin-inline-start: auto;
+}
+
+header .session span {
+    margin-inline-end: 0.5rem;
+}
+
 nav a[aria-current='page'] {
     font-weight: bold;
 }

@@ -1,10 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <PackageReference Include="Meadowlark.Foundation.Architecture.Xunit" />
+    <PackageReference Include="Meadowlark.Foundation.Architecture" />
     <PackageReference Include="Meadowlark.Foundation.Platform" />
     <PackageReference Include="Meadowlark.Foundation.Platform.Testing" />
     <PackageReference Include="Meadowlark.Foundation.Web.Testing" />
-    <!-- For MigrationJobTests, which reads the contexts the migration job migrates. -->
+    <!-- MigrationJobTests reads the contexts the migration job migrates. -->
     <ProjectReference Include="../../src/Persistence.Migrations.Host/Persistence.Migrations.Host.csproj" />
+    <!-- ApiDocumentTests reads the document that building the API writes, so the tests must not run on an older one. -->
+    <ProjectReference Include="../../src/Web.Api.Host/Web.Api.Host.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

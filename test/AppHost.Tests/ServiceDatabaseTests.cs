@@ -40,8 +40,8 @@ public sealed class ServiceDatabaseTests
     {
         var database = Model.CreateBuilder().AddServiceDatabase(Service, Model.MigrationsProject);
 
-        // The generated default is wrapped, out of reach, in the one that keeps it; reading the value would write it to
-        // the user secrets of whoever runs the tests.
+        // The default that persists the password hides the generated one that it wraps, and reading the value would
+        // write it to the user secrets of whoever runs the tests.
         var password = database.ApplicationRolePassword.Resource;
         Assert.True(password.Secret);
         Assert.Equal("UserSecretsParameterDefault", password.Default?.GetType().Name);
@@ -82,7 +82,7 @@ public sealed class ServiceDatabaseTests
     {
         var database = Model.CreateBuilder().AddServiceDatabase(Service, Model.MigrationsProject);
 
-        // Aspire adds a wait for the database's server beside the wait for the database.
+        // Aspire also adds a wait for the database's server.
         var waits = Model.Waits(database.Migrations.Resource);
         Assert.Contains(waits, wait => wait.Resource == database.Database.Resource && wait.WaitType == WaitType.WaitUntilHealthy);
         Assert.DoesNotContain(waits, wait => wait.WaitType == WaitType.WaitForCompletion);
@@ -159,7 +159,7 @@ public sealed class ServiceDatabaseTests
         var refusal = Assert.Throws<ArgumentException>(() => Model.CreateBuilder().AddServiceDatabase(name, Model.MigrationsProject));
 
         Assert.Contains($"'{name}'", refusal.Message, StringComparison.Ordinal);
-        Assert.Contains("expected lowercase letters, digits and hyphens", refusal.Message, StringComparison.Ordinal);
+        Assert.Contains("expected lowercase letters, digits, and hyphens", refusal.Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -172,6 +172,6 @@ public sealed class ServiceDatabaseTests
             () => Model.CreateBuilder().AddServiceDatabase(Service, Model.MigrationsProject, new ServiceDatabaseOptions { ApplicationRole = role }));
 
         Assert.Contains($"'{role}'", refusal.Message, StringComparison.Ordinal);
-        Assert.Contains("expected lowercase letters, digits and underscores", refusal.Message, StringComparison.Ordinal);
+        Assert.Contains("expected lowercase letters, digits, and underscores", refusal.Message, StringComparison.Ordinal);
     }
 }

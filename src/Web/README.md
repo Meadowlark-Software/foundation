@@ -1,7 +1,7 @@
 # Meadowlark.Foundation.Web
 
-Secure ASP.NET Core defaults for a web API that serves its own client, from forwarded headers to sessions, rate limits
-and the client's pages.
+Provides secure ASP.NET Core defaults for a web API that serves its own client, from forwarded headers to sessions,
+rate limits, and the client's pages.
 
 ```csharp
 var builder = WebApplication.CreateBuilder(args);
@@ -15,8 +15,9 @@ api.MapGet("orders/{id}", GetOrder);
 ```
 
 `MapApi` maps a route group under `api`, the session at `api/session`, and the client's pages for every other path.
-Controllers mapped on the group, with `app.MapApi().MapControllers()`, answer under the prefix too. The pipeline steps are in `Meadowlark.Foundation.Web`, the session types in `Meadowlark.Foundation.Web.Sessions`, and
-registration in `Meadowlark.Foundation.Web.DependencyInjection`.
+To put controllers under the same prefix, call `app.MapApi().MapControllers()`. The pipeline steps are in
+`Meadowlark.Foundation.Web`, the session types in `Meadowlark.Foundation.Web.Sessions`, and the registration methods in
+`Meadowlark.Foundation.Web.DependencyInjection`.
 
 ## Pipeline
 
@@ -26,8 +27,7 @@ A `WebPipeline` changes what `UseWebDefaults` adds, such as the API's prefix or 
 app.UseWebDefaults(new WebPipeline { ApiPrefix = "v1", ServesClientFiles = false });
 ```
 
-A service that needs its own middleware between the steps adds them itself, in this order. The app fails to start,
-naming the step, when one is missing or out of place.
+To run your own middleware between the steps, add each step yourself, in this order.
 
 ```csharp
 app.UseTransportSecurity();
@@ -45,9 +45,8 @@ app.UseOutputCache();
 
 ## Configuration
 
-`AddWebDefaults` binds `ForwardedHeaders`, `Hsts`, `RateLimits`, `Cors` and `OutputCache` to the settings records on
-`WebDefaults`, and `AddCookieSignIn` binds `SignIn` to `SignInSettings`. A value set in code overrides configuration,
-and an unknown key stops the app from starting.
+`AddWebDefaults` binds `ForwardedHeaders`, `Hsts`, `RateLimits`, `Cors`, and `OutputCache` to the settings records on
+`WebDefaults`, and `AddCookieSignIn` binds `SignIn` to `SignInSettings`. A value set in code overrides configuration.
 
 ```csharp
 builder.AddWebDefaults(web => web with
@@ -58,9 +57,8 @@ builder.AddWebDefaults(web => web with
 
 ## Proxies and hosts
 
-Only proxies listed in `ForwardedHeaders` may forward a request's scheme and address, and outside Development
-`AllowedHosts` must name the hosts the service answers to. HTTPS is required outside Development, and request bodies are
-limited to one megabyte unless an endpoint allows more.
+Only proxies listed in `ForwardedHeaders` may forward a request's scheme and address. Outside Development,
+`AllowedHosts` must name the hosts the service answers to, and the app sends HSTS and marks every cookie `Secure`.
 
 ```shell
 ForwardedHeaders__KnownNetworks__0=10.0.0.0/8
@@ -69,9 +67,9 @@ AllowedHosts=app.example.com;www.example.com
 
 ## Browser protections
 
-Every response carries a content security policy and headers that forbid sniffing and framing, and an unsafe request
-from another site is refused. `SecurityHeaders` holds the policies; a static site that writes its own policy into each
-page uses `StaticSitePolicy`.
+Every response carries a content security policy and headers that forbid MIME sniffing and framing. An unsafe request,
+such as a POST, from another site is refused. `SecurityHeaders` holds the policies. For a static site that writes its
+own policy into each page, use `StaticSitePolicy`.
 
 ```csharp
 app.UseWebDefaults(new WebPipeline { ContentSecurityPolicy = SecurityHeaders.StaticSitePolicy });
@@ -79,9 +77,9 @@ app.UseWebDefaults(new WebPipeline { ContentSecurityPolicy = SecurityHeaders.Sta
 
 ## Errors and validation
 
-Every error is answered as `application/problem+json`. An expected failure is a value returned from `Problems`, with a
-code for the client to word, and an endpoint on `MapApi`'s group answers a request that breaks its data annotations the
-same way without running.
+Every error is answered as `application/problem+json`. For an expected failure, return a result from `Problems` with a
+code that the client turns into a message. An endpoint on `MapApi`'s group answers a request that breaks its data
+annotations the same way, without running.
 
 ```csharp
 api.MapPost("orders/{id}/cancel", async Task<IResult> (Guid id, Orders orders) =>
@@ -96,8 +94,8 @@ throw new ServiceUnavailableException { Code = "pricesUnavailable", RetryAfter =
 
 ## Pages
 
-`OkOrBadCursor` answers with a `Page` from `Meadowlark.Foundation.Platform`, or with a 400 problem whose code is
-`badCursor` when there is none, so the client starts again from the first page.
+`OkOrBadCursor` returns a `Page` from `Meadowlark.Foundation.Platform`. If the page is `null` because its cursor was not
+valid, it returns a 400 problem that tells the client to start again from the first page.
 
 ```csharp
 api.MapGet("/orders", async (string? after, IOrders orders, CancellationToken cancellationToken) =>
@@ -107,8 +105,8 @@ api.MapGet("/orders", async (string? after, IOrders orders, CancellationToken ca
 ## Sessions
 
 `AddCookieSignIn` keeps a session in a secure cookie and requires a signed-in person on every endpoint that does not
-allow anonymous requests. Signing out ends every session of the person: on every instance when
-`AddPostgresSessions` keeps the sessions, and otherwise on every instance that shares the `IDistributedCache`.
+allow anonymous requests. Signing out ends every session of the person: on every instance if `AddPostgresSessions` keeps
+the sessions; otherwise, on every instance that shares the `IDistributedCache`.
 
 ```csharp
 builder.AddCookieSignIn(signIn => signIn with { IdleTimeout = TimeSpan.FromMinutes(20) });
@@ -121,16 +119,16 @@ that signs people in another way registers its own `ISessionSignIn`, or uses `Se
 
 ## Roles
 
-`AddPersonRoles` adds each request's roles from the service's `IPersonRoles`, read on every request so a change applies
-at once. An endpoint or group requires any of its roles with `RequireRole`.
+`AddPersonRoles` adds a person's roles from the service's `IPersonRoles`. They are read on every request, so a change
+applies at once. `RequireRole` restricts an endpoint or group to people with at least one of the given roles.
 
 ```csharp
 builder.AddPersonRoles<AdminTable>();
 api.MapGroup("admin").RequireRole("admin");
 ```
 
-When the roles cost more than a one-row read, such as a call to another process, pass a `PersonRolesCaching`: answers
-are kept for a short while, and recent roles serve while a new answer is late.
+When reading the roles costs more than a one-row read, such as a call to another process, pass a `PersonRolesCaching`
+to cache them for a short time.
 
 ```csharp
 builder.AddPersonRoles<WorkerRoles>(new PersonRolesCaching { FreshFor = TimeSpan.FromSeconds(30) });
@@ -138,8 +136,9 @@ builder.AddPersonRoles<WorkerRoles>(new PersonRolesCaching { FreshFor = TimeSpan
 
 ## Rate limits
 
-Each signed-in person, or each address, has a request limit, and stricter policies in `RateLimits` cover sign-in and
-costly endpoints. Each process counts on its own, so set a hard limit at the gateway too.
+Each signed-in person, or each address when no one is signed in, has a request limit. The policies in `RateLimits` set
+stricter limits for sign-in and costly endpoints. Each process counts separately, so also set a hard limit at the
+gateway.
 
 ```csharp
 api.MapPost("sign-in/code", CheckCode).RequireRateLimiting(RateLimits.SignIn);
@@ -148,8 +147,8 @@ api.MapPost("reports", BuildReport).RequireRateLimiting(RateLimits.Costly);
 
 ## Caching
 
-An endpoint whose response is the same for everyone for a while caches it on the server and in the browser with
-`CacheAnswers`. Every other API response is sent with `Cache-Control: private, no-store`.
+`CacheAnswers` caches a response on the server and in the browser. Use it on an endpoint whose response is the same for
+everyone. Other API responses are sent with `Cache-Control: private, no-store`, unless the endpoint sets its own.
 
 ```csharp
 api.MapGet("prices", GetPrices).AllowAnonymous().CacheAnswers(TimeSpan.FromMinutes(5));
@@ -157,7 +156,7 @@ api.MapGet("prices", GetPrices).AllowAnonymous().CacheAnswers(TimeSpan.FromMinut
 
 ## Cross-origin requests
 
-An endpoint that other sites may read adds `AllowCrossOrigin`, and the sites are listed in `Cors:AllowedOrigins`.
+To let other sites read an endpoint's responses, call `AllowCrossOrigin` and list the sites in `Cors:AllowedOrigins`.
 
 ```csharp
 api.MapGet("prices", GetPrices).AllowAnonymous().AllowCrossOrigin();
@@ -165,8 +164,8 @@ api.MapGet("prices", GetPrices).AllowAnonymous().AllowCrossOrigin();
 
 ## Client files and pages
 
-The client's build in `wwwroot` is served compressed, with hashed files cached for a year, and any other path is a page.
-A static site picks its page layout with `ClientPageLayout`.
+The client's build in `wwwroot` is served compressed, and files named by a content hash are cached for a year. Any other
+path outside the API is a page. For a static site, choose the page layout with `ClientPageLayout`.
 
 ```csharp
 app.UseWebDefaults(new WebPipeline { ClientPages = ClientPageLayout.FilePerPage });
@@ -174,8 +173,8 @@ app.UseWebDefaults(new WebPipeline { ClientPages = ClientPageLayout.FilePerPage 
 
 ## API compression
 
-API responses are not compressed, so a secret is never compressed beside data from the request. An API whose responses
-hold no secrets sets `CompressApi`.
+API responses are not compressed by default, because compressing a secret beside data from the request lets an attacker
+guess it (BREACH). Set `CompressApi` only if no response holds a secret beside such data.
 
 ```csharp
 app.UseWebDefaults(new WebPipeline { CompressApi = true });
@@ -184,7 +183,8 @@ app.UseWebDefaults(new WebPipeline { CompressApi = true });
 ## OpenAPI
 
 `AddTooManyRequestsDocumentation` documents the rate limits' 429, and `FitForGeneratedClients` shapes the document for a
-generated client. `KeptOpenApiDocument` in `Meadowlark.Foundation.Web.Testing` checks it against the kept copy.
+generated client. To check the document against a kept copy, use `KeptOpenApiDocument` in
+`Meadowlark.Foundation.Web.Testing`.
 
 ```csharp
 builder.Services.AddOpenApi(options => options
@@ -201,5 +201,5 @@ the given roles.
 api.MapJobBoard("jobs", "admin");
 ```
 
-When the jobs run in another process, such as a worker, that process sends `JobOnBoard.Of` for each status over the
-app's own transport, and an endpoint of the API returns the list.
+If the jobs run in another process, such as a worker, have that process send `JobOnBoard.Of` for each status over the
+app's own transport, and return the list from an endpoint of the API.

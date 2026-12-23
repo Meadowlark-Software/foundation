@@ -16,7 +16,7 @@ internal static class TooManyRequests
         context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
         var problem = new ProblemDetails { Status = StatusCodes.Status429TooManyRequests };
 
-        // a limit of requests at once has no time to give: a place frees when another request ends
+        // The concurrency limit gives no wait, because a slot frees only when another request ends.
         if (lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
         {
             var seconds = (int)Math.Ceiling(retryAfter.TotalSeconds);

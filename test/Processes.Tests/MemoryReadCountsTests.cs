@@ -1,6 +1,6 @@
 namespace Meadowlark.Foundation.Processes.Tests;
 
-/// <summary>The read counts a counting reader reports between two points.</summary>
+/// <summary>Tests the difference between two read counts.</summary>
 public sealed class MemoryReadCountsTests
 {
     [Fact]

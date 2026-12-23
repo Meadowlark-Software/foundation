@@ -1,6 +1,6 @@
 using System.Text;
 
-// This type is the one place the banned console API is allowed: it is the console everything else injects.
+// Only this type may use the banned console API, because everything else injects it.
 #pragma warning disable RS0030
 
 namespace Meadowlark.Foundation.Platform;
@@ -35,8 +35,8 @@ public sealed class ProcessConsole : IConsole
     /// <inheritdoc/>
     public bool IsInputRedirected => Console.IsInputRedirected;
 
-    // Synchronized, as Console's own writers are, since a tool may write from more than one thread. The writer lives as
-    // long as the process, as Console's do, so it is never disposed.
+    // Synchronized, like Console's own writers, because a tool may write from several threads. Never disposed, because
+    // it lives as long as the process.
     private static TextWriter Writer(bool redirected, TextWriter terminal, Func<Stream> open) =>
         redirected
             ? TextWriter.Synchronized(new StreamWriter(open(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)) { AutoFlush = true })

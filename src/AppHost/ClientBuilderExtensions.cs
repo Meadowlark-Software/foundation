@@ -33,7 +33,7 @@ public static class ClientBuilderExtensions
     /// </param>
     /// <returns>The service's resource builder, so settings chained after this call go to the service.</returns>
     /// <exception cref="ArgumentException">
-    /// <paramref name="buildDirectory"/> is empty, rooted, or outside the client's directory.
+    /// <paramref name="buildDirectory"/> is empty, is rooted, or contains a <c>.</c> or <c>..</c> segment.
     /// </exception>
     /// <remarks>
     /// <para>
@@ -45,11 +45,11 @@ public static class ClientBuilderExtensions
     /// <para>
     /// When the app host publishes, the client is built in a Node.js image with <c>npm ci</c> and <c>npm run build</c>,
     /// and <paramref name="buildDirectory"/> is copied into the service's image as <c>wwwroot</c>, which
-    /// <c>Meadowlark.Foundation.Web</c> serves. The client itself is not deployed, so <paramref name="configureClient"/>
+    /// <c>Meadowlark.Foundation.Web</c> serves. The client itself is not deployed: <paramref name="configureClient"/>
     /// runs, but the environment variables and endpoints it adds are not published. The Node.js version is the one the
-    /// client's <c>.nvmrc</c>, <c>.node-version</c> or <c>package.json</c> names. An app host that runs without the
-    /// development server must still call this method when it publishes, because the call puts the client in the service's
-    /// image. Keep <c>node_modules/</c> and build folders out of the image with a <c>.dockerignore</c> in the client's
+    /// client's <c>.nvmrc</c>, <c>.node-version</c>, or <c>package.json</c> names. An app host that runs without the
+    /// development server must still call this method when it publishes; otherwise, the service's image has no client.
+    /// Keep <c>node_modules/</c> and build folders out of the image with a <c>.dockerignore</c> in the client's
     /// directory.
     /// </para>
     /// </remarks>
@@ -80,8 +80,8 @@ public static class ClientBuilderExtensions
             return service;
         }
 
-        // Aspire's check of the image refuses a run script other than its own default beside a Dockerfile of the app's
-        // own, and nothing runs the published image, so it is given none.
+        // Aspire rejects a run script other than its default when the app has its own Dockerfile. Nothing runs the
+        // published image, so no script is passed.
         var client = builder
             .AddJavaScriptApp(name, appDirectory)
             .WithAnnotation(new ContainerFilesSourceAnnotation { SourcePath = $"{ImageAppDirectory}/{build}" }, ResourceAnnotationMutationBehavior.Replace);
@@ -98,15 +98,15 @@ public static class ClientBuilderExtensions
         return service.PublishWithContainerFiles(client, WebRoot);
     }
 
-    // A path inside the image's app directory, with forward slashes, so a mistyped one fails here rather than as a
-    // missing folder when the service's image is built.
+    // Returns the path inside the image's app directory, with forward slashes. A mistyped path fails here instead of as
+    // a missing folder when the service's image is built.
     private static string BuildPath(string buildDirectory)
     {
         var segments = buildDirectory.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
         if (segments.Length == 0 || Path.IsPathRooted(buildDirectory) || segments.Any(segment => segment is "." or ".."))
         {
             throw new ArgumentException(
-                $"The client's build directory must be a folder inside its own directory, such as \"dist/orders-app/browser\", not \"{buildDirectory}\".",
+                $"'{buildDirectory}' is not a directory inside the client's directory. Use a relative path without '.' or '..', such as 'dist/app/browser'.",
                 nameof(buildDirectory));
         }
 

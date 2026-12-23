@@ -5,13 +5,13 @@ using Microsoft.Extensions.Configuration;
 
 namespace Meadowlark.Foundation.Hosting;
 
-// Static because it holds only the walk.
+// Static because it only computes its result from its arguments.
 
 /// <summary>Provides a method that finds the keys of a configuration section that no settings property reads, at any depth.</summary>
 internal static class SettingsKeys
 {
     /// <summary>Gets each key under <paramref name="section"/> that none of <paramref name="types"/> has a property for, in order.</summary>
-    /// <remarks>A key is known if any of the types reads it, and is then followed into the types that do.</remarks>
+    /// <remarks>A key that any of the types reads is known, and its own keys are checked against the types of those properties.</remarks>
     [RequiresUnreferencedCode("Reads the public properties of the settings' type and of the types they hold.")]
     public static IReadOnlyList<string> Unknown(IConfigurationSection section, params IReadOnlyList<Type> types)
     {
@@ -31,7 +31,7 @@ internal static class SettingsKeys
         Type[] items = [.. types.Select(ItemType).OfType<Type>()];
         if (items.Length > 0)
         {
-            // A list's keys are its indexes and a dictionary's are the service's own, so only what each item holds is checked.
+            // A list's keys are its indexes and a dictionary's are the service's own, so only the keys in each item are checked.
             foreach (var child in section.GetChildren())
             {
                 Walk(child, items, unknown);
@@ -57,7 +57,7 @@ internal static class SettingsKeys
         }
     }
 
-    /// <summary>Determines whether a type binds from one string or from any keys, so it has no keys to check.</summary>
+    /// <summary>Determines whether a type binds from one string or from any keys, and so has no keys to check.</summary>
     private static bool IsLeaf(Type type)
     {
         var plain = Nullable.GetUnderlyingType(type) ?? type;

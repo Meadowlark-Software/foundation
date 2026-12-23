@@ -4,7 +4,9 @@ namespace Meadowlark.Foundation.Web.Sessions;
 /// <remarks>
 /// <c>AddPersonRoles</c> registers it. The roles become <c>Role</c> claims, so <c>RequireRole</c> and <c>User.IsInRole</c>
 /// read them and the session returns them to the client. It is called from the request's scope on every request that
-/// carries a session, so a change takes effect on the next request; cache in it if a call costs more than a one-row read.
+/// carries a session and is routed to an endpoint that does not allow anonymous requests, so a change takes effect on the
+/// next request. If a call costs more than a one-row read, pass a <see cref="PersonRolesCaching"/> to
+/// <c>AddPersonRoles</c>.
 /// </remarks>
 public interface IPersonRoles
 {

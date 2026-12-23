@@ -26,7 +26,7 @@ internal static class PipelineOrder
         if (app.ApplicationServices.GetService<RateLimitSettings>() is null)
         {
             throw new InvalidOperationException(
-                $"{step} needs the services builder.AddWebDefaults() registers; call it before builder.Build().");
+                $"{step} needs the services that builder.AddWebDefaults() registers. Call it before builder.Build().");
         }
 
         Take(app);
@@ -42,16 +42,16 @@ internal static class PipelineOrder
     /// </summary>
     public static void CheckRateLimits(IApplicationBuilder app)
     {
-        const string Order = "Call app.UseRouting(), app.UseAuthentication(), app.UseRateLimits() and app.UseAuthorization() in that order.";
+        const string Order = "Call app.UseRouting(), app.UseAuthentication(), app.UseRateLimits(), and app.UseAuthorization() in that order.";
         if (app.Properties.ContainsKey(Authorization))
         {
-            throw new InvalidOperationException($"UseRateLimits goes before UseAuthorization, so a refused request is counted too. {Order}");
+            throw new InvalidOperationException($"UseRateLimits must precede UseAuthorization. {Order}");
         }
 
         var signIn = app.ApplicationServices.GetService<IServiceProviderIsService>()?.IsService(typeof(IAuthenticationSchemeProvider)) is true;
         if (signIn && !app.Properties.ContainsKey(Authentication))
         {
-            throw new InvalidOperationException($"UseRateLimits goes after UseAuthentication, so a signed-in person is counted as themselves. {Order}");
+            throw new InvalidOperationException($"UseRateLimits must follow UseAuthentication. {Order}");
         }
 
         var routedBefore = app.Properties.ContainsKey(ExplicitRouting);
@@ -59,7 +59,7 @@ internal static class PipelineOrder
         {
             if (!routedBefore && app.Properties.ContainsKey(ExplicitRouting))
             {
-                throw new InvalidOperationException($"UseRateLimits goes after UseRouting, so an endpoint's own rate limit applies. {Order}");
+                throw new InvalidOperationException($"UseRateLimits must follow UseRouting. {Order}");
             }
         });
     }
@@ -73,7 +73,7 @@ internal static class PipelineOrder
         const string Order = "Call app.UseClientFiles() and then app.UseRouting().";
         if (app.Properties.ContainsKey(ExplicitRouting))
         {
-            throw new InvalidOperationException($"UseClientFiles goes before UseRouting, or a file is answered with the client's pages. {Order}");
+            throw new InvalidOperationException($"UseClientFiles must precede UseRouting. {Order}");
         }
 
         WhenBuilt(app, () =>
@@ -81,7 +81,7 @@ internal static class PipelineOrder
             if (RoutesByItself(app))
             {
                 throw new InvalidOperationException(
-                    $"UseClientFiles needs an explicit UseRouting after it: a WebApplication otherwise routes before every step, and a file is answered with the client's pages. {Order}");
+                    $"UseClientFiles must be followed by an explicit UseRouting. {Order}");
             }
         });
     }
@@ -95,7 +95,7 @@ internal static class PipelineOrder
         if (app.Properties.ContainsKey(ExplicitRouting))
         {
             throw new InvalidOperationException(
-                "UseApiCompression goes before UseRouting, so it is outside the output cache. Call app.UseApiCompression(apiPrefix) after app.UseSecurityHeaders(...) and before app.UseProblemAnswers().");
+                "UseApiCompression must precede UseRouting. Call app.UseApiCompression(apiPrefix) after app.UseSecurityHeaders(...) and before app.UseProblemAnswers().");
         }
     }
 

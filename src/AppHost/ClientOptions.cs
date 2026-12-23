@@ -22,14 +22,14 @@ public sealed record ClientOptions
     /// runs. The default is <see langword="true"/>.
     /// </summary>
     /// <remarks>
-    /// Set it to <see langword="false"/> to start the server beside the service, for a server that needs nothing from the
-    /// service to start, so it is not held up by the service's database and migrations.
+    /// Set it to <see langword="false"/> when the development server can start without the service, so that it does not
+    /// wait for the service's database and migrations.
     /// </remarks>
     public bool WaitsForService { get; init; } = true;
 
     /// <summary>
-    /// Gets the Dockerfile that builds the client when the app host publishes, relative to the app host's directory, in place
-    /// of the one Aspire writes. The default is <see langword="null"/>.
+    /// Gets the path, relative to the app host's directory, of the Dockerfile that builds the client when the app host
+    /// publishes. The default is <see langword="null"/>, which uses the Dockerfile Aspire writes.
     /// </summary>
     /// <remarks>
     /// Use it for a client whose build needs more than its own directory, such as another workspace of the same npm project.
@@ -39,7 +39,8 @@ public sealed record ClientOptions
 
     /// <summary>
     /// Gets the directory <see cref="PublishDockerfile"/> builds from, relative to the app host's directory. The default is
-    /// <see langword="null"/>, which uses the client's directory. Ignored without <see cref="PublishDockerfile"/>.
+    /// <see langword="null"/>, which uses the client's directory. The directory is ignored when
+    /// <see cref="PublishDockerfile"/> is <see langword="null"/>.
     /// </summary>
     public string? PublishContext { get; init; }
 }

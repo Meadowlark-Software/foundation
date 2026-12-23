@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace Meadowlark.Foundation.Jobs.Tests;
 
-/// <summary>Keeps the spans that end on one source, and not on another of the same name in a test running at the same time.</summary>
+/// <summary>Keeps the spans that end on one source, excluding a source of the same name in a test running at the same time.</summary>
 internal sealed class RecordedSpans : IDisposable
 {
     private readonly ActivityListener _listener;

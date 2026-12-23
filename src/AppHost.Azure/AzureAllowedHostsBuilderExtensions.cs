@@ -16,13 +16,13 @@ public static class AzureAllowedHostsBuilderExtensions
 
     /// <summary>
     /// Sets <c>AllowedHosts</c> to the host name Azure gives the service's container app, followed by
-    /// <paramref name="otherHosts"/>, separated by <c>;</c>, when the service is published to Azure Container Apps.
-    /// Otherwise, does nothing.
+    /// <paramref name="otherHosts"/> and the names given to <c>WithCustomDomain</c>, separated by <c>;</c>, when the service
+    /// is published to Azure Container Apps. Otherwise, does nothing.
     /// </summary>
     /// <typeparam name="T">The service's resource type, such as a .NET project.</typeparam>
     /// <param name="service">The service, which calls <c>AddWebDefaults</c>.</param>
     /// <param name="otherHosts">
-    /// Other host names the service is reached by, such as a custom domain, each a single name, such as
+    /// Other host names the service is reached by, such as one that another proxy serves, each a single name, such as
     /// <c>ReferenceExpression.Create($"{siteHost}")</c> for a parameter or <c>ReferenceExpression.Create($"orders.example.com")</c>.
     /// </param>
     /// <returns>The resource builder, for chaining.</returns>
@@ -30,9 +30,9 @@ public static class AzureAllowedHostsBuilderExtensions
     /// <remarks>
     /// <para>
     /// <c>Meadowlark.Foundation.Web</c> refuses to start outside Development when <c>AllowedHosts</c> is <c>*</c>,
-    /// <c>0.0.0.0</c> or <c>[::]</c>, or is unset.
-    /// The host name is the host of the service's <c>http</c> endpoint: <c>&lt;app&gt;.&lt;domain&gt;</c> when the
-    /// endpoint is external, and <c>&lt;app&gt;.internal.&lt;domain&gt;</c> when it is not.
+    /// <c>0.0.0.0</c>, or <c>[::]</c>, or is unset. The host name is the host of the service's <c>http</c> endpoint:
+    /// <c>&lt;app&gt;.&lt;domain&gt;</c> when the endpoint is external, and <c>&lt;app&gt;.internal.&lt;domain&gt;</c>
+    /// when it is not.
     /// </para>
     /// <para>
     /// A service is published to Container Apps when it is bound to a Container Apps environment with
@@ -48,7 +48,8 @@ public static class AzureAllowedHostsBuilderExtensions
             return service;
         }
 
-        // Read as the environment is, once every resource, binding and endpoint is in the model, not as this is called.
+        // Decided when the environment is read, because resources, bindings, and endpoints can be added after this
+        // call.
         var resources = service.ApplicationBuilder.Resources;
         return service.WithEnvironment(context =>
         {
@@ -61,7 +62,7 @@ public static class AzureAllowedHostsBuilderExtensions
             {
                 var names = string.Join(", ", service.Resource.Annotations.OfType<EndpointAnnotation>().Select(endpoint => $"'{endpoint.Name}'"));
                 throw new InvalidOperationException(
-                    $"'{service.Resource.Name}' has the endpoints [{names}]; expected an '{EndpointName}' endpoint, whose host Azure gives the container app, for WithAzureAllowedHosts.");
+                    $"'{service.Resource.Name}' has the endpoints [{names}]; expected an '{EndpointName}' endpoint for WithAzureAllowedHosts.");
             }
 
             var hosts = new ReferenceExpressionBuilder();
@@ -69,6 +70,12 @@ public static class AzureAllowedHostsBuilderExtensions
             foreach (var host in otherHosts)
             {
                 hosts.Append($";{host}");
+            }
+
+            var given = otherHosts.Select(host => host.ValueExpression).ToHashSet(StringComparer.Ordinal);
+            foreach (var domain in service.Resource.Annotations.OfType<CustomDomainAnnotation>().Where(domain => given.Add(domain.Host.ValueExpression)))
+            {
+                hosts.Append($";{domain.Host}");
             }
 
             context.EnvironmentVariables[AllowedHostsVariable] = hosts.Build();

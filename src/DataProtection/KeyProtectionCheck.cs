@@ -4,8 +4,8 @@ using Microsoft.Extensions.Hosting;
 namespace Meadowlark.Foundation.DataProtection;
 
 /// <summary>
-/// Provides validation of the <c>DataProtection</c> section: outside development, <c>Protection</c> must be set, and it must name a
-/// known way whose required settings are all set.
+/// Provides validation of the <c>DataProtection</c> section. <c>Protection</c> must be set outside development, and must
+/// name a known way whose required settings are all set.
 /// </summary>
 internal sealed class KeyProtectionCheck
 {
@@ -36,19 +36,19 @@ internal sealed class KeyProtectionCheck
             return _environment.IsDevelopment()
                 ? null
                 : throw new InvalidOperationException(
-                    $"{Section}:{Protection} is not set; outside development the data protection keys must be encrypted. Set it to one of: {Names()}.");
+                    $"{Section}:{Protection} is not set, but outside development the data protection keys must be encrypted. Set it to one of: {Names()}.");
         }
 
         if (!_known.TryGetValue(name, out var way))
         {
-            throw new InvalidOperationException($"{Section}:{Protection} is {name}, which is none of: {Names()}.");
+            throw new InvalidOperationException($"{Section}:{Protection} is '{name}', which is not a known way. Set it to one of: {Names()}.");
         }
 
         foreach (var setting in way.RequiredSettings)
         {
             if (string.IsNullOrEmpty(_section[setting]))
             {
-                throw new InvalidOperationException($"{Section}:{setting} is not set, and {Section}:{Protection} {name} needs it.");
+                throw new InvalidOperationException($"{Section}:{setting} is not set, but {Section}:{Protection} '{name}' requires it.");
             }
         }
 

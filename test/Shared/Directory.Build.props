@@ -1,5 +1,5 @@
 <Project>
-  <!-- Libraries only test projects use: the root's settings without test/Directory.Build.props', so not xUnit's runner. -->
+  <!-- Libraries that only test projects use. They import the root's settings, not test/Directory.Build.props, which adds xUnit's runner. -->
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../../'))" />
 
   <PropertyGroup>

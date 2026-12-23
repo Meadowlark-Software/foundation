@@ -1,8 +1,7 @@
 # Foundation
 
-Shared .NET libraries, published as NuGet packages, and shared Angular libraries, published as npm packages, whose
-behavior must be the same in every Meadowlark repository.
-This repository is also where the shared agent rules are first tried out.
+Shared .NET libraries, published as NuGet packages, and shared Angular libraries, published as npm packages, that must
+behave the same in every Meadowlark repository. The shared agent rules are also tried out here first.
 
 Read [`docs/agents/AGENTS.md`](docs/agents/AGENTS.md) and [`docs/agents/csharp.md`](docs/agents/csharp.md) before
 changing anything; they bind here, with the project rules and overrides below. Read
@@ -22,21 +21,20 @@ Projects under `experiments/` are for experimenting and learning, not packages;
 [`experiments/README.md`](experiments/README.md) says which rules they may relax.
 
 [`docs/map.md`](docs/map.md) says what each folder holds: the NuGet packages under `src/` and their tests under `test/`,
-the npm workspace under `angular/`, and `scripts/`, `assets/`, `docs/` and `notes/`. Read it before adding a project or
+the npm workspace under `angular/`, and `scripts/`, `assets/`, `docs/`, and `notes/`. Read it before adding a project or
 folder, and add a row for it there.
 
 ## Packages
 
-[`docs/packages.md`](docs/packages.md) lists the twenty-four NuGet and four npm packages, what each is for, and how a
-consumer adds them.
+[`docs/packages.md`](docs/packages.md) lists the NuGet and npm packages, what each is for, and how a consumer adds them.
 
 Packages are MIT licensed and published to nuget.org and npmjs.com; see [`docs/releasing.md`](docs/releasing.md). Each
 project under `src/` except `Build.Analyzers` and `Build.CodeFixes`, which ship inside the Build package, is a package
 and needs a `README.md` beside it, which is packed, and `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`, which
 PublicApiAnalyzers checks against the package's public surface. `@meadowlark-software/angular` declares its surface
 the same way, in the API Extractor reports under `angular/projects/angular/api/`. Each npm package under
-`angular/projects/` has a `README.md` too. Every package packs the root `CHANGELOG.md`. Write XML docs, READMEs and
-descriptions as [`docs/documentation-style.md`](docs/documentation-style.md) says.
+`angular/projects/` has a `README.md` too. Every package packs the root `CHANGELOG.md`. Write XML docs, messages,
+comments, READMEs, and descriptions as [`docs/documentation-style.md`](docs/documentation-style.md) says.
 
 Every package shares the version in `Directory.Build.props`, which each `package.json` repeats; `VersionTests` holds
 them equal. For `packages 1`, `dotnet pack` fails a breaking change the version does not allow; for `Build`, a new
@@ -79,9 +77,9 @@ changes since the last release match the version.
 `npm run check` lints, checks formatting, runs the tests, builds the library and the schematics, packs the npm packages
 into `artifacts/`, and fails when `@meadowlark-software/angular`'s public API differs from its reports in `api/`;
 `npm run api:update` rewrites them, and the change shows in review.
-`scripts/check-templates.sh` makes a repository with the templates and its client with the schematics, checks both, then
-adds a second slice and checks them again, all against the packages in `artifacts/`; it needs Docker or Podman.
-`shellcheck` is the one command here nothing above installs; CI's `build` job runs it too.
+`scripts/check-templates.sh` creates a repository with the templates and its client with the schematics, checks both,
+adds a second slice, and checks them again, all against the packages in `artifacts/`. It needs Docker or Podman.
+Install `shellcheck` yourself; CI's `build` job runs it too.
 
 ## Project rules
 
@@ -102,8 +100,8 @@ adds a second slice and checks them again, all against the packages in `artifact
 - Differs from `typescript 1` and `angular 1`: the workspace takes its settings from
   `angular/projects/typescript-config/` and `angular/projects/angular-config/` instead of the published packages, for
   the same reason.
-- Differs from `angular 3`, `4` and `10`: they are about an app's folders, its API and its own words. A library has
-  no `core/`, `shared/` or features, calls no API, and shows no text, so the app words everything it shows.
+- Differs from `angular 3`, `4`, and `10`: they are about an app's folders, its API and its own words. A library has
+  no `core/`, `shared/`, or features, calls no API, and shows no text, so the app words everything it shows.
 
 ## Existing code not to copy
 

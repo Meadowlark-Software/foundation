@@ -111,8 +111,9 @@ public sealed class HealthProbeTests
     [Fact]
     public void AModelReadWithoutStartingShowsTheHealthEndpointInternalWhenTheOthersAreMadeExternalFirst()
     {
-        // WithExternalHttpEndpoints marks only the endpoints there are; Aspire gives no moment before the app starts to
-        // undo it for one added later, so a model read before then sees the health endpoint internal only in this order.
+        // WithExternalHttpEndpoints marks only the endpoints that exist when it is called. The health endpoint is
+        // marked internal again only when the app starts, so a model read before then shows it as internal only in this
+        // order.
         var api = ExternalApis.Create(Model.CreateBuilder(), Api, externalFirst: true);
 
         Assert.False(HealthEndpoint(api.Resource).IsExternal);

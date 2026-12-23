@@ -2,8 +2,8 @@ using BenchmarkDotNet.Attributes;
 
 namespace Meadowlark.Foundation.Processes.Benchmarks;
 
-/// <summary>The byte pattern matcher, over a synthetic module image.</summary>
-/// <remarks>The two patterns differ in one byte, so the difference between them is what a wildcard costs.</remarks>
+/// <summary>Measures the byte-pattern matcher over a synthetic module image.</summary>
+/// <remarks>The two patterns differ only in one wildcard, so the difference in their times is its cost.</remarks>
 [MemoryDiagnoser]
 public class BytePatternBenchmarks
 {

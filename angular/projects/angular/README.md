@@ -1,7 +1,7 @@
 # @meadowlark-software/angular
 
-Shared services, signals and guards for Meadowlark Angular clients, from loading data to sign-in, page titles and theme.
-It shows no text of its own, so the app words everything, and it works with server rendering.
+Provides shared services, signals, and guards for Meadowlark Angular clients, such as for loading data, sign-in, page
+titles, and themes. The library has no display text of its own; the app supplies it. It works with server rendering.
 
 ```ts
 // app.config.ts
@@ -11,37 +11,38 @@ export const appConfig: ApplicationConfig = {
         provideHttpClient(withInterceptors([sessionInterceptor])),
         provideSession(),
         providePageTitles(m.app_name()),
-        provideFailureWords((failure) => (failure.reason === 'unavailable' ? m.try_again_soon() : m.went_wrong())),
+        provideFailureWords({ failed: m.went_wrong, unavailable: m.try_again_soon }),
     ],
 };
 ```
 
-Call `applyStoredTheme()` first in `main.ts`. `reloadOnStaleChunk` reloads a page whose lazy files a deploy removed.
+Call `applyStoredTheme()` first in `main.ts`. `reloadOnStaleChunk` reloads the page when a deploy has removed one of its
+lazy-loaded files.
 
 ## Loads and actions
 
-`loadable` loads a value as signals, and `action` runs a request the person starts, such as a save, with its `pending`
-argument and the `problem` worded by `provideFailureWords` or its own `failed` option. `failureOf` and `problemOf` read
-a failed request's `FailureReason` and the API's error codes.
+`loadable` loads a value as signals. `action` runs a request the user starts, such as a save. Its `pending` signal holds
+the request's argument, and its `problem` signal holds the failure's text. `failureOf` and `problemOf` return a failed request's `FailureReason` and the API's error codes.
 
 ```ts
 readonly orders = loadable(() => this.api.orders());
-readonly remove = action((id: string) => this.api.deleteOrder(id), { done: () => this.orders.reload() });
+readonly remove = action((id: string) => this.api.deleteOrder(id), { onDone: () => this.orders.reload() });
 
 constructor() {
     this.orders.reload();
 }
 ```
 
-`pagedLoadable` loads rows a page at a time from an API that returns a `Page`, as the .NET Postgres package's
-`ToPageAsync` does, with `loadMore()` and `hasMore` for a "more" button.
+`pagedLoadable` loads rows a page at a time from an API that returns a `Page`, as `ToPageAsync` in the .NET Postgres
+package does. Use `loadMore()` and `hasMore` for a "more" button. Its state stays ready with the rows while a later page
+loads or fails, and `moreFailure` holds that page's failure.
 
 ```ts
 readonly orders = pagedLoadable((order: SortOrder<'placed' | 'total'>, after) => this.api.orders(order, after));
 ```
 
-The `poll` option loads a value again every period while the tab shows. `pageLoad` gives a page its `PageLoadState`
-and the failure in the page's own `LoadFailureWords`, and `debouncedRequest` sends a request whenever a signal settles.
+The `poll` option reloads a value at an interval. `pageLoad` provides a load of either kind as a page shows it: its
+`PageLoadState`, its value while ready, and its `problem`, the failure's text. `debouncedRequest` sends a request when a signal has stopped changing.
 
 ```ts
 readonly status = loadable(() => this.api.status(), { poll: { everyMs: 10_000 } });
@@ -49,34 +50,56 @@ readonly page = pageLoad(this.status, { signIn: m.status_sign_in, failed: m.stat
 readonly quote = debouncedRequest(this.settings, (settings) => this.api.quote(settings));
 ```
 
-## Server errors on form fields
+## Words for failures
 
-With signal forms, `serverErrorsOf` shows each code the API gave a field as an error on it, such as `taken` on `email`.
+`provideFailureWords` gives the app's text for a failure, by reason. `pageLoad` and `action` take the text for the
+reasons they word differently. For each failure, the first of these that exists is shown: the page's text for the
+reason, the app's text for the reason, the page's `failed`, and the app's `failed`. Creating an action or a page's load
+throws an error if a failure would show nothing.
 
 ```ts
+readonly page = pageLoad(this.orders, { signIn: m.orders_sign_in, failed: m.orders_failed });
+readonly rename = action((name: string) => this.api.rename(name), {
+    words: { conflict: (_, name) => m.name_taken({ name }), failed: () => m.rename_failed() },
+});
+```
+
+`injectFailureWords` returns the same words as a function, such as for a form.
+
+## Server errors on form fields
+
+With signal forms, `serverErrorsOf` turns each error code the API returns for a field into an error on that field, such
+as `taken` on `email`. A failure that names no field becomes an error on the form, with the text from `words`.
+
+```ts
+private readonly words = injectFailureWords({ failed: m.order_not_placed });
+
 submit(this.form, async (form) => {
     try {
         await firstValueFrom(this.orders.place(this.model()));
         return undefined;
     } catch (error) {
-        return serverErrorsOf(form, error);
+        return serverErrorsOf(form, error, this.words);
     }
 });
 ```
 
 ## Sign-in and roles
 
-`Session` holds who is signed in as a signal. `signedInGuard` and `sessionInterceptor` send anyone not signed in to the
-sign-in page, which navigates to `placeAfterSignIn(next)` afterwards, and `roleGuard` and `Session.hasRole` show only
-what the person may use. `SessionSettings` changes the session endpoint and the pages.
+`Session` provides the signed-in user as a signal. `signedInGuard` and `sessionInterceptor` send a user who is not
+signed in to the sign-in page, which navigates to `placeAfterSignIn(next)` afterward. Use `roleGuard` and
+`Session.hasRole` to show only what the user is allowed to use, and `SessionSettings` to change the session endpoint and
+the pages.
 
 ```ts
 { path: 'admin', canActivate: [roleGuard('admin')], loadComponent: () => import('./admin/admin-page') },
 ```
 
-The sign-in page calls `signInThroughProvider(next)` for the .NET Web package's `AddOpenIdSignIn`, or `signInByName`
-in development. An app that signs in its own way through another site uses `leaveToSignIn`, then `finishSignIn` and
-`takePlaceAfterSignIn` on the page it returns to. `Session.details` reads what the API's `AddSessionDetails` adds.
+The sign-in page calls `signInThroughProvider(next)` for `AddOpenIdSignIn` in the .NET Web package, or `signInByName` in
+development. If the app has its own sign-in through another site, call `leaveToSignIn`, then `finishSignIn` and
+`takePlaceAfterSignIn` on the page the user returns to. `Session.details` returns what the API's `AddSessionDetails`
+adds. `Session.signInFailed` is `true` when the browser has just come back from `AddOpenIdSignIn`'s provider without
+signing in, so that the page can say so.
 
 ```ts
 await this.session.finishSignIn(() => this.client.finish(code, state));
@@ -85,9 +108,9 @@ await this.router.navigateByUrl(this.session.takePlaceAfterSignIn());
 
 ## Time
 
-Inject `Clock` instead of reading the time. `injectNow()` returns the time as a signal that moves on while the
-component lives, and the `ago` pipe and `relativeTime` word a time relative to it, with `RelativeTimeOptions` from
-the pipe or `provideRelativeTime`.
+Inject `Clock` to read the time. `injectNow()` returns the time as a signal that updates while the component exists. The
+`ago` pipe and `relativeTime` format a time relative to it. Pass `RelativeTimeOptions` to either, or set them for every
+pipe with `provideRelativeTime`.
 
 ```html
 {{ order.placedAt | ago: now() : { numeric: 'always', missing: m.never() } }}
@@ -95,9 +118,9 @@ the pipe or `provideRelativeTime`.
 
 ## Page titles and theme
 
-`providePageTitles` titles each page from its route's `title`, such as "Orders · Shop", and `namePageAfter` replaces it
-once the page has loaded what it shows. `ThemeService` stores the person's choice of light, dark or the system's theme
-and sets `theme-light` or `theme-dark` on the root element.
+`providePageTitles` sets each page's title from its route's `title`, such as "Orders · Shop". `namePageAfter` replaces
+it with one from the page's content after it loads. `ThemeService` stores the user's choice of the light, dark, or
+system theme, and sets the class `theme-light` or `theme-dark` on the root element.
 
 ```ts
 namePageAfter(() => this.order.value()?.number);
@@ -106,9 +129,9 @@ this.theme.choose('dark');
 
 ## Table sorting
 
-`SortHeaderComponent` makes a `th` a button that sorts by its column, `nextOrder` returns the order after it is
-clicked, and `sortRows` sorts a table that holds every row. `sortParamOf` and `sortOrderFrom` keep the order in the
-address, which `keepInAddress` and `openedWith` write and read.
+`SortHeaderComponent` adds a button to a `th` that sorts by its column. `nextOrder` returns the order after a click, and
+`sortRows` sorts a table that holds every row. To keep the order in the address, convert it with `sortParamOf` and
+`sortOrderFrom`, and write and read it with `keepInAddress` and `openedWith`.
 
 ```html
 <th mdlSortHeader column="total" [order]="order()" (sort)="sortBy($event)">{{ m.total() }}</th>
@@ -121,17 +144,19 @@ constructor() {
 }
 ```
 
-`readStored` and `writeStored` keep text in browser storage that may be blocked or full.
+`readStored` and `writeStored` read and write text in browser storage, and do not throw when it is blocked or full.
 
 ## Job board
 
-`JobOnBoard` types each job the .NET Web package's `MapJobBoard` returns, as in `http.get<readonly JobOnBoard[]>`.
+`JobOnBoard` is the type of each job that `MapJobBoard` in the .NET Web package returns, as in
+`http.get<readonly JobOnBoard[]>`.
 
 ## Testing
 
-`@meadowlark-software/angular/testing` provides `provideFakeClock`, responds as the API does with `flushProblem` and
-`flushInvalid`, and checks a component against axe with `assertAccessible`, which needs `axe-core` installed. `domOf`,
-`textOf` and `wordsOf` read what a component rendered, and `keydown` presses a key as the Angular CDK reads it.
+`@meadowlark-software/angular/testing` provides test helpers. `provideFakeClock` sets the time, `flushProblem` and
+`flushInvalid` respond with the API's problem details, and `assertAccessible` checks an element with axe, which requires
+`axe-core`. `domOf`, `textOf`, and `wordsOf` read what a component rendered, and `keydown` creates a key press that the
+Angular CDK recognizes.
 
 ```ts
 flushProblem(http.expectOne('/api/orders'), 409, { code: 'orderShipped' });

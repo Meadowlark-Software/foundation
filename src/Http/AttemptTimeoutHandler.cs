@@ -1,6 +1,6 @@
 namespace Meadowlark.Foundation.Http;
 
-// The resilience library's timeout throws an exception of its own, which a caller that catches HttpRequestException misses.
+// The resilience library's timeout throws its own exception type, which a caller that catches HttpRequestException misses.
 internal sealed class AttemptTimeoutHandler : DelegatingHandler
 {
     private readonly TimeSpan _timeout;

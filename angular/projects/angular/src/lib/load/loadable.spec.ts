@@ -1,4 +1,4 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -139,6 +139,44 @@ describe('loadable with polling', () => {
         failing = false;
         vi.advanceTimersByTime(EVERY);
         expect(load.state()).toEqual({ state: 'ready', value: ORDER });
+    });
+
+    // Polling once kept its own pace, so a rate-limited page kept adding to the requests it was refused for.
+    it('waits as long as a refused poll says to, even when the tab is hidden and shown', () => {
+        let refused = false;
+        const refusal = new HttpErrorResponse({ status: 429, headers: new HttpHeaders({ 'Retry-After': String((EVERY * 4) / 1000) }) });
+        const request = vi.fn(() => (refused ? throwError(() => refusal) : of(ORDER)));
+        const load = TestBed.runInInjectionContext(() => loadable(request, { poll: { everyMs: EVERY } }));
+        load.reload();
+
+        refused = true;
+        vi.advanceTimersByTime(EVERY);
+        expect(request).toHaveBeenCalledTimes(2);
+
+        refused = false;
+        show('hidden');
+        show('visible');
+        vi.advanceTimersByTime(EVERY * 4 - 1);
+        expect(request).toHaveBeenCalledTimes(2);
+
+        vi.advanceTimersByTime(1);
+        expect(request).toHaveBeenCalledTimes(3);
+        vi.advanceTimersByTime(EVERY);
+        expect(request).toHaveBeenCalledTimes(4);
+    });
+
+    it('loads at once when the tab shows again after the wait a refused poll asked for', () => {
+        const refusal = new HttpErrorResponse({ status: 429, headers: new HttpHeaders({ 'Retry-After': String((EVERY * 4) / 1000) }) });
+        const request = vi.fn(() => throwError(() => refusal));
+        const load = TestBed.runInInjectionContext(() => loadable(request, { poll: { everyMs: EVERY } }));
+        load.reload();
+
+        show('hidden');
+        vi.advanceTimersByTime(EVERY * 5);
+        expect(request).toHaveBeenCalledTimes(1);
+
+        show('visible');
+        expect(request).toHaveBeenCalledTimes(2);
     });
 
     it('pauses while the tab is hidden and loads at once when it shows again', () => {

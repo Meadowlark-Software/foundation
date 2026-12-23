@@ -1,4 +1,4 @@
-// This type is the one place the banned environment APIs are allowed: it is the environment everything else injects.
+// Only this type may use the banned environment APIs, because everything else injects it.
 #pragma warning disable RS0030
 
 using System.Collections;
@@ -44,4 +44,22 @@ public sealed class ProcessEnvironment : IEnvironment
 
     /// <inheritdoc/>
     public bool Is64BitProcess => Environment.Is64BitProcess;
+
+    /// <inheritdoc/>
+    public string? ProcessPath => Environment.ProcessPath;
+
+    /// <inheritdoc/>
+    public bool Is64BitOperatingSystem => Environment.Is64BitOperatingSystem;
+
+    /// <inheritdoc/>
+    public OperatingSystem OsVersion => Environment.OSVersion;
+
+    /// <inheritdoc/>
+    public string MachineName => Environment.MachineName;
+
+    /// <inheritdoc/>
+    public string UserName => Environment.UserName;
+
+    /// <inheritdoc/>
+    public string UserDomainName => Environment.UserDomainName;
 }

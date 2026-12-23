@@ -1,17 +1,18 @@
 # @meadowlark-software/typescript-config
 
-Shared strict compiler, lint and format settings for Meadowlark TypeScript projects of any framework, such as an Astro
-site. An Angular client uses `@meadowlark-software/angular-config` instead, which builds on this.
+Provides shared strict compiler, lint, and format settings for Meadowlark TypeScript projects of any framework, such as
+an Astro site. For an Angular client, use `@meadowlark-software/angular-config`, which builds on this package.
 
 ```bash
 npm install --save-dev --save-exact @meadowlark-software/typescript-config
 ```
 
-Its peer dependencies, ESLint, typescript-eslint and Prettier among them, are the project's own.
+The project installs the peer dependencies, which include ESLint, typescript-eslint, and Prettier.
 
 ## TypeScript
 
-The preset is strict TypeScript for a bundler, with the browser's and the latest library's types. In `tsconfig.json`:
+The preset sets strict TypeScript for a bundler, with the types of the browser and the latest standard library. In
+`tsconfig.json`:
 
 ```json
 { "extends": "@meadowlark-software/typescript-config/tsconfig.json", "compilerOptions": { "outDir": "./dist/out-tsc" } }
@@ -19,22 +20,22 @@ The preset is strict TypeScript for a bundler, with the browser's and the latest
 
 ## ESLint
 
-The preset is typescript-eslint's strict and stylistic type-checked rules, with bans on reading the time or randomness,
-`default` in a switch over a union, files over 300 lines, unawaited promises, inline type imports, and strings or
-numbers as conditions. In `eslint.config.js`:
+The preset adds these bans to typescript-eslint's strict and stylistic type-checked rules: reading the time or
+randomness, `default` in an exhaustive switch over a union, files over 300 lines, unawaited promises, inline type
+imports, and strings or numbers as conditions. In `eslint.config.js`:
 
 ```js
 module.exports = require('@meadowlark-software/typescript-config')({
     tsconfigRootDir: __dirname,
     javascriptFiles: ['scripts/**/*.mjs', 'eslint.config.js'],
     restrictedSyntax: [
-        { selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']", message: 'Render text instead' },
+        { selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']", message: 'Render text instead.' },
     ],
 });
 ```
 
-The options are documented in `eslint.js`. Add a ban through `restrictedProperties` or `restrictedSyntax`, never in an
-extension, or the shared bans are lost.
+The options are documented in `eslint.js`. Add a ban with `restrictedProperties` or `restrictedSyntax`; adding it in an
+extension replaces the shared bans.
 
 ## Prettier
 
@@ -44,7 +45,7 @@ The preset wraps at 160 columns with single quotes and four-space indents. In `.
 "@meadowlark-software/typescript-config/prettier"
 ```
 
-A project with Prettier plugins uses a `.prettierrc.mjs` instead:
+For a project with Prettier plugins, use a `.prettierrc.mjs` instead:
 
 ```js
 import prettierConfig from '@meadowlark-software/typescript-config/prettier-config';

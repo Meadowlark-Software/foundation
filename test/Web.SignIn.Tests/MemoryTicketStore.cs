@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace Meadowlark.Foundation.Web.SignIn.Tests;
 
-/// <summary>Keeps sessions here rather than in the cookie, under a random key, as a service that stores them does.</summary>
+/// <summary>Represents a store that keeps sessions in memory, under random keys, instead of in the cookie.</summary>
 internal sealed class MemoryTicketStore : ITicketStore
 {
     private readonly ConcurrentDictionary<string, AuthenticationTicket> _tickets = new(StringComparer.Ordinal);
@@ -18,7 +18,7 @@ internal sealed class MemoryTicketStore : ITicketStore
         return Task.FromResult(key);
     }
 
-    // Never brings back a session that has ended.
+    // Must not restore a session that has ended.
     public Task RenewAsync(string key, AuthenticationTicket ticket)
     {
         if (_tickets.TryGetValue(key, out var current))

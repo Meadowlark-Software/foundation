@@ -63,8 +63,8 @@ public static class WebPipelineExtensions
         PipelineOrder.RequireWebDefaults(app, nameof(UseWebDefaults));
         app.Properties[ApiEndpointExtensions.PipelineProperty] = pipeline;
 
-        // The same test a WebApplication uses to add them by itself, so a service without sign-in, or without
-        // authorization, is not refused for lacking their services.
+        // The same test a WebApplication uses to add these steps itself, so a service without sign-in or authorization
+        // does not fail for lacking their services.
         var registered = app.ApplicationServices.GetService<IServiceProviderIsService>();
         var authenticates = registered?.IsService(typeof(IAuthenticationSchemeProvider)) is true;
         var authorizes = registered?.IsService(typeof(IAuthorizationHandlerProvider)) is true;
@@ -82,7 +82,7 @@ public static class WebPipelineExtensions
         {
             if (pipeline.CompressApi)
             {
-                throw new ArgumentException("WebPipeline.CompressApi compresses the answers under ApiPrefix; set ApiPrefix too, such as \"api\".", nameof(pipeline));
+                throw new ArgumentException("WebPipeline.CompressApi is true, but ApiPrefix is null. Set ApiPrefix to a segment, such as 'api'.", nameof(pipeline));
             }
 
             app.UseSecurityHeaders(pipeline.ContentSecurityPolicy);
@@ -131,8 +131,8 @@ public static class WebPipelineExtensions
     {
         PipelineOrder.RequireWebDefaults(app, nameof(UseTransportSecurity));
 
-        // When ASP.NET reads the headers itself, as Aspire has it do on Azure Container Apps, reading them again would take
-        // an entry a browser wrote after the one the proxy added.
+        // When ASP.NET reads the headers itself, as Aspire configures it to on Azure Container Apps, reading them again
+        // would take the entry before the one the proxy added, which a client can forge.
         if (!app.ApplicationServices.GetRequiredService<ForwardedHeadersReading>().ByAspNet)
         {
             app.UseForwardedHeaders();
@@ -150,7 +150,7 @@ public static class WebPipelineExtensions
 
             metrics.UnlistedProxyRefused();
 
-            // written here, as the problem answers come later in the pipeline
+            // Written here because UseProblemAnswers comes later in the pipeline.
             context.Response.StatusCode = StatusCodes.Status400BadRequest;
             await context.RequestServices.GetRequiredService<IProblemDetailsService>()
                 .WriteAsync(new ProblemDetailsContext
@@ -283,7 +283,7 @@ public static class WebPipelineExtensions
         var api = new PathString($"/{apiPrefix.Trim('/')}");
         if (api == "/")
         {
-            throw new ArgumentException($"The API's prefix must name a segment, such as \"api\", not \"{apiPrefix}\", which would take every answer.", nameof(apiPrefix));
+            throw new ArgumentException($"The API prefix '{apiPrefix}' does not name a segment. Use a segment, such as 'api'.", nameof(apiPrefix));
         }
 
         return api;
@@ -298,8 +298,8 @@ public static class WebPipelineExtensions
             {
                 var headers = context.Response.Headers;
 
-                // As the answer starts, after the endpoint and CacheAnswers had their say, and after the output cache
-                // copied the answer to keep, which a 200 it keeps carries its own public Cache-Control into.
+                // Set as the response starts: after the endpoint and CacheAnswers, which may set their own value, and after
+                // the output cache has copied the headers, so the cached copy does not hold this one.
                 if (api is { } apiPath
                     && context.Request.Path.StartsWithSegments(apiPath, StringComparison.OrdinalIgnoreCase)
                     && headers.CacheControl.Count == 0)
@@ -307,7 +307,7 @@ public static class WebPipelineExtensions
                     headers.CacheControl = NoStore;
                 }
 
-                // An endpoint that set one of these, such as a feed's Referrer-Policy: no-referrer, keeps its own.
+                // TryAdd keeps a value the endpoint set, such as a feed's Referrer-Policy: no-referrer.
                 headers.TryAdd(HeaderNames.ContentSecurityPolicy, contentSecurityPolicy(context.Request));
                 headers.TryAdd(HeaderNames.XContentTypeOptions, "nosniff");
                 headers.TryAdd(HeaderNames.XFrameOptions, "DENY");
@@ -338,7 +338,7 @@ public static class WebPipelineExtensions
     {
         PipelineOrder.RequireWebDefaults(app, nameof(UseProblemAnswers));
 
-        // outside the exception handler, so it also sees the answer an exception handler gave
+        // Added before the exception handler, so it also sees the response an IExceptionHandler gave.
         app.UseStatusCodePages();
         app.UseExceptionHandler();
         return app;
@@ -377,8 +377,7 @@ public static class WebPipelineExtensions
     /// <remarks>
     /// <para>
     /// A file named by its content hash may be cached for a year; any other is revalidated on each use. Each address may
-    /// fetch <c>RateLimits:FilePermitsPerMinute</c> files per minute. Nothing else is compressed here, so API responses are
-    /// not.
+    /// fetch <c>RateLimits:FilePermitsPerMinute</c> files per minute. This step does not compress API responses.
     /// </para>
     /// <para>
     /// Add this step before sign-in, which no file needs, and before an explicit <c>UseRouting</c>; otherwise a
@@ -395,9 +394,9 @@ public static class WebPipelineExtensions
         var files = app.ApplicationServices.GetRequiredService<IWebHostEnvironment>().WebRootFileProvider;
         var limiter = app.ApplicationServices.GetRequiredService<RateLimitSettings>().FileLimiter();
 
-        // Only what is served from wwwroot is counted and compressed here. Anything else, the API's answers included,
-        // goes on to the other limits uncompressed, so a secret is never compressed beside what a request put in the same
-        // answer (BREACH); MapClientPages compresses the pages it answers with, which are files from wwwroot too.
+        // Only files served from wwwroot are counted and compressed here. Everything else, including API responses,
+        // continues to the other limits uncompressed, so a secret is never compressed beside data from the request
+        // (BREACH). MapClientPages compresses the pages it serves, which are files from wwwroot too.
         app.UseWhen(
             context => (HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method))
                 && files.GetFileInfo(context.Request.Path.Value ?? string.Empty) is { Exists: true, IsDirectory: false },

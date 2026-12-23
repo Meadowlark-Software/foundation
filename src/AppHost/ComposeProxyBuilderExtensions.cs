@@ -27,38 +27,41 @@ public static class ComposeProxyBuilderExtensions
     private const int DefaultServicePort = 8080;
 
     /// <summary>
-    /// Adds Caddy, when the app host publishes, as a Docker Compose service that serves <paramref name="siteHost"/> over
-    /// HTTPS and passes its requests to <paramref name="service"/>, and has the service trust the proxy's forwarded
-    /// headers. Otherwise, adds nothing.
+    /// Adds a Caddy reverse proxy to the Docker Compose environment when the app host publishes. The proxy serves
+    /// <paramref name="siteHost"/> over HTTPS and forwards its requests to <paramref name="service"/>, which trusts the
+    /// proxy's forwarded headers. When the app host runs, adds nothing.
     /// </summary>
     /// <param name="compose">The Compose environment the proxy is published to.</param>
     /// <param name="name">The name of the proxy's resource and Compose service.</param>
     /// <param name="siteHost">A parameter whose value is the host name the site is served at, such as <c>orders.example.com</c>.</param>
-    /// <param name="service">The service the proxy passes requests to, which calls <c>AddWebDefaults</c>.</param>
+    /// <param name="service">The service the proxy forwards requests to, which calls <c>AddWebDefaults</c>.</param>
     /// <param name="proxyNetwork">
     /// A parameter whose value is the network the proxy reaches the service from, as for
     /// <see cref="PublishBehindComposeProxy(IResourceBuilder{DotnetProjectResource}, IResourceBuilder{ParameterResource})"/>.
     /// </param>
     /// <returns>
-    /// The proxy's resource builder, to change its image tag, <c>2.10</c> by default, or Compose service. When the app host runs, the resource is not
-    /// in the model, so changing it does nothing.
+    /// The proxy's resource builder, for changing its image tag, <c>2.10</c> by default, or its Compose service. When
+    /// the app host runs, the resource is not in the model, so changing it does nothing.
     /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// The app host is publishing and <paramref name="service"/> has no <c>http</c> endpoint.
+    /// </exception>
     /// <remarks>
     /// <para>
-    /// The proxy publishes ports 80 and 443 on the host, gets and renews a certificate for <paramref name="siteHost"/> from
-    /// Let's Encrypt, which needs the name's DNS records to point at the host, and redirects HTTP to HTTPS. Its certificate
-    /// and account are kept in the volume <c>&lt;name&gt;-data</c>, so a restart does not ask for a new one. It is
-    /// restarted unless stopped.
+    /// The proxy publishes ports 80 and 443 on the host, redirects HTTP to HTTPS, and gets and renews a certificate for
+    /// <paramref name="siteHost"/> from Let's Encrypt. The name's DNS records must point at the host. The certificate
+    /// and account are kept in the volume <c>&lt;name&gt;-data</c>. Docker restarts the proxy unless it is stopped.
     /// </para>
     /// <para>
-    /// The proxy reaches the service's <c>http</c> endpoint over the Compose network, on its port in the container, which is
-    /// set to <c>8080</c> when the app host sets none. It starts once the service has started, or once it is healthy when
-    /// the service has a healthcheck, such as the one <c>WithHealthProbes</c> gives it.
+    /// The proxy reaches the service's <c>http</c> endpoint over the Compose network at the endpoint's target port,
+    /// which is set to <c>8080</c> when the app host sets none. The proxy starts after the service has started, or,
+    /// when the service has a healthcheck, such as the one <c>WithHealthProbes</c> adds, after the service is healthy.
     /// </para>
     /// <para>
     /// The service is configured with
     /// <see cref="PublishBehindComposeProxy(IResourceBuilder{DotnetProjectResource}, IResourceBuilder{ParameterResource})"/>.
-    /// Its <c>AllowedHosts</c> is left to the app host, which passes <paramref name="siteHost"/> to <c>WithAllowedHosts</c>.
+    /// Published to Compose, it answers for <paramref name="siteHost"/>, unless <c>AllowedHosts</c> is set for it, such as
+    /// with <c>WithAllowedHosts</c> to add another name.
     /// </para>
     /// </remarks>
     public static IResourceBuilder<ContainerResource> AddCaddyProxy(
@@ -71,20 +74,27 @@ public static class ComposeProxyBuilderExtensions
         var builder = compose.ApplicationBuilder;
         if (!builder.ExecutionContext.IsPublishMode)
         {
-            // Run here, Caddy would ask Let's Encrypt for a name that does not point at this machine.
+            // When run, Caddy would request a certificate for a name that does not point at this machine.
             return builder.CreateResourceBuilder(new ContainerResource(name));
         }
 
         service.PublishBehindComposeProxy(proxyNetwork);
+        var resources = builder.Resources;
+        service.WithEnvironment(context =>
+        {
+            if (PublishTarget.EnvironmentOf(service.Resource, resources) is DockerComposeEnvironmentResource)
+            {
+                context.EnvironmentVariables.TryAdd(AllowedHostsBuilderExtensions.AllowedHostsVariable, ReferenceExpression.Create($"{siteHost}"));
+            }
+        });
 
-        // The Compose file takes only text for a command, so the service's port is fixed here, where the command can read it.
+        // A Compose command is plain text, so the target port must be set before the command is written.
         var endpoint = service.Resource.Annotations.OfType<EndpointAnnotation>().FirstOrDefault(endpoint => endpoint.Name == ServiceEndpoint)
             ?? throw new InvalidOperationException(
-                $"'{service.Resource.Name}' has no '{ServiceEndpoint}' endpoint; expected one for the proxy '{name}' to pass requests to.");
+                $"'{service.Resource.Name}' has no '{ServiceEndpoint}' endpoint; expected one for the proxy '{name}' to forward requests to.");
         endpoint.TargetPort ??= DefaultServicePort;
 
-        // The proxy waits for the service to be healthy only when the service has a healthcheck to pass, which is known
-        // only once the file is written.
+        // Whether the service has a healthcheck to wait for is known only once the file is written.
         compose.ConfigureComposeFile(file =>
         {
             if (file.Services.TryGetValue(service.Resource.Name, out var target) && target.Healthcheck is not null
@@ -99,7 +109,6 @@ public static class ComposeProxyBuilderExtensions
             .WithComputeEnvironment(compose)
             .PublishAsDockerComposeService((resource, proxy) =>
             {
-                // The site's name goes in as the Compose file's placeholder for the parameter.
                 proxy.Command =
                 [
                     "caddy", "reverse-proxy",
@@ -108,7 +117,7 @@ public static class ComposeProxyBuilderExtensions
                 ];
                 proxy.Restart = UnlessStopped;
             })
-            // 80 answers the certificate's challenge and redirects everything else to HTTPS.
+            // Port 80 answers the certificate challenge and redirects everything else to HTTPS.
             .WithEndpoint(port: 80, targetPort: 80, scheme: "tcp", name: "http", isExternal: true)
             .WithEndpoint(port: 443, targetPort: 443, scheme: "tcp", name: "https", isExternal: true)
             .WithVolume($"{name}-data", "/data")
@@ -166,7 +175,7 @@ public static class ComposeProxyBuilderExtensions
         return service.WithProxyEnvironment(ReferenceExpression.Create($"{proxyNetwork}"));
     }
 
-    // Decided as the environment is read, once every resource and binding is in the model, not as this is called.
+    // Decided when the environment is read, because resources and bindings can be added after this call.
     private static IResourceBuilder<DotnetProjectResource> WithProxyEnvironment(
         this IResourceBuilder<DotnetProjectResource> service, ReferenceExpression proxyNetwork)
     {

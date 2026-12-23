@@ -1,10 +1,7 @@
 namespace Meadowlark.Foundation.Processes.Tests;
 
-/// <summary>The region vocabulary: what a region <i>is</i>, and which regions a search <i>wants</i>.</summary>
-/// <remarks>
-/// A wrong answer here is a search that silently walks the wrong half of the address space. The <c>MEM_*</c> decode
-/// is Windows-only and is not tested here.
-/// </remarks>
+/// <summary>Tests which regions each search scope includes, and how a region is described.</summary>
+/// <remarks>The conversion from <c>MEM_*</c> values is Windows-only and is not tested here.</remarks>
 public sealed class MemoryRegionTests
 {
     [Theory]
@@ -22,8 +19,7 @@ public sealed class MemoryRegionTests
         MemoryScope scope,
         bool expected)
     {
-        // Tested one pair at a time rather than through the aggregate flags: a `Matches` that answered `true`
-        // for everything would pass a test that only asked about `All`, the scope nobody searches with.
+        // Each pair is tested because a `Matches` that always returned `true` would pass a test of only `All`.
         var region = new MemoryRegion(BaseAddress: 0x1000, Size: 0x1000, IsReadable: true, Origin: origin);
 
         Assert.Equal(expected, region.Matches(scope));
@@ -32,8 +28,7 @@ public sealed class MemoryRegionTests
     [Fact]
     public void AnUnknownOriginMatchesNoScopeAtAll()
     {
-        // A free or reserved page the platform did not describe is never walked, even under `All`: reading it as a heap
-        // would report unreadable chunks as evidence of having looked.
+        // An undescribed page, such as a free or reserved one, is not searched even with `All`.
         var region = new MemoryRegion(
             BaseAddress: 0x1000,
             Size: 0x1000,
@@ -48,8 +43,7 @@ public sealed class MemoryRegionTests
     [Fact]
     public void SearchableIsRuntimeStateAndNotAModulesOwnPages()
     {
-        // The distinction the origin vocabulary exists for: runtime state is private, a module's pages hold
-        // what the compiler put there, and a target may map its own data.
+        // Runtime state is in private allocations and in data the target maps, not in a module's pages.
         var privateRegion = new MemoryRegion(
             BaseAddress: 0x1000,
             Size: 0x1000,
@@ -76,8 +70,7 @@ public sealed class MemoryRegionTests
     [Fact]
     public void EveryOriginTheReaderCanReportIsNamedDistinctlyInWords()
     {
-        // `Kind` is what a diagnostic prints when it says where a hit is, so two origins reading the same is a
-        // diagnostic that cannot tell "a static the compiler emitted" from "runtime state".
+        // Diagnostics print `Kind`, so each origin needs its own description.
         var names = new[] { MemoryOrigin.Private, MemoryOrigin.Mapped, MemoryOrigin.Image }
             .Select(origin => new MemoryRegion(
                 BaseAddress: 0x1000,
@@ -93,8 +86,7 @@ public sealed class MemoryRegionTests
     [Fact]
     public void AnUnreadableRegionKeepsThatVerdictAndSaysSoInWords()
     {
-        // Readability is the platform's verdict and the record carries it rather than deriving it,
-        // which is what lets `IsMapped` tell "not readable" from "no such region".
+        // The platform decides whether a region is readable; the record does not derive it.
         var region = new MemoryRegion(
             BaseAddress: 0x1000,
             Size: 0x1000,
@@ -113,7 +105,6 @@ public sealed class MemoryRegionTests
     [Fact]
     public void ToStringNamesTheExtentTheReadabilityAndTheKind()
     {
-        // One line for a dump: where, how big, whether readable, and what it is part of, with hexadecimal addresses.
         var region = new MemoryRegion(
             BaseAddress: unchecked((nint)0x7FF6_0A2B_0000L),
             Size: 0x4000,

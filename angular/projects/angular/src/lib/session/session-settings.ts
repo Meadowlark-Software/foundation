@@ -15,7 +15,7 @@ export interface SessionSettings {
      */
     readonly signInPath?: string;
     /**
-     * The path {@link roleGuard} sends a signed-in person without the route's role to, such as `/no-access`.
+     * The path {@link roleGuard} sends a signed-in user without any of the route's roles to, such as `/no-access`.
      *
      * @defaultValue `'/'`
      */
@@ -24,33 +24,33 @@ export interface SessionSettings {
      * Whether the browser loads the session when the app starts.
      *
      * @remarks
-     * A failure leaves the state unknown, and the next guard asks again.
+     * If loading fails, the state stays unknown, and the next guard tries again.
      *
      * @defaultValue `true`
      */
     readonly loadOnStart?: boolean;
     /**
-     * What the guards do when the API cannot say who is signed in, such as on a 503 or no response.
+     * What the guards do when the session cannot be loaded, such as on a 503 or no response.
      *
      * @remarks
-     * `fail` fails the navigation; `signIn` sends the person to sign in, as when no one is signed in; `open` allows the
-     * route, for its page to show its own failures.
+     * `fail` fails the navigation, `signIn` sends the user to the sign-in page, and `open` allows the route, whose page
+     * then shows its own failures.
      *
      * @defaultValue `'fail'`
      */
     readonly whenUnavailable?: SessionUnavailable;
 }
 
-/** Specifies what the guards do when the API cannot say who is signed in; see {@link SessionSettings.whenUnavailable}. */
+/** Specifies what the guards do when the session cannot be loaded; see {@link SessionSettings.whenUnavailable}. */
 export type SessionUnavailable = 'fail' | 'signIn' | 'open';
 
-/** The settings with every default filled in. */
+/** Represents the settings with their defaults applied. */
 export type ResolvedSessionSettings = Required<Pick<SessionSettings, 'url' | 'signInPath' | 'loadOnStart' | 'whenUnavailable'>> &
     Pick<SessionSettings, 'noAccessPath'>;
 
-/** Fills in the settings' defaults. */
+/** Returns the settings with their defaults applied. */
 export function resolveSessionSettings(settings: SessionSettings): ResolvedSessionSettings {
     return { url: '/api/session', signInPath: '/sign-in', loadOnStart: true, whenUnavailable: 'fail', ...settings };
 }
 
-export const SESSION_SETTINGS = new InjectionToken<ResolvedSessionSettings>('Where the session endpoint and the sign-in page are');
+export const SESSION_SETTINGS = new InjectionToken<ResolvedSessionSettings>('SESSION_SETTINGS');

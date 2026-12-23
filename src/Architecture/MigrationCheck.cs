@@ -6,8 +6,7 @@ namespace Meadowlark.Foundation.Architecture;
 /// <summary>Represents a check that the migration job migrates the context of every persistence project, and no other.</summary>
 /// <remarks>
 /// <para>
-/// A slice's own tests migrate its context themselves, so they still pass when the migration job leaves the slice out;
-/// this check catches that.
+/// A slice's own tests migrate its context, so they pass even if the migration job omits the slice.
 /// </para>
 /// <para>
 /// A persistence project is one whose name ends with the project suffix, <c>.Persistence</c> by default. Its contexts are
@@ -27,7 +26,6 @@ public sealed class MigrationCheck : IArchitectureCheck
     private readonly string _projectSuffix;
 
     /// <summary>Initializes a new instance of the <see cref="MigrationCheck"/> class.</summary>
-    /// <param name="fileSystem">The file system to read from.</param>
     /// <param name="repositoryRoot">The path of the repository root.</param>
     /// <param name="assemblyPrefix">
     /// The prefix of a project's assembly name before the project name, such as <c>Meadowlark.Orders.</c>, or an empty string
@@ -38,11 +36,16 @@ public sealed class MigrationCheck : IArchitectureCheck
     /// <c>Meadowlark.Foundation.Persistence.Postgres</c> after the migration host's registration.
     /// </param>
     /// <param name="projectSuffix">The suffix of a persistence project's name. The default is <c>.Persistence</c>.</param>
+    /// <param name="fileSystem">The file system to read from, or <see langword="null"/> to read the disk.</param>
     public MigrationCheck(
-        IFileSystem fileSystem, string repositoryRoot, string assemblyPrefix, IReadOnlyCollection<Type> migrated, string projectSuffix = ".Persistence")
+        string repositoryRoot,
+        string assemblyPrefix,
+        IReadOnlyCollection<Type> migrated,
+        string projectSuffix = ".Persistence",
+        IFileSystem? fileSystem = null)
     {
         _projectSuffix = projectSuffix;
-        _fileSystem = fileSystem;
+        _fileSystem = fileSystem ?? new PhysicalFileSystem();
         _repositoryRoot = repositoryRoot;
         _assemblyPrefix = assemblyPrefix;
         _migrated = migrated;
@@ -67,7 +70,7 @@ public sealed class MigrationCheck : IArchitectureCheck
             {
                 violations.Add(Violation.Of(
                     project.Name,
-                    $"is a persistence project, but its assembly {_assemblyPrefix}{project.Name} did not load; reference the project from the test's",
+                    $"is a persistence project, but its assembly {_assemblyPrefix}{project.Name} did not load; reference the project from the test project",
                     project.RelativePath));
                 continue;
             }

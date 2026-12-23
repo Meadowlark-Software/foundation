@@ -1,6 +1,5 @@
-// The dev server on the port Aspire gives it (PORT), or 4200 when started on its own, with the messages recompiled as
-// they change. A script rather than `ng serve --port $PORT` so it works the same in every shell; it stops both when
-// either stops or it is stopped.
+// Runs the dev server on the port Aspire sets in PORT, or on 4200, and recompiles the messages when they change. When
+// either process stops, or this script does, both stop. A script, unlike `ng serve --port $PORT`, works in every shell.
 import { spawn } from 'node:child_process';
 
 const port = process.env.PORT ?? '4200';

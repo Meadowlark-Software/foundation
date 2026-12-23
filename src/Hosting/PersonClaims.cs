@@ -10,12 +10,12 @@ public static class PersonClaims
     /// <summary>Gets the key that identifies a signed-in person.</summary>
     /// <param name="principal">The principal to read.</param>
     /// <returns>
-    /// The <see cref="ClaimTypes.NameIdentifier"/> claim, such as an OpenID Connect provider's <c>sub</c>, or else the
+    /// The <see cref="ClaimTypes.NameIdentifier"/> claim, such as an OpenID Connect provider's <c>sub</c>; without one, the
     /// <see cref="ClaimTypes.Name"/> claim; or <see langword="null"/> if the principal has neither.
     /// </returns>
     /// <remarks>
-    /// Store a person's data under this key, not under their name alone, so two people with the same name never share data
-    /// and a renamed person keeps theirs.
+    /// Store a person's data under this key, not under their name alone, so that two people with the same name never share
+    /// data and a renamed person keeps theirs.
     /// </remarks>
     public static string? PersonKey(this ClaimsPrincipal principal) =>
         principal.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? principal.Identity?.Name;
@@ -27,5 +27,5 @@ public static class PersonClaims
     public static string RequiredPersonKey(this ClaimsPrincipal principal) =>
         principal.PersonKey()
         ?? throw new InvalidOperationException(
-            "The principal has neither a NameIdentifier nor a Name claim, so no one is signed in; an endpoint that reads the person needs a signed-in one.");
+            "The principal has neither a NameIdentifier nor a Name claim, so no one is signed in. Require a signed-in person on the endpoint.");
 }

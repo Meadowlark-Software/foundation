@@ -6,7 +6,7 @@ namespace Meadowlark.Foundation.Processes;
 /// <param name="IsReadable">A value indicating whether the platform reports the region as readable.</param>
 /// <param name="Origin">What the region is part of.</param>
 /// <remarks>
-/// <see cref="IMemoryReader.Query"/> returns unreadable regions too, so "not readable" differs from "no such region".
+/// <see cref="IMemoryReader.Query"/> returns unreadable regions too, and throws if no region contains the address.
 /// </remarks>
 public readonly record struct MemoryRegion(
     nint BaseAddress,
@@ -34,7 +34,7 @@ public readonly record struct MemoryRegion(
         MemoryOrigin.Image => "a module's own pages",
         MemoryOrigin.Mapped => "a file mapping",
         MemoryOrigin.Private => "a private allocation",
-        _ => "a region of no kind this reader knows",
+        _ => "a region of unknown kind",
     };
 
     /// <inheritdoc/>

@@ -2,13 +2,11 @@ namespace Meadowlark.Foundation.Jobs;
 
 /// <summary>Represents the configuration settings that disable jobs or override their timings.</summary>
 /// <remarks>
-/// Settings can disable a job but never enable one. A job is disabled by <c>Jobs:&lt;name&gt;:Enabled=false</c> or by
-/// its name in <see cref="Off"/>. Prefer the first: .NET merges lists by position, so a later settings file replaces
-/// <c>Jobs:Off:0</c> instead of adding to it.
+/// <c>Jobs:&lt;name&gt;:Enabled=false</c> disables a job. Settings never enable a job that its schedule disables.
 /// <para>
-/// <c>Jobs:&lt;name&gt;:StartDelay</c>, <c>StartJitter</c>, <c>RetryAfterFailure</c> and <c>RetryWhileHeldElsewhere</c>
-/// override the job's <see cref="JobSchedule"/>, such as <c>Jobs__market-sweeper__RetryAfterFailure=00:02:00</c>, for
-/// any job, the packages' own included. The board shows the timings in effect. Other keys under a job's name are ignored.
+/// <c>Jobs:&lt;name&gt;:StartDelay</c>, <c>StartJitter</c>, <c>RetryAfterFailure</c>, and <c>RetryWhileHeldElsewhere</c>
+/// override the job's <see cref="JobSchedule"/>, such as <c>Jobs__market-sweeper__RetryAfterFailure=00:02:00</c>. They
+/// apply to any job, including those that packages register. Other keys under a job's name are ignored.
 /// </para>
 /// </remarks>
 public sealed record JobSettings
@@ -16,23 +14,23 @@ public sealed record JobSettings
     /// <summary>The name of the configuration section the settings are read from.</summary>
     public const string SectionName = "Jobs";
 
-    /// <summary>Gets the names of the jobs to disable, such as <c>Jobs:Off:0=market-sweeper</c>.</summary>
-    public IReadOnlyList<string> Off { get; init; } = [];
+    /// <summary>Gets the names listed in <c>Jobs:Off</c>, which disabled jobs before 0.22 and is now refused.</summary>
+    internal IReadOnlyList<string> RetiredOff { get; init; } = [];
 
     /// <summary>
-    /// Each <c>Jobs:&lt;name&gt;:Enabled</c> setting, by job name, as written; kept unparsed so the validator can refuse a
-    /// value that is neither true nor false, naming it.
+    /// Gets each <c>Jobs:&lt;name&gt;:Enabled</c> setting by job name. Values are unparsed, so the validator can name one
+    /// that is neither true nor false.
     /// </summary>
     internal IReadOnlyDictionary<string, string> EnabledByJob { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
     /// <summary>
-    /// Each job's <c>Jobs:&lt;name&gt;:&lt;timing&gt;</c> settings that change its schedule, by job name and then by
-    /// <see cref="Timings"/> name, as written, so the validator can refuse a value that is not a time, naming it.
+    /// Gets each job's <c>Jobs:&lt;name&gt;:&lt;timing&gt;</c> settings by job name and then by <see cref="Timings"/> name.
+    /// Values are unparsed, so the validator can name one that is not a time.
     /// </summary>
     internal IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> TimingsByJob { get; init; } =
         new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal);
 
-    /// <summary>The settings under a job's name that change its schedule, each a time such as <c>00:05:00</c>.</summary>
+    /// <summary>The settings under a job's name that override its schedule, each a time such as <c>00:05:00</c>.</summary>
     internal static readonly IReadOnlyList<string> Timings =
     [
         nameof(JobSchedule.StartDelay),
@@ -41,7 +39,7 @@ public sealed record JobSettings
         nameof(JobSchedule.RetryWhileHeldElsewhere),
     ];
 
-    /// <summary><paramref name="schedule"/> with the timings these settings give its job in place of its own.</summary>
+    /// <summary>Returns <paramref name="schedule"/> with any timings these settings override.</summary>
     internal JobSchedule ScheduleOf(JobSchedule schedule)
     {
         if (!TimingsByJob.TryGetValue(schedule.Name, out var timings))
@@ -59,12 +57,11 @@ public sealed record JobSettings
         };
     }
 
-    /// <summary>Reads a timing written as .NET's invariant <c>[d.]hh:mm:ss</c>.</summary>
+    /// <summary>Parses a timing in .NET's invariant <c>[d.]hh:mm:ss</c> format.</summary>
     internal static bool TryParseTiming(string value, out TimeSpan timing) =>
         TimeSpan.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, out timing);
 
-    /// <summary>Whether these settings switch off the job named <paramref name="job"/>.</summary>
+    /// <summary>Determines whether these settings disable the job named <paramref name="job"/>.</summary>
     internal bool SwitchesOff(string job) =>
-        Off.Contains(job, StringComparer.Ordinal)
-        || (EnabledByJob.TryGetValue(job, out var value) && bool.TryParse(value, out var enabled) && !enabled);
+        EnabledByJob.TryGetValue(job, out var value) && bool.TryParse(value, out var enabled) && !enabled;
 }

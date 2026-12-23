@@ -23,7 +23,7 @@ public static class RowVersionContextExtensions
         var entry = context.Entry(entity);
         var property = entry.Metadata.GetProperties().SingleOrDefault(IsRowVersion)
             ?? throw new InvalidOperationException(
-                $"{entry.Metadata.DisplayName()} has no row version; give it one with HasRowVersion in OnModelCreating.");
+                $"{entry.Metadata.DisplayName()} has no row version. Map one with HasRowVersion in OnModelCreating.");
         entry.Property(property).OriginalValue = version;
     }
 

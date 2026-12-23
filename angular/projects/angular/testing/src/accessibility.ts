@@ -1,12 +1,12 @@
 import axe from 'axe-core';
 
-/** Represents an axe rule that one or more elements break. */
+/** Represents a violation of an axe rule by one or more elements. */
 export interface AccessibilityViolation {
     /** The axe rule's ID, such as `button-name`. */
     readonly rule: string;
-    /** The violation's impact, such as `critical`, or `null` if axe gives none. */
+    /** The violation's impact, such as `critical`, or `null` if axe reports none. */
     readonly impact: string | null;
-    /** A description of how to fix the violation. */
+    /** The axe rule's requirement, such as "Buttons must have discernible text". */
     readonly help: string;
     /** The CSS selectors of the elements that break the rule. */
     readonly targets: readonly string[];
@@ -18,16 +18,16 @@ export interface AccessibilityOptions {
      * The IDs of axe rules to skip.
      *
      * @remarks
-     * Under jsdom, `color-contrast` is always skipped, since jsdom does not render.
+     * Under jsdom, `color-contrast` is always skipped, because jsdom does not render.
      */
     readonly skip?: readonly string[];
 }
 
-// Contrast needs a page laid out and painted, which jsdom does not do, so there axe can only say it could not tell, and
-// jsdom warns of the canvas it lacks. A test run in a real browser checks it.
+// jsdom does not render the page, so axe cannot determine contrast there, and jsdom warns about its missing canvas. In
+// a real browser, the rule runs.
 const NEEDS_A_BROWSER: readonly string[] = ['color-contrast'];
 
-// axe refuses to run while it is running, so checks from tests running together wait their turn.
+// axe does not allow concurrent runs, so each check waits for the previous one.
 let queue: Promise<unknown> = Promise.resolve();
 
 /**
@@ -75,7 +75,7 @@ export async function assertAccessible(element: Element, options: AccessibilityO
     if (violations.length > 0) {
         throw new Error(
             [
-                `${String(violations.length)} accessibility rule(s) broken:`,
+                `${String(violations.length)} accessibility rule(s) are broken:`,
                 ...violations.map(
                     (violation) => `- ${violation.rule} (${violation.impact ?? 'no impact given'}): ${violation.help}, at ${violation.targets.join(', ')}`,
                 ),

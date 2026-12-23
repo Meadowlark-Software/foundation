@@ -37,10 +37,9 @@ internal sealed class SessionKeysCheck : IHostedService
         if (isAspNets && _keys.Value.XmlRepository is null)
         {
             throw new InvalidOperationException(
-                $"Nothing says where the data protection keys that open the sessions are kept, in the {_environment.EnvironmentName} environment, so a "
-                + "restart could sign everyone out and one instance refuse another's sessions. Keep them in the database with "
-                + "AddPostgresDataProtection, from Meadowlark.Foundation.Persistence.Postgres, or name another place that lasts, such as "
-                + "builder.Services.AddDataProtection().PersistKeysToFileSystem(directory) on a mounted volume; only Development may leave it out.");
+                $"No data protection key repository is configured for the session cookie in the {_environment.EnvironmentName} environment. "
+                + "Keep the keys in the database with AddPostgresDataProtection, from Meadowlark.Foundation.Persistence.Postgres, or in "
+                + "another persistent location, such as a mounted volume with builder.Services.AddDataProtection().PersistKeysToFileSystem(directory).");
         }
 
         return Task.CompletedTask;

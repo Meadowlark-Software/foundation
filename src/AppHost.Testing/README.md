@@ -1,31 +1,24 @@
 # Meadowlark.Foundation.AppHost.Testing
 
-Builds a service's host in a test with the environment its Aspire app host's model gives it, so a setting the app host
-gives and the host does not read, or a service the host cannot make, fails the test, not the deployment. Reference it
-from a test project only.
+Builds a service's host in a test with the environment its Aspire app host's model gives it, to find settings the host
+does not read and services it cannot create before a deployment does. Reference it from a test project only.
 
 ## Checking a deployment's settings
 
-`ProjectHost.BuildAsync` reads the environment the app host's model gives a resource and runs the host's entry point
-with it until the host is built. Its settings checks, such as those of `AddSettings` and `AddWebDefaults`, and its
-options validated at startup run, but the host does not: no hosted service starts, and nothing is migrated or connected
-to.
+`ProjectHost.BuildPublishedAsync` builds the app host's model as `aspire publish` does, reads the environment it gives a
+resource, and runs the host's entry point with it until the host is built. Settings checks run, such as those of
+`AddSettings` and `AddWebDefaults`, and so does the validation of options at startup. The host itself does not run: no
+hosted service starts, and nothing is migrated or connected to.
 
-The test project references the app host, the host, `Aspire.Hosting.Testing` and this package, and builds the app
-host's model as `aspire publish` does:
+The test project references the app host, the host, and this package:
 
 ```csharp
 [Fact]
 public async Task TheMigrationJobStartsWithWhatADeploymentGivesIt()
 {
-    var token = TestContext.Current.CancellationToken;
-    await using var appHost = await DistributedApplicationTestingBuilder.CreateAsync<Projects.AppHost>(
-        ["--operation", "publish"], token);
-    var migrations = appHost.Resources.OfType<IResourceWithEnvironment>()
-        .Single(resource => resource.Name == "orders-migrations");
-
-    using var host = await ProjectHost.BuildAsync(
-        migrations,
+    using var host = await ProjectHost.BuildPublishedAsync(
+        typeof(Projects.AppHost).Assembly,
+        "orders-migrations",
         Assembly.Load("Orders.Persistence.Migrations.Host"),
         new ProjectHostOptions
         {
@@ -34,26 +27,30 @@ public async Task TheMigrationJobStartsWithWhatADeploymentGivesIt()
                 ["ConnectionStrings__orders-db"] = "Host=localhost;Database=orders;Username=test;Password=test",
             },
         },
-        token);
+        TestContext.Current.CancellationToken);
 }
 ```
 
 ## Checking a host's services
 
-The same call checks that every service the host registers can be made: that what its constructor needs is registered,
-and that no singleton depends on a scoped service. .NET checks this itself only in Development. The failure names each
-service at once. One such test for each project in the app host covers every host, with no list of registrations or
-settings to keep.
+The same call checks that every service the host registers can be created: everything its constructor needs is
+registered, and no singleton depends on a scoped service. By default, .NET checks this only in Development. The failure
+names every service that cannot be created. Write one such test for each project in the app host.
 
-Services made by a factory, open generic ones, and what an endpoint or a controller asks for are not checked.
+Services created by a factory, open generic services, and the services that an endpoint or a controller requests are not
+checked.
 
 ## Values
 
-When published, a value a deployment resolves, such as a connection string, is an expression the host may fail to
-parse. `ProjectHostOptions.Values` replaces it with a value of the right shape; it can name only a variable the app host
-gives.
+When published, a value that a deployment resolves, such as a connection string, is an expression that the host may fail
+to parse. Replace it with a valid value in `ProjectHostOptions.Values`, as in the sample above.
 
-## Run
+Set a value that the deployment sets and the app host does not, such as a sign-in provider's client ID, in
+`ProjectHostOptions.DeploymentValues`. Pass the app host's own arguments, such as the one that chooses where it
+publishes, in `ProjectHostOptions.AppHostArguments`.
 
-`ProjectHostOptions.Operation = DistributedApplicationOperation.Run` reads what a running app host gives instead, with
-the real values. Build the model in the same operation, and start the app host first.
+## Your own model
+
+To change the app host's model first, build it in the test and pass its resource to `ProjectHost.BuildAsync`. To read the
+real values that a running app host gives, also set `ProjectHostOptions.Operation` to
+`DistributedApplicationOperation.Run`, build the model for the same operation, and start the app host first.

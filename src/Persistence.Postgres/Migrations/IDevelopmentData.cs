@@ -5,8 +5,8 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
 /// <summary>Defines rows that a developer's database starts with, such as a few orders to page through.</summary>
 /// <typeparam name="TContext">The context whose tables the rows go in.</typeparam>
 /// <remarks>
-/// Register it with <c>AddPostgresDevelopmentData</c>. The migration job adds the rows after migrating
-/// <typeparamref name="TContext"/>, in the <c>Development</c> environment only.
+/// Register it with <c>AddPostgresDevelopmentData</c>. The migration job adds the rows after migrating every context, in the
+/// <c>Development</c> environment only.
 /// </remarks>
 public interface IDevelopmentData<in TContext>
     where TContext : DbContext

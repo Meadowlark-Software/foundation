@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.HttpsPolicy;
+using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,8 +40,8 @@ public static class WebHostApplicationBuilderExtensions
     /// <para>
     /// It reads the <c>ForwardedHeaders</c>, <c>Hsts</c>, <c>RateLimits</c>, <c>Cors</c>, and <c>OutputCache</c> sections
     /// and <c>Kestrel:Limits:MaxRequestBodySize</c>, and registers compression for the client's files, problem details, rate
-    /// limits, CORS, and the output cache. An uncaught <see cref="ServiceUnavailableException"/> is answered 503. Kestrel sends no
-    /// <c>Server</c> header.
+    /// limits, CORS, and the output cache. An uncaught <see cref="ServiceUnavailableException"/> is answered 503. Kestrel
+    /// sends no <c>Server</c> header.
     /// </para>
     /// <para>
     /// A request body that omits a constructor parameter is answered 400 rather than filled with its type's default; a
@@ -50,7 +51,7 @@ public static class WebHostApplicationBuilderExtensions
     /// </para>
     /// <para>
     /// Outside Development, the app fails to start with an <see cref="OptionsValidationException"/> naming
-    /// <c>AllowedHosts</c> when that setting is <c>*</c>, <c>0.0.0.0</c> or <c>[::]</c>, or is not set. A request for a
+    /// <c>AllowedHosts</c> when that setting is <c>*</c>, <c>0.0.0.0</c>, or <c>[::]</c>, or is not set. A request for a
     /// host it does not list is answered 400. The app also fails to start with an
     /// <see cref="InvalidOperationException"/> when it used none of the steps in <see cref="WebPipelineExtensions"/>.
     /// Neither check runs in the build that writes the OpenAPI document.
@@ -82,7 +83,7 @@ public static class WebHostApplicationBuilderExtensions
     {
         if (builder.Services.Any(descriptor => descriptor.ServiceType == typeof(RateLimitSettings)))
         {
-            throw new InvalidOperationException("AddWebDefaults was called twice; call it once, with every setting.");
+            throw new InvalidOperationException("AddWebDefaults was called twice. Call it once, with every setting.");
         }
 
         var configured = new WebDefaults
@@ -102,8 +103,8 @@ public static class WebHostApplicationBuilderExtensions
         var forwardedCheck = Checked(builder.Configuration, ForwardedHeadersSettings.SectionName, forwarded);
         forwarded.CheckReading(forwardedCheck, reading.ByAspNet);
 
-        // A service with limits of its own may keep their settings in the same section, named by OwnRateLimitSettings;
-        // with none named, the section may hold anything.
+        // A service with its own limits may keep their settings in the same section. OwnRateLimitSettings names their type;
+        // without it, the section may hold any key.
         Type[] rateLimitReaders = web.OwnRateLimits is null ? [typeof(RateLimitSettings)]
             : web.OwnRateLimitSettings is { } own ? [typeof(RateLimitSettings), own]
             : [];
@@ -131,7 +132,7 @@ public static class WebHostApplicationBuilderExtensions
 
         builder.Services.Configure<HstsOptions>(web.Hsts.ApplyTo);
 
-        // After ASP.NET binds the Kestrel section, so the limit is never unlimited and no answer says what serves it.
+        // Runs after ASP.NET binds the Kestrel section, so configuration cannot remove the limit or add the Server header.
         builder.Services.Configure<KestrelServerOptions>(kestrel =>
         {
             kestrel.AddServerHeader = false;
@@ -167,20 +168,22 @@ public static class WebHostApplicationBuilderExtensions
         if (unavailable.FirstOrDefault(type => !typeof(Exception).IsAssignableFrom(type)) is { } notAnException)
         {
             throw new InvalidOperationException(
-                $"{nameof(WebDefaults)}.{nameof(WebDefaults.ServiceUnavailableExceptions)} lists exception types; {notAnException.FullName} is not one.");
+                $"{nameof(WebDefaults)}.{nameof(WebDefaults.ServiceUnavailableExceptions)} contains '{notAnException.FullName}', which is not an exception type.");
         }
 
         builder.Services.Configure<ServiceUnavailableOptions>(options => options.ExceptionTypes = [.. options.ExceptionTypes, .. unavailable]);
         ServiceUnavailableHandler.AddTo(builder.Services);
 
-        // Numbers read only from numbers matter here beyond reading: the web defaults also read them from strings, and so
-        // type each in the API's document, and the client, as number or string.
-        // Controllers have options of their own, while the document is made from the minimal endpoints', so both are set.
+        // ASP.NET's web defaults also read numbers from strings, which types each number as number or string in the API's
+        // document and its generated client. Controllers have their own options, while the document is made from the
+        // minimal endpoints' options, so both are set.
         builder.Services.ConfigureHttpJsonOptions(options => JsonDefaults.Apply(options.SerializerOptions, web.EnumNaming));
         builder.Services.Configure<ControllerJsonOptions>(options => JsonDefaults.Apply(options.JsonSerializerOptions, web.EnumNaming));
 
-        // Over HTTPS too, which ASP.NET leaves off because of BREACH: UseClientFiles compresses only the client's own
-        // files, which hold nothing about anyone, so it cannot apply.
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Transient<IApiDescriptionProvider, ControllerPathDescriptions>());
+
+        // ASP.NET disables compression over HTTPS because of BREACH, which cannot apply here: only the client's own files
+        // are compressed, and they hold no one's data.
         builder.Services.AddResponseCompression(options =>
         {
             options.EnableForHttps = true;

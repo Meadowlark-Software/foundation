@@ -4,12 +4,12 @@ import { Router } from '@angular/router';
 import { Session, placeAfterSignIn, serverErrorsOf } from '@meadowlark-software/angular';
 import { m } from '../../paraglide/messages.js';
 
-/** The most characters of a name the API's sign-in by name takes. */
+/** The maximum length of a name that the API accepts. */
 const MAX_NAME_LENGTH = 100;
 
 /**
- * Where the sign-in guard sends a person who is not signed in, to come back to `next`. It signs them in through the
- * API's OpenID Connect provider, or, in development with no provider set, by the name they give.
+ * Provides the page where the sign-in guard sends a user who is not signed in, which then returns to `next`. The user
+ * signs in through the API's OpenID Connect provider or, in development with no provider, by name.
  */
 @Component({
     selector: 'app-sign-in-page',
@@ -38,6 +38,9 @@ const MAX_NAME_LENGTH = 100;
                 <button type="submit" [disabled]="naming().submitting()">{{ m.sign_in_submit() }}</button>
             </form>
         } @else {
+            @if (signInFailed()) {
+                <p role="alert">{{ m.sign_in_failed() }}</p>
+            }
             <button type="button" (click)="signInThroughProvider()">{{ m.sign_in_submit() }}</button>
         }
     `,
@@ -55,10 +58,13 @@ export class SignInPage {
         sign_in_title: m.sign_in_title,
     };
 
-    /** Where to go once signed in, from the address; the guard sets it. */
+    /** The address to open after sign-in, from the query parameter the guard sets. */
     readonly next = input<string>();
 
-    /** Whether the API signs people in by name, as it does only in development with no provider. */
+    /** Whether the user has just come back from the provider without signing in. */
+    protected readonly signInFailed = this.session.signInFailed;
+
+    /** Whether the API signs users in by name, as it does only in development with no provider. */
     protected readonly byName = resource({ loader: () => this.session.signsInByName() });
 
     protected readonly naming = form(signal({ name: '' }), (draft) => {
@@ -84,7 +90,7 @@ export class SignInPage {
         });
     }
 
-    /** Words an error on the name: the form's own checks, or a code the API gave the field. */
+    /** Returns the text for an error on the name, from the form's own checks or the API. */
     protected errorText(kind: string): string {
         switch (kind) {
             case 'required':

@@ -1,9 +1,7 @@
 namespace Meadowlark.Foundation.Processes.Tests;
 
-/// <summary>How a parallel search divides its work and puts its answer back together.</summary>
-/// <remarks>
-/// Sound only if the division covers every region exactly once and the merged answer is the sequential one.
-/// </remarks>
+/// <summary>Tests how a parallel search divides its regions and byte budget between workers.</summary>
+/// <remarks>The shares must cover the same bytes, each once, that a sequential search would read.</remarks>
 public sealed class ScanScheduleTests
 {
     [Fact]
@@ -21,8 +19,8 @@ public sealed class ScanScheduleTests
     [Fact]
     public void SharesAreDividedByBytesRatherThanByRegionCount()
     {
-        // One enormous region beside five tiny ones is the shape of a real process; dividing by count would leave the search
-        // as slow as the worker holding the big one.
+        // A real process has a few very large regions and many small ones, so dividing by count would leave most of the
+        // bytes to one worker.
         long[] lengths = [1_000_000, 1, 1, 1, 1, 1];
 
         var shares = ScanSchedule.For(lengths, maximumBytes: 2_000_000, workers: 2);
@@ -43,14 +41,12 @@ public sealed class ScanScheduleTests
 
         Assert.Equal(Budget, shares.Sum(share => share.MaximumBytes));
 
-        // A budget is per worker, so a share may hold three hundred bytes of it, but never more than its regions have.
         Assert.All(shares, share => Assert.True(share.MaximumBytes <= share.RegionCount * 100L));
     }
 
     [Fact]
     public void SharesNeverGiveAWorkerMoreThanItsOwnBytes()
     {
-        // A share is capped by the bytes it holds, so the total read equals the bytes that exist.
         long[] lengths = [10, 10, 10];
 
         var shares = ScanSchedule.For(lengths, maximumBytes: 1_000_000, workers: 3);
@@ -72,8 +68,6 @@ public sealed class ScanScheduleTests
     [Fact]
     public void SharesWithAnEmptyRegionListAreOneEmptyShare()
     {
-        // Not zero shares: a caller that asks a search to run and gets no work back cannot tell that from a
-        // search that ran and found nothing.
         var shares = ScanSchedule.For([], maximumBytes: 100, workers: 4);
 
         Assert.Single(shares);
@@ -83,8 +77,7 @@ public sealed class ScanScheduleTests
     [Fact]
     public void SharesWithNoBudgetLeftAreEmpty()
     {
-        // Zero-length regions are the other way to have nothing in scope, and must not produce a share claiming
-        // to cover regions no search will read.
+        // Regions with no bytes are the same as no regions.
         var shares = ScanSchedule.For([0, 0, 0], maximumBytes: 100, workers: 4);
 
         Assert.Single(shares);
@@ -94,8 +87,7 @@ public sealed class ScanScheduleTests
     [Fact]
     public void SharesWithOneWorkerAreTheInScopePrefixOfTheRegionList()
     {
-        // The budget is spent in address order, which makes the parallel answer the sequential one; a region past it is
-        // not in scope.
+        // The budget is spent in address order, so it ends inside the second region and never reaches the third.
         long[] lengths = [10, 20, 30];
 
         var shares = ScanSchedule.For(lengths, maximumBytes: 25, workers: 1);
@@ -109,8 +101,7 @@ public sealed class ScanScheduleTests
     [Fact]
     public void SharesCoverTheSameAddressOrderPrefixTheSequentialSearchWouldRead()
     {
-        // Walking the shares in order reproduces the sequential prefix: nothing past the budget is included and
-        // nothing inside it is skipped.
+        // The shares, read in order, must cover the bytes a sequential search would read before its budget ran out.
         long[] lengths = [5, 0, 40, 7, 900, 12];
         const long Budget = 61;
 
@@ -155,8 +146,7 @@ public sealed class ScanScheduleTests
     [Fact]
     public void SharesDoNotLoseARegionWhenAnEarlyOneCoversItsTarget()
     {
-        // The boundary may not move backwards: a region larger than every target would otherwise leave the
-        // shares after it empty and drop the regions behind them.
+        // The first region is larger than every share's target, and the regions after it must still be covered.
         long[] lengths = [1_000, 1, 1, 1];
 
         var shares = ScanSchedule.For(lengths, maximumBytes: 2_000, workers: 4);
@@ -165,10 +155,9 @@ public sealed class ScanScheduleTests
         Assert.Equal(4, shares.Sum(share => share.RegionCount));
     }
 
-    /// <summary>A worker that has collected its hit quota reads nothing more, whatever its byte budget allows.</summary>
     /// <remarks>
-    /// A past bug: worker loops checked only the byte budget, so a worker past its quota handed <c>ChunkedScan</c> a
-    /// remaining quota of zero, which it refuses, and the throw surfaced as an <c>AggregateException</c>.
+    /// A worker that kept reading would pass <c>ChunkedScan</c> a maximum of 0, which throws, and the search would fail with
+    /// an <c>AggregateException</c>.
     /// </remarks>
     [Fact]
     public void AWorkerThatHasCollectedItsQuotaReadsNoMoreRegions()
@@ -195,8 +184,6 @@ public sealed class ScanScheduleTests
     [Fact]
     public void AShareThatStartsLaterMeasuresItsReachFromItsOwnFirstRegion()
     {
-        // Shares are contiguous runs, so a reach measured from the wrong index would read another worker's
-        // regions.
         long[] lengths = [16, 16, 16, 16];
         var share = new ScanShare(FirstRegion: 2, RegionCount: 2, MaximumBytes: 24);
 

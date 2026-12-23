@@ -24,15 +24,14 @@ public static class ApiEndpointExtensions
     /// </exception>
     /// <remarks>
     /// <para>
-    /// The session is mapped at <c>&lt;prefix&gt;/session</c> when <c>AddCookieSignIn</c> was called. The pages are laid out
-    /// as <see cref="WebPipeline.ClientPages"/> says, as
-    /// <see cref="ClientEndpointExtensions.MapClientPages(IEndpointRouteBuilder, string, ClientPageLayout)"/> does; a path
-    /// under the prefix with no endpoint is a 404, never a page. Every endpoint on the group validates requests, as
+    /// The session is mapped at <c>&lt;prefix&gt;/session</c> when <c>AddCookieSignIn</c> was called. The pages are mapped by
+    /// <see cref="ClientEndpointExtensions.MapClientPages(IEndpointRouteBuilder, string, ClientPageLayout)"/> with the layout
+    /// in <see cref="WebPipeline.ClientPages"/>; a path under the prefix with no endpoint is a 404, never a page. Every
+    /// endpoint on the group validates requests, as
     /// <see cref="RequestValidationEndpointConventionBuilderExtensions.ValidateRequests"/> does.
     /// </para>
     /// <para>
-    /// The prefix is read from the pipeline so the security headers, the session, and the pages agree on it. Conventions
-    /// added to the group, such as an authorization policy, apply to the session's endpoints too.
+    /// Conventions added to the group, such as an authorization policy, apply to the session's endpoints too.
     /// </para>
     /// <para>
     /// With cookie sign-in, the session's GET returns <c>{ "name", "roles" }</c>, the roles sorted, and its DELETE ends the
@@ -44,16 +43,16 @@ public static class ApiEndpointExtensions
         // CreateApplicationBuilder copies the app's properties, which UseWebDefaults wrote its pipeline into.
         if (!endpoints.CreateApplicationBuilder().Properties.TryGetValue(PipelineProperty, out var value) || value is not WebPipeline pipeline)
         {
-            throw new InvalidOperationException("MapApi reads the API's prefix from the pipeline; call app.UseWebDefaults() before it.");
+            throw new InvalidOperationException("MapApi needs the pipeline that app.UseWebDefaults() adds. Call app.UseWebDefaults() before MapApi.");
         }
 
         // UseWebDefaults has already refused a prefix that names no segment.
         var prefix = pipeline.ApiPrefix?.Trim('/')
-            ?? throw new InvalidOperationException("MapApi maps the API under WebPipeline.ApiPrefix, which is null; set it to a segment such as \"api\".");
+            ?? throw new InvalidOperationException("MapApi needs WebPipeline.ApiPrefix, which is null. Set it to a segment, such as 'api'.");
 
         var api = endpoints.MapGroup(prefix).ValidateRequests();
 
-        // A site no one signs in to has no session to map.
+        // Without sign-in, there is no session to map.
         if (endpoints.ServiceProvider.GetService<SignInSettings>() is not null)
         {
             api.MapSession(SessionEndpointExtensions.SessionSegment);

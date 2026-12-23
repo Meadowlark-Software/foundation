@@ -16,18 +16,20 @@ public interface IStuckOutboxMessages<TContext>
     /// <returns>A task whose result is the stuck events.</returns>
     Task<IReadOnlyList<StuckOutboxMessage>> ListAsync(CancellationToken cancellationToken);
 
-    /// <summary>Retries a stuck event immediately, with its attempt count reset.</summary>
+    /// <summary>Makes a stuck event due for delivery now and resets its attempt count.</summary>
     /// <param name="id">The ID of the stuck event.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>
     /// A task whose result is <see langword="true"/> if a stuck event has <paramref name="id"/>; otherwise,
     /// <see langword="false"/>.
     /// </returns>
+    /// <remarks>A later pass of the delivery job delivers the event.</remarks>
     Task<bool> RetryAsync(long id, CancellationToken cancellationToken);
 
-    /// <summary>Retries every stuck event immediately, with its attempt count reset.</summary>
+    /// <summary>Makes every stuck event due for delivery now and resets its attempt count.</summary>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>A task whose result is the number of events retried.</returns>
+    /// <returns>A task whose result is the number of events made due.</returns>
+    /// <remarks>Later passes of the delivery job deliver the events.</remarks>
     Task<int> RetryAllAsync(CancellationToken cancellationToken);
 }
 

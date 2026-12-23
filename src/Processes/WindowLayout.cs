@@ -10,8 +10,8 @@ namespace Meadowlark.Foundation.Processes;
 /// <param name="ClientWidth">The client area's width.</param>
 /// <param name="ClientHeight">The client area's height.</param>
 /// <remarks>
-/// Convert client-area points to screen points from <see cref="ClientLeft"/> and <see cref="ClientTop"/>, not the
-/// window's edges, or every click is offset by the frame and title bar.
+/// Convert client-area points to screen points from <see cref="ClientLeft"/> and <see cref="ClientTop"/>, not from the
+/// window's edges, which include the frame and title bar.
 /// </remarks>
 public sealed record WindowLayout(
     int WindowLeft,

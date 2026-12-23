@@ -64,7 +64,7 @@ public sealed class SolutionCheckTests
 
         var result = await RunAsync(repository, []);
 
-        Assert.Equal($"{Tools}: is not in {SolutionFile}, so building and testing the solution skips it", Assert.Single(result.Violations).ToString());
+        Assert.Equal($"{Tools}: is not in {SolutionFile}; add it to the solution", Assert.Single(result.Violations).ToString());
     }
 
     [Fact]
@@ -100,5 +100,5 @@ public sealed class SolutionCheckTests
     }
 
     private static Task<CheckResult> RunAsync(InMemoryRepository repository, string[] exceptions) =>
-        new SolutionCheck(repository.FileSystem, repository.Root, SolutionFile, exceptions).RunAsync(Token);
+        new SolutionCheck(repository.Root, SolutionFile, exceptions, repository.FileSystem).RunAsync(Token);
 }

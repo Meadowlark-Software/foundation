@@ -3,9 +3,9 @@ using Meadowlark.Foundation.Processes.Input;
 
 namespace Meadowlark.Foundation.Processes.Windows.Tests.Input;
 
-/// <summary>Pins the one part of the pointer and keyboard reachable without a target: the guard on the hold.</summary>
+/// <summary>Tests the check of the hold, the only part of the pointer and keyboard testable without a target.</summary>
 /// <remarks>
-/// A down/up pair with no time between is a pair the target may not see, so a hold that is not positive is refused.
+/// With no time between them, the target may miss both the down and the up, so the hold must be positive.
 /// </remarks>
 public sealed class SendInputPointerTests
 {

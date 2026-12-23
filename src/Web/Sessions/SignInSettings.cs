@@ -10,8 +10,8 @@ namespace Meadowlark.Foundation.Web.Sessions;
 
 /// <summary>Represents the session lifetime settings, bound from the <c>SignIn</c> configuration section.</summary>
 /// <remarks>
-/// Use renews a session until it is idle too long, but never past its maximum age. An idle timeout that is not positive,
-/// or longer than the maximum age, stops the app from starting.
+/// Using a session renews it, but never past its maximum age. An idle timeout that is not positive, or is longer than the
+/// maximum age, stops the app from starting.
 /// </remarks>
 public sealed record SignInSettings : ICheckedSettings
 {
@@ -65,11 +65,11 @@ public sealed record SignInSettings : ICheckedSettings
         if (options.EventsType is not null)
         {
             throw new InvalidOperationException(
-                "Set the session cookie's events on options.Events, not options.EventsType, which would skip the session's age limit.");
+                "The session cookie's options.EventsType is set, which would skip the session's age limit. Set the events on options.Events, not options.EventsType.");
         }
 
         // An API answers with a status for the client to act on, never a redirect to a sign-in page it does not have.
-        // ASP.NET already does for endpoints that answer JSON; these cover the rest, such as a file download.
+        // ASP.NET already does this for endpoints that answer JSON; these cover the rest, such as a file download.
         options.Events.OnRedirectToLogin = context => Answer(context.Response, StatusCodes.Status401Unauthorized);
         options.Events.OnRedirectToAccessDenied = context => Answer(context.Response, StatusCodes.Status403Forbidden);
 
@@ -94,9 +94,9 @@ public sealed record SignInSettings : ICheckedSettings
             await validatePrincipal(context).ConfigureAwait(false);
         };
 
-        // The request's person, not the session being signed out: a session refused on its way in has no person yet, so
-        // refusing it records nothing, and a later sign-in of theirs still stands. Nor does a sign-in that replaces the
-        // session: whoever it belonged to did not ask to leave their other browsers.
+        // This uses the request's person, not the session being signed out. A session refused during validation has no
+        // person yet, so refusing it records nothing, and the person's later sign-in stays valid. A sign-in that replaces
+        // a session records nothing either, because the session's owner did not ask to sign out of their other browsers.
         var signingOut = options.Events.OnSigningOut;
         options.Events.OnSigningOut = async context =>
         {

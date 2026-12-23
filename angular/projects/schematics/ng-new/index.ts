@@ -6,7 +6,7 @@ import type { SliceOptions } from '../slice/index';
 
 /** Represents the options of `ng new <name> --collection @meadowlark-software/schematics`. */
 export interface NgNewOptions {
-    /** The client's folder, `angular-app` in a repository made by `dotnet new meadowlark`. */
+    /** The client's folder: `angular-app` in a repository made with `dotnet new meadowlark`. */
     readonly name: string;
     /** The product's name, as given to `dotnet new meadowlark`. */
     readonly product: string;
@@ -19,8 +19,8 @@ export interface NgNewOptions {
 }
 
 /**
- * Creates a client in the `name` folder, beside the repository's `openapi/` folder, with its shell, sign-in page, first
- * slice's page, and build and check scripts.
+ * Creates a client in the `name` folder, beside the repository's `openapi/` folder. The client has a shell, a sign-in
+ * page, the first slice's page, and build and check scripts.
  *
  * @param options - The schematic's options.
  * @returns The rule that creates the client.
@@ -38,11 +38,11 @@ export function ngNew(options: NgNewOptions): Rule {
                     applyTemplates({
                         ...strings,
                         product: options.product,
-                        // The names dotnet new gives the API and its document, which lower case the product.
+                        // dotnet new uses the product in lowercase in the names of the API and its document.
                         productLower: options.product.toLowerCase(),
-                        // The first slice's route, which the root redirects to.
+                        // The root redirects to the first slice's route.
                         sliceFile: strings.dasherize(options.slice),
-                        // npm drops a package's .gitignore, so dot files are named __dot__ in it.
+                        // npm omits .gitignore from a package, so the names of dot files start with __dot__ there.
                         dot: '.',
                     }),
                     move(options.name),

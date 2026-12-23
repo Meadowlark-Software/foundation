@@ -9,7 +9,7 @@ public sealed record OutboxSettings : ICheckedSettings
     /// <summary>Gets the name of the scheduled job that delivers the outbox, such as <c>orders-outbox</c>. It is required.</summary>
     public string JobName { get; init; } = "";
 
-    /// <summary>Gets the time the job waits, once the outbox is empty, before checking again. The default is 5 seconds.</summary>
+    /// <summary>Gets the time the job waits after a pass that did not find a full batch of events. The default is 5 seconds.</summary>
     public TimeSpan PollInterval { get; init; } = TimeSpan.FromSeconds(5);
 
     /// <summary>Gets the maximum number of events one pass delivers. The default is 100.</summary>
@@ -18,9 +18,9 @@ public sealed record OutboxSettings : ICheckedSettings
 
     /// <summary>Gets the number of failed deliveries after which an event is set aside as stuck. The default is 80.</summary>
     /// <remarks>
-    /// With the default waits, 80 attempts span about three days, so a weekend's outage does not strand events. A stuck
-    /// event stays in the table with its last error, is no longer retried, and is counted and logged;
-    /// <see cref="IStuckOutboxMessages{TContext}"/> lists and retries it.
+    /// With the default waits, 80 attempts span about three days. A stuck event is counted and logged, stays in the table
+    /// with its last error, and is no longer retried. <see cref="IStuckOutboxMessages{TContext}"/> lists and retries stuck
+    /// events.
     /// </remarks>
     public int MaxAttempts { get; init; } = 80;
 

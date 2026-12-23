@@ -22,7 +22,7 @@ public sealed class BannedSymbolsTests
         var ids = ReadDocumentationIds();
 
         Assert.NotEmpty(ids);
-        Assert.All(ids, id => Assert.True(Exists(id), $"'{id}' names no API in the runtime."));
+        Assert.All(ids, id => Assert.True(Exists(id), $"'{id}' does not name an API in the runtime."));
     }
 
     [Theory]
@@ -45,6 +45,25 @@ public sealed class BannedSymbolsTests
     public void EachAmbientSourceTheRulesNameIsBanned(string id)
     {
         Assert.Contains(id, ReadDocumentationIds());
+    }
+
+    // The messages once sent everyone to IEnvironment, even for values it does not have.
+    [Fact]
+    public void AMessageThatNamesIEnvironmentNamesAMemberItHas()
+    {
+        const string Seam = " of an injected IEnvironment";
+        List<string> api = [.. PackageFile.ReadLines("Platform.PublicAPI.Shipped.txt"), .. PackageFile.ReadLines("Platform.PublicAPI.Unshipped.txt")];
+        var messages = PackageFile.ReadLines(BannedSymbols).Select(line => line.Split(';')[1])
+            .Where(message => message.Contains("injected IEnvironment", StringComparison.Ordinal))
+            .ToList();
+
+        Assert.NotEmpty(messages);
+        Assert.All(messages, message =>
+        {
+            Assert.EndsWith(Seam, message, StringComparison.Ordinal);
+            var member = $"Meadowlark.Foundation.Platform.IEnvironment.{message[..^Seam.Length].Split(' ')[^1]}";
+            Assert.Contains(api, line => line.StartsWith($"{member}(", StringComparison.Ordinal) || line.StartsWith($"{member}.get", StringComparison.Ordinal));
+        });
     }
 
     [Fact]
@@ -76,7 +95,7 @@ public sealed class BannedSymbolsTests
     [InlineData("M:System.IO.FileStream.#ctor(Microsoft.Win32.SafeHandles.SafeFileHandle,System.IO.FileAccess)")]
     public void PureOverloadsOfBannedMembersStayAllowed(string id)
     {
-        Assert.True(Exists(id), $"'{id}' names no API in the runtime.");
+        Assert.True(Exists(id), $"'{id}' does not name an API in the runtime.");
         Assert.DoesNotContain(id, ReadDocumentationIds());
     }
 
@@ -90,7 +109,7 @@ public sealed class BannedSymbolsTests
             id.StartsWith("T:System.IO.", StringComparison.Ordinal)
                 || id.StartsWith("M:System.IO.FileStream.#ctor(", StringComparison.Ordinal)
                 || id.StartsWith("M:System.IO.Path.GetTemp", StringComparison.Ordinal),
-            $"'{id}' is not a file system API, so tests should not be allowed it."));
+            $"'{id}' is not a file system API. Move it to {BannedSymbols}."));
         Assert.Empty(ids.Intersect(ReadDocumentationIds(BannedSymbols)));
     }
 
@@ -98,7 +117,7 @@ public sealed class BannedSymbolsTests
     public void TheFileSystemListIsLeftOutOfTestsAndLibrariesOnlyTestsUse()
     {
         using var stream = typeof(BannedSymbolsTests).Assembly.GetManifestResourceStream("Meadowlark.Foundation.Build.props")
-            ?? throw new InvalidOperationException("No embedded package file named 'Meadowlark.Foundation.Build.props'.");
+            ?? throw new InvalidOperationException("There is no embedded package file named 'Meadowlark.Foundation.Build.props'.");
         var lists = System.Xml.Linq.XDocument.Load(stream).Descendants("AdditionalFiles")
             .ToDictionary(
                 item => ((string?)item.Attribute("Include") ?? string.Empty).Replace("$(MSBuildThisFileDirectory)", string.Empty, StringComparison.Ordinal),

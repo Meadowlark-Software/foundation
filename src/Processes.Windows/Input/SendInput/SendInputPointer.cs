@@ -15,8 +15,7 @@ internal sealed class SendInputPointer : IPointer
 
     public SendInputPointer(ISendInputApi sendInput, TimeProvider timeProvider, TimeSpan? hold = null)
     {
-        // A non-positive hold lands down and up in one instant, which a program that polls may miss; refuse it rather than
-        // substituting the default.
+        // With no time between them, the target may miss both the down and the up.
         if (hold is { } requested)
         {
             ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(requested, TimeSpan.Zero, nameof(hold));

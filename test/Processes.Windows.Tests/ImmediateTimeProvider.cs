@@ -1,17 +1,14 @@
 namespace Meadowlark.Foundation.Processes.Windows.Tests;
 
-/// <summary>
-/// A <see cref="TimeProvider"/> whose timers fire as soon as they are made, and which remembers each wait it was asked
-/// for.
-/// </summary>
+/// <summary>Provides a <see cref="TimeProvider"/> whose timers fire immediately, and which records each wait.</summary>
 /// <remarks>
-/// <see cref="Task.Delay(TimeSpan, TimeProvider, CancellationToken)"/> throws for a cancelled token before it makes a
-/// timer, so cancellation stays as real as it is with the system's provider. A zero delay makes no timer and is not
+/// <see cref="Task.Delay(TimeSpan, TimeProvider, CancellationToken)"/> throws for a canceled token before it creates
+/// a timer, so cancellation works as it does with the system's provider. A zero delay creates no timer and is not
 /// recorded.
 /// </remarks>
 internal sealed class ImmediateTimeProvider : TimeProvider
 {
-    /// <summary>Every wait this provider was asked for, in order.</summary>
+    /// <summary>Gets every wait requested from this provider, in order.</summary>
     internal List<TimeSpan> Waits { get; } = [];
 
     /// <inheritdoc/>
@@ -23,7 +20,7 @@ internal sealed class ImmediateTimeProvider : TimeProvider
         return new FiredTimer();
     }
 
-    /// <summary>A timer that has already fired and will not fire again.</summary>
+    /// <summary>Represents a timer that has already fired and does not fire again.</summary>
     private sealed class FiredTimer : ITimer
     {
         public bool Change(TimeSpan dueTime, TimeSpan period) => false;

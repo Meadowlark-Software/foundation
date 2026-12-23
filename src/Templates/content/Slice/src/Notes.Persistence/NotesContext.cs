@@ -21,7 +21,7 @@ internal sealed class NotesContext : DbContext
             note.Property(row => row.Author).HasMaxLength(200);
             note.Property(row => row.Text).HasMaxLength(2000);
 
-            // Lists read one author's notes newest first, straight from this index.
+            // Listing one author's notes, newest first, reads this index.
             note.HasIndex(row => new { row.Author, row.WrittenAt, row.Id }).IsDescending(false, true, true);
         });
     }

@@ -1,7 +1,7 @@
 # Every package shares one version and one changelog
 
-**Question.** `packages 1` and `3` now give a repository's packages one version and one changelog. Where does
-Foundation keep them, and what of the per-package machinery goes?
+**Question.** `packages 1` and `3` now give a repository's packages one version and one changelog. Where does Foundation
+keep them, and which of the per-package machinery can go?
 
 **Choice.**
 

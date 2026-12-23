@@ -17,7 +17,10 @@ public interface IInputPatcher
     /// </param>
     /// <param name="hover">The hover messages to send before each move, or <see langword="null"/> to send none.</param>
     /// <returns>A session that restores every patch when it is disposed.</returns>
-    /// <exception cref="InvalidOperationException">A function to patch is not in an executable section.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// A function to patch is not in an executable section, or is still patched by a terminated session and cannot be
+    /// restored.
+    /// </exception>
     /// <exception cref="PeImageException">The head of <c>TrackMouseEvent</c> cannot be relocated.</exception>
     PatchedInputSession Apply(
         RemoteProcess target,

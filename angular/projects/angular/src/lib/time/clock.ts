@@ -4,7 +4,7 @@ import { Injectable } from '@angular/core';
  * Provides the current time, so a test can set it.
  *
  * @remarks
- * Inject it wherever code needs the time; the lint settings ban `Date.now()` and `new Date()` everywhere else.
+ * Inject it wherever code needs the time. The shared lint settings ban `Date.now()` and `new Date()`.
  */
 @Injectable({ providedIn: 'root', useFactory: () => new SystemClock() })
 export abstract class Clock {
@@ -18,7 +18,7 @@ export abstract class Clock {
 
 class SystemClock extends Clock {
     now(): number {
-        // eslint-disable-next-line no-restricted-properties -- the clock is the one place that reads the time
+        // eslint-disable-next-line no-restricted-properties -- Only the clock reads the time.
         return Date.now();
     }
 }

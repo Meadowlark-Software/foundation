@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Run after changing an endpoint, and commit what it changes with the change.
+# Rebuilds the API, updates its document in openapi/, and regenerates the client's types.
+# Run it after changing an endpoint, and commit what it changes with that change.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"

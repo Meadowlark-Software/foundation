@@ -20,8 +20,8 @@ public sealed class HealthProbePublishTests
     [MemberData(nameof(CallOrders))]
     public async Task PublishedToContainerAppsTheHealthPortIsAnInternalMappingOn8081WhicheverIsCalledFirst(bool externalFirst)
     {
-        // Container Apps takes one external endpoint, so a health endpoint marked external by WithExternalHttpEndpoints
-        // stopped the publish with "Multiple external endpoints are not supported".
+        // Container Apps allows one external endpoint. A second, such as an external health endpoint, stops the
+        // publish.
         var files = await Model.PublishAsync(builder =>
         {
             builder.AddAzureContainerAppEnvironment(Environment);
@@ -88,8 +88,8 @@ public sealed class HealthProbePublishTests
     [Fact]
     public async Task APortTheAppHostMovesIsTheOneTheHealthcheckAsks()
     {
-        // The healthcheck asked the port the options gave while Health__Port and expose followed the moved one, so the
-        // service never turned healthy.
+        // Health__Port and expose follow the changed port, so a healthcheck that called the port in the options would
+        // never pass.
         var files = await Model.PublishAsync(builder =>
         {
             builder.AddDockerComposeEnvironment(Environment);
@@ -117,7 +117,8 @@ public sealed class HealthProbePublishTests
                 .WithEndpoint("http", endpoint => endpoint.TargetPort = OtherPort);
         }));
 
-        Assert.Contains($"listens on port {OtherPort} in the container, as does its 'http' endpoint", refusal.Message, StringComparison.Ordinal);
+        Assert.Contains(
+            $"The 'health' and 'http' endpoints of '{Api}' both listen on port {OtherPort} in the container", refusal.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -140,7 +141,7 @@ public sealed class HealthProbePublishTests
     [Fact]
     public async Task PublishedToContainerAppsNoComposeHealthcheckIsAsked()
     {
-        // A Compose customization on a service no Compose environment publishes stops the publish.
+        // A Compose customization on a service that is not published to Compose stops the publish.
         var files = await Model.PublishAsync(builder =>
         {
             builder.AddAzureContainerAppEnvironment(Environment);

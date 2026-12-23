@@ -1,7 +1,6 @@
-# Weekly version updates, one pull request per ecosystem, each run by ci.yml. The template pins the same SDK, packages
-# and actions as this repository, and Templates.Tests requires them to match, so each update covers both directories.
-# A version waits 7 days after its release before it is offered, so a release withdrawn in its first days never lands;
-# security updates do not wait.
+# Updates versions weekly, with one pull request per ecosystem. The template pins the same SDK, packages, and actions as
+# this repository, and Templates.Tests requires the SDK and the shared packages to match, so each update covers both
+# directories. The 7-day cooldown skips a release withdrawn in its first days. Security updates do not wait.
 version: 2
 updates:
   - package-ecosystem: nuget
@@ -11,7 +10,7 @@ updates:
     cooldown:
       default-days: 7
     ignore:
-      # The template pins this repository's own packages at the versions their projects set, which a test checks.
+      # The template pins this repository's packages at the version in Directory.Build.props, which a test checks.
       - dependency-name: "Meadowlark.Foundation.*"
     groups:
       nuget:

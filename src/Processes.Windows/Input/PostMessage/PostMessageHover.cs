@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Meadowlark.Foundation.Processes.Windows.Input.PostMessage;
 
-/// <summary>Provides a method that sends a window the messages that say the mouse is over it.</summary>
+/// <summary>Provides a method that sends a window the messages it receives when the mouse moves over it.</summary>
 /// <remarks>An unanswered message is returned, not thrown.</remarks>
 public sealed class PostMessageHover
 {
@@ -21,7 +21,7 @@ public sealed class PostMessageHover
         {
             throw new ArgumentOutOfRangeException(
                 nameof(window),
-                "Telling a window it is hovered needs a window; this handle is zero.");
+                "The window handle must not be zero.");
         }
 
         _window = window;
@@ -39,7 +39,7 @@ public sealed class PostMessageHover
     {
         var point = PostMessageParameters.Point(screen);
 
-        // WM_NCHITTEST's lParam is in screen pixels, which is exactly the space the caller is already in.
+        // WM_NCHITTEST's lParam is in screen pixels, unlike WM_MOUSEMOVE's.
         var (hitTest, hitAnswered) = _api.Send(
             _window.Handle,
             PostMessageConstants.HitTest,
@@ -47,8 +47,7 @@ public sealed class PostMessageHover
             point,
             $"a hit test at ({screen.X},{screen.Y})");
 
-        // WM_SETCURSOR's lParam packs the hit-test code in its low word and the mouse message that would follow in
-        // its high word — the documented layout, and not the same packing as a point.
+        // WM_SETCURSOR's lParam has the hit-test code in its low word and the mouse message in its high word.
         var setCursor = unchecked((nint)((PostMessageConstants.MouseMove << 16) | PostMessageConstants.HtClient));
 
         var (_, cursorAnswered) = _api.Send(
@@ -58,8 +57,7 @@ public sealed class PostMessageHover
             setCursor,
             "a set-cursor for the client area");
 
-        // The move last, and in client pixels, which is what WM_MOUSEMOVE documents. It is posted rather than sent
-        // because a move is not a question.
+        // WM_MOUSEMOVE's lParam is in client pixels. The move is posted, not sent, because it has no result to wait for.
         var client = _api.ToClient(_clientOrigin, screen);
 
         _api.Post(
@@ -77,9 +75,9 @@ public sealed class PostMessageHover
     /// <returns>A description that says whether the result is <c>HTCLIENT</c>.</returns>
     public static string DescribeHitTest(nint hitTest) =>
         (int)hitTest == PostMessageConstants.HtClient
-            ? $"HTCLIENT ({PostMessageConstants.HtClient}) — the window says the point is its client area"
+            ? $"HTCLIENT ({PostMessageConstants.HtClient}): the window reports the point as in its client area"
             : string.Format(
                 CultureInfo.InvariantCulture,
-                "0x{0:X} — not HTCLIENT, so the window does not consider that point to be over its client area",
+                "0x{0:X}, not HTCLIENT: the window does not report the point as in its client area",
                 (long)hitTest);
 }

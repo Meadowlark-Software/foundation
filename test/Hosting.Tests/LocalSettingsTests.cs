@@ -57,11 +57,11 @@ public sealed class LocalSettingsTests : IDisposable
         var application = sources.FindIndex(source => source is JsonConfigurationSource { Path: $"{ApplicationName}.settings.Development.json" });
         var variables = sources.FindLastIndex(source => source is EnvironmentVariablesConfigurationSource);
         var commandLine = sources.FindLastIndex(source => source is CommandLineConfigurationSource);
-        Assert.True(development >= 0, "the builder reads appsettings.Development.json");
-        Assert.True(application > development, $"the builder reads {ApplicationName}.settings.Development.json after appsettings.Development.json");
+        Assert.True(development >= 0, "The builder does not read appsettings.Development.json.");
+        Assert.True(application > development, $"The builder does not read {ApplicationName}.settings.Development.json after appsettings.Development.json.");
         Assert.Equal(application + 1, local);
-        Assert.True(local < variables, $"the local file, at {local}, comes before the environment variables, at {variables}");
-        Assert.True(local < commandLine, $"the local file, at {local}, comes before the command line, at {commandLine}");
+        Assert.True(local < variables, $"The local file, at {local}, does not come before the environment variables, at {variables}.");
+        Assert.True(local < commandLine, $"The local file, at {local}, does not come before the command line, at {commandLine}.");
         Assert.Equal(CommandLineRegion, builder.Configuration[Region]);
         Assert.Equal(LocalInterval, builder.Configuration[Interval]);
     }

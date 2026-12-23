@@ -9,7 +9,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.AppHost.Testing.Tests;
 
-// Entry points written as a service's Program is; ProjectHost stops each before its host runs.
+// Entry points written like a service's Program. ProjectHost stops each before its host runs.
 // Static because entry points are.
 internal static class TestHosts
 {
@@ -40,7 +40,7 @@ internal static class TestHosts
         await app.RunAsync();
     }
 
-    // Builds only long after ProjectHost gave up on it; were it run, its recording service would start.
+    // Builds its host only after ProjectHost has timed out. If the host ran, its recording service would start.
     public static async Task LateApiAsync(string[] args, Task release, TaskCompletionSource aborted)
     {
         var builder = WebApplication.CreateBuilder(args);
@@ -67,7 +67,7 @@ internal static class TestHosts
 
     public sealed record GivenConfiguration(IReadOnlyDictionary<string, string?> Values);
 
-    // As a migration job is.
+    // Built like a migration job.
     public static void OrdersJob(string[] args)
     {
         var builder = Host.CreateApplicationBuilder(args);
@@ -112,7 +112,7 @@ internal static class TestHosts
 
     public sealed class Basket;
 
-    // A singleton, so the first request's basket would be every request's.
+    // A singleton, so every request would share the first request's basket.
     public sealed class BasketCount
     {
         public BasketCount(Basket basket) => Basket = basket;

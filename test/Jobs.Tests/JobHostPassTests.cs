@@ -117,7 +117,7 @@ public sealed class JobHostPassTests
     [Fact]
     public async Task EachPassIsCountedByJobAndOutcomeWithHowLongItTook()
     {
-        // A factory of the test's own, so a test running at the same time on a meter of the same name is not counted.
+        // The test uses its own factory, so passes on a meter of the same name in a concurrent test are not counted.
         using var services = new ServiceCollection().AddMetrics().BuildServiceProvider();
         var meters = services.GetRequiredService<IMeterFactory>();
         using var passes = new MetricCollector<long>(meters, JobTelemetry.Name, "meadowlark.job.passes");

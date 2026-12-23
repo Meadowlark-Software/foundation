@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace Meadowlark.Foundation.Jobs;
 
-/// <summary>The span of one run of a job. A run cut short as the host stops ends with no outcome.</summary>
+/// <summary>Represents the span of one run of a job. A run canceled because the host stops ends with no outcome.</summary>
 internal sealed class JobTrace : IDisposable
 {
     // Null when nothing listens to the source.

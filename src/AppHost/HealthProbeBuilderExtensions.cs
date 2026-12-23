@@ -44,16 +44,15 @@ public static class HealthProbeBuilderExtensions
     /// <exception cref="ArgumentOutOfRangeException"><see cref="HealthProbeOptions.PublishedPort"/> is not from 1 to 65535.</exception>
     /// <remarks>
     /// <para>
-    /// The service's other endpoints are not told of the health endpoint, so it never serves the API. The endpoint is never
-    /// external, even when <c>WithExternalHttpEndpoints</c> is called after this method. When the app host publishes, the
-    /// endpoint listens on <see cref="HealthProbeOptions.PublishedPort"/> in the container; when it runs, Aspire picks a
-    /// free port.
+    /// The health endpoint is left out of the ports Aspire tells the service to listen on, so it never serves the API.
+    /// It is never external, even when <c>WithExternalHttpEndpoints</c> is called after this method. When the app host
+    /// publishes, the endpoint listens on <see cref="HealthProbeOptions.PublishedPort"/> in the container; when it
+    /// runs, Aspire picks a free port.
     /// </para>
     /// <para>
     /// When the service is published to Docker Compose, it gets a healthcheck that calls <c>/health/live</c> every 30
-    /// seconds with bash's <c>/dev/tcp</c>, because the .NET images have no curl. Another service can wait for it with
-    /// <c>service_healthy</c>. A healthcheck the app host sets with <c>PublishAsDockerComposeService</c> is kept
-    /// instead.
+    /// seconds with bash. Another service can wait for it with <c>service_healthy</c>. A healthcheck that the app host
+    /// sets with <c>PublishAsDockerComposeService</c> is kept instead.
     /// </para>
     /// <para>
     /// The check fails in an image without bash, such as the chiseled image the .NET SDK picks for a project with
@@ -63,10 +62,11 @@ public static class HealthProbeBuilderExtensions
     /// <c>["NONE"]</c>.
     /// </para>
     /// <para>
-    /// The port is read when the app starts, so a port the app host changes with <c>WithEndpoint</c> is the one every probe
-    /// uses. The app throws <see cref="InvalidOperationException"/> as it starts when that port is also another endpoint's.
-    /// The endpoint is marked internal only when the app starts, so a model read before then shows it as external when
-    /// <c>WithExternalHttpEndpoints</c> was called after this method.
+    /// The port is read when the app starts, so every probe uses a port that the app host changes with
+    /// <c>WithEndpoint</c>. When the app host publishes, the app throws <see cref="InvalidOperationException"/> as it
+    /// starts if another endpoint of the service has the same target port. The endpoint is marked internal only when
+    /// the app starts, so a model read before then shows it as external if <c>WithExternalHttpEndpoints</c> was called
+    /// after this method.
     /// </para>
     /// </remarks>
     public static IResourceBuilder<DotnetProjectResource> WithHealthProbes(
@@ -77,7 +77,7 @@ public static class HealthProbeBuilderExtensions
         ArgumentOutOfRangeException.ThrowIfGreaterThan(port, MaxPort, nameof(options));
 
         var publishing = service.ApplicationBuilder.ExecutionContext.IsPublishMode;
-#pragma warning disable ASPIREPROBES001 // Aspire marks its probes experimental, and they are its only way to probe a port of its own.
+#pragma warning disable ASPIREPROBES001 // Aspire's probe API is experimental, but is the only way to probe a separate port.
         service
             .WithHttpEndpoint(targetPort: publishing ? port : null, name: EndpointName, env: PortVariable)
             .WithEndpointsInEnvironment(endpoint => endpoint.Name != EndpointName)
@@ -85,11 +85,10 @@ public static class HealthProbeBuilderExtensions
             .WithHttpProbe(ProbeType.Readiness, ReadyPath, timeoutSeconds: ReadyTimeoutSeconds, endpointName: EndpointName);
 #pragma warning restore ASPIREPROBES001
 
-        // Decided as the app starts, run or published, once every resource, binding and endpoint is in the model, and before
-        // the orchestrator or any publisher reads them. WithExternalHttpEndpoints marks every endpoint there is when it is
-        // called, so one called after this marks the health endpoint too, and Aspire gives no earlier moment to undo it.
-        // A Compose customization added for a service that is not published to Compose stops the publish, so the
-        // healthcheck is added only for one that is.
+        // Decided when the app starts, because resources, bindings, and endpoints can be added after this call, and the
+        // orchestrator and publishers have not read the model yet. WithExternalHttpEndpoints also marks the health
+        // endpoint when it is called after this method, and Aspire raises no earlier event in which to undo that. A
+        // Compose customization on a service that is not published to Compose stops the publish.
         var endpoint = service.Resource.Annotations.OfType<EndpointAnnotation>().Single(endpoint => endpoint.Name == EndpointName);
         service.ApplicationBuilder.Eventing.Subscribe<BeforeStartEvent>((started, _) =>
         {
@@ -99,7 +98,7 @@ public static class HealthProbeBuilderExtensions
                 return Task.CompletedTask;
             }
 
-            // The app host may have moved the port since, as Health__Port and the platform's probes follow it.
+            // The app host may have changed the port, which Health__Port and the platform's probes follow.
             var healthPort = endpoint.TargetPort ?? port;
             RefuseSharedPort(service.Resource, healthPort);
             if (PublishTarget.EnvironmentOf(service.Resource, started.Model.Resources) is DockerComposeEnvironmentResource)
@@ -115,7 +114,8 @@ public static class HealthProbeBuilderExtensions
         return service;
     }
 
-    // Only ports the model fixes are compared: one left to the deployment, such as the API's HTTP_PORTS, is not known here.
+    // Compares only ports the model sets. A port left to the deployment, such as the API's HTTP_PORTS, is not known
+    // here.
     private static void RefuseSharedPort(DotnetProjectResource service, int healthPort)
     {
         var other = service.Annotations.OfType<EndpointAnnotation>()
@@ -123,13 +123,13 @@ public static class HealthProbeBuilderExtensions
         if (other is not null)
         {
             throw new InvalidOperationException(
-                $"The {EndpointName} endpoint of '{service.Name}' listens on port {healthPort} in the container, as does its '{other.Name}' "
-                + $"endpoint; expected a port of its own. Give HealthProbeOptions.PublishedPort, or the '{other.Name}' endpoint's target port, "
-                + "another port.");
+                $"The '{EndpointName}' and '{other.Name}' endpoints of '{service.Name}' both listen on port {healthPort} in the container. "
+                + $"Change HealthProbeOptions.PublishedPort or the '{other.Name}' endpoint's target port.");
         }
     }
 
-    // HTTP/1.0 needs no Host header, and the first line of the answer carries the status.
+    // Uses bash's /dev/tcp because the .NET images have no curl. HTTP/1.0 needs no Host header, and the first line of
+    // the response carries the status.
     internal static Healthcheck LivenessCheck(int port) => new()
     {
         Test = ["CMD", "bash", "-c", $"exec 3<>/dev/tcp/127.0.0.1/{port} && printf 'GET {LivePath} HTTP/1.0\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"],

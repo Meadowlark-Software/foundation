@@ -2,8 +2,8 @@
  * Determines whether an address is a root-relative path on this site.
  *
  * @remarks
- * An address the browser would read as another host, such as `//evil.example` or `/\evil.example`, or one with a
- * control character or space, is not.
+ * Returns `false` for an address that a browser resolves to another host, such as `//evil.example` or `/\evil.example`,
+ * and for one that contains a control character or a space.
  *
  * @param place - The address to check.
  * @returns `true` if `place` is a path on this site; otherwise, `false`.

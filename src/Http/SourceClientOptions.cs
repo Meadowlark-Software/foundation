@@ -1,56 +1,55 @@
 namespace Meadowlark.Foundation.Http;
 
-/// <summary>Represents how a service introduces itself to a third-party source, and how patiently it asks.</summary>
+/// <summary>Represents the identity, base address, retries, and timeouts of a client for a third-party source.</summary>
 /// <remarks>
-/// The defaults suit a public API or website read in the background. One instance can be given to several clients, each
-/// for its own source.
+/// The defaults suit a public API or website read in the background. Several clients can share one instance.
 /// </remarks>
 public sealed record SourceClientOptions
 {
-    /// <summary>Gets the name of the application the <c>User-Agent</c> starts with, such as <c>Factor</c>.</summary>
-    /// <remarks>It is one word, as HTTP requires: letters, digits, and marks such as <c>-</c> and <c>.</c>, with no spaces.</remarks>
+    /// <summary>Gets the application name that starts the <c>User-Agent</c>, such as <c>Factor</c>.</summary>
+    /// <remarks>It must be one word of letters, digits, and marks such as <c>-</c> and <c>.</c>, with no spaces.</remarks>
     public required string Product { get; init; }
 
     /// <summary>
-    /// Gets how the source's owner can reach whoever runs the application, such as an email address or a page's URL.
+    /// Gets the contact the source's owner can use to reach the application's operator, such as an email address or a URL.
     /// </summary>
     /// <remarks>
-    /// Every request sends it, in the <c>User-Agent</c>'s comment. It is printable ASCII, and any parentheses in it are
-    /// balanced.
+    /// Every request sends it, in the <c>User-Agent</c>'s comment. It must be printable ASCII, and any parentheses in it
+    /// must be balanced.
     /// </remarks>
     public required string Contact { get; init; }
 
     /// <summary>
-    /// Gets the address that relative request addresses start from, such as <c>https://api.example.com/v1/</c>. The default is
-    /// <see langword="null"/>, for a client whose requests each have a full address.
+    /// Gets the base address of relative requests, such as <c>https://api.example.com/v1/</c>. The default is
+    /// <see langword="null"/>, which requires each request to have an absolute address.
     /// </summary>
-    /// <remarks>End it with a slash; without one, its last segment is replaced rather than extended.</remarks>
+    /// <remarks>End it with a slash; otherwise, a relative address replaces its last segment.</remarks>
     public Uri? BaseAddress { get; init; }
 
     /// <summary>
-    /// Gets how many more times a request is sent after an attempt fails. The default is 2; 0 sends each request once.
+    /// Gets the maximum number of retries after the first attempt fails. The default is 2; 0 sends each request once.
     /// </summary>
     public int Retries { get; init; } = 2;
 
     /// <summary>
-    /// Gets the wait before the first retry, which about doubles for each one after it. The default is 5 seconds.
+    /// Gets the delay before the first retry, which approximately doubles for each later one. The default is 5 seconds.
     /// </summary>
     public TimeSpan RetryDelay { get; init; } = TimeSpan.FromSeconds(5);
 
-    /// <summary>Gets the longest wait before a retry. The default is 30 seconds.</summary>
+    /// <summary>Gets the longest delay before a retry. The default is 30 seconds.</summary>
     /// <remarks>
-    /// A failed response whose <c>Retry-After</c> asks for a shorter wait is waited for as it asks; one that asks for a longer
-    /// wait is returned without a retry.
+    /// If a failed response has a <c>Retry-After</c> header, the retry waits as long as it asks. If it asks for longer than
+    /// this delay, the response is returned without a retry.
     /// </remarks>
     public TimeSpan LongestRetryDelay { get; init; } = TimeSpan.FromSeconds(30);
 
-    /// <summary>Gets how long the source has to start answering one attempt. The default is 30 seconds.</summary>
+    /// <summary>Gets the time the source has to start responding to one attempt. The default is 30 seconds.</summary>
     public TimeSpan AttemptTimeout { get; init; } = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// Gets how long a request may take in all: its attempts, the waits between them, and reading the body unless the
+    /// Gets the total time a request can take: its attempts, the delays between them, and reading the body, unless the
     /// request asks for the headers only. The default is 2 minutes.
     /// </summary>
-    /// <remarks>This is the client's <see cref="HttpClient.Timeout"/>, so running out throws as that does.</remarks>
+    /// <remarks>It sets the client's <see cref="HttpClient.Timeout"/>, and a request that exceeds it throws as documented there.</remarks>
     public TimeSpan Timeout { get; init; } = TimeSpan.FromMinutes(2);
 }

@@ -29,8 +29,7 @@ internal sealed class Win32Window : IWindow
                 $"GetClientRect failed for window 0x{_handle:X} (error {Marshal.GetLastWin32Error()}).");
         }
 
-        // The client rect is window-relative; its origin must be converted to screen
-        // space, which is what input synthesis needs.
+        // GetClientRect's coordinates are relative to the client area, so convert its origin to screen coordinates.
         var origin = new NativeWindowMethods.NativePoint { X = 0, Y = 0 };
         if (!NativeWindowMethods.ClientToScreen(_handle, ref origin))
         {
@@ -59,7 +58,7 @@ internal sealed class Win32Window : IWindow
 
         if (ignoreSizeLimits)
         {
-            // A window limits its size in answer to the message this flag withholds.
+            // This flag withholds the message that a window answers to limit its size.
             flags |= NativeWindowMethods.SwpNoSendChanging;
         }
 
@@ -85,9 +84,9 @@ internal sealed class Win32Window : IWindow
 
     /// <inheritdoc />
     /// <remarks>
-    /// Windows silently ignores <see cref="NativeWindowMethods.SetForegroundWindow"/> unless this process owns the
-    /// foreground, so this method tries the documented workarounds, least invasive first: attaching to the target's input
-    /// queue, then <c>SW_SHOW</c> with an Alt press.
+    /// Windows usually ignores <see cref="NativeWindowMethods.SetForegroundWindow"/> from a process that does not own the
+    /// foreground. This method then tries two workarounds, least invasive first: an Alt press, and then attaching to the
+    /// target's input queue.
     /// </remarks>
     public bool ForceForeground()
     {
@@ -108,8 +107,6 @@ internal sealed class Win32Window : IWindow
             return true;
         }
 
-        // Least invasive first: attaching the input queues is what actually lifts the
-        // restriction, so it goes last.
         SendAltTap();
         NativeWindowMethods.SetForegroundWindow(_handle);
 
@@ -146,7 +143,7 @@ internal sealed class Win32Window : IWindow
     }
 
     /// <summary>Presses and releases Alt, so that Windows treats this process as having received user input.</summary>
-    /// <remarks>Alt alone rarely has an effect, unlike a click in the window.</remarks>
+    /// <remarks>Unlike a click, an Alt press rarely has an effect in the window.</remarks>
     private static void SendAltTap()
     {
         const byte VirtualKeyMenu = 0x12;

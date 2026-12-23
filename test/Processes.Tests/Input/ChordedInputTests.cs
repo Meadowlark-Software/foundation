@@ -5,13 +5,10 @@ using Meadowlark.Foundation.Processes.Input;
 namespace Meadowlark.Foundation.Processes.Tests.Input;
 
 /// <summary>
-/// The chorded click: the modifier held through the click and named in it, released whatever the click did, and refused
-/// by name when the surface holds no keyboard.
+/// Tests that a click with modifiers holds the keys and sets the flags, always releases the keys, and throws if the surface
+/// cannot press keys.
 /// </summary>
-/// <remarks>
-/// The injected transport reads real key state and the posted one reads the flag, so a caller that does only one
-/// halves the gesture and cannot be told.
-/// </remarks>
+/// <remarks>The injected transport reads real key state and the posted one reads the flags, so a click needs both.</remarks>
 [SuppressMessage(
     "Reliability",
     "CA2012:Use ValueTasks correctly",
@@ -40,7 +37,6 @@ public sealed class ChordedInputTests
 
         await new ChordedInput(pointer, keyboard).Click(PointerModifiers.Ctrl);
 
-        // Both halves of the gesture, in the order the target reads them: the key down, the flagged click, the key up.
         Received.InOrder(() =>
         {
             keyboard.KeyDown(InputKey.Ctrl);
@@ -52,11 +48,10 @@ public sealed class ChordedInputTests
     [Fact]
     public async Task AClickThatThrowsStillReleasesTheKey()
     {
-        // A modifier left down turns every later click in the session into the same gesture, so the release cannot be
-        // on the success path only.
+        // A modifier left down would modify every later click in the session.
         var pointer = Substitute.For<IPointer>();
         pointer.Click(Arg.Any<PointerModifiers>()).Returns(
-            _ => throw new InvalidOperationException("the transport refused"));
+            _ => throw new InvalidOperationException("The transport failed."));
 
         var keyboard = Pressing();
         var surface = new ChordedInput(pointer, keyboard);
@@ -82,7 +77,7 @@ public sealed class ChordedInputTests
     [Fact]
     public async Task APlainClickWorksWithoutAKeyboard()
     {
-        // The capability gate is on the chord, not on the surface: a session with no keyboard still aims and clicks.
+        // Only a click with modifiers needs a keyboard.
         var pointer = Substitute.For<IPointer>();
         var surface = new ChordedInput(pointer, NoKeyboard.Instance);
 
@@ -126,10 +121,7 @@ public sealed class ChordedInputTests
     }
 }
 
-/// <summary>
-/// The substitute keyboard: it answers that it cannot press and refuses every member, so a session with no keyboard
-/// fails where it acts rather than reporting an action that never reached the target.
-/// </summary>
+/// <summary>Tests that the substitute keyboard reports that it cannot press keys and throws from every key method.</summary>
 public sealed class NoKeyboardTests
 {
     [Fact]

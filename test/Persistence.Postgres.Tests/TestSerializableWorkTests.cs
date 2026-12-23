@@ -6,7 +6,7 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Tests;
 
 public sealed class TestSerializableWorkTests
 {
-    private readonly TestDatabase<OrdersContext> _database = new();
+    private readonly OrdersDatabase _database = new();
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 

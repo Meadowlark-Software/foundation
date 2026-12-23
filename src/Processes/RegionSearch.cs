@@ -2,8 +2,9 @@ namespace Meadowlark.Foundation.Processes;
 
 /// <summary>Provides the searches of <see cref="IMemoryReader"/>, over any reader's regions.</summary>
 /// <remarks>
-/// A reader supplies only <see cref="IMemoryReader.Regions"/> and <see cref="IMemoryReader.ChunksOf"/>, so the same search
-/// runs over a live or a scripted process. The regions are divided between <see cref="IMemoryReader.Parallelism"/> workers.
+/// A search uses only the reader's <see cref="IMemoryReader.Regions"/>, <see cref="IMemoryReader.ChunksOf"/>,
+/// <see cref="IMemoryReader.ChunkSize"/>, <see cref="IMemoryReader.BufferPool"/>, and
+/// <see cref="IMemoryReader.Parallelism"/>, which is the largest number of workers it divides the regions between.
 /// </remarks>
 public static class RegionSearch
 {
@@ -28,17 +29,14 @@ public static class RegionSearch
 
         if (needle.Length == 0)
         {
-            throw new ArgumentException("A search for nothing would match everything.", nameof(needle));
+            throw new ArgumentException("The byte sequence to search for is empty.", nameof(needle));
         }
 
-        // Copied out of the span so a worker can be a delegate: a `ReadOnlySpan<byte>` is a ref struct and cannot be
-        // captured by one.
+        // Copied because the worker delegate cannot capture a span.
         var pattern = needle.ToArray();
 
         var run = Run(reader, scope, maximum, maximumBytes, (region, wanted, remaining) =>
         {
-            // The overlap is what keeps a needle at a chunk's very end from being reported absent because it sits in
-            // neither chunk whole (ChunkPlan).
             var found = ChunkedScan.FindSequence(
                 ChunkPlan.ForNeedle((long)region.Size, reader.ChunkSize, pattern.Length),
                 reader.ChunksOf(region),
@@ -82,7 +80,7 @@ public static class RegionSearch
 
         if (values.Count == 0)
         {
-            throw new ArgumentException("A search for pointers to nothing would find nothing.", nameof(values));
+            throw new ArgumentException("The set of addresses to search for is empty.", nameof(values));
         }
 
         var wanted = new HashSet<long>(values.Select(value => (long)value));
@@ -113,7 +111,7 @@ public static class RegionSearch
     /// <param name="maximumBytes">The number of bytes to read before stopping.</param>
     /// <returns>The pointers, in address order, and the counts of the search.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// <paramref name="length"/>, <paramref name="maximum"/> or <paramref name="maximumBytes"/> is not positive.
+    /// <paramref name="length"/>, <paramref name="maximum"/>, or <paramref name="maximumBytes"/> is not positive.
     /// </exception>
     public static PointerSearchResult FindPointersInto(
         IMemoryReader reader,
@@ -174,34 +172,28 @@ public static class RegionSearch
 
         if (span >= reader.ChunkSize)
         {
-            // Checked here rather than left to the chunk plan inside a worker so the caller gets this failure as
-            // itself rather than wrapped in an AggregateException, and before paying for the region walk.
+            // The chunk plan checks this too, but inside a worker, where the exception would be wrapped in an
+            // AggregateException and thrown only after the region walk.
             throw new ArgumentOutOfRangeException(
                 nameof(span),
                 span,
-                $"A candidate structure of {span} byte(s) does not fit inside a {reader.ChunkSize}-byte chunk, so no " +
-                "read could hold its back-pointer and its whole span at once. Widen the chunk or shorten the " +
-                "span; scanning without the overlap would report absent children that are there.");
+                $"A span of {span} byte(s) is not less than the reader's chunk size of {reader.ChunkSize} byte(s). " +
+                "Shorten the span or increase the chunk size.");
         }
 
         if (parent == 0 || AddressValidation.Describe(parent) is not null)
         {
             throw new ArgumentException(
-                $"A search for children of 0x{(long)parent:X} cannot find any: that value is not a usable " +
-                "address, so nothing in the target can be holding it.",
+                $"The parent 0x{(long)parent:X} cannot be an address.",
                 nameof(parent));
         }
 
-        // One offset when the caller already knows where the back-pointer sits, every aligned offset otherwise.
         var offsets = backOffset is { } known
             ? [known]
             : ChildSearch.Offsets(span);
 
         var run = Run(reader, scope, maximum, maximumBytes, (region, quota, remaining) =>
         {
-            // The overlap is the span itself, not one byte less: a child whose back-pointer sits just past a chunk
-            // boundary can start before it, so the read that owns the start has to hold the pointer too, and
-            // ChunkedScan's ownership rule keeps the reads on either side from both reporting it (ChunkPlan).
             var found = ChunkedScan.FindChildren(
                 ChunkPlan.ForSpan((long)region.Size, reader.ChunkSize, span),
                 reader.ChunksOf(region),
@@ -262,7 +254,7 @@ public static class RegionSearch
     /// <summary>Runs one worker's pass over its share of the regions.</summary>
     private static ScanRunPart<THit> Worker<THit>(
         List<MemoryRegion> regions,
-        IReadOnlyList<long> regionLengths,
+        List<long> regionLengths,
         ScanShare share,
         int maximum,
         Func<MemoryRegion, int, long, ScanRunPart<THit>> scanRegion)
@@ -273,17 +265,22 @@ public static class RegionSearch
         var remaining = share.MaximumBytes;
         var reachable = share.Reachable(regionLengths, found: 0, maximum);
 
-        // The hit quota and the byte budget are loop conditions because ChunkedScan refuses a maximum of zero: an
-        // exhausted worker that kept looping would throw out of a parallel body as an AggregateException. ScanMerge
-        // trims the merged hits to the same maximum, so stopping here loses nothing.
+        // The hit limit is a loop condition because ChunkedScan throws for a maximum of 0, which would surface as an
+        // AggregateException. ScanMerge trims the merged hits to the same maximum, so stopping here loses nothing.
         for (var index = 0; index < reachable && remaining > 0 && hits.Count < maximum; index++)
         {
-            var found = scanRegion(regions[share.FirstRegion + index], maximum - hits.Count, remaining);
+            var length = regionLengths[share.FirstRegion + index];
+
+            // The share's budget is in region bytes, but ChunkedScan counts the overlap between chunks as read again. A
+            // region the budget covers is therefore read without a limit; otherwise, the overlap would use up the budget
+            // before the last chunk, and StoppedAtBudget would not show it.
+            var limit = length <= remaining ? long.MaxValue : remaining;
+            var found = scanRegion(regions[share.FirstRegion + index], maximum - hits.Count, limit);
 
             hits.AddRange(found.Hits);
             scanned += found.BytesScanned;
             unreadable += found.ChunksUnreadable;
-            remaining -= found.BytesScanned;
+            remaining -= length;
         }
 
         return new ScanRunPart<THit>(hits, scanned, unreadable);

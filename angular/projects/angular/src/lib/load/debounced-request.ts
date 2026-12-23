@@ -3,24 +3,20 @@ import { computed, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import type { Observable } from 'rxjs';
 import { catchError, defer, distinctUntilChanged, map, of, startWith, switchMap, timer } from 'rxjs';
-import type { Failure } from './failure';
 import { failureOf } from './failure';
+import type { LoadState } from './loadable';
 
 /** The default time, in milliseconds, a {@link debouncedRequest}'s input must stay unchanged before it is sent. */
 export const REQUEST_DEBOUNCE_MS = 300;
 
-/** Represents the state of a {@link debouncedRequest}: nothing to send, waiting or sent, answered, or failed. */
-export type RequestState<T> =
-    | { readonly state: 'idle' }
-    | { readonly state: 'working' }
-    | { readonly state: 'ready'; readonly value: T }
-    | { readonly state: 'failed'; readonly failure: Failure };
+/** Represents the state of a {@link debouncedRequest}: no input to send, or the {@link LoadState} of the latest input. */
+export type RequestState<T> = { readonly state: 'idle' } | LoadState<T>;
 
-/** Represents a request that follows an input, as signals. */
+/** Represents a request that is sent when its input changes, as signals. */
 export interface DebouncedRequest<T> {
     /** The state of the latest request. */
     readonly state: Signal<RequestState<T>>;
-    /** The last answer, or `null` until one arrives. It is kept while the next is under way and after a failure. */
+    /** The last value received, or `null` until one arrives. It is kept while a request is in progress and after a failure. */
     readonly value: Signal<T | null>;
     /** Sends the latest input again, such as after a failure. */
     retry(): void;
@@ -31,11 +27,13 @@ export interface DebouncedRequest<T> {
  * settings.
  *
  * @remarks
- * Call it in an injection context; it stops when the component is destroyed. The state is `working` as soon as the input
- * changes, and the request is sent once the input has stayed unchanged for `debounceMs`; a new input cancels a request
- * still under way. Inputs are compared as JSON, so an input equal to the last sent is not sent again unless retried.
- * Nothing is sent while the input is `undefined`, such as before the page has what it needs; an input that becomes
- * `undefined` cancels any request waiting or under way, and the state is `idle` again.
+ * Call it in an injection context; it stops when the component is destroyed. The state is `loading` as soon as the
+ * input changes, and the request is sent when the input has stayed unchanged for `debounceMs`. A new input cancels a
+ * request in progress. Inputs are compared as JSON, and an input equal to the previous one is not sent again unless
+ * retried.
+ *
+ * Nothing is sent while the input is `undefined`, such as before the page has loaded what it needs. An input that
+ * becomes `undefined` cancels any request waiting or in progress and returns the state to `idle`.
  *
  * @param input - The input to send.
  * @param send - A function that returns the request for an input.
@@ -57,7 +55,7 @@ export function debouncedRequest<I, T>(
             map((next) => ({ key: `${String(next.attempt)}:${JSON.stringify(next.input ?? null)}`, input: next.input })),
             distinctUntilChanged((a, b) => a.key === b.key),
             map((next) => next.input),
-            // a timer per input rather than debounceTime, so a new input, or none, also cancels a request already sent
+            // A timer per input, unlike debounceTime, lets a new or undefined input also cancel a request already sent.
             switchMap((next) =>
                 next === undefined
                     ? of<RequestState<T>>({ state: 'idle' })
@@ -65,12 +63,12 @@ export function debouncedRequest<I, T>(
                           switchMap(() => defer(() => send(next))),
                           map((answer): RequestState<T> => ({ state: 'ready', value: answer })),
                           catchError((error: unknown) => of<RequestState<T>>({ state: 'failed', failure: failureOf(error) })),
-                          startWith<RequestState<T>>({ state: 'working' }),
+                          startWith<RequestState<T>>({ state: 'loading' }),
                       ),
             ),
             takeUntilDestroyed(),
         )
-        // the subscription is the request's own and ends with the component; pages read the signals
+        // This subscription ends with the component. Pages read the signals.
         .subscribe((next) => {
             state.set(next);
             if (next.state === 'ready') {

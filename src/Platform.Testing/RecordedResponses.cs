@@ -3,10 +3,10 @@ using System.Text;
 
 namespace Meadowlark.Foundation.Platform.Testing;
 
-/// <summary>Represents the network a client calls, answering with responses a test recorded or wrote.</summary>
+/// <summary>Represents an HTTP message handler that answers requests with the responses a test provides.</summary>
 /// <remarks>
-/// Use it as an <see cref="HttpClient"/>'s handler, or as a registered client's primary handler, so the client's own
-/// handlers run too. It is safe to use from several threads.
+/// This class is thread-safe. Use it as an <see cref="HttpClient"/>'s handler, or as a registered client's primary
+/// handler to run the client's own handlers too.
 /// </remarks>
 public sealed class RecordedResponses : HttpMessageHandler
 {
@@ -42,16 +42,16 @@ public sealed class RecordedResponses : HttpMessageHandler
     /// <remarks>See <see cref="Answer(string, Func{RecordedRequest, HttpResponseMessage})"/> for an address answered more than once.</remarks>
     public RecordedResponses Answer(string address, HttpStatusCode status) => Answer(address, _ => new HttpResponseMessage(status));
 
-    /// <summary>Answers requests to an address with what a function returns, such as one that compares an <c>ETag</c>.</summary>
+    /// <summary>Answers requests to an address with the response a function returns.</summary>
     /// <param name="address">The full address, including any query.</param>
     /// <param name="answer">
-    /// The function that makes a new response for each request. It may throw, such as an <see cref="HttpRequestException"/>
-    /// for a source that cannot be reached.
+    /// The function that creates a new response for each request. It can throw, such as an
+    /// <see cref="HttpRequestException"/> to simulate a server that cannot be reached.
     /// </param>
     /// <returns>This instance, for chaining.</returns>
     /// <remarks>
-    /// An address given several answers gives them in order, one to a request, and then repeats the last, so a test can fail
-    /// the first attempt and answer the second.
+    /// If an address has several answers, each request gets the next one in the order they were added, and the last one
+    /// repeats.
     /// </remarks>
     public RecordedResponses Answer(string address, Func<RecordedRequest, HttpResponseMessage> answer)
     {
@@ -80,11 +80,11 @@ public sealed class RecordedResponses : HttpMessageHandler
         cancellationToken.ThrowIfCancellationRequested();
         var body = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 
-        // HttpClient refuses a request with no address before it reaches a handler.
+        // HttpClient rejects a request with no address before it reaches a handler.
         var received = new RecordedRequest { Method = request.Method, Address = request.RequestUri!, Headers = request.Headers, Body = body };
         var response = NextAnswer(received)(received);
 
-        // The real handler sets it, and code that reads the final address relies on it.
+        // The real handler sets RequestMessage, and code that reads the final address relies on it.
         response.RequestMessage ??= request;
         return response;
     }
@@ -100,7 +100,7 @@ public sealed class RecordedResponses : HttpMessageHandler
             }
 
             var known = _answers.Count == 0 ? "none" : string.Join(", ", _answers.Keys.Order(StringComparer.Ordinal));
-            throw new InvalidOperationException($"No answer is recorded for {received.Address.AbsoluteUri}. Recorded: {known}.");
+            throw new InvalidOperationException($"No answer is recorded for '{received.Address.AbsoluteUri}'. Recorded addresses: {known}.");
         }
     }
 }

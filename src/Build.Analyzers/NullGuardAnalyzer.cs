@@ -13,16 +13,15 @@ public sealed class NullGuardAnalyzer : DiagnosticAnalyzer
 
     private static readonly DiagnosticDescriptor Rule = new(
         DiagnosticId,
-        title: "Leave null to the compiler",
+        title: "Rely on nullable reference types instead of null guards",
         messageFormat: "{0}",
         category: "Design",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Nullable reference types catch null at compile time, so code does not check for it with "
-            + "ArgumentNullException.ThrowIfNull or ?? throw new ArgumentNullException, and each ! has a comment, on "
-            + "its line, the line above it, or the line above its expression, saying why the value cannot be null. "
-            + "Other guards, such as ArgumentOutOfRangeException.ThrowIfNegative, are allowed. Test code needs no "
-            + "comment on a !.",
+        description: "Nullable reference types catch null at compile time, so ArgumentNullException.ThrowIfNull and "
+            + "?? throw new ArgumentNullException are reported. A ! is reported unless a comment on its line, the line "
+            + "above it, or the line above its expression says why the value cannot be null. Test code needs no comment "
+            + "on a !. Other guards, such as ArgumentOutOfRangeException.ThrowIfNegative, are allowed.",
         helpLinkUri: HelpLink.To("null-guards"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
@@ -57,7 +56,7 @@ public sealed class NullGuardAnalyzer : DiagnosticAnalyzer
                     when explainsSuppressions
                         && suppression.IsKind(SyntaxKind.SuppressNullableWarningExpression)
                         && !IsExplained(suppression, commentLines) =>
-                    "Say in a comment, on this line or the line above, why the value before ! cannot be null",
+                    "Add a comment, on this line or the line above, that says why the value before ! cannot be null",
                 _ => null,
             };
             if (problem is not null)
@@ -72,7 +71,7 @@ public sealed class NullGuardAnalyzer : DiagnosticAnalyzer
 
     private static int LineOf(SyntaxTrivia trivia) => trivia.GetLocation().GetLineSpan().StartLinePosition.Line;
 
-    // A chain over several lines may be explained on the line of its !, or above that line or above the chain.
+    // In a chain over several lines, the comment can be on the line of the !, above that line, or above the chain.
     private static bool IsExplained(PostfixUnaryExpressionSyntax suppression, HashSet<int> commentLines)
     {
         var operatorLine = suppression.OperatorToken.GetLocation().GetLineSpan().StartLinePosition.Line;

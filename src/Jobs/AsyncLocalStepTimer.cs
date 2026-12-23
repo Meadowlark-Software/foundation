@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Meadowlark.Foundation.Jobs;
 
-/// <summary>Carries the run under way in an <see cref="AsyncLocal{T}"/>, so it follows the async flow.</summary>
+/// <summary>Represents a step timer that keeps the current run in an <see cref="AsyncLocal{T}"/>, so it follows the async flow.</summary>
 internal sealed class AsyncLocalStepTimer : IStepTimer
 {
     private readonly AsyncLocal<StepTimings?> _current = new();

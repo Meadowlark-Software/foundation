@@ -33,6 +33,45 @@ public sealed class ComposeServerTests
         Assert.Contains("orders-api:condition:\"service_started\"", proxy, StringComparison.Ordinal);
     }
 
+    // The service once refused to start, because the proxy's host name had to be given to WithAllowedHosts too.
+    [Fact]
+    public async Task PublishedTheServiceAnswersForTheSiteTheProxyServes()
+    {
+        var files = await Model.PublishAsync(builder =>
+        {
+            var compose = builder.AddDockerComposeEnvironment(Environment);
+            var api = builder.AddDotnetProject(Api, Model.ApiProject);
+            compose.AddCaddyProxy(Proxy, SiteHost(builder), api, ProxyNetwork(builder));
+        });
+
+        Assert.Contains("AllowedHosts:\"${SITE_HOST}\"", Squeezed(ComposeService(files[ComposeFile], Api)), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PublishedTheHostsTheServiceIsGivenStandWhicheverIsCalledFirst(bool proxyFirst)
+    {
+        var files = await Model.PublishAsync(builder =>
+        {
+            var compose = builder.AddDockerComposeEnvironment(Environment);
+            var api = builder.AddDotnetProject(Api, Model.ApiProject);
+            var hosts = ReferenceExpression.Create($"orders.example.com;www.example.com");
+            if (!proxyFirst)
+            {
+                api.WithAllowedHosts(hosts);
+            }
+
+            compose.AddCaddyProxy(Proxy, SiteHost(builder), api, ProxyNetwork(builder));
+            if (proxyFirst)
+            {
+                api.WithAllowedHosts(hosts);
+            }
+        });
+
+        Assert.Contains("AllowedHosts:\"orders.example.com;www.example.com\"", Squeezed(ComposeService(files[ComposeFile], Api)), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task PublishedTheServiceTrustsTheProxysNetworkAndListensOnThePortTheProxyNames()
     {

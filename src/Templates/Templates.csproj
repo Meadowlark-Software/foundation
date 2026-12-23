@@ -1,12 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>dotnet new templates for a Meadowlark service repository, with an API on Postgres, Aspire app host, migration job, and tests, and for a vertical slice.</Description>
+    <Description>Provides dotnet new templates for a Meadowlark service repository, with an API on Postgres, an Aspire app host, a migration job, and tests, and for a vertical slice.</Description>
     <PackageTags>dotnet-new;templates;aspire;aspnetcore;angular;postgres</PackageTags>
     <PackageType>Template</PackageType>
 
-    <!-- The package carries only the templates' files, which build in the repositories they create, not here. -->
+    <!-- The package contains only the templates' files, which build in the repositories they create, not here. -->
     <IncludeBuildOutput>false</IncludeBuildOutput>
-    <!-- It ships no assembly of its own, so it has no symbols. -->
+    <!-- The package has no assembly, so it has no symbols. -->
     <IncludeSymbols>false</IncludeSymbols>
     <IncludeContentInPack>true</IncludeContentInPack>
     <NoDefaultExcludes>true</NoDefaultExcludes>

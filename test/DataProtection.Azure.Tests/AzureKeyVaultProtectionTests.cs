@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 
 namespace Meadowlark.Foundation.DataProtection.Azure.Tests;
 
-// No test reaches a vault: making the encryptor and the credential calls nothing until a key is wrapped.
+// No test reaches a vault: the encryptor and the credential make no calls until a key is wrapped.
 public sealed class AzureKeyVaultProtectionTests
 {
     private const string Production = "Production";
@@ -56,14 +56,14 @@ public sealed class AzureKeyVaultProtectionTests
         }
 
         Assert.Equal(
-            "DataProtection:KeyVaultKeyId is not set, and DataProtection:Protection AzureKeyVault needs it.",
+            "DataProtection:KeyVaultKeyId is not set, but DataProtection:Protection 'AzureKeyVault' requires it.",
             Assert.IsType<InvalidOperationException>(error).Message);
     }
 
     // ASP.NET's own read of the key ring as the host starts only logs a failure, so the service would otherwise start.
     [Theory]
     [InlineData(null, "DataProtection:KeyVaultKeyId is not set")]
-    [InlineData(PlainHttpKeyId, $"DataProtection:KeyVaultKeyId is {PlainHttpKeyId}, which is not the https URI")]
+    [InlineData(PlainHttpKeyId, $"DataProtection:KeyVaultKeyId is '{PlainHttpKeyId}', which is not the https URI")]
     public async Task AMisconfiguredDeploymentFailsToStartNamingTheSetting(string? keyId, string expected)
     {
         using var host = Started(keyId);
@@ -113,7 +113,7 @@ public sealed class AzureKeyVaultProtectionTests
             }
         });
 
-        Assert.StartsWith($"DataProtection:KeyVaultKeyId is {PlainHttpKeyId}, which is not the https URI", error.Message, StringComparison.Ordinal);
+        Assert.StartsWith($"DataProtection:KeyVaultKeyId is '{PlainHttpKeyId}', which is not the https URI", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -32,7 +32,7 @@ public static class ServiceForwardingExtensions
         if (targets.Count != 1)
         {
             throw new InvalidOperationException(
-                $"Forwarding {typeof(TService).FullName} needs {typeof(TImplementation).FullName} registered once by its own type first; found {targets.Count} registrations.");
+                $"'{typeof(TImplementation).FullName}' must be registered exactly once by its own type before '{typeof(TService).FullName}' is forwarded to it; found {targets.Count} registrations.");
         }
 
         services.Add(new ServiceDescriptor(typeof(TService), Resolve<TImplementation>, targets[0].Lifetime));

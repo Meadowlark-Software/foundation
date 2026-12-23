@@ -30,8 +30,8 @@ public sealed class MarketSweeper(IListings listings) : IScheduledJob
 }
 ```
 
-`IJobBoard.Snapshot()` returns each job's `JobStatus`, for a status page; Web's `MapJobBoard` serves it. A worker whose
-board another process serves sends `JobOnBoard.Of` for each status, the entry `MapJobBoard` returns.
+`IJobBoard.Snapshot()` returns each job's `JobStatus` for a status page, and Web's `MapJobBoard` serves it. If another
+process serves a worker's board, the worker sends it `JobOnBoard.Of` for each status, as `MapJobBoard` returns.
 
 ```csharp
 IReadOnlyList<JobOnBoard> board = [.. jobBoard.Snapshot().Select(JobOnBoard.Of)];
@@ -39,8 +39,8 @@ IReadOnlyList<JobOnBoard> board = [.. jobBoard.Snapshot().Select(JobOnBoard.Of)]
 
 ## Running in one process
 
-When a service runs several processes, the one that holds a job's `IJobLock` runs it, and the others stand by and try
-again. `AddJobsServices` registers a lock that grants every job, for a single process; `AddPostgresJobLock` in
+When a service runs several processes, the one that takes a job through `IJobLock` runs it, and the others stand by and
+try again. By default, the lock grants every job, for a single process. `AddPostgresJobLock` in
 `Meadowlark.Foundation.Persistence.Postgres` replaces it with a Postgres advisory lock.
 
 ```csharp
@@ -81,7 +81,7 @@ using (stepTimer.Start("quote", logger, slowAfter: TimeSpan.FromSeconds(1)))
 }
 ```
 
-A unit test with no container makes one with `StepTimer.Create`, such as from a `FakeTimeProvider`.
+In a unit test with no container, create a timer with `StepTimer.Create`.
 
 ```csharp
 var quotes = new QuoteService(StepTimer.Create(new FakeTimeProvider()), logger);

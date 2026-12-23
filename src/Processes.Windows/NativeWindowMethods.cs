@@ -72,8 +72,7 @@ internal static partial class NativeWindowMethods
     [LibraryImport("user32.dll")]
     internal static partial nint GetForegroundWindow();
 
-    // kernel32, not user32: LibraryImport reports a wrong library as a missing entry point only when
-    // the call is first made.
+    // In kernel32, not user32. A wrong library fails only at the first call, as a missing entry point.
     [LibraryImport("kernel32.dll")]
     internal static partial uint GetCurrentThreadId();
 
@@ -85,9 +84,8 @@ internal static partial class NativeWindowMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool BringWindowToTop(nint handle);
 
-    // keybd_event is deprecated in favour of SendInput and is used here for an Alt tap that requests
-    // focus without synthesising input — a different job from the one Input does, and one that
-    // belongs with the window.
+    // keybd_event is deprecated in favor of SendInput. It is used here only for the Alt press that lets this process take
+    // the foreground, which is part of managing the window rather than sending it input.
     [LibraryImport("user32.dll", EntryPoint = "keybd_event")]
     internal static partial void KeyboardEvent(byte virtualKey, byte scanCode, uint flags, nint extraInfo);
 

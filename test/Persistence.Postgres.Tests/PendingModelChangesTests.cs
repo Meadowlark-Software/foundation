@@ -77,7 +77,7 @@ public sealed class PendingModelChangesTests
 
         var exception = Assert.Throws<InvalidOperationException>(() => host.Services.ContextsWithPendingModelChanges());
 
-        Assert.Contains("JournalContext's migrations are in Journal.Migrations, which cannot be loaded here", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("JournalContext's migrations are in Journal.Migrations, which could not be loaded.", exception.Message, StringComparison.Ordinal);
         Assert.IsType<FileNotFoundException>(exception.InnerException);
     }
 

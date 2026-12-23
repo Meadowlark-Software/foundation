@@ -1,27 +1,238 @@
 # Changelog
 
-Every package this repository publishes, to nuget.org and npmjs.com, shares one version. Each release lists the
-packages that changed under their own headings; a package not listed was released unchanged. Each entry starts with
-**Added**, **Changed**, **Fixed**, **Removed** or **Upgrading**; an **Upgrading** entry says what a consumer changes to
-take the version. Changes waiting for a release are under **Unreleased**.
+Every package that this repository publishes to nuget.org and npmjs.com shares one version. Each release lists the
+packages that changed under their own headings; a package that is not listed was released unchanged. Each entry starts
+with **Added**, **Changed**, **Fixed**, **Removed**, or **Upgrading**. An **Upgrading** entry says what to change when
+you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+## 0.22.0 (2026-12-22)
+
 ### Every package
 
-- **Changed** Every package is at 0.21.1, because the app host packages no longer bring a vulnerable `YamlDotNet`; the
-  fixes are below.
+- **Changed** Every package is at 0.22.0, because the OpenAPI document has new paths for controllers mapped on a route
+  group; the additions and fixes are below.
+
+### @meadowlark-software/angular
+
+- **Changed** A failure is worded one way everywhere, by reason: `provideFailureWords`, `pageLoad`, and the new `words`
+  option of `action` take the same table. The app's words now apply to loads too, so a page words only what it says
+  differently.
+- **Changed** `action` and `pageLoad` throw when they are created if a failure would show nothing. A failed action with no
+  words used to show no message.
+- **Changed** `PagedLoadable.state` is a `LoadState` that stays ready with the rows while a later page loads or fails, so
+  `pageLoad` works with it. `moreFailure` holds a later page's failure.
+- **Changed** `RequestState` is a `LoadState` or `idle`; its `working` is now `loading`.
+- **Added** `injectFailureWords` returns the words as a function, which `serverErrorsOf` takes to word a failure that names
+  no field.
+- **Removed** `PageState`, `LoadFailureWords`, `describeFailure`, `describeLoadFailure`, and `FAILURE_WORDS`.
+- **Upgrading** In `action`, rename `done` to `onDone`, and replace `failed: (failure) => text` with
+  `words: { failed: () => text }`, or with `onFailed` if it returned `null`. Pass `provideFailureWords` a table with a
+  `failed` entry instead of a function. Read `problem()` instead of `failure()` from `pageLoad`; it is `null`, not an empty
+  string, when there is none. Replace a debounced request's `'working'` with `'loading'`. For a paged load, read
+  `moreFailure()` for a failure after the first page. Each of these fails to compile until it is changed, except a paged
+  load's.
+- **Added** `Session.signInFailed` is `true` when the browser has just come back from the provider without signing in, so
+  the sign-in page can say so. It needs `Meadowlark.Foundation.Web.SignIn` 0.22.0.
+- **Fixed** `pagedLoadable` loads the first page again when the API refuses a cursor as `badCursor`. It used to send the
+  same cursor on every retry.
+- **Fixed** A polling `loadable` waits as long as a failed load's `Retry-After` says, if that is longer than `everyMs`.
+- **Changed** The TSDoc, README, and error messages are shorter and clearer.
+
+### @meadowlark-software/angular-config
+
+- **Changed** The README, lint messages, and help text of `meadowlark-messages` are shorter and clearer.
+
+### @meadowlark-software/schematics
+
+- **Changed** A new client words failures with `provideFailureWords`, and a slice's page keeps its list when the next page
+  fails to load.
+- **Added** A new client shows the signed-in user's name and a button that signs them out, and its sign-in page says when
+  signing in through the provider failed.
+- **Changed** The README, error messages, and comments in the generated files are shorter and clearer.
+
+### @meadowlark-software/typescript-config
+
+- **Changed** The README and lint messages are shorter and clearer.
 
 ### Meadowlark.Foundation.AppHost
 
-- **Fixed** The package brings `YamlDotNet` 18.1.2 in place of the 18.1.0 that `Aspire.Hosting` asks for, which has a
-  high-severity advisory (GHSA-r5w3-c3gf-w53h), so an app host no longer warns NU1903.
-  `Meadowlark.Foundation.AppHost.Azure`, which brings this package, gets it too.
+- **Changed** `AddCaddyProxy` sets the service's `AllowedHosts` to the site's host name, unless `WithAllowedHosts` sets
+  others. The published service used to refuse to start until the name was given twice.
+- **Fixed** An app host no longer gets warning NU1903. The package brings in `YamlDotNet` 18.1.2 instead of the 18.1.0
+  that `Aspire.Hosting` requires, which has a high-severity advisory (GHSA-r5w3-c3gf-w53h).
+  `Meadowlark.Foundation.AppHost.Azure`, which depends on this package, gets the fix too.
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.AppHost.Azure
+
+- **Changed** `WithAzureAllowedHosts` includes each name given to `WithCustomDomain`, so it need not be repeated.
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
 
 ### Meadowlark.Foundation.AppHost.Testing
 
-- **Fixed** The package brings `YamlDotNet` 18.1.2 in place of the vulnerable 18.1.0 that `Aspire.Hosting` asks for, so
-  a test project no longer warns NU1903.
+- **Added** `ProjectHost.BuildPublishedAsync` builds the app host's model as published, finds the resource by name, and
+  builds its host, in one call. `ProjectHostOptions.AppHostArguments` holds the app host's own arguments.
+- **Added** `ProjectHostOptions.DeploymentValues` holds the values that the deployment sets and the app host does not.
+- **Fixed** A test project no longer gets warning NU1903. The package brings in `YamlDotNet` 18.1.2 instead of the
+  vulnerable 18.1.0 that `Aspire.Hosting` requires.
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.Architecture
+
+- **Added** `ArchitectureAssert`, from `Meadowlark.Foundation.Architecture.Xunit`. It works with any test framework, and
+  throws an `ArchitectureCheckFailedException`.
+- **Changed** Each check reads the disk and allows no exceptions unless told otherwise. The file system is now the last
+  argument, and `RegistrationCheck` takes its composers after its exceptions.
+- **Removed** `Meadowlark.Foundation.Architecture.Xunit` is no longer published.
+- **Upgrading** Reference this package instead of `Meadowlark.Foundation.Architecture.Xunit`, and remove
+  `using Meadowlark.Foundation.Architecture.Xunit;`.
+- **Upgrading** Remove the file system from the start of each check's arguments, and `[]` where a check has no
+  exceptions: `new SolutionCheck(RepositoryRoot.Path, "Concerts.slnx")`. Name the `composers` argument of a
+  `RegistrationCheck` that has one.
+- **Changed** The XML docs, README, and violation messages are shorter and clearer.
+
+### Meadowlark.Foundation.Build
+
+- **Fixed** The message for each banned member of `Environment` names the member of `IEnvironment` to use, or says what to
+  do when there is none, such as for `SetEnvironmentVariable`.
+- **Changed** The constructor that the `MF0008` code fix writes has the summary "Initializes a new instance of the `T`
+  class."
+- **Changed** The README and analyzer messages are shorter and clearer.
+
+### Meadowlark.Foundation.Commands
+
+- **Changed** The XML docs and README are shorter and clearer.
+
+### Meadowlark.Foundation.DataProtection
+
+- **Changed** The XML docs, README, exception messages, and log messages are shorter and clearer. Log placeholders are
+  unchanged.
+- **Fixed** The documentation says to keep a rotated certificate for up to 15 months, not a year at most, because keys
+  can last longer than a year.
+
+### Meadowlark.Foundation.DataProtection.Azure
+
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.FileFormats
+
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.Hosting
+
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.Http
+
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.Jobs
+
+- **Removed** `JobSettings.Off`. `Jobs:<name>:Enabled` is the one setting that disables a job.
+- **Upgrading** Replace each `Jobs:Off:0=<name>` with `Jobs:<name>:Enabled=false`. A host that still has `Jobs:Off` does
+  not start, and names the setting to use.
+- **Changed** The XML docs, README, exception messages, and log messages are shorter and clearer. Log placeholders are
+  unchanged.
+
+### Meadowlark.Foundation.Persistence.Postgres
+
+- **Changed** The XML docs, README, exception messages, and log messages are shorter and clearer. Log placeholders are
+  unchanged.
+- **Fixed** The documentation no longer says that a migration job whose role check fails changes nothing; the migrations
+  have already run by then.
+
+### Meadowlark.Foundation.Persistence.Postgres.Testing
+
+- **Added** `MigratedDatabase` runs a service's own migration job on a test's database, and says what the application
+  role may do there.
+- **Changed** `TestDatabase<TContext>` is now an abstract class that takes the service's own registration, so a test's
+  tables have the service's names. The tables come from the context's migrations, or from its model if it has none, and
+  are created once for each derived class.
+- **Added** `TestDatabase<TContext>.CreateScopeAsync` creates a scope of the services the registration adds.
+- **Removed** `TestDatabase<TContext>.SnakeCaseNames`. The registration sets the names.
+- **Upgrading** Derive a class for each context, such as
+  `internal sealed class OrdersDatabase() : TestDatabase<OrdersContext>((builder, database) => builder.AddOrdersPersistence(database));`,
+  and use it in place of `TestDatabase<OrdersContext>`. If the registration names a `MigrationsAssembly`, reference the
+  project that builds it from the test project.
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.Platform
+
+- **Added** `IEnvironment` has `ProcessPath`, `Is64BitOperatingSystem`, `OsVersion`, `MachineName`, `UserName`, and
+  `UserDomainName`, which `Meadowlark.Foundation.Build` bans on `Environment`.
+- **Upgrading** Add these properties to your own implementations of `IEnvironment`, if you have any.
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.Platform.Testing
+
+- **Added** `InMemoryEnvironment` reports the new properties of `IEnvironment` from `InMemoryEnvironmentOptions`.
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.Processes
+
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+- **Fixed** `RegionSearch`, and the `IMemoryReader` searches that use it, no longer skip the end of the regions while
+  reporting `StoppedAtBudget` as `false`. The bytes that consecutive chunks share counted toward the budget, so a search
+  could stop before its last chunks, even with the default budget. `BytesScanned` includes those shared bytes, so it can
+  be greater than the budget.
+- **Fixed** `ChunkedScan.FindChildren` and `RegionSearch.FindChild` find a child whose start and pointer are on either
+  side of the point where the next chunk begins. Such a child was missed.
+
+### Meadowlark.Foundation.Processes.Windows
+
+- **Changed** `PatchedInputComposer.Open` returns only the session, which closes the target process once it has restored
+  every patch.
+- **Upgrading** Replace `var (writable, session) = composer.Open(...)` with `using var session = composer.Open(...)`, and
+  remove the code that disposes the process.
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+- **Fixed** An elevated process now enables `SeDebugPrivilege` when Windows denies it access to a target. The request
+  left out the flag that enables the privilege, so the privilege could stay disabled while the note said it was enabled.
+- **Fixed** Disposing a `PatchedInputSession` restores every patch it can, even if one fails, and then
+  throws the first failure. A restore that failed can be tried again: `RemotePatch.Restored` is `true` only once the
+  original bytes are written back.
+- **Fixed** `IRemotePatcher.Apply` writes the original bytes back if its write fails partway.
+- **Fixed** A session checks an export that `user32.dll` forwards to another module against that module's image, not
+  `user32.dll`'s.
+- **Fixed** `FindWindow`'s messages name the process ID instead of the type of its handle.
+
+### Meadowlark.Foundation.ServiceDefaults
+
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
+
+### Meadowlark.Foundation.Templates
+
+- **Added** `scripts/add-slice.sh` in a new repository adds a slice, with its calls in the hosts, its endpoints in the
+  API document, and its page in the client.
+- **Added** A new repository's architecture tests fail when the API does not map a slice's endpoints.
+- **Fixed** A new repository's architecture tests build the API first. Run on their own, they used to check the document of
+  an earlier build, and so pass on an API that had changed.
+- **Changed** A new repository's host tests and a new slice's repository tests use `ProjectHost.BuildPublishedAsync` and
+  `TestDatabase`, in place of code of their own.
+- **Changed** The README, and the comments and documentation in the generated files, are shorter and clearer.
+
+### Meadowlark.Foundation.Web
+
+- **Fixed** The OpenAPI document gives a controller mapped on a route group, such as with `app.MapApi().MapControllers()`,
+  the path it answers on. It used to leave out the group's prefix, such as `/api`.
+- **Upgrading** If you map controllers on a route group, update the kept OpenAPI document and regenerate the client's
+  types. Remove a convention that only added the prefix to controllers' routes, and map them with
+  `app.MapApi().MapControllers()`.
+- **Changed** The XML docs, README, exception messages, and log messages are shorter and clearer. Log placeholders are
+  unchanged.
+- **Fixed** The README no longer says that HTTPS is required; the app sends HSTS and marks its cookies `Secure`.
+
+### Meadowlark.Foundation.Web.SignIn
+
+- **Added** When a sign-in through the provider fails or is canceled, the browser returns with a cookie,
+  `sign-in-failed`, that lasts a minute and that `Session.signInFailed` in `@meadowlark-software/angular` reads.
+- **Changed** The XML docs, README, exception messages, and log messages are shorter and clearer. Log placeholders are
+  unchanged.
+
+### Meadowlark.Foundation.Web.Testing
+
+- **Changed** The XML docs, README, and exception messages are shorter and clearer.
 
 ## 0.21.0 (2026-12-21)
 

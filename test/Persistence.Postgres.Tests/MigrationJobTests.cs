@@ -157,7 +157,7 @@ public sealed class MigrationJobTests
         var error = await Assert.ThrowsAsync<InvalidOperationException>(
             () => RunAsync(TestHosts.MigrationHost(database, Role($"{RoleName}_no_connect", FirstPassword))));
 
-        Assert.StartsWith($"The application role {RoleName}_no_connect, named by Persistence:ApplicationRole:Name, cannot sign in to the database {name}", error.Message, StringComparison.Ordinal);
+        Assert.StartsWith($"The application role '{RoleName}_no_connect', named by Persistence:ApplicationRole:Name, cannot sign in to the database '{name}'", error.Message, StringComparison.Ordinal);
         Assert.Equal(InsufficientPrivilege, Assert.IsType<PostgresException>(error.InnerException).SqlState);
     }
 
@@ -244,7 +244,7 @@ public sealed class MigrationJobTests
         var error = Assert.Throws<ArgumentOutOfRangeException>(
             () => new ServiceCollection().AddPostgresMigration<OrdersContext>(new PostgresMigration { ApplicationRoleRights = (TableRights)16 }));
 
-        Assert.Contains("PostgresMigration.ApplicationRoleRights is 16; expected a combination of Select, Insert, Update and Delete", error.Message, StringComparison.Ordinal);
+        Assert.Contains("PostgresMigration.ApplicationRoleRights is 16, which is not None or a combination of Select, Insert, Update, and Delete.", error.Message, StringComparison.Ordinal);
     }
 
     // An owned or derived type maps to its owner's or base type's table, so taking the context's rights would widen the
@@ -260,8 +260,8 @@ public sealed class MigrationJobTests
         Assert.Equal([new NarrowedTable(MeterContext.Schema, "readings", InsertOnly)], migration.NarrowedTables());
     }
 
-    // The job set a new password on any role it was named and kept the role's rights, so a name such as an
-    // administrator's had the services run with every right while the log said they could only change rows.
+    // The job set a new password on any role it was given and kept the role's rights. With an administrator's name, the
+    // services ran with every right while the log said they could only change rows.
     [Theory]
     [InlineData("SUPERUSER")]
     [InlineData("CREATEROLE")]
@@ -276,8 +276,8 @@ public sealed class MigrationJobTests
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => RunAsync(TestHosts.MigrationHost(database, Role(role, SecondPassword))));
 
-        Assert.StartsWith($"Persistence:ApplicationRole:Name names the role {role}, but ", error.Message, StringComparison.Ordinal);
-        Assert.Contains($"it has {attribute};", error.Message, StringComparison.Ordinal);
+        Assert.StartsWith($"Persistence:ApplicationRole:Name names the role '{role}', but ", error.Message, StringComparison.Ordinal);
+        Assert.Matches($"it has {attribute}[;.]", error.Message);
         Assert.Equal(["1"], await ScalarsAsync(As(database, role, FirstPassword), "SELECT 1::text"));
     }
 
@@ -331,7 +331,7 @@ public sealed class MigrationJobTests
         Assert.Equal(["1"], await ScalarsAsync(As(database, role, FirstPassword), "SELECT 1::text"));
     }
 
-    // Ownership of the objects in a migrated schema was not checked, so an owner kept the right to alter, drop or grant
+    // Ownership of the objects in a migrated schema was not checked, so an owner kept the right to alter, drop, or grant
     // them while the log said it could only change rows.
     [Theory]
     [InlineData("table", """ALTER TABLE stock."Items" OWNER TO {0}""", "table, view or sequence stock.\"Items\"")]

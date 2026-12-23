@@ -6,7 +6,7 @@ namespace Meadowlark.Foundation.Persistence.Postgres.Migrations;
 
 /// <summary>
 /// Provides the run-once job that migrates each context in order, adds development data, stores data protection keys,
-/// and updates the application role and checks that it can sign in.
+/// updates the application role, and checks that the role can sign in.
 /// </summary>
 /// <remarks>A failure stops the host with a nonzero exit code, so services that wait on it do not start.</remarks>
 internal sealed partial class PostgresMigrationJob : IRunOnceJob
@@ -39,14 +39,14 @@ internal sealed partial class PostgresMigrationJob : IRunOnceJob
         // A host that migrates nothing would still exit successfully and let the services start on an empty database.
         if (_migrations.Count == 0)
         {
-            throw new InvalidOperationException("No context is added to the migration job; expected at least one AddPostgresMigration<TContext>().");
+            throw new InvalidOperationException("No context is added to the migration job. Add at least one with AddPostgresMigration<TContext>().");
         }
 
         // Before migrating, so a mistake in registration changes nothing.
         if (_seeds.FirstOrDefault(seed => !_migrations.Any(migration => migration.Context == seed.Context)) is { } stray)
         {
             throw new InvalidOperationException(
-                $"{stray.Name} is development data for {stray.Context.Name}, which the migration job does not migrate; add AddPostgresMigration<{stray.Context.Name}>().");
+                $"{stray.Name} is development data for {stray.Context.Name}, which the migration job does not migrate. Call AddPostgresMigration<{stray.Context.Name}>().");
         }
 
         // Read from the models before migrating, so an entity type that is not in one changes nothing.
@@ -75,7 +75,7 @@ internal sealed partial class PostgresMigrationJob : IRunOnceJob
             LogSeeded(_logger, seed.Context.Name, seed.Name);
         }
 
-        // After the migrations, which make the keys table.
+        // After the migrations, which create the keys table.
         foreach (var keys in _keys)
         {
             keys.Fill();
@@ -100,21 +100,21 @@ internal sealed partial class PostgresMigrationJob : IRunOnceJob
         LogSignedIn(_logger, _settings.Name);
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "{Context} is up to date")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Context} is up to date.")]
     private static partial void LogMigrated(ILogger logger, string context);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "{Context} has the development data of {Data}")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Context} has the development data of {Data}.")]
     private static partial void LogSeeded(ILogger logger, string context, string data);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "No application role password is set, so no role is made; the services connect as whoever their connection strings name")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "No application role password is set, so no role is created. The services connect as the role their connection strings name.")]
     private static partial void LogNoRole(ILogger logger);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "The application role {Role} may change the rows of {Schemas}, but only read the data protection keys")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "The application role {Role} can change the rows of {Schemas}, but can only read the migrations history and data protection keys.")]
     private static partial void LogRole(ILogger logger, string? role, string schemas);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "The application role {Role} may only {Rights} the rows of {Schema}.{Table}")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "The application role {Role} has only these rights on {Schema}.{Table}: {Rights}.")]
     private static partial void LogNarrowed(ILogger logger, string? role, string schema, string table, TableRights rights);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "The application role {Role} signs in")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "The application role {Role} can sign in.")]
     private static partial void LogSignedIn(ILogger logger, string? role);
 }

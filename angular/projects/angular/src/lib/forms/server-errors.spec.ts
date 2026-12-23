@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { form, submit } from '@angular/forms/signals';
 import { describe, expect, it } from 'vitest';
+import type { Failure } from '../load/failure';
 import { serverErrorsOf } from './server-errors';
 
 function orderForm() {
@@ -41,6 +42,13 @@ describe('serverErrorsOf', () => {
 
     it('puts the code of an expected failure on the form', () => {
         expect(serverErrorsOf(orderForm(), refused({ status: 409, code: 'orderShipped' }, 409))).toEqual([{ kind: 'orderShipped' }]);
+    });
+
+    it('words a failure that names no field, and leaves the fields’ codes to the page', () => {
+        const words = (failure: Failure) => `Not placed: ${failure.reason}`;
+
+        expect(serverErrorsOf(orderForm(), refused('Bad Gateway', 502), words)).toEqual([{ kind: 'unavailable', message: 'Not placed: unavailable' }]);
+        expect(serverErrorsOf(orderForm(), refused({ status: 400, errors: { coupon: ['expired'] } }), words)).toEqual([{ kind: 'expired' }]);
     });
 
     it('puts the reason of any other failure on the form', () => {

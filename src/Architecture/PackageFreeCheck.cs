@@ -4,8 +4,9 @@ namespace Meadowlark.Foundation.Architecture;
 
 /// <summary>Represents a check that the given projects reference no package and no framework other than .NET itself.</summary>
 /// <remarks>
-/// Use it for a project that every other project can depend on, such as one of constants and value types. Only the project
-/// file is read, so packages the repository adds to every project, such as analyzers, are allowed.
+/// Use it for a project that every other project can depend on, such as one that contains constants and value types.
+/// The check reads only the project file, so it allows packages the repository adds to every project, such as
+/// analyzers.
 /// </remarks>
 public sealed class PackageFreeCheck : IArchitectureCheck
 {
@@ -14,12 +15,12 @@ public sealed class PackageFreeCheck : IArchitectureCheck
     private readonly IReadOnlyCollection<string> _projects;
 
     /// <summary>Initializes a new instance of the <see cref="PackageFreeCheck"/> class.</summary>
-    /// <param name="fileSystem">The file system to read from.</param>
     /// <param name="repositoryRoot">The path of the repository root.</param>
     /// <param name="projects">The names of the projects to check, such as <c>Shared</c>.</param>
-    public PackageFreeCheck(IFileSystem fileSystem, string repositoryRoot, IReadOnlyCollection<string> projects)
+    /// <param name="fileSystem">The file system to read from, or <see langword="null"/> to read the disk.</param>
+    public PackageFreeCheck(string repositoryRoot, IReadOnlyCollection<string> projects, IFileSystem? fileSystem = null)
     {
-        _fileSystem = fileSystem;
+        _fileSystem = fileSystem ?? new PhysicalFileSystem();
         _repositoryRoot = repositoryRoot;
         _projects = projects;
     }
@@ -35,7 +36,7 @@ public sealed class PackageFreeCheck : IArchitectureCheck
             .ToList();
 
         var missing = _projects.Where(name => !projects.Any(project => string.Equals(project.Name, name, StringComparison.Ordinal)))
-            .Select(name => Violation.Of(name, "is to be checked, but no such project exists"));
+            .Select(name => Violation.Of(name, "is listed to be checked, but no such project exists"));
         var references = projects.SelectMany(project => project.Xml.Descendants()
             .Where(element => element.Name.LocalName is "PackageReference" or "FrameworkReference")
             .Select(element => Violation.Of(

@@ -19,9 +19,9 @@ public sealed class CitationAnalyzer : DiagnosticAnalyzer
 
     public const string DocumentPatternKey = "meadowlark_document_citation_pattern";
 
-    // A repository's own forms, such as a decision's number, are read for every file, so each pattern is compiled once.
-    // A pattern that is not a valid regular expression is null, and ignored, as the compiler ignores a key it does not
-    // know; the timeout keeps a pattern that backtracks badly from stalling the build.
+    // Every file reads a repository's own patterns, so each is compiled once. An invalid pattern is null and ignored,
+    // as the compiler ignores an unknown key. The timeout keeps a pattern that backtracks badly from stalling the
+    // build.
     private static readonly ConcurrentDictionary<string, Regex?> Patterns = new(StringComparer.Ordinal);
 
     // A rule file's name, with or without .md, then a number and an optional letter, either right after the name
@@ -41,29 +41,29 @@ public sealed class CitationAnalyzer : DiagnosticAnalyzer
 
     private static readonly DiagnosticDescriptor DocumentRule = new(
         DocumentDiagnosticId,
-        title: "Cite no plan or decision",
-        messageFormat: "This comment cites '{0}'; say the fact it holds, since plans and decisions move and go stale",
+        title: "Do not cite plans or decisions",
+        messageFormat: "This comment cites '{0}'; state the fact or reason itself instead",
         category: "Documentation",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A plan records work still to do and a decision record the reasons for a choice; code says what "
-            + "it needs to in its own words. Comments that name a plan or decision file, or a plans/ or decisions/ "
-            + "folder, are reported; strings are not. meadowlark_document_citation_pattern in .editorconfig adds a "
-            + "regular expression for other forms; an invalid one is ignored, and # and ; are written \\x23 and \\x3B.",
+        description: "Plans and decision records move and go stale, so state the fact or reason itself. Comments that "
+            + "name a plan or decision file, or a plans/ or decisions/ folder, are reported; strings are not. To report "
+            + "other forms too, set meadowlark_document_citation_pattern in .editorconfig to a regular expression. An "
+            + "invalid expression is ignored. Write # as \\x23 and ; as \\x3B.",
         helpLinkUri: HelpLink.To("citations"));
 
     private static readonly DiagnosticDescriptor Rule = new(
         DiagnosticId,
-        title: "Cite no rule",
-        messageFormat: "This cites '{0}'; say what the code cannot, without pointing at a rule or document",
+        title: "Do not cite rules",
+        messageFormat: "This text cites '{0}'; state the reason itself instead",
         category: "Documentation",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Rules are renumbered and documents move, so code says what it needs to in its own words. "
-            + "Comments and strings that cite a shared rule by its ID, such as csharp 16, or a project rule, such as "
-            + "AGENTS.md rule 8, are reported. meadowlark_rule_citation_pattern in .editorconfig adds a regular "
-            + "expression for other forms; an invalid one is ignored, and # and ; are written \\x23 and \\x3B. A test "
-            + "that cites rules on purpose disables the rule with a comment saying why.",
+        description: "Rules are renumbered and documents move, so state the reason itself. Comments and strings that "
+            + "cite a shared rule by its ID, such as csharp 16, or a project rule, such as AGENTS.md rule 8, are "
+            + "reported. To report other forms too, set meadowlark_rule_citation_pattern in .editorconfig to a regular "
+            + "expression. An invalid expression is ignored. Write # as \\x23 and ; as \\x3B. In a test that cites "
+            + "rules on purpose, disable this rule with a comment that says why.",
         helpLinkUri: HelpLink.To("citations"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule, DocumentRule];

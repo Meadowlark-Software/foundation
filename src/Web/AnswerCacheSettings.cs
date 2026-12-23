@@ -24,7 +24,7 @@ public sealed record AnswerCacheSettings : ICheckedSettings
     {
         options.SizeLimit = SizeLimitMegabytes * 1024L * 1024L;
 
-        // A path names what it answers as written, such as a league's name, and two spellings are two answers.
+        // Paths that differ only in case can name different resources, such as leagues.
         options.UseCaseSensitivePaths = true;
     }
 }

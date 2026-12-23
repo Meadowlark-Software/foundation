@@ -1,6 +1,3 @@
-using Meadowlark.Foundation.Architecture.Xunit;
-using Xunit.Sdk;
-
 namespace Meadowlark.Foundation.Architecture.Tests;
 
 public sealed class ArchitectureAssertTests
@@ -19,7 +16,7 @@ public sealed class ArchitectureAssertTests
     [Fact]
     public async Task ACheckThatInspectedNothingFails()
     {
-        var failure = await Assert.ThrowsAsync<FailException>(
+        var failure = await Assert.ThrowsAsync<ArchitectureCheckFailedException>(
             () => ArchitectureAssert.PassesAsync(new RegistrationCheck([], _ => { }, []), Token));
 
         Assert.Contains("inspected nothing", failure.Message, StringComparison.Ordinal);
@@ -28,7 +25,7 @@ public sealed class ArchitectureAssertTests
     [Fact]
     public async Task AFailureListsEachViolation()
     {
-        var failure = await Assert.ThrowsAsync<FailException>(
+        var failure = await Assert.ThrowsAsync<ArchitectureCheckFailedException>(
             () => ArchitectureAssert.PassesAsync(
                 new RegistrationCheck(
                     [typeof(Samples.IBehavior), typeof(Samples.UnregisteredBehavior)],
@@ -37,7 +34,7 @@ public sealed class ArchitectureAssertTests
                 Token));
 
         Assert.Contains(
-            $"  {typeof(Samples.UnregisteredBehavior).FullName}: is a behavior type but the registration method does not register it",
+            $"  {typeof(Samples.UnregisteredBehavior).FullName}: is a behavior type, but the registration method does not register it",
             failure.Message,
             StringComparison.Ordinal);
     }

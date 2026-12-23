@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Prints a release's notes from CHANGELOG.md's Unreleased section, which is what the release publishes: every Upgrading
-# entry first, under the package it belongs to, so a consumer sees what to change before what changed, then the section.
+# Prints a release's notes from CHANGELOG.md's Unreleased section: every Upgrading entry first, under its package's
+# name, so a consumer sees what to change before what changed, and then the whole section.
 # Usage: write-release-notes.sh <CHANGELOG.md>
 set -euo pipefail
 
@@ -11,7 +11,7 @@ source "$(dirname "$0")/changelog.sh"
 
 section="$(unreleased_section "$changelog" | sed -e '/./,$!d' | sed -e ':a' -e '/^\n*$/{$d;N;ba' -e '}')"
 if [[ -z "$section" ]]; then
-  echo "$changelog has nothing under Unreleased, but a release publishes it." >&2
+  echo "$changelog has nothing under Unreleased. Add the release's entries there." >&2
   exit 1
 fi
 

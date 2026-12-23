@@ -2,10 +2,10 @@ import { Tree } from '@angular-devkit/schematics';
 import { SchematicTestRunner, UnitTestTree } from '@angular-devkit/schematics/testing';
 import { describe, expect, it } from 'vitest';
 
-// The built collection, as a consumer loads it.
+// Runs the built collection, as a consumer loads it.
 const runner = new SchematicTestRunner('@meadowlark-software/schematics', new URL('../../../dist/schematics/collection.json', import.meta.url).pathname);
 
-// A client as ng-new makes it, seen from inside it, as ng generate runs.
+// Returns a client made by ng-new, rooted at the client's folder, where ng generate runs.
 async function client(): Promise<UnitTestTree> {
     const made = await runner.runSchematic('ng-new', { name: 'angular-app', product: 'Wren', slice: 'Orders', item: 'Order', skipInstall: true });
     const inside = new UnitTestTree(Tree.empty());
@@ -74,7 +74,7 @@ describe('slice', () => {
         tree.overwrite('/package.json', '{ "name": "wren" }\n');
 
         await expect(runner.runSchematic('slice', { slice: 'Invoices', item: 'Invoice' }, tree)).rejects.toThrow(
-            'package.json names the client "wren"; expected <product>-app, as ng-new names it.',
+            'The name in package.json is "wren". Set it to "<product>-app", as ng-new does.',
         );
     });
 });

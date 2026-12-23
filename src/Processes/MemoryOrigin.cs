@@ -2,15 +2,13 @@ namespace Meadowlark.Foundation.Processes;
 
 /// <summary>Specifies what a region of a process's address space is part of.</summary>
 /// <remarks>
-/// The three named kinds are those <see cref="MemoryScope"/> filters by; <see cref="MemoryRegion.Matches"/> relates the
-/// two.
+/// <see cref="MemoryScope"/> filters by every kind except <see cref="Unknown"/>; see <see cref="MemoryRegion.Matches"/>.
 /// </remarks>
 public enum MemoryOrigin
 {
     /// <summary>The platform described the region as none of the other kinds.</summary>
     /// <remarks>
-    /// A platform can report this value, such as for a new kind of region. Treat it as none of the other kinds, not as
-    /// <see cref="Private"/>.
+    /// A platform can report this value, such as for a new kind of region. Do not treat it as <see cref="Private"/>.
     /// </remarks>
     Unknown = 0,
 

@@ -8,7 +8,7 @@ namespace Meadowlark.Foundation.AppHost.Azure;
 
 // Static because extension methods must be.
 
-/// <summary>Provides extension methods that serve a container app at a host name of its own.</summary>
+/// <summary>Provides extension methods that bind a custom domain to a container app.</summary>
 public static class CustomDomainBuilderExtensions
 {
     /// <summary>
@@ -41,9 +41,9 @@ public static class CustomDomainBuilderExtensions
     /// </description></item>
     /// </list>
     /// <para>
-    /// Decide between the two from a setting rather than an empty parameter, which <c>aspire deploy</c> refuses. The service
-    /// still answers to the host name Azure gives it; pass the new name to <c>WithAzureAllowedHosts</c> too, or
-    /// <c>Meadowlark.Foundation.Web</c> refuses its requests.
+    /// Choose between the two with a setting, not an empty parameter, which <c>aspire deploy</c> refuses. The service
+    /// still answers to the host name Azure gives it. <c>WithAzureAllowedHosts</c> allows both names, whichever of the two
+    /// methods is called first.
     /// </para>
     /// <para>
     /// The binding is applied alongside any other customization of the container app. A service is published to Container
@@ -60,6 +60,8 @@ public static class CustomDomainBuilderExtensions
         {
             return service;
         }
+
+        service.WithAnnotation(new CustomDomainAnnotation(host.Resource));
 
         // Decided as the app starts, once the service's environment is known: a Container Apps customization on a service
         // published elsewhere would be misread.

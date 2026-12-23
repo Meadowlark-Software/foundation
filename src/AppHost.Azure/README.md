@@ -1,7 +1,7 @@
 # Meadowlark.Foundation.AppHost.Azure
 
 Publishes an Aspire app host to Azure Container Apps: the service database on Azure Database for PostgreSQL, Key Vault
-data protection, the ingress's forwarded headers, allowed hosts and low-cost settings.
+data protection, the ingress's forwarded headers, allowed hosts, and low-cost settings.
 
 ```csharp
 using Meadowlark.Foundation.AppHost;
@@ -38,16 +38,16 @@ await builder.Build().RunAsync();
 
 ## Service database
 
-`AddAzureServiceDatabase` adds a flexible server, its Key Vault, the database and the migration job as a Container Apps
-job when the app host publishes to Azure Container Apps; otherwise, it calls `AddServiceDatabase` from
-`Meadowlark.Foundation.AppHost`. Add the compute environments before calling it. `AzureServiceDatabase` holds whichever
-resources it added: `Server` and `Vault` on Azure, and `Local` otherwise.
+When the app host publishes to Azure Container Apps, `AddAzureServiceDatabase` adds a flexible server, its Key Vault,
+the database, and a migration job. Otherwise, it calls `AddServiceDatabase` from `Meadowlark.Foundation.AppHost`. Add
+the compute environments before calling it. The returned `AzureServiceDatabase` has `Server` and `Vault` on Azure, and
+`Local` otherwise.
 
 `aspire deploy` runs the migration job and waits for it to succeed before it deploys the services that
-`WithServiceDatabase` connects, so they never run against an older schema.
+`WithServiceDatabase` connects.
 
-To take over a database already deployed under other names, give them in `AzureServiceDatabaseNames`, so the deployment
-changes the existing resources instead of adding empty ones beside them:
+To take over a database already deployed under other names, give those names in `AzureServiceDatabaseNames`. Its remarks
+list what to do before the first deployment.
 
 ```csharp
 var database = builder.AddAzureServiceDatabase(
@@ -60,7 +60,7 @@ var database = builder.AddAzureServiceDatabase(
 
 `PublishAsOneContainerAppReplica` runs a service as one replica, or none while idle. `WithLogAnalyticsLimits` sets the
 retention and daily cap of the environment's Log Analytics workspace, and `WithLowestCost` sets a flexible server to
-Azure's cheapest configuration. Together they run an app with few users for a few dollars a month.
+the lowest-cost configuration Azure offers.
 
 ```csharp
 builder.AddAzureContainerAppEnvironment("orders-env").WithLogAnalyticsLimits(retentionInDays: 30, dailyCapInGb: 0.15);
@@ -71,10 +71,10 @@ database.Server?.WithLowestCost(backupRetentionInDays: 7);
 
 ## Data protection
 
-`WithKeyVaultDataProtection` has a service or Container Apps job encrypt its data protection keys with an RSA key in the
-given vault, as `Meadowlark.Foundation.DataProtection.Azure` reads it. Every service given the same vault shares the
-key. The vault gets purge protection, which Azure never turns off; `KeyVaultDataProtectionOptions` opts out, for a vault
-that is created and torn down often, such as one for tests.
+`WithKeyVaultDataProtection` configures a service or Container Apps job that uses
+`Meadowlark.Foundation.DataProtection.Azure` to encrypt its data protection keys with a key in the given vault. Every
+service given the same vault shares the key. The vault gets purge protection, which Azure never turns off. Opt out with
+`KeyVaultDataProtectionOptions` for a vault that is created and deleted often, such as one for tests:
 
 ```csharp
 api.WithKeyVaultDataProtection(vault, new KeyVaultDataProtectionOptions { PurgeProtection = false });
@@ -84,10 +84,9 @@ On Docker Compose, `WithCertificateDataProtection` in `Meadowlark.Foundation.App
 
 ## Forwarded headers
 
-`PublishBehindContainerAppsIngressTrustingAnyProxy` has a service take the visitor's address and scheme from the
-ingress's forwarded headers, which is safe only when the ingress is the only thing that can reach the container. In an
-environment joined to a virtual network, or with other apps that call the service directly, trust only the ingress's
-network instead:
+`PublishBehindContainerAppsIngressTrustingAnyProxy` configures a service to take the visitor's address and scheme from
+forwarded headers. It is safe only when nothing but the ingress can reach the container. In an environment joined to a
+virtual network, or with other apps that call the service directly, trust only the ingress's network instead:
 
 ```csharp
 api.PublishBehindContainerAppsIngress(ContainerAppsBuilderExtensions.IngressNetwork);
@@ -96,33 +95,28 @@ api.PublishBehindContainerAppsIngress(ContainerAppsBuilderExtensions.IngressNetw
 ## Allowed hosts
 
 `WithAzureAllowedHosts` sets `AllowedHosts` to the host name Azure gives the service's container app, which
-`Meadowlark.Foundation.Web` requires outside Development, followed by any other names, such as a custom domain:
+`Meadowlark.Foundation.Web` requires outside Development, followed by each name given to `WithCustomDomain`. Pass any
+other name, such as one that another proxy serves:
 
 ```csharp
-var siteHost = builder.AddParameter("site-host");
-api.WithAzureAllowedHosts(ReferenceExpression.Create($"{siteHost}"));
+api.WithAzureAllowedHosts(ReferenceExpression.Create($"orders.example.com"));
 ```
 
 ## Custom domain
 
-`WithCustomDomain` binds a host name of the service's own to its container app. It takes two deployments, because Azure
-checks the name's DNS records when it is bound and issues a managed certificate only for a name already bound:
-
-1. Add the name's `CNAME` and `asuid` `TXT` records and deploy without a certificate: the name is bound with HTTPS off.
-2. Create the environment's managed certificate for the name, with `az containerapp env certificate create`, and deploy
-   again naming it: the name is then served over HTTPS.
-
-`aspire deploy` refuses an empty parameter, so read the certificate's name from a setting and pass a parameter only once
-it is set:
+`WithCustomDomain` binds a custom host name to a service's container app. It takes two deployments: the first binds the
+name without a certificate, and the second serves it over HTTPS with the managed certificate you create in between. The
+method's remarks list the steps. Read the certificate's name from a setting, and pass a parameter only once it is set:
 
 ```csharp
+var siteHost = builder.AddParameter("site-host");
 var certificate = builder.Configuration["Deploy:SiteCertificateName"] is { Length: > 0 } name
     ? builder.AddParameter("site-certificate-name", name)
     : null;
 
 api
     .WithCustomDomain(siteHost, certificate)
-    .WithAzureAllowedHosts(ReferenceExpression.Create($"{siteHost}"));
+    .WithAzureAllowedHosts();
 ```
 
-Except `AddAzureServiceDatabase`, each method here does nothing when the app host runs.
+Except `AddAzureServiceDatabase` and `WithServiceDatabase`, these methods do nothing when the app host runs.

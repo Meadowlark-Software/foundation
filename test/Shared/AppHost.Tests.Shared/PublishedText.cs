@@ -4,13 +4,13 @@ namespace Meadowlark.Foundation.AppHost.Tests.Shared;
 // Static because it holds only pure helpers.
 public static class PublishedText
 {
-    // Without its whitespace, so a test matches what is written, not how it is indented or wrapped.
+    // Removes whitespace, so that a test does not depend on indentation or wrapping.
     public static string Squeezed(string text) => string.Concat(text.Where(character => !char.IsWhiteSpace(character)));
 
     public static int Occurrences(string text, string part) =>
         (text.Length - text.Replace(part, "", StringComparison.Ordinal).Length) / part.Length;
 
-    // The lines of one service of a Compose file: its name and everything indented under it.
+    // Returns the lines of one service of a Compose file: its name and everything indented under it.
     public static string ComposeService(string compose, string name)
     {
         var start = compose.IndexOf($"\n  {name}:\n", StringComparison.Ordinal);

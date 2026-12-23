@@ -41,8 +41,9 @@ DataProtection__CertificatePath=/run/secrets/data-protection.pfx
 DataProtection__CertificatePassword=...
 ```
 
-The settings are read only when the keys are first used, so a test can build the host without them. To set the
-application name or the encryption in code, use `with` on the result, or create a `SharedDataProtection`.
+The encryption settings are read when the host starts or the keys are first used, so a test can build the host without
+them. To set the application name or the encryption in code, use `with` on the result, or create a
+`SharedDataProtection`.
 
 ```csharp
 var protection = SharedDataProtection.FromConfiguration(builder) with { ApplicationName = "Meadowlark.Orders" };
@@ -50,7 +51,7 @@ var protection = SharedDataProtection.FromConfiguration(builder) with { Applicat
 
 ## Other ways of encrypting
 
-A `KeyProtectionWay` adds a way that `Protection` can name, passed to `FromConfiguration` by name.
+To add a way that `Protection` can name, pass a `KeyProtectionWay` to `FromConfiguration` under that name.
 `Meadowlark.Foundation.DataProtection.Azure` provides `AzureKeyVault` through `AzureKeyVaultProtection.Way`.
 
 ```csharp

@@ -13,7 +13,8 @@ public static class ServiceDatabaseBuilderExtensions
 {
     private const string HealthyCondition = "service_healthy";
 
-    // Over TCP: the image's first start runs a server on the socket alone while it makes the database, then restarts it.
+    // Over TCP, because on its first start the image runs a server on the Unix socket only while it creates the
+    // database, and then restarts it.
     private static Healthcheck ServerHealthcheck => new()
     {
         Test = ["CMD", "pg_isready", "--host", "127.0.0.1", "--port", "5432"],
@@ -28,24 +29,26 @@ public static class ServiceDatabaseBuilderExtensions
     /// for the role the services connect as, and the migration job, <c>&lt;name&gt;-migrations</c>.
     /// </summary>
     /// <param name="builder">The app host's builder.</param>
-    /// <param name="name">The service's name, such as <c>orders</c>: lowercase letters, digits and hyphens, starting with a letter.</param>
+    /// <param name="name">The service's name, such as <c>orders</c>: lowercase letters, digits, and hyphens, starting with a letter.</param>
     /// <param name="migrations">The migration host's project file, relative to the app host's directory.</param>
     /// <param name="options">The options that override the defaults, or <see langword="null"/> to use the defaults.</param>
     /// <returns>The resources added, which <c>WithServiceDatabase</c> connects a service to.</returns>
     /// <exception cref="ArgumentException">
-    /// <paramref name="name"/> or the role in <paramref name="options"/> contains a character that is not allowed.
+    /// <paramref name="name"/> or the role in <paramref name="options"/> is empty, contains a character that is not
+    /// allowed, or does not start with a letter.
     /// </exception>
     /// <remarks>
     /// <para>
-    /// The database is called <c>&lt;name&gt;</c> on the server, and the server keeps its data in a volume. The
-    /// password is kept in the app host's user secrets, so the app host needs a <c>UserSecretsId</c>. The migration job
-    /// waits for the database, migrates it as the administrator, and creates or updates the application role.
+    /// The database is named <c>&lt;name&gt;</c> on the server, which keeps its data in a volume unless
+    /// <see cref="ServiceDatabaseOptions.DataVolume"/> is <see langword="false"/>. The password is kept in the app
+    /// host's user secrets, so the app host needs a <c>UserSecretsId</c>. The migration job waits for the database,
+    /// migrates it as the administrator, and creates or updates the application role.
     /// </para>
     /// <para>
-    /// When the app host publishes, the volume is named <c>&lt;name&gt;-postgres-data</c>, so publishing from another
-    /// checkout finds the same data; when it runs, Aspire names the volume for the app host's directory. When published to
-    /// Docker Compose, the server gets a <c>pg_isready</c> healthcheck, unless the app host sets one, and the migration job
-    /// waits for it to pass.
+    /// When the app host publishes, the volume is named <c>&lt;name&gt;-postgres-data</c>, whichever checkout it
+    /// publishes from. When the app host runs, Aspire names the volume for the app host's directory. When published to
+    /// Docker Compose, the server gets a <c>pg_isready</c> healthcheck, unless the app host sets one, and the migration
+    /// job waits for it to pass.
     /// </para>
     /// </remarks>
     public static ServiceDatabase AddServiceDatabase(
@@ -74,8 +77,8 @@ public static class ServiceDatabaseBuilderExtensions
         return new ServiceDatabase(server, database, migrationJob, password, role);
     }
 
-    // Decided as the app starts, once every resource and binding is in the model. A Compose customization added for a
-    // resource that is not published to Compose stops the publish, so they are added only for one that is.
+    // Decided when the app starts, because resources and bindings can be added after this call. A Compose customization
+    // on a resource that is not published to Compose stops the publish.
     private static void WaitForHealthyServerOnCompose(
         IDistributedApplicationBuilder builder, IResourceBuilder<PostgresServerResource> server, IResourceBuilder<DotnetProjectResource> migrations)
     {

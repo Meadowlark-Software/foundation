@@ -1,7 +1,9 @@
 import type { Signal } from '@angular/core';
 import { computed } from '@angular/core';
-import type { Failure, FailureReason } from './failure';
-import type { LoadState, Loadable } from './loadable';
+import type { FailureReason } from './failure';
+import type { OwnFailureWords } from './failure-words';
+import { injectFailureWords } from './failure-words';
+import type { LoadState } from './loadable';
 
 /**
  * Specifies why a page could not load what it shows: not signed in, not allowed, or any other failure.
@@ -11,11 +13,11 @@ import type { LoadState, Loadable } from './loadable';
  */
 export type PageStop = 'signIn' | 'noAccess' | 'failed';
 
-/** Specifies where a page stands with what it shows: loading, ready, or stopped. */
+/** Specifies the state of a page's load: loading, ready, or the reason it failed. */
 export type PageLoadState = 'loading' | 'ready' | PageStop;
 
 /**
- * Returns why a page stops for a failure.
+ * Returns the {@link PageStop} for a failure reason.
  *
  * @param reason - The failure's reason.
  * @returns `signIn` or `noAccess` for those reasons; otherwise, `failed`.
@@ -25,7 +27,7 @@ export function pageStopOf(reason: FailureReason): PageStop {
 }
 
 /**
- * Returns where a page stands with a load.
+ * Returns the page state for a load.
  *
  * @param load - The load's state.
  * @returns The load's state, or the {@link PageStop} for its failure.
@@ -34,76 +36,38 @@ export function pageStateOf(load: LoadState<unknown>): PageLoadState {
     return load.state === 'failed' ? pageStopOf(load.failure.reason) : load.state;
 }
 
-/**
- * Represents a page's words for a failed load, each naming what the page could not load.
- *
- * @remarks
- * A reason with no words of its own uses {@link LoadFailureWords.failed}. Each function receives the failure, such as for
- * {@link Failure.retryAfterSeconds} when rate limited.
- */
-export interface LoadFailureWords {
-    /** The words for any failure the others do not word, such as "Your orders could not be loaded." */
-    readonly failed: (failure: Failure) => string;
-    /** The words when no response arrived. */
-    readonly unreachable?: (failure: Failure) => string;
-    /** The words when the person is not signed in, such as "Sign in to see your orders." */
-    readonly signIn?: (failure: Failure) => string;
-    /** The words when the person may not see it. */
-    readonly noAccess?: (failure: Failure) => string;
-    /** The words when it does not exist. */
-    readonly gone?: (failure: Failure) => string;
-    /** The words when the server refused because of its state. */
-    readonly conflict?: (failure: Failure) => string;
-    /** The words when the person asked too often. */
-    readonly rateLimited?: (failure: Failure) => string;
-    /** The words when a service the API depends on did not respond. */
-    readonly unavailable?: (failure: Failure) => string;
-}
-
-/**
- * Words a failed load for the person.
- *
- * @param failure - The failure.
- * @param words - The page's words.
- * @returns The words for the failure's reason, or {@link LoadFailureWords.failed} if there are none.
- */
-export function describeFailure(failure: Failure, words: LoadFailureWords): string {
-    return (words[failure.reason] ?? words.failed)(failure);
-}
-
-/**
- * Words a load's failure for the person.
- *
- * @param load - The load's state.
- * @param words - The page's words.
- * @returns The words for the failure, or an empty string if the load did not fail.
- */
-export function describeLoadFailure(load: LoadState<unknown>, words: LoadFailureWords): string {
-    return load.state === 'failed' ? describeFailure(load.failure, words) : '';
-}
-
 /** Represents a load as a page shows it, as signals. */
 export interface PageLoad<T> {
-    /** Where the page stands with the load. */
+    /** The page's state. */
     readonly state: Signal<PageLoadState>;
-    /** The loaded value while the latest load is ready; otherwise, `null`. Read {@link Loadable.value} to keep showing the last one. */
+    /** The loaded value while the latest load is ready; otherwise, `null`. To keep showing the last value, read {@link Loadable.value}. */
     readonly ready: Signal<T | null>;
-    /** The failure in the page's words, or an empty string if the latest load did not fail. */
-    readonly failure: Signal<string>;
+    /** The text to show for the failure, or `null` if the latest load did not fail. */
+    readonly problem: Signal<string | null>;
 }
 
 /**
  * Returns a load as a page shows it, such as `pageLoad(this.orders, { signIn: m.orders_sign_in, failed: m.orders_failed })`.
  *
- * @param load - The loadable.
- * @param words - The page's words for a failed load.
+ * @remarks
+ * Call it in an injection context. It throws if neither `words` nor {@link provideFailureWords} gives the text for
+ * `failed`.
+ *
+ * @param load - The load, such as a {@link Loadable} or a {@link PagedLoadable}.
+ * @param words - The page's text for each failure reason, where it differs from the app's.
  * @returns The page's view of the load.
  */
-export function pageLoad<T>(load: Pick<Loadable<T, never>, 'state' | 'value'>, words: LoadFailureWords): PageLoad<T> {
-    const state = computed(() => pageStateOf(load.state()));
+export function pageLoad<T>(load: { readonly state: Signal<LoadState<T>> }, words: OwnFailureWords = {}): PageLoad<T> {
+    const wordsOf = injectFailureWords(words);
     return {
-        state,
-        ready: computed(() => (state() === 'ready' ? load.value() : null)),
-        failure: computed(() => describeLoadFailure(load.state(), words)),
+        state: computed(() => pageStateOf(load.state())),
+        ready: computed(() => {
+            const latest = load.state();
+            return latest.state === 'ready' ? latest.value : null;
+        }),
+        problem: computed(() => {
+            const latest = load.state();
+            return latest.state === 'failed' ? wordsOf(latest.failure) : null;
+        }),
     };
 }

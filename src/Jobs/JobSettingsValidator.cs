@@ -3,8 +3,8 @@ using Microsoft.Extensions.Options;
 namespace Meadowlark.Foundation.Jobs;
 
 /// <summary>
-/// Refuses a name in <see cref="JobSettings.Off"/>, or a <c>Jobs:&lt;name&gt;:Enabled</c>, that no registered job has, so
-/// a misspelt name does not leave a job on; and an <c>Enabled</c> that is neither true nor false.
+/// Provides validation of <see cref="JobSettings"/>, which fails if a setting names a job that is not registered, <c>Jobs:Off</c> is set, an
+/// <c>Enabled</c> value is neither true nor false, or a timing is not a valid time.
 /// </summary>
 internal sealed class JobSettingsValidator : IValidateOptions<JobSettings>
 {
@@ -18,23 +18,24 @@ internal sealed class JobSettingsValidator : IValidateOptions<JobSettings>
     public ValidateOptionsResult Validate(string? name, JobSettings options)
     {
         var known = _schedules.Select(schedule => schedule.Name).Order(StringComparer.Ordinal).ToList();
-        var expected = $"expected one of: {string.Join(", ", known)}.";
+        var expected = $"Use one of: {string.Join(", ", known)}.";
         var failures = new List<string>();
-        var unknown = options.Off.Where(off => !known.Contains(off, StringComparer.Ordinal)).ToList();
-        if (unknown.Count > 0)
+
+        // Ignoring the list would silently run jobs that a deployment had turned off.
+        foreach (var job in options.RetiredOff)
         {
-            failures.Add($"{JobSettings.SectionName}:{nameof(JobSettings.Off)} names {string.Join(", ", unknown)}, which no registered job has; {expected}");
+            failures.Add($"{JobSettings.SectionName}:Off no longer disables a job. Set {JobSettings.SectionName}:{job}:Enabled to false instead.");
         }
 
         foreach (var (job, value) in options.EnabledByJob.OrderBy(entry => entry.Key, StringComparer.Ordinal))
         {
             if (!known.Contains(job, StringComparer.Ordinal))
             {
-                failures.Add($"{JobSettings.SectionName}:{job}:Enabled names {job}, which no registered job has; {expected}");
+                failures.Add($"{JobSettings.SectionName}:{job}:Enabled names '{job}', which is not a registered job. {expected}");
             }
             else if (!bool.TryParse(value, out _))
             {
-                failures.Add($"{JobSettings.SectionName}:{job}:Enabled is \"{value}\"; expected true or false.");
+                failures.Add($"{JobSettings.SectionName}:{job}:Enabled is '{value}'; it must be true or false.");
             }
         }
 
@@ -42,19 +43,19 @@ internal sealed class JobSettingsValidator : IValidateOptions<JobSettings>
         {
             if (!known.Contains(job, StringComparer.Ordinal))
             {
-                failures.Add($"{JobSettings.SectionName}:{job}:{timings.Keys.Order(StringComparer.Ordinal).First()} names {job}, which no registered job has; {expected}");
+                failures.Add($"{JobSettings.SectionName}:{job}:{timings.Keys.Order(StringComparer.Ordinal).First()} names '{job}', which is not a registered job. {expected}");
                 continue;
             }
 
             foreach (var (timing, value) in timings.OrderBy(entry => entry.Key, StringComparer.Ordinal))
             {
-                // A wait may be nothing; a retry of nothing would spin.
+                // A start delay can be zero, but a retry delay of zero would retry in a tight loop.
                 var least = timing is nameof(JobSchedule.StartDelay) or nameof(JobSchedule.StartJitter) ? "zero or longer" : "longer than zero";
                 var holds = JobSettings.TryParseTiming(value, out var parsed)
                     && (least == "zero or longer" ? parsed >= TimeSpan.Zero : parsed > TimeSpan.Zero);
                 if (!holds)
                 {
-                    failures.Add($"{JobSettings.SectionName}:{job}:{timing} is \"{value}\"; expected a time {least}, such as 00:05:00.");
+                    failures.Add($"{JobSettings.SectionName}:{job}:{timing} is '{value}'; it must be a time {least}, such as 00:05:00.");
                 }
             }
         }

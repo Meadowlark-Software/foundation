@@ -14,19 +14,19 @@ using Microsoft.Extensions.Logging;
 namespace Meadowlark.Foundation.Web.SignIn;
 
 /// <summary>
-/// Provides the session endpoints that sign a person in, as <c>AddOpenIdSignIn</c> registered: through the provider, or,
-/// in development with no provider, by name.
+/// Provides the session endpoints that sign a person in, through the provider or, in development with no provider, by
+/// name.
 /// </summary>
 /// <remarks>
-/// The endpoints are excluded from the OpenAPI document: the client navigates to one, and the other exists only in
-/// development, so the document stays the same in every environment.
+/// The endpoints are excluded from the OpenAPI document, because the client navigates to one instead of calling it, and
+/// the other exists only in development.
 /// </remarks>
 internal sealed class SignInEndpoints : ISessionSignIn
 {
     /// <summary>Represents the maximum length of a name in the development sign-in.</summary>
     public const int MostNameLength = 100;
 
-    /// <summary>Represents the prefix of a development sign-in's key, so it never matches a provider's.</summary>
+    /// <summary>Represents the prefix of a development sign-in's key, which keeps it distinct from a provider's.</summary>
     public const string DevelopmentKeyPrefix = "development:";
 
     private readonly OpenIdSignIn _signIn;
@@ -44,16 +44,16 @@ internal sealed class SignInEndpoints : ISessionSignIn
         switch (_signIn.Way)
         {
             case SignInWay.OpenId:
-                // Anonymous because it is how a person without a session gets one.
+                // Anonymous because a person has no session until they sign in.
                 session.MapGet("sign-in", Challenge)
                     .AllowAnonymous()
                     .RequireRateLimiting(RateLimits.SignIn)
                     .ExcludeFromDescription();
                 break;
             case SignInWay.Development:
-                // Anonymous because it is how a person without a session gets one; the GET says it is on, for the client.
-                // Only for this machine: a host started as Development by mistake, somewhere others can reach, must not
-                // let them sign in as anyone.
+                // Anonymous because a person has no session until they sign in. The GET tells the client that the endpoint
+                // exists. Only this machine can use it, because a host started as Development by mistake, where others can
+                // reach it, must not let them sign in as anyone.
                 session.MapGet("development", () => TypedResults.NoContent())
                     .AllowAnonymous()
                     .AddEndpointFilter(OnlyFromThisMachine)
@@ -75,8 +75,8 @@ internal sealed class SignInEndpoints : ISessionSignIn
     /// client's development server.
     /// </summary>
     /// <remarks>
-    /// The address is the one <c>UseTransportSecurity</c> took from a trusted proxy, so a header a browser set cannot claim
-    /// to be local.
+    /// <c>UseTransportSecurity</c> accepts a forwarded address only from a trusted proxy, so a client cannot claim a loopback
+    /// address in a header.
     /// </remarks>
     private static ValueTask<object?> OnlyFromThisMachine(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next) =>
         invocation.HttpContext.Connection.RemoteIpAddress is { } address && IPAddress.IsLoopback(address)
@@ -84,9 +84,10 @@ internal sealed class SignInEndpoints : ISessionSignIn
             : ValueTask.FromResult<object?>(TypedResults.NotFound());
 
     /// <summary>
-    /// Redirects the browser to the provider, to return to <paramref name="returnUrl"/> on this site, or to its root.
+    /// Redirects the browser to the provider, to return to <paramref name="returnUrl"/> on this site, or to the root if it
+    /// is empty.
     /// </summary>
-    /// <remarks>An address on another site is rejected, so no link can use this sign-in to redirect someone elsewhere.</remarks>
+    /// <remarks>An address on another site is rejected, so that a link cannot use this sign-in as an open redirect.</remarks>
     private static Results<ChallengeHttpResult, ValidationProblem> Challenge(string? returnUrl)
     {
         var place = string.IsNullOrEmpty(returnUrl) ? "/" : returnUrl;
@@ -99,9 +100,9 @@ internal sealed class SignInEndpoints : ISessionSignIn
     }
 
     /// <summary>
-    /// Signs in the named person, with a key derived from the name, so the same name is the same person each time.
+    /// Signs in the named person, with a key derived from the name, so that the same name is always the same person.
     /// </summary>
-    /// <remarks>It first ends any session the browser held, so the new one has a new key.</remarks>
+    /// <remarks>Any session the browser held ends first, so that the new one has a new key.</remarks>
     private static async Task<Results<Ok<SignedIn>, ValidationProblem>> SignInByNameAsync(
         DevelopmentSignInRequest request,
         HttpContext context)
@@ -122,8 +123,8 @@ internal sealed class SignInEndpoints : ISessionSignIn
             "Development",
             ClaimTypes.Name,
             ClaimTypes.Role);
-        // The roles are given on each request, so this one, which signs the person in, asks for them itself, and first:
-        // when they cannot be found out, the PersonRolesUnavailableException is answered 503 with no session set.
+        // Roles are added to a signed-in request, which this one is not yet, so it gets them itself. It does so before
+        // signing in, so that a PersonRolesUnavailableException is answered 503 with no session set.
         IReadOnlyCollection<string> roles = context.RequestServices.GetService<IPersonRoles>() is { } personRoles
             ? await personRoles.RolesOfAsync(DevelopmentKeyPrefix + name, context.RequestAborted).ConfigureAwait(false)
             : [];

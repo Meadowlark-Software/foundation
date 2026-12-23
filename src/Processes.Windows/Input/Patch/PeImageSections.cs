@@ -87,6 +87,6 @@ internal sealed class PeImageSections : IPeImageSections
             }
         }
 
-        return $"no section of the image, whose {headers.SectionCount} section(s) span the module";
+        return $"no section of the image's {headers.SectionCount} contains it";
     }
 }

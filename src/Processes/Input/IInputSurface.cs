@@ -3,9 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace Meadowlark.Foundation.Processes.Input;
 
 /// <summary>Provides a pointer and a keyboard as one input surface, including clicks and presses with modifier keys held.</summary>
-/// <remarks>
-/// It neither waits between gestures nor converts client-area points to screen points; the caller does both.
-/// </remarks>
+/// <remarks>The caller waits between gestures and converts client-area points to screen points.</remarks>
 public interface IInputSurface
 {
     /// <summary>Gets a value indicating whether the surface can press keys, which a click with modifiers needs.</summary>

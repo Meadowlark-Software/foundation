@@ -1,10 +1,8 @@
 using Meadowlark.Foundation.Processes.Input;
 namespace Meadowlark.Foundation.Processes.Tests.Input;
 
-/// <summary>Pins the one number the input mechanism is tuned by, at the only place it can be pinned without a target.</summary>
-/// <remarks>
-/// The click itself is not tested here: a pointer test would test a substitute rather than the OS, or need a target.
-/// </remarks>
+/// <summary>Tests the default hold time.</summary>
+/// <remarks>The click itself is not tested here, because that needs a target process.</remarks>
 public sealed class InputConstantsTests
 {
     [Fact]

@@ -20,7 +20,7 @@ internal sealed class FakeOpenIdProvider : IAsyncDisposable
     private readonly LoopbackSite _site;
     private readonly string _clientId;
     private readonly string _clientSecret;
-    // Each kept once, in order, when the site's RoleClaim names them.
+    // Has a duplicate and is out of order, to test that the session keeps each role once, in order.
     private static readonly string[] Roles = ["reader", "admin", "reader"];
 
     private readonly string _subject;
@@ -47,12 +47,12 @@ internal sealed class FakeOpenIdProvider : IAsyncDisposable
         });
     }
 
-    // As its ID tokens name it.
+    // The issuer, as its ID tokens name it.
     public string Issuer() => _site.Address.GetLeftPart(UriPartial.Authority);
 
     public IReadOnlyDictionary<string, string> LastAuthorizationQuery => _authorization;
 
-    // Plays the browser that follows the provider's redirects.
+    // Acts as the browser that follows the provider's redirects.
     public HttpClient Client => _site.Client;
 
     public Task StartAsync(CancellationToken cancellationToken) => _site.StartAsync(cancellationToken);
@@ -91,7 +91,7 @@ internal sealed class FakeOpenIdProvider : IAsyncDisposable
         });
     }
 
-    // At once, as a provider does for someone already signed in there.
+    // Redirects back immediately, as a provider does for a person already signed in there.
     private RedirectHttpResult Authorize(HttpRequest request)
     {
         _authorization = request.Query.ToDictionary(pair => pair.Key, pair => pair.Value.ToString(), StringComparer.Ordinal);

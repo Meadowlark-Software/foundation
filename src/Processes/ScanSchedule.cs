@@ -38,9 +38,8 @@ public static class ScanSchedule
 
         var budget = Math.Min(maximumBytes, total);
 
-        // How many bytes of each region the budget reaches, as a running total: this is the address-order
-        // prefix, and the region it ends inside is only partly covered. A region the budget does not reach
-        // contributes nothing, which is what keeps the schedule from reading past the cap.
+        // reached[i] is the number of budgeted bytes in the regions before region i. The budget can end inside a region,
+        // and a region past it adds nothing.
         var reached = new long[count + 1];
         var last = -1;
         var left = budget;
@@ -60,9 +59,7 @@ public static class ScanSchedule
 
         if (last < 0)
         {
-            // Nothing is in scope: an empty region list, or one whose every entry is empty. A single empty
-            // share is the honest answer — zero shares would be indistinguishable from a search that was
-            // never asked to run.
+            // There are no regions, or all are empty. One empty share, rather than none, still runs a worker.
             return [new ScanShare(0, 0, 0)];
         }
 
@@ -72,9 +69,9 @@ public static class ScanSchedule
 
         for (var index = 1; index < shareCount; index++)
         {
-            // The boundary is the first region whose bytes reach this worker's cumulative target, so a
-            // share's size follows the bytes rather than the count. It never moves backwards, which is what
-            // keeps one very large region from leaving the shares after it empty.
+            // The boundary is the first one whose cumulative bytes reach the target, so shares follow bytes, not region
+            // counts. It never moves backward, so each region is in exactly one share, but a share after a very large
+            // region can be empty.
             var target = budget * index / shareCount;
             var region = boundaries[index - 1];
 
@@ -95,8 +92,7 @@ public static class ScanSchedule
             var first = boundaries[index];
             var end = boundaries[index + 1];
 
-            // A share's budget is the bytes its own regions contribute to the prefix, so the budgets sum to
-            // the budget by construction and no proportional arithmetic can round a byte away.
+            // Each share's budget is the budgeted bytes of its own regions, so the budgets add up without rounding.
             shares[index] = new ScanShare(first, end - first, reached[end] - reached[first]);
         }
 

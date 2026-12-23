@@ -14,7 +14,7 @@ import { sessionInterceptor } from './session-interceptor';
 
 const SESSION = '/api/session';
 
-/** Where the session sent the browser, in place of leaving the test's page. */
+/** Records where the session navigates, instead of leaving the test's page. */
 const navigation = {
     visited: [] as string[],
     place: '/',
@@ -47,12 +47,12 @@ function setUp(options: { readonly platform?: string; readonly loadOnStart?: boo
     });
 }
 
-/** Lets a pending promise reach its next request. */
+/** Waits for a pending promise to reach its next request. */
 function settle(): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve));
 }
 
-/** A promise and the means to settle it, for a call to the app's own sign-in that the test answers. */
+/** Creates a promise that the test settles, for a call to the app's own sign-in. */
 function deferred<T>(): { readonly promise: Promise<T>; resolve: (value: T) => void; reject: (reason: unknown) => void } {
     let resolve: (value: T) => void = () => undefined;
     let reject: (reason: unknown) => void = () => undefined;

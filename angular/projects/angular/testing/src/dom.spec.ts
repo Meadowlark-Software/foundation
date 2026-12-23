@@ -42,7 +42,7 @@ describe('keydown', () => {
     it('carries the key and its key code, and bubbles', () => {
         const event = keydown('Escape');
 
-        // the CDK reads the deprecated keyCode, which is what this checks
+        // The CDK reads the deprecated keyCode, which this test checks.
         // eslint-disable-next-line @typescript-eslint/no-deprecated
         expect([event.key, event.keyCode, event.bubbles]).toEqual(['Escape', 27, true]);
         expect(keydown('Space').key).toBe(' ');

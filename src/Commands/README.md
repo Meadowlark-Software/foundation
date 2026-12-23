@@ -10,9 +10,9 @@ return await CommandRunner.RunAsync(
 
 ## Commands
 
-A command implements `ICommandDefinition`: its name, arguments and options, the services it needs, and the code that
-runs it. `GetSubCommands` nests commands; the `RunAsync` overload that takes one definition makes it the root, for a
-tool that does one thing.
+A command implements `ICommandDefinition`, which defines its name, arguments, options, and services, and the code that
+runs it. `GetSubCommands` nests commands. For a tool that does one thing, use the `RunAsync` overload that takes one
+definition, which becomes the root.
 
 ```csharp
 internal sealed class GreetCommand : ICommandDefinition
@@ -36,12 +36,12 @@ internal sealed class GreetCommand : ICommandDefinition
 }
 ```
 
-`Arguments` creates required, defaulted and optional positional arguments. `StandardExitCodes` holds the codes every
-tool shares, and `RunAsync` returns `StandardExitCodes.Usage` when the command line does not parse.
+`Arguments` creates required, defaulted, and optional positional arguments. `StandardExitCodes` holds the codes every
+tool shares, and `RunAsync` returns `StandardExitCodes.Usage` when the command line cannot be parsed.
 
 ## Console
 
-Commands, help and parse errors use the `IConsole` from `Meadowlark.Foundation.Platform`. Pass `ProcessConsole` in a
+Commands, help, and parse errors use the `IConsole` from `Meadowlark.Foundation.Platform`. Pass `ProcessConsole` in a
 tool, and `InMemoryConsole` from `Meadowlark.Foundation.Platform.Testing` in a test.
 
 ```csharp

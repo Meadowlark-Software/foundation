@@ -9,13 +9,12 @@ using Microsoft.Extensions.Logging;
 namespace Meadowlark.Foundation.ServiceDefaults.Health;
 
 /// <summary>
-/// Represents a server that answers health probes on a separate port, outside the service's own pipeline. It answers the
-/// paths in <see cref="HealthEndpoints"/> with a status and Healthy, Degraded, or Unhealthy, and any other path with 404.
+/// Represents a server that answers health probes on a separate port, outside the service's own pipeline.
 /// </summary>
 /// <remarks>
-/// Probes arrive with the container's address as the Host, which the service's host filtering would refuse, and readiness
-/// checks open connections that the internet must not be able to trigger, so the port is never exposed to the ingress.
-/// A separate server also gives a worker that serves no HTTP something to probe.
+/// The server is separate because probes send the container's address as the Host, which the service's host filtering
+/// would refuse, and because a worker that serves no HTTP needs probes too. Readiness checks open connections that the
+/// internet must not be able to trigger, so never expose the port to the ingress.
 /// </remarks>
 internal sealed class HealthEndpointServer : IHostedService, IAsyncDisposable
 {
@@ -31,7 +30,7 @@ internal sealed class HealthEndpointServer : IHostedService, IAsyncDisposable
         _loggerFactory = loggerFactory;
     }
 
-    /// <summary>Gets the port the server listens on once started, which is the assigned port if the setting was 0.</summary>
+    /// <summary>Gets the port the server listens on, or <see langword="null"/> if it has not started. If the setting is 0, this is the assigned port.</summary>
     public int? ListeningPort { get; private set; }
 
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -42,7 +41,7 @@ internal sealed class HealthEndpointServer : IHostedService, IAsyncDisposable
         }
 
         // An empty builder reads no configuration and adds nothing of its own, such as host filtering or other
-        // addresses, so it serves only what is mapped here; the checks and the logging are the process's own.
+        // addresses, so the server answers only the probes. It shares the process's checks and logging.
         var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
         builder.WebHost.UseKestrelCore().ConfigureKestrel(kestrel =>
         {

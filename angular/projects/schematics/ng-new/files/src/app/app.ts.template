@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Session, action } from '@meadowlark-software/angular';
+import { from } from 'rxjs';
 import { m } from '../paraglide/messages.js';
 import { slicePages } from './slices';
 
-/** The shell: the product's name, the pages it links to, and the page open now. */
+/** Provides the shell: the product's name, links to the pages, the signed-in user with a way to sign out, and the open page. */
 @Component({
     selector: 'app-root',
     imports: [RouterLink, RouterLinkActive, RouterOutlet],
@@ -16,13 +18,35 @@ import { slicePages } from './slices';
                     <a [routerLink]="'/' + page.path" routerLinkActive ariaCurrentWhenActive="page">{{ page.title() }}</a>
                 }
             </nav>
+            @if (signedIn(); as user) {
+                <div class="session">
+                    @if (user.name !== null) {
+                        <span>{{ user.name }}</span>
+                    }
+                    <button type="button" [disabled]="signingOut.running()" (click)="signingOut.run()">{{ m.sign_out() }}</button>
+                </div>
+            }
         </header>
+        @if (signingOut.problem(); as problem) {
+            <p role="alert">{{ problem }}</p>
+        }
         <main>
             <router-outlet />
         </main>
     `,
 })
 export class App {
-    protected readonly m = { app_name: m.app_name, nav_label: m.nav_label };
+    private readonly session = inject(Session);
+
+    protected readonly m = { app_name: m.app_name, nav_label: m.nav_label, sign_out: m.sign_out };
     protected readonly slicePages = slicePages;
+
+    /** The signed-in user, or `null` if no one is signed in. */
+    protected readonly signedIn = computed(() => {
+        const known = this.session.state();
+        return known.state === 'signedIn' ? known : null;
+    });
+
+    /** Ends every session the user has, then opens the sign-in page. */
+    protected readonly signingOut = action(() => from(this.session.signOut()), { words: { failed: () => m.sign_out_failed() } });
 }

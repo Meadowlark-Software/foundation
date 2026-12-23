@@ -8,16 +8,15 @@ namespace Meadowlark.Foundation.Web.Testing;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Browsers treat <c>localhost</c> as secure, so a Secure cookie, such as the session's, comes back over a test's plain
-/// HTTP to a loopback address; .NET's cookie container drops it. Use it as
+/// Browsers treat <c>localhost</c> as secure, so they send a Secure cookie, such as the session's, over plain HTTP. .NET's
+/// cookie container does not. Use this handler as
 /// <c>new HttpClient(new LoopbackCookies()) { BaseAddress = site.Address }</c>, or through a site's
 /// <c>ClientKeepingCookies</c>.
 /// </para>
 /// <para>
-/// It keeps and sends cookies only for a loopback address, such as <c>127.0.0.1</c> or <c>localhost</c>, so a cookie never
-/// leaves the machine. It keeps one site's cookies by name, ignoring their domain, path and expiry, except that it
-/// removes a cookie the site clears with an empty value, a <c>Max-Age</c> of 0 or less, or a past <c>Expires</c>. Each
-/// instance holds one person's cookies; a test of two people uses two.
+/// The handler keeps and sends cookies only for a loopback address, such as <c>127.0.0.1</c> or <c>localhost</c>. It keeps
+/// one site's cookies by name, ignoring their domain, path, and expiry, except that it removes a cookie the site clears
+/// with an empty value, a <c>Max-Age</c> of 0 or less, or a past <c>Expires</c>. Use one instance for each person.
 /// </para>
 /// </remarks>
 public sealed class LoopbackCookies : DelegatingHandler
@@ -34,7 +33,7 @@ public sealed class LoopbackCookies : DelegatingHandler
     {
     }
 
-    /// <summary>Initializes a new instance that sends requests through <paramref name="inner"/>, so a test can inspect them.</summary>
+    /// <summary>Initializes a new instance that sends requests through <paramref name="inner"/>, for a test that inspects them.</summary>
     internal LoopbackCookies(HttpMessageHandler inner, TimeProvider time)
         : base(inner)
     {
@@ -59,6 +58,7 @@ public sealed class LoopbackCookies : DelegatingHandler
     /// <param name="request">The request to send.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task whose result is the response.</returns>
+    /// <exception cref="InvalidOperationException">The site set a cookie with no name.</exception>
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var loopback = request.RequestUri is { IsAbsoluteUri: true, IsLoopback: true };
@@ -91,7 +91,7 @@ public sealed class LoopbackCookies : DelegatingHandler
         var separator = parts[0].IndexOf('=', StringComparison.Ordinal);
         if (separator <= 0)
         {
-            throw new InvalidOperationException($"The site set a cookie with no name: \"{setCookie}\".");
+            throw new InvalidOperationException($"The site set a cookie with no name: '{setCookie}'.");
         }
 
         var name = parts[0][..separator];

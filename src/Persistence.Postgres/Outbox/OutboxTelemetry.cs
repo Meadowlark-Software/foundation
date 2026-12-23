@@ -4,10 +4,12 @@ using System.Diagnostics.Metrics;
 namespace Meadowlark.Foundation.Persistence.Postgres.Outbox;
 
 /// <summary>
-/// Provides the outbox telemetry, on the meter and the activity source named <see cref="Name"/>: deliveries by outbox,
-/// event, and outcome, and how long each event waited from being saved to being delivered, as metrics, and each delivery
-/// as a span.
+/// Provides the outbox's metrics and traces, on the meter and the activity source named <see cref="Name"/>.
 /// </summary>
+/// <remarks>
+/// The metrics count deliveries by outbox, event, and outcome, and record how long each event waited from being saved to
+/// being delivered. Each delivery is a span.
+/// </remarks>
 internal sealed class OutboxTelemetry : IDisposable
 {
     /// <summary>The name of the meter and of the activity source.</summary>
@@ -21,7 +23,7 @@ internal sealed class OutboxTelemetry : IDisposable
     {
         var meter = meters?.Create(Name) ?? new Meter(Name);
         _deliveries = meter.CreateCounter<long>(
-            "meadowlark.outbox.deliveries", "{event}", "Deliveries of outbox events, by outbox, event and outcome: delivered, failed or stuck.");
+            "meadowlark.outbox.deliveries", "{event}", "Deliveries of outbox events, by outbox, event, and outcome: delivered, failed, or stuck.");
         _wait = meter.CreateHistogram<double>(
             "meadowlark.outbox.delivery.wait", "s", "How long each outbox event waited from being saved to being delivered.");
     }

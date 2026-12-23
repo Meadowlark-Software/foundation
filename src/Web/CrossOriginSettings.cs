@@ -34,7 +34,7 @@ public sealed record CrossOriginSettings : ICheckedSettings
             check.Require(
                 IsOrigin(origin),
                 $"{nameof(AllowedOrigins)}:{index}",
-                $"an origin as a browser sends it, https://host or https://host:port, with no path, trailing slash or wildcard; it is \"{origin}\"");
+                $"an origin as a browser sends it, https://host or https://host:port, with no path, trailing slash, or wildcard; it is '{origin}'");
         }
     }
 

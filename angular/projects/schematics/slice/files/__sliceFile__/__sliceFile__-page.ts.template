@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormField, form, maxLength, required, submit } from '@angular/forms/signals';
-import { AgoPipe, injectNow, pagedLoadable, serverErrorsOf } from '@meadowlark-software/angular';
+import { AgoPipe, injectFailureWords, injectNow, pageLoad, pagedLoadable, serverErrorsOf } from '@meadowlark-software/angular';
 import { firstValueFrom } from 'rxjs';
 import { m } from '../../paraglide/messages.js';
 import type { <%= classify(item) %> } from '../api/<%= productLower %>-api';
 import { <%= classify(slice) %>Client } from './<%= sliceFile %>-client.service';
 
-/** The most characters the API takes, as its service says. */
+/** The maximum length of the text that the API accepts. */
 const MAX_LENGTH = 2000;
 
-/** The signed-in person's <%= sliceLower %>, newest first, and a form that writes another. */
+/** Provides a page that lists the signed-in user's <%= sliceLower %>, newest first, and a form that writes another. */
 @Component({
     selector: 'app-<%= sliceFile %>-page',
     imports: [AgoPipe, FormField],
@@ -25,37 +25,36 @@ const MAX_LENGTH = 2000;
                     <p>{{ errorText(error.kind) }}</p>
                 }
             </div>
-            @if (writing().errors().length > 0) {
-                <p role="alert">{{ m.<%= sliceKey %>_write_failed() }}</p>
+            @for (error of writing().errors(); track error.kind) {
+                <p role="alert">{{ error.message ?? m.<%= sliceKey %>_write_failed() }}</p>
             }
             <button type="submit" [disabled]="writing().submitting()">{{ m.<%= sliceKey %>_write() }}</button>
         </form>
 
-        @if (items.items().length > 0) {
-            <ul>
-                @for (listedItem of items.items(); track listedItem.id) {
-                    <li>
-                        <p>{{ listedItem.text }}</p>
-                        <p>{{ m.<%= sliceKey %>_written({ ago: (listedItem.writtenAt | ago: now()) }) }}</p>
-                    </li>
-                }
-            </ul>
-        }
-
-        @switch (items.state().state) {
+        @switch (page.state()) {
             @case ('loading') {
                 <p>{{ m.<%= sliceKey %>_loading() }}</p>
             }
-            @case ('failed') {
-                <p role="alert">{{ m.<%= sliceKey %>_failed() }}</p>
-            }
             @case ('ready') {
-                @if (items.items().length === 0) {
-                    <p>{{ m.<%= sliceKey %>_none() }}</p>
-                }
+                <ul>
+                    @for (listedItem of page.ready(); track listedItem.id) {
+                        <li>
+                            <p>{{ listedItem.text }}</p>
+                            <p>{{ m.<%= sliceKey %>_written({ ago: (listedItem.writtenAt | ago: now()) }) }}</p>
+                        </li>
+                    } @empty {
+                        <li>{{ m.<%= sliceKey %>_none() }}</li>
+                    }
+                </ul>
+            }
+            @default {
+                <p role="alert">{{ page.problem() }}</p>
             }
         }
 
+        @if (items.moreFailure(); as failure) {
+            <p role="alert">{{ words(failure) }}</p>
+        }
         @if (items.hasMore()) {
             <button type="button" [disabled]="items.loadingMore()" (click)="items.loadMore()">{{ m.<%= sliceKey %>_more() }}</button>
         }
@@ -65,7 +64,6 @@ export class <%= classify(slice) %>Page {
     private readonly client = inject(<%= classify(slice) %>Client);
 
     protected readonly m = {
-        <%= sliceKey %>_failed: m.<%= sliceKey %>_failed,
         <%= sliceKey %>_loading: m.<%= sliceKey %>_loading,
         <%= sliceKey %>_more: m.<%= sliceKey %>_more,
         <%= sliceKey %>_none: m.<%= sliceKey %>_none,
@@ -77,6 +75,9 @@ export class <%= classify(slice) %>Page {
     };
     protected readonly now = injectNow();
     protected readonly items = pagedLoadable<<%= classify(item) %>>((_, after) => this.client.list(after));
+    protected readonly words = injectFailureWords({ failed: () => m.<%= sliceKey %>_failed() });
+    protected readonly page = pageLoad(this.items, { failed: () => m.<%= sliceKey %>_failed() });
+    private readonly writeWords = injectFailureWords({ failed: () => m.<%= sliceKey %>_write_failed() });
     protected readonly writing = form(signal({ text: '' }), (draft) => {
         required(draft.text);
         maxLength(draft.text, MAX_LENGTH);
@@ -92,7 +93,7 @@ export class <%= classify(slice) %>Page {
             try {
                 await firstValueFrom(this.client.write(draft().value()));
             } catch (error: unknown) {
-                return serverErrorsOf(draft, error);
+                return serverErrorsOf(draft, error, this.writeWords);
             }
 
             draft().reset({ text: '' });
@@ -101,7 +102,7 @@ export class <%= classify(slice) %>Page {
         });
     }
 
-    /** Words an error on the text: the form's own checks, or a code the API gave the field. */
+    /** Returns the text for an error on the field, from the form's own checks or the API. */
     protected errorText(kind: string): string {
         switch (kind) {
             case 'required':

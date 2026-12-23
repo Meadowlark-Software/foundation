@@ -13,7 +13,7 @@ namespace Meadowlark.Foundation.Build.CodeFixes;
 [Shared]
 public sealed class PrimaryConstructorCodeFixProvider : CodeFixProvider
 {
-    private const string Title = "Take the parameters through a constructor";
+    private const string Title = "Convert to a regular constructor";
 
     public override ImmutableArray<string> FixableDiagnosticIds => [PrimaryConstructorAnalyzer.DiagnosticId];
 

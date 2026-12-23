@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Answers whether nuget.org or npmjs.com lists a package's version. Sourced by the release scripts.
 # Each function returns 0 when the registry lists the version and 1 when it does not, and exits the script on any other
-# answer, so a registry that is down never reads as a version that is, or is not, released.
+# answer, so an outage is never mistaken for either.
 
 registry_lists() {
   local url="$1" status

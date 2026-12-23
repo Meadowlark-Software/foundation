@@ -30,8 +30,7 @@ internal sealed class InputPatcher : IInputPatcher
         PostMessageHover? hover = null)
     {
         var user32 = target.Module("user32.dll");
-        var image = target.Read(user32.BaseAddress, user32.ImageSize);
-
+        var images = new Dictionary<nint, byte[]>();
         var addresses = new Dictionary<string, ExportAddress>(StringComparer.Ordinal);
 
         foreach (var name in PatchedInputSession.PatchedExports)
@@ -39,19 +38,25 @@ internal sealed class InputPatcher : IInputPatcher
             var resolved = target.Resolve(user32, name);
             var rva = (uint)(resolved.Address - resolved.Module.BaseAddress);
 
+            // An export can be forwarded to another module, whose own sections then say what is at the address.
+            if (!images.TryGetValue(resolved.Module.BaseAddress, out var image))
+            {
+                image = target.Read(resolved.Module.BaseAddress, resolved.Module.ImageSize);
+                images.Add(resolved.Module.BaseAddress, image);
+            }
+
             if (!_sections.ContainsExecutableCode(image, rva))
             {
                 throw new InvalidOperationException(
                     $"{name} resolved to {resolved.Module.FileName}+0x{rva:X}, which is not executable code: " +
-                    $"{_sections.Describe(image, rva)}. A stub written there would overwrite data rather " +
-                    "than a function, so the session is refused before anything is written.");
+                    $"{_sections.Describe(image, rva)}. Nothing was written.");
             }
 
             addresses[name] = resolved;
         }
 
-        // A target left patched by a killed session is restored first, or refused by name when no pristine copy exists. All
-        // four are checked, because a session may write all four, and a stub saved as "original" would outlive every restore.
+        // Restore what a terminated session left patched before saving any original bytes; otherwise, a stub would be saved
+        // as the original and outlive every restore. All four exports are checked, because a session may patch all four.
         var repaired = _repair.Repair(target, addresses);
 
         var cursor = _patches.Apply(
@@ -70,8 +75,7 @@ internal sealed class InputPatcher : IInputPatcher
 
             if (patchMouseLeave)
             {
-                // The head is read from the target rather than assumed, because this is the one patch whose bytes
-                // depend on what is already there: it keeps the displaced instructions and moves them.
+                // This is the only patch that depends on the target's code: it relocates the instructions it displaces.
                 var head = target.Read(addresses["TrackMouseEvent"].Address, 8);
 
                 mouseLeave = _patches.Apply(
@@ -83,11 +87,8 @@ internal sealed class InputPatcher : IInputPatcher
         }
         catch
         {
-            // A half-applied session must not exist: whatever was written is undone in the reverse order, and the
-            // caller gets the original failure rather than one about the cleanup.
-            mouseLeave?.Restore();
-            recentring?.Restore();
-            cursor.Restore();
+            // Undo the patches already applied, in reverse order, so that the target is not left partly patched.
+            PatchRestore.All(() => mouseLeave?.Restore(), () => recentring?.Restore(), cursor.Restore);
 
             throw;
         }

@@ -7,7 +7,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Meadowlark.Foundation.AppHost.Azure.Tests;
 
-// Azure's answers are shaped as the Microsoft.App REST API's own examples are.
+// The fake responses have the shape of the examples in the Microsoft.App REST API reference.
 public sealed class ArmContainerAppJobRunnerTests : IDisposable
 {
     private const string Job = "/subscriptions/sub/resourceGroups/orders/providers/Microsoft.App/jobs/orders-migrations";
@@ -95,7 +95,7 @@ public sealed class ArmContainerAppJobRunnerTests : IDisposable
         Assert.Contains("still 'Running' after 35 minutes", failure.Message, StringComparison.Ordinal);
     }
 
-    // Moves the fake clock on while the runner waits, so its polling takes no real time.
+    // Advances the fake clock while the runner waits, so that polling takes no real time.
     private async Task RunAsync()
     {
         using var http = new HttpClient(_azure, disposeHandler: false);
@@ -104,7 +104,7 @@ public sealed class ArmContainerAppJobRunnerTests : IDisposable
         for (var step = 0; !running.IsCompleted && step < 10_000; step++)
         {
             _time.Advance(ArmContainerAppJobRunner.PollInterval);
-            // A real moment, for the runner to go on to its next wait.
+            // A short real delay lets the runner reach its next wait.
             await Task.Delay(TimeSpan.FromMilliseconds(1), TimeProvider.System, TestContext.Current.CancellationToken);
         }
 

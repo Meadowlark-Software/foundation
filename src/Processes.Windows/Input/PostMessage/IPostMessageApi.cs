@@ -1,6 +1,6 @@
 namespace Meadowlark.Foundation.Processes.Windows.Input.PostMessage;
 
-/// <summary>Defines the Windows calls that posted input is made of.</summary>
+/// <summary>Defines the Windows calls that posted input uses.</summary>
 /// <remarks>
 /// Posted input implements <see cref="Processes.Input.IPointer"/> and <see cref="Processes.Input.IKeyboard"/> over this
 /// interface, so a test can check the exact messages sent.

@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { assertAccessible, flushInvalid, provideFakeClock } from '@meadowlark-software/angular/testing';
+import { assertAccessible, flushInvalid, flushProblem, provideFakeClock } from '@meadowlark-software/angular/testing';
 import { fireEvent, render, screen } from '@testing-library/angular';
 import { afterEach, describe, expect, it } from 'vitest';
 import { <%= classify(slice) %>Page } from './<%= sliceFile %>-page';
@@ -46,6 +46,18 @@ describe('<%= classify(slice) %>Page', () => {
         expect(await screen.findByText('The oldest')).toBeTruthy();
         expect(screen.getByText('The newest')).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+    });
+
+    it('keeps the list when the next page fails, and says so', async () => {
+        const { http } = await renderPage();
+        const writtenAt = new Date(NOW).toISOString();
+        http.expectOne(ADDRESS).flush({ items: [{ id: 2, text: 'The newest', writtenAt }], next: 'older' });
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Show more' }));
+        flushProblem(http.expectOne(`${ADDRESS}?after=older`), 503);
+
+        expect((await screen.findByRole('alert')).textContent).toContain('These could not be loaded.');
+        expect(screen.getByText('The newest')).toBeTruthy();
     });
 
     it('says when there are none', async () => {

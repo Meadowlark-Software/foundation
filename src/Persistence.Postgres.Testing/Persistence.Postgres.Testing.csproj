@@ -2,14 +2,14 @@
   <PropertyGroup>
     <!-- Used only by tests, so the rules that skip tests skip it too. -->
     <IsTestSupportProject>true</IsTestSupportProject>
-    <Description>A Postgres server in a container for tests, with an empty database, or an EF context's database, for each test.</Description>
+    <Description>A Postgres server in a container for tests, with an empty database, or a context's database with the service's own registration, for each test.</Description>
     <PackageTags>postgres;testing;testcontainers;entity-framework-core</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- For the in-memory configuration and service collection a test database configures its contexts with. -->
+    <!-- For the in-memory configuration and service collection that TestDatabase configures contexts with. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <!-- For test databases configured as AddPostgresContext configures a context, and its serializable work. -->
+    <!-- For AddPostgresContext, which TestDatabase configures contexts with, and ISerializableWork. -->
     <ProjectReference Include="../Persistence.Postgres/Persistence.Postgres.csproj" />
     <PackageReference Include="Npgsql" />
     <PackageReference Include="Testcontainers.PostgreSql" />

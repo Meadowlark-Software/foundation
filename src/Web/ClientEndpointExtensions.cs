@@ -34,7 +34,7 @@ public static class ClientEndpointExtensions
     /// </summary>
     /// <param name="endpoints">The endpoint route builder.</param>
     /// <param name="apiPrefix">The first segment of the API's routes, such as <c>api</c>.</param>
-    /// <param name="layout">How the client's build lays out its pages.</param>
+    /// <param name="layout">The layout of the pages in the client's build.</param>
     /// <returns>The <paramref name="endpoints"/>, for chaining.</returns>
     /// <remarks>
     /// For a static site, a path that matches no page is answered 404 with the site's <c>404.html</c>, or with a problem

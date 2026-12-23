@@ -29,8 +29,7 @@ public sealed class SendInputKeyboard : IKeyboard
     /// <inheritdoc/>
     public ValueTask Press(InputKey key, TimeSpan? hold = null)
     {
-        // SendInputPointer's guard, for the same reason: a hold of zero or less puts the key's
-        // down and up events inside one poll of the target, which it may see as neither.
+        // With no time between them, the target may miss both the down and the up.
         if (hold is { } requested)
         {
             ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(requested, TimeSpan.Zero, nameof(hold));

@@ -1,6 +1,6 @@
 namespace Meadowlark.Foundation.Processes.Tests;
 
-/// <summary>The readable ranges a reader trusts within one pass.</summary>
+/// <summary>Tests the set of readable ranges a reader keeps within one pass.</summary>
 public sealed class ReadableRangesTests
 {
     [Fact]

@@ -14,11 +14,14 @@ Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresTestServer.PostgresTe
 Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>
 Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.CreateContextAsync(Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor! interceptor, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<TContext!>!
 Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.CreateContextAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<TContext!>!
-Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.SnakeCaseNames.get -> bool
-Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.SnakeCaseNames.init -> void
-Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.TestDatabase() -> void
-Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.TestDatabase(Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresServerFixture! server) -> void
 Meadowlark.Foundation.Persistence.Postgres.Testing.TestSerializableWork
 static Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresServerFixture.Current.get -> Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresServerFixture!
 static Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresTestServer.DefaultStartLimit.get -> System.TimeSpan
 static Meadowlark.Foundation.Persistence.Postgres.Testing.TestSerializableWork.Instance.get -> Meadowlark.Foundation.Persistence.Postgres.ISerializableWork!
+Meadowlark.Foundation.Persistence.Postgres.Testing.MigratedDatabase
+Meadowlark.Foundation.Persistence.Postgres.Testing.MigratedDatabase.ApplicationRoleConnectionString.get -> string!
+Meadowlark.Foundation.Persistence.Postgres.Testing.MigratedDatabase.ApplicationRoleMayAsync(string! sql, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.CreateScopeAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Microsoft.Extensions.DependencyInjection.AsyncServiceScope>!
+Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.TestDatabase(System.Action<Microsoft.Extensions.Hosting.IHostApplicationBuilder!, string!>! register) -> void
+Meadowlark.Foundation.Persistence.Postgres.Testing.TestDatabase<TContext>.TestDatabase(System.Action<Microsoft.Extensions.Hosting.IHostApplicationBuilder!, string!>! register, Meadowlark.Foundation.Persistence.Postgres.Testing.PostgresServerFixture! server) -> void
+static Meadowlark.Foundation.Persistence.Postgres.Testing.MigratedDatabase.MigrateAsync(string! connectionString, string! connectionStringName, System.Action<Microsoft.Extensions.Hosting.HostApplicationBuilder!>! register, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Persistence.Postgres.Testing.MigratedDatabase!>!

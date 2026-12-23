@@ -1,7 +1,7 @@
 # Meadowlark.Foundation.Http
 
-Typed HTTP clients for third-party sources, such as a public API or a website, that say who is asking and never repeat a
-request the source refused.
+Use this package to call third-party sources, such as a public API or a website, through typed HTTP clients that
+identify your application, retry temporary failures, and time out.
 
 ```csharp
 builder.Services.AddSourceClient<IPriceSource, HttpPriceSource>(new SourceClientOptions
@@ -12,17 +12,14 @@ builder.Services.AddSourceClient<IPriceSource, HttpPriceSource>(new SourceClient
 });
 ```
 
-`HttpPriceSource` takes an `HttpClient` in its constructor. Where the contact differs by deployment, read it from the
+`HttpPriceSource` takes an `HttpClient` in its constructor. If the contact differs by deployment, read it from the
 service's own settings.
 
-## What each request does
+## Requests and retries
 
-Every request sends a `User-Agent` such as `Orders/1.4.0 (orders@example.com)`, so the source's owner can reach you. A
-failure of the source's, such as a 503, is retried a few times with a growing wait. A 4xx, such as a 429, is returned at
-once, and a request that changes something is sent only once. `SourceClientOptions` sets the retries, waits and
-timeouts.
-
-A source that cannot be reached, or does not answer in time, throws `HttpRequestException`.
+Every request sends a `User-Agent` such as `Orders/1.4.0 (orders@example.com)`, so that the source's owner can reach
+you. A failure of the source, such as a 503, is retried with increasing delays. A 4xx response, such as a 429, is not,
+and neither is a request that changes something. `SourceClientOptions` sets the retries, delays, and timeouts.
 
 ## Caches and rate limits
 
@@ -37,4 +34,5 @@ builder.Services.AddSourceClient<IPriceSource, HttpPriceSource>(options)
 
 ## Tests
 
-`RecordedResponses` in `Meadowlark.Foundation.Platform.Testing` answers a client with responses kept in the repository.
+To answer a client with responses kept in the repository, use `RecordedResponses` in
+`Meadowlark.Foundation.Platform.Testing`.

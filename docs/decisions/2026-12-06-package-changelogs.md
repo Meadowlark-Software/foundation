@@ -1,14 +1,15 @@
 # Each package keeps a hand-written changelog
 
 **Question.** Nothing told a consumer what a release changed or what to change for it: Factor's upgrade to Build 0.4.0,
-Architecture 0.5.0 and Platform 0.1.1 found its breaks by building. Where should release notes come from?
+Architecture 0.5.0, and Platform 0.1.1 found the breaking changes only by building. Where should release notes come
+from?
 
 **Choice.** Each package keeps a `CHANGELOG.md` beside its project, written in the pull request that changes it: an
-entry under `## Unreleased` starting with Added, Changed, Fixed, Removed or Upgrading, and an Upgrading entry for a
+entry under `## Unreleased` starting with Added, Changed, Fixed, Removed, or Upgrading, and an Upgrading entry for a
 breaking change saying what a consumer changes. The release publishes the Unreleased sections as a GitHub Release,
-Upgrading entries first, and as each NuGet package's release notes, and packs the changelog into every package;
-`scripts/mark-released.sh` then gives them their version's heading. `changelogs.yml` fails a pull request that changes
-a package without an entry, unless it is labeled "no changelog", and `ChangelogTests` holds that a package has
+Upgrading entries first, and as each NuGet package's release notes. It packs the changelog into every package.
+`scripts/mark-released.sh` then gives the entries their version's heading. `changelogs.yml` fails a pull request that
+changes a package without an entry, unless it is labeled "no changelog", and `ChangelogTests` holds that a package has
 Unreleased entries exactly when its version is past its last release.
 
 The alternative was generating notes from the commit subjects since each package's last release. It costs nothing per

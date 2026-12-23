@@ -186,7 +186,7 @@ public sealed class RateLimitTests
         var site = WebSite.Create(
             app =>
             {
-                // The test's requests come from the machine itself, which is always a listed proxy, so they can name an address.
+                // The requests come from the local machine, which is always a trusted proxy, so they can forward any address.
                 if (readProxies)
                 {
                     app.UseTransportSecurity();
@@ -196,7 +196,7 @@ public sealed class RateLimitTests
                 app.UseClientFiles();
                 app.UseRouting();
 
-                // Stands in for sign-in: the person a test names in a header is the signed-in user.
+                // Stands in for sign-in: the person named in the header is the signed-in user.
                 app.Use((context, next) =>
                 {
                     var person = context.Request.Headers[PersonHeader].ToString();
@@ -249,8 +249,8 @@ public sealed class RateLimitTests
         return statuses;
     }
 
-    // Asked before the slow request holds the person's one place, a request could take it for a moment and have the
-    // slow one refused instead.
+    // Call this only once the slow request holds the person's one slot. Otherwise, this request could take the slot and the
+    // slow one be refused instead.
     private static async Task<string> RefusedAsync(LoopbackSite site, string person)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, Things);

@@ -5,17 +5,18 @@ using Meadowlark.Foundation.Processes.Input;
 namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 
 /// <summary>
-/// Represents a set of patches in a target process that make it read the cursor position and held key that posted
+/// Represents a set of patches in a target process that make it read the cursor position and held keys that posted
 /// messages mean.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <c>GetCursorPos</c> returns <see cref="Aim"/>; <c>SetCursorPos</c> does nothing, so the target cannot move the user's
-/// mouse; <c>TrackMouseEvent</c> no longer requests a mouse-leave message; and <c>GetKeyState</c> is patched during each
-/// key press.
+/// mouse; <c>TrackMouseEvent</c> no longer requests a mouse-leave message; and <c>GetKeyState</c> is patched while a
+/// key is pressed or held.
 /// </para>
 /// <para>
-/// <see cref="Dispose"/> restores every patch in reverse order. Dispose the session before the process that wrote it.
+/// <see cref="Dispose"/> restores every patch in reverse order. A session from <see cref="PatchedInputComposer.Open"/> then
+/// closes the process it writes through; dispose any other session before the process it was given.
 /// A session that is terminated leaves its target patched until the target exits; the next session restores the target
 /// first, from this process's own copy of <c>user32.dll</c>, and lists what it restored in <see cref="Repaired"/>.
 /// </para>
@@ -44,6 +45,8 @@ public sealed class PatchedInputSession : IPatchedCursor, IDisposable
 
     /// <summary>The exports patched for the session's lifetime; <c>GetKeyState</c> is patched only while a key is held.</summary>
     private readonly ImmutableArray<string> _applied;
+
+    private RemoteProcess? _owned;
 
     private bool _disposed;
 
@@ -110,22 +113,23 @@ public sealed class PatchedInputSession : IPatchedCursor, IDisposable
         return $"{string.Join("; ", patches)}; down on this machine: {(down.Count == 0 ? "nothing" : string.Join(", ", down))}";
     }
 
+    /// <summary>Makes the session close a process once <see cref="Dispose"/> has restored every patch.</summary>
+    /// <param name="process">The process the session writes through.</param>
+    internal void CloseWhenRestored(RemoteProcess process) => _owned = process;
+
     /// <summary>Restores every patch this session applied, in reverse order.</summary>
+    /// <exception cref="System.ComponentModel.Win32Exception">
+    /// At least one patch could not be restored. The rest were, and the exception is the first failure.
+    /// </exception>
+    /// <remarks>A call after one that failed tries again to restore the patches that are left.</remarks>
     public void Dispose()
     {
-        if (_disposed)
-        {
-            return;
-        }
-
         _disposed = true;
 
-        // The reverse order, so that a failure part-way through leaves the target closer to its own code rather
-        // than further from it. The key state goes first because it is the most recently applied.
-        _keyState.Dispose();
+        // The key state was patched last.
+        PatchRestore.All(_keyState.Dispose, () => _patches.MouseLeave?.Restore(), _patches.Recentring.Restore, _patches.Cursor.Restore);
 
-        _patches.MouseLeave?.Restore();
-        _patches.Recentring.Restore();
-        _patches.Cursor.Restore();
+        // Reached only when every patch is restored: a call that tries again must still be able to write.
+        _owned?.Dispose();
     }
 }

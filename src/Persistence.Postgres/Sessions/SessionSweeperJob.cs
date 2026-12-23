@@ -25,6 +25,6 @@ internal sealed class SessionSweeperJob<TContext> : IScheduledJob
     {
         var now = _time.GetUtcNow();
         var removed = await _context.Set<SessionRow>().Where(session => session.ExpiresAt <= now).ExecuteDeleteAsync(cancellationToken);
-        return JobPass.After(_interval, removed == 0 ? null : $"{removed} lapsed sessions removed");
+        return JobPass.After(_interval, removed == 0 ? null : $"{removed} expired sessions removed");
     }
 }

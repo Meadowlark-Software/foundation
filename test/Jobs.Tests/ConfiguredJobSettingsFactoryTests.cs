@@ -11,17 +11,12 @@ public sealed class ConfiguredJobSettingsFactoryTests
     private static readonly string Slow = JobHostPassTests.SlowJob.Schedule.Name;
 
     [Fact]
-    public void AJobIsOffWhenItsEnabledIsFalseOrItsNameIsInOff()
+    public void AJobIsOffWhenItsEnabledIsFalse()
     {
-        var settings = Create(new()
-        {
-            ["Jobs:Off:0"] = Slow,
-            [$"Jobs:{TestJob.JobName}:Enabled"] = "False",
-        });
+        var settings = Create(new() { [$"Jobs:{TestJob.JobName}:Enabled"] = "False" });
 
-        Assert.Equal([Slow], settings.Off);
         Assert.True(settings.SwitchesOff(TestJob.JobName));
-        Assert.True(settings.SwitchesOff(Slow));
+        Assert.False(settings.SwitchesOff(Slow));
     }
 
     [Fact]
@@ -42,7 +37,6 @@ public sealed class ConfiguredJobSettingsFactoryTests
     {
         var settings = Create([]);
 
-        Assert.Empty(settings.Off);
         Assert.False(settings.SwitchesOff(TestJob.JobName));
     }
 
@@ -51,7 +45,6 @@ public sealed class ConfiguredJobSettingsFactoryTests
     {
         var settings = Factory(null).Create(Options.DefaultName);
 
-        Assert.Empty(settings.Off);
         Assert.Empty(settings.EnabledByJob);
     }
 
@@ -60,7 +53,7 @@ public sealed class ConfiguredJobSettingsFactoryTests
     {
         var error = Assert.Throws<OptionsValidationException>(() => Create(new() { [$"Jobs:{Misspelt}:Enabled"] = "false" }));
 
-        Assert.Equal($"Jobs:{Misspelt}:Enabled names {Misspelt}, which no registered job has; expected one of: slow, test.", error.Message);
+        Assert.Equal($"Jobs:{Misspelt}:Enabled names '{Misspelt}', which is not a registered job. Use one of: slow, test.", error.Message);
     }
 
     [Fact]
@@ -68,15 +61,15 @@ public sealed class ConfiguredJobSettingsFactoryTests
     {
         var error = Assert.Throws<OptionsValidationException>(() => Create(new() { [$"Jobs:{TestJob.JobName}:Enabled"] = Nonsense }));
 
-        Assert.Equal($"Jobs:{TestJob.JobName}:Enabled is \"{Nonsense}\"; expected true or false.", error.Message);
+        Assert.Equal($"Jobs:{TestJob.JobName}:Enabled is '{Nonsense}'; it must be true or false.", error.Message);
     }
 
     [Fact]
-    public void AnOffNamingNoRegisteredJobStillStopsTheStart()
+    public void AListOfJobsToTurnOffStopsTheStartNamingTheSettingThatReplacesIt()
     {
-        var error = Assert.Throws<OptionsValidationException>(() => Create(new() { ["Jobs:Off:0"] = Misspelt }));
+        var error = Assert.Throws<OptionsValidationException>(() => Create(new() { ["Jobs:Off:0"] = Slow }));
 
-        Assert.Equal($"Jobs:Off names {Misspelt}, which no registered job has; expected one of: slow, test.", error.Message);
+        Assert.Equal($"Jobs:Off no longer disables a job. Set Jobs:{Slow}:Enabled to false instead.", error.Message);
     }
 
     private static JobSettings Create(Dictionary<string, string?> values) =>

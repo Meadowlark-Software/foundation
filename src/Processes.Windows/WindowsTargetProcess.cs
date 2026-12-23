@@ -50,7 +50,7 @@ internal sealed class WindowsTargetProcess : ITargetProcess
     /// <summary>Gets the main module, whose version resource is the target's build.</summary>
     public LoadedModule Executable { get; }
 
-    /// <summary>Gets the modules loaded in the process, in the loader's order.</summary>
+    /// <summary>Gets the modules loaded in the process, main module first.</summary>
     public IReadOnlyList<LoadedModule> Modules => _modules;
 
     /// <inheritdoc />
@@ -77,8 +77,7 @@ internal sealed class WindowsTargetProcess : ITargetProcess
 
         throw new InvalidOperationException(
             $"No module named '{moduleName}' is " +
-            $"loaded in '{Executable.Image.Module}'. Loaded: {loaded}. A module-relative address against " +
-            "another module is not a stale offset, it is an address of something else.");
+            $"loaded in '{Executable.Image.Module}'. The loaded modules include: {loaded}.");
     }
 
     /// <inheritdoc />
@@ -90,8 +89,7 @@ internal sealed class WindowsTargetProcess : ITargetProcess
         if (_reader is not null)
         {
             throw new InvalidOperationException(
-                "This process already handed its handle to a reader. Reading a second module means opening " +
-                "the process again, so each reader owns exactly one handle and neither can close the other's.");
+                "This process already has a reader, which owns its handle. Open the process again to create another.");
         }
 
         _reader = new WindowsMemoryReader(
@@ -143,13 +141,13 @@ internal sealed class WindowsTargetProcess : ITargetProcess
         {
             1 => matches[0].Handle,
             0 => throw new InvalidOperationException(
-                $"No visible window found for process with handle '{_handle}'" +
-                (targetWindow.WindowTitleFragment is { Length: > 0 } f ? $" with title containing '{f}'." : ".") +
-                " Is the program still starting?"),
+                $"No visible window was found for process {Id}" +
+                (targetWindow.WindowTitleFragment is { Length: > 0 } f ? $" with a title containing '{f}'." : ".") +
+                " The program may still be starting."),
             _ => throw new InvalidOperationException(
-                $"Found {matches.Count} windows for process with handle '{_handle}': " +
+                $"Found {matches.Count} windows for process {Id}: " +
                 string.Join(", ", matches.Select(m => $"'{m.Title}'")) +
-                ". Set WindowTitleFragment on the WindowTarget to disambiguate."),
+                ". Set WindowTitleFragment on the WindowTarget to choose one."),
         };
 
         return new Win32Window(windowHandle);
@@ -166,7 +164,7 @@ internal sealed class WindowsTargetProcess : ITargetProcess
 
         if (_reader is not null)
         {
-            // The reader owns the handle once it exists, and disposing it closes both.
+            // The reader owns the handle, so disposing it closes the handle.
             _reader.Dispose();
         }
         else

@@ -12,9 +12,10 @@ namespace Meadowlark.Foundation.Web.Sessions;
 /// </summary>
 /// <remarks>
 /// <para>
-/// When the cache is unreachable, a session is checked by its age alone, which is logged. Each call times out after <see cref="CallTimeout"/>, and after a failed read, reads are
-/// skipped for <see cref="SkipAfterFailure"/>, so an outage delays at most one request. The wait is abandoned rather than
-/// the call cancelled, since some clients, such as StackExchange.Redis, ignore cancellation.
+/// When the cache is unreachable, a session is checked by its age alone, which is logged. Each call times out after
+/// <see cref="CallTimeout"/>, and after a failed read, reads are skipped for <see cref="SkipAfterFailure"/>, so an outage
+/// does not delay every request. The wait is abandoned rather than the call canceled, because some clients, such as
+/// StackExchange.Redis, ignore cancellation.
 /// </para>
 /// <para>
 /// Records expire after <see cref="SignInSettings.MaxAge"/>, since no session lasts longer.
@@ -71,7 +72,7 @@ internal sealed class DistributedCacheSignOuts : IPersonSignOuts
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            // A cache's own timeout may surface as a cancellation the request did not ask for; it is an outage all the same.
+            // A cache's own timeout can surface as a cancellation that the request did not ask for, which is an outage too.
             Volatile.Write(ref _skipReadsUntil, (_time.GetUtcNow() + SkipAfterFailure).UtcTicks);
             WebLog.SignOutsUnread(_logger, SkipAfterFailure.TotalSeconds, exception);
             return false;
@@ -90,8 +91,8 @@ internal sealed class DistributedCacheSignOuts : IPersonSignOuts
             return true;
         }
 
-        // Strictly before: a sign-in that replaces a session in the same request, as the development sign-in's does, may
-        // be stamped with the very time its sign-out was.
+        // Strictly before, because a sign-in that replaces a session in the same request, as the development sign-in does,
+        // can have the same time as the sign-out.
         return signedInAt < signedOutAt;
     }
 

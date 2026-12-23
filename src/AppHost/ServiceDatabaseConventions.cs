@@ -3,13 +3,12 @@ using Aspire.Hosting.ApplicationModel;
 
 namespace Meadowlark.Foundation.AppHost;
 
-// Static because it holds only pure functions and the registration of one parameter. Public so that a package placing
-// the database elsewhere, such as Meadowlark.Foundation.AppHost.Azure, follows AddServiceDatabase's conventions rather
-// than a copy of them.
+// Static because it holds only pure functions and the registration of one parameter. Public so that packages that
+// put the database elsewhere, such as Meadowlark.Foundation.AppHost.Azure, share AddServiceDatabase's conventions.
 
 /// <summary>
-/// Provides the conventions every service database follows, wherever its server runs: the application role, its
-/// generated password, and the variables the migration job reads them from.
+/// Provides the conventions every service database follows: the application role, its generated password, and the
+/// environment variables the migration job reads them from.
 /// </summary>
 public static class ServiceDatabaseConventions
 {
@@ -29,7 +28,10 @@ public static class ServiceDatabaseConventions
     /// <see cref="ServiceDatabaseOptions.ApplicationRole"/>, or the service's name with each hyphen replaced by an
     /// underscore, followed by <c>_app</c>.
     /// </returns>
-    /// <exception cref="ArgumentException"><paramref name="name"/> or the role contains a character that is not allowed.</exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="name"/> or the role is empty, contains a character that is not allowed, or does not start with a
+    /// letter.
+    /// </exception>
     public static string RoleOf(string name, ServiceDatabaseOptions options)
     {
         ThrowIfInvalid(name, '-', "service's name", "orders", nameof(name));
@@ -43,15 +45,17 @@ public static class ServiceDatabaseConventions
     /// <param name="name">The service's name, such as <c>orders</c>.</param>
     /// <returns>The parameter's resource builder.</returns>
     /// <remarks>
-    /// The password is a secret of letters and digits only, because it goes into a connection string and the migration job
-    /// accepts only printable ASCII. It is generated once and kept in the app host's user secrets.
+    /// The password is a secret that contains only letters and digits. It is generated once and kept in the app host's
+    /// user secrets.
     /// </remarks>
     public static IResourceBuilder<ParameterResource> AddRolePassword(IDistributedApplicationBuilder builder, string name) =>
+        // No special characters: the password goes into a connection string, and the migration job accepts only
+        // printable ASCII.
         builder.AddParameter(
             $"{name}-db-app-password", new GenerateParameterDefault { MinLength = PasswordLength, Special = false }, secret: true, persist: true);
 
-    // The name becomes resource and database names, and the role is written into the connection string as it is, where a
-    // semicolon or an equals sign would change it.
+    // The name becomes resource and database names. The role goes into the connection string unescaped, where a
+    // semicolon or an equals sign would change the string's meaning.
     private static void ThrowIfInvalid(string value, char separator, string what, string example, string parameter)
     {
         if (value.Length == 0 || value[0] is < 'a' or > 'z'
@@ -59,7 +63,7 @@ public static class ServiceDatabaseConventions
         {
             var separators = separator == '-' ? "hyphens" : "underscores";
             throw new ArgumentException(
-                $"The {what} is '{value}'; expected lowercase letters, digits and {separators}, starting with a letter, such as '{example}'.", parameter);
+                $"The {what} is '{value}'; expected lowercase letters, digits, and {separators}, starting with a letter, such as '{example}'.", parameter);
         }
     }
 }

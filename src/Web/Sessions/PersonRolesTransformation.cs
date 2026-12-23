@@ -41,7 +41,7 @@ internal sealed class PersonRolesTransformation : IClaimsTransformation
             return principal;
         }
 
-        // PersonRolesUnavailableException goes on, for ServiceUnavailableHandler to answer 503 before authorization.
+        // PersonRolesUnavailableException propagates, so ServiceUnavailableHandler answers 503 before authorization.
         var given = await _roles.RolesOfAsync(person, request.RequestAborted).ConfigureAwait(false);
 
         var withRoles = new ClaimsPrincipal(principal.Identities);

@@ -1,7 +1,6 @@
 # Meadowlark.Foundation.Persistence.Postgres.Testing
 
-A Postgres server in a container for tests, so persistence tests run against the production engine, with an empty
-database for each test.
+A Postgres server in a container for persistence tests, with an empty database for each test.
 
 ```csharp
 [assembly: AssemblyFixture(typeof(PostgresServer))]
@@ -9,14 +8,12 @@ database for each test.
 public sealed class PostgresServer() : PostgresServerFixture("postgres:18.7");
 ```
 
-The server runs in Docker, or in Podman with its Docker socket. If it has not started within a few minutes, the
-fixture fails with a message naming the image; pass a start limit to its constructor to wait longer or less.
+The server runs in Docker, or in Podman with its Docker socket.
 
 ## xUnit v3
 
-`PostgresServerFixture` holds one server for a test assembly, from before its first test until after its last. A test
-takes the derived fixture through its constructor and calls `CreateDatabaseAsync` for a connection string to an empty
-database of its own.
+`PostgresServerFixture` runs one server for a test assembly. A test takes the derived fixture through its constructor
+and calls `CreateDatabaseAsync` for a connection string to its own empty database.
 
 ```csharp
 public sealed class NoteRepositoryTests(PostgresServer server)
@@ -35,31 +32,59 @@ Code that cannot take the fixture through a constructor, such as a field initial
 
 ## EF Core contexts
 
-`TestDatabase<TContext>` is a test's own database for a context, configured as `AddPostgresContext` configures it, with
-its tables created when the first context is asked for. `CreateContextAsync` also takes an `IInterceptor`, for a test
-that acts in the middle of the context's work. `TestSerializableWork.Instance` is the `ISerializableWork` that
-`AddPostgresServices` registers, for a store the test builds by hand.
+Derive one class from `TestDatabase<TContext>` for each context, and give it the service's own registration. Each
+instance is then a test's own database, with the tables and services the service has.
 
 ```csharp
-public sealed class NoteStoreTests
+internal sealed class NotesDatabase() : TestDatabase<NotesContext>(
+    (builder, database) => builder.AddNotesPersistence(database));
+
+public sealed class NoteRepositoryTests
 {
-    private readonly TestDatabase<NotesContext> _database = new();
+    private readonly NotesDatabase _database = new();
 
     [Fact]
     public async Task AddedNoteIsFound()
     {
-        await using var context = await _database.CreateContextAsync(TestContext.Current.CancellationToken);
-        var store = new EfNoteStore(context, TestSerializableWork.Instance);
+        await using var scope = await _database.CreateScopeAsync(TestContext.Current.CancellationToken);
+        var repository = scope.ServiceProvider.GetRequiredService<INoteRepository>();
         // ...
     }
 }
 ```
 
-Set `SnakeCaseNames` as the context's `PostgresContext` sets it, so the test's tables have the production names.
+The tables come from the context's migrations, or from its model if it has none. They are created once for each derived
+class, and each test's database is a copy. If the registration names a `MigrationsAssembly`, reference the project that
+builds it from the test project.
+
+`CreateContextAsync` creates a context instead of a scope. Pass it an `IInterceptor` to act in the middle of the
+context's work. For a store the test builds by hand, `TestSerializableWork.Instance` is the `ISerializableWork` that
+`AddPostgresServices` registers.
+
+## The migration job
+
+`MigratedDatabase.MigrateAsync` runs the service's own migration job on a database, with an application role, and
+`ApplicationRoleMayAsync` checks what Postgres lets that role do.
+
+```csharp
+var database = await MigratedDatabase.MigrateAsync(
+    await server.CreateDatabaseAsync(cancellationToken),
+    "orders-db",
+    builder =>
+    {
+        builder.AddOrdersMigration("orders-db");
+        builder.AddPostgresMigrationJob();
+    },
+    cancellationToken);
+
+Assert.False(await database.ApplicationRoleMayAsync("DELETE FROM orders.payments", cancellationToken));
+```
+
+`ApplicationRoleConnectionString` connects as the role, for running the service's own stores as a deployment does.
 
 ## Other test frameworks
 
-`PostgresTestServer` is the same server without xUnit: start it once per run and dispose it when the run ends.
+`PostgresTestServer` is the same server without xUnit. Start it once per run and dispose it when the run ends.
 
 ```csharp
 var server = new PostgresTestServer("postgres:18.7");

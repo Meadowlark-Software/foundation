@@ -4,8 +4,8 @@ using Aspire.Hosting.Dotnet;
 namespace Meadowlark.Foundation.AppHost;
 
 /// <summary>
-/// Represents the resources <c>AddServiceDatabase</c> adds: the server, the database, the migration job and the role the
-/// services connect as.
+/// Represents the resources <c>AddServiceDatabase</c> adds: the server, the database, the migration job, and the role
+/// the services connect as.
 /// </summary>
 /// <remarks>
 /// Change a resource through its builder, such as <c>Server.WithImageTag(...)</c> or <c>Migrations.WithEnvironment(...)</c>.

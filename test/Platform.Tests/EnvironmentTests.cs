@@ -47,6 +47,41 @@ public sealed class EnvironmentTests
         Assert.True(environment.ProcessId > 0);
         Assert.True(environment.ProcessorCount > 0);
         Assert.Equal(IntPtr.Size == 8, environment.Is64BitProcess);
+        Assert.True(Path.IsPathRooted(environment.ProcessPath));
+    }
+
+    [Fact]
+    public void TheProcessEnvironmentReportsTheMachineAndItsUser()
+    {
+        var environment = new ProcessEnvironment();
+
+        Assert.NotEmpty(environment.MachineName);
+        Assert.NotEmpty(environment.UserName);
+        Assert.NotEmpty(environment.UserDomainName);
+        Assert.Equal(OperatingSystem.IsWindows(), environment.OsVersion.Platform == PlatformID.Win32NT);
+        Assert.True(environment.Is64BitOperatingSystem || !environment.Is64BitProcess, "A 64-bit process needs a 64-bit operating system.");
+    }
+
+    [Fact]
+    public void AnInMemoryEnvironmentReportsTheMachineAndUserItWasGiven()
+    {
+        var windows = new OperatingSystem(PlatformID.Win32NT, new Version(10, 0));
+        var environment = new InMemoryEnvironment(new InMemoryEnvironmentOptions
+        {
+            ProcessPath = "/tool/run",
+            Is64BitOperatingSystem = false,
+            OsVersion = windows,
+            MachineName = "workshop",
+            UserName = "ada",
+            UserDomainName = "guild",
+        });
+
+        Assert.Equal("/tool/run", environment.ProcessPath);
+        Assert.False(environment.Is64BitOperatingSystem);
+        Assert.Same(windows, environment.OsVersion);
+        Assert.Equal("workshop", environment.MachineName);
+        Assert.Equal("ada", environment.UserName);
+        Assert.Equal("guild", environment.UserDomainName);
     }
 
     [Fact]
@@ -72,6 +107,12 @@ public sealed class EnvironmentTests
         Assert.Equal(1, environment.ProcessId);
         Assert.Equal(1, environment.ProcessorCount);
         Assert.True(environment.Is64BitProcess);
+        Assert.Null(environment.ProcessPath);
+        Assert.True(environment.Is64BitOperatingSystem);
+        Assert.Equal(PlatformID.Unix, environment.OsVersion.Platform);
+        Assert.Equal("machine", environment.MachineName);
+        Assert.Equal("user", environment.UserName);
+        Assert.Equal("machine", environment.UserDomainName);
     }
 
     [Fact]

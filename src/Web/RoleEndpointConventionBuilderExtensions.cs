@@ -14,15 +14,16 @@ public static class RoleEndpointConventionBuilderExtensions
     /// <returns>The <paramref name="builder"/>, for chaining.</returns>
     /// <exception cref="ArgumentException"><paramref name="roles"/> is empty or contains an empty role.</exception>
     /// <remarks>
-    /// Another signed-in person is answered 403, and a request with no one signed in 401, each as a problem. Roles come
-    /// from <c>AddPersonRoles</c> or the provider's <c>SignIn:OpenId:RoleClaim</c>.
+    /// A signed-in person with none of the roles is answered 403, and a request with no one signed in is answered 401, each
+    /// as a problem. Roles come from <c>AddPersonRoles</c> or the provider's
+    /// <c>SignIn:OpenId:RoleClaim</c>.
     /// </remarks>
     public static TBuilder RequireRole<TBuilder>(this TBuilder builder, params string[] roles)
         where TBuilder : IEndpointConventionBuilder
     {
         if (roles.Length == 0 || roles.Any(string.IsNullOrWhiteSpace))
         {
-            throw new ArgumentException("RequireRole needs at least one role, and no empty one.", nameof(roles));
+            throw new ArgumentException("RequireRole needs at least one role, and no role can be empty or white space.", nameof(roles));
         }
 
         return builder.RequireAuthorization(policy => policy.RequireAuthenticatedUser().RequireRole(roles));

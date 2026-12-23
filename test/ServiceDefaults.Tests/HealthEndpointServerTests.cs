@@ -9,10 +9,10 @@ namespace Meadowlark.Foundation.ServiceDefaults.Tests;
 
 public sealed class HealthEndpointServerTests : IAsyncDisposable
 {
-    // The platform's probes carry the container's address, not the site's name.
+    // The platform's probes send the container's address as the Host, not the site's name.
     private const string ContainerAddress = "10.0.4.17:8081";
 
-    // The name Aspire.Npgsql gives the check it registers, with no tag of ours.
+    // The name Aspire.Npgsql gives the check it registers, which has no Foundation tag.
     private const string IntegrationCheck = "PostgreSql";
 
     private readonly ServiceProvider _provider;
@@ -99,7 +99,7 @@ public sealed class HealthEndpointServerTests : IAsyncDisposable
         var (status, body) = await GetAsync(HealthEndpoints.ReadyPath);
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, status);
-        // Only the word, never which check failed or why.
+        // The body never says which check failed or why.
         Assert.Equal("Unhealthy", body);
     }
 

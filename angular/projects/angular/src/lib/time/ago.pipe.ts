@@ -3,10 +3,11 @@ import { InjectionToken, LOCALE_ID, Pipe, inject, makeEnvironmentProviders } fro
 import type { RelativeTimeOptions } from './relative-time';
 import { relativeTime } from './relative-time';
 
-const RELATIVE_TIME_OPTIONS = new InjectionToken<RelativeTimeOptions>('The options every ago pipe starts from');
+const RELATIVE_TIME_OPTIONS = new InjectionToken<RelativeTimeOptions>('RELATIVE_TIME_OPTIONS');
 
 /**
- * Provides the options every `ago` pipe starts from, such as `provideRelativeTime({ numeric: 'always', now: m.just_now() })`.
+ * Provides the default options of every `ago` pipe, such as
+ * `provideRelativeTime({ numeric: 'always', now: m.just_now() })`.
  *
  * @remarks
  * Options given to the pipe itself take precedence.
@@ -22,7 +23,7 @@ export function provideRelativeTime(options: RelativeTimeOptions): EnvironmentPr
  * Provides a pipe that formats a time relative to now in the app's `LOCALE_ID`, such as `{{ run.startedAt | ago: now() }}`.
  *
  * @remarks
- * Pass the page's own now from {@link injectNow}, so every time on the page updates together.
+ * Pass the current time from {@link injectNow}, so every time on the page updates together.
  */
 @Pipe({ name: 'ago' })
 export class AgoPipe implements PipeTransform {
@@ -34,8 +35,8 @@ export class AgoPipe implements PipeTransform {
      *
      * @param time - The time, as an ISO 8601 string or milliseconds since the epoch.
      * @param nowMs - The current time, in milliseconds since the epoch.
-     * @param options - The options, over those from {@link provideRelativeTime}.
-     * @returns The relative time, such as "12 minutes ago", or {@link RelativeTimeOptions.missing} if `time` is missing or cannot be parsed.
+     * @param options - The options, which override those from {@link provideRelativeTime}.
+     * @returns The relative time, such as "12 minutes ago", or {@link RelativeTimeOptions.missing} if `time` is `null`, `undefined`, or cannot be parsed.
      */
     transform(time: string | number | null | undefined, nowMs: number, options: RelativeTimeOptions = {}): string {
         return relativeTime(time, nowMs, this.locale, { ...this.options, ...options });

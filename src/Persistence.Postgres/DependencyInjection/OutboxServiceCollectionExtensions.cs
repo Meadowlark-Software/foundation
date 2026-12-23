@@ -31,12 +31,12 @@ public static class OutboxServiceCollectionExtensions
     /// <para>
     /// Each pass of the job reads up to <see cref="OutboxSettings.BatchSize"/> due events, oldest first, passes each to
     /// its <see cref="IOutboxHandler{TEvent}"/>, and deletes it. When the service runs in more than one process, add
-    /// <c>AddPostgresJobLock</c> so one process delivers.
+    /// <c>AddPostgresJobLock</c> so only one process delivers.
     /// </para>
     /// <para>
     /// The <c>Meadowlark.Foundation.Persistence.Postgres</c> meter counts deliveries in
-    /// <c>meadowlark.outbox.deliveries</c>, tagged by <c>outbox</c>, <c>event</c> and <c>outcome</c> (<c>delivered</c>,
-    /// <c>failed</c> or <c>stuck</c>), and records in <c>meadowlark.outbox.delivery.wait</c> how long each delivered
+    /// <c>meadowlark.outbox.deliveries</c>, tagged by <c>outbox</c>, <c>event</c>, and <c>outcome</c> (<c>delivered</c>,
+    /// <c>failed</c>, or <c>stuck</c>), and records in <c>meadowlark.outbox.delivery.wait</c> how long each delivered
     /// event waited, in seconds.
     /// </para>
     /// <para>
@@ -83,8 +83,8 @@ public static class OutboxServiceCollectionExtensions
     /// The context has no outbox, or already carries the event type or another type with the name.
     /// </exception>
     /// <remarks>
-    /// Each event is stored as JSON under the name, so keep the name the same when the type is renamed, or stored
-    /// events are stranded.
+    /// Each event is stored as JSON under the name. Keep the name when you rename the type, or the events already stored
+    /// cannot be delivered.
     /// </remarks>
     public static IServiceCollection AddOutboxEvent<TContext, TEvent, THandler>(this IServiceCollection services, string name)
         where TContext : DbContext
@@ -92,7 +92,7 @@ public static class OutboxServiceCollectionExtensions
         where THandler : class, IOutboxHandler<TEvent>
     {
         var events = services.FirstOrDefault(descriptor => descriptor.ServiceType == typeof(OutboxEvents<TContext>))?.ImplementationInstance as OutboxEvents<TContext>
-            ?? throw new InvalidOperationException($"{typeof(TContext).Name} has no outbox; call AddOutbox<{typeof(TContext).Name}> first.");
+            ?? throw new InvalidOperationException($"{typeof(TContext).Name} has no outbox. Call AddOutbox<{typeof(TContext).Name}> first.");
 
         events.Add(typeof(TEvent), name);
         services.TryAddScoped<IOutboxHandler<TEvent>, THandler>();

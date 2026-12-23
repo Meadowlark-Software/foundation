@@ -190,7 +190,7 @@ public sealed class PhysicalFileContentTests : FileContentContract<PhysicalSubje
 
 public sealed class InMemoryFileContentTests : FileContentContract<InMemorySubject>;
 
-// Static because it holds only constants, and outside the generic contract so every implementation is given the same ones.
+// Static because it holds only constants, and outside the generic contract so that every implementation shares them.
 file static class Samples
 {
     public static readonly ImmutableArray<byte> Bytes = [0, 1, 2, 254, 255];

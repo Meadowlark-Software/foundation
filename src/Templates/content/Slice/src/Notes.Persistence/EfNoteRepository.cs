@@ -7,7 +7,7 @@ namespace Meadowlark.Starling.Notes.Persistence;
 
 internal sealed class EfNoteRepository : INoteRepository
 {
-    // The order of the index in NotesContext, so each page is read straight from it.
+    // Matches the index in NotesContext, so each page is read from the index.
     private static readonly KeysetOrder<NoteRow, DateTimeOffset, long> Newest = new(row => row.WrittenAt, row => row.Id, Descending: true);
 
     private readonly NotesContext _context;

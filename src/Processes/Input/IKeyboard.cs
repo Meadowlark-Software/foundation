@@ -5,7 +5,7 @@ namespace Meadowlark.Foundation.Processes.Input;
 public interface IKeyboard
 {
     /// <summary>Gets a value indicating whether the keyboard can press keys.</summary>
-    /// <remarks>A keyboard that cannot press keys stands in where no keyboard is available.</remarks>
+    /// <remarks>The value is <see langword="false"/> for a placeholder used where no keyboard is available.</remarks>
     bool CanPress { get; }
 
     /// <summary>Presses a key and leaves it down.</summary>

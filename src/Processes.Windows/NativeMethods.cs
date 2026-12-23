@@ -135,12 +135,17 @@ internal static partial class NativeMethods
     }
 
     /// <summary>Represents one privilege's new state: a variable-length array declared with a single entry.</summary>
+    /// <remarks><see cref="Attributes"/> is <see cref="PrivilegeEnabled"/> to enable the privilege, or 0 to disable it.</remarks>
     [StructLayout(LayoutKind.Sequential)]
     internal struct TokenPrivileges
     {
         public uint PrivilegeCount;
-        public Luid Privileges;
+        public Luid Privilege;
+        public uint Attributes;
     }
+
+    /// <summary><c>SE_PRIVILEGE_ENABLED</c>.</summary>
+    internal const uint PrivilegeEnabled = 0x00000002;
 
     /// <summary>Represents what Windows reports about one region of the target's address space.</summary>
     /// <remarks>

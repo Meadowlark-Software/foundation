@@ -7,7 +7,7 @@ using Microsoft.Extensions.FileProviders;
 
 namespace Meadowlark.Foundation.Web;
 
-/// <summary>Provides the selection of the client's page for a request, and the browser caching of its files.</summary>
+/// <summary>Provides methods that select the client's page for a request and set the browser caching of its files.</summary>
 internal static partial class ClientPages
 {
     /// <summary>The page a prerendering build writes for every route it did not prerender.</summary>
@@ -41,8 +41,8 @@ internal static partial class ClientPages
 
         if (page is null)
         {
-            // In development the client's dev server serves the pages, so there is nothing here; a static site without
-            // a page of its own for a 404 is answered with a problem.
+            // In development, the client's dev server serves the pages, so there are none here. A static site without a
+            // 404 page is answered with a problem.
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             return Task.CompletedTask;
         }

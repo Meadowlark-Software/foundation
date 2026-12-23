@@ -1,17 +1,17 @@
 <Project>
   <!--
-    xUnit v3 sets XunitTestProject but not IsTestProject, which the rules for tests read. In targets because a package's
-    props may load after this package's, and a project file may set IsTestProject to false to opt out.
+    xUnit v3 sets XunitTestProject but not IsTestProject, which the rules for tests read. This is in targets because
+    xUnit's props may load after this package's, and a project file can set IsTestProject to false to opt out.
   -->
   <PropertyGroup Condition="'$(IsTestProject)' == '' and '$(XunitTestProject)' == 'true'">
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
 
   <!--
-    Only a package documents its public surface, so only a packable project writes a documentation file, and only it
-    reports CS1591 for a public member without docs. Elsewhere names and design carry the meaning. In targets because a
-    project file may set IsPackable and test frameworks set IsTestProject after the props files run; DocumentationFile
-    is cleared too, because the SDK derives it from GenerateDocumentationFile before these targets are imported.
+    Only a packable project writes a documentation file, so only it reports CS1591 for a public member without docs.
+    This is in targets because project files can set IsPackable, and test frameworks set IsTestProject, after the props
+    files run. DocumentationFile is cleared too, because the SDK derives it from GenerateDocumentationFile before it
+    imports these targets.
   -->
   <PropertyGroup Condition="'$(IsPackable)' == 'false' or '$(IsTestProject)' == 'true'">
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
@@ -19,10 +19,9 @@
   </PropertyGroup>
 
   <!--
-    The rules are warnings, which TreatWarningsAsErrors fails the build on. MeadowlarkCountOnly leaves them warnings, so
-    a repository being converted to the rules can build every project and count what fails by rule; an error in one
-    project would stop its dependents from building. A build skipped as up to date reports no warnings, so the mode is
-    written to a file the compiler takes as an input, and the next build in the other mode compiles again.
+    MeadowlarkCountOnly keeps the rules as warnings instead of errors. An error in one project stops its dependents from
+    building, so without it a repository being converted to the rules could not count every failure. An up-to-date build
+    reports no warnings, so the target below writes the mode to a compiler input, and changing the mode recompiles.
   -->
   <PropertyGroup Condition="'$(MeadowlarkCountOnly)' == 'true'">
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
@@ -42,9 +41,9 @@
   </Target>
 
   <!--
-    A package that names the version it was last released at, in PackageValidationBaselineVersion, is compared with
-    that version when it is packed, and a breaking change fails the pack unless the version was raised for it: the
-    minor version before 1.0, the major after. In targets because the version is set in the project file.
+    Packing compares a package with its last released version, named in PackageValidationBaselineVersion. A breaking
+    change fails the pack unless the version was raised for it: the minor version before 1.0, or the major version
+    after. This is in targets because a project file can set the version.
   -->
   <PropertyGroup Condition="'$(PackageValidationBaselineVersion)' != ''">
     <_MeadowlarkBaseline>$([System.Version]::Parse($([System.Text.RegularExpressions.Regex]::Match('$(PackageValidationBaselineVersion)', '^\d+\.\d+\.\d+').Value)))</_MeadowlarkBaseline>
@@ -62,9 +61,9 @@
   </PropertyGroup>
 
   <!--
-    dotnet ef writes each migration as <timestamp>_<Name>.cs, with an underscore in its class name, an unsealed class and
-    constant arrays, and marks only the Designer file and the model snapshot as generated. A migration is regenerated,
-    never edited, so the analyzers treat it as generated code too, through a global analyzer config naming each file.
+    dotnet ef writes each migration as <timestamp>_<Name>.cs, with code that breaks the rules, such as an unsealed
+    class, but marks only the Designer file and the model snapshot as generated. A migration is regenerated, never
+    edited, so a global analyzer config that names each file marks it as generated too.
   -->
   <Target Name="_MeadowlarkTreatMigrationsAsGenerated" BeforeTargets="CoreCompile">
     <ItemGroup>

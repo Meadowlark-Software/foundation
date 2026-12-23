@@ -71,8 +71,8 @@ public sealed class FormatPolicy
         if (!IsSupported(version))
         {
             throw new InvalidDataException(
-                $"'{source}' states {Name} version '{version}', and this build reads {string.Join(" or ", ReadableMajors.Select(major => $"'{major}.x'"))} "
-                + $"(it writes '{CurrentVersion}').");
+                $"'{source}' states {Name} version '{version}', but this build reads {string.Join(" or ", ReadableMajors.Select(major => $"'{major}.x'"))} "
+                + $"and writes '{CurrentVersion}'.");
         }
     }
 }

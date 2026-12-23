@@ -70,7 +70,7 @@ public static class SettingsHostApplicationBuilderExtensions
             FileProvider = environment.ContentRootFileProvider,
         };
 
-        // Straight after the tracked files, not at the end, so user secrets and environment variables still win.
+        // After the tracked files, not at the end, so that user secrets and environment variables still override it.
         if (lastTracked < 0)
         {
             sources.Add(source);
@@ -117,7 +117,7 @@ public static class SettingsHostApplicationBuilderExtensions
     {
         if (builder.Services.Any(descriptor => descriptor.ServiceType == typeof(TSettings)))
         {
-            throw new InvalidOperationException($"{typeof(TSettings).Name} is already registered; call AddSettings once for each settings type.");
+            throw new InvalidOperationException($"{typeof(TSettings).Name} is already registered. Call AddSettings once for each settings type.");
         }
 
         var settings = SettingsReader.Read(builder.Configuration, section, configure);

@@ -159,7 +159,7 @@ public sealed class PrimaryConstructorCodeFixProviderTests
             {
                 private readonly IClock _clock;
 
-                /// <summary>Initializes a new instance of <see cref="Timer"/>.</summary>
+                /// <summary>Initializes a new instance of the <see cref="Timer"/> class.</summary>
                 /// <param name="clock">The clock it reads.</param>
                 public Timer(IClock clock)
                 {

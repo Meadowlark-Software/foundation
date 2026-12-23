@@ -77,7 +77,7 @@ public sealed class KeyVaultDataProtectionTests
     [Fact]
     public async Task PublishedThePlatformsOwnDataProtectionIsTurnedOffForTheService()
     {
-        // Container Apps would otherwise configure the app's data protection itself, beside the key the service is given.
+        // Otherwise, Container Apps would also configure the app's data protection.
         var files = await PublishAsync();
 
         Assert.Contains("autoConfigureDataProtection:false", Squeezed(files[ApiBicep]), StringComparison.Ordinal);
@@ -86,7 +86,7 @@ public sealed class KeyVaultDataProtectionTests
     [Fact]
     public async Task PublishedAsAJobTheServiceIsGivenTheSameRoleAndSettings()
     {
-        // The migration job stores the keys a year ahead, so it wraps them as the services unwrap them.
+        // The migration job stores keys a year ahead, so it must wrap them with the key the services unwrap them with.
         var files = await Model.PublishAsync(builder =>
         {
             builder.AddAzureContainerAppEnvironment(Environment);
@@ -107,7 +107,8 @@ public sealed class KeyVaultDataProtectionTests
     [Fact]
     public async Task TheServiceDatabasesMigrationJobAndItsServiceShareTheKey()
     {
-        // Called before the job is customized as well as after, as the job is decided only once the app starts.
+        // Called both before and after the job is customized, because whether it is a job is decided only when the app
+        // starts.
         var files = await Model.PublishAsync(builder =>
         {
             builder.AddAzureContainerAppEnvironment(Environment);
@@ -128,7 +129,8 @@ public sealed class KeyVaultDataProtectionTests
     [Fact]
     public async Task PublishedAServiceThatReadsASecretOfTheVaultKeepsItsRoleToReadIt()
     {
-        // The Crypto User assignment replaced the Secrets User role Aspire gives a service that references the vault.
+        // The Crypto User assignment must not replace the Secrets User role Aspire gives a service that references the
+        // vault.
         var files = await Model.PublishAsync(builder =>
         {
             builder.AddAzureContainerAppEnvironment(Environment);
@@ -147,7 +149,7 @@ public sealed class KeyVaultDataProtectionTests
     [Fact]
     public async Task GivenTheServiceDatabasesVaultTheMigrationJobStillReadsTheAdministratorsConnectionString()
     {
-        // The job lost its Secrets User role on the vault, so the deploy could not run the migrations.
+        // Without its Secrets User role on the vault, the job could not run the migrations.
         var files = await Model.PublishAsync(builder =>
         {
             builder.AddAzureContainerAppEnvironment(Environment);
@@ -197,7 +199,7 @@ public sealed class KeyVaultDataProtectionTests
     [Fact]
     public async Task PublishedTheVaultHasPurgeProtection()
     {
-        // Purging the vault would lose the key, signing everyone out and leaving whatever the keys protected unreadable.
+        // Purging the vault would lose the key, which signs everyone out and leaves the protected data unreadable.
         var files = await PublishAsync();
 
         Assert.Contains("enablePurgeProtection:true", Squeezed(files[VaultBicep]), StringComparison.Ordinal);
@@ -230,7 +232,7 @@ public sealed class KeyVaultDataProtectionTests
         var refused = Assert.Throws<InvalidOperationException>(
             () => worker.WithKeyVaultDataProtection(vault, new KeyVaultDataProtectionOptions { PurgeProtection = false }));
 
-        Assert.Contains($"'{Worker}' asks for purge protection off on the vault '{Vault}', which '{Api}' asked for on", refused.Message, StringComparison.Ordinal);
+        Assert.Contains($"'{Worker}' turns purge protection off for the vault '{Vault}', but '{Api}' turned it on", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]

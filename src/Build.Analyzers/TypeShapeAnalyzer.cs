@@ -7,12 +7,12 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace Meadowlark.Foundation.Build.Analyzers;
 
-// Each declaration is measured, so the parts of a partial type are measured apart. Records are exempt from the
-// constructor limit: their parameters are data, not dependencies. Tests are exempt from the method limit, since one test
-// per behavior makes a long class that still reads clearly; the line limit bounds them, and their helpers still count.
-// Each limit is its own rule, with its own severity and suppression, and its own threshold, which an .editorconfig
-// section may raise or lower for the files it covers. A ceiling is a debt recorded for one file: it lets that file's
-// code past the limit, and MF0015 reports it once the code is smaller, so the debt only shrinks.
+// Each part of a partial type is measured on its own. Records are exempt from the constructor limit, because their
+// parameters are data, not dependencies. Test methods are exempt from the method limit, because a class with one test
+// per behavior is long but clear; the line limit still applies, and helper methods still count. Each limit is its own
+// rule, so it has its own severity and suppression. An .editorconfig section can raise or lower a limit for the files
+// it covers. A ceiling lets one file exceed a limit, and MF0015 reports it when the code is smaller, so the excess only
+// shrinks.
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
 {
@@ -53,24 +53,24 @@ public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor TypeLinesRule = CreateRule(
         TypeLinesId,
         "Keep types short",
-        "A type stays under 800 lines, or the lines meadowlark_max_type_lines sets. Each part of a partial type is "
+        "A type has at most 800 lines, or the number meadowlark_max_type_lines sets. Each part of a partial type is "
             + "measured on its own.");
 
     private static readonly DiagnosticDescriptor MethodsRule = CreateRule(
         MethodsId,
-        "Keep types to a few methods",
+        "Limit the number of methods in a type",
         "A type has at most 20 methods, or the number meadowlark_max_methods sets. Methods with xUnit's [Fact], or an "
-            + "attribute derived from it such as [Theory], do not count.");
+            + "attribute derived from it, such as [Theory], do not count.");
 
     private static readonly DiagnosticDescriptor ConstructorParametersRule = CreateRule(
         ConstructorParametersId,
-        "Keep constructors to a few dependencies",
+        "Limit the number of constructor parameters",
         "A class or struct's constructor takes at most 6 parameters, or the number "
-            + "meadowlark_max_constructor_parameters sets; records are exempt. Never build a dependency with new or "
-            + "make it optional to stay under.");
+            + "meadowlark_max_constructor_parameters sets. Records are exempt. Do not create a dependency with new "
+            + "or make it optional to stay within the limit.");
 
     private static readonly DiagnosticDescriptor MethodLinesRule = CreateRule(
-        MethodLinesId, "Keep methods short", "A method stays under 150 lines, or the lines meadowlark_max_method_lines sets.");
+        MethodLinesId, "Keep methods short", "A method has at most 150 lines, or the number meadowlark_max_method_lines sets.");
 
     private static readonly Shape TypeLines = new(
         TypeLinesRule,
@@ -86,7 +86,7 @@ public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
         MethodsCeilingKey,
         MaxMethods,
         value => $"has {value} methods",
-        value => $"its busiest type has {value} methods");
+        value => $"no type has more than {value} methods");
 
     private static readonly Shape ConstructorParameters = new(
         ConstructorParametersRule,
@@ -113,12 +113,12 @@ public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
         category: "Design",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A ceiling records a file's debt against a size limit, so it comes down as the code shrinks, and "
-            + "goes once the code is within the limit. Set meadowlark_type_lines_ceiling, meadowlark_methods_ceiling, "
-            + "meadowlark_constructor_parameters_ceiling or meadowlark_method_lines_ceiling in an .editorconfig "
-            + "section for the file alone; the code can grow to it and no further. Prefer a ceiling to suppressing a "
-            + "size rule, which lets the code keep growing. A limit or ceiling that is not a positive whole number is "
-            + "ignored.",
+        description: "A ceiling lets one file exceed a size limit, up to the ceiling. Lower it as the code shrinks, and "
+            + "remove it when the code is within the limit. Set meadowlark_type_lines_ceiling, "
+            + "meadowlark_methods_ceiling, meadowlark_constructor_parameters_ceiling, or "
+            + "meadowlark_method_lines_ceiling in an .editorconfig section for that file alone. Prefer a ceiling to "
+            + "suppressing a size rule, which lets the code keep growing. A limit or ceiling that is not a positive "
+            + "whole number is ignored.",
         helpLinkUri: HelpLink.To("size-limits"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
@@ -159,7 +159,7 @@ public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
             {
                 var bound = ceiling > limit ? $"its ceiling is {ceiling}" : $"the limit is {limit}";
                 context.ReportDiagnostic(Diagnostic.Create(
-                    shape.Rule, identifier.GetLocation(), identifier.ValueText, $"{shape.Breach(value)}; {bound}"));
+                    shape.Rule, identifier.GetLocation(), identifier.ValueText, $"{shape.Breach(value)}, but {bound}"));
             }
         }
 
@@ -197,7 +197,7 @@ public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    // Reported at the file's start, as the ceiling lives in an .editorconfig the compiler cannot point into.
+    // Reported at the file's start, because a diagnostic cannot point into the .editorconfig that sets the ceiling.
     private static void ReportLooseCeiling(
         SemanticModelAnalysisContext context, AnalyzerConfigOptions options, Shape shape, int largest)
     {
@@ -207,7 +207,7 @@ public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
         }
 
         var limit = Value(options, shape.LimitKey) ?? shape.Standard;
-        var advice = largest > limit ? $"lower it to {largest}" : $"remove it, since the code is within the limit of {limit}";
+        var advice = largest > limit ? $"lower it to {largest}" : $"remove it, because the code is within the limit of {limit}";
         context.ReportDiagnostic(Diagnostic.Create(
             LooseCeiling,
             Location.Create(context.SemanticModel.SyntaxTree, new TextSpan(0, 0)),
@@ -217,8 +217,7 @@ public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
             advice));
     }
 
-    // A value that is not a positive whole number is ignored rather than reported, as the compiler ignores an
-    // .editorconfig key it does not know.
+    // A value that is not a positive whole number is ignored, as the compiler ignores an unknown .editorconfig key.
     private static int? Value(AnalyzerConfigOptions options, string key) =>
         options.TryGetValue(key, out var text)
         && int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var value)
@@ -250,8 +249,8 @@ public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
         return span.EndLinePosition.Line - span.StartLinePosition.Line + 1;
     }
 
-    // One size limit: its rule, its keys, its standard value, and how a breach and a file's largest value read. A class,
-    // not a record, since the analyzers target netstandard2.0.
+    // One size limit, with the text for a breach and for a file's largest value. A class, not a record, because the
+    // analyzers target netstandard2.0.
     private sealed class Shape
     {
         public Shape(

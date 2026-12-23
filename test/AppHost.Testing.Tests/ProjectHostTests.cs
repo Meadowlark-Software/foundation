@@ -44,7 +44,7 @@ public sealed class ProjectHostTests
     [Fact]
     public async Task APublishedWebHostNotToldOfTheIngressStopsTheBuild()
     {
-        // Aspire has every published project with an endpoint read the forwarded headers itself.
+        // Aspire enables forwarded headers for every published project that has an endpoint.
         var api = Model.CreatePublishBuilder().AddDotnetProject(Api, Model.ApiProject);
 
         var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => BuildWebAsync(api.Resource, TestHosts.OrdersApiAsync));
@@ -158,6 +158,61 @@ public sealed class ProjectHostTests
     }
 
     [Fact]
+    public async Task AValueOnlyTheDeploymentSetsIsWhatTheHostReads()
+    {
+        using var host = await BuildWebAsync(
+            ContainerAppsApi().Resource,
+            TestHosts.OrdersApiAsync,
+            new ProjectHostOptions { DeploymentValues = new Dictionary<string, string> { [LimitVariable] = OtherLimit } });
+
+        Assert.Equal(7, host.Services.GetRequiredService<TestHosts.OrdersSettings>().Limit);
+    }
+
+    [Fact]
+    public async Task ADeploymentValueTheAppHostNowGivesIsRefused()
+    {
+        var api = ContainerAppsApi().WithEnvironment(LimitVariable, Limit);
+
+        var refusal = await Assert.ThrowsAsync<ArgumentException>(() => BuildWebAsync(
+            api.Resource,
+            TestHosts.OrdersApiAsync,
+            new ProjectHostOptions { DeploymentValues = new Dictionary<string, string> { ["ORDERS__LIMIT"] = OtherLimit } }));
+
+        Assert.Contains("Remove it from ProjectHostOptions.DeploymentValues", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AResourceTheAppHostDoesNotHaveIsRefusedWithTheOnesItHas()
+    {
+        var resources = new IResource[] { OrdersJob().Resource, ContainerAppsApi().Resource };
+
+        var refusal = Assert.Throws<ArgumentException>(() => ProjectHost.ResourceNamed(resources, "orders"));
+
+        Assert.Contains($"{Api}, {Job}", refusal.Message, StringComparison.Ordinal);
+        Assert.Same(resources[0], ProjectHost.ResourceNamed(resources, Job));
+    }
+
+    [Fact]
+    public async Task ALibraryGivenAsTheAppHostIsRefused()
+    {
+        var library = typeof(ProjectHost).Assembly;
+
+        var refusal = await Assert.ThrowsAsync<ArgumentException>(
+            () => ProjectHost.BuildPublishedAsync(library, Api, library, cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.Contains("Pass the app host's assembly", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task APublishedAppHostIsNotReadAsARunningOne()
+    {
+        var library = typeof(ProjectHost).Assembly;
+
+        await Assert.ThrowsAsync<ArgumentException>(() => ProjectHost.BuildPublishedAsync(
+            library, Api, library, new ProjectHostOptions { Operation = DistributedApplicationOperation.Run }, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task AnOptionCheckedAsTheHostStartsIsChecked()
     {
         var job = Model.CreatePublishBuilder().AddExecutable(Job, "dotnet", ".").WithEnvironment(LimitVariable, "0");
@@ -175,10 +230,10 @@ public sealed class ProjectHostTests
         var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => BuildGenericAsync(job.Resource, TestHosts.OrdersJob));
 
         Assert.Contains($"the app host gives {Job}", refusal.Message, StringComparison.Ordinal);
-        Assert.Contains($"{LimitVariable} hold the expressions a deployment resolves", refusal.Message, StringComparison.Ordinal);
+        Assert.Contains($"{LimitVariable} are expressions that a deployment resolves", refusal.Message, StringComparison.Ordinal);
     }
 
-    // The host runs in Production, where .NET checks none of this and the service failed when it was first needed.
+    // The host runs in Production, where .NET does not check services, so a missing one fails only when it is first needed.
     [Fact]
     public async Task EachServiceTheHostCannotMakeIsNamed()
     {
@@ -214,7 +269,7 @@ public sealed class ProjectHostTests
         using var host = await BuildGenericAsync(OrdersJob().Resource, TestHosts.UnmadeJob);
 
         Assert.Equal(0, host.Services.GetRequiredService<TestHosts.Makings>().Count);
-        // Made from the root, which a container that validates its scopes refuses.
+        // Resolves a scoped service from the root, which a container that validates scopes refuses.
         Assert.NotNull(host.Services.GetRequiredService<TestHosts.CountedBasket>());
         Assert.Equal(1, host.Services.GetRequiredService<TestHosts.Makings>().Count);
     }

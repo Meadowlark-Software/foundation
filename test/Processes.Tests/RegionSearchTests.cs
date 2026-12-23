@@ -4,7 +4,7 @@ using NSubstitute;
 
 namespace Meadowlark.Foundation.Processes.Tests;
 
-/// <summary>The searches every reader runs over its regions, against a reader that is nothing but byte arrays.</summary>
+/// <summary>Tests the searches over a reader whose regions are byte arrays.</summary>
 public sealed class RegionSearchTests
 {
     private const long Base = 0x10_0000;
@@ -37,8 +37,8 @@ public sealed class RegionSearchTests
     [Fact]
     public void ANeedleStraddlingAChunkBoundaryIsFound()
     {
-        // The needle spans bytes 14..17 of a region read in 16-byte chunks, so it lies whole in neither the first
-        // chunk nor the second unless the plan overlaps them.
+        // The needle is at bytes 14 to 17 of a region read in 16-byte chunks, so without overlap neither chunk would hold
+        // all of it.
         var reader = ReaderOver(parallelism: 1, chunkSize: 16, RegionsWithNeedleAt(1, offset: 14));
 
         var result = RegionSearch.FindBytes(reader, Needle, MemoryScope.Searchable, maximum: 8, maximumBytes: 1 << 20);
@@ -55,6 +55,65 @@ public sealed class RegionSearchTests
 
         Assert.True(result.StoppedAtBudget);
         Assert.True(result.BytesScanned <= 128);
+    }
+
+    /// <remarks>
+    /// Chunks overlap, so reading whole regions takes more bytes than the regions hold. That must not use up the budget
+    /// before the last chunk.
+    /// </remarks>
+    [Theory]
+    [InlineData(256)]
+    [InlineData(1 << 20)]
+    public void ABudgetThatCoversTheRegionReachesItsLastChunk(long maximumBytes)
+    {
+        var bytes = new byte[256];
+        Needle.CopyTo(bytes.AsSpan(250));
+        var bytesReader = ReaderOver(parallelism: 1, chunkSize: 64, [bytes]);
+
+        var pointers = new byte[256];
+        BinaryPrimitives.WriteInt64LittleEndian(pointers.AsSpan(248), Target);
+        var pointerReader = ReaderOver(parallelism: 1, chunkSize: 64, [pointers]);
+
+        var children = new byte[256];
+        BinaryPrimitives.WriteInt64LittleEndian(children.AsSpan(248), Parent);
+        var childReader = ReaderOver(parallelism: 1, chunkSize: 64, [children]);
+
+        var found = RegionSearch.FindBytes(bytesReader, Needle, MemoryScope.Searchable, maximum: 8, maximumBytes);
+        var to = RegionSearch.FindPointersTo(pointerReader, [Target], MemoryScope.Searchable, maximum: 8, maximumBytes);
+        var into = RegionSearch.FindPointersInto(
+            pointerReader, Target, 0x100, MemoryScope.Searchable, maximum: 8, maximumBytes);
+        var child = RegionSearch.FindChild(
+            childReader, Parent, backOffset: 16, span: 24, MemoryScope.Searchable, maximum: 8, maximumBytes);
+
+        Assert.Equal([(nint)(Base + 250)], found.Hits);
+        Assert.Equal([new PointerHit((nint)(Base + 248), Target)], to.Hits);
+        Assert.Equal([new PointerHit((nint)(Base + 248), Target)], into.Hits);
+        Assert.Equal([new ChildHit((nint)(Base + 232), 16)], child.Hits);
+        Assert.False(found.StoppedAtBudget || to.StoppedAtBudget || into.StoppedAtBudget || child.StoppedAtBudget);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    public void OverlapInEarlierRegionsDoesNotKeepASearchFromTheLastOne(int parallelism)
+    {
+        var reader = ReaderOver(parallelism, chunkSize: 16, RegionsWithNeedleAt(8, offset: 250));
+
+        var result = RegionSearch.FindBytes(reader, Needle, MemoryScope.Searchable, maximum: 16, maximumBytes: 8 * 256);
+
+        Assert.Equal([.. Enumerable.Range(0, 8).Select(index => (nint)(Base + (index * Stride) + 250))], result.Hits);
+        Assert.False(result.StoppedAtBudget);
+    }
+
+    [Fact]
+    public void ABudgetThatEndsInARegionReadsThatRegionOnlyInPart()
+    {
+        var reader = ReaderOver(parallelism: 1, chunkSize: 64, RegionsWithNeedleAt(2, offset: 250));
+
+        var result = RegionSearch.FindBytes(reader, Needle, MemoryScope.Searchable, maximum: 8, maximumBytes: 256 + 64);
+
+        Assert.Equal([(nint)(Base + 250)], result.Hits);
+        Assert.True(result.StoppedAtBudget);
     }
 
     [Fact]
@@ -109,7 +168,7 @@ public sealed class RegionSearchTests
             return bytes;
         })];
 
-    /// <summary>A reader whose regions are the given arrays, one every <see cref="Stride"/> bytes from <see cref="Base"/>.</summary>
+    /// <summary>Creates a reader whose regions are the given arrays, one every <see cref="Stride"/> bytes from <see cref="Base"/>.</summary>
     private static IMemoryReader ReaderOver(int parallelism, int chunkSize, byte[][] contents)
     {
         var regions = contents

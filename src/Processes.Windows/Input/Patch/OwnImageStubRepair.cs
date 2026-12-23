@@ -5,8 +5,8 @@ namespace Meadowlark.Foundation.Processes.Windows.Input.Patch;
 /// <summary>Restores patched exports from this process's own copy of <c>user32.dll</c>.</summary>
 /// <remarks>
 /// A system DLL loads at the same base in every process until reboot, so when the two images match in size and headers,
-/// this process's bytes are the target's original bytes. A target that is this process has no second copy, so its stubs
-/// are refused.
+/// this process's bytes are the target's original bytes. If the target is this process, no second copy exists and its
+/// stubs cannot be restored.
 /// </remarks>
 internal sealed class OwnImageStubRepair : IStaleStubRepair
 {
@@ -38,13 +38,13 @@ internal sealed class OwnImageStubRepair : IStaleStubRepair
             return [];
         }
 
-        var left = $"{string.Join(", ", stubbed)} in pid {target.ProcessId} still hold(s) a patch's stub from a session " +
-            "that ended without restoring, most often a killed run";
+        var left = $"{string.Join(", ", stubbed)} in process {target.ProcessId} still hold(s) a stub from a session that " +
+            "ended without restoring it";
 
         if (target.ProcessId == _environment.ProcessId)
         {
             throw new InvalidOperationException(
-                $"{left}, and the target is this process, so no unpatched copy exists to restore from. Nothing was written.");
+                $"{left}, and the target is this process, so there is no unpatched copy to restore from. Nothing was written.");
         }
 
         using var self = _processes.Open(_environment.ProcessId);
@@ -55,9 +55,9 @@ internal sealed class OwnImageStubRepair : IStaleStubRepair
             !self.Read(mine.BaseAddress, HeaderIdentityBytes).AsSpan().SequenceEqual(target.Read(theirs.BaseAddress, HeaderIdentityBytes)))
         {
             throw new InvalidOperationException(
-                $"{left}, and this process maps a different user32.dll build ({mine.ImageSize} against {theirs.ImageSize} " +
-                "byte(s), or headers that differ), so its bytes are not the target's original. Nothing was written. Run " +
-                "run the repair from a process with a matching user32.dll.");
+                $"{left}, and this process has a different user32.dll build, so it has no copy of the target's original " +
+                $"bytes. The image is {mine.ImageSize} byte(s) here and {theirs.ImageSize} in the target, or the headers " +
+                "differ. Nothing was written. Run the repair from a process with a matching user32.dll.");
         }
 
         foreach (var name in stubbed)
@@ -67,7 +67,7 @@ internal sealed class OwnImageStubRepair : IStaleStubRepair
 
             if (EntryStubs.IsStubbed(target.Read(exports[name].Address, EntryStubs.SignatureLength)))
             {
-                throw new InvalidOperationException($"{name} in pid {target.ProcessId} still reads as a stub after its restore.");
+                throw new InvalidOperationException($"{name} in process {target.ProcessId} still holds a stub after it was restored.");
             }
         }
 

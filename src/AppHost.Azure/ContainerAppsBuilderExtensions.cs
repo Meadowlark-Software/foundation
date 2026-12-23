@@ -20,8 +20,8 @@ public static class ContainerAppsBuilderExtensions
     /// workload-profile environments Aspire creates. Pass it to <see cref="PublishBehindContainerAppsIngress"/>.
     /// </summary>
     /// <remarks>
-    /// Azure does not document where the ingress's requests come from; this network contains the ranges Azure reserves for
-    /// an environment's infrastructure. If the ingress uses another address, a service that trusts only this network sees
+    /// Azure does not document the addresses the ingress uses. This network contains the ranges Azure reserves for an
+    /// environment's infrastructure. If the ingress uses another address, a service that trusts only this network sees
     /// every visitor as the ingress and every request as plain HTTP, so check the address requests come from after the
     /// first deployment.
     /// </remarks>
@@ -35,11 +35,11 @@ public static class ContainerAppsBuilderExtensions
     /// <returns>The resource builder, for chaining.</returns>
     /// <remarks>
     /// <para>
-    /// Sets <c>ASPNETCORE_FORWARDEDHEADERS_ENABLED</c> and <c>ForwardedHeaders__TrustAnyProxy</c>. The ingress has no fixed
-    /// address, so no proxy can be listed; without the headers, every visitor appears to be the ingress, and rate limits
-    /// count them all as one. Both are needed: Aspire sets <c>ASPNETCORE_FORWARDEDHEADERS_ENABLED</c> unless
-    /// <c>DisableForwardedHeaders()</c> is called, and <c>Meadowlark.Foundation.Web</c> fails to start when it is set
-    /// with no proxy listed and <c>TrustAnyProxy</c> unset.
+    /// Sets <c>ASPNETCORE_FORWARDEDHEADERS_ENABLED</c> and <c>ForwardedHeaders__TrustAnyProxy</c>. Without the headers,
+    /// every visitor appears to be the ingress, and rate limits count them all as one. Aspire sets
+    /// <c>ASPNETCORE_FORWARDEDHEADERS_ENABLED</c> itself unless <c>DisableForwardedHeaders()</c> is called, and
+    /// <c>Meadowlark.Foundation.Web</c> fails to start when it is set with no proxy listed and <c>TrustAnyProxy</c>
+    /// unset.
     /// </para>
     /// <para>
     /// Trusting any sender is safe only when the ingress is the only thing that can reach the container. In an environment
@@ -94,9 +94,9 @@ public static class ContainerAppsBuilderExtensions
     /// <returns>The resource builder, for chaining.</returns>
     /// <remarks>
     /// <para>
-    /// By default, a container app adds a replica for every ten concurrent requests, up to ten, so a flood of requests costs
-    /// up to ten times as much; and each replica keeps its own rate-limit counts and runs every scheduled job. One replica
-    /// suits an app with few users; a service that must stay up through a replica's restart sets its own scale with
+    /// By default, a container app adds a replica for every ten concurrent requests, up to ten. Each replica adds to
+    /// the cost, keeps its own rate-limit counts, and runs every scheduled job. One replica suits an app with few
+    /// users. For a service that must stay available while a replica restarts, set the scale with
     /// <c>PublishAsAzureContainerApp</c> instead.
     /// </para>
     /// <para>
@@ -131,7 +131,7 @@ public static class ContainerAppsBuilderExtensions
         return service;
     }
 
-    // Decided as the environment is read, once every resource and binding is in the model, not as this is called.
+    // Decided when the environment is read, because resources and bindings can be added after this call.
     private static IResourceBuilder<DotnetProjectResource> WithIngressEnvironment(
         this IResourceBuilder<DotnetProjectResource> service, string proxyVariable, string proxyValue)
     {

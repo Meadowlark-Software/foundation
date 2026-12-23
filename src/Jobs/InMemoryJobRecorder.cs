@@ -1,9 +1,9 @@
 namespace Meadowlark.Foundation.Jobs;
 
-/// <summary>Holds the statuses in a dictionary behind a lock; records for a job not registered are ignored.</summary>
+/// <summary>Represents a job recorder that holds the statuses in memory, and ignores records for a job that is not registered.</summary>
 internal sealed class InMemoryJobRecorder : IJobRecorder
 {
-    /// <summary>The longest error kept; a longer message is cut.</summary>
+    /// <summary>The maximum length of a recorded error, in characters. A longer message is truncated.</summary>
     public const int MaxErrorLength = 300;
 
     private readonly Lock _gate = new();
