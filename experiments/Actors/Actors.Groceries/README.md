@@ -24,15 +24,66 @@ podman run -d --name groceries-nats -p 127.0.0.1:4222:4222 -v groceries:/data na
 Then, from `experiments/Actors/`:
 
 ```bash
-dotnet run --project Actors.Groceries -- --urls http://0.0.0.0:5080
+dotnet run --project Actors.Groceries
 ```
 
-Open `http://<this computer's address>:5080` on each phone on the same network. Without `--urls`, only this computer can
-open it. `--nats` gives another address for the server.
-
-There is no sign-in: anyone on the network can read and change everything. Do not open it to the internet.
+Open `http://localhost:5080` and give any name. That works only in development, and only on the same computer. For your
+phones, [host it](#hosting-it).
 
 After a restart of the computer, start the container again with `podman start groceries-nats`.
+
+## Hosting it
+
+The app is one container. It needs a NATS server with JetStream, and a provider that people sign in through. Nobody gets
+in but those that the setting `SignIn:OpenId:AllowedPeople` lists. This puts it on Azure Container Apps, which stops it
+while nobody uses it. The first page after that takes some seconds.
+
+1. **A server for the data.** Container Apps has no disk that suits NATS, so use a hosted server, such as
+   [Synadia Cloud](https://www.synadia.com/cloud), whose free plan is enough. Create an account and a user there, and
+   download the user's credentials file.
+
+2. **Sign-in.** In the [Google Cloud console](https://console.cloud.google.com/auth/clients), create an OAuth client of
+   the type "Web application". Keep its client ID and secret. While its consent screen is in testing, add each person as
+   a test user.
+
+3. **The image.** Push it to a registry that you are signed in to, here one of Azure's. Azure runs x64, whatever your
+   computer is. From `experiments/Actors/`:
+
+   ```bash
+   az acr login --name <registry>
+   ```
+
+   ```bash
+   dotnet publish Actors.Groceries --os linux --arch x64 -t:PublishContainer -p:PublishAot=false -p:ContainerRegistry=<registry>.azurecr.io -p:ContainerImageTag=1
+   ```
+
+   On Linux with an x64 processor and clang, leave out `-p:PublishAot=false` to get a native program, which starts
+   sooner. It cannot be made on a Mac or Windows for Linux.
+
+4. **The app.** `az` asks for the client secret and does not show it:
+
+   ```bash
+   az deployment group create --resource-group <group> --template-file Actors.Groceries/deploy/main.bicep \
+     --query properties.outputs \
+     --parameters image=<registry>.azurecr.io/groceries:1 registryUser=<user> registryPassword=<password> \
+     people='["<your address>","<the other address>"]' clientId=<client ID> natsCredentials="$(cat <credentials file>)"
+   ```
+
+5. **The way back.** Add the `redirectUri` that this prints to the OAuth client's authorized redirect URIs. Then open
+   the `address`.
+
+For a new version, push another tag and repeat step 4 with it.
+
+| Setting | What it is |
+|---|---|
+| `SignIn__OpenId__AllowedPeople__0`, `__1`, … | Who may use the app. An email address counts only if the provider says that it is verified. Someone may also be listed by the provider's own ID, which the log gives when it refuses them |
+| `SignIn__OpenId__Authority`, `__ClientId`, `__ClientSecret` | The provider. One that does not say whether an address is verified, as Microsoft's does not, needs IDs in the list |
+| `Nats__Url`, `Nats__Credentials` | The server, and the text of its credentials file |
+| `Nats__MostBytes` | The most that the states, and each stream of events, may take. Synadia Cloud wants it |
+| `AllowedHosts` | The names the app answers to |
+
+A phone stays signed in for 90 days after it was last used, and a year at most. Signing out on one signs that person out
+on all, so do that if a phone is lost. Someone taken off the list is out once the app restarts.
 
 ## How it works
 
@@ -41,6 +92,7 @@ After a restart of the computer, start the container again with `podman start gr
 | `GroceryList` | The household | What to buy, and why each thing is on the list |
 | `Week` | The date of its Monday | Its dinners. It sends the list what they need |
 | `Cookbook` | The household | The meals |
+| `Safe` | The household | What the site needs to know who is signed in: the keys that sessions are signed with, and who signed out |
 | `Habits` | The household | How often each thing was bought: a projection of the trips that `GroceryList` publishes |
 
 A page follows the list, a week, and the cookbook over one connection, each with one call, such as `FollowGroceries`.
@@ -57,8 +109,22 @@ follows. Until then it shows what the person did as done.
 - `EventInfo` gave `Habits` both its key and when a thing was last bought, with nothing added to the event.
 - The app was killed while a page was open and in use. It was back in a third of a second, and nothing was lost.
 
+- Keeping sessions across restarts took one small actor, `Safe`, and no other store.
+
 ## What got in the way
 
+- With one name for its node, two versions of the app took it from each other during a deployment. Each container now
+  has its own name.
+- The free plan of a hosted server refuses a stream with no limit, and a stream with one drops its first events when it
+  is full, which would make a projection wrong. `NatsActors.OpenAsync` takes a limit now, and a full stream refuses
+  more.
+- The endpoints could be tested only with a node and a server. They need no more than `IActors` now, which the test kit
+  is too.
+- `Meadowlark.Foundation.Web` and `Web.SignIn` had no list of who may sign in, ended a session with the browser, and did
+  not publish as native AOT. They do all of that now. They still remember who signed out in memory only, unless given a
+  cache that lasts, which `SafeNotes.cs` is.
+- With no list of people, `Web.SignIn` lets in everyone the provider knows. For this app that would be anyone with a
+  Google account, so `SignIn.cs` takes a missing list for an empty one, with which the app does not start.
 - At first, three actors each kept a version and those who wait for the next one, with a handler to use them. An actor
   cannot tell that one who asked has given up, so those had to be limited too. The library follows actors now, and all
   of it is gone.
@@ -72,8 +138,9 @@ follows. Until then it shows what the person did as done.
 
 ## Not done
 
-- A page that was closed does not open without a connection. That takes a service worker, which browsers allow only over
-  HTTPS.
+- A page that was closed does not open without a connection. That takes a service worker.
+- Nothing copies the data anywhere else, nor from one server to another.
+- It has not run on Azure or Synadia Cloud yet, nor with a real provider, only against local stand-ins.
 - Amounts are kept as they were written, and not added up: `2 lb, 1 lb for Tacos`.
 - Moving a dinner to another week, and planning anything but dinner.
 - More than one household.

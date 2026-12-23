@@ -11,7 +11,8 @@ namespace Meadowlark.Foundation.Actors.Nats;
 /// <summary>Represents an event log in JetStream: a stream for each, whose subjects end with what each event is about.</summary>
 /// <remarks>
 /// The stream <c>order-events</c> of the log <c>shop</c> is the JetStream stream <c>shop-order-events</c>, and an event about the
-/// order <c>42</c> has the subject <c>shop.order-events.42</c>. It is made when it is first needed, and it keeps every event.
+/// order <c>42</c> has the subject <c>shop.order-events.42</c>. It is made when it is first needed, and it keeps every event: one
+/// that is full refuses another, rather than drop the first.
 /// </remarks>
 public sealed class NatsEventLog : IEventLog
 {
@@ -120,6 +121,9 @@ public sealed class NatsEventLog : IEventLog
         }
 
         var config = _configure(new StreamConfig(NameOf(stream), [$"{_name}.{stream}.*"]));
+
+        // A projection worked out from what is left would be wrong with nobody knowing.
+        config.Discard = StreamConfigDiscard.New;
         await _jetStream.CreateOrUpdateStreamAsync(config, cancellationToken).ConfigureAwait(false);
         _made[stream] = true;
     }
