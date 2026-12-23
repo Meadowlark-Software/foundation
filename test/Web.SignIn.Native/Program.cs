@@ -64,7 +64,7 @@ foreach (var (allowed, isLetIn) in new[] { ("ada@example.com", true), ("grace@ex
     var toProvider = await answers.ExpectAsync(
         browser, "GET /api/session/sign-in?returnUrl=%2Forders", HttpStatusCode.Redirect, "code_challenge_method=S256", cancellationToken: token);
     var back = await answers.ExpectAsync(atProvider, $"GET {toProvider}", HttpStatusCode.Redirect, "/signin-oidc", cancellationToken: token);
-    await answers.ExpectAsync(browser, $"GET {back}", HttpStatusCode.Redirect, isLetIn ? "/orders" : "/", cancellationToken: token);
+    await answers.ExpectAsync(browser, $"GET {back}", HttpStatusCode.Redirect, "/orders", cancellationToken: token);
     if (isLetIn)
     {
         await answers.ExpectAsync(browser, "GET /api/session", HttpStatusCode.OK, "\"name\":\"Ada Lovelace\"", cancellationToken: token);
