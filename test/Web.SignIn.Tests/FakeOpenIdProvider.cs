@@ -26,17 +26,15 @@ internal sealed class FakeOpenIdProvider : IAsyncDisposable
     private readonly string _subject;
     private readonly string _name;
     private readonly TimeProvider _time;
-    private readonly IReadOnlyDictionary<string, object> _claims;
     private Dictionary<string, string> _authorization = new(StringComparer.Ordinal);
 
-    public FakeOpenIdProvider(string clientId, string clientSecret, string subject, string name, TimeProvider time, IReadOnlyDictionary<string, object>? claims = null)
+    public FakeOpenIdProvider(string clientId, string clientSecret, string subject, string name, TimeProvider time)
     {
         _clientId = clientId;
         _clientSecret = clientSecret;
         _subject = subject;
         _name = name;
         _time = time;
-        _claims = claims ?? new Dictionary<string, object>();
         _site = new LoopbackSite(new LoopbackSiteOptions
         {
             Pipeline = app =>
@@ -53,6 +51,9 @@ internal sealed class FakeOpenIdProvider : IAsyncDisposable
     public string Issuer() => _site.Address.GetLeftPart(UriPartial.Authority);
 
     public IReadOnlyDictionary<string, string> LastAuthorizationQuery => _authorization;
+
+    // Claims to add to the next ID tokens, such as an email address.
+    public Dictionary<string, object> MoreClaims { get; } = new(StringComparer.Ordinal);
 
     // Acts as the browser that follows the provider's redirects.
     public HttpClient Client => _site.Client;
@@ -125,7 +126,7 @@ internal sealed class FakeOpenIdProvider : IAsyncDisposable
             IssuedAt = now,
             NotBefore = now,
             Expires = now.AddMinutes(5),
-            Claims = new Dictionary<string, object>(_claims)
+            Claims = new Dictionary<string, object>(MoreClaims)
             {
                 ["sub"] = _subject,
                 ["name"] = _name,

@@ -1,8 +1,10 @@
 using System.Collections;
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Validation;
 
 namespace Meadowlark.Foundation.Web;
 
@@ -14,12 +16,19 @@ namespace Meadowlark.Foundation.Web;
 /// </summary>
 internal static class RequestValidation
 {
+    private const string KeptTypes = "In a trimmed app, KeptRequestTypes has refused a type whose properties may be missing.";
+
     /// <summary>Creates the filter for an endpoint, or returns <paramref name="next"/> when no argument has rules.</summary>
     public static EndpointFilterDelegate Create(EndpointFilterFactoryContext context, EndpointFilterDelegate next)
     {
+        if (KeptRequestTypes.AreNeeded)
+        {
+            KeptRequestTypes.Require(context.MethodInfo, context.ApplicationServices);
+        }
+
         var checkedArguments = context.MethodInfo.GetParameters()
-            .Select((parameter, index) => (parameter.ParameterType, Index: index))
-            .Where(argument => HasRules(argument.ParameterType, []))
+            .Select((parameter, index) => (Parameter: parameter, Index: index))
+            .Where(argument => !IsSkipped(argument.Parameter) && HasRules(argument.Parameter.ParameterType, []))
             .Select(argument => argument.Index)
             .ToArray();
         if (checkedArguments.Length == 0)
@@ -68,7 +77,7 @@ internal static class RequestValidation
 
     private static void Walk(object value, string path, SortedDictionary<string, List<string>> errors, HashSet<object> seen)
     {
-        if (!seen.Add(value))
+        if (!seen.Add(value) || IsSkipped(value.GetType()))
         {
             return;
         }
@@ -93,7 +102,7 @@ internal static class RequestValidation
         foreach (var property in Properties(value.GetType()))
         {
             var propertyValue = property.GetValue(value);
-            var context = new ValidationContext(value) { MemberName = property.Name, DisplayName = property.Name };
+            var context = new ValidationContext(value, property.Name, serviceProvider: null, items: null) { MemberName = property.Name };
             var rules = property.GetCustomAttributes<ValidationAttribute>(inherit: true).ToList();
 
             // A missing required value is reported only as required, not for each other rule it breaks.
@@ -114,7 +123,7 @@ internal static class RequestValidation
 
         if (value is IValidatableObject self)
         {
-            foreach (var result in self.Validate(new ValidationContext(value)))
+            foreach (var result in self.Validate(new ValidationContext(value, value.GetType().Name, serviceProvider: null, items: null)))
             {
                 var code = result.ErrorMessage ?? "invalid";
                 var members = result.MemberNames.ToList();
@@ -129,7 +138,7 @@ internal static class RequestValidation
     /// <summary>Determines whether <paramref name="type"/>, or anything it holds, has a rule to check.</summary>
     private static bool HasRules(Type type, HashSet<Type> seen)
     {
-        if (IsLeaf(type) || !seen.Add(type))
+        if (IsLeaf(type) || !seen.Add(type) || IsSkipped(type))
         {
             return false;
         }
@@ -143,11 +152,17 @@ internal static class RequestValidation
             || Properties(type).Any(property => property.IsDefined(typeof(ValidationAttribute), inherit: true) || HasRules(property.PropertyType, seen));
     }
 
-    private static IEnumerable<PropertyInfo> Properties(Type type) =>
-        type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(property => property.GetIndexParameters().Length == 0 && property.CanRead);
+    /// <summary>Determines whether a parameter, property, or type says that it has nothing to check.</summary>
+    internal static bool IsSkipped(ICustomAttributeProvider target) => target.IsDefined(typeof(SkipValidationAttribute), inherit: true);
+
+    /// <summary>Gets the properties of <paramref name="type"/> to check.</summary>
+    [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = KeptTypes)]
+    internal static IEnumerable<PropertyInfo> Properties(Type type) =>
+        type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(property => property.GetIndexParameters().Length == 0 && property.CanRead && !IsSkipped(property));
 
     /// <summary>Determines whether <paramref name="type"/> has no properties to check, such as a number, text, or a service.</summary>
-    private static bool IsLeaf(Type type)
+    internal static bool IsLeaf(Type type)
     {
         var plain = Nullable.GetUnderlyingType(type) ?? type;
         return plain.IsPrimitive || plain.IsEnum || plain.IsPointer || plain == typeof(string) || plain == typeof(decimal)
@@ -157,7 +172,9 @@ internal static class RequestValidation
             || plain.Namespace?.StartsWith("System.", StringComparison.Ordinal) is true && ItemType(plain) is null;
     }
 
-    private static Type? ItemType(Type type)
+    /// <summary>Gets the type of the items <paramref name="type"/> holds, or <see langword="null"/> if it is not a list.</summary>
+    [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = KeptTypes)]
+    internal static Type? ItemType(Type type)
     {
         if (type.IsArray)
         {

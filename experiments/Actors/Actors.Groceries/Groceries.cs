@@ -23,8 +23,6 @@ internal static class Groceries
 
     public static void UseGroceries(this WebApplication app)
     {
-        // Now, so that a list with nobody on it is found out as the app starts, and not as someone signs in.
-        _ = app.Services.GetRequiredService<People>();
         app.UseWebDefaults();
         var actors = app.Services.GetRequiredService<IActors>();
         Api.Map(app.MapApi(), actors, new Live(actors, app.Services.GetRequiredService<TimeProvider>(), app.Lifetime.ApplicationStopping));

@@ -114,6 +114,23 @@ builder.AddSessionDetails<PersonDetails>(); // adds the service's own fields to 
 builder.AddPersonCheck<AccountCheck>();      // ends the session of a deleted account
 ```
 
+A session ends with the browser unless `SignInSettings.IsPersistent` is set. For an app on a person's own phone, keep it
+longer:
+
+```csharp
+builder.AddCookieSignIn(signIn => signIn with
+{
+    IsPersistent = true,
+    IdleTimeout = TimeSpan.FromDays(30),
+    MaxAge = TimeSpan.FromDays(180),
+});
+```
+
+With neither `AddPostgresSessions` nor a cache of its own, an app forgets sign-outs when it restarts. The browser that
+signed out stays signed out, but the person's other sessions, or a copy of the cookie, open again until `MaxAge`. If
+sessions outlast a restart, register an `IDistributedCache` that persists. To end every session at once, delete the data
+protection keys and restart the app.
+
 `AddOpenIdSignIn` in `Meadowlark.Foundation.Web.SignIn` signs people in through an OpenID Connect provider. A service
 that signs people in another way registers its own `ISessionSignIn`, or uses `SessionSignInAttribute` on a controller.
 
@@ -191,6 +208,27 @@ builder.Services.AddOpenApi(options => options
     .AddTooManyRequestsDocumentation()
     .FitForGeneratedClients("Orders API"));
 ```
+
+## Native AOT
+
+An app that uses minimal APIs can be published with native AOT, with this package and `Meadowlark.Foundation.Web.SignIn`.
+Controllers cannot, and neither can settings bound with `AddSettings`; use `PlainSettings` in
+`Meadowlark.Foundation.Hosting`.
+
+List every type an endpoint takes or returns, and the details `ISessionDetails` returns, in a JSON context:
+
+```csharp
+builder.Services.ConfigureHttpJsonOptions(json =>
+    json.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJson.Default));
+
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+[JsonSerializable(typeof(Order))]
+internal sealed partial class AppJson : JsonSerializerContext;
+```
+
+The context also keeps the types' validation rules, which trimming would otherwise remove. In such an app, `MapApi`
+therefore fails to start if an endpoint takes a type that no context lists, such as one with its own `BindAsync`. If the
+type has no rules, mark it `[SkipValidation]`.
 
 ## Job board
 

@@ -21,15 +21,50 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ### Meadowlark.Foundation.Hosting
 
+- **Added** `PlainSettings.Bind` and `SettingsCheck.RejectUnknownKeys<TSettings>` read and check settings in an app published
+  with trimming or native AOT, for a record of single values and lists of text.
+- **Changed** `AddSettings` and `SettingsReader` are also marked as unavailable with native AOT, which only an app
+  published that way is told.
 - **Changed** `SettingsCheck.Problems` returns a copy of the problems recorded so far. A list read earlier used to grow as
   later checks ran.
 - **Upgrading** Read `SettingsCheck.Problems` after the last check, not before.
+
+### Meadowlark.Foundation.Jobs
+
+- **Added** The package works in an app published with native AOT.
+
+### Meadowlark.Foundation.Platform
+
+- **Changed** `JsonDefaults.Options` is marked as unavailable with trimming and native AOT, which only an app published that
+  way is told. `JsonDefaults.Apply` works there.
 
 ### Meadowlark.Foundation.Processes
 
 - **Removed** `ScanMerge`, `ScanRun`, `ScanRunPart`, `ScanSchedule`, and `ScanShare`, which only the package's own
   searches used.
 - **Upgrading** Search with the methods of `RegionSearch`, which divide the work between workers and merge the hits.
+
+### Meadowlark.Foundation.Web
+
+- **Added** An app that uses minimal APIs can be published with native AOT. The README says what the app must do. An
+  endpoint that takes a type whose validation rules may be missing stops the start.
+- **Changed** `MapApi` and `ValidateRequests` do not check a parameter, property, or type marked `[SkipValidation]`. The mark
+  used to be ignored.
+- **Changed** A setting with a value of the wrong kind, such as text for a number, stops the start with a shorter message,
+  which names its key.
+- **Upgrading** Remove `[SkipValidation]` from what `MapApi` must check.
+- **Added** `SignInSettings.IsPersistent` keeps the session's cookie after the browser closes, until the session ends. The
+  default is still to end the session with the browser.
+- **Changed** The warning logged at startup when sign-outs are kept in the process also says that a restart forgets them.
+
+### Meadowlark.Foundation.Web.SignIn
+
+- **Added** The package works in an app published with native AOT.
+- **Added** `OpenIdSignInSettings.AllowedPeople` lists who may sign in, by verified email address or by the provider's
+  `sub`. It is checked at sign-in and on each request, so a person taken off it loses their sessions when the app restarts.
+  Without it, everyone the provider signs in is still let in.
+- **Fixed** A person whose sign-in fails in an event, such as one `AllowedPeople` or the service's own `OnTokenValidated`
+  refuses, returns to the path they started from. The browser used to go to `/`.
 
 ## 0.22.0 (2026-12-22)
 

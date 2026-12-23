@@ -63,6 +63,7 @@ Which project may reference which.
 | `ServiceDefaults.Tests` | `ServiceDefaults` |
 | `Packages.Tests` | `Platform`, `Tests.Shared` |
 | `Templates.Tests` | `Platform`, `Tests.Shared` |
+| `Web.SignIn.Native` | `Web.SignIn`, `Web.Testing`, for its cookie handler; the ASP.NET Core framework |
 | `Web.SignIn.Tests` | `Web.SignIn`, `Web.Testing` |
 | `Web.Tests` | `Web`, `Web.Testing`; the `Microsoft.AspNetCore.OpenApi` package, for the build files that `AddOpenApi` needs |
 | `Tests.Shared` | `Platform`, `Platform.Testing`, for the repository's root; the `xunit.v3.extensibility.core` package, for the test's cancellation token |

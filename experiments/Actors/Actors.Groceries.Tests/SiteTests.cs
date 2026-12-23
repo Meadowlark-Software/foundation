@@ -37,23 +37,19 @@ public sealed class SiteTests : IAsyncDisposable
     }
 
     [Theory]
-    [InlineData("ada@example.com", "true", "Ada@Example.com; bob@example.com", true)]
-    [InlineData("ada@example.com", "true", "bob@example.com;" + Subject, true)]
-    [InlineData("ada@example.com", "true", "bob@example.com", false)]
-    [InlineData("ada@example.com", "false", "ada@example.com", false)]
-    [InlineData("ada@example.com", null, "ada@example.com", false)]
-    [InlineData(null, null, "ada@example.com", false)]
-    public async Task OnlyThoseOnTheListGetInAndByAnAddressOnlyIfItIsVerified(string? email, string? isVerified, string people, bool isIn)
+    [InlineData("ada@example.com", true)]
+    [InlineData(Subject, true)]
+    [InlineData("bob@example.com", false)]
+    [InlineData(null, false)]
+    public async Task OnlyThoseOnTheListGetInAndNobodyWithoutOne(string? listed, bool isIn)
     {
-        var provider = await ProviderAsync(email, isVerified);
-        var site = await SiteAsync(people, provider);
+        var site = await SiteAsync(listed, await ProviderAsync());
 
         var browser = await SignInAsync(site);
 
         Assert.Equal(isIn ? HttpStatusCode.OK : HttpStatusCode.Unauthorized, (await browser.GetAsync("/api/session", Cancellation)).StatusCode);
         Assert.Equal(isIn ? HttpStatusCode.NoContent : HttpStatusCode.Unauthorized, (await AddAsync(browser, "milk")).StatusCode);
         Assert.Equal(isIn ? 1 : 0, (await ListAsync()).Count);
-        Assert.Equal(!isIn, site.Logs.GetSnapshot().Any(each => each.Message.Contains($"'{Subject}' is not in the setting 'People'", StringComparison.Ordinal)));
     }
 
     [Theory]
@@ -64,7 +60,7 @@ public sealed class SiteTests : IAsyncDisposable
     [InlineData("DELETE", "meals/0b7a8a5e-3a53-4d5a-9f5e-0a1b2c3d4e5f")]
     public async Task NothingIsToldOrDoneForOneWhoIsNotSignedIn(string method, string path)
     {
-        var site = await SiteAsync("ada@example.com", await ProviderAsync("ada@example.com", "true"));
+        var site = await SiteAsync("ada@example.com", await ProviderAsync());
 
         using var answer = await site.Client.SendAsync(new HttpRequestMessage(new HttpMethod(method), $"/api/{path}"), Cancellation);
 
@@ -74,7 +70,7 @@ public sealed class SiteTests : IAsyncDisposable
     [Fact]
     public async Task WhatAPersonAddsIsInTheirNameWhateverTheRequestSays()
     {
-        var provider = await ProviderAsync("ada@example.com", "true");
+        var provider = await ProviderAsync();
         var browser = await SignInAsync(await SiteAsync("ada@example.com", provider));
 
         using var added = await browser.PostAsJsonAsync("/api/list/add", new { text = "2 lb beef", by = "Bob" }, Cancellation);
@@ -86,7 +82,7 @@ public sealed class SiteTests : IAsyncDisposable
     [Fact]
     public async Task ASessionOutlastsTheBrowserAndTheAppButNotTheListNorSigningOut()
     {
-        var provider = await ProviderAsync("ada@example.com", "true");
+        var provider = await ProviderAsync();
         var first = await SiteAsync("ada@example.com", provider);
         var cookie = await CookieOfAsync(first);
         Assert.Contains("expires=", cookie, StringComparison.OrdinalIgnoreCase);
@@ -108,9 +104,13 @@ public sealed class SiteTests : IAsyncDisposable
     [Fact]
     public async Task TheAppDoesNotStartOnTheInternetWithNobodyOnTheListOrNoProvider()
     {
-        var provider = await ProviderAsync("ada@example.com", "true");
+        var provider = await ProviderAsync();
 
-        Assert.Contains("'People' names nobody", (await Assert.ThrowsAnyAsync<Exception>(() => SiteAsync(" ; ", provider, "Production"))).ToString(), StringComparison.Ordinal);
+        foreach (var nobody in (string?[])[null, string.Empty])
+        {
+            Assert.Contains("AllowedPeople must be", (await Assert.ThrowsAnyAsync<Exception>(() => SiteAsync(nobody, provider, "Production"))).ToString(), StringComparison.Ordinal);
+        }
+
         Assert.Contains("Authority", (await Assert.ThrowsAnyAsync<Exception>(() => SiteAsync("ada@example.com", null, "Production"))).ToString(), StringComparison.Ordinal);
     }
 
@@ -147,26 +147,18 @@ public sealed class SiteTests : IAsyncDisposable
     private async Task<IReadOnlyList<Item>> ListAsync() =>
         (await _actors.Get(GroceryMessage.Kind, HouseholdId.Home).GetGroceriesAsync(Cancellation)).Require().Items;
 
-    private async Task<FakeOpenIdProvider> ProviderAsync(string? email, string? isVerified)
+    private async Task<FakeOpenIdProvider> ProviderAsync()
     {
-        var claims = new Dictionary<string, object> { ["given_name"] = "Ada" };
-        if (email is not null)
+        var provider = new FakeOpenIdProvider("groceries", "not-a-real-secret", Subject, "Ada Lovelace", TimeProvider.System)
         {
-            claims["email"] = email;
-        }
-
-        if (isVerified is not null)
-        {
-            claims["email_verified"] = bool.Parse(isVerified);
-        }
-
-        var provider = new FakeOpenIdProvider("groceries", "not-a-real-secret", Subject, "Ada Lovelace", TimeProvider.System, claims);
+            MoreClaims = { ["given_name"] = "Ada", ["email"] = "ada@example.com", ["email_verified"] = true },
+        };
         _started.Add(provider);
         await provider.StartAsync(Cancellation);
         return provider;
     }
 
-    private async Task<LoopbackSite> SiteAsync(string people, FakeOpenIdProvider? provider, string environment = "Development")
+    private async Task<LoopbackSite> SiteAsync(string? listed, FakeOpenIdProvider? provider, string environment = "Development")
     {
         // The provider here has no HTTPS, which only development puts up with.
         var issuer = provider?.Issuer();
@@ -175,7 +167,8 @@ public sealed class SiteTests : IAsyncDisposable
             Environment = environment,
             Settings = new Dictionary<string, string?>
             {
-                ["People"] = people,
+                // A list is a key for each entry, and one with none is an empty value.
+                [listed is "" ? "SignIn:OpenId:AllowedPeople" : "SignIn:OpenId:AllowedPeople:0"] = listed,
                 ["SignIn:OpenId:Authority"] = environment == "Production" ? issuer?.Replace("http:", "https:", StringComparison.Ordinal) : issuer,
                 ["SignIn:OpenId:ClientId"] = "groceries",
                 ["SignIn:OpenId:ClientSecret"] = "not-a-real-secret",

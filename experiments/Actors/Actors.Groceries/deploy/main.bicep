@@ -15,8 +15,9 @@ param registryUser string = ''
 @secure()
 param registryPassword string = ''
 
-@description('Who may use the app: email addresses separated by semicolons.')
-param people string
+@description('Who may use the app, each by an email address or by the ID that the provider knows them by.')
+@minLength(1)
+param people string[]
 
 @description('The address of the sign-in provider.')
 param authority string = 'https://accounts.google.com'
@@ -82,8 +83,7 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
           name: name
           image: image
           resources: { cpu: json('0.25'), memory: '0.5Gi' }
-          env: [
-            { name: 'People', value: people }
+          env: concat(map(people, (person, index) => { name: 'SignIn__OpenId__AllowedPeople__${index}', value: person }), [
             { name: 'SignIn__OpenId__Authority', value: authority }
             { name: 'SignIn__OpenId__ClientId', value: clientId }
             { name: 'SignIn__OpenId__ClientSecret', secretRef: 'client-secret' }
@@ -95,7 +95,7 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
             // Only the ingress can reach the container, so what it says of the visitor is so.
             { name: 'ASPNETCORE_FORWARDEDHEADERS_ENABLED', value: 'true' }
             { name: 'ForwardedHeaders__TrustAnyProxy', value: 'true' }
-          ]
+          ])
         }
       ]
       scale: { minReplicas: 0, maxReplicas: 1 }

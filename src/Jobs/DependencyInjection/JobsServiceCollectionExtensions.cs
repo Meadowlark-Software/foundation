@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Meadowlark.Foundation.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -56,11 +57,11 @@ public static class JobsServiceCollectionExtensions
     /// <returns>The same service collection, for chaining.</returns>
     /// <exception cref="InvalidOperationException"><typeparamref name="TJob"/>, or another job with the same name, is already registered.</exception>
     /// <remarks>While <see cref="ApiDocumentBuild"/> is running, the job is registered but never runs.</remarks>
-    public static IServiceCollection AddScheduledJob<TJob>(this IServiceCollection services, JobSchedule schedule)
+    public static IServiceCollection AddScheduledJob<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TJob>(this IServiceCollection services, JobSchedule schedule)
         where TJob : class, IScheduledJob =>
         services.AddScheduledJob<TJob>(schedule, ApiDocumentBuild.IsRunning);
 
-    internal static IServiceCollection AddScheduledJob<TJob>(this IServiceCollection services, JobSchedule schedule, bool writingApiDocument)
+    internal static IServiceCollection AddScheduledJob<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TJob>(this IServiceCollection services, JobSchedule schedule, bool writingApiDocument)
         where TJob : class, IScheduledJob
     {
         if (services.Any(descriptor => descriptor.ServiceType == typeof(JobRegistration<TJob>)))
@@ -101,7 +102,7 @@ public static class JobsServiceCollectionExtensions
     /// The <c>Meadowlark.Foundation.Jobs</c> activity source traces the run as a span named for the job type, such as
     /// <c>job ApplyMigrations</c>, tagged by <c>job</c> and <c>outcome</c>.
     /// </remarks>
-    public static IServiceCollection AddRunOnceJob<TJob>(this IServiceCollection services)
+    public static IServiceCollection AddRunOnceJob<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TJob>(this IServiceCollection services)
         where TJob : class, IRunOnceJob
     {
         var existing = services.FirstOrDefault(descriptor =>

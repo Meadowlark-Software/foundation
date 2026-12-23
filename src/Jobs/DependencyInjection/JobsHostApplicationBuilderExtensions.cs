@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Foundation.Jobs.DependencyInjection;
@@ -28,7 +29,7 @@ public static class JobsHostApplicationBuilderExtensions
     /// <remarks>
     /// See <see cref="JobsServiceCollectionExtensions.AddScheduledJob{TJob}(Microsoft.Extensions.DependencyInjection.IServiceCollection, JobSchedule)"/>.
     /// </remarks>
-    public static IHostApplicationBuilder AddScheduledJob<TJob>(this IHostApplicationBuilder builder, JobSchedule schedule)
+    public static IHostApplicationBuilder AddScheduledJob<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TJob>(this IHostApplicationBuilder builder, JobSchedule schedule)
         where TJob : class, IScheduledJob
     {
         builder.Services.AddScheduledJob<TJob>(schedule);
@@ -40,7 +41,7 @@ public static class JobsHostApplicationBuilderExtensions
     /// <param name="builder">The host builder to add to.</param>
     /// <returns>The same host builder, for chaining.</returns>
     /// <exception cref="InvalidOperationException">A run-once job is already registered.</exception>
-    public static IHostApplicationBuilder AddRunOnceJob<TJob>(this IHostApplicationBuilder builder)
+    public static IHostApplicationBuilder AddRunOnceJob<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TJob>(this IHostApplicationBuilder builder)
         where TJob : class, IRunOnceJob
     {
         builder.Services.AddRunOnceJob<TJob>();

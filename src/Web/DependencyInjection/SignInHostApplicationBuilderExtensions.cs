@@ -28,7 +28,7 @@ public static class SignInHostApplicationBuilderExtensions
     /// <remarks>
     /// <para>
     /// A session ends after <c>SignIn:IdleTimeout</c> unused (one hour by default) and <c>SignIn:MaxAge</c> after sign-in
-    /// (12 hours by default). A request with no session is answered 401, and a forbidden one 403, never a redirect.
+    /// (12 hours by default). It also ends when the browser closes, unless <c>SignIn:IsPersistent</c> is set. A request with no session is answered 401, and a forbidden one 403, never a redirect.
     /// <c>UseWebDefaults</c> then adds <c>UseAuthentication</c> and <c>UseAuthorization</c>; a custom pipeline adds them
     /// after <c>UseRouting</c>.
     /// </para>
@@ -42,8 +42,9 @@ public static class SignInHostApplicationBuilderExtensions
     /// <para>
     /// Each sign-out is kept in the cache for <c>SignIn:MaxAge</c> under the key
     /// <c>Meadowlark.Foundation.Web:signed-out:&lt;person&gt;</c>, so services that share a cache need distinct instance
-    /// names, such as Redis's <c>InstanceName</c>. Without a cache, sign-outs are kept in the process, which suffices only
-    /// for a single instance, and outside Development a warning is logged at startup. When the cache is unreachable, a
+    /// names, such as Redis's <c>InstanceName</c>. Without a cache, sign-outs are kept in the process: they reach only that
+    /// instance and are forgotten when it restarts, so a copy of a session that was signed out opens again until its
+    /// <c>SignIn:MaxAge</c>. Outside Development, a warning is logged at startup. When the cache is unreachable, a
     /// session is checked by its age alone, logged as a warning, and signing out still clears the cookie and answers 204,
     /// logged as an error. Each cache call times out after one second, and after a failed read the cache is skipped for ten
     /// seconds.
@@ -97,10 +98,11 @@ public static class SignInHostApplicationBuilderExtensions
                 "Cookie sign-in is already registered. Call AddCookieSignIn once, with every setting, and before AddOpenIdSignIn, which calls it if nothing has.");
         }
 
-        var settings = configure(builder.Configuration.GetSection(SignInSettings.SectionName).Get<SignInSettings>() ?? new SignInSettings());
-        SettingsCheck.ThrowIfAny(new SettingsCheck(SignInSettings.SectionName)
-            .RejectUnknownKeys(builder.Configuration, typeof(SignInSettings), typeof(OpenIdSignInSection))
-            .Validate(settings));
+        var settings = configure(PlainSettings.Bind<SignInSettings>(builder.Configuration, SignInSettings.SectionName));
+        // Meadowlark.Foundation.Web.SignIn checks the OpenId section.
+        var check = new SettingsCheck(SignInSettings.SectionName).RejectUnknownKeys<SignInSettings>(builder.Configuration, "OpenId");
+        ((ICheckedSettings)settings).Check(check);
+        SettingsCheck.ThrowIfAny(check);
 
         builder.Services.AddSingleton(settings);
         builder.Services.TryAddSingleton(TimeProvider.System);

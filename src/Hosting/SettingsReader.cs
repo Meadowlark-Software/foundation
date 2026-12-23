@@ -17,6 +17,7 @@ public static class SettingsReader
     /// <see cref="ICheckedSettings.Check"/> records a problem. The message names each problem by its configuration key.
     /// </exception>
     [RequiresUnreferencedCode("Binds the settings from configuration by reflection, as ConfigurationBinder does.")]
+    [RequiresDynamicCode("Binds the settings from configuration by reflection, as ConfigurationBinder does.")]
     public static TSettings Read<TSettings>(IConfiguration configuration, string section)
         where TSettings : class, new() =>
         Read<TSettings>(configuration, section, settings => settings);
@@ -34,6 +35,7 @@ public static class SettingsReader
     /// The settings are invalid, as for <see cref="Read{TSettings}(IConfiguration, string)"/>.
     /// </exception>
     [RequiresUnreferencedCode("Binds the settings from configuration by reflection, as ConfigurationBinder does.")]
+    [RequiresDynamicCode("Binds the settings from configuration by reflection, as ConfigurationBinder does.")]
     public static TSettings Read<TSettings>(IConfiguration configuration, string section, Func<TSettings, TSettings> configure)
         where TSettings : class, new()
     {

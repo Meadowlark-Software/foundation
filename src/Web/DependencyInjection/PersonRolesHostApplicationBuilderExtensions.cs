@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Meadowlark.Foundation.Web.Sessions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,7 +36,7 @@ public static class PersonRolesHostApplicationBuilderExtensions
     /// still lets no one in.
     /// </para>
     /// </remarks>
-    public static IHostApplicationBuilder AddPersonRoles<TRoles>(this IHostApplicationBuilder builder)
+    public static IHostApplicationBuilder AddPersonRoles<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TRoles>(this IHostApplicationBuilder builder)
         where TRoles : class, IPersonRoles
     {
         RefuseASecondSource(builder.Services);
@@ -62,7 +63,7 @@ public static class PersonRolesHostApplicationBuilderExtensions
     /// may outlive the request that started it, so it is given its own scope and cancellation token. A source that cannot
     /// answer throws <see cref="PersonRolesUnavailableException"/>; any other exception fails the waiting requests.
     /// </remarks>
-    public static IHostApplicationBuilder AddPersonRoles<TRoles>(this IHostApplicationBuilder builder, PersonRolesCaching caching)
+    public static IHostApplicationBuilder AddPersonRoles<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TRoles>(this IHostApplicationBuilder builder, PersonRolesCaching caching)
         where TRoles : class, IPersonRoles
     {
         caching.Check();

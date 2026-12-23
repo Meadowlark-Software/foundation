@@ -1,12 +1,13 @@
 using Meadowlark.Foundation.Hosting;
 using System.Globalization;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
-using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace Meadowlark.Foundation.Web.SignIn;
@@ -22,6 +23,12 @@ namespace Meadowlark.Foundation.Web.SignIn;
 public sealed record OpenIdSignInSettings
 {
     internal const string SectionName = "SignIn:OpenId";
+
+    /// <summary>
+    /// The session property that holds the verified email address that <see cref="AllowedPeople"/> let the person in by, so
+    /// that each request can check it again. It is not a claim, so no endpoint returns it.
+    /// </summary>
+    internal const string AllowedEmailItem = "allowed-email";
 
     /// <summary>
     /// Gets the provider's address, which serves <c>/.well-known/openid-configuration</c>, such as
@@ -75,12 +82,58 @@ public sealed record OpenIdSignInSettings
     /// </remarks>
     public string CallbackPath { get; init; } = "/signin-oidc";
 
+    /// <summary>
+    /// Gets the people who may sign in through the provider, each an email address or the provider's <c>sub</c>. The
+    /// default is <see langword="null"/>, which lets in everyone the provider signs in.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// An entry that contains <c>@</c> is an email address, compared without regard to case. It counts only if the ID token's
+    /// <c>email_verified</c> is <see langword="true"/>, and listing one requests the <c>email</c> scope. For a provider that
+    /// does not send <c>email_verified</c>, such as Microsoft Entra ID, list the <c>sub</c>, which the log gives when
+    /// someone is refused. Any other entry is a <c>sub</c>, compared exactly; a <c>sub</c> that
+    /// contains <c>@</c> cannot be listed.
+    /// </para>
+    /// <para>
+    /// The list is read at startup and checked at sign-in and on each request, so a person taken off it loses their
+    /// sessions once the app restarts. It applies to every session, including one the service signs in another way. A session
+    /// that began before its person's email address was listed ends, and they sign in again.
+    /// </para>
+    /// <para>
+    /// Outside development, an empty list stops the app from starting; in development it lets no one in. The list does not
+    /// apply to sign-in by name. It is omitted from <see cref="ToString"/>.
+    /// </para>
+    /// </remarks>
+    public IReadOnlyList<string>? AllowedPeople { get; init; }
+
     /// <summary>Gets a value indicating whether people sign in through the provider, rather than by name in development.</summary>
     internal bool HasProvider => Authority is not null;
 
     /// <summary>
+    /// Binds the <c>SignIn:OpenId</c> section, and records a problem if <see cref="AllowedPeople"/> is a single value instead
+    /// of a list.
+    /// </summary>
+    /// <remarks>
+    /// Binding leaves the property <see langword="null"/>, which lets everyone in, for an empty list, an empty value, and a
+    /// single value, so a key that is present but bound to nothing becomes an empty list.
+    /// </remarks>
+    internal static OpenIdSignInSettings Bind(IConfiguration configuration, SettingsCheck check)
+    {
+        var section = configuration.GetSection(SectionName);
+        var settings = PlainSettings.Bind<OpenIdSignInSettings>(configuration, SectionName);
+        var isSingleValue = !string.IsNullOrEmpty(section[nameof(AllowedPeople)]);
+        check.Require(!isSingleValue, nameof(AllowedPeople), $"a list, such as {SectionName}:{nameof(AllowedPeople)}:0; it is a single value");
+        return settings.AllowedPeople is null
+            && !isSingleValue
+            && section.GetChildren().Any(child => string.Equals(child.Key, nameof(AllowedPeople), StringComparison.OrdinalIgnoreCase))
+                ? settings with { AllowedPeople = [] }
+                : settings;
+    }
+
+    /// <summary>
     /// Records each problem with the settings: no provider outside development; or a provider whose address is not absolute
-    /// or, outside development, not HTTPS, or that has no client ID, no name claim, or a callback path not on this site.
+    /// or, outside development, not HTTPS, or that has no client ID, no name claim, or a callback path not on this site,
+    /// or a list of allowed people that has a blank or padded entry or, outside development, is empty.
     /// </summary>
     /// <param name="check">The check of the <c>SignIn:OpenId</c> section.</param>
     /// <param name="development">Whether the host runs in development, where a provider over HTTP is allowed.</param>
@@ -107,7 +160,20 @@ public sealed record OpenIdSignInSettings
             .Require(
                 CallbackPath.Length > 1 && CallbackPath[0] == '/' && !CallbackPath.Contains('?', StringComparison.Ordinal),
                 nameof(CallbackPath),
-                $"a path on this site, such as /signin-oidc; it is '{CallbackPath}'");
+                $"a path on this site, such as /signin-oidc; it is '{CallbackPath}'")
+            .Require(
+                development || AllowedPeople is not { Count: 0 },
+                nameof(AllowedPeople),
+                "at least one email address or sub, or not set, to let in everyone the provider signs in; it is empty");
+
+        // The message gives the entry's place, not the entry, which may be a person's email address.
+        foreach (var (index, entry) in (AllowedPeople ?? []).Index())
+        {
+            check.Require(
+                !string.IsNullOrWhiteSpace(entry) && entry.Trim().Length == entry.Length,
+                $"{nameof(AllowedPeople)}:{index}",
+                "an email address or a sub, with no space around it");
+        }
     }
 
     /// <summary>
@@ -131,6 +197,11 @@ public sealed record OpenIdSignInSettings
         options.Scope.Clear();
         options.Scope.Add(OpenIdConnectScope.OpenId);
         options.Scope.Add("profile");
+        if (AllowedPeople?.Any(IsEmail) is true)
+        {
+            options.Scope.Add(OpenIdConnectScope.Email);
+        }
+
         options.MapInboundClaims = false;
         options.SaveTokens = false;
         options.RequireHttpsMetadata = !development;
@@ -140,8 +211,8 @@ public sealed record OpenIdSignInSettings
 
     /// <summary>
     /// Wraps the service's own events with the package's. Before the service's <c>OnTokenValidated</c>, the principal is
-    /// reduced as <see cref="KeepKeyAndName"/> describes. After the service's <c>OnRemoteFailure</c>, a failed sign-in it
-    /// did not handle is logged and the browser is redirected back to where it started, signed out, with the cookie of
+    /// reduced as <see cref="KeepKeyAndName"/> describes, and a person <see cref="AllowedPeople"/> does not list is refused.
+    /// After the service's <c>OnRemoteFailure</c>, a failed sign-in it did not handle is logged and the browser is redirected back to where it started, signed out, with the cookie of
     /// <see cref="SignInFailure"/>.
     /// </summary>
     /// <exception cref="InvalidOperationException">The service set <c>EventsType</c>, which would replace these events.</exception>
@@ -160,6 +231,11 @@ public sealed record OpenIdSignInSettings
             KeepKeyAndName(context);
             if (!IsAnswered(context.Result))
             {
+                RefuseUnlessAllowed(context, logger);
+            }
+
+            if (!IsAnswered(context.Result))
+            {
                 await tokenValidated(context).ConfigureAwait(false);
             }
         };
@@ -175,9 +251,86 @@ public sealed record OpenIdSignInSettings
 
             SignInLog.OpenIdSignInFailed(logger, context.Failure?.Message ?? "no reason given");
             SignInFailure.Mark(context.HttpContext);
-            context.Response.Redirect(context.Properties?.RedirectUri is { } place && OwnPlace.Is(place) ? place : "/");
+            context.Response.Redirect(StartOf(context, options) is { } place && OwnPlace.Is(place) ? place : "/");
             context.HandleResponse();
         };
+    }
+
+    /// <summary>
+    /// Wraps the session cookie's validation, so that a session ends once <see cref="AllowedPeople"/> no longer lists its
+    /// person, before any other check of it.
+    /// </summary>
+    /// <remarks>An <c>IPersonCheck</c> would take the place of the service's own, since there can be only one.</remarks>
+    internal void ApplyEventsTo(CookieAuthenticationOptions options, ILogger logger)
+    {
+        var validatePrincipal = options.Events.OnValidatePrincipal;
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            var subject = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!Allows(subject, context.Properties.Items.TryGetValue(AllowedEmailItem, out var email) ? email : null))
+            {
+                SignInLog.SessionRefused(logger, subject);
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync(context.Scheme.Name).ConfigureAwait(false);
+                return;
+            }
+
+            await validatePrincipal(context).ConfigureAwait(false);
+        };
+    }
+
+    /// <summary>Determines whether <see cref="AllowedPeople"/> is not set, or lists the person by either of what is known of them.</summary>
+    internal bool Allows(string? subject, string? verifiedEmail) =>
+        AllowedPeople is null
+        || AllowedPeople.Any(entry => IsEmail(entry)
+            ? string.Equals(entry, verifiedEmail, StringComparison.OrdinalIgnoreCase)
+            : string.Equals(entry, subject, StringComparison.Ordinal));
+
+    private static bool IsEmail(string entry) => entry.Contains('@', StringComparison.Ordinal);
+
+    /// <summary>Gets the ID token's email address if the provider says it verified that it is the person's.</summary>
+    private static string? VerifiedEmailOf(JwtSecurityToken token) =>
+        bool.TryParse(token.Claims.FirstOrDefault(claim => claim.Type == JwtRegisteredClaimNames.EmailVerified)?.Value, out var isVerified) && isVerified
+            ? token.Claims.FirstOrDefault(claim => claim.Type == JwtRegisteredClaimNames.Email)?.Value
+            : null;
+
+    /// <summary>
+    /// Fails the sign-in of a person <see cref="AllowedPeople"/> does not list, or keeps the email address that let them in
+    /// with the session.
+    /// </summary>
+    private void RefuseUnlessAllowed(TokenValidatedContext context, ILogger logger)
+    {
+        if (AllowedPeople is null)
+        {
+            return;
+        }
+
+        var subject = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+        var email = VerifiedEmailOf(context.SecurityToken);
+        if (!Allows(subject, email))
+        {
+            SignInLog.SignInRefused(logger, subject);
+            context.Fail($"The person is not in {SectionName}:{nameof(AllowedPeople)}.");
+            return;
+        }
+
+        if (email is not null && Allows(subject: null, email))
+        {
+            context.Properties ??= new AuthenticationProperties();
+            context.Properties.Items[AllowedEmailItem] = email;
+        }
+    }
+
+    /// <summary>Gets the place a failed sign-in started from, or <see langword="null"/> if the callback does not say.</summary>
+    /// <remarks>
+    /// An event that fails the sign-in leaves the failure without its properties, so they are read again from the state,
+    /// which only this service can have protected.
+    /// </remarks>
+    private static string? StartOf(RemoteFailureContext context, OpenIdConnectOptions options)
+    {
+        var properties = context.Properties
+            ?? options.StateDataFormat.Unprotect(context.Request.Query[OpenIdConnectParameterNames.State]);
+        return properties?.RedirectUri;
     }
 
     // ASP.NET declares an event's Result as non-nullable, but it is null until a handler answers the request or fails the
@@ -225,13 +378,14 @@ public sealed record OpenIdSignInSettings
         context.Principal = new ClaimsPrincipal(identity);
     }
 
-    // Omits the secret from anything that prints the settings, such as a log.
+    // Omits the secret and people's email addresses from anything that prints the settings, such as a log.
     private bool PrintMembers(StringBuilder builder)
     {
         builder.Append(CultureInfo.InvariantCulture, $"{nameof(Authority)} = {Authority}, {nameof(ClientId)} = {ClientId}, ");
         builder.Append(CultureInfo.InvariantCulture, $"{nameof(ClientSecret)} = {(ClientSecret is null ? "not set" : "set")}, {nameof(NameClaim)} = {NameClaim}, ");
         builder.Append(CultureInfo.InvariantCulture, $"{nameof(FallbackNameClaim)} = {FallbackNameClaim}, ");
-        builder.Append(CultureInfo.InvariantCulture, $"{nameof(RoleClaim)} = {RoleClaim}");
+        builder.Append(CultureInfo.InvariantCulture, $"{nameof(RoleClaim)} = {RoleClaim}, ");
+        builder.Append(CultureInfo.InvariantCulture, $"{nameof(AllowedPeople)} = {(AllowedPeople is null ? "not set" : $"{AllowedPeople.Count} listed")}");
         return true;
     }
 }

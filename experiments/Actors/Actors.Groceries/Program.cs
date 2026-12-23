@@ -1,12 +1,11 @@
 using Meadowlark.Foundation.Actors;
 using Meadowlark.Foundation.Actors.Groceries;
 using Meadowlark.Foundation.Actors.Nats;
-using Meadowlark.Foundation.Hosting.DependencyInjection;
 using NATS.Client.Core;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
-var settings = builder.AddSettings<NatsSettings>("Nats");
+var settings = NatsSettings.Read(builder.Configuration);
 builder.AddGroceries();
 builder.Services.AddSingleton(TimeProvider.System);
 
