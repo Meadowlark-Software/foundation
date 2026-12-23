@@ -66,7 +66,7 @@ internal sealed class ActorChildren
 
     /// <summary>Finds the actor of a name, starting it if none is running.</summary>
     /// <returns>The actor, or <see langword="null"/> once closed.</returns>
-    public MailboxActorCell<TMessage>? FindOrSpawn<TMessage>(string name, Func<IActor<TMessage>> factory, SpawnOptions options, ActorKind<TMessage> kind)
+    public MailboxActorCell<TMessage>? FindOrSpawn<TMessage>(string name, Func<IActorRole<TMessage>> factory, SpawnOptions options, ActorKind<TMessage> kind)
     {
         lock (_gate)
         {
@@ -138,7 +138,7 @@ internal sealed class ActorChildren
         await Task.WhenAll(cells.Select(cell => cell.Terminated)).ConfigureAwait(false);
     }
 
-    private MailboxActorCell<TMessage> Create<TMessage>(string name, Func<IActor<TMessage>> factory, SpawnOptions options, ActorKind<TMessage>? kind = null)
+    private MailboxActorCell<TMessage> Create<TMessage>(string name, Func<IActorRole<TMessage>> factory, SpawnOptions options, ActorKind<TMessage>? kind = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MailboxCapacity, nameof(options));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.SetAsideAfter ?? 1, nameof(options));

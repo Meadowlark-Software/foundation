@@ -4,7 +4,6 @@ using Meadowlark.Foundation.Actors.Sample;
 using NATS.Client.Core;
 using NATS.Client.JetStream;
 using NATS.Client.JetStream.Models;
-using NATS.Client.KeyValueStore;
 
 #pragma warning disable RS0030 // The sample is this one file and has no test, so an injected console would only hide what it shows.
 
@@ -18,13 +17,12 @@ var commands = new CommandInboxOptions { Stream = "bank", SubjectPrefix = "bank.
 var jetStream = new NatsJSContext(nats);
 await jetStream.CreateOrUpdateStreamAsync(new StreamConfig(commands.Stream, [$"{commands.SubjectPrefix}.*"]), cancellationToken);
 
-var store = await NatsActorStore.OpenAsync(nats, new NatsKVConfig("actors"), cancellationToken);
 var options = new ActorNodeOptions { Name = name, ActorFailed = (actor, error) => Console.WriteLine($"{actor} failed: {error.Message}") };
-await using var node = new ActorNode(options, new NatsActorTransport(nats), TimeProvider.System, store);
+await using var node = new ActorNode(options, await NatsActors.OpenAsync(nats, "bank", cancellationToken), TimeProvider.System);
 
 if (name is not ("client" or "transfers"))
 {
-    node.Serve(AccountMessage.Kind, _ => new Account(node, name));
+    node.Serve(AccountMessage.Kind, _ => new Account(name));
     await node.StartAsync(cancellationToken);
     await using var inbox = await CommandInbox.StartAsync(nats, node, AccountMessage.Kind, commands, cancellationToken);
 
@@ -50,8 +48,8 @@ var ann = new AccountId("ann");
 foreach (var id in new[] { ann, new AccountId("bob"), new AccountId("cat"), new AccountId("dee") })
 {
     var account = node.Get(AccountMessage.Kind, id);
-    account.Deposit(10m);
-    var balance = (await account.GetBalanceAsync()).Require();
+    (await account.DepositAsync(10m, cancellationToken)).Require();
+    var balance = (await account.GetBalanceAsync(cancellationToken)).Require();
     Console.WriteLine($"{id.Name}: {balance.Amount}, held by {balance.HeldBy}");
 }
 

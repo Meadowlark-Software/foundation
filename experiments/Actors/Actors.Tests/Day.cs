@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Meadowlark.Foundation.Actors.Tests;
 
 /// <summary>Adds up what was packed on a day, and keeps which box packed last, and when, neither of which is in the event.</summary>
-internal sealed partial class Day : IActor<DayMessage>, IStateful<DayState>, IProjection<BoxEvent, string>
+internal sealed partial class Day : IProjection<BoxEvent, DayMessage, DayState>
 {
     public DayState State { get; private set; } = new(0, null, null);
 

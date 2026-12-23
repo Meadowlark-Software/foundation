@@ -39,29 +39,35 @@ After a restart of the computer, start the container again with `podman start gr
 | Actor | Key | Holds |
 |---|---|---|
 | `GroceryList` | The household | What to buy, and why each thing is on the list |
-| `Week` | The date of its Monday | Its dinners. It has the list hold what they need, with `Send` |
+| `Week` | The date of its Monday | Its dinners. It sends the list what they need |
 | `Cookbook` | The household | The meals |
 | `Habits` | The household | How often each thing was bought: a projection of the trips that `GroceryList` publishes |
 
-A page follows the list, a week, and the cookbook over one connection. For each, the server asks the actor for its next
-change, as in `WhenGroceriesChange`, and the actor keeps the `Asker` in its state until there is one.
+A page follows the list, a week, and the cookbook over one connection, each with one call, such as `FollowGroceries`.
+What a person does is a message with no reply: the page is told only that it was saved, and sees what came of it as it
+follows. Until then it shows what the person did as done.
 
 ## What helped
 
 - Sending a dinner's needs whole, in place of what it needed before, left one message for planning, changing, and taking
   off. The week and the list cannot come apart, whichever process ends in between.
-- An `Asker` in the state was all that live updates took. A tick on one phone showed on the other in 16 milliseconds.
+- Following an actor is all that live updates take. What is added reaches a page in some 2 milliseconds. The actors know
+  nothing of it, and hold only what they are about.
+- An actor needs no node to send, so all four are made with nothing.
 - `EventInfo` gave `Habits` both its key and when a thing was last bought, with nothing added to the event.
 - The app was killed while a page was open and in use. It was back in a third of a second, and nothing was lost.
 
 ## What got in the way
 
-- `Version`, `Waiting`, and the handler that uses them are the same in three actors. Following an actor's state is
-  common enough for a page that the library could offer it.
-- An actor cannot tell that one who asked has given up, so those who wait pile up until the next change. `Waiters` keeps
-  the last 20.
+- At first, three actors each kept a version and those who wait for the next one, with a handler to use them. An actor
+  cannot tell that one who asked has given up, so those had to be limited too. The library follows actors now, and all
+  of it is gone.
+- Once following came with no version, the page could not tell which of two views was newer, the reply to what a person
+  did or what it followed. So it takes views from one place only.
 - The app waited for its open pages before it stopped, and kept its node's name meanwhile, so it could not be started
   again. Each connection now ends when the app stops.
+- Taking the versions and lists out of three states made what the app had saved unreadable. `IUpgradedFrom` came of
+  that, and each of the three still keeps its first form, such as `GroceryStateV1`.
 - Making a server for one household keep its data takes a second process, as no store that works on files is public.
 
 ## Not done

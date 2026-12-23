@@ -14,19 +14,21 @@ public sealed record SpoutState(int Coins);
 
 public sealed record GetPoured : IQuestion<int>;
 
-[WireProtocol<string>("floors")]
-public union FloorMessage(SpoutEvent, GetPoured);
+[Projection<string>("floors")]
+public union FloorMessage(GetPoured);
 
 public sealed record FloorState(int Coins);
 
+public sealed record GetSwept : IQuestion<int>;
+
 [WireProtocol<string>("sweepers")]
-public union SweeperMessage(SpoutEvent);
+public union SweeperMessage(GetSwept);
 
 public sealed record SweeperState(int Swept);
 
 public sealed record GetGauge : IQuestion<GaugeState>;
 
-[WireProtocol<string>("gauges")]
-public union GaugeMessage(SpoutEvent, GetGauge);
+[Projection<string>("gauges")]
+public union GaugeMessage(GetGauge);
 
 public sealed record GaugeState(DateTimeOffset? LastAt, int Times);

@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Actors.Testing.Tests;
 
 /// <summary>Pays what it promised, when it is reminded to.</summary>
-internal sealed partial class Pledge : IActor<PledgeMessage>, IStateful<PledgeState>
+internal sealed partial class Pledge : ISavedActor<PledgeMessage, PledgeState>
 {
     private readonly Action _paying;
 
@@ -12,7 +12,7 @@ internal sealed partial class Pledge : IActor<PledgeMessage>, IStateful<PledgeSt
 
     public PledgeState State { get; private set; } = new(0);
 
-    private static void Handle(Promise promise, IActorContext<PledgeMessage> context)
+    private static void Handle(Promise promise, ISavedContext<PledgeMessage> context)
     {
         if (promise.Coins < 0)
         {

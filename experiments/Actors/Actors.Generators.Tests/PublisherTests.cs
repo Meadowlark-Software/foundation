@@ -14,10 +14,10 @@ public sealed class PublisherTests
         """;
 
     private const string Order = """
-        public sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState>, IPublisher<OrderEvent>
+        public sealed partial class Order : ISavedActor<OrderMessage, OrderState>, IPublisher<OrderEvent>
         {
             public OrderState State { get; private set; } = new(0);
-            private void Handle(Place place, IActorContext<OrderMessage> context) => context.Publish(new Placed(place.Count));
+            private void Handle(Place place, ISavedContext<OrderMessage> context) => context.Publish(new Placed(place.Count));
         }
 
         """;
@@ -46,7 +46,7 @@ public sealed class PublisherTests
     [InlineData("[WireProtocol<OrderId>(\"orders\")]", "[WireProtocol<string>(\"orders\")]", "each of which is about one OrderId, but is itself found by String")]
     [InlineData("[WireProtocol<OrderId>(\"orders\")]", "", "OrderMessage be marked with [WireProtocol<OrderId>]")]
     [InlineData("[EventStream<OrderId>(\"order-events\")]", "", "must be a union marked with [EventStream<TKey>]")]
-    [InlineData("IStateful<OrderState>, ", "", "must implement IStateful<TState>")]
+    [InlineData("ISavedActor<OrderMessage, OrderState>, ", "IActor<OrderMessage>, ", "ISavedActor")]
     public void WhatCannotPublishAboutItselfIsReported(string right, string wrong, string text) =>
         Assert.Contains(
             GeneratorRun.Of((Events + Order).Replace(right, wrong, StringComparison.Ordinal)).Reported,
@@ -58,10 +58,10 @@ public sealed class PublisherTests
         var reported = await AnalyzerRun.OfAsync(Events + Order + """
             public sealed record Return(int Count);
             [WireProtocol<OrderId>("returns")] public union ReturnMessage(Return);
-            public sealed partial class Returns : IActor<ReturnMessage>, IStateful<OrderState>, IPublisher<OrderEvent>
+            public sealed partial class Returns : ISavedActor<ReturnMessage, OrderState>, IPublisher<OrderEvent>
             {
                 public OrderState State { get; private set; } = new(0);
-                private void Handle(Return given, IActorContext<ReturnMessage> context) => context.Publish(new Placed(given.Count));
+                private void Handle(Return given, ISavedContext<ReturnMessage> context) => context.Publish(new Placed(given.Count));
             }
             """);
 

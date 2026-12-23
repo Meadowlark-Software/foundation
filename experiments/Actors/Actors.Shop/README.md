@@ -3,8 +3,8 @@
 An order system on the experimental actors, written to find out where they help and where they get in the way.
 
 An `Order` reserves its lines from each `Stock`, then has its `Payment` charge a service that is slow and fails one call
-in five, then ships, or puts the stock back. Every step is a message sent with `Send`, so a crash at any point resumes
-there.
+in five, then ships, or puts the stock back. Every step is a message sent with `context.To`, so a crash at any point
+resumes there.
 
 Each order publishes what became of it as an `OrderEvent`. `ItemSales` works out what was sold of each item from those,
 and `Supplier` sends one more of an item for each order that sold any. Neither is known to the order.
@@ -37,12 +37,13 @@ not placed yet, and `WhenDone` then waits for it.
 
 ## What helped
 
-- The first draft asked each stock and waited for the answers in its handler. `ACT012` and `ACT007` both reported it,
-  and both were right.
+- The first draft asked each stock and waited for the answers in its handler. Two rules reported it, and both were
+  right.
 - Retrying the payment took no code. `Payment` waits for the service in its handler; when that throws, the message was
-  not handled, so `Send` delivers it again.
-- The finished shop needs no `[MayWait]`, `[NotSaved]` or plain `Tell` to get past a rule.
-- `Stock` and `Payment` know nothing of orders: each replies to a request, and `Send` brings the reply to the order.
+  not handled, so it is delivered again.
+- The finished shop needs no `[MayWait]`, `[NotSaved]` or plain `Tell` to get past a rule. Once each role had a context
+  of its own, no actor needed the node either: an order needs only its ID and how long it is kept.
+- `Stock` and `Payment` know nothing of orders: each replies to a request, and the reply comes to the order.
 - Killing the nodes 42 times during 2,058 orders lost, oversold and stranded nothing. Nor did killing NATS, with its
   data on a volume, 7 times during 311 orders, or both at once.
 - Nor did freezing a node for 80 seconds while another took its place, or stalling and cutting its connection.
@@ -56,6 +57,8 @@ not placed yet, and `WhenDone` then waits for it.
   pausing NATS three times.
 - Events cost the shop nothing that shows: 200 customers placed 17,800 orders in 20 seconds. Working them all out again
   took 2.4 seconds.
+- `Supplier` was given an empty protocol and a state that nothing read, only to be an actor. `[Reaction]` took both
+  away.
 - `customers` asks for each item's sales once, after `CatchUpAsync` for each order says `CaughtUp`, and need not ask
   until it is right.
 - `Order` took three lines to publish, and `ItemSales` and `Supplier` needed nothing changed in the others.
@@ -67,9 +70,9 @@ All of these are fixed since:
 
 - Nobody could wait for an order to be done. A reply channel could not be saved, so customers asked again and again.
   A handler can now take an `Asker<T>`, which can be.
-- `Send` had no way to get an answer. `Stock` had to know the order's protocol to answer it, so the two depended on each
-  other; each answer was one more message; and `Payment` kept a state that nothing read, only to be able to send.
-  `HandleReply` took away three messages and that state.
+- A message sent had no way to get an answer. `Stock` had to know the order's protocol to answer it, so the two depended
+  on each other; each answer was one more message; and `Payment` kept a state that nothing read, only to be able to
+  send. `HandleReply` took away three messages and that state.
 - An actor's state grew with every actor that ever sent to it: 82 KB on each item after 1,000 orders, all written again
   on each save. Senders now say when they are done, so an item keeps only those of the last minute or so: some 14 KB at
   100 orders a minute, however many came before.

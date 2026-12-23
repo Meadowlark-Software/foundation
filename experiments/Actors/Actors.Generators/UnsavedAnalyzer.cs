@@ -27,7 +27,7 @@ public sealed class UnsavedAnalyzer : DiagnosticAnalyzer
         var member = context.Symbol;
         var type = member.ContainingType;
         var field = member as IFieldSymbol ?? Mutability.BackingFieldOf((IPropertySymbol)member);
-        if (field is null || field.IsStatic || !Mutability.CanChange(field) || !(ActorTypes.IsStateful(type) || IsFoundByKey(type)) || WritesOwnState(type))
+        if (field is null || field.IsStatic || !Mutability.CanChange(field) || !(RoleFaces.IsStateful(type) || IsFoundByKey(type)) || WritesOwnState(type))
         {
             return;
         }
@@ -38,12 +38,16 @@ public sealed class UnsavedAnalyzer : DiagnosticAnalyzer
             .Any(state => SymbolEqualityComparer.Default.Equals(type.FindImplementationForInterfaceMember(state), member));
         if (!isState && !ActorTypes.IsNotSaved(member))
         {
-            context.ReportDiagnostic(Diagnostic.Create(ActorDiagnostics.Unsaved, member.Locations[0], member.Name, ActorTypes.IsStateful(type) ? "move it into State" : "keep it in a State, by implementing IStateful<TState>"));
+            context.ReportDiagnostic(Diagnostic.Create(ActorDiagnostics.Unsaved, member.Locations[0], member.Name, HasState(type) ? "move it into State" : "keep it in a State, by being an ISavedActor<TMessage, TState>"));
         }
     }
 
+    // A reaction that takes no messages is saved, but has nothing to move it into.
+    private static bool HasState(INamedTypeSymbol type) =>
+        RoleFaces.IsStateful(type) && !type.AllInterfaces.Any(face => ActorTypes.IsNamed(face, "IStandaloneReaction"));
+
     private static bool IsFoundByKey(INamedTypeSymbol type) =>
-        type.AllInterfaces.Any(face => ActorTypes.Is(face, "IActor") && face.TypeArguments[0] is INamedTypeSymbol protocol && ActorTypes.IsWireProtocol(protocol));
+        type.AllInterfaces.Any(face => ActorTypes.Is(face, "IActorRole") && face.TypeArguments[0] is INamedTypeSymbol protocol && ActorTypes.HasKind(protocol));
 
     // Such an actor may save whatever it likes. The generator's own implementation is told apart by its file.
     private static bool WritesOwnState(INamedTypeSymbol type) => type.AllInterfaces

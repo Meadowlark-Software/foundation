@@ -8,7 +8,7 @@ namespace Meadowlark.Foundation.Actors.Generators;
 
 /// <summary>Reports an actor that keeps its state and may change it by the answer of one that is given events, which lags behind them.</summary>
 /// <remarks>
-/// Such an actor is known by its protocol, which has a union of events as a case. An answer that goes to who asked, by a forward or
+/// Such an actor is known by its protocol, which is marked with <c>[Projection]</c>. An answer that goes to who asked, by a forward or
 /// <c>Run</c>, is theirs to judge, and the handler of a question changes nothing.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -27,12 +27,12 @@ public sealed class LaggingAnalyzer : DiagnosticAnalyzer
             {
                 var call = (IInvocationOperation)found.Operation;
                 if (Asked.AskedForAnswer(call) is INamedTypeSymbol { IsUnion: true } protocol
-                    && protocol.UnionCaseTypes.FirstOrDefault(each => ActorTypes.StreamOf(each) is not null) is { } events
-                    && ActorTypes.IsStateful(found.ContainingSymbol.ContainingType)
+                    && ActorTypes.AttributeOf(protocol, "ProjectionAttribute") is not null
+                    && RoleFaces.IsStateful(found.ContainingSymbol.ContainingType)
                     && !IsHarmlessIn(found.ContainingSymbol)
                     && !IsForAsker(call))
                 {
-                    found.ReportDiagnostic(Diagnostic.Create(ActorDiagnostics.Lagging, call.Syntax.GetLocation(), protocol.Name, events.Name));
+                    found.ReportDiagnostic(Diagnostic.Create(ActorDiagnostics.Lagging, call.Syntax.GetLocation(), protocol.Name));
                 }
             },
             OperationKind.Invocation);

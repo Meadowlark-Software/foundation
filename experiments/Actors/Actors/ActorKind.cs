@@ -18,9 +18,6 @@ public abstract class ActorKind<TMessage>
     /// <summary>Gets the kind's name.</summary>
     public string Name { get; }
 
-    /// <summary>Gets the name of the stream whose events are among the messages, if any are.</summary>
-    internal string? Stream { get; private protected init; }
-
     internal IWireValue<TMessage> Wire { get; }
 
     internal WireReplies Replies { get; }

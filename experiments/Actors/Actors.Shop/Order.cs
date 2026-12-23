@@ -1,18 +1,15 @@
 namespace Meadowlark.Foundation.Actors.Shop;
 
 /// <summary>Takes one order from its stock to its payment, and undoes what was done if either fails.</summary>
-internal sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState>, IPublisher<OrderEvent>
+internal sealed partial class Order : ISavedActor<OrderMessage, OrderState>, IPublisher<OrderEvent>
 {
-    private readonly IActorNode _node;
     private readonly OrderId _id;
     private readonly TimeSpan _keptFor;
 
-    /// <param name="node">Reaches the stock and the payment.</param>
     /// <param name="id">Which order it is.</param>
     /// <param name="keptFor">How long it can be asked for once it is done.</param>
-    public Order(IActorNode node, OrderId id, TimeSpan keptFor)
+    public Order(OrderId id, TimeSpan keptFor)
     {
-        _node = node;
         _id = id;
         _keptFor = keptFor;
     }
@@ -24,7 +21,7 @@ internal sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState
     // As it was at first, its state is deleted.
     private void Handle(Expire expire) => State = OrderState.New;
 
-    private void Handle(WhenDone request, Asker<OrderSummary> asker, IActorContext<OrderMessage> context)
+    private void Handle(WhenDone request, Asker<OrderSummary> asker, ISavedContext<OrderMessage> context)
     {
         if (State.IsDone)
         {
@@ -36,7 +33,7 @@ internal sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState
         }
     }
 
-    private OrderSummary Handle(Place place, IActorContext<OrderMessage> context)
+    private OrderSummary Handle(Place place, ISavedContext<OrderMessage> context)
     {
         if (State.Phase != Phase.New)
         {
@@ -52,13 +49,13 @@ internal sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState
         State = State with { Phase = Phase.Reserving, Lines = place.Lines, Total = place.Total };
         foreach (var line in State.Lines)
         {
-            context.Send(_node.Get(StockMessage.Kind, line.Sku), new Reserve(_id, line.Quantity));
+            context.To(StockMessage.Kind, line.Sku).Reserve(_id, line.Quantity);
         }
 
         return State.Summary;
     }
 
-    private void HandleReply(Reserve reserve, bool isReserved, Sku sku, IActorContext<OrderMessage> context)
+    private void HandleReply(Reserve reserve, bool isReserved, Sku sku, ISavedContext<OrderMessage> context)
     {
         // After a refusal there is nothing to do: the release sent then follows each reservation.
         if (State.Phase != Phase.Reserving)
@@ -76,11 +73,11 @@ internal sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState
         if (State.Reserved.Count == State.Lines.Count)
         {
             State = State with { Phase = Phase.Paying };
-            context.Send(_node.Get(PaymentMessage.Kind, _id), new Charge(State.Total));
+            context.To(PaymentMessage.Kind, _id).Charge(State.Total);
         }
     }
 
-    private void HandleReply(Charge charge, PaymentResult result, IActorContext<OrderMessage> context)
+    private void HandleReply(Charge charge, PaymentResult result, ISavedContext<OrderMessage> context)
     {
         switch (result)
         {
@@ -89,7 +86,7 @@ internal sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState
                 context.Publish(new OrderConfirmed(State.Lines, State.Total));
                 foreach (var line in State.Lines)
                 {
-                    context.Send(_node.Get(StockMessage.Kind, line.Sku), new Ship(_id));
+                    context.To(StockMessage.Kind, line.Sku).Ship(_id);
                 }
 
                 break;
@@ -99,17 +96,17 @@ internal sealed partial class Order : IActor<OrderMessage>, IStateful<OrderState
         }
     }
 
-    private void Cancel(string why, IActorContext<OrderMessage> context)
+    private void Cancel(string why, ISavedContext<OrderMessage> context)
     {
         Finish(Phase.Cancelled, why, context);
         context.Publish(new OrderCancelled(State.Lines, why));
         foreach (var line in State.Lines)
         {
-            context.Send(_node.Get(StockMessage.Kind, line.Sku), new Release(_id));
+            context.To(StockMessage.Kind, line.Sku).Release(_id);
         }
     }
 
-    private void Finish(Phase phase, string note, IActorContext<OrderMessage> context)
+    private void Finish(Phase phase, string note, ISavedContext<OrderMessage> context)
     {
         var waiting = State.Waiting;
         State = State with { Phase = phase, Note = note, Waiting = [] };

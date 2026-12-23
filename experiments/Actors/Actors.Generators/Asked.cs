@@ -23,28 +23,35 @@ internal static class Asked
             && !ActorTypes.IsQuestion(MessageOf(call, method, protocol));
     }
 
-    /// <returns>The type of the message, as written, if a call is <c>IActorContext.Send</c>.</returns>
-    public static ITypeSymbol? SentWithSend(IInvocationOperation call) =>
-        IsSend(call.TargetMethod) ? TypeOf(call.Arguments.FirstOrDefault(argument => argument.Parameter?.Ordinal == 1)) : null;
+    /// <returns>The type of the message, as written, if a call sends one that is saved first, by <c>ISendTo.Send</c> or a generated method.</returns>
+    public static ITypeSymbol? SentWithSend(IInvocationOperation call)
+    {
+        var method = call.TargetMethod.ReducedFrom ?? call.TargetMethod;
+        return IsSend(method) ? MessageOf(call, method, ProtocolOf(method)) : null;
+    }
 
-    /// <summary>Finds the protocol of the actor that a call has answer this one, by an ask or by a request sent with <c>Send</c>.</summary>
+    /// <summary>Finds the protocol of the actor that a call has answer this one, by an ask or by a request that is saved and sent.</summary>
     public static ITypeSymbol? AskedForAnswer(IInvocationOperation call)
     {
         var method = call.TargetMethod.ReducedFrom ?? call.TargetMethod;
         if (SentWithSend(call) is { } message)
         {
-            return ActorTypes.RepliesOf(message).Count > 0 ? method.TypeArguments[0] : null;
+            return ActorTypes.RepliesOf(message).Count > 0 ? ProtocolOf(method) : null;
         }
 
         return ResultOf(method) is { } result && ActorTypes.Is(result, "AskOutcome") ? ProtocolOf(method) : null;
     }
 
-    private static bool IsSend(IMethodSymbol method) => method.Name == "Send" && ActorTypes.Is(method.ContainingType, "IActorContext");
+    private static bool IsSend(IMethodSymbol method) => ActorTypes.Is(method.IsExtensionMethod ? method.Parameters[0].Type : method.ContainingType, "ISendTo");
 
     /// <summary>Tells whether a call waits for another actor to take or handle a message, which is not saved to be sent.</summary>
-    public static bool IsUnsavedDelivery(IInvocationOperation call) =>
-        call.TargetMethod.Name is "DeliverAsync" or "TellAsync" && ActorTypes.Is(call.TargetMethod.ContainingType, "IActorRef")
-        && !ActorTypes.IsQuestion(MessageOf(call, call.TargetMethod, null));
+    public static bool IsUnsavedDelivery(IInvocationOperation call)
+    {
+        var method = call.TargetMethod.ReducedFrom ?? call.TargetMethod;
+        return method.ReturnType is INamedTypeSymbol { Name: "ValueTask" } && ProtocolOf(method) is { } protocol
+            && (ActorTypes.IsNamed(ResultOf(method), "TellOutcome") || ActorTypes.IsNamed(ResultOf(method), "DeliveryOutcome"))
+            && !ActorTypes.IsQuestion(MessageOf(call, method, protocol));
+    }
 
     private static bool IsTell(IMethodSymbol method) =>
         IsSend(method)
@@ -60,7 +67,7 @@ internal static class Asked
     private static ITypeSymbol? ProtocolOf(IMethodSymbol method)
     {
         ITypeSymbol? address = method.IsExtensionMethod ? method.Parameters[0].Type : method.ContainingType;
-        return address is INamedTypeSymbol named && ActorTypes.Is(named, "IActorRef") ? named.TypeArguments[0] : null;
+        return address is INamedTypeSymbol named && (ActorTypes.IsAddress(named) || ActorTypes.Is(named, "ISendTo")) ? named.TypeArguments[0] : null;
     }
 
     private static ITypeSymbol? MessageOf(IInvocationOperation call, IMethodSymbol method, ITypeSymbol? protocol)
@@ -69,7 +76,7 @@ internal static class Asked
         {
             // A generated method is named for its case.
             return protocol is INamedTypeSymbol { IsUnion: true } union
-                ? union.UnionCaseTypes.FirstOrDefault(each => each.Name + "Async" == method.Name || "Forward" + each.Name == method.Name)
+                ? union.UnionCaseTypes.FirstOrDefault(each => each.Name == method.Name || each.Name + "Async" == method.Name || "Forward" + each.Name == method.Name)
                 : null;
         }
 

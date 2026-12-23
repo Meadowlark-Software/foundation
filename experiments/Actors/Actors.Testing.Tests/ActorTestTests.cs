@@ -15,10 +15,10 @@ public sealed class ActorTestTests : IAsyncDisposable
     {
         Serve();
         var first = Get("a");
-        first.Put(100);
+        first.Tell(new Put(100));
         for (var coins = 1; coins <= 10; coins++)
         {
-            first.Pour(new JarId("b"), coins);
+            first.Tell(new Pour(new JarId("b"), coins));
         }
 
         await _test.SettleAsync(Cancellation);
@@ -31,9 +31,9 @@ public sealed class ActorTestTests : IAsyncDisposable
     [Fact]
     public async Task WhatAnActorKeepsOutsideItsStateIsGoneByTheNextMessage()
     {
-        _test.Serve(JarMessage.Kind, (_, _) => new HidingJar());
+        _test.Serve(JarMessage.Kind, _ => new HidingJar());
 
-        Get("a").Put(5);
+        Get("a").Tell(new Put(5));
 
         Assert.Equal(0, await CountAsync("a"));
     }
@@ -41,9 +41,9 @@ public sealed class ActorTestTests : IAsyncDisposable
     [Fact]
     public async Task ADurableMessageIsHandledTwiceByAnActorThatKeepsNoState()
     {
-        _test.Serve(JarMessage.Kind, (node, key) => key.Name == "loose" ? (IActor<JarMessage>)new LooseJar() : new Jar(node, _ => { }));
+        _test.Serve(JarMessage.Kind, (node, key) => key.Name == "loose" ? (IActorRole<JarMessage>)new LooseJar() : new Jar(node, _ => { }));
 
-        Get("a").Pour(new JarId("loose"), 5);
+        Get("a").Tell(new Pour(new JarId("loose"), 5));
         await _test.SettleAsync(Cancellation);
 
         Assert.Equal(10, await CountAsync("loose"));
@@ -55,7 +55,7 @@ public sealed class ActorTestTests : IAsyncDisposable
         var charged = 0;
         Serve(_ => Interlocked.Increment(ref charged));
 
-        Get("a").Pour(new JarId("b"), 5);
+        Get("a").Tell(new Pour(new JarId("b"), 5));
         await _test.SettleAsync(Cancellation);
 
         Assert.Equal(2, charged);
@@ -80,11 +80,11 @@ public sealed class ActorTestTests : IAsyncDisposable
         var time = new FakeTimeProvider(DateTimeOffset.UnixEpoch.AddYears(60));
         await using var test = new ActorTest(time);
         var handled = 0;
-        test.Serve(PledgeMessage.Kind, (_, _) => new Pledge(() => Interlocked.Increment(ref handled)));
+        test.Serve(PledgeMessage.Kind, _ => new Pledge(() => Interlocked.Increment(ref handled)));
         var pledge = test.Get(PledgeMessage.Kind, "a");
-        pledge.Promise(5);
-        pledge.Promise(7);
-        pledge.Promise(-7);
+        pledge.Tell(new Promise(5));
+        pledge.Tell(new Promise(7));
+        pledge.Tell(new Promise(-7));
         await test.SettleAsync(Cancellation);
         Assert.Equal(0, handled);
 
@@ -101,7 +101,7 @@ public sealed class ActorTestTests : IAsyncDisposable
         var handled = 0;
         Serve(_ => Interlocked.Increment(ref handled));
 
-        Get("a").Put(5);
+        Get("a").Tell(new Put(5));
         await _test.SettleAsync(Cancellation);
 
         Assert.Equal(1, handled);
@@ -113,7 +113,7 @@ public sealed class ActorTestTests : IAsyncDisposable
         var arrived = new TaskCompletionSource<int>();
         Serve(arrived.SetResult);
 
-        Get("a").PutLater(5);
+        Get("a").Tell(new PutLater(5));
 
         Assert.Equal(0, await CountAsync("a"));
         Assert.Equal(5, await arrived.Task.WaitAsync(Cancellation));
@@ -124,7 +124,7 @@ public sealed class ActorTestTests : IAsyncDisposable
     public async Task ASaveThatFailsUndoesTheHandlerAndWhatItSent()
     {
         Serve();
-        Get("a").Put(10);
+        Get("a").Tell(new Put(10));
         await _test.SettleAsync(Cancellation);
         _test.FailNextSave(JarMessage.Kind, new JarId("a"));
 
@@ -140,13 +140,13 @@ public sealed class ActorTestTests : IAsyncDisposable
     {
         var made = 0;
         Serve();
-        _test.Serve(CupMessage.Kind, (node, _) =>
+        _test.Serve(CupMessage.Kind, _ =>
         {
             Interlocked.Increment(ref made);
-            return new Cup(node, () => { });
+            return new Cup(() => { });
         });
 
-        _test.Get(CupMessage.Kind, "cup").Draw(new JarId("a"), 1);
+        _test.Get(CupMessage.Kind, "cup").Tell(new Draw(new JarId("a"), 1));
         await _test.SettleAsync(Cancellation);
 
         // At first, after what it was told, and after each of the three times it is given the reply. It is made again only
@@ -165,11 +165,11 @@ public sealed class ActorTestTests : IAsyncDisposable
         var filled = 0;
         Serve();
         var cup = ServeCup(() => filled++);
-        Get("a").Put(10);
+        Get("a").Tell(new Put(10));
         await _test.SettleAsync(Cancellation);
 
-        cup.Draw(new JarId("a"), 4);
-        cup.Draw(new JarId("a"), 7);
+        cup.Tell(new Draw(new JarId("a"), 4));
+        cup.Tell(new Draw(new JarId("a"), 7));
         await _test.SettleAsync(Cancellation);
 
         Assert.Equal(4, filled);
@@ -184,7 +184,7 @@ public sealed class ActorTestTests : IAsyncDisposable
         Serve(coins => ThrowUntil(9, coins < 0 ? ++arrivals : 9));
         var cup = ServeCup(() => ThrowUntil(9, ++fillings));
 
-        cup.Draw(new JarId("a"), 4);
+        cup.Tell(new Draw(new JarId("a"), 4));
         await _test.SettleAsync(Cancellation);
 
         Assert.Equal(new CupState(0, 1), (await cup.LookAsync(Cancellation)).Require());
@@ -197,7 +197,7 @@ public sealed class ActorTestTests : IAsyncDisposable
         var arrivals = 0;
         test.Serve(JarMessage.Kind, (node, _) => new Jar(node, _ => ThrowUntil(4, ++arrivals)));
 
-        test.Get(JarMessage.Kind, new JarId("a")).Pour(new JarId("b"), 5);
+        test.Get(JarMessage.Kind, new JarId("a")).Tell(new Pour(new JarId("b"), 5));
         await test.SettleAsync(Cancellation);
 
         Assert.Equal(5, (await test.Get(JarMessage.Kind, new JarId("b")).CountAsync(Cancellation)).Require());
@@ -209,7 +209,7 @@ public sealed class ActorTestTests : IAsyncDisposable
         var isCracked = true;
         Serve(_ => ThrowUntil(1, isCracked ? 0 : 1));
 
-        Get("a").Pour(new JarId("b"), 5);
+        Get("a").Tell(new Pour(new JarId("b"), 5));
         var error = await Assert.ThrowsAsync<AggregateException>(() => _test.SettleAsync(Cancellation));
 
         Assert.Equal("Failed: '/jars/b'. (The jar is cracked.)", error.Message);
@@ -228,7 +228,7 @@ public sealed class ActorTestTests : IAsyncDisposable
         Serve();
         var cup = ServeCup(() => ThrowUntil(1, 0));
 
-        cup.Draw(new JarId("a"), 1);
+        cup.Tell(new Draw(new JarId("a"), 1));
         var error = await Assert.ThrowsAsync<AggregateException>(() => _test.SettleAsync(Cancellation));
 
         Assert.Equal("Failed: '/cups/cup'. (The jar is cracked.)", error.Message);
@@ -240,7 +240,7 @@ public sealed class ActorTestTests : IAsyncDisposable
         var handled = 0;
         Serve(_ => ThrowUntil(2, ++handled));
 
-        Get("a").Put(5);
+        Get("a").Tell(new Put(5));
 
         await Assert.ThrowsAsync<AggregateException>(() => _test.SettleAsync(Cancellation));
         Assert.Equal(1, handled);
@@ -268,12 +268,12 @@ public sealed class ActorTestTests : IAsyncDisposable
         var isCracked = false;
         _test.Serve(JarMessage.Kind, (node, _) => new Jar(node, _ => ThrowUntil(1, isCracked ? 0 : 1)), new SpawnOptions { SetAsideAfter = 1 });
 
-        Get("a").Pour(new JarId("b"), 5);
+        Get("a").Tell(new Pour(new JarId("b"), 5));
         await _test.SettleAsync(Cancellation);
         Assert.Equal(5, await CountAsync("b"));
 
         isCracked = true;
-        Get("a").Pour(new JarId("b"), 5);
+        Get("a").Tell(new Pour(new JarId("b"), 5));
         var failure = Assert.Single(await _test.TakeFailuresAsync(Cancellation));
         Assert.IsType<MessageStuckException>(failure.Error);
         await _test.SettleAsync(Cancellation);
@@ -314,7 +314,7 @@ public sealed class ActorTestTests : IAsyncDisposable
 
     private IActorRef<CupMessage> ServeCup(Action filling)
     {
-        _test.Serve(CupMessage.Kind, (node, _) => new Cup(node, filling));
+        _test.Serve(CupMessage.Kind, _ => new Cup(filling));
         return _test.Get(CupMessage.Kind, "cup");
     }
 

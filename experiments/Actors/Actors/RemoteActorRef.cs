@@ -36,11 +36,11 @@ internal sealed class RemoteActorRef<TMessage> : IKeyedRef<TMessage>
     public TellOutcome Tell(TMessage message) => Tell(message, null);
 
     public ValueTask<TellOutcome> TellAsync(TMessage message, CancellationToken cancellationToken) =>
-        TellAsync(message, null, cancellationToken);
+        TellAsync(message, null, null, cancellationToken);
 
-    private async ValueTask<TellOutcome> TellAsync(TMessage message, object? replyTo, CancellationToken cancellationToken)
+    private async ValueTask<TellOutcome> TellAsync(TMessage message, object? replyTo, KnownReply? known, CancellationToken cancellationToken)
     {
-        var frame = Frame(message, new Sending(WireConfirm.Taken, ReplyTimeout) { ReplyTo = Address(message, replyTo) });
+        var frame = Frame(message, new Sending(WireConfirm.Taken, ReplyTimeout) { ReplyTo = Address(message, replyTo), Known = known });
         while (true)
         {
             // The owner answers within the wait it was given, full mailbox or not, so twice that means it is gone.
@@ -66,18 +66,21 @@ internal sealed class RemoteActorRef<TMessage> : IKeyedRef<TMessage>
     }
 
     public ValueTask<DeliveryOutcome> DeliverAsync(TMessage message, TimeSpan? timeout, CommandId? command, CancellationToken cancellationToken) =>
-        DeliverAsync(message, timeout, command, null, cancellationToken);
+        DeliverAsync(limit => Frame(message, new Sending(WireConfirm.Handled, limit) { Command = command }), timeout ?? ReplyTimeout, cancellationToken);
 
-    public async ValueTask<DeliveryOutcome> DeliverAsync(
-        TMessage message, TimeSpan? timeout, CommandId? command, GivenEvent? given, CancellationToken cancellationToken)
+    public ValueTask<DeliveryOutcome> GiveAsync(GivenEvent given, CommandId command, CancellationToken cancellationToken) => DeliverAsync(
+        limit => WireFrame.WriteMessage(
+            (Kind.Name, _key), new Sending(WireConfirm.Handled, limit) { Command = command, Event = given }, json => json.WriteRawValue(given.Json.Span)),
+        ReplyTimeout,
+        cancellationToken);
+
+    private async ValueTask<DeliveryOutcome> DeliverAsync(Func<TimeSpan, byte[]> frameWithin, TimeSpan limit, CancellationToken cancellationToken)
     {
-        var limit = timeout ?? ReplyTimeout;
         using var deadline = new CancellationTokenSource(limit, _link.Time);
         using var wait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
         try
         {
-            var frame = Frame(message, new Sending(WireConfirm.Handled, limit) { Command = command, Event = given });
-            var (owner, answer) = await RequestAsync(frame, wait.Token).ConfigureAwait(false);
+            var (owner, answer) = await RequestAsync(frameWithin(limit), wait.Token).ConfigureAwait(false);
             if (answer is null)
             {
                 return new DeliveryOutcome.NotAccepted(new TellOutcome.Unreachable(owner ?? NoOwner));
@@ -98,7 +101,12 @@ internal sealed class RemoteActorRef<TMessage> : IKeyedRef<TMessage>
     }
 
     public ValueTask<AskOutcome<TReply>> Ask<TReply>(TMessage request, TimeSpan? timeout, CancellationToken cancellationToken) =>
-        AskExchange.RunAsync<TMessage, TReply>(request, (reply, wait) => TellAsync(request, reply, wait), timeout ?? ReplyTimeout, _link.Time, cancellationToken);
+        AskAsync<TReply>(request, null, timeout ?? ReplyTimeout, cancellationToken);
+
+    public ValueTask<AskOutcome<TReply>> AskAsync<TReply>(TMessage question, KnownReply? known, TimeSpan timeout, CancellationToken cancellationToken) =>
+        AskExchange.RunAsync<TMessage, TReply>(question, (reply, wait) => TellAsync(question, reply, known, wait), timeout, _link.Time, cancellationToken);
+
+    public IAsyncEnumerable<TReply> Follow<TReply>(TMessage question, CancellationToken cancellationToken) => new NodeFollows(_link).Follow<TMessage, TReply>(this, question, cancellationToken);
 
     public TellOutcome Forward<TReply>(TMessage request, IReplyTo<TReply> replyTo) => Request.Forward(request, replyTo, Tell);
 

@@ -9,9 +9,9 @@ const saved = (key, otherwise) => {
 const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 
 let me = saved("me", "");
-let list = saved("list", { version: -1, items: [] });
-let cookbook = saved("cookbook", { version: -1, meals: [] });
-let week = { version: -1, dinners: [] };
+let list = saved("list", { items: [] });
+let cookbook = saved("cookbook", { meals: [] });
+let week = { dinners: [] };
 let monday = mondayOf(new Date());
 let habits = [];
 let problem = "";
@@ -20,6 +20,9 @@ let isLive = true;
 // What this phone did that the server has not confirmed, oldest first, kept so that a dead spot in the store loses nothing.
 let waiting = saved("waiting", []);
 let isSending = false;
+
+// What the server confirmed, until the list that comes of it is here.
+let confirmed = [];
 
 function el(tag, properties, ...children) {
   const made = Object.assign(document.createElement(tag), properties);
@@ -66,13 +69,10 @@ async function send() {
         signal: AbortSignal.timeout(10000),
       });
       if (answer.status >= 500) throw new Error("later");
-      const view = answer.ok ? await answer.json() : null;
       if (!answer.ok) say(await answer.text() || "That could not be saved.");
       waiting.shift();
+      if (answer.ok && next.path.startsWith("/api/list/")) confirmed.push(next);
       save("waiting", waiting);
-      if (view?.items) take("list", view, false);
-      if (view?.meals) take("cookbook", view, false);
-      if (view?.dinners && next.path.includes(written(monday))) take("week", view, false);
       render();
     }
   } catch {
@@ -109,13 +109,12 @@ function follow() {
   }
 }
 
-function take(name, view, isAnyway) {
-  const known = { list, week, cookbook }[name];
-  if (!isAnyway && view.version < known.version) return;
+function take(name, view, isFirst) {
   if (name === "list") {
-    const isTripDone = known.items.some(item => item.boughtBy) && !view.items.some(item => item.boughtBy);
+    confirmed = [];
+    const isTripDone = list.items.some(item => item.boughtBy) && !view.items.some(item => item.boughtBy);
     list = view;
-    if (isTripDone || isAnyway) learnHabits();
+    if (isTripDone || isFirst) learnHabits();
   }
   if (name === "week") week = view;
   if (name === "cookbook") cookbook = view;
@@ -135,7 +134,7 @@ async function learnHabits() {
 // With what this phone ticked and removed already done, as the store's signal may be slow to agree.
 function itemsNow() {
   let items = list.items;
-  for (const { path, body } of waiting) {
+  for (const { path, body } of [...confirmed, ...waiting]) {
     if (path === "/api/list/tick") items = items.map(item => item.name === body.name ? { ...item, boughtBy: body.isBought ? body.by : null } : item);
     if (path === "/api/list/remove") items = items.filter(item => item.name !== body.name);
     if (path === "/api/list/finish") items = items.filter(item => !item.boughtBy);
@@ -355,7 +354,7 @@ function render() {
 
 function turnTo(other) {
   monday = other;
-  week = { version: -1, dinners: [] };
+  week = { dinners: [] };
   follow();
   render();
 }

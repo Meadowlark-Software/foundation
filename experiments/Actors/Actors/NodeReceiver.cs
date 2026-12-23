@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 
 namespace Meadowlark.Foundation.Actors;
@@ -108,12 +109,16 @@ internal sealed class NodeReceiver
             TimeSpan.FromMilliseconds(frame.Field(WireFrame.Wait, WireValues.OfInt64)))
         {
             Command = frame.Json.TryGetProperty(WireFrame.Source, out _) ? WireFrame.ReadCommand(frame.Json) : null,
-            Event = WireFrame.ReadPublishedAt(frame.Json) is { } publishedAt ? new GivenEvent(frame.Field(WireFrame.About, WireValues.OfString), publishedAt) : null,
+            Event = WireFrame.ReadPublishedAt(frame.Json) is { } publishedAt ? new GivenEvent(
+                Encoding.UTF8.GetBytes(frame.Json.GetProperty(WireFrame.Message).GetRawText()), frame.Field(WireFrame.About, WireValues.OfString), publishedAt) : null,
             SentAt = frame.Json.TryGetProperty(WireFrame.SentAt, out var sentAt) ? DateTimeOffset.FromUnixTimeMilliseconds(sentAt.GetInt64()) : null,
             RepliesTo = frame.Json.TryGetProperty(WireFrame.RepliesTo, out var repliesTo) ? WireFrame.ReadCommand(repliesTo) : null,
             WantsReply = frame.Json.TryGetProperty(WireFrame.WantsReply, out var wants) && wants.GetBoolean(),
             Failures = frame.Json.TryGetProperty(WireFrame.Failures, out var failures) ? failures.GetInt32() : 0,
             ReplyTo = frame.Json.TryGetProperty(WireFrame.ReplyTo, out var replyTo) ? WireValues.OfString.Read(new WireReader(replyTo)) : null,
+            Known = frame.Json.TryGetProperty(WireFrame.Known, out _)
+                ? new KnownReply(frame.Field(WireFrame.Known, WireValues.OfString), TimeSpan.FromMilliseconds(frame.Field(WireFrame.Hold, WireValues.OfInt64)))
+                : null,
         };
 
         var answer = await served.ReceiveAsync(key, frame.Json.GetProperty(WireFrame.Message), sending, _replies).ConfigureAwait(false);

@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Actors.Tests;
 
 /// <summary>Answers questions in each way an actor can, or fails to.</summary>
-internal sealed partial class Desk : IActor<DeskMessage>, IStateful<DeskState>
+internal sealed partial class Desk : ISavedActor<DeskMessage, DeskState>
 {
     [NotSaved]
     private readonly List<IReplyTo<string>> _kept = [];
@@ -16,7 +16,7 @@ internal sealed partial class Desk : IActor<DeskMessage>, IStateful<DeskState>
 
     public DeskState State { get; private set; } = new(0);
 
-    private async ValueTask Handle(Question question, IReplyTo<string> replyTo, IActorContext<DeskMessage> context)
+    private async ValueTask Handle(Question question, IReplyTo<string> replyTo)
     {
         State = new DeskState(State.Questions + 1);
         if (question.Way is Way.Reply or Way.ReplyThenThrow)
@@ -32,7 +32,7 @@ internal sealed partial class Desk : IActor<DeskMessage>, IStateful<DeskState>
         if (question.Way is Way.WaitThenStop)
         {
             await _wait;
-            context.Stop();
+            throw new TimeoutException("The desk closes.");
         }
 
         ThrowIf(question.Way is Way.Throw or Way.ReplyThenThrow or Way.KeepThenThrow);
@@ -44,7 +44,7 @@ internal sealed partial class Desk : IActor<DeskMessage>, IStateful<DeskState>
         ThrowIf(pass.ThenThrow);
     }
 
-    private void Handle(Relay relay, IReplyTo<string> replyTo, IActorContext<DeskMessage> context)
+    private void Handle(Relay relay, IReplyTo<string> replyTo, ISavedContext<DeskMessage> context)
     {
 #pragma warning disable ACT015 // What the other desk counts may stand: this is to test which failures an asker hears of.
         context.Run(replyTo, async stopping => "relayed " + (await _find(relay.Other).QuestionAsync(relay.Way, stopping)).Require());
@@ -52,7 +52,7 @@ internal sealed partial class Desk : IActor<DeskMessage>, IStateful<DeskState>
         ThrowIf(relay.ThenThrow);
     }
 
-    private void Handle(AnswerKept answer, IActorContext<DeskMessage> context)
+    private void Handle(AnswerKept answer, ISavedContext<DeskMessage> context)
     {
         foreach (var replyTo in _kept)
         {

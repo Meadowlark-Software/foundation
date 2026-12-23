@@ -38,6 +38,9 @@ internal sealed class InMemoryStore : INodeStore
     /// <summary>Gets or sets a value indicating whether the next claim is saved again, but that fails as if its answer was lost.</summary>
     public bool LoseNextRenewal { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether no state can be read.</summary>
+    public bool FailLoads { get; set; }
+
     /// <summary>Gets or sets the one actor whose saves fail, if any.</summary>
     public string? FailSavesOf { get; set; }
 
@@ -57,7 +60,7 @@ internal sealed class InMemoryStore : INodeStore
         }
     }
 
-    public ValueTask<StoredState?> LoadAsync(ActorPath actor) => ValueTask.FromResult(_states.GetValueOrDefault(actor.ToString()));
+    public ValueTask<StoredState?> LoadAsync(ActorPath actor) => FailLoads ? throw new IOException("The store is down.") : ValueTask.FromResult(_states.GetValueOrDefault(actor.ToString()));
 
     public IAsyncEnumerable<string> ListMarkedAsync(string kind, CancellationToken cancellationToken) => _marks.Keys
         .Where(path => path.StartsWith($"/{kind}/", StringComparison.Ordinal))

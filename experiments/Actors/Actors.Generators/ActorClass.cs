@@ -7,6 +7,9 @@ namespace Meadowlark.Foundation.Actors.Generators;
 /// <param name="Handlers">The handlers, in the order of the protocol's cases.</param>
 internal sealed record ActorClass(string Namespace, string Name, string Protocol, EquatableArray<Handler> Handlers)
 {
+    /// <summary>Gets what sort of actor it is.</summary>
+    public ActorSort Sort { get; init; }
+
     /// <summary>Gets how it is given events, if it is.</summary>
     public EventReaderClass? Reads { get; init; }
 

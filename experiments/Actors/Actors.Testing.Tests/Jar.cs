@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Actors.Testing.Tests;
 
 /// <summary>A jar that is right, except for what a test has it do as coins arrive.</summary>
-internal sealed partial class Jar : IActor<JarMessage>, IStateful<JarState>
+internal sealed partial class Jar : ISavedActor<JarMessage, JarState>
 {
     private readonly IActorNode _node;
     private readonly Action<int> _arrived;
@@ -20,7 +20,7 @@ internal sealed partial class Jar : IActor<JarMessage>, IStateful<JarState>
         _arrived(put.Coins);
     }
 
-    private static void Handle(PutLater later, IActorContext<JarMessage> context) => context.Run(
+    private static void Handle(PutLater later, ISavedContext<JarMessage> context) => context.Run(
         async stopping =>
         {
             await Task.Delay(TimeSpan.FromMilliseconds(50), context.Time, stopping);
@@ -28,10 +28,10 @@ internal sealed partial class Jar : IActor<JarMessage>, IStateful<JarState>
         },
         coins => new Put(coins));
 
-    private void Handle(Pour pour, IActorContext<JarMessage> context)
+    private void Handle(Pour pour, ISavedContext<JarMessage> context)
     {
         State = new JarState(State.Coins - pour.Coins);
-        context.Send(_node.Get(JarMessage.Kind, pour.To), new Put(pour.Coins));
+        context.To(JarMessage.Kind, pour.To).Put(pour.Coins);
     }
 
     private bool Handle(Take take)

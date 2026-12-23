@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Actors.Testing.Tests;
 
 /// <summary>Adds up what was poured, wrongly: it counts in a way that no compiler sees is not only from its events.</summary>
-internal sealed partial class Leak : IActor<FloorMessage>, IStateful<FloorState>, IProjection<SpoutEvent, string>
+internal sealed partial class Leak : IProjection<SpoutEvent, FloorMessage, FloorState>
 {
     [NotSaved]
     private int _handled;

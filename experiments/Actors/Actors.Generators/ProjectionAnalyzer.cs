@@ -28,7 +28,7 @@ public sealed class ProjectionAnalyzer : DiagnosticAnalyzer
     private static void Start(SymbolStartAnalysisContext context)
     {
         var actor = (INamedTypeSymbol)context.Symbol;
-        if (actor.AllInterfaces.FirstOrDefault(ActorTypes.IsProjection) is not { } projection)
+        if (actor.AllInterfaces.FirstOrDefault(RoleFaces.IsProjection) is not { } projection)
         {
             return;
         }

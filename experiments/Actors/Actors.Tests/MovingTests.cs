@@ -277,14 +277,14 @@ public sealed class MovingTests : IAsyncDisposable
 
     private async Task<ActorNode> StartAsync(string name, IActorTransport? transport = null, TimeProvider? time = null, bool serves = true, bool hasShelf = true)
     {
-        var node = new ActorNode(new ActorNodeOptions { Name = name, Replaced = () => _replaced.Enqueue(name), ActorFailed = (_, error) => _failed.Enqueue(error) }, transport ?? _network, time ?? _time, _store);
+        var node = new ActorNode(new ActorNodeOptions { Name = name, Replaced = () => _replaced.Enqueue(name), ActorFailed = (_, error) => _failed.Enqueue(error) }, new ActorBackend(transport ?? _network, _store), time ?? _time);
         _nodes.Add(node);
         if (serves)
         {
             node.Serve(CartMessage.Kind, key =>
             {
                 _homes[key] = name;
-                return new Cart(node);
+                return new Cart();
             });
             node.Serve(TallyMessage.Kind, _ => new Tally(() => Task.CompletedTask, _ => _woken.Enqueue(1)));
         }

@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Actors.Shop;
 
 /// <summary>What the shop has of one thing.</summary>
-internal sealed partial class Stock : IActor<StockMessage>, IStateful<StockState>
+internal sealed partial class Stock : ISavedActor<StockMessage, StockState>
 {
     public StockState State { get; private set; } = new(0, [], 0);
 

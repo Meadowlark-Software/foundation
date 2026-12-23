@@ -63,20 +63,15 @@ internal sealed class Outbox
     /// <param name="message">The message.</param>
     /// <param name="wantsReply">Tells of a kind, and the name of a request, whether its reply is wanted.</param>
     /// <param name="time">The clock.</param>
-    public void Add<TMessage>(ActorPath sender, IActorRef<TMessage> receiver, TMessage message, Func<string, string, bool> wantsReply, TimeProvider time)
+    public void Add<TMessage>(ActorPath sender, (ActorKind<TMessage> Kind, string Key) receiver, TMessage message, Func<string, string, bool> wantsReply, TimeProvider time)
     {
-        if (receiver is not IKeyedRef<TMessage> { Kind: var kind })
-        {
-            throw new ArgumentException($"'{receiver.Path}' was not found by kind and key from a node, so it cannot be sent to later.", nameof(receiver));
-        }
-
         Begin(sender, time);
         _unsent.Add(new UnsentMessage(
             Number: ++_last,
-            Kind: kind.Name,
-            Key: receiver.Path.Name,
-            Json: kind.Encode(message),
-            WantsReply: Request.CaseOf(message) is { } request && wantsReply(kind.Name, request.GetType().Name)));
+            Kind: receiver.Kind.Name,
+            Key: receiver.Key,
+            Json: receiver.Kind.Encode(message),
+            WantsReply: Request.CaseOf(message) is { } request && wantsReply(receiver.Kind.Name, request.GetType().Name)));
     }
 
     /// <summary>Adds a reply or an event, which is numbered as the messages are.</summary>

@@ -13,6 +13,9 @@ public sealed record StartChild;
 public sealed record GetNudges : IQuestion<int>;
 
 [WireProtocol<string>("nappers")]
-public union NapperMessage(Nudge, NudgeLater, NudgeAfterWork, StartChild, GetNudges);
+public union NapperMessage(Nudge, NudgeAfterWork, GetNudges);
+
+[WireProtocol<string>("dozers")]
+public union DozerMessage(Nudge, NudgeLater, StartChild);
 
 public sealed record NapperState(int Nudges);

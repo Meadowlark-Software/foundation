@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Actors.Tests;
 
 /// <summary>Adds up all that was ever packed under a label.</summary>
-internal sealed partial class Label : IActor<LabelMessage>, IStateful<LabelState>, IProjection<BoxEvent, string>
+internal sealed partial class Label : IProjection<BoxEvent, LabelMessage, LabelState>
 {
     public LabelState State { get; private set; } = new(0, 0);
 

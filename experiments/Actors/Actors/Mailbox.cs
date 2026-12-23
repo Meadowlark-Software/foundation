@@ -140,7 +140,7 @@ internal sealed class Mailbox<TMessage>
 
     private void Drop(Envelope<TMessage> envelope)
     {
-        var message = envelope as Envelope<TMessage>.Message;
+        var message = envelope as Envelope<TMessage>.Message ?? (envelope as Envelope<TMessage>.FromFollower)?.Question;
         if (message is { Handled: null, ReplyTo: null })
         {
             Lost++;

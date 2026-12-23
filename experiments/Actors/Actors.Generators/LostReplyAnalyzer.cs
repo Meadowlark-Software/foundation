@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace Meadowlark.Foundation.Actors.Generators;
 
-/// <summary>Reports a request sent with <c>IActorContext.Send</c> by an actor with no <c>HandleReply</c> for it.</summary>
+/// <summary>Reports a request that is saved and sent by an actor with no <c>HandleReply</c> for it.</summary>
 /// <remarks>Its reply may be a refusal, which would go unnoticed. One that does not matter is ignored by an empty method.</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class LostReplyAnalyzer : DiagnosticAnalyzer
@@ -26,7 +26,7 @@ public sealed class LostReplyAnalyzer : DiagnosticAnalyzer
                 if (Asked.SentWithSend(call) is { } message
                     && ActorTypes.RepliesOf(message) is { Count: > 0 } replies
                     && found.ContainingSymbol.ContainingType is { } actor
-                    && ActorTypes.IsActor(actor)
+                    && RoleFaces.IsActor(actor)
                     && !HandlesReplyTo(actor, message))
                 {
                     found.ReportDiagnostic(Diagnostic.Create(

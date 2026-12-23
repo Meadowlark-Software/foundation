@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Actors.Testing.Tests;
 
 /// <summary>Adds up all that was poured. A pour of 13 cannot be counted.</summary>
-internal sealed partial class Floor : IActor<FloorMessage>, IStateful<FloorState>, IProjection<SpoutEvent, string>
+internal sealed partial class Floor : IProjection<SpoutEvent, FloorMessage, FloorState>
 {
     public FloorState State { get; private set; } = new(0);
 

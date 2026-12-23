@@ -44,6 +44,24 @@ internal sealed class TestStore : INodeStore
         }
     }
 
+    /// <summary>Keeps a state as if it was saved before the test.</summary>
+    public void Restore(ActorPath actor, string state)
+    {
+        var json = WireFrame.Write(saved =>
+        {
+            saved.WritePropertyName(SavedState.State);
+            saved.WriteRawValue(state);
+            new HandledCommands().Write(saved);
+        });
+        lock (_gate)
+        {
+            if (!_states.TryAdd(actor.ToString(), new StoredState(json, 1)))
+            {
+                throw new InvalidOperationException($"'{actor}' has a state already; restore one before the first message to it.");
+            }
+        }
+    }
+
     /// <summary>Finds what the actors of a kind keep, by their keys.</summary>
     public IReadOnlyDictionary<string, JsonElement> StatesOf(string kind)
     {

@@ -25,24 +25,21 @@ public sealed record BoxState(int Count);
 
 public sealed record GetSum : IQuestion<int>;
 
-[WireProtocol<string>("labels")]
-public union LabelMessage(BoxEvent, GetSum);
+[Projection<string>("labels")]
+public union LabelMessage(GetSum);
 
 public sealed record LabelState(int Sum, int Events);
 
 public sealed record GetAlarms : IQuestion<int>;
 
 [WireProtocol<string>("alarms")]
-public union AlarmMessage(BoxEvent, GetAlarms);
+public union AlarmMessage(GetAlarms);
 
 public sealed record AlarmState(int Alarms);
 
-[WireProtocol<string>("bells")]
-public union BellMessage(BoxEvent);
-
 public sealed record GetDay : IQuestion<DayState>;
 
-[WireProtocol<string>("days")]
-public union DayMessage(BoxEvent, GetDay);
+[Projection<string>("days")]
+public union DayMessage(GetDay);
 
 public sealed record DayState(int Sum, string? LastBox, DateTimeOffset? LastAt);

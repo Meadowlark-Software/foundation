@@ -7,7 +7,7 @@ namespace Meadowlark.Foundation.Actors.Generators;
 /// <param name="ReturnsReply">Whether it returns the reply, in that task if it is async.</param>
 internal sealed record Handler(string Case, EquatableArray<string> Extras, bool IsAsync, bool ReturnsReply)
 {
-    public const string Context = "IActorContext";
+    public const string Context = "Context";
 
     /// <summary>Where the reply goes, to use before the handler is done or to pass on.</summary>
     public const string ReplyTo = "IReplyTo";

@@ -61,11 +61,11 @@ internal abstract class ReplyChannel<TReply> : IReplyTo<TReply>, IReplyChannel
     }
 
     /// <returns>Another channel to the same asker.</returns>
-    protected abstract ReplyChannel<TReply> Copy();
+    protected internal abstract ReplyChannel<TReply> Copy();
 
-    protected abstract void Send(TReply reply);
+    protected internal abstract void Send(TReply reply);
 
-    protected abstract void SendRefusal(WireAnswer why);
+    protected internal abstract void SendRefusal(WireAnswer why);
 
     private void Answer(Action send)
     {

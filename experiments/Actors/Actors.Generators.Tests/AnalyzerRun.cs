@@ -8,7 +8,7 @@ namespace Meadowlark.Foundation.Actors.Generators.Tests;
 internal static class AnalyzerRun
 {
     private static readonly ImmutableArray<DiagnosticAnalyzer> Analyzers =
-        [new UnsafeTellAnalyzer(), new UnsavedAnalyzer(), new SharedWithWorkAnalyzer(), new WaitingAnalyzer(), new OverwrittenAnalyzer(), new QuestionAnalyzer(),
+        [new UnsavedAnalyzer(), new SharedWithWorkAnalyzer(), new WaitingAnalyzer(), new OverwrittenAnalyzer(), new QuestionAnalyzer(),
             new LostReplyAnalyzer(), new LostWorkAnalyzer(), new PublisherAnalyzer(), new ProjectionAnalyzer(), new LaggingAnalyzer(), new IgnoredOutcomeAnalyzer()];
 
     /// <returns>Each report, as its ID and message, in the order of the source.</returns>

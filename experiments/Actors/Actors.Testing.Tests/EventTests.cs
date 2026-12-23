@@ -13,13 +13,13 @@ public sealed class EventTests : IAsyncDisposable
     [Fact]
     public async Task WhatIsPublishedReachesAProjectionAndAReactionOnceBeforeItIsSettled()
     {
-        _test.Serve(SpoutMessage.Kind, (_, name) => new Spout(name));
+        _test.Serve(SpoutMessage.Kind, name => new Spout(name));
         _test.Serve(JarMessage.Kind, (node, _) => new Jar(node, _ => { }));
-        _test.Serve(FloorMessage.Kind, SpoutEvent.Stream, (_, _) => new Floor());
-        _test.Serve(SweeperMessage.Kind, SpoutEvent.Stream, (node, _) => new Sweeper(node));
+        _test.Serve(FloorMessage.Kind, _ => new Floor());
+        _test.Serve(SweeperMessage.Kind, _ => new Sweeper());
         for (var coins = 1; coins <= 10; coins++)
         {
-            _test.Get(SpoutMessage.Kind, $"spout{coins % 3}").PourOut(coins);
+            _test.Get(SpoutMessage.Kind, $"spout{coins % 3}").Tell(new PourOut(coins));
         }
 
         await _test.SettleAsync(Cancellation);
@@ -33,7 +33,7 @@ public sealed class EventTests : IAsyncDisposable
     public async Task AProjectionIsTestedAloneWithEventsFromBeforeAndAfter()
     {
         _test.Publish(SpoutEvent.Stream, "a", new Poured("a", 1));
-        _test.Serve(FloorMessage.Kind, SpoutEvent.Stream, (_, _) => new Floor());
+        _test.Serve(FloorMessage.Kind, _ => new Floor());
         _test.Publish(SpoutEvent.Stream, "a", new Poured("a", 2));
 
         await _test.SettleAsync(Cancellation);
@@ -46,9 +46,9 @@ public sealed class EventTests : IAsyncDisposable
     {
         var time = new FakeTimeProvider(DateTimeOffset.UnixEpoch.AddYears(60));
         await using var test = new ActorTest(time);
-        test.Serve(SpoutMessage.Kind, (_, name) => new Spout(name));
-        test.Serve(GaugeMessage.Kind, SpoutEvent.Stream, (_, _) => new Gauge());
-        test.Get(SpoutMessage.Kind, "a").PourOut(1);
+        test.Serve(SpoutMessage.Kind, name => new Spout(name));
+        test.Serve(GaugeMessage.Kind, _ => new Gauge());
+        test.Get(SpoutMessage.Kind, "a").Tell(new PourOut(1));
         await test.SettleAsync(Cancellation);
         time.Advance(TimeSpan.FromHours(1));
         test.Publish(SpoutEvent.Stream, "a", new Poured("other", 1));
@@ -63,7 +63,7 @@ public sealed class EventTests : IAsyncDisposable
     {
         _test.Serve(JarMessage.Kind, (node, _) => new Jar(node, _ => { }));
         _test.Publish(SpoutEvent.Stream, "a", new Poured("a", 1));
-        _test.Serve(SweeperMessage.Kind, SpoutEvent.Stream, (node, _) => new Sweeper(node));
+        _test.Serve(SweeperMessage.Kind, _ => new Sweeper());
         _test.Publish(SpoutEvent.Stream, "a", new Poured("a", 2));
 
         await _test.SettleAsync(Cancellation);
@@ -74,7 +74,7 @@ public sealed class EventTests : IAsyncDisposable
     [Fact]
     public async Task AnEventThatIsNotHandledFailsTheTest()
     {
-        _test.Serve(FloorMessage.Kind, SpoutEvent.Stream, (_, _) => new Floor());
+        _test.Serve(FloorMessage.Kind, _ => new Floor());
         _test.Publish(SpoutEvent.Stream, "a", new Poured("a", 13));
 
         var error = await Assert.ThrowsAsync<AggregateException>(() => _test.SettleAsync(Cancellation));
@@ -85,7 +85,7 @@ public sealed class EventTests : IAsyncDisposable
     [Fact]
     public async Task AProjectionThatComesOutOtherwiseWhenWorkedOutAgainFailsTheTestOnce()
     {
-        _test.Serve(FloorMessage.Kind, SpoutEvent.Stream, (_, _) => new Leak());
+        _test.Serve(FloorMessage.Kind, _ => new Leak());
         _test.Publish(SpoutEvent.Stream, "a", new Poured("a", 1));
         _test.Publish(SpoutEvent.Stream, "b", new Poured("b", 1));
         await _test.SettleAsync(Cancellation);
@@ -98,12 +98,42 @@ public sealed class EventTests : IAsyncDisposable
         await _test.SettleAsync(Cancellation);
     }
 
+    [Fact]
+    public async Task AQuestionAfterAnActorNeedsNoSettling()
+    {
+        _test.Serve(SpoutMessage.Kind, name => new Spout(name));
+        _test.Serve(FloorMessage.Kind, _ => new Floor());
+        var spout = _test.Get(SpoutMessage.Kind, "a");
+        (await spout.PourOutAsync(3, Cancellation)).Require();
+
+        Assert.Equal(3, (await _test.Get(FloorMessage.Kind, "floor").GetPouredAsync(Cancellation, after: spout)).Require());
+    }
+
+    [Fact]
+    public async Task AProjectionIsFollowedWhileTheClockStandsStill()
+    {
+        await using var test = new ActorTest(new FakeTimeProvider(DateTimeOffset.UnixEpoch.AddYears(60)));
+        test.Serve(SpoutMessage.Kind, name => new Spout(name));
+        test.Serve(FloorMessage.Kind, _ => new Floor());
+        await using var poured = test.Get(FloorMessage.Kind, "floor").FollowPoured(Cancellation).GetAsyncEnumerator(Cancellation);
+        Assert.True(await poured.MoveNextAsync());
+        Assert.Equal(0, poured.Current);
+
+        test.Get(SpoutMessage.Kind, "a").Tell(new PourOut(3));
+
+        Assert.True(await poured.MoveNextAsync());
+        Assert.Equal(3, poured.Current);
+
+        // One who follows is not something to wait for.
+        await test.SettleAsync(Cancellation);
+    }
+
     [Theory]
     [InlineData(2, false)]
     [InlineData(3, true)]
     public async Task AProjectionThatThrowsOnlyWhenWorkedOutAgainFailsTheTest(int events, bool fails)
     {
-        _test.Serve(FloorMessage.Kind, SpoutEvent.Stream, (_, _) => new Tired());
+        _test.Serve(FloorMessage.Kind, _ => new Tired());
         for (var each = 0; each < events; each++)
         {
             _test.Publish(SpoutEvent.Stream, "a", new Poured("a", 1));
@@ -113,19 +143,6 @@ public sealed class EventTests : IAsyncDisposable
 
         Assert.Equal(fails, failures.Any(failure => failure.Error.Message.Contains("Three is too many.", StringComparison.Ordinal)));
         Assert.Equal(fails ? 1 : 0, failures.Count);
-    }
-
-    [Fact]
-    public async Task AProjectionToldWhatWasNeverPublishedFailsTheTest()
-    {
-        _test.Serve(FloorMessage.Kind, SpoutEvent.Stream, (_, _) => new Floor());
-        _test.Get(FloorMessage.Kind, "floor").Tell(new SpoutEvent(new Poured("a", 4)));
-
-        // Told, so nothing waits for it, but asking comes after it.
-        Assert.Equal(4, await PouredAsync());
-        var failure = Assert.Single(await _test.TakeFailuresAsync(Cancellation));
-
-        Assert.Contains("is now never given an event", failure.Error.Message, StringComparison.Ordinal);
     }
 
     private async Task<int> PouredAsync() => (await _test.Get(FloorMessage.Kind, "floor").GetPouredAsync(Cancellation)).Require();

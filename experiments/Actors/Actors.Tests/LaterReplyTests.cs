@@ -188,7 +188,7 @@ public sealed class LaterReplyTests : IAsyncDisposable
     {
         var node = new ActorNode(new ActorNodeOptions { Name = name, ActorFailed = Ignored.Failure }, Placement, _network, TimeProvider.System, _store);
         node.Serve(KitchenMessage.Kind, _ => new Kitchen(Cooking));
-        node.Serve(DinerMessage.Kind, _ => new Diner(node));
+        node.Serve(DinerMessage.Kind, _ => new Diner());
         await node.StartAsync(Cancellation);
         return node;
     }

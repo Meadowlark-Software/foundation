@@ -26,6 +26,10 @@ internal sealed class ActorLoop<TMessage>
     private readonly TimeProvider _time;
     private readonly FailureReport _failures;
     private readonly RestartBudget _restarts;
+    private readonly Followers<TMessage> _followers;
+
+    // For one that keeps no state, as any of it may have changed it.
+    private long _handled;
     private long _savedAt;
 
     public ActorLoop(
@@ -39,12 +43,15 @@ internal sealed class ActorLoop<TMessage>
         _time = runtime.Time;
         _failures = runtime.Failures;
         _restarts = new RestartBudget(_time);
+        _followers = new Followers<TMessage>(mailbox, _time);
     }
 
     /// <summary>Gets the failure that supervision stopped the actor for, if one did.</summary>
     public Exception? StoppedFor { get; private set; }
 
     private SavedState State => _actor.State;
+
+    private long Changes => _actor.IsStateful ? State.Changes : _handled;
 
     /// <summary>Runs the actor until it is to stop, and stops it.</summary>
     /// <param name="idleTimeout">How long it may have nothing to do.</param>
@@ -55,9 +62,10 @@ internal sealed class ActorLoop<TMessage>
         try
         {
             await _actor.RestoreAsync().ConfigureAwait(false);
-            await foreach (var envelope in _mailbox.ReadUntilStopAsync(idleTimeout, _time, () => _context.IsFree).ConfigureAwait(false))
+            await foreach (var envelope in _mailbox.ReadUntilStopAsync(idleTimeout, _time, () => _context.IsFree && !_followers.IsAny).ConfigureAwait(false))
             {
                 await HandleAsync(envelope).ConfigureAwait(false);
+                _followers.Tell(Changes);
                 if (envelope is Envelope<TMessage>.SystemSignal { Signal: Signal.Started })
                 {
                     await _actor.RetrySetAsideAsync(_context).ConfigureAwait(false);
@@ -92,6 +100,7 @@ internal sealed class ActorLoop<TMessage>
             failure ??= error;
         }
 
+        _followers.Refuse();
         return failure;
     }
 
@@ -106,8 +115,15 @@ internal sealed class ActorLoop<TMessage>
         await HandleAsync(new Envelope<TMessage>.SystemSignal(new Signal.Started())).ConfigureAwait(false);
     }
 
-    private async Task HandleAsync(Envelope<TMessage> envelope)
+    private async Task HandleAsync(Envelope<TMessage> next)
     {
+        if (next is Envelope<TMessage>.SameReply same)
+        {
+            _followers.Keep(same, Changes);
+            return;
+        }
+
+        var envelope = next is Envelope<TMessage>.AskedAgain again ? again.Question : next;
         // The others do not go together with what is not saved, such as a signal that has the actor start others.
         var isJoined = IsHandledByTheActor(envelope) || envelope is Envelope<TMessage>.SentHandled or Envelope<TMessage>.CommandFinished;
         if (!isJoined)
@@ -141,6 +157,11 @@ internal sealed class ActorLoop<TMessage>
             span?.SetStatus(ActivityStatusCode.Error, error.Message);
             await FailAsync(envelope, error).ConfigureAwait(false);
         }
+
+        if (!Followers<TMessage>.IsOne(envelope))
+        {
+            _handled++;
+        }
     }
 
     /// <summary>Tells whether the next message can be handled before this one is saved.</summary>
@@ -153,6 +174,7 @@ internal sealed class ActorLoop<TMessage>
         switch (envelope)
         {
             case Envelope<TMessage>.Message told:
+                _followers.Begin(told, Changes);
                 var isHandled = await _actor.ReceiveAsync(told, _context).ConfigureAwait(false);
                 return () =>
                 {
@@ -190,7 +212,7 @@ internal sealed class ActorLoop<TMessage>
             case Envelope<TMessage>.SavedElsewhere:
                 await _actor.ReadAgainAsync().ConfigureAwait(false);
                 break;
-            case Envelope<TMessage>.StopRequested:
+            case Envelope<TMessage>.FromFollower or Envelope<TMessage>.StopRequested:
                 break;
         }
 
@@ -214,14 +236,15 @@ internal sealed class ActorLoop<TMessage>
 
     /// <summary>Tells of a failure, before anyone who waits is.</summary>
     /// <returns>Whether it is the actor's own, and not what a test did to it.</returns>
-    private bool Blame(CommandId? command, Exception error)
+    private bool Blame(CommandId? command, Exception error, GivenEvent? given = null)
     {
         if (_options.Failing is { } failing)
         {
             return failing(_actor.Path, command, error);
         }
 
-        _failures.Tell(_actor.Path, error);
+        _failures.Tell(_actor.Path, given is null || command is null ? error : new EventFailedException(
+            $"'{_actor.Path}' failed to handle event {command.Number} of '{command.Source.Split('@')[0]}', about '{given.About}', and is given it again until it does. {error.Message}", error));
         return true;
     }
 
@@ -239,7 +262,7 @@ internal sealed class ActorLoop<TMessage>
             Envelope<TMessage>.ReminderDue due => due.Command,
             _ => message?.Delivery?.Command,
         };
-        var isToBlame = Blame(command, error);
+        var isToBlame = Blame(command, error, message?.Delivery?.Event);
         var isSetAside = isToBlame && await _actor.TrySetAsideAsync(message?.Delivery, error).ConfigureAwait(false);
         Fail(envelope, isSetAside ? new DeliveryOutcome.Handled() : new DeliveryOutcome.Failed());
         await SuperviseAsync(error, isToBlame, isStarting: envelope is Envelope<TMessage>.SystemSignal { Signal: Signal.Started or Signal.Restarted }).ConfigureAwait(false);

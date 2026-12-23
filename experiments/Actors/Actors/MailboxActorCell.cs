@@ -74,7 +74,7 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
         DeliverAsync(message, timeout, new Delivery(command), cancellationToken);
 
     public async ValueTask<DeliveryOutcome> DeliverAsync(
-        TMessage message, TimeSpan? timeout, Delivery delivery, CancellationToken cancellationToken)
+        TMessage? message, TimeSpan? timeout, Delivery delivery, CancellationToken cancellationToken)
     {
         using var deadline = new CancellationTokenSource(timeout ?? _options.ReplyTimeout, Time);
         using var wait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);

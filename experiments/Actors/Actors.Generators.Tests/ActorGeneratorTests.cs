@@ -169,7 +169,7 @@ public sealed class ActorGeneratorTests
             {
                 public static async Task<decimal> Of(IActorRef<AccountMessage> account)
                 {
-                    account.Deposit(10m);
+                    (await account.DepositAsync(10m)).Require();
                     return (await account.GetBalanceAsync()).Require();
                 }
 
@@ -210,7 +210,7 @@ public sealed class ActorGeneratorTests
     [InlineData("private static void Handle(GetBalance request, IReplyTo<int> replyTo) { }", "must return GetBalance's reply")]
     [InlineData("private static decimal Handle(GetBalance request, IReplyTo<decimal> replyTo) => 0m;", "but does both")]
     [InlineData("private static decimal Handle(GetBalance request, string note) => 0m;", "but takes string")]
-    [InlineData("private static void Handle(GetBalance request, Asker<decimal> asker) { }", "does not implement IStateful")]
+    [InlineData("private static void Handle(GetBalance request, Asker<decimal> asker) { }", "Handle takes an Asker<TReply>, which is to be kept")]
     public void ARequestThatIsNotRepliedToIsReported(string handler, string expected)
     {
         var run = GeneratorRun.Of(Protocol + $$"""
@@ -241,14 +241,14 @@ public sealed class ActorGeneratorTests
     // A handler that is refused leaves its case with none, which is reported too.
     [Theory]
     [InlineData("Asker<decimal> asker", null)]
-    [InlineData("Asker<decimal> asker, IActorContext<AccountMessage> context", null)]
+    [InlineData("Asker<decimal> asker, ISavedContext<AccountMessage> context", null)]
     [InlineData("Asker<int> asker", "must return GetBalance's reply")]
     [InlineData("Asker<decimal> asker, IReplyTo<decimal> replyTo", "must not take the same thing twice")]
     public void AnActorThatKeepsItsStateCanTakeWhoAsked(string extras, string? expected)
     {
         var run = GeneratorRun.Of(Protocol + $$"""
             public sealed record AccountState(decimal Balance);
-            public sealed partial class Account : IActor<AccountMessage>, IStateful<AccountState>
+            public sealed partial class Account : ISavedActor<AccountMessage, AccountState>
             {
                 public AccountState State { get; private set; } = new(0m);
                 private static void Handle(Deposit deposit) { }

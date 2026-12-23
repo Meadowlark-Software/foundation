@@ -50,7 +50,7 @@ internal static class Customers
             cancellationToken,
             async (order, stopping) =>
             {
-                while (await node.CatchUpAsync(ItemSalesMessage.Kind, OrderEvent.Stream, node.Get(OrderMessage.Kind, order), stopping) is not CatchUpOutcome.CaughtUp)
+                while (await node.CatchUpAsync(ItemSalesMessage.Kind, node.Get(OrderMessage.Kind, order), stopping) is not CatchUpOutcome.CaughtUp)
                 {
                     await Task.Delay(TimeSpan.FromMilliseconds(100), time, stopping);
                 }

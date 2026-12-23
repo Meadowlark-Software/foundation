@@ -15,23 +15,6 @@ public sealed class PitfallTests
 
         """;
 
-    [Fact]
-    public async Task AnActorThatKeepsItsStateMustChooseHowItSends()
-    {
-        var reported = await AnalyzerRun.OfAsync(Keeping("""
-            private readonly IActorRef<AccountMessage> _other = null!;
-            private void Handle(Deposit deposit, IActorContext<AccountMessage> context)
-            {
-                _other.Deposit(1m);
-                _other.Tell(new Deposit(1m));
-                context.Send(_other, new Deposit(1m));
-            }
-            private void Handle(GetBalance request, IReplyTo<decimal> replyTo) => _other.ForwardGetBalance(replyTo);
-            """));
-
-        Assert.StartsWith("ACT007 'Deposit' can be lost", Assert.Single(reported), StringComparison.Ordinal);
-    }
-
     [Theory]
     [InlineData("private int _count; private void Count() => _count++;", "_count")]
     [InlineData("private readonly List<int> _seen = [];", "_seen")]
@@ -71,7 +54,7 @@ public sealed class PitfallTests
                 private void Handle(Deposit deposit)
                 {
                     _balance += deposit.Amount;
-                    other.Deposit(1m);
+                    other.Tell(new Deposit(1m));
                 }
                 private decimal Handle(GetBalance request) => _balance;
             }
@@ -82,7 +65,7 @@ public sealed class PitfallTests
     public async Task AnActorThatWritesItsOwnStateMayKeepItWhereItLikes()
     {
         Assert.Empty(await AnalyzerRun.OfAsync(Protocol + """
-            public sealed partial class Account : IActor<AccountMessage>, IStateful<AccountState>
+            public sealed partial class Account : ISavedActor<AccountMessage, AccountState>
             {
                 private decimal _balance;
                 public AccountState State => new(_balance);
@@ -127,6 +110,7 @@ public sealed class PitfallTests
     [InlineData("_ = await _other.TellAsync(new Deposit(1m), default);", "TellAsync")]
     [InlineData("_ = await context.Self.GetBalanceAsync();", "GetBalanceAsync")]
     [InlineData("var asked = _other.GetBalanceAsync(); _ = await asked;", "GetBalanceAsync")]
+    [InlineData("await foreach (var balance in ((IKeyedActorRef<AccountMessage>)_other).Follow<decimal>(new GetBalance(), default)) { }", "Follow")]
     [InlineData("await InAsync(); async Task InAsync() => _ = await _other.GetBalanceAsync();", "GetBalanceAsync")]
     [InlineData("_ = await Task.WhenAll(new[] { _other }.Select(async each => await each.GetBalanceAsync()));", "GetBalanceAsync")]
     public async Task AnActorThatWaitsForAnotherIsReported(string statements, string name)
@@ -137,7 +121,7 @@ public sealed class PitfallTests
     }
 
     [Theory]
-    [InlineData("await Task.Yield(); _other.Deposit(1m); _other.Tell(new Deposit(1m));")]
+    [InlineData("await Task.Yield(); _other.Tell(new Deposit(2m)); _other.Tell(new Deposit(1m));")]
     [InlineData("await Task.Yield(); context.Run(async stopping => await _other.GetBalanceAsync(stopping), balance => new Deposit(balance.Require()));")]
     [InlineData("await Task.Yield(); context.Run(async stopping => { var all = await Task.WhenAll(new[] { _other }.Select(async each => await each.GetBalanceAsync(stopping))); return all.Length; }, count => new Deposit(count));")]
     public async Task AnActorThatDoesNotWaitForAnotherIsLeftAlone(string statements)
@@ -251,7 +235,6 @@ public sealed class PitfallTests
     [InlineData("private readonly int[] _slots = new int[1]; private int Handle(Look look) => _slots[0] = 1;", "sets _slots")]
     [InlineData("private readonly Dictionary<int, int> _seen = []; private int Handle(Look look) => _seen[0] = 1;", "sets _seen")]
     [InlineData("private int _asked; private int Handle(Look look) => Add(); private int Add() => AddMore(); private int AddMore() => _asked++;", "sets _asked")]
-    [InlineData("private int Handle(Look look) { _other.Put(1); return 0; }", "calls Put")]
     [InlineData("private int Handle(Look look) { _other.Tell(new Put(1)); return 0; }", "calls Tell")]
     [InlineData("private void Handle(Look look, IReplyTo<int> replyTo, IActorContext<BoxMessage> context) => context.Run(replyTo, async stopping => (await _other.TakeAsync(stopping)).Require());", "calls TakeAsync")]
     [InlineData("private void Handle(Look look, IReplyTo<int> replyTo) => _other.ForwardTake(replyTo);", "calls ForwardTake")]
@@ -281,9 +264,10 @@ public sealed class PitfallTests
     [InlineData("private async ValueTask Handle(Put put) => _ = await _other.TakeAsync();", "TakeAsync")]
     [InlineData("[MayWait] private async ValueTask Handle(Put put) => _ = await _other.Ask<int>(new Take(), null, default);", "Ask")]
     [InlineData("[MayWait] private async ValueTask Handle(Put put) { BoxMessage any = new Look(); _ = await _other.Ask<int>(any, null, default); }", "Ask")]
-    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Run(async stopping => await _other.TakeAsync(stopping), taken => new Put(taken.Require()));", "TakeAsync")]
+    [InlineData("private void Handle(Put put, ISavedContext<BoxMessage> context) => context.Run(async stopping => await _other.TakeAsync(stopping), taken => new Put(taken.Require()));", "TakeAsync")]
     [InlineData("[MayWait] private async ValueTask Handle(Put put) => _ = await _other.DeliverAsync(new Put(1), null, null, default);", "DeliverAsync")]
     [InlineData("[MayWait] private async ValueTask Handle(Put put) => _ = await _other.TellAsync(new Put(1), default);", "TellAsync")]
+    [InlineData("[MayWait] private async ValueTask Handle(Put put) => _ = await _other.PutAsync(1);", "PutAsync")]
     public async Task AnActorThatKeepsItsStateAndAsksForAChangeIsReported(string handler, string name)
     {
         var reported = await AnalyzerRun.OfAsync(KeepingBox(handler));
@@ -294,17 +278,17 @@ public sealed class PitfallTests
     [Theory]
     [InlineData("[MayWait] private async ValueTask Handle(Put put) => _ = await _other.LookAsync();")]
     [InlineData("[MayWait] private async ValueTask Handle(Put put) => _ = await _other.Ask<int>(new Look(), null, default);")]
-    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Run(async stopping => await _other.LookAsync(stopping), seen => new Put(seen.Require()));")]
-    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Send(_other, new Put(1));")]
-    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Send(_other, new Take()); private void HandleReply(Take take, int taken) { }")]
+    [InlineData("private void Handle(Put put, ISavedContext<BoxMessage> context) => context.Run(async stopping => await _other.LookAsync(stopping), seen => new Put(seen.Require()));")]
+    [InlineData("private void Handle(Put put, ISavedContext<BoxMessage> context) => context.To(BoxMessage.Kind, \"b\").Put(1);")]
+    [InlineData("private void Handle(Put put, ISavedContext<BoxMessage> context) => context.To(BoxMessage.Kind, \"b\").Take(); private void HandleReply(Take take, int taken) { }")]
     public async Task AnActorThatKeepsItsStateMayAskQuestionsAndSend(string handler)
     {
         Assert.Empty(await AnalyzerRun.OfAsync(KeepingBox(handler)));
     }
 
     [Theory]
-    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Send(_other, new Take());")]
-    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Send(_other, new Take()); private void HandleReply(Look look, int seen) { }")]
+    [InlineData("private void Handle(Put put, ISavedContext<BoxMessage> context) => context.To(BoxMessage.Kind, \"b\").Take();")]
+    [InlineData("private void Handle(Put put, ISavedContext<BoxMessage> context) => context.To(BoxMessage.Kind, \"b\").Take(); private void HandleReply(Look look, int seen) { }")]
     public async Task ARequestSentWhoseReplyNothingHandlesIsReported(string handler)
     {
         var reported = await AnalyzerRun.OfAsync(KeepingBox(handler));
@@ -315,27 +299,17 @@ public sealed class PitfallTests
     }
 
     [Theory]
-    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) { State = new(1); context.Run(_ => Task.FromResult(1), n => new Put(n)); }")]
-    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) { Change(); Start(context); } private void Change() => State = new(1); private void Start(IActorContext<BoxMessage> context) => context.Run(_ => Task.FromResult(1), n => new Put(n));")]
+    [InlineData("private void Handle(Put put, ISavedContext<BoxMessage> context) { State = new(1); context.Run(_ => Task.FromResult(1), n => new Put(n)); }")]
+    [InlineData("private void Handle(Put put, ISavedContext<BoxMessage> context) { Change(); Start(context); } private void Change() => State = new(1); private void Start(ISavedContext<BoxMessage> context) => context.Run(_ => Task.FromResult(1), n => new Put(n));")]
     public async Task WorkThatASavedChangeWaitsForIsReported(string handler)
     {
         Assert.StartsWith("ACT017", Assert.Single(await AnalyzerRun.OfAsync(KeepingBox(handler))), StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task ATimerThatASavedChangeWaitsForIsReported()
-    {
-        var reported = Assert.Single(await AnalyzerRun.OfAsync(KeepingBox(
-            "private void Handle(Put put, IActorContext<BoxMessage> context) { State = new(1); context.Schedule(new Put(2), System.TimeSpan.FromDays(1)); }")));
-        Assert.StartsWith("ACT017", reported, StringComparison.Ordinal);
-        Assert.Contains("use Remind", reported, StringComparison.Ordinal);
-    }
-
     [Theory]
-    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) { State = new(1); context.Remind(new Put(2), System.TimeSpan.FromDays(1)); }")]
-    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Schedule(new Put(2), System.TimeSpan.FromDays(1));")]
-    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) => context.Run(_ => Task.FromResult(1), n => new Put(n));")]
-    [InlineData("private void Handle(Put put, IActorContext<BoxMessage> context) { State = new(1); Start(context); } private void Start(IActorContext<BoxMessage> context) => context.Run(_ => Task.FromResult(1), n => new Put(n)); public ValueTask OnSignal(Signal signal, IActorContext<BoxMessage> context) { if (signal is Signal.Started && State.Count == 1) { Start(context); } return default; }")]
+    [InlineData("private void Handle(Put put, ISavedContext<BoxMessage> context) { State = new(1); context.Remind(new Put(2), System.TimeSpan.FromDays(1)); }")]
+    [InlineData("private void Handle(Put put, ISavedContext<BoxMessage> context) => context.Run(_ => Task.FromResult(1), n => new Put(n));")]
+    [InlineData("private void Handle(Put put, ISavedContext<BoxMessage> context) { State = new(1); Start(context); } private void Start(ISavedContext<BoxMessage> context) => context.Run(_ => Task.FromResult(1), n => new Put(n)); public ValueTask OnSignal(Signal signal, ISavedContext<BoxMessage> context) { if (signal is Signal.Started && State.Count == 1) { Start(context); } return default; }")]
     public async Task WorkThatNothingWaitsForOrIsStartedAgainIsLeftAlone(string handler)
     {
         Assert.Empty(await AnalyzerRun.OfAsync(KeepingBox(handler)));
@@ -364,7 +338,7 @@ public sealed class PitfallTests
         """;
 
     private static string KeepingBox(string handler) => BoxProtocol + $$"""
-        public sealed partial class Box(IActorRef<BoxMessage> other) : IActor<BoxMessage>, IStateful<BoxState>
+        public sealed partial class Box(IActorRef<BoxMessage> other) : ISavedActor<BoxMessage, BoxState>
         {
             private readonly IActorRef<BoxMessage> _other = other;
             public BoxState State { get; private set; } = new(0);
@@ -416,7 +390,7 @@ public sealed class PitfallTests
         """;
 
     private static string Keeping(string members) => Protocol + $$"""
-        public sealed partial class Account : IActor<AccountMessage>, IStateful<AccountState>
+        public sealed partial class Account : ISavedActor<AccountMessage, AccountState>
         {
             public AccountState State { get; private set; } = new(0m);
             {{members}}

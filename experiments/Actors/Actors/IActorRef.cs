@@ -1,17 +1,21 @@
 namespace Meadowlark.Foundation.Actors;
 
+/// <summary>The address of an actor, whatever its protocol.</summary>
+public interface IActorRef
+{
+    /// <summary>Gets where the actor sits in its hierarchy.</summary>
+    ActorPath Path { get; }
+}
+
 /// <summary>The address of an actor, in this process or another, through which it is sent messages.</summary>
 /// <typeparam name="TMessage">The actor's protocol.</typeparam>
 /// <remarks>
 /// The outcomes are those of the harder case, another process, so code written against an address is right wherever the
 /// actor lives.
 /// </remarks>
-public interface IActorRef<TMessage>
+public interface IActorRef<TMessage> : IActorRef
 {
-    /// <summary>Gets where the actor sits in its hierarchy.</summary>
-    ActorPath Path { get; }
-
-    /// <summary>Sends a message without waiting, at most once.</summary>
+    /// <summary>Sends a message without waiting, at most once: it may be lost, and nobody is told. The generated methods wait until it is handled.</summary>
     /// <param name="message">The message.</param>
     /// <returns>Whether it was accepted, which for an actor in another process says only that it was sent.</returns>
     TellOutcome Tell(TMessage message);

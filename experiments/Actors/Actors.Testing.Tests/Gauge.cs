@@ -1,7 +1,7 @@
 namespace Meadowlark.Foundation.Actors.Testing.Tests;
 
 /// <summary>Keeps when a spout was last poured from, neither of which the event says.</summary>
-internal sealed partial class Gauge : IActor<GaugeMessage>, IStateful<GaugeState>, IProjection<SpoutEvent, string>
+internal sealed partial class Gauge : IProjection<SpoutEvent, GaugeMessage, GaugeState>
 {
     public GaugeState State { get; private set; } = new(null, 0);
 

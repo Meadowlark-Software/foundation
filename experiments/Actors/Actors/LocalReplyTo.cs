@@ -10,9 +10,9 @@ internal sealed class LocalReplyTo<TReply> : ReplyChannel<TReply>
 
     public PendingAsk<TReply> Ask { get; }
 
-    protected override ReplyChannel<TReply> Copy() => new LocalReplyTo<TReply>(Ask);
+    protected internal override ReplyChannel<TReply> Copy() => new LocalReplyTo<TReply>(Ask);
 
-    protected override void Send(TReply reply) => Ask.Complete(reply);
+    protected internal override void Send(TReply reply) => Ask.Complete(reply);
 
-    protected override void SendRefusal(WireAnswer why) => Ask.Refuse(why);
+    protected internal override void SendRefusal(WireAnswer why) => Ask.Refuse(why);
 }

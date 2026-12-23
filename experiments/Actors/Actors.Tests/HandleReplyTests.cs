@@ -149,7 +149,7 @@ public sealed class HandleReplyTests : IAsyncDisposable
     {
         var node = await StartBothAsync(Here);
 
-        node.Get(BuyerMessage.Kind, "ann").Buy("bob", "tea", way);
+        node.Get(BuyerMessage.Kind, "ann").Tell(new Buy("bob", "tea", way));
 
         while (_supervised.IsEmpty)
         {
@@ -166,7 +166,7 @@ public sealed class HandleReplyTests : IAsyncDisposable
     {
         var node = await StartBothAsync(Here, setAsideAfter: 1);
 
-        node.Get(BuyerMessage.Kind, "ann").Buy("bob", "tea", SellerWay.Keep);
+        node.Get(BuyerMessage.Kind, "ann").Tell(new Buy("bob", "tea", SellerWay.Keep));
 
         while (_supervised.Count < 3)
         {
@@ -176,7 +176,7 @@ public sealed class HandleReplyTests : IAsyncDisposable
         Assert.Null(_store[SellerPath]);
     }
 
-    private static void Buy(ActorNode node, string from, string item) => node.Get(BuyerMessage.Kind, "ann").Buy(from, item, SellerWay.Return);
+    private static void Buy(ActorNode node, string from, string item) => node.Get(BuyerMessage.Kind, "ann").Tell(new Buy(from, item, SellerWay.Return));
 
     private static async Task ReceiptsAsync(ActorNode node, IReadOnlyList<string> expected)
     {
@@ -213,8 +213,8 @@ public sealed class HandleReplyTests : IAsyncDisposable
         {
             var node = new ActorNode(new ActorNodeOptions { Name = name, ActorFailed = Ignored.Failure }, placement, _network, TimeProvider.System, _store);
             _nodes.Add(node);
-            node.Serve(SellerMessage.Kind, key => key == "loose" ? (IActor<SellerMessage>)new LooseSeller() : new Seller(node), options);
-            node.Serve(BuyerMessage.Kind, _ => new Buyer(node, Receiving), options);
+            node.Serve(SellerMessage.Kind, key => key == "loose" ? (IActorRole<SellerMessage>)new LooseSeller() : new Seller(node), options);
+            node.Serve(BuyerMessage.Kind, _ => new Buyer(Receiving), options);
             await node.StartAsync(Cancellation);
         }
 

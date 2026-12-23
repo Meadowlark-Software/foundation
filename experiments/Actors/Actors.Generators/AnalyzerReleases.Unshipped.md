@@ -11,7 +11,6 @@ ACT003  | Actors   | Error    | ActorGenerator, the class cannot have its Receiv
 ACT004  | Actors   | Error    | ActorGenerator, a handler's signature is wrong or repeated
 ACT005  | Actors   | Error    | ActorGenerator, a wire protocol holds what cannot cross
 ACT006  | Actors   | Error    | ActorGenerator, an actor's state holds what cannot be saved
-ACT007  | Actors   | Error    | UnsafeTellAnalyzer, an actor that keeps its state tells another by the short form
 ACT008  | Actors   | Error    | UnsavedAnalyzer, an actor that keeps its state can change something that is not saved
 ACT009  | Actors   | Error    | SharedWithWorkAnalyzer, work beside an actor uses what its handlers may be changing
 ACT010  | Actors   | Error    | ActorGenerator, what was saved or sent before could not be read

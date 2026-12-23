@@ -14,12 +14,12 @@ internal static class Auditor
     {
         // A name of its own, so that it starts from nothing each time.
         var again = ItemSalesMessage.Kind.As($"item-sales-audit-{time.GetUtcNow().ToUnixTimeSeconds()}");
-        node.Serve(again, OrderEvent.Stream, sku => new ItemSales(sku));
+        node.Serve(again, sku => new ItemSales(sku));
         await node.StartAsync(cancellationToken);
 
         var started = time.GetTimestamp();
-        (await node.CatchUpAsync(again, OrderEvent.Stream, cancellationToken, TimeSpan.FromMinutes(2))).Require();
-        (await node.CatchUpAsync(ItemSalesMessage.Kind, OrderEvent.Stream, cancellationToken)).Require();
+        (await node.CatchUpAsync(again, cancellationToken, TimeSpan.FromMinutes(2))).Require();
+        (await node.CatchUpAsync(ItemSalesMessage.Kind, cancellationToken)).Require();
         Console.WriteLine($"Worked out again in {time.GetElapsedTime(started).TotalSeconds:F1} seconds.");
         for (var thing = 0; thing < Customers.ThingsFor(shoppers); thing++)
         {

@@ -72,14 +72,14 @@ public sealed class FailedAskTests : IAsyncDisposable
     [Fact]
     public async Task AFailureAfterAnotherActorRefusedTheRequestIsTold()
     {
-        await using var system = new ChannelActorSystem(_time, Ignored.Failure, _store);
-        var stopped = system.Spawn("stopped", () => new Desk(_ => throw new InvalidOperationException(), _wait.Task));
+        await using var system = new ChannelActorSystem(_time, Ignored.Failure);
+        var stopped = system.Spawn("stopped", () => new Counter(new EventLog()));
         await system.StopAsync(stopped);
-        var desk = system.Spawn("desk", () => new Desk(_ => stopped, _wait.Task));
+        var front = system.Spawn("front", () => new Front(stopped));
 
-        var asked = desk.PassToAsync("stopped", Way.Reply, true, Cancellation).AsTask();
+        var asked = front.CountThenFailAsync(Cancellation).AsTask();
 
-        Assert.IsType<AskOutcome<string>.Failed>(await SoonAsync(asked));
+        Assert.IsType<AskOutcome<int>.Failed>(await SoonAsync(asked));
     }
 
     [Theory]
@@ -233,7 +233,7 @@ public sealed class FailedAskTests : IAsyncDisposable
         _nodes.Add(node);
         node.Serve(
             DeskMessage.Kind,
-            key => key.EndsWith(Loose, StringComparison.Ordinal) ? (IActor<DeskMessage>)new LooseDesk(Find) : new Desk(Find, _wait.Task),
+            key => key.EndsWith(Loose, StringComparison.Ordinal) ? (IActorRole<DeskMessage>)new LooseDesk(Find) : new Desk(Find, _wait.Task),
             new SpawnOptions { Supervision = Resume });
         await node.StartAsync(Cancellation);
         return node;
@@ -241,8 +241,13 @@ public sealed class FailedAskTests : IAsyncDisposable
         IActorRef<DeskMessage> Find(string other) => node.Get(DeskMessage.Kind, other);
     }
 
-    private SupervisorDirective.Resume Resume(ActorPath actor, Exception error)
+    private SupervisorDirective Resume(ActorPath actor, Exception error)
     {
+        if (error is TimeoutException)
+        {
+            return new SupervisorDirective.Stop();
+        }
+
         _supervised.Enqueue(actor.Name);
         return new SupervisorDirective.Resume();
     }

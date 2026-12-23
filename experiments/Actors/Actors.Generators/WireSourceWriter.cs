@@ -12,17 +12,17 @@ internal static class WireSourceWriter
     public static string Write(WireModel model)
     {
         var protocol = model.Helpers;
-        if (model.IsStream)
+        if (model.Sort == WireSort.Stream)
         {
             return WriteStream(model);
         }
 
-        var kind = Runtime + "ActorKind<" + protocol.Protocol + ", " + model.Key.Shape + ">";
+        var kind = Runtime + (model.Sort == WireSort.Projection ? "ProjectionKind<" : "ActorKind<") + protocol.Protocol + ", " + model.Key.Shape + ">";
         var source = SourceText.Begin(protocol.Namespace)
             .AppendLine((protocol.IsPublic ? "public" : "internal") + " static class " + protocol.Name + "Wire")
             .AppendLine("{")
             .AppendLine("    private static readonly " + kind + " kind = new(\"" + model.Kind + "\", " + model.Key.Code + ", new " + model.Codecs.First().Name + "(), new " + Runtime + "WireReplies()"
-                + string.Concat(model.Requests.Select(request => ".With<" + request.Type + ", " + request.Reply + ">(" + request.Wire + ")")) + (model.Holds is { } stream ? ", stream: \"" + stream + "\"" : string.Empty) + ");")
+                + string.Concat(model.Requests.Select(request => ".With<" + request.Type + ", " + request.Reply + ">(" + request.Wire + ")")) + ");")
             .AppendLine()
             .AppendLine("    extension(" + protocol.Protocol + ")")
             .AppendLine("    {")
@@ -134,6 +134,11 @@ internal static class WireSourceWriter
             .AppendLine("    public void Write(" + Runtime + "WireWriter writer, " + codec.Type + " value)")
             .AppendLine("    {")
             .AppendLine("        writer.Json.WriteStartObject();");
+        if (codec.Upgrade is { } written)
+        {
+            source.AppendLine("        writer.Version(" + written.Version + ");");
+        }
+
         foreach (var member in codec.Members)
         {
             source.AppendLine("        writer.Field(" + Quote(member.WireName) + ", value." + member.Source + ", " + member.Wire + ");");
@@ -144,8 +149,20 @@ internal static class WireSourceWriter
             .AppendLine("    }")
             .AppendLine()
             .AppendLine("    public " + codec.Type + " Read(" + Runtime + "WireReader reader)")
-            .AppendLine("    {")
-            .AppendLine("        reader.ExpectOnly(" + string.Join(", ", codec.Members.Select(member => Quote(member.WireName))) + ");")
+            .AppendLine("    {");
+        if (codec.Upgrade is { } upgrade)
+        {
+            source
+                .AppendLine("        if (reader.IsBefore(" + upgrade.Version + "))")
+                .AppendLine("        {")
+                .AppendLine("            return reader.Upgrade<" + upgrade.Old + ", " + codec.Type + ">(" + upgrade.Wire + ");")
+                .AppendLine("        }")
+                .AppendLine();
+        }
+
+        var names = codec.Members.Select(member => Quote(member.WireName));
+        source
+            .AppendLine("        reader.ExpectOnly(" + string.Join(", ", codec.Upgrade is null ? names : names.Prepend(Quote("$version"))) + ");")
             .AppendLine("        return new " + codec.Type + "("
                 + string.Join(", ", codec.Members.Select(member => "reader.Field(" + Quote(member.WireName) + ", " + member.Wire + ")")) + ");")
             .AppendLine("    }");

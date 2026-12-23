@@ -1,8 +1,12 @@
 namespace Meadowlark.Foundation.Actors;
 
-/// <summary>An actor: state that only its own messages, handled one at a time, change.</summary>
+/// <summary>A worker: an actor that keeps nothing, so it may start others, set timers, and stop, and is lost with its process.</summary>
 /// <typeparam name="TMessage">The actor's protocol: a union of every message it accepts.</typeparam>
-public interface IActor<TMessage>
+/// <remarks>
+/// It is started by whoever needs it, with <c>Spawn</c>, or served by a node, such as to call an outside service. One that must
+/// remember anything is an <see cref="ISavedActor{TMessage, TState}"/>.
+/// </remarks>
+public interface IActor<TMessage> : IActorRole<TMessage>
 {
     /// <summary>Handles one message. The next waits until the returned task completes.</summary>
     /// <param name="message">The message.</param>
@@ -15,4 +19,8 @@ public interface IActor<TMessage>
     /// <param name="context">The actor's own context.</param>
     /// <returns>A task that completes when the signal is handled.</returns>
     ValueTask OnSignal(Signal signal, IActorContext<TMessage> context) => ValueTask.CompletedTask;
+
+    ValueTask IActorRole<TMessage>.ReceiveAsync(TMessage message, CellContext<TMessage> context) => Receive(message, context);
+
+    ValueTask IActorRole<TMessage>.SignalAsync(Signal signal, CellContext<TMessage> context) => OnSignal(signal, context);
 }

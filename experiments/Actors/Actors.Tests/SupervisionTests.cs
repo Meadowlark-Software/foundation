@@ -21,9 +21,9 @@ public sealed class SupervisionTests : IAsyncDisposable
     public async Task ARestartedActorStartsAgainFromItsFactory()
     {
         var counter = _system.Spawn("counter", () => new Counter(_log));
-        counter.Increment();
+        counter.Tell(new Increment());
 
-        counter.Fail(Boom);
+        counter.Tell(new Fail(Boom));
 
         Assert.Equal(0, await counter.CountAsync());
         Assert.Equal(["/counter started", "/counter restarted: boom"], _log.Entries);
@@ -34,9 +34,9 @@ public sealed class SupervisionTests : IAsyncDisposable
     {
         var resume = new SpawnOptions { Supervision = (_, _) => new SupervisorDirective.Resume() };
         var counter = _system.Spawn("counter", () => new Counter(_log), resume);
-        counter.Increment();
+        counter.Tell(new Increment());
 
-        counter.Fail(Boom);
+        counter.Tell(new Fail(Boom));
 
         Assert.Equal(1, await counter.CountAsync());
     }
@@ -47,11 +47,11 @@ public sealed class SupervisionTests : IAsyncDisposable
         var once = new SpawnOptions { Supervision = (_, _) => new SupervisorDirective.Restart(MaxRestarts: 1, Within: TimeSpan.FromMinutes(1)) };
         var counter = _system.Spawn("counter", () => new Counter(_log), once);
 
-        counter.Fail(Boom);
-        counter.Fail(Boom);
+        counter.Tell(new Fail(Boom));
+        counter.Tell(new Fail(Boom));
 
         await _log.Reached("/counter stopping");
-        Assert.IsType<TellOutcome.Stopped>(counter.Increment());
+        Assert.IsType<TellOutcome.Stopped>(counter.Tell(new Increment()));
     }
 
     [Fact]
@@ -60,11 +60,11 @@ public sealed class SupervisionTests : IAsyncDisposable
         var window = TimeSpan.FromMinutes(1);
         var once = new SpawnOptions { Supervision = (_, _) => new SupervisorDirective.Restart(MaxRestarts: 1, Within: window) };
         var counter = _system.Spawn("counter", () => new Counter(_log), once);
-        counter.Fail(Boom);
+        counter.Tell(new Fail(Boom));
         await counter.CountAsync();
 
         _time.Advance(window);
-        counter.Fail(Boom);
+        counter.Tell(new Fail(Boom));
 
         Assert.Equal(0, await counter.CountAsync());
     }
@@ -76,13 +76,13 @@ public sealed class SupervisionTests : IAsyncDisposable
         var escalate = new SpawnOptions { Supervision = (_, _) => new SupervisorDirective.Escalate() };
         var child = (await parent.SpawnCounterAsync("child", escalate, TestContext.Current.CancellationToken)).Require();
 
-        child.Fail(Boom);
+        child.Tell(new Fail(Boom));
 
         await _log.Reached("/parent restarted: boom");
         Assert.True(
             _log.Entries.ToList().IndexOf("/parent/child stopping") < _log.Entries.ToList().IndexOf("/parent restarted: boom"),
             string.Join(", ", _log.Entries));
-        Assert.IsType<TellOutcome.Stopped>(child.Increment());
+        Assert.IsType<TellOutcome.Stopped>(child.Tell(new Increment()));
     }
 
     [Fact]
@@ -91,10 +91,10 @@ public sealed class SupervisionTests : IAsyncDisposable
         var broken = new SpawnOptions { Supervision = (_, _) => throw new InvalidTimeZoneException("broken strategy") };
         var counter = _system.Spawn("counter", () => new Counter(_log), broken);
 
-        counter.Fail(Boom);
+        counter.Tell(new Fail(Boom));
 
         await _log.Reached("/counter stopping");
-        Assert.IsType<TellOutcome.Stopped>(counter.Increment());
+        Assert.IsType<TellOutcome.Stopped>(counter.Tell(new Increment()));
         await Assert.ThrowsAsync<InvalidTimeZoneException>(() => _system.StopAsync(counter));
     }
 }

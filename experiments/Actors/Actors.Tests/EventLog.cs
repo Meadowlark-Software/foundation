@@ -49,7 +49,9 @@ internal sealed class EventLog
         }
     }
 
-    public void Record(ActorPath actor, Signal signal) => Add(signal switch
+    public void Record(ActorPath actor, Signal signal) => Record(actor.ToString(), signal);
+
+    public void Record(string actor, Signal signal) => Add(signal switch
     {
         Signal.Started => $"{actor} started",
         Signal.Restarted restarted => $"{actor} restarted: {restarted.Cause.Message}",

@@ -22,9 +22,9 @@ public sealed class MessageTests : IAsyncDisposable
     {
         var counter = _system.Spawn("counter", () => new Counter(_log));
 
-        counter.Increment();
-        counter.Increment();
-        counter.Increment();
+        counter.Tell(new Increment());
+        counter.Tell(new Increment());
+        counter.Tell(new Increment());
 
         Assert.Equal(3, await counter.CountAsync());
     }
@@ -44,7 +44,7 @@ public sealed class MessageTests : IAsyncDisposable
     {
         var counter = _system.Spawn("counter", () => new Counter(_log));
         var gate = new TaskCompletionSource();
-        counter.Hold(new TaskCompletionSource(), gate.Task);
+        counter.Tell(new Hold(new TaskCompletionSource(), gate.Task));
 
         var asked = counter.GetCountAsync(TestContext.Current.CancellationToken, AskTimeout);
         _time.Advance(AskTimeout);
@@ -59,11 +59,11 @@ public sealed class MessageTests : IAsyncDisposable
         var counter = _system.Spawn("counter", () => new Counter(_log), new SpawnOptions { MailboxCapacity = 1 });
         var gate = new TaskCompletionSource();
         var begun = new TaskCompletionSource();
-        counter.Hold(begun, gate.Task);
+        counter.Tell(new Hold(begun, gate.Task));
         await begun.Task;
 
-        var first = counter.Increment();
-        var second = counter.Increment();
+        var first = counter.Tell(new Increment());
+        var second = counter.Tell(new Increment());
 
         Assert.IsType<TellOutcome.Accepted>(first);
         Assert.IsType<TellOutcome.MailboxFull>(second);
@@ -76,9 +76,9 @@ public sealed class MessageTests : IAsyncDisposable
         var counter = _system.Spawn("counter", () => new Counter(_log), new SpawnOptions { MailboxCapacity = 1 });
         var gate = new TaskCompletionSource();
         var begun = new TaskCompletionSource();
-        counter.Hold(begun, gate.Task);
+        counter.Tell(new Hold(begun, gate.Task));
         await begun.Task;
-        counter.Increment();
+        counter.Tell(new Increment());
 
         var waiting = counter.TellAsync(new Increment(), TestContext.Current.CancellationToken);
         Assert.False(waiting.IsCompleted);
@@ -95,7 +95,7 @@ public sealed class MessageTests : IAsyncDisposable
 
         await _system.StopAsync(counter);
 
-        Assert.IsType<TellOutcome.Stopped>(counter.Increment());
+        Assert.IsType<TellOutcome.Stopped>(counter.Tell(new Increment()));
         var asked = await counter.GetCountAsync(TestContext.Current.CancellationToken, AskTimeout);
         Assert.IsType<TellOutcome.Stopped>(Assert.IsType<AskOutcome<int>.NotAccepted>(asked).Reason);
     }
@@ -118,7 +118,7 @@ public sealed class MessageTests : IAsyncDisposable
         var counter = _system.Spawn("counter", () => new Counter(_log));
         var gate = new TaskCompletionSource();
         var begun = new TaskCompletionSource();
-        counter.Hold(begun, gate.Task);
+        counter.Tell(new Hold(begun, gate.Task));
         await begun.Task;
         var queued = counter.DeliverAsync(new Increment(), null, null, TestContext.Current.CancellationToken);
 

@@ -13,7 +13,7 @@ internal static class Beside
         /// <summary>It does not, or only if what it is in does.</summary>
         None,
 
-        /// <summary>In work given to <c>IActorContext.Run</c>.</summary>
+        /// <summary>In work given to the context's <c>Run</c>.</summary>
         Run,
 
         /// <summary>In a task that nobody awaits.</summary>

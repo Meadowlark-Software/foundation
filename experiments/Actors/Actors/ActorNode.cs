@@ -6,6 +6,7 @@ public sealed class ActorNode : IActorNode
     private readonly NodeKinds _kinds = new();
     private readonly IActorTransport _transport;
     private readonly INodeStore? _store;
+    private readonly IEventLog? _events;
     private readonly NodePlacement _placement;
     private readonly NodeLink _link;
     private readonly NodeReplies _replies;
@@ -25,11 +26,10 @@ public sealed class ActorNode : IActorNode
     /// or some 25 seconds after it was last heard of.
     /// </summary>
     /// <param name="options">The node's name and defaults.</param>
-    /// <param name="transport">The way to the other nodes.</param>
+    /// <param name="backend">The way to the other nodes, and what they all share.</param>
     /// <param name="time">The clock actors read and waits are measured on.</param>
-    /// <param name="store">Where actors that keep their state keep it, and nodes find each other, shared by every node.</param>
-    public ActorNode(ActorNodeOptions options, IActorTransport transport, TimeProvider time, INodeStore store)
-        : this(options, NodePlacement.Shared(options.Name, store, time), transport, time, store)
+    public ActorNode(ActorNodeOptions options, ActorBackend backend, TimeProvider time)
+        : this(options, NodePlacement.Shared(options.Name, backend.Store, time), backend.Transport, time, backend.Store, backend.Events)
     {
     }
 
@@ -39,12 +39,14 @@ public sealed class ActorNode : IActorNode
     /// <param name="transport">The way to the other nodes.</param>
     /// <param name="time">The clock actors read and waits are measured on.</param>
     /// <param name="store">Where actors that keep their state keep it, shared by every node.</param>
-    public ActorNode(ActorNodeOptions options, IActorPlacement placement, IActorTransport transport, TimeProvider time, INodeStore? store = null)
-        : this(options, NodePlacement.Fixed(options.Name, placement, time), transport, time, store)
+    /// <param name="events">Where the events that actors publish, and are given, are kept, the same for every node.</param>
+    public ActorNode(
+        ActorNodeOptions options, IActorPlacement placement, IActorTransport transport, TimeProvider time, INodeStore? store = null, IEventLog? events = null)
+        : this(options, NodePlacement.Fixed(options.Name, placement, time), transport, time, store, events)
     {
     }
 
-    private ActorNode(ActorNodeOptions options, NodePlacement placement, IActorTransport transport, TimeProvider time, INodeStore? store)
+    private ActorNode(ActorNodeOptions options, NodePlacement placement, IActorTransport transport, TimeProvider time, INodeStore? store, IEventLog? events)
     {
         if (options.Name.Length == 0 || !options.Name.All(each => char.IsAsciiLetterOrDigit(each) || each == '-'))
         {
@@ -54,16 +56,17 @@ public sealed class ActorNode : IActorNode
         _placement = placement;
         _transport = transport;
         _store = store;
+        _events = events;
         _link = new NodeLink(options, transport, time);
         _replies = new NodeReplies(_link);
         _name = new NodeName(_link, store, placement);
-        Actors = new NodeActors(link: _link, placement: placement, name: _name, kinds: _kinds, store: store);
+        Actors = new NodeActors(link: _link, placement: placement, name: _name, kinds: _kinds, store: store, events: events);
         _work = new NodeWork(_link);
         _sends = new NodeSends(_work, Actors);
         _reminders = new NodeReminders(_work, Actors, time);
-        _feeds = new NodeFeeds(work: _work, placement: placement, actors: Actors, log: options.Events, store: store, time: time);
+        _feeds = new NodeFeeds(work: _work, placement: placement, actors: Actors, log: events, store: store, time: time);
         _stopped = new Lazy<Task>(StopAsync);
-        _runtime = new ActorRuntime(Time: time, Store: store, Node: new NodeServices(Sends: _sends, Reminders: _reminders, Replies: _replies, Marks: store, CanPublish: options.Events is not null, CountDropped: _link.CountDropped), Failures: _link.Failures);
+        _runtime = new ActorRuntime(Time: time, Store: store, Node: new NodeServices(Sends: _sends, Reminders: _reminders, Replies: _replies, Marks: store, CanPublish: events is not null, CountDropped: _link.CountDropped, Follows: new NodeFollows(_link)), Failures: _link.Failures);
         _link.Own = new NodeReceiver(link: _link, placement: placement, name: _name, kinds: _kinds, replies: _replies).ReceiveAsync;
         placement.Changed = MoveActors;
     }
@@ -75,40 +78,29 @@ public sealed class ActorNode : IActorNode
 
     /// <inheritdoc/>
     public void Serve<TActor, TMessage, TKey>(ActorKind<TMessage, TKey> kind, Func<TKey, TActor> factory, SpawnOptions? options = null)
-        where TActor : class, IActor<TMessage>
+        where TActor : class, IActorRole<TMessage>
     {
-        if (kind.Stream is not null)
-        {
-            // It would run, and never be given one.
-            throw new ArgumentException($"'{kind.Name}' is given the events of '{kind.Stream}'; pass that stream to {nameof(Serve)} too.", nameof(kind));
-        }
-
         // Refused here rather than at its first message, whose sender may not wait to hear of it.
         if (_store is null && typeof(TActor).IsAssignableTo(typeof(IStateful)))
         {
             throw new InvalidOperationException($"'{kind.Name}' is served by {typeof(TActor).Name}, which keeps its state, so '{Name}' must be given an {nameof(INodeStore)}.");
         }
 
-        if (_link.Options.Events is null && typeof(TActor).IsAssignableTo(typeof(IPublisher)))
+        if (_events is null && typeof(TActor).IsAssignableTo(typeof(IPublisher)))
         {
-            throw new InvalidOperationException($"'{kind.Name}' is served by {typeof(TActor).Name}, which publishes events, so '{Name}' must be given an {nameof(IEventLog)}, as {nameof(ActorNodeOptions)}.{nameof(ActorNodeOptions.Events)}.");
+            throw new InvalidOperationException($"'{kind.Name}' is served by {typeof(TActor).Name}, which publishes events, so '{Name}' must be given an {nameof(IEventLog)}.");
+        }
+
+        if (TActor.Reads is { } reads)
+        {
+            AddFeed(kind, reads, options);
+        }
+        else if (kind is ProjectionKind<TMessage, TKey> || typeof(TMessage) == typeof(NoMessages))
+        {
+            throw new ArgumentException($"'{kind.Name}' is only ever given events, but {typeof(TActor).Name} does not say of which stream; have the factory's type be the actor's own class.", nameof(factory));
         }
 
         Add(kind, factory, options);
-    }
-
-    /// <inheritdoc/>
-    public void Serve<TActor, TMessage, TKey, TEvent, TAbout>(
-        ActorKind<TMessage, TKey> kind, EventStream<TEvent, TAbout> stream, Func<TKey, TActor> factory, SpawnOptions? options = null)
-        where TActor : IActor<TMessage>, IEventReader<TEvent, TAbout, TKey, TMessage>
-    {
-        if (options?.SetAsideAfter is not null)
-        {
-            throw new ArgumentException($"'{kind.Name}' is given events, which come in order, so none can be set aside; leave {nameof(SpawnOptions.SetAsideAfter)} out.", nameof(options));
-        }
-
-        _feeds.Add(new EventFeed<TActor, TMessage, TKey, TEvent, TAbout>(kind, stream, key => Find(kind, key)));
-        Add(kind, key => factory(key), options);
     }
 
     /// <inheritdoc/>
@@ -136,54 +128,53 @@ public sealed class ActorNode : IActorNode
         _feeds.Start();
     }
 
-    /// <summary>Counts the events that a kind has yet to be given, on whichever node it is read.</summary>
+    /// <summary>Counts the events that a projection's or reaction's kind has yet to be given, on whichever node it is read.</summary>
     /// <typeparam name="TMessage">The kind's protocol.</typeparam>
     /// <typeparam name="TKey">The type of its keys.</typeparam>
-    /// <typeparam name="TEvent">The union of the stream's events.</typeparam>
-    /// <typeparam name="TAbout">What an event is about.</typeparam>
     /// <param name="kind">The kind, which this node need not serve.</param>
-    /// <param name="stream">The stream.</param>
     /// <param name="cancellationToken">Stops the count.</param>
-    /// <returns>The count. When it is 0, the kind's actors have handled every event there was at the call.</returns>
-    public Task<ulong> CountUnreadAsync<TMessage, TKey, TEvent, TAbout>(ActorKind<TMessage, TKey> kind, EventStream<TEvent, TAbout> stream, CancellationToken cancellationToken) =>
-        _feeds.CountUnreadAsync(kind.Name, stream.Name, cancellationToken);
+    /// <returns>
+    /// The count, or <see langword="null"/> if no node has yet started to serve the kind. When it is 0, the kind's actors have handled every
+    /// event there was at the call.
+    /// </returns>
+    /// <exception cref="ArgumentException">The kind is given no events.</exception>
+    public Task<ulong?> CountUnreadAsync<TMessage, TKey>(ActorKind<TMessage, TKey> kind, CancellationToken cancellationToken)
+    {
+        CheckIsGiven(kind);
+        return _feeds.CountUnreadAsync(kind.Name, cancellationToken);
+    }
 
-    /// <summary>Waits until a projection includes what an actor did, so that a question asked next is answered with it.</summary>
+    /// <summary>Waits until a projection or reaction has handled what an actor published.</summary>
     /// <typeparam name="TMessage">The kind's protocol.</typeparam>
     /// <typeparam name="TKey">The type of its keys.</typeparam>
-    /// <typeparam name="TEvent">The union of the stream's events.</typeparam>
-    /// <typeparam name="TAbout">What an event is about.</typeparam>
-    /// <typeparam name="TPublisher">The other actor's protocol.</typeparam>
-    /// <param name="kind">The projection's kind, or a reaction's.</param>
-    /// <param name="stream">The stream it reads.</param>
+    /// <param name="kind">The kind. To ask a projection something next, give the question itself <paramref name="after"/> instead.</param>
     /// <param name="after">The actor that publishes, once it has replied to what it was asked to do.</param>
     /// <param name="cancellationToken">Stops the wait.</param>
     /// <param name="timeout">How long to wait at most, or <see langword="null"/> for the node's <see cref="ActorNodeOptions.ReplyTimeout"/>.</param>
     /// <returns>Whether every event the actor had saved at the call, and all published before those, are handled.</returns>
-    /// <exception cref="ArgumentException">The kind does not read the stream.</exception>
+    /// <exception cref="ArgumentException">The kind is given no events.</exception>
     /// <exception cref="InvalidOperationException">The node has not started, or its fixed placement does not have the kind.</exception>
-    public Task<CatchUpOutcome> CatchUpAsync<TMessage, TKey, TEvent, TAbout, TPublisher>(
-        ActorKind<TMessage, TKey> kind, EventStream<TEvent, TAbout> stream, IActorRef<TPublisher> after, CancellationToken cancellationToken, TimeSpan? timeout = null) =>
-        CatchUpAsync(kind, stream, after.Path, timeout, cancellationToken);
+    public Task<CatchUpOutcome> CatchUpAsync<TMessage, TKey>(ActorKind<TMessage, TKey> kind, IActorRef after, CancellationToken cancellationToken, TimeSpan? timeout = null) =>
+        CatchUpAsync(kind, after.Path, key: null, timeout, cancellationToken);
 
-    /// <summary>Waits until a kind has handled every event that was published by now.</summary>
+    /// <summary>Waits until a projection or reaction has handled every event that was published by now.</summary>
     /// <typeparam name="TMessage">The kind's protocol.</typeparam>
     /// <typeparam name="TKey">The type of its keys.</typeparam>
-    /// <typeparam name="TEvent">The union of the stream's events.</typeparam>
-    /// <typeparam name="TAbout">What an event is about.</typeparam>
     /// <param name="kind">The kind.</param>
-    /// <param name="stream">The stream it reads.</param>
     /// <param name="cancellationToken">Stops the wait.</param>
     /// <param name="timeout">How long to wait at most, or <see langword="null"/> for the node's <see cref="ActorNodeOptions.ReplyTimeout"/>. Working a projection out from the first event may take longer.</param>
     /// <returns>Whether they are handled. What an actor did a moment ago may not be published yet: give that actor too to wait for it.</returns>
-    /// <exception cref="ArgumentException">The kind does not read the stream.</exception>
+    /// <exception cref="ArgumentException">The kind is given no events.</exception>
     /// <exception cref="InvalidOperationException">The node has not started, or its fixed placement does not have the kind.</exception>
-    public Task<CatchUpOutcome> CatchUpAsync<TMessage, TKey, TEvent, TAbout>(
-        ActorKind<TMessage, TKey> kind, EventStream<TEvent, TAbout> stream, CancellationToken cancellationToken, TimeSpan? timeout = null) =>
-        CatchUpAsync(kind, stream, publisher: null, timeout, cancellationToken);
+    public Task<CatchUpOutcome> CatchUpAsync<TMessage, TKey>(ActorKind<TMessage, TKey> kind, CancellationToken cancellationToken, TimeSpan? timeout = null) =>
+        CatchUpAsync(kind, publisher: null, key: null, timeout, cancellationToken);
 
     /// <inheritdoc/>
-    public IActorRef<TMessage> Get<TMessage, TKey>(ActorKind<TMessage, TKey> kind, TKey key) => Find(kind, key);
+    public IKeyedActorRef<TMessage> Get<TMessage, TKey>(ActorKind<TMessage, TKey> kind, TKey key) => Find(kind, kind.EncodeKey(key));
+
+    /// <inheritdoc/>
+    public IProjectionRef<TMessage> Get<TMessage, TKey>(ProjectionKind<TMessage, TKey> kind, TKey key) => new ProjectionRef<TMessage>(
+        Find(kind, kind.EncodeKey(key)), (after, timeout, cancellationToken) => CatchUpAsync(kind, after, kind.EncodeKey(key), timeout, cancellationToken), _link.Options.ReplyTimeout, _link.Time);
 
     /// <summary>Gives the messages that a kind's actors, on any node, have set aside.</summary>
     /// <typeparam name="TMessage">The kind's protocol.</typeparam>
@@ -196,10 +187,9 @@ public sealed class ActorNode : IActorNode
     /// <inheritdoc/>
     public ValueTask DisposeAsync() => new(_stopped.Value);
 
-    private IKeyedRef<TMessage> Find<TMessage, TKey>(ActorKind<TMessage, TKey> kind, TKey key)
+    private IKeyedRef<TMessage> Find<TMessage>(ActorKind<TMessage> kind, string key)
     {
-        var name = kind.EncodeKey(key);
-        var path = ActorPath.TopLevel(kind.Name).Child(name);
+        var path = ActorPath.TopLevel(kind.Name).Child(key);
 
         // One that may move is found at each send, so even one that is here now is sent to as if it were not.
         if (_placement.IsMoving || !_placement.IsHere(path))
@@ -208,22 +198,27 @@ public sealed class ActorNode : IActorNode
         }
 
         return _kinds.Find(kind.Name) is ServedKind<TMessage> served
-            ? served.Get(name)
+            ? served.Get(key)
             : throw new InvalidOperationException($"'{path}' is placed on this node, '{Name}', which does not serve '{kind.Name}'.");
     }
 
-    private Task<CatchUpOutcome> CatchUpAsync<TMessage, TKey, TEvent, TAbout>(
-        ActorKind<TMessage, TKey> kind, EventStream<TEvent, TAbout> stream, ActorPath? publisher, TimeSpan? timeout, CancellationToken cancellationToken)
+    private Task<CatchUpOutcome> CatchUpAsync<TMessage>(ActorKind<TMessage> kind, ActorPath? publisher, string? key, TimeSpan? timeout, CancellationToken cancellationToken)
     {
-        if (kind.Stream != stream.Name)
-        {
-            throw new ArgumentException($"'{kind.Name}' is not given the events of '{stream.Name}', so it would never catch up.", nameof(kind));
-        }
+        CheckIsGiven(kind);
 
         // Until then it knows of no other, and would say that none serves the kind.
         return _link.IsStarted
-            ? _feeds.CatchUpAsync(kind.Name, stream.Name, publisher, timeout ?? _link.Options.ReplyTimeout, cancellationToken)
+            ? _feeds.CatchUpAsync(kind.Name, publisher, key, timeout ?? _link.Options.ReplyTimeout, cancellationToken)
             : throw new InvalidOperationException($"'{Name}' has not started, so it cannot tell how far '{kind.Name}' is; await {nameof(StartAsync)} first.");
+    }
+
+    // That of a kind that only others serve cannot be told here.
+    private void CheckIsGiven<TMessage>(ActorKind<TMessage> kind)
+    {
+        if (_kinds.Find(kind.Name) is not null && !_feeds.IsGiven(kind.Name))
+        {
+            throw new ArgumentException($"'{kind.Name}' is given no events, so it would never catch up.", nameof(kind));
+        }
     }
 
     private async Task<bool> IsRunningAsync(CancellationToken cancellationToken)
@@ -281,6 +276,7 @@ public sealed class ActorNode : IActorNode
 
     private async Task StopAsync()
     {
+        _link.IsEnded = true;
         await _work.DisposeAsync().ConfigureAwait(false);
         if (_listening is not null)
         {
@@ -293,7 +289,26 @@ public sealed class ActorNode : IActorNode
         _link.Dispose();
     }
 
-    private void Add<TMessage, TKey>(ActorKind<TMessage, TKey> kind, Func<TKey, IActor<TMessage>> factory, SpawnOptions? options)
+    private void AddFeed<TMessage, TKey>(ActorKind<TMessage, TKey> kind, EventReading reads, SpawnOptions? options)
+    {
+        if (options?.SetAsideAfter is not null)
+        {
+            throw new ArgumentException($"'{kind.Name}' is given events, which come in order, so none can be set aside; leave {nameof(SpawnOptions.SetAsideAfter)} out.", nameof(options));
+        }
+
+        if (reads is not EventReading<TKey> keyed)
+        {
+            throw new ArgumentException($"'{kind.Name}' is found by {typeof(TKey).Name}, which is not what the actor gives as the keys of an event.", nameof(kind));
+        }
+
+        _feeds.Add(new EventFeed(
+            Kind: kind.Name,
+            Reads: reads,
+            KeysOf: given => [.. keyed.KeysOf(given).Select(kind.EncodeKey).Distinct(StringComparer.Ordinal)],
+            Give: (key, given, command, cancellationToken) => Find(kind, key).GiveAsync(given, command, cancellationToken)));
+    }
+
+    private void Add<TMessage, TKey>(ActorKind<TMessage, TKey> kind, Func<TKey, IActorRole<TMessage>> factory, SpawnOptions? options)
     {
         if (_started)
         {
@@ -302,10 +317,16 @@ public sealed class ActorNode : IActorNode
 
         _kinds.Add(kind.Name, new ServedKind<TMessage>(kind, Make, options ?? SpawnOptions.Default, _runtime));
 
-        IActor<TMessage> Make(string key) => kind.DecodeKey(key) switch
+        IActorRole<TMessage> Make(string key)
         {
-            DecodeOutcome<TKey>.Decoded decoded => factory(decoded.Message),
-            DecodeOutcome<TKey>.Malformed malformed => throw new FormatException(malformed.Reason),
-        };
+            var actor = kind.DecodeKey(key) switch
+            {
+                DecodeOutcome<TKey>.Decoded decoded => factory(decoded.Message),
+                DecodeOutcome<TKey>.Malformed malformed => throw new FormatException(malformed.Reason),
+            };
+            return actor is not IReactionHandler<TMessage> || _feeds.IsGiven(kind.Name)
+                ? actor
+                : throw new InvalidOperationException($"{actor.GetType().Name} reacts to events, but was served as {nameof(IActorRole<>)}, which does not say of which stream; have the factory's type be the actor's own class.");
+        }
     }
 }

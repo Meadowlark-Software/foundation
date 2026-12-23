@@ -2,7 +2,6 @@ using Meadowlark.Foundation.Actors;
 using Meadowlark.Foundation.Actors.Groceries;
 using Meadowlark.Foundation.Actors.Nats;
 using NATS.Client.Core;
-using NATS.Client.KeyValueStore;
 
 // "--urls http://0.0.0.0:5080" lets phones on the same network in, and "--nats" says where the server is.
 var builder = WebApplication.CreateSlimBuilder(args);
@@ -19,19 +18,17 @@ builder.Services.ConfigureHttpJsonOptions(json =>
 await using var app = builder.Build();
 
 await using var nats = new NatsConnection(new NatsOpts { Url = app.Configuration["nats"] ?? "nats://localhost:4222" });
-var store = await NatsActorStore.OpenAsync(nats, new NatsKVConfig("groceries"), CancellationToken.None);
 var options = new ActorNodeOptions
 {
     Name = "groceries",
-    Events = new NatsEventLog(nats, "groceries"),
     ActorFailed = (actor, error) => app.Logger.LogError(error, "{Actor} failed.", actor),
     Replaced = app.Lifetime.StopApplication,
 };
-await using var node = new ActorNode(options, new NatsActorTransport(nats), TimeProvider.System, store);
+await using var node = new ActorNode(options, await NatsActors.OpenAsync(nats, "groceries", CancellationToken.None), TimeProvider.System);
 node.Serve(GroceryMessage.Kind, _ => new GroceryList());
-node.Serve(WeekMessage.Kind, _ => new Week(node));
+node.Serve(WeekMessage.Kind, _ => new Week());
 node.Serve(CookbookMessage.Kind, _ => new Cookbook());
-node.Serve(HabitsMessage.Kind, TripEvent.Stream, _ => new Habits());
+node.Serve(HabitsMessage.Kind, _ => new Habits());
 await node.StartAsync(CancellationToken.None);
 
 app.UseDefaultFiles();

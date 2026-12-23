@@ -18,7 +18,7 @@ public sealed class ShapeTests
         public sealed record GetBalance : IRequest<decimal>;
         {{Kind}}
 
-        public sealed partial class Account : IActor<AccountMessage>, IStateful<AccountState>
+        public sealed partial class Account : ISavedActor<AccountMessage, AccountState>
         {
             public AccountState State { get; private set; } = new(0m, default, null, []);
             private static void Handle(Deposit deposit) { }

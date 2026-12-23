@@ -31,6 +31,8 @@ internal static class WireFrame
     public const string SetAside = "setAside";
     public const string ReadAgain = "readAgain";
     public const string Retry = "retry";
+    public const string Known = "known";
+    public const string Hold = "holdMs";
 
     private const string Reason = "reason";
     private const string Later = "later";
@@ -84,7 +86,7 @@ internal static class WireFrame
 
         if (sending.Event is { } given)
         {
-            json.WriteString(About, given.Key);
+            json.WriteString(About, given.About);
             json.WriteNumber(PublishedAt, given.PublishedAt.ToUnixTimeMilliseconds());
         }
 
@@ -96,6 +98,12 @@ internal static class WireFrame
         if (sending.ReplyTo is not null)
         {
             json.WriteString(ReplyTo, sending.ReplyTo);
+        }
+
+        if (sending.Known is { } known)
+        {
+            json.WriteString(Known, known.Hash);
+            json.WriteNumber(Hold, (long)known.Hold.TotalMilliseconds);
         }
 
         if (sending.Trace is not null)

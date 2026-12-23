@@ -1,6 +1,6 @@
 namespace Meadowlark.Foundation.Actors;
 
-/// <summary>An actor that handles the replies to requests it sent with <c>Send</c>.</summary>
+/// <summary>An actor that handles the replies to requests it sent.</summary>
 /// <typeparam name="TMessage">The actor's protocol.</typeparam>
 /// <remarks>
 /// The generator implements it for a class with <c>HandleReply</c> methods, each of which takes a request and its reply, and
@@ -18,5 +18,5 @@ public interface IReplyHandler<TMessage>
     /// <param name="reply">The reply, and the request it is to.</param>
     /// <param name="context">The actor's own context.</param>
     /// <returns>A task that completes when it is handled.</returns>
-    ValueTask ReceiveReply(SentReply reply, IActorContext<TMessage> context);
+    ValueTask ReceiveReply(SentReply reply, ISavedContext<TMessage> context);
 }

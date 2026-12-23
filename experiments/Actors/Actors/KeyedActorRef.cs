@@ -57,13 +57,17 @@ internal sealed class KeyedActorRef<TMessage> : IKeyedRef<TMessage>
     }
 
     public ValueTask<DeliveryOutcome> DeliverAsync(TMessage message, TimeSpan? timeout, CommandId? command, CancellationToken cancellationToken) =>
-        DeliverAsync(message, timeout, command, null, cancellationToken);
+        DeliverAsync(message, timeout, new Delivery(command), cancellationToken);
 
-    public ValueTask<DeliveryOutcome> DeliverAsync(TMessage message, TimeSpan? timeout, CommandId? command, GivenEvent? given, CancellationToken cancellationToken) =>
-        DeliverAsync(message, timeout, new Delivery(command) { Event = given }, cancellationToken);
+    public ValueTask<DeliveryOutcome> GiveAsync(GivenEvent given, CommandId command, CancellationToken cancellationToken) =>
+        DeliverAsync(default, null, new Delivery(command) { Event = given }, cancellationToken);
 
+    /// <param name="message">The message, or none if the delivery is of an event.</param>
+    /// <param name="timeout">How long to wait, or <see langword="null"/> for the actor's default.</param>
+    /// <param name="delivery">What is known of it.</param>
+    /// <param name="cancellationToken">Stops the wait.</param>
     public async ValueTask<DeliveryOutcome> DeliverAsync(
-        TMessage message, TimeSpan? timeout, Delivery delivery, CancellationToken cancellationToken)
+        TMessage? message, TimeSpan? timeout, Delivery delivery, CancellationToken cancellationToken)
     {
         var isAgain = false;
         while (_served.Find(_key) is { } actor)
@@ -80,6 +84,16 @@ internal sealed class KeyedActorRef<TMessage> : IKeyedRef<TMessage>
 
     public ValueTask<AskOutcome<TReply>> Ask<TReply>(TMessage request, TimeSpan? timeout, CancellationToken cancellationToken) =>
         AskExchange.RunAsync<TMessage, TReply>(request, (reply, wait) => TellAsync(request, reply, wait), timeout ?? _served.ReplyTimeout, _served.Time, cancellationToken);
+
+    public ValueTask<AskOutcome<TReply>> AskAsync<TReply>(TMessage question, KnownReply? known, TimeSpan timeout, CancellationToken cancellationToken) =>
+        AskExchange.RunAsync<TMessage, TReply>(
+            question,
+            (reply, wait) => TellAsync(question, known is null ? reply : Kind.Replies.Of(question).Follow(reply, known, _served.Time), wait),
+            timeout,
+            _served.Time,
+            cancellationToken);
+
+    public IAsyncEnumerable<TReply> Follow<TReply>(TMessage question, CancellationToken cancellationToken) => _served.Follows.Follow<TMessage, TReply>(this, question, cancellationToken);
 
     public TellOutcome Forward<TReply>(TMessage request, IReplyTo<TReply> replyTo) => Request.Forward(request, replyTo, Tell);
 

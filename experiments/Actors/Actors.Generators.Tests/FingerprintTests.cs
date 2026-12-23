@@ -18,8 +18,8 @@ public sealed class FingerprintTests
         [EventStream<int>("order-events")] public union OrderEvent(Sold);
         public sealed record GetSales : IQuestion<int>;
         public sealed record Sales(int Count);
-        [WireProtocol<string>("item-sales")] public union SalesMessage(OrderEvent, GetSales);
-        public sealed partial class ItemSales : IActor<SalesMessage>, IStateful<Sales>, IProjection<OrderEvent, string>
+        [Projection<string>("item-sales")] public union SalesMessage(GetSales);
+        public sealed partial class ItemSales : IProjection<OrderEvent, SalesMessage, Sales>
         {
             {{Made}}
             {{First}}
@@ -83,5 +83,6 @@ public sealed class FingerprintTests
 
     [Fact]
     public void AReactionIsNotRecordedAsItIsNeverWorkedOutAgain() =>
-        Assert.DoesNotContain(GeneratorRun.Of(Source.Replace("IProjection", "IReaction", StringComparison.Ordinal)).Shapes, line => line.StartsWith("projection", StringComparison.Ordinal));
+        Assert.DoesNotContain(GeneratorRun.Of(Source.Replace("IProjection<OrderEvent, SalesMessage, Sales>", "ISavedActor<SalesMessage, Sales>, IReaction<OrderEvent>", StringComparison.Ordinal)
+            .Replace("[Projection<", "[WireProtocol<", StringComparison.Ordinal)).Shapes, line => line.StartsWith("projection", StringComparison.Ordinal));
 }

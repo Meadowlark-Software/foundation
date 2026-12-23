@@ -38,7 +38,7 @@ public sealed class NodeTests : IAsyncDisposable
 
         foreach (var node in new[] { first, second, client })
         {
-            node.Get(AccountMessage.Kind, OnFirst).Deposit(10.5m);
+            node.Get(AccountMessage.Kind, OnFirst).Tell(new Deposit(10.5m));
         }
 
         foreach (var node in new[] { first, second, client })
@@ -52,7 +52,7 @@ public sealed class NodeTests : IAsyncDisposable
     {
         await StartBankAsync(First);
         var account = (await StartAsync(Node(Client))).Get(AccountMessage.Kind, OnFirst);
-        account.Deposit(5m);
+        account.Tell(new Deposit(5m));
 
         Withdrawal refused = (await account.WithdrawAsync(8m, Cancellation)).Require();
         Withdrawal taken = (await account.WithdrawAsync(4m, Cancellation)).Require();
@@ -67,7 +67,7 @@ public sealed class NodeTests : IAsyncDisposable
         await StartBankAsync(First);
         await StartBankAsync(Second);
         var client = await StartAsync(Node(Client));
-        client.Get(AccountMessage.Kind, OnSecond).Deposit(7m);
+        client.Get(AccountMessage.Kind, OnSecond).Tell(new Deposit(7m));
 
         var reply = await client.Get(AccountMessage.Kind, OnFirst).WithdrawFromAsync(OnSecond, 2m, Cancellation);
 
@@ -138,7 +138,7 @@ public sealed class NodeTests : IAsyncDisposable
 
         foreach (var amount in amounts)
         {
-            account.Deposit(amount);
+            account.Tell(new Deposit(amount));
         }
 
         Assert.Equal(amounts, (await account.GetHistoryAsync(Cancellation)).Require());

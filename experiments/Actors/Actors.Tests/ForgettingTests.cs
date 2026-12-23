@@ -187,7 +187,7 @@ public sealed class ForgettingTests : IAsyncDisposable
         {
             var node = new ActorNode(new ActorNodeOptions { Name = name, ActorFailed = Ignored.Failure }, placement, _network, _time, _store);
             _nodes.Add(node);
-            node.Serve(VaultMessage.Kind, _ => new Vault(node));
+            node.Serve(VaultMessage.Kind, _ => new Vault());
             await node.StartAsync(Cancellation);
         }
 

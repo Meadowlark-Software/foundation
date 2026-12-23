@@ -1,11 +1,11 @@
 namespace Meadowlark.Foundation.Actors.Tests;
 
 /// <summary>Counts what is put in it, and publishes that.</summary>
-internal sealed partial class Box : IActor<BoxMessage>, IStateful<BoxState>, IPublisher<BoxEvent>
+internal sealed partial class Box : ISavedActor<BoxMessage, BoxState>, IPublisher<BoxEvent>
 {
     public BoxState State { get; private set; } = new(0);
 
-    private void Handle(Pack pack, IActorContext<BoxMessage> context)
+    private void Handle(Pack pack, ISavedContext<BoxMessage> context)
     {
         State = new BoxState(State.Count + pack.Count);
         context.Publish(new Packed(pack.Count, pack.Label));

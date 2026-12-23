@@ -104,7 +104,7 @@ public sealed class CleanUpTests : IAsyncDisposable
             _time,
             _store);
         _node = node;
-        node.Serve(CartMessage.Kind, _ => new Cart(node));
+        node.Serve(CartMessage.Kind, _ => new Cart());
         await node.StartAsync(Cancellation);
         return node;
     }

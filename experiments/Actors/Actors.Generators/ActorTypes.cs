@@ -12,6 +12,7 @@ internal static class ActorTypes
     public const string WireProtocolAttribute = Namespace + ".WireProtocolAttribute`1";
 
     public const string EventStreamAttribute = Namespace + ".EventStreamAttribute`1";
+    public const string ProjectionAttribute = Namespace + ".ProjectionAttribute`1";
 
     private const string Namespace = "Meadowlark.Foundation.Actors";
 
@@ -22,41 +23,36 @@ internal static class ActorTypes
     public static bool Is(ITypeSymbol type, string name) =>
         type is INamedTypeSymbol { Arity: 1 } named && named.Name == name && named.ContainingNamespace.ToDisplayString() == Namespace;
 
+    /// <summary>Tells whether an interface says what a record was before.</summary>
+    public static bool IsUpgradedFrom(INamedTypeSymbol face) =>
+        face is { Name: "IUpgradedFrom", Arity: 2 } && face.ContainingNamespace.ToDisplayString() == Namespace;
+
     /// <summary>Finds the replies a message says it has, of which there should be one at most.</summary>
     public static IReadOnlyList<ITypeSymbol> RepliesOf(ITypeSymbol message) =>
         [.. message.AllInterfaces.Where(face => Is(face, "IRequest")).Select(face => face.TypeArguments[0])];
 
-    public static bool IsWireProtocol(INamedTypeSymbol type) =>
-        type.GetAttributes().Any(attribute => attribute.AttributeClass is { } known && Is(known, "WireProtocolAttribute"));
+    /// <summary>Tells whether a protocol has a kind, by which a node finds its actors.</summary>
+    public static bool HasKind(ITypeSymbol type) => KindOf(type) is not null;
 
-    /// <summary>Tells whether a class is an actor that keeps its state.</summary>
-    public static bool IsStateful(INamedTypeSymbol? type) => type is not null && type.AllInterfaces.Any(face => Is(face, "IStateful"));
+    /// <summary>Finds what marks a protocol as having a kind, if anything does.</summary>
+    public static AttributeData? KindOf(ITypeSymbol type) => AttributeOf(type, "WireProtocolAttribute") ?? AttributeOf(type, "ProjectionAttribute");
 
-    public static bool IsActor(INamedTypeSymbol? type) => type is not null && type.AllInterfaces.Any(face => Is(face, "IActor"));
+    /// <summary>Finds a mark that takes the type of a key.</summary>
+    public static AttributeData? AttributeOf(ITypeSymbol type, string name) =>
+        type.GetAttributes().FirstOrDefault(attribute => attribute.AttributeClass is { } known && Is(known, name));
 
     /// <summary>Tells whether a message is known to be a request that only reads.</summary>
     public static bool IsQuestion(ITypeSymbol? message) => message is not null && message.AllInterfaces.Any(face => Is(face, "IQuestion"));
 
     /// <summary>Finds the name of the stream that a union of events is for, if it is one.</summary>
     public static string? StreamOf(ITypeSymbol type) =>
-        type.GetAttributes().Where(attribute => attribute.AttributeClass is { } known && Is(known, "EventStreamAttribute"))
-            .Select(attribute => attribute.ConstructorArguments.FirstOrDefault().Value as string).FirstOrDefault();
-
-    /// <summary>Tells whether an interface says that an actor's state is worked out from events.</summary>
-    public static bool IsProjection(INamedTypeSymbol face) => face.Arity == 2 && IsNamed(face, "IProjection");
-
-    /// <summary>Tells whether an interface says that an actor does something on events.</summary>
-    public static bool IsReaction(INamedTypeSymbol face) => face.Arity == 2 && IsNamed(face, "IReaction");
-
-    /// <summary>Finds the unions of events that an actor says it publishes.</summary>
-    public static IEnumerable<ITypeSymbol> PublishedBy(INamedTypeSymbol type) =>
-        type.AllInterfaces.Where(face => Is(face, "IPublisher")).Select(face => face.TypeArguments[0]);
+        AttributeOf(type, "EventStreamAttribute")?.ConstructorArguments.FirstOrDefault().Value as string;
 
     /// <summary>Finds the type of the keys that a protocol or stream was marked with.</summary>
     /// <param name="type">The union.</param>
     /// <param name="attribute">Which mark, by its name.</param>
     public static ITypeSymbol? KeyOf(ITypeSymbol type, string attribute) =>
-        type.GetAttributes().Select(each => each.AttributeClass).FirstOrDefault(known => known is not null && Is(known, attribute))?.TypeArguments[0];
+        AttributeOf(type, attribute)?.AttributeClass?.TypeArguments[0];
 
     /// <summary>Finds why something may not take what is known of an event, which only what is given that event can.</summary>
     /// <param name="info">The <c>EventInfo</c> that is taken.</param>
@@ -70,10 +66,13 @@ internal static class ActorTypes
         member.GetAttributes().Any(attribute => IsNamed(attribute.AttributeClass, "NotSavedAttribute"));
 
     /// <summary>Tells whether a method runs work beside an actor.</summary>
-    public static bool IsRun(IMethodSymbol method) => method.Name == "Run" && Is(method.ContainingType, "IActorContext");
+    public static bool IsRun(IMethodSymbol method) => method.Name == "Run" && IsContext(method.ContainingType);
 
-    /// <summary>Tells whether a method starts a timer that ends with the actor.</summary>
-    public static bool IsSchedule(IMethodSymbol method) => method.Name == "Schedule" && Is(method.ContainingType, "IActorContext");
+    /// <summary>Tells whether a type is what a handler is given to act with, whatever the actor's role.</summary>
+    public static bool IsContext(ITypeSymbol? type) => IsNamed(type, "IActorContext") || IsNamed(type, "ISavedContext") || IsNamed(type, "IHandlerContext");
+
+    /// <summary>Tells whether a type is the address of an actor.</summary>
+    public static bool IsAddress(ITypeSymbol type) => Is(type, "IActorRef") || Is(type, "IKeyedActorRef") || Is(type, "IProjectionRef");
 
     /// <summary>Tells whether an operation is <c>this</c>, written or not.</summary>
     public static bool IsThis(IOperation? operation) =>
