@@ -56,6 +56,25 @@ public sealed class TypeShapeAnalyzerTests
         Assert.Equal(["Needy", "Primary"], await Snippet.ReportedTextAsync(Analyzer, source));
     }
 
+    // A union's cases were once counted as the parameters of a constructor.
+    [Fact]
+    public async Task AUnionWithMoreCasesThanTheConstructorLimitIsNotReported()
+    {
+        Assert.Empty(await Snippet.DiagnosticsAsync(Analyzer, UnionPastTheConstructorLimit(body: ";")));
+    }
+
+    [Fact]
+    public async Task AUnionWithTooManyParametersOnAConstructorInItsBodyIsReported()
+    {
+        var parameters = string.Join(", ", Enumerable.Range(1, TypeShapeAnalyzer.MaxConstructorParameters + 2).Select(i => $"int p{i}"));
+        var source = UnionPastTheConstructorLimit(body: $" {{ public Message({parameters}) : this(new Case1()) {{ }} }}");
+
+        var diagnostic = Assert.Single(await Snippet.DiagnosticsAsync(Analyzer, source));
+
+        Assert.Equal(TypeShapeAnalyzer.ConstructorParametersId, diagnostic.Id);
+        Assert.Equal("'Message' has a constructor with 8 parameters, but the limit is 6; split it by responsibility", MessageOf(diagnostic));
+    }
+
     [Fact]
     public async Task ATypeOrMethodLongerThanItsLimitIsReported()
     {
@@ -148,6 +167,12 @@ public sealed class TypeShapeAnalyzerTests
 
     private static string WithMethods(string name, int count) =>
         $"public sealed class {name} {{ {string.Concat(Enumerable.Range(1, count).Select(i => $"public void M{i}() {{ }} "))}}}";
+
+    private static string UnionPastTheConstructorLimit(string body)
+    {
+        var cases = Enumerable.Range(1, TypeShapeAnalyzer.MaxConstructorParameters + 1).Select(i => $"Case{i}").ToList();
+        return $"{string.Concat(cases.Select(name => $"public sealed record {name}; "))}public union Message({string.Join(", ", cases)}){body}";
+    }
 
     private static string MessageOf(Microsoft.CodeAnalysis.Diagnostic diagnostic) => diagnostic.GetMessage(CultureInfo.InvariantCulture);
 }

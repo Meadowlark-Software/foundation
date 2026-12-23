@@ -66,8 +66,8 @@ public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
         ConstructorParametersId,
         "Limit the number of constructor parameters",
         "A class or struct's constructor takes at most 6 parameters, or the number "
-            + "meadowlark_max_constructor_parameters sets. Records are exempt. Do not create a dependency with new "
-            + "or make it optional to stay within the limit.");
+            + "meadowlark_max_constructor_parameters sets. Records are exempt, and a union's cases do not count. Do not "
+            + "create a dependency with new or make it optional to stay within the limit.");
 
     private static readonly DiagnosticDescriptor MethodLinesRule = CreateRule(
         MethodLinesId, "Keep methods short", "A method has at most 150 lines, or the number meadowlark_max_method_lines sets.");
@@ -178,9 +178,11 @@ public sealed class TypeShapeAnalyzer : DiagnosticAnalyzer
 
         if (type is not RecordDeclarationSyntax)
         {
+            // The parser stores a union's cases as a parameter list, but they are alternatives, not parameters.
+            var primary = type is UnionDeclarationSyntax ? null : type.ParameterList;
             var parameters = type.Members.OfType<ConstructorDeclarationSyntax>()
                 .Select(constructor => constructor.ParameterList.Parameters.Count)
-                .Concat([type.ParameterList?.Parameters.Count ?? 0])
+                .Concat([primary?.Parameters.Count ?? 0])
                 .Max();
             yield return (ConstructorParameters, type.Identifier, parameters);
         }

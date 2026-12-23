@@ -12,6 +12,11 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 - **Changed** Every package is at 0.23.0, because `Meadowlark.Foundation.Processes` no longer exposes the helpers its
   searches divide their work with; the changes are below.
 
+### Meadowlark.Foundation.Build
+
+- **Fixed** `MF0013` no longer counts a union's cases as constructor parameters, so a union can have more than six cases. A
+  constructor in the union's body still counts.
+
 ### Meadowlark.Foundation.Hosting
 
 - **Changed** `SettingsCheck.Problems` returns a copy of the problems recorded so far. A list read earlier used to grow as
