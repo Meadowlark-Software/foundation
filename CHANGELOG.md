@@ -22,6 +22,12 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 - **Fixed** On Windows, `ng-new` and `slice` write files with LF line endings. They used to write CRLF, which the client's
   own `npm run check` rejects.
 
+### Meadowlark.Foundation.Persistence.Postgres.Testing
+
+- **Changed** The test server is ready sooner, because it is asked every 100 milliseconds whether it has started instead of
+  every second. Each test's database is also copied faster.
+- **Upgrading** The server's image must be Postgres 15 or later.
+
 ## 0.23.0 (2026-12-23)
 
 ### Every package
