@@ -26,11 +26,19 @@
     <ItemGroup>
       <_ActorShapesLine Remove="// &lt;auto-generated/&gt;" />
     </ItemGroup>
+    <!--
+      WriteLinesToFile ends lines as the system does, and WriteOnlyWhenDifferent compares the line endings too. On
+      Windows it would rewrite every file that Git checked out with LF, so this compares the text without them.
+    -->
+    <PropertyGroup>
+      <_ActorShapesNow>@(_ActorShapesLine->Substring(3), '%0A')%0A</_ActorShapesNow>
+      <_ActorShapesRecorded />
+      <_ActorShapesRecorded Condition="Exists('$(ActorShapesFile)')">$([System.IO.File]::ReadAllText('$(ActorShapesFile)').Replace('%0D%0A', '%0A'))</_ActorShapesRecorded>
+    </PropertyGroup>
     <WriteLinesToFile
       File="$(ActorShapesFile)"
       Lines="@(_ActorShapesLine->Substring(3))"
       Overwrite="true"
-      WriteOnlyWhenDifferent="true"
-      Condition="'@(_ActorShapesSource)' != ''" />
+      Condition="'@(_ActorShapesSource)' != '' and '$(_ActorShapesNow)' != '$(_ActorShapesRecorded)'" />
   </Target>
 </Project>

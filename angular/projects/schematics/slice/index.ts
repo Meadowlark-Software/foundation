@@ -1,6 +1,7 @@
 import { strings } from '@angular-devkit/core';
 import type { Rule, Tree } from '@angular-devkit/schematics';
 import { SchematicsException, apply, applyTemplates, chain, mergeWith, move, url } from '@angular-devkit/schematics';
+import { useLineFeeds } from '../line-endings';
 
 /** Represents the options of `ng generate @meadowlark-software/schematics:slice`. */
 export interface SliceOptions {
@@ -45,6 +46,7 @@ export function slice(options: SliceOptions): Rule {
                         sliceFile,
                         sliceKey,
                     }),
+                    useLineFeeds(),
                     move(`${root}src/app`),
                 ]),
             ),

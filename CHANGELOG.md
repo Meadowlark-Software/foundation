@@ -7,6 +7,21 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.24.0, because `meadowlark-messages` and the schematics write different output on
+  Windows; the changes are below.
+
+### @meadowlark-software/angular-config
+
+- **Fixed** On Windows, `meadowlark-messages` prints paths with forward slashes, such as `src/app/page.ts`, as it does on
+  other systems.
+
+### @meadowlark-software/schematics
+
+- **Fixed** On Windows, `ng-new` and `slice` write files with LF line endings. They used to write CRLF, which the client's
+  own `npm run check` rejects.
+
 ## 0.23.0 (2026-12-23)
 
 ### Every package

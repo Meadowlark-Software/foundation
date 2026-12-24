@@ -28,7 +28,7 @@ What each folder of this repository holds.
 | `test/AppHost.Testing.Tests/` | Tests of `ProjectHost`, on entry points in `TestHosts` written like a service's `Program` |
 | `test/AppHost.Azure.Tests/` | Tests of the model that `AppHost.Azure` builds, both run and published, of the files that Aspire's Container Apps publisher writes from it, of its deploy steps, and of how it runs the migration job; they use `Model` from `AppHost.Tests.Shared` |
 | `test/Build.Tests/` | Tests of the files that the Build package ships, read as embedded resources |
-| `test/Build.Analyzers.Tests/` | Tests of each analyzer on C# snippets compiled in memory, and of each code fix in an in-memory workspace |
+| `test/Build.Analyzers.Tests/` | Tests of each analyzer on C# snippets compiled in memory, and of each code fix in an in-memory workspace; CI's `windows` job runs them too |
 | `test/Commands.Tests/` | Tests of which command runs, with which services, and of the exit codes |
 | `test/DataProtection.Tests/` | Tests of the key stock, the copy, the shared application name, and the `DataProtection` section, with in-memory keys and a fake clock |
 | `test/DataProtection.Azure.Tests/` | Tests of the `AzureKeyVault` way's settings, encryptor, and credential, without connecting to a vault |

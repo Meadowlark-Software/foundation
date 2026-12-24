@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Checks and changes a client's Paraglide messages. Run it from the client's folder.
 import { existsSync, globSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
 const USAGE = `usage: meadowlark-messages <command> [options]
@@ -82,6 +82,11 @@ try {
     process.exit(1);
 }
 
+/** Returns a path with forward slashes, so that the output is the same on every system. */
+function portable(path) {
+    return path.split(sep).join('/');
+}
+
 /** Returns a string literal's text, with its escapes resolved. */
 function unquote(literal) {
     const escapes = { n: '\n', r: '\r', t: '\t' };
@@ -96,6 +101,7 @@ function unquote(literal) {
  */
 function components() {
     return globSync(options.components, { exclude: (path) => path.endsWith('.spec.ts') })
+        .map(portable)
         .sort()
         .flatMap((path) => {
             const source = readFileSync(path, 'utf8');
@@ -113,7 +119,7 @@ function components() {
                     return { path, source, template: unquote(found[1]), where: path, offset: line(at) - 1 };
                 }
 
-                const file = join(dirname(path), found[3]);
+                const file = portable(join(dirname(path), found[3]));
                 if (!existsSync(file)) {
                     throw new Failure(`${path}:${line(start + found.index)}: the template ${file} does not exist.`);
                 }
@@ -228,7 +234,7 @@ function templates(check) {
 
 /** Returns the project's locales and message files. When there are several files, each has the name its keys start with. */
 function project() {
-    const path = join(options.project, 'settings.json');
+    const path = portable(join(options.project, 'settings.json'));
     if (!existsSync(path)) {
         throw new Failure(`${path} does not exist. Specify the inlang project with --project.`);
     }
@@ -298,7 +304,7 @@ function keys() {
                         return true;
                     }
                 })
-                .map((key) => `${relative('.', pathOf(file, locale))}: ${key} does not belong in this file.`),
+                .map((key) => `${portable(relative('.', pathOf(file, locale)))}: ${key} does not belong in this file.`),
         ),
     );
     if (problems.length > 0) {
@@ -360,7 +366,7 @@ function remove(removed) {
 
             const { messages } = changed.get(path);
             if (!(key in messages)) {
-                throw new Failure(`${key} is not in ${relative('.', path)}. No messages were removed.`);
+                throw new Failure(`${key} is not in ${portable(relative('.', path))}. No messages were removed.`);
             }
 
             delete messages[key];

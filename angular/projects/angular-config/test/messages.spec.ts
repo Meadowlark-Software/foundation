@@ -2,9 +2,10 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-const bin = new URL('../messages.mjs', import.meta.url).pathname;
+const bin = fileURLToPath(new URL('../messages.mjs', import.meta.url));
 
 interface Run {
     readonly status: number | null;

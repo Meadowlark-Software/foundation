@@ -1,9 +1,13 @@
+import { fileURLToPath } from 'node:url';
 import { Tree } from '@angular-devkit/schematics';
 import { SchematicTestRunner, UnitTestTree } from '@angular-devkit/schematics/testing';
 import { describe, expect, it } from 'vitest';
 
 // Runs the built collection, as a consumer loads it.
-const runner = new SchematicTestRunner('@meadowlark-software/schematics', new URL('../../../dist/schematics/collection.json', import.meta.url).pathname);
+const runner = new SchematicTestRunner(
+    '@meadowlark-software/schematics',
+    String(fileURLToPath(new URL('../../../dist/schematics/collection.json', import.meta.url))),
+);
 
 // Returns a client made by ng-new, rooted at the client's folder, where ng generate runs.
 async function client(): Promise<UnitTestTree> {
@@ -56,6 +60,13 @@ describe('slice', () => {
                 '];',
             ].join('\n'),
         );
+    });
+
+    it('writes LF line endings on every system', async () => {
+        // On Windows, the slice's files had CRLF line endings, which the client's own format check rejects.
+        const tree = await added();
+
+        expect(tree.files.filter((file) => tree.readContent(file).includes('\r'))).toEqual([]);
     });
 
     it('refuses a slice the client already has', async () => {

@@ -50,7 +50,8 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install --yes zlib1g-dev
       - run: scripts/check-native.sh
 
-  # The tests of Processes.Windows call Windows, so the build job leaves them out.
+  # The tests of Processes.Windows call Windows, so the build job leaves them out. The code fixes and the npm workspace
+  # run on Windows too, because line endings, paths, and how a command starts differ there.
   windows:
     runs-on: windows-latest
     steps:
@@ -61,7 +62,17 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: angular/.nvmrc
+          cache: npm
+          cache-dependency-path: angular/package-lock.json
       - run: dotnet test --project test/Processes.Windows.Tests --configuration Release
+      - run: dotnet test --project test/Build.Analyzers.Tests --configuration Release
+      - run: npm ci
+        working-directory: angular
+      - run: npm run check
+        working-directory: angular
 
   angular:
     runs-on: ubuntu-latest

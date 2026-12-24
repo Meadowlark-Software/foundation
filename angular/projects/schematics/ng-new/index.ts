@@ -2,6 +2,7 @@ import { strings } from '@angular-devkit/core';
 import type { Rule } from '@angular-devkit/schematics';
 import { apply, applyTemplates, chain, mergeWith, move, schematic, url } from '@angular-devkit/schematics';
 import { NodePackageInstallTask } from '@angular-devkit/schematics/tasks';
+import { useLineFeeds } from '../line-endings';
 import type { SliceOptions } from '../slice/index';
 
 /** Represents the options of `ng new <name> --collection @meadowlark-software/schematics`. */
@@ -45,6 +46,7 @@ export function ngNew(options: NgNewOptions): Rule {
                         // npm omits .gitignore from a package, so the names of dot files start with __dot__ there.
                         dot: '.',
                     }),
+                    useLineFeeds(),
                     move(options.name),
                 ]),
             ),

@@ -1,6 +1,6 @@
 {
   "name": "@meadowlark-software/angular-config",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "description": "Shared compiler, lint, and format settings for Meadowlark Angular clients.",
   "license": "MIT",
   "author": "Meadowlark Software",
@@ -37,7 +37,7 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@meadowlark-software/typescript-config": "0.23.0"
+    "@meadowlark-software/typescript-config": "0.24.0"
   },
   "peerDependencies": {
     "@angular/compiler": "^22.3.0",
