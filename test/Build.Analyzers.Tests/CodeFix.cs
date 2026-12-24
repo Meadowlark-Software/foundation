@@ -106,7 +106,20 @@ internal static class CodeFix
             compilationOptions: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary),
             parseOptions: new CSharpParseOptions(version),
             metadataReferences: [CoreLibrary, .. references]));
-        return [.. sources.Select((source, index) => workspace.AddDocument(project.Id, $"Snippet{index}.cs", SourceText.From(source)).Id)];
+
+        // Without this, the formatter ends the lines it adds as the system does: with CRLF on Windows. The settings
+        // apply only to a document with a path under theirs.
+        var settings = DocumentInfo.Create(
+            DocumentId.CreateNewId(project.Id),
+            ".editorconfig",
+            loader: TextLoader.From(TextAndVersion.Create(SourceText.From("root = true\n[*.cs]\nend_of_line = lf\n"), VersionStamp.Default)),
+            filePath: Path.Combine(AppContext.BaseDirectory, ".editorconfig"));
+        Assert.True(workspace.TryApplyChanges(workspace.CurrentSolution.AddAnalyzerConfigDocuments([settings])));
+        return [.. sources.Select((source, index) => workspace.AddDocument(DocumentInfo.Create(
+            DocumentId.CreateNewId(project.Id),
+            $"Snippet{index}.cs",
+            loader: TextLoader.From(TextAndVersion.Create(SourceText.From(source), VersionStamp.Default)),
+            filePath: Path.Combine(AppContext.BaseDirectory, $"Snippet{index}.cs"))).Id)];
     }
 
     private static async Task<ImmutableArray<Diagnostic>> DiagnosticsAsync(

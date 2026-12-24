@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { SchematicTestRunner } from '@angular-devkit/schematics/testing';
 import type { UnitTestTree } from '@angular-devkit/schematics/testing';
 import { describe, expect, it } from 'vitest';
@@ -12,7 +13,10 @@ import config from '../../angular-config/package.json' with { type: 'json' };
 import schematics from '../package.json' with { type: 'json' };
 
 // Runs the built collection, as a consumer loads it.
-const runner = new SchematicTestRunner('@meadowlark-software/schematics', new URL('../../../dist/schematics/collection.json', import.meta.url).pathname);
+const runner = new SchematicTestRunner(
+    '@meadowlark-software/schematics',
+    String(fileURLToPath(new URL('../../../dist/schematics/collection.json', import.meta.url))),
+);
 
 interface Manifest {
     readonly scripts: Readonly<Record<string, string>>;
@@ -87,6 +91,13 @@ describe('ng-new', () => {
         expect(tree.readContent('/angular-app/messages/en.json')).toContain('"line_items_title": "LineItems"');
     });
 
+    it('writes LF line endings on every system', async () => {
+        // On Windows, every file had CRLF line endings, which the client's own format check rejects.
+        const tree = await client();
+
+        expect(tree.files.filter((file) => tree.readContent(file).includes('\r'))).toEqual([]);
+    });
+
     it('adds the first slice the way the slice schematic adds the next', async () => {
         const tree = await client();
 
@@ -123,7 +134,7 @@ describe('ng-new', () => {
                 mkdirSync(dirname(path), { recursive: true });
                 writeFileSync(path, tree.readContent(file));
             }
-            const bin = new URL('../../angular-config/messages.mjs', import.meta.url).pathname;
+            const bin = fileURLToPath(new URL('../../angular-config/messages.mjs', import.meta.url));
             const checked = spawnSync(process.execPath, [bin, 'check'], { cwd: folder, encoding: 'utf8' });
 
             expect({ status: checked.status, errors: checked.stderr }).toEqual({ status: 0, errors: '' });
