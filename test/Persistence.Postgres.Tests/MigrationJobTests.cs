@@ -351,7 +351,8 @@ public sealed class MigrationJobTests
         Assert.Equal(["1"], await ScalarsAsync(As(database, role, FirstPassword), "SELECT 1::text"));
     }
 
-    [Fact]
+    // Alone, because every database on the server shares its roles, and other tests make some.
+    [Fact(DisableParallelization = true)]
     public async Task WithNeitherARoleNameNorAPasswordTheJobMigratesAndMakesNoRole()
     {
         var database = await _server.CreateDatabaseAsync(Token);

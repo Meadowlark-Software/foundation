@@ -22,6 +22,11 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 - **Fixed** On Windows, `ng-new` and `slice` write files with LF line endings. They used to write CRLF, which the client's
   own `npm run check` rejects.
 
+### Meadowlark.Foundation.Templates
+
+- **Changed** A new repository's test projects turn off dynamic profile-guided optimization and concurrent garbage
+  collection, so that short test runs use less processor time.
+
 ## 0.23.0 (2026-12-23)
 
 ### Every package
