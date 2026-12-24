@@ -46,7 +46,8 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
   fraction of it in a region of hundreds of megabytes, and searches and read passes are faster too. A failed read makes one
   more system call, and takes longer.
 - **Changed** Within a read pass, `IsMapped` reads the address's page, which later reads reuse, and asks Windows only if that
-  fails. This is much faster in a large region, and slower for an address that is not mapped.
+  fails. This is much faster in a large region. It is slower for an address that is not mapped, and for checking many pages
+  of a small region without reading them.
 - **Changed** `IMemoryReadCounter` counts fewer queries, because a read that succeeds makes none.
 - **Changed** A read that crosses more than 256 regions succeeds if all of them are readable. It used to fail.
 - **Changed** A read pass no longer allocates memory for each region it reads from.
