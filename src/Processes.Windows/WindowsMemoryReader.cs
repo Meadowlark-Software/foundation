@@ -331,9 +331,23 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
     /// <inheritdoc />
     public bool IsMapped(nint address)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (_pass.Covers((ulong)address, (ulong)address + 1))
+        {
+            return true;
+        }
+
         try
         {
-            return Query(address).IsReadable;
+            var region = Query(address);
+
+            if (region.IsReadable)
+            {
+                _pass.Remember(region);
+            }
+
+            return region.IsReadable;
         }
         catch (MemoryReadException)
         {

@@ -154,6 +154,41 @@ public sealed partial class ReadPassTests : IDisposable
     }
 
     [Fact]
+    public void InAPassAMappedCheckAndAReadShareOneQuery()
+    {
+        using var pass = _reader.BeginPass();
+        var before = _reader.Counts;
+
+        Assert.True(_reader.IsMapped(_pages));
+        ReadThree();
+        Assert.True(_reader.IsMapped(_pages + 8));
+
+        Assert.Equal(new MemoryReadCounts(Reads: 1, Queries: 1, Bytes: Page), _reader.Counts.Since(before));
+    }
+
+    [Fact]
+    public void WithoutAPassEveryMappedCheckAsksAgain()
+    {
+        var before = _reader.Counts;
+
+        Assert.True(_reader.IsMapped(_pages));
+        Assert.True(_reader.IsMapped(_pages));
+
+        Assert.Equal(new MemoryReadCounts(Reads: 0, Queries: 2, Bytes: 0), _reader.Counts.Since(before));
+    }
+
+    [Fact]
+    public void InAPassAGuardPageBesideAMappedOneIsNotMapped()
+    {
+        Assert.True(VirtualProtect(_pages + Page, Page, ReadWrite | Guard, out _));
+
+        using var pass = _reader.BeginPass();
+
+        Assert.True(_reader.IsMapped(_pages));
+        Assert.False(_reader.IsMapped(_pages + Page));
+    }
+
+    [Fact]
     public void AnUncheckedKernelReadOfAGuardPageFailsAsAPartialCopyAndLeavesTheGuard()
     {
         Assert.True(VirtualProtect(_pages + Page, Page, ReadWrite | Guard, out _));
