@@ -12,8 +12,8 @@ public sealed record BytePattern
 {
     private readonly byte[] _bytes;
     private readonly bool[] _known;
-    private readonly int _anchor;
-    private readonly byte _anchorByte;
+    private readonly int _runStart;
+    private readonly int _runLength;
 
     private BytePattern(byte[] bytes, bool[] known)
     {
@@ -21,9 +21,7 @@ public sealed record BytePattern
         _known = known;
         Length = bytes.Length;
 
-        var anchor = Array.IndexOf(known, true);
-        _anchor = anchor;
-        _anchorByte = anchor < 0 ? (byte)0 : bytes[anchor];
+        (_runStart, _runLength) = SelectiveRun(bytes, known);
     }
 
     /// <summary>Gets the number of bytes the pattern spans.</summary>
@@ -122,23 +120,76 @@ public sealed record BytePattern
             return -1;
         }
 
-        var last = memory.Length - Length;
-
-        if (_anchor < 0)
+        if (_runLength == 0)
         {
             // Every byte is a wildcard, so the pattern matches at offset 0.
             return 0;
         }
 
-        for (var offset = 0; offset <= last; offset++)
+        // IndexOf is vectorized, so it finds the run much faster than a loop can test each offset.
+        var run = _bytes.AsSpan(_runStart, _runLength);
+        var starts = memory.Slice(_runStart, memory.Length - Length + _runLength);
+        var offset = 0;
+
+        while (starts[offset..].IndexOf(run) is var skipped && skipped >= 0)
         {
-            if (memory[offset + _anchor] == _anchorByte && MatchesAt(memory, offset))
+            offset += skipped;
+
+            // Where the run repeats, testing the next offset is faster than starting IndexOf again.
+            do
             {
-                return offset;
+                if (MatchesAt(memory, offset))
+                {
+                    return offset;
+                }
+
+                offset++;
             }
+            while (offset + Length <= memory.Length && starts[offset] == run[0]);
         }
 
         return -1;
+    }
+
+    /// <summary>Gets the run of known bytes that is likely to occur least often in an image.</summary>
+    /// <returns>The run's start and length, or a length of 0 if every byte is a wildcard.</returns>
+    /// <remarks>
+    /// That is the run with the most nonzero bytes, and the longest of those. Zeros fill much of an image, so a run of only
+    /// zeros would stop the search at nearly every offset there.
+    /// </remarks>
+    private static (int Start, int Length) SelectiveRun(byte[] bytes, bool[] known)
+    {
+        var best = (Start: 0, Length: 0);
+        var bestNonzero = 0;
+        var start = 0;
+
+        while (start < bytes.Length)
+        {
+            if (!known[start])
+            {
+                start++;
+                continue;
+            }
+
+            var end = start;
+            var nonzero = 0;
+
+            while (end < bytes.Length && known[end])
+            {
+                nonzero += bytes[end] == 0 ? 0 : 1;
+                end++;
+            }
+
+            if (nonzero > bestNonzero || (nonzero == bestNonzero && end - start > best.Length))
+            {
+                best = (start, end - start);
+                bestNonzero = nonzero;
+            }
+
+            start = end;
+        }
+
+        return best;
     }
 
     /// <inheritdoc/>

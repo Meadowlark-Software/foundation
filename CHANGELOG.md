@@ -28,6 +28,34 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
   every second. Each test's database is also copied faster.
 - **Upgrading** The server's image must be Postgres 15 or later.
 
+### Meadowlark.Foundation.Processes
+
+- **Changed** Searches are faster. In 8 MiB of code, `BytePattern.FindFirst` and `ModuleScanner` take less than a tenth
+  of the time. The pointer and child searches of `ChunkedScan` and `RegionSearch` also take less time.
+- **Added** `LoadedModule.WithBuildReadOnDemand` creates a module whose `Build` is read the first time it is needed.
+- **Changed** `ModuleScanner` reads every chunk into one buffer with `IMemoryReader.Read`, instead of a new array for each
+  with `ReadBytes`.
+- **Upgrading** An `IMemoryReader` of your own that you give to `ModuleScanner`, such as a test double, must implement
+  `Read(nint, Span<byte>)`. A test double that sets up only `ReadBytes` no longer supplies the bytes. A mocking library
+  usually cannot fill a span, so write that double by hand.
+
+### Meadowlark.Foundation.Processes.Windows
+
+- **Changed** A read asks Windows about its region only if it fails, to name the reason, instead of before it starts. Asking
+  about a large region took much longer than reading from it. Small reads outside a pass take about half the time, or a small
+  fraction of it in a region of hundreds of megabytes, and searches and read passes are faster too. A failed read makes one
+  more system call, and takes longer.
+- **Changed** Within a read pass, `IsMapped` reads the address's page, which later reads reuse, and asks Windows only if that
+  fails. This is much faster in a large region, and slower for an address that is not mapped.
+- **Changed** `IMemoryReadCounter` counts fewer queries, because a read that succeeds makes none.
+- **Changed** A read that crosses more than 256 regions succeeds if all of them are readable. It used to fail.
+- **Changed** A read pass no longer allocates memory for each region it reads from.
+- **Changed** Opening a process no longer reads each module's file version. `LoadedModule.Build` reads it when you first get
+  it, so opening takes about a third of the time.
+- **Upgrading** If a target's files can be replaced while it runs, such as by an updater, get each `Build` you need right after
+  you open the process. Read later, it can be the new file's version, or `null` if the file is gone.
+- **Changed** `ReadPointer` allocates nothing unless it fails, and within a read pass takes about a quarter of the time.
+
 ### Meadowlark.Foundation.Templates
 
 - **Changed** A new repository's test projects turn off dynamic profile-guided optimization and concurrent garbage

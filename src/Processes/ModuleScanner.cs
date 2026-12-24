@@ -1,3 +1,5 @@
+using System.Buffers;
+
 namespace Meadowlark.Foundation.Processes;
 
 /// <summary>Provides a scan of a module's image for a byte pattern.</summary>
@@ -29,6 +31,21 @@ public sealed class ModuleScanner
     /// <returns>The address of the first match, if any, and how much of the image was searched.</returns>
     public ModuleScanResult Find(BytePattern pattern)
     {
+        var buffer = ArrayPool<byte>.Shared.Rent(ChunkSize);
+
+        try
+        {
+            return Find(pattern, buffer);
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
+    }
+
+    /// <summary>Finds the first match, reading each chunk into <paramref name="buffer"/>.</summary>
+    private ModuleScanResult Find(BytePattern pattern, byte[] buffer)
+    {
         var spans = ReadableSpans();
 
         var readable = 0L;
@@ -49,11 +66,11 @@ public sealed class ModuleScanner
             foreach (var chunk in plan.Spans)
             {
                 var address = span.Address + (nint)chunk.Offset;
-                byte[] window;
+                var window = buffer.AsSpan(0, chunk.Count);
 
                 try
                 {
-                    window = _reader.ReadBytes(address, chunk.Count);
+                    _reader.Read(address, window);
                 }
                 catch (MemoryReadException)
                 {
@@ -62,19 +79,12 @@ public sealed class ModuleScanner
                     continue;
                 }
 
-                if (window.Length != chunk.Count)
-                {
-                    lost = true;
-                }
-
-                var reached = chunk.Offset + window.Length;
-
                 if (pattern.FindFirst(window) is var index && index >= 0)
                 {
                     return new ModuleScanResult(
                         Pattern: pattern,
                         Match: address + index,
-                        BytesSearched: searched + Math.Min(reached, span.Length),
+                        BytesSearched: searched + chunk.Offset + chunk.Count,
                         BytesReadable: readable,
                         SpansRead: spansRead,
                         SpansUnreadable: spansUnreadable);

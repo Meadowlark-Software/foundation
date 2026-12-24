@@ -5,11 +5,16 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Meadowlark.Foundation.Processes.Windows;
 
-/// <summary>Reads another process's memory, checking each region before it is read.</summary>
+/// <summary>Reads another process's memory, and says why when a read fails.</summary>
 /// <remarks>
 /// <para>
-/// Each read rejects an implausible address, requires a committed, readable region, and requires the kernel to copy every
-/// byte. A stale pointer into memory that is freed but still mapped still reads plausible but wrong values.
+/// Each read rejects an implausible address and requires the kernel to copy every byte, which it does only from committed,
+/// readable memory. A stale pointer into memory that is freed but still mapped still reads plausible but wrong values.
+/// </para>
+/// <para>
+/// A region is examined only after a read of it fails, to name the reason. Windows examines every page from the address
+/// asked about to the region's end, so in a large region that can take a thousand times as long as a small read. A failed
+/// read changes nothing in the target: a guard page keeps its guard.
 /// </para>
 /// <para>
 /// Disposing this reader closes the handle it owns.
@@ -17,9 +22,6 @@ namespace Meadowlark.Foundation.Processes.Windows;
 /// </remarks>
 internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryReadCounter, IReadPasses
 {
-    /// <summary>The largest read, in bytes, that uses a stack buffer instead of allocating.</summary>
-    private const int StackBufferLimit = 512;
-
     /// <summary>The number of bytes of a region a search reads at a time.</summary>
     /// <remarks>Four mebibytes measured fastest of the sizes tried; the best size depends on the machine.</remarks>
     public const int DefaultChunkSize = 4 << 20;
@@ -102,23 +104,20 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
     public T Read<T>(nint address)
         where T : unmanaged
     {
-        var size = Unsafe.SizeOf<T>();
+        var value = default(T);
+        Read(address, MemoryMarshal.AsBytes(new Span<T>(ref value)));
+        return value;
+    }
 
-        if (size <= 0)
-        {
-            throw new ArgumentException($"{typeof(T).Name} has no bytes to read.", nameof(T));
-        }
+    /// <inheritdoc cref="IMemoryReader.ReadPointer" />
+    /// <remarks>The interface's own version describes the address on every call; this one does so only for the exception.</remarks>
+    public nint ReadPointer(nint address)
+    {
+        var value = Read<nint>(address);
 
-        if (size <= StackBufferLimit)
-        {
-            Span<byte> buffer = stackalloc byte[size];
-            Read(address, buffer);
-            return MemoryMarshal.Read<T>(buffer);
-        }
-
-        var heap = new byte[size];
-        Read(address, heap);
-        return MemoryMarshal.Read<T>(heap);
+        return AddressValidation.Describe(value) is null
+            ? value
+            : EnsurePointer(value, $"the pointer at {Module.Describe(address)}");
     }
 
     /// <inheritdoc />
@@ -160,33 +159,23 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
 
         EnsurePlausible(address, destination.Length);
 
-        if (_pass.TryRead(address, destination))
+        switch (_pass.Read(address, destination))
         {
-            return;
-        }
-
-        var start = (ulong)address;
-        var trusted = _pass.Covers(start, start + (ulong)destination.Length);
-
-        if (!trusted)
-        {
-            EnsureReadable(address, (nuint)destination.Length);
-
-            // The check remembered the region, so its page can now be cached.
-            if (_pass.TryRead(address, destination))
-            {
+            case ReadPass.Outcome.Copied:
                 return;
-            }
+            case ReadPass.Outcome.Unreadable:
+                // A failed read is slow, so name the reason without another. If there is none now, the page became readable.
+                EnsureReadable(address, (nuint)destination.Length);
+                break;
+            case ReadPass.Outcome.NotTried:
+                break;
         }
 
         if (!_calls.TryRead(address, destination, out var read, out var error))
         {
-            // The region may have changed since it was checked. If so, checking it again throws an exception that says why.
-            if (trusted)
-            {
-                EnsureReadable(address, (nuint)destination.Length);
-            }
+            EnsureReadable(address, (nuint)destination.Length);
 
+            // Every region is readable, so the reason is not one of them, or it has passed.
             throw new MemoryReadException(
                 $"Reading {destination.Length} byte(s) at {Module.Describe(address)} failed with " +
                 $"{NativeMethods.DescribeError(error)}.",
@@ -333,21 +322,23 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
-        if (_pass.Covers((ulong)address, (ulong)address + 1))
+        if (AddressValidation.Describe(address) is not null)
+        {
+            return false;
+        }
+
+        // Within a pass, reading the page is faster than asking about a large region, and the page is kept for the reads that
+        // usually follow. A page that cannot be read can still be in a region that Windows reports as readable.
+        Span<byte> probe = stackalloc byte[1];
+
+        if (_pass.Read(address, probe) == ReadPass.Outcome.Copied)
         {
             return true;
         }
 
         try
         {
-            var region = Query(address);
-
-            if (region.IsReadable)
-            {
-                _pass.Remember(region);
-            }
-
-            return region.IsReadable;
+            return Query(address).IsReadable;
         }
         catch (MemoryReadException)
         {
@@ -387,8 +378,8 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
 
     /// <summary>Throws if any byte of a range is not in a committed, readable region.</summary>
     /// <remarks>
-    /// <c>ReadProcessMemory</c> would fail anyway; this check names the reason, such as a reserved or guard page, instead of
-    /// <c>ERROR_PARTIAL_COPY</c>. A readable region is remembered for the rest of the pass.
+    /// This runs after <c>ReadProcessMemory</c> fails, to name the reason, such as a reserved or guard page, instead of
+    /// <c>ERROR_PARTIAL_COPY</c>.
     /// </remarks>
     private void EnsureReadable(nint address, nuint length)
     {
@@ -410,8 +401,6 @@ internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryR
                     checked((int)remaining),
                     0);
             }
-
-            _pass.Remember(region);
 
             var offset = current - (ulong)region.BaseAddress;
             var available = region.Size - offset;

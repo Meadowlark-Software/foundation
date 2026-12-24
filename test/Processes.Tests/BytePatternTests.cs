@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Meadowlark.Foundation.Processes.Tests;
 
 /// <summary>Tests the byte-pattern matcher over buffers.</summary>
@@ -55,6 +57,45 @@ public sealed class BytePatternTests
 
         Assert.Equal(0, pattern.FindFirst([0x01, 0x02, 0x03]));
         Assert.Equal(-1, pattern.FindFirst([0x01]));
+    }
+
+    [Fact]
+    public void FindFirstFindsTheSameOffsetAsTestingEachInTurn()
+    {
+        const int Seed = 31;
+
+        // Few distinct bytes, zeros among them, so that runs repeat, overlap, and nearly match.
+        var random = new Random(Seed);
+        var found = 0;
+
+        for (var round = 0; round < 5_000; round++)
+        {
+            var buffer = new byte[random.Next(0, 80)];
+            var tokens = new string[random.Next(1, 8)];
+
+            for (var index = 0; index < buffer.Length; index++)
+            {
+                buffer[index] = (byte)random.Next(3);
+            }
+
+            for (var index = 0; index < tokens.Length; index++)
+            {
+                tokens[index] = random.Next(4) == 0 ? "??" : random.Next(3).ToString("X2", CultureInfo.InvariantCulture);
+            }
+
+            var pattern = BytePattern.Parse(string.Join(' ', tokens));
+            var expected = -1;
+
+            for (var offset = 0; expected < 0 && offset + pattern.Length <= buffer.Length; offset++)
+            {
+                expected = pattern.MatchesAt(buffer, offset) ? offset : -1;
+            }
+
+            Assert.Equal(expected, pattern.FindFirst(buffer));
+            found += expected < 0 ? 0 : 1;
+        }
+
+        Assert.InRange(found, 1_000, 4_000);
     }
 
     [Fact]

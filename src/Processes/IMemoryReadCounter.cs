@@ -10,7 +10,7 @@ public interface IMemoryReadCounter
 
 /// <summary>Represents the number of reads, region queries, and bytes a memory reader has requested.</summary>
 /// <param name="Reads">The number of reads, one <c>ReadProcessMemory</c> call each, including a search's chunks.</param>
-/// <param name="Queries">The number of region queries, one <c>VirtualQueryEx</c> call each, including those a read makes.</param>
+/// <param name="Queries">The number of region queries, one <c>VirtualQueryEx</c> call each, including those that explain why a read failed.</param>
 /// <param name="Bytes">The number of bytes the counted reads transferred.</param>
 public sealed record MemoryReadCounts(long Reads, long Queries, long Bytes)
 {
