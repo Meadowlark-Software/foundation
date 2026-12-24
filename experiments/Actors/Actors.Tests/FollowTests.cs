@@ -78,6 +78,41 @@ public sealed class FollowTests : IAsyncDisposable
         Assert.Equal(1, await next);
     }
 
+    [Fact]
+    public async Task AChangeThatArrivesWhileTheQuestionIsAnsweredIsSavedThoughNothingElseComes()
+    {
+        // The save of the change was once put off for the question, which came back behind it and saved nothing, so the change waited for good.
+        var node = new ActorNode(
+            new ActorNodeOptions { Name = "a", ActorFailed = (_, error) => _failed.Enqueue(error) },
+            new RendezvousPlacement(Everything.ToDictionary(kind => kind, IReadOnlyList<string> (_) => ["a"])),
+            _network,
+            _time,
+            _store);
+        _nodes.Add(node);
+        var answering = () => Task.CompletedTask;
+        node.Serve(TallyMessage.Kind, _ => new SlowToAnswer(new Tally(() => _slowly.Task, _ => { }), () => answering()));
+        await node.StartAsync(Cancellation);
+        await using var totals = node.Get(TallyMessage.Kind, "t").FollowTally(Cancellation).GetAsyncEnumerator(Cancellation);
+        Assert.Equal(0, await NextAsync(totals));
+
+        var asked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var answer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        answering = () =>
+        {
+            asked.TrySetResult();
+            return answer.Task;
+        };
+        var next = NextAsync(totals);
+        await asked.Task.WaitAsync(TimeSpan.FromSeconds(10), TimeProvider.System, Cancellation);
+
+        // As the actor cannot move, this is in its mailbox at once.
+        var added = AddAsync(node, 1);
+        answer.SetResult();
+
+        await added;
+        Assert.Equal(1, await next);
+    }
+
     [Theory]
     [InlineData("a")]
     [InlineData("client")]
@@ -266,7 +301,12 @@ public sealed class FollowTests : IAsyncDisposable
         return next;
     }
 
-    private static async Task AddAsync(ActorNode node, int count) => (await node.Get(TallyMessage.Kind, "t").AddAsync(count, Cancellation)).Require();
+    private static async Task AddAsync(ActorNode node, int count)
+    {
+        // The clock that would end the wait stands still.
+        var added = node.Get(TallyMessage.Kind, "t").AddAsync(count, Cancellation).AsTask();
+        (await added.WaitAsync(TimeSpan.FromSeconds(30), TimeProvider.System, Cancellation)).Require();
+    }
 
     private static async Task<T> NextAsync<T>(IAsyncEnumerator<T> answers)
     {
@@ -307,6 +347,35 @@ public sealed class FollowTests : IAsyncDisposable
         {
             Assert.True(TimeProvider.System.GetElapsedTime(started) < TimeSpan.FromSeconds(30), "It took too long.");
             await PassAsync(step);
+        }
+    }
+
+    /// <summary>A tally that waits for something before it answers what it is.</summary>
+    private sealed class SlowToAnswer : ISavedActor<TallyMessage, TallyState>
+    {
+        private readonly Tally _tally;
+        private readonly Func<Task> _answering;
+
+        public SlowToAnswer(Tally tally, Func<Task> answering)
+        {
+            _tally = tally;
+            _answering = answering;
+        }
+
+        public TallyState State => _tally.State;
+
+        public void WriteState(WireWriter writer) => ((IStateful)_tally).WriteState(writer);
+
+        public void ReadState(WireReader reader) => ((IStateful)_tally).ReadState(reader);
+
+        public async ValueTask Receive(TallyMessage message, ISavedContext<TallyMessage> context)
+        {
+            if (message is GetTally)
+            {
+                await _answering();
+            }
+
+            await _tally.Receive(message, context);
         }
     }
 }

@@ -120,6 +120,13 @@ internal sealed class ActorLoop<TMessage>
         if (next is Envelope<TMessage>.SameReply same)
         {
             _followers.Keep(same, Changes);
+
+            // Those before it may have put off their save for it, and nothing else may come.
+            if (!MayGoOn())
+            {
+                await SettleAsync().ConfigureAwait(false);
+            }
+
             return;
         }
 
