@@ -250,3 +250,5 @@ Meadowlark.Foundation.Web.PageAnswerExtensions
 const Meadowlark.Foundation.Web.PageAnswerExtensions.BadCursorCode = "badCursor" -> string!
 static Meadowlark.Foundation.Web.PageAnswerExtensions.OkOrBadCursor<T, TResult>(this Meadowlark.Foundation.Platform.Page<T>? page, System.Func<T, TResult>! selector) -> Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Ok<Meadowlark.Foundation.Platform.Page<TResult>!>!, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult!>!
 static Meadowlark.Foundation.Web.PageAnswerExtensions.OkOrBadCursor<T>(this Meadowlark.Foundation.Platform.Page<T>? page) -> Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Ok<Meadowlark.Foundation.Platform.Page<T>!>!, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult!>!
+Meadowlark.Foundation.Web.Sessions.SignInSettings.IsPersistent.get -> bool
+Meadowlark.Foundation.Web.Sessions.SignInSettings.IsPersistent.init -> void

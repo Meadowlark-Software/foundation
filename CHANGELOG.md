@@ -7,6 +7,8 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+## 0.23.0 (2026-12-23)
+
 ### Every package
 
 - **Changed** Every package is at 0.23.0, because `Meadowlark.Foundation.Processes` no longer exposes the helpers its
