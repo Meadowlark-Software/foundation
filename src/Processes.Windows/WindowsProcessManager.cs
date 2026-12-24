@@ -233,9 +233,10 @@ internal sealed class WindowsProcessManager : IProcessManager
     /// <summary>Represents a method that tries to enable a privilege and reports what happened.</summary>
     internal delegate bool EnablePrivilege(out string note);
 
-    /// <summary>Copies the process's module list, reading each module's version resource once.</summary>
+    /// <summary>Copies the process's module list.</summary>
     /// <remarks>
-    /// No <c>Process</c> handle outlives this method. A module without a version resource has a <see langword="null"/> build.
+    /// No <c>Process</c> handle outlives this method. Each module's build is read from its file when it is first needed,
+    /// because reading them all takes longer than the rest of opening a process.
     /// </remarks>
     private static List<LoadedModule> ReadModules(Process process, string name)
     {
@@ -245,26 +246,11 @@ internal sealed class WindowsProcessManager : IProcessManager
         {
             var moduleName = string.IsNullOrWhiteSpace(module.ModuleName) ? name + ".exe" : module.ModuleName;
 
-            string? build = null;
+            var path = module.FileName;
 
-            try
-            {
-                var version = module.FileVersionInfo;
-                var value = version.FileVersion ?? version.ProductVersion;
-
-                if (!string.IsNullOrWhiteSpace(value))
-                {
-                    build = value.Trim();
-                }
-            }
-            catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or IOException)
-            {
-                // The module is still needed for its base address, so list it with a null build.
-            }
-
-            modules.Add(new LoadedModule(
+            modules.Add(LoadedModule.WithBuildReadOnDemand(
                 new ModuleImage(moduleName, module.BaseAddress, module.ModuleMemorySize),
-                build));
+                () => BuildOf(path)));
         }
 
         // The main module goes first, because its version is the target's build.
@@ -278,5 +264,23 @@ internal sealed class WindowsProcessManager : IProcessManager
         }
 
         return modules;
+    }
+
+    /// <summary>Reads the version in a module file's version resource.</summary>
+    /// <returns>The version, or <see langword="null"/> if the file has none or cannot be read.</returns>
+    internal static string? BuildOf(string path)
+    {
+        try
+        {
+            var version = FileVersionInfo.GetVersionInfo(path);
+            var value = version.FileVersion ?? version.ProductVersion;
+
+            return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        }
+        catch (Exception exception) when (exception is ArgumentException or Win32Exception or InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            // The module is still useful for its address.
+            return null;
+        }
     }
 }

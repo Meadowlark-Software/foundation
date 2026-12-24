@@ -12,7 +12,11 @@ public interface ITargetProcess : IDisposable
     /// <summary>Gets the main module, whose version resource names the process's build.</summary>
     LoadedModule Executable { get; }
 
-    /// <summary>Gets every module loaded in the process, with the main module first.</summary>
+    /// <summary>Gets every module loaded in the process when it was opened, with the main module first.</summary>
+    /// <remarks>
+    /// Each module's <see cref="LoadedModule.Build"/> can be read from its file when you first get it. Get it soon after
+    /// opening a process whose files can be replaced while it runs.
+    /// </remarks>
     IReadOnlyList<LoadedModule> Modules { get; }
 
     /// <summary>Finds the loaded module that contains an address.</summary>

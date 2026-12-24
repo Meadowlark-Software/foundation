@@ -1,9 +1,9 @@
 namespace Meadowlark.Foundation.Processes.Windows;
 
-/// <summary>Represents the readable regions and pages a reader reuses from <see cref="IReadPasses.BeginPass"/> until the pass ends.</summary>
+/// <summary>Represents the pages a reader reuses from <see cref="IReadPasses.BeginPass"/> until the pass ends.</summary>
 /// <remarks>
-/// A small read in a region already found readable fetches its whole page once, and later reads in that page are copied
-/// from it. A region consists of whole pages, so the whole page is readable. This class is thread-safe.
+/// A small read fetches its whole page once, and later reads in that page are copied from it. A region consists of whole
+/// pages, so a page is readable if any byte of it is. This class is thread-safe.
 /// </remarks>
 internal sealed class ReadPass
 {
@@ -14,7 +14,8 @@ internal sealed class ReadPass
     private readonly Dictionary<ulong, byte[]> _pages = [];
     private readonly Stack<byte[]> _spare = new();
 
-    private ReadableRanges? _ranges;
+    // Read without the lock, so that a read outside a pass does not take it.
+    private volatile bool _active;
     private int _generation;
     private int _scopes;
 
@@ -32,7 +33,7 @@ internal sealed class ReadPass
         {
             if (_scopes++ == 0)
             {
-                _ranges = ReadableRanges.None;
+                _active = true;
                 _generation++;
             }
         }
@@ -48,45 +49,22 @@ internal sealed class ReadPass
             if (--_scopes == 0)
             {
                 Forget();
-                _ranges = null;
+                _active = false;
                 _generation++;
             }
         }
     }
 
-    /// <summary>Determines whether <c>[start, end)</c> is in one region found readable in this pass.</summary>
-    /// <returns><see langword="true"/> if one such region contains the range; otherwise, <see langword="false"/>.</returns>
-    public bool Covers(ulong start, ulong end) => Volatile.Read(ref _ranges)?.Covers(start, end) == true;
-
-    /// <summary>Remembers a readable region for the rest of the pass; outside a pass, does nothing.</summary>
-    public void Remember(MemoryRegion region)
-    {
-        if (region.Size == 0)
-        {
-            return;
-        }
-
-        var start = (ulong)region.BaseAddress;
-
-        lock (_lock)
-        {
-            _ranges = _ranges?.With(start, start + region.Size);
-        }
-    }
-
-    /// <summary>Copies a read in one page of a readable region from that page, fetching the page once per pass.</summary>
-    /// <returns>
-    /// <see langword="true"/> if <paramref name="destination"/> was filled; otherwise, <see langword="false"/>, and the caller
-    /// must read directly.
-    /// </returns>
-    public bool TryRead(nint address, Span<byte> destination)
+    /// <summary>Copies a read in one page from that page, fetching the page once per pass.</summary>
+    /// <returns>Whether <paramref name="destination"/> was filled, and if not, whether a direct read could fill it.</returns>
+    public Outcome Read(nint address, Span<byte> destination)
     {
         var start = (ulong)address;
         var page = start & ~(ulong)(PageSize - 1);
 
-        if (start + (ulong)destination.Length > page + PageSize || !Covers(page, page + PageSize))
+        if (!_active || start + (ulong)destination.Length > page + PageSize)
         {
-            return false;
+            return Outcome.NotTried;
         }
 
         int generation;
@@ -97,7 +75,7 @@ internal sealed class ReadPass
             {
                 cached.AsSpan((int)(start - page), destination.Length).CopyTo(destination);
 
-                return true;
+                return Outcome.Copied;
             }
 
             generation = _generation;
@@ -109,7 +87,7 @@ internal sealed class ReadPass
         {
             Return(fetched);
 
-            return false;
+            return Outcome.Unreadable;
         }
 
         lock (_lock)
@@ -123,7 +101,20 @@ internal sealed class ReadPass
             fetched.AsSpan((int)(start - page), destination.Length).CopyTo(destination);
         }
 
-        return true;
+        return Outcome.Copied;
+    }
+
+    /// <summary>Specifies what a pass did with a read.</summary>
+    public enum Outcome
+    {
+        /// <summary>There is no pass, or the read crosses pages, so the caller must read directly.</summary>
+        NotTried,
+
+        /// <summary>The destination was filled.</summary>
+        Copied,
+
+        /// <summary>The page could not be read, so no part of it can.</summary>
+        Unreadable,
     }
 
     private void Forget()

@@ -1,5 +1,3 @@
-using NSubstitute;
-
 namespace Meadowlark.Foundation.Processes.Tests;
 
 /// <summary>
@@ -111,6 +109,20 @@ public sealed class ModuleScannerTests
         Assert.Equal(0x1000L, result.BytesSearched);
     }
 
+    [Fact]
+    public void APatternAcrossTwoChunksIsFoundAndCountsTheChunksReadToFindIt()
+    {
+        const long Size = 0x300000;
+        const long Boundary = 0x100000;
+
+        var reader = Image(Size, [new Piece(0, Size, Readable: true)], needleOffset: Boundary - 3);
+
+        var result = new ModuleScanner(reader).Find(Pattern());
+
+        Assert.Equal((nint)(Base + Boundary - 3), result.Match);
+        Assert.Equal((2 * Boundary) - (Needle.Length - 1), result.BytesSearched);
+    }
+
     /// <summary>Gets the needle as a pattern.</summary>
     private static BytePattern Pattern() => BytePattern.Parse("11 22 33 44 55 66 77");
 
@@ -119,24 +131,22 @@ public sealed class ModuleScannerTests
     /// <param name="pieces">The regions of the image, readable or not.</param>
     /// <param name="needleOffset">The offset of the needle in the image, or <see langword="null"/> for an image without it.</param>
     /// <param name="holes">The offsets in readable regions where a read fails.</param>
-    private static IMemoryReader Image(
+    private static ImageReader Image(
         long size,
         Piece[] pieces,
         long? needleOffset = null,
         long[]? holes = null)
     {
-        var reader = Substitute.For<IMemoryReader>();
+        return new ImageReader(new ModuleImage(ModuleName, (nint)Base, size), Query, Read);
 
-        reader.Module.Returns(new ModuleImage(ModuleName, (nint)Base, size));
-
-        reader.Query(Arg.Any<nint>()).Returns(call =>
+        MemoryRegion Query(nint address)
         {
-            var piece = At(pieces, call.Arg<nint>() - Base);
+            var piece = At(pieces, address - Base);
 
             return piece is null
                 ? throw new MemoryReadException(
-                    FormattableString.Invariant($"Nothing is mapped at 0x{(long)call.Arg<nint>():X}."),
-                    call.Arg<nint>(),
+                    FormattableString.Invariant($"Nothing is mapped at 0x{(long)address:X}."),
+                    address,
                     0,
                     0)
                 : new MemoryRegion(
@@ -144,12 +154,11 @@ public sealed class ModuleScannerTests
                     Size: (nuint)piece.Length,
                     IsReadable: piece.Readable,
                     Origin: MemoryOrigin.Image);
-        });
+        }
 
-        reader.ReadBytes(Arg.Any<nint>(), Arg.Any<int>()).Returns(call =>
+        byte[] Read(nint address, int count)
         {
-            var offset = call.Arg<nint>() - Base;
-            var count = call.Arg<int>();
+            var offset = address - Base;
 
             // A read can cross adjacent readable regions, but every byte must be readable.
             var covered = 0L;
@@ -162,8 +171,8 @@ public sealed class ModuleScannerTests
                 if (piece is null || !piece.Readable)
                 {
                     throw new MemoryReadException(
-                        FormattableString.Invariant($"0x{(long)call.Arg<nint>():X} cannot be read for {count} byte(s)."),
-                        call.Arg<nint>(),
+                        FormattableString.Invariant($"0x{(long)address:X} cannot be read for {count} byte(s)."),
+                        address,
                         count,
                         0);
                 }
@@ -176,7 +185,7 @@ public sealed class ModuleScannerTests
             if (holes is not null && Array.Exists(holes, hole => hole >= offset && hole < offset + count))
             {
                 throw new MemoryReadException(
-                    FormattableString.Invariant($"0x{(long)call.Arg<nint>():X} was not read."), call.Arg<nint>(), count, 0);
+                    FormattableString.Invariant($"0x{(long)address:X} was not read."), address, count, 0);
             }
 
             var window = new byte[count];
@@ -194,9 +203,7 @@ public sealed class ModuleScannerTests
             }
 
             return window;
-        });
-
-        return reader;
+        }
     }
 
     private static Piece? At(Piece[] pieces, long offset)

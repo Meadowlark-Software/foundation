@@ -1,5 +1,5 @@
 using System.Buffers;
-using System.Buffers.Binary;
+using System.Runtime.InteropServices;
 
 namespace Meadowlark.Foundation.Processes;
 
@@ -265,24 +265,22 @@ public static class ChunkedScan
 
         var walk = Walk(plan, read, maximumBytes, pool, (offset, window) =>
         {
-            // One bound for both ownership and the window's end keeps a branch out of the per-word loop.
-            var lastOwned = Math.Min(stride - 1, window.Length - sizeof(long));
+            // The last word is one that this chunk owns and that ends inside the window.
+            var first = FirstAlignedOffset(offset, sizeof(long));
+            var words = Words(window, first, Math.Min(stride - 1, window.Length - sizeof(long)));
+            var index = 0;
 
-            for (var at = FirstAlignedOffset(offset, sizeof(long)); at <= lastOwned; at += sizeof(long))
+            while (matcher.IndexIn(words[index..]) is var skipped && skipped >= 0)
             {
-                var value = BinaryPrimitives.ReadInt64LittleEndian(window[at..]);
-
-                if (!matcher.Matches(value))
-                {
-                    continue;
-                }
-
-                hits.Add(new ValueOffset(offset + at, value));
+                index += skipped;
+                hits.Add(new ValueOffset(offset + first + ((long)index * sizeof(long)), words[index]));
 
                 if (hits.Count >= maximum)
                 {
                     return false;
                 }
+
+                index++;
             }
 
             return true;
@@ -295,32 +293,54 @@ public static class ChunkedScan
             ChunksUnreadable: walk.ChunksUnreadable);
     }
 
-    /// <summary>Defines how one word of a value scan is tested.</summary>
+    /// <summary>Defines how a value scan finds its values.</summary>
     private interface IValueMatcher
     {
-        /// <summary>Determines whether the word is one of the values searched for.</summary>
-        bool Matches(long value);
+        /// <summary>Gets the index of the first word that is one of the values searched for, or -1 if none is.</summary>
+        int IndexIn(ReadOnlySpan<long> words);
     }
 
     /// <summary>Represents a matcher for one value.</summary>
     private readonly struct SingleValue(long value) : IValueMatcher
     {
-        public bool Matches(long other) => other == value;
+        public int IndexIn(ReadOnlySpan<long> words) => words.IndexOf(value);
     }
 
     /// <summary>Represents a matcher for a set of values.</summary>
+    /// <remarks>Most words are outside the interval the values span, and comparing with it is faster than a lookup.</remarks>
     private readonly struct ValueSet(HashSet<long> values) : IValueMatcher
     {
-        public bool Matches(long other) => values.Contains(other);
+        private readonly long _lowest = values.Min();
+        private readonly long _highest = values.Max();
+
+        public int IndexIn(ReadOnlySpan<long> words)
+        {
+            var index = 0;
+
+            while (words[index..].IndexOfAnyInRange(_lowest, _highest) is var skipped && skipped >= 0)
+            {
+                index += skipped;
+
+                if (values.Contains(words[index]))
+                {
+                    return index;
+                }
+
+                index++;
+            }
+
+            return -1;
+        }
     }
 
     /// <summary>Represents a matcher for any value in the half-open interval <c>[start, start + length)</c>.</summary>
     /// <remarks>An inclusive end would match a pointer to an adjacent heap block.</remarks>
     private readonly struct ValueRange(long start, long length) : IValueMatcher
     {
-        private readonly long _end = start + length;
+        private readonly long _last = start + length - 1;
 
-        public bool Matches(long value) => value >= start && value < _end;
+        // An interval that overflows holds no value; IndexOfAnyInRange would search for the values outside it.
+        public int IndexIn(ReadOnlySpan<long> words) => _last < start ? -1 : words.IndexOfAnyInRange(start, _last);
     }
 
     /// <summary>Finds the structures in a region that hold a pointer to a parent, and the offset of that pointer, reporting each once.</summary>
@@ -359,14 +379,15 @@ public static class ChunkedScan
         var walk = Walk(plan, read, maximumBytes, pool, (offset, window) =>
         {
             // The whole window is read, because a child this chunk owns can hold its pointer in the overlap.
-            var last = window.Length - sizeof(long);
+            var first = FirstAlignedOffset(offset, sizeof(long));
+            var words = Words(window, first, window.Length - sizeof(long));
+            var index = 0;
 
-            for (var at = FirstAlignedOffset(offset, sizeof(long)); at <= last; at += sizeof(long))
+            while (words[index..].IndexOf(parent) is var skipped && skipped >= 0)
             {
-                if (BinaryPrimitives.ReadInt64LittleEndian(window[at..]) != parent)
-                {
-                    continue;
-                }
+                index += skipped;
+                var at = first + (index * sizeof(long));
+                index++;
 
                 foreach (var start in ChildSearch.StartsWithin(window.Length, at, span, backOffsets))
                 {
@@ -395,6 +416,10 @@ public static class ChunkedScan
             ChunksUnreadable: walk.ChunksUnreadable);
     }
 
+    /// <summary>Gets the 64-bit words of a chunk whose offsets are from <paramref name="first"/> to <paramref name="last"/>.</summary>
+    /// <remarks>The words are in the byte order of this machine, which is the target's.</remarks>
+    private static ReadOnlySpan<long> Words(ReadOnlySpan<byte> window, int first, int last) =>
+        last < first ? [] : MemoryMarshal.Cast<byte, long>(window[first..(last + sizeof(long))]);
 
     /// <summary>Gets the first <paramref name="wordSize"/>-byte-aligned offset in a chunk.</summary>
     /// <remarks>

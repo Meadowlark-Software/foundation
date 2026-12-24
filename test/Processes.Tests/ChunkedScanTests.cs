@@ -163,6 +163,51 @@ public sealed class ChunkedScanTests
         Assert.Equal([Start, Start + 0xF20], result.Hits.Select(hit => hit.Value));
     }
 
+    [Theory]
+    [InlineData(64, 7)]
+    [InlineData(64, 8)]
+    [InlineData(61, 9)]
+    public void EveryValueSearchFindsWhatTestingEachAlignedWordFinds(int chunkSize, int overlap)
+    {
+        const int Seed = 37;
+        const long Lowest = -3;
+        const int Distinct = 12;
+
+        // Values on both sides of zero, close enough together that many are inside the interval but not in the set.
+        var random = new Random(Seed);
+        var region = new byte[4_096 + 5];
+        var words = new List<ValueOffset>();
+
+        for (var offset = 0; offset + sizeof(long) <= region.Length; offset += sizeof(long))
+        {
+            var value = Lowest + random.Next(Distinct);
+            BinaryPrimitives.WriteInt64LittleEndian(region.AsSpan(offset), value);
+            words.Add(new ValueOffset(offset, value));
+        }
+
+        var plan = ChunkPlan.For(region.Length, chunkSize, overlap);
+        long[] wanted = [-2, 1, 6];
+
+        Assert.Equal(
+            words.Where(word => wanted.Contains(word.Value)),
+            ChunkedScan.FindValues(plan, Reader(region), wanted, int.MaxValue).Hits);
+        Assert.Equal(
+            words.Where(word => word.Value == 1),
+            ChunkedScan.FindValue(plan, Reader(region), 1, int.MaxValue).Hits);
+        Assert.Equal(
+            words.Where(word => word.Value is >= -1 and < 4),
+            ChunkedScan.FindValuesInRange(plan, Reader(region), start: -1, length: 5, int.MaxValue).Hits);
+    }
+
+    [Fact]
+    public void FindValuesInRangeFindsNothingInABlockThatRunsPastTheHighestValue()
+    {
+        var region = new byte[256];
+        var plan = ChunkPlan.ForNeedle(region.Length, 64, sizeof(long));
+
+        Assert.Empty(ChunkedScan.FindValuesInRange(plan, Reader(region), long.MaxValue, length: 2, maximum: 8).Hits);
+    }
+
     [Fact]
     public void FindValuesInRangeRefusesAnEmptyBlock()
     {
