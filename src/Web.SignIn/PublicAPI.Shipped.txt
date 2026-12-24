@@ -25,3 +25,5 @@ Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.FallbackNameClaim.get -> s
 Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.FallbackNameClaim.init -> void
 Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.CallbackPath.get -> string!
 Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.CallbackPath.init -> void
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.AllowedPeople.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.AllowedPeople.init -> void

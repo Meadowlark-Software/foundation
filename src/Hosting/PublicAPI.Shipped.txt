@@ -26,3 +26,6 @@ Meadowlark.Foundation.Hosting.SettingsCheck.Validate(object! settings) -> Meadow
 static Meadowlark.Foundation.Hosting.SettingsCheck.ThrowIfAny(params Meadowlark.Foundation.Hosting.SettingsCheck![]! checks) -> void
 Meadowlark.Foundation.Hosting.IPersonSignOuts
 Meadowlark.Foundation.Hosting.IPersonSignOuts.SignOutEverywhereAsync(string! person, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Meadowlark.Foundation.Hosting.PlainSettings
+Meadowlark.Foundation.Hosting.SettingsCheck.RejectUnknownKeys<TSettings>(Microsoft.Extensions.Configuration.IConfiguration! configuration, params string![]! others) -> Meadowlark.Foundation.Hosting.SettingsCheck!
+static Meadowlark.Foundation.Hosting.PlainSettings.Bind<TSettings>(Microsoft.Extensions.Configuration.IConfiguration! configuration, string! section) -> TSettings!

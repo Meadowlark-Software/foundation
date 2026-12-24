@@ -1,3 +1,1 @@
 #nullable enable
-Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.AllowedPeople.get -> System.Collections.Generic.IReadOnlyList<string!>?
-Meadowlark.Foundation.Web.SignIn.OpenIdSignInSettings.AllowedPeople.init -> void
