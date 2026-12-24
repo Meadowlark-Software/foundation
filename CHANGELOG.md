@@ -44,6 +44,11 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
   searches used.
 - **Upgrading** Search with the methods of `RegionSearch`, which divide the work between workers and merge the hits.
 
+### Meadowlark.Foundation.Processes.Windows
+
+- **Fixed** Within a read pass, `IsMapped` reuses the regions already found readable, as reads do. It used to ask Windows
+  every time.
+
 ### Meadowlark.Foundation.Web
 
 - **Added** An app that uses minimal APIs can be published with native AOT. The README says what the app must do. An
