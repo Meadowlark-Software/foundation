@@ -60,9 +60,16 @@ public sealed class WorkTests : IAsyncDisposable
         var cancelled = new TaskCompletionSource();
         await StartAsync(async stopping =>
         {
-            await using var registration = stopping.Register(cancelled.SetResult);
-            await Task.Delay(Timeout.InfiniteTimeSpan, TimeProvider.System, stopping);
-            return 0;
+            // Not a callback registered on the token: disposing of it as the delay ends could remove it before it ran.
+            try
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, TimeProvider.System, stopping);
+                return 0;
+            }
+            finally
+            {
+                cancelled.SetResult();
+            }
         });
 
         await _system.StopAsync(_worker);
