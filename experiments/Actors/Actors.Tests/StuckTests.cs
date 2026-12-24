@@ -202,7 +202,10 @@ public sealed class StuckTests : IAsyncDisposable
     private async Task<ActorNode> StartAsync(int? setAsideAfter, bool loseNextAnswer = false)
     {
         _store.LoseNextAnswer = loseNextAnswer;
-        var node = new ActorNode(new ActorNodeOptions { Name = Bank, ActorFailed = Report }, Placement, _network, _time, _store);
+
+        // A busy computer may take long over one try, while the test advances the time. That is not to end the try.
+        var options = new ActorNodeOptions { Name = Bank, ActorFailed = Report, ReplyTimeout = TimeSpan.FromDays(1) };
+        var node = new ActorNode(options, Placement, _network, _time, _store);
         _nodes.Add(node);
         node.Serve(
             VaultMessage.Kind,

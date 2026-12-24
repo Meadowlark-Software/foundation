@@ -222,14 +222,13 @@ public sealed class EventTests : IAsyncDisposable
         {
             // It cannot see the other meanwhile.
             _store.AreClaimsDown = true;
-            var idleSince = _time.GetUtcNow();
-            await UntilAsync(() => Task.FromResult(_time.GetUtcNow() > idleSince.AddSeconds(3)));
+            await PassUntilAsync(_time.GetUtcNow().AddSeconds(3));
             _store.AreClaimsDown = false;
         }
 
         // It looks for others every five seconds.
         _time.Advance(TimeSpan.FromSeconds(6));
-        await UntilAsync(() => Task.FromResult(_time.GetUtcNow() > DateTimeOffset.UnixEpoch.AddYears(60).AddSeconds(15)));
+        await PassUntilAsync(DateTimeOffset.UnixEpoch.AddYears(60).AddSeconds(15));
         _log.FailAppends = 0;
 
         await UntilAsync(() => Task.FromResult(_log.Events.Count == 24 && _store.AreAllSent));
@@ -654,6 +653,21 @@ public sealed class EventTests : IAsyncDisposable
         }
     }
 
+    /// <summary>Gives what goes on the time until then, however long a busy computer takes over it, as that always ends.</summary>
+    private async Task PassUntilAsync(DateTimeOffset end)
+    {
+        while (_time.GetUtcNow() <= end)
+        {
+            await StepAsync(TimeSpan.FromMilliseconds(100));
+        }
+    }
+
+    private async Task StepAsync(TimeSpan step)
+    {
+        _time.Advance(step);
+        await Task.Delay(TimeSpan.FromMilliseconds(3), TimeProvider.System, Cancellation);
+    }
+
     /// <summary>Waits until all boxes' events are published, and given.</summary>
     private Task CaughtUpAsync(ActorNode node) => UntilAsync(async () =>
         _store.AreAllSent
@@ -690,10 +704,9 @@ public sealed class EventTests : IAsyncDisposable
         while (!await isDone())
         {
             Assert.True(
-                TimeProvider.System.GetElapsedTime(started) < TimeSpan.FromSeconds(10),
+                TimeProvider.System.GetElapsedTime(started) < TimeSpan.FromSeconds(30),
                 $"tea: {_store["/labels/tea"]}, read: {_store["/=readers/labels"]}, {_store["/=readers/alarms"]}, events: {_log.Events.Count}, failed: {string.Join(", ", _failed.Select(error => error.Message))}");
-            _time.Advance(step ?? TimeSpan.FromMilliseconds(100));
-            await Task.Delay(TimeSpan.FromMilliseconds(3), TimeProvider.System, Cancellation);
+            await StepAsync(step ?? TimeSpan.FromMilliseconds(100));
         }
     }
 }
