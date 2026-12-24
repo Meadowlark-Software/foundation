@@ -167,7 +167,9 @@ public sealed class FollowTests : IAsyncDisposable
         await a.DisposeAsync();
         await AddAsync(b, 1);
 
-        await UntilAsync(() => Task.FromResult(next.IsCompleted));
+        // The client hears of it a moment later, which the clock must not run ahead of.
+        await UntilAsync(async () => await client.Get(TallyMessage.Kind, "t").GetTallyAsync(Cancellation) is AskOutcome<int>.Replied, TimeSpan.Zero);
+        await UntilAsync(() => Task.FromResult(next.IsCompleted), TimeSpan.FromMilliseconds(100));
         Assert.Equal(2, await next);
 
         // It was told that the actor went, and did not have to find out.
@@ -292,19 +294,19 @@ public sealed class FollowTests : IAsyncDisposable
         return node;
     }
 
-    private async Task PassAsync()
+    private async Task PassAsync(TimeSpan? step = null)
     {
-        _time.Advance(TimeSpan.FromSeconds(1));
+        _time.Advance(step ?? TimeSpan.FromSeconds(1));
         await Task.Delay(TimeSpan.FromMilliseconds(2), TimeProvider.System, Cancellation);
     }
 
-    private async Task UntilAsync(Func<Task<bool>> isDone)
+    private async Task UntilAsync(Func<Task<bool>> isDone, TimeSpan? step = null)
     {
         var started = TimeProvider.System.GetTimestamp();
         while (!await isDone())
         {
             Assert.True(TimeProvider.System.GetElapsedTime(started) < TimeSpan.FromSeconds(30), "It took too long.");
-            await PassAsync();
+            await PassAsync(step);
         }
     }
 }

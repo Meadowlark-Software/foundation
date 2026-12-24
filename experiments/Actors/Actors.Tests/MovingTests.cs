@@ -40,8 +40,7 @@ public sealed class MovingTests : IAsyncDisposable
         Assert.Equal(["a"], _homes.Values.Distinct());
 
         var b = await StartAsync("b");
-        await PutInAllAsync(a);
-        Assert.Equal(["a", "b"], _homes.Values.Distinct().Order(StringComparer.Ordinal));
+        await PutInUntilAtAsync(a, "a", "b");
         await PutInAllAsync(b);
 
         // At once, without any clock moving.
@@ -49,7 +48,7 @@ public sealed class MovingTests : IAsyncDisposable
         await PutInAllAsync(b);
 
         Assert.Equal(["b"], _homes.Values.Distinct());
-        Assert.All(Keys, key => Assert.Contains("\"count\":4", _store[$"/carts/{key}"], StringComparison.Ordinal));
+        Assert.All(Keys, key => Assert.Contains($"\"count\":{_rounds}", _store[$"/carts/{key}"], StringComparison.Ordinal));
         Assert.Empty(_replaced);
     }
 
@@ -148,12 +147,11 @@ public sealed class MovingTests : IAsyncDisposable
         _network.LoseSendsTo = "client";
 
         await StartAsync("b");
-        await PutInAllAsync(client);
+        await PutInUntilAtAsync(client, "a", "b");
 
-        Assert.Equal(2, _homes.Values.Distinct().Count());
-        Assert.All(Keys, key => Assert.Contains("\"count\":2", _store[$"/carts/{key}"], StringComparison.Ordinal));
+        Assert.All(Keys, key => Assert.Contains($"\"count\":{_rounds}", _store[$"/carts/{key}"], StringComparison.Ordinal));
         _network.LoseSendsTo = null;
-        Assert.Equal(2, (await client.Get(CartMessage.Kind, "c0").CountAsync(Cancellation)).Require());
+        Assert.Equal(_rounds, (await client.Get(CartMessage.Kind, "c0").CountAsync(Cancellation)).Require());
     }
 
     [Fact]
