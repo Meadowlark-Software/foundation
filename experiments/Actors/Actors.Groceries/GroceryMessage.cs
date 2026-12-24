@@ -34,12 +34,6 @@ internal sealed record Item(string Name, Section Section, IReadOnlyList<Reason> 
 internal sealed record Shelved(string Name, Section Section);
 
 /// <param name="Shelved">Where things are that someone said it of, whether or not they are on the list.</param>
-internal sealed record GroceryState(IReadOnlyList<Item> Items, IReadOnlyList<Shelved> Shelved) : IUpgradedFrom<GroceryStateV1, GroceryState>
-{
-    public static GroceryState From(GroceryStateV1 old) => new(old.Items, old.Shelved);
-}
-
-/// <summary>What was kept while the actor itself had to know who followed it.</summary>
-internal sealed record GroceryStateV1(long Version, IReadOnlyList<Item> Items, IReadOnlyList<Shelved> Shelved, IReadOnlyList<Asker<GroceryView>> Waiting);
+internal sealed record GroceryState(IReadOnlyList<Item> Items, IReadOnlyList<Shelved> Shelved);
 
 internal sealed record GroceryView(IReadOnlyList<Item> Items);

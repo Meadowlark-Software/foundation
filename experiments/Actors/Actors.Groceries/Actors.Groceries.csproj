@@ -7,7 +7,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="$(OrganizationName).$(ProductName).Actors.Groceries.Tests" />
     <ProjectReference Include="../../../src/Web.SignIn/Web.SignIn.csproj" />
-    <ProjectReference Include="../Actors.Nats/Actors.Nats.csproj" />
+    <ProjectReference Include="../Actors.Web/Actors.Web.csproj" />
     <ProjectReference Include="../Actors.Generators/Actors.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 

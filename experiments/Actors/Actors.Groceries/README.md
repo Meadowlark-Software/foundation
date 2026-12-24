@@ -72,7 +72,9 @@ while nobody uses it. The first page after that takes some seconds.
 5. **The way back.** Add the `redirectUri` that this prints to the OAuth client's authorized redirect URIs. Then open
    the `address`.
 
-For a new version, push another tag and repeat step 4 with it.
+For a new version, push another tag and repeat step 4 with it. The new version takes over at once, while the old one
+still
+runs. Once it has saved something, the old version may not be able to read it, so go forward, not back.
 
 | Setting | What it is |
 |---|---|
@@ -85,6 +87,15 @@ For a new version, push another tag and repeat step 4 with it.
 A phone stays signed in for 90 days after it was last used, and a year at most. Signing out on one signs that person out
 on all, so do that if a phone is lost. Someone taken off the list is out once the app restarts.
 
+### Backing up
+
+Nothing copies the data by itself. All of it is in two JetStream streams, `KV_groceries` and `groceries-trip-events`.
+Copy
+both with the `nats` command-line tool, as [its guide](https://docs.nats.io/learn/backup-recovery/stream-backup-restore)
+says, while nobody uses the app. To restore them, stop the app and delete the two streams first, as a stream that exists
+is not restored over. Keep the copy somewhere safe: the keys that sessions are signed with are in it. This has not been
+tried yet, so try it once before you rely on it.
+
 ## How it works
 
 | Actor | Key | Holds |
@@ -92,8 +103,13 @@ on all, so do that if a phone is lost. Someone taken off the list is out once th
 | `GroceryList` | The household | What to buy, and why each thing is on the list |
 | `Week` | The date of its Monday | Its dinners. It sends the list what they need |
 | `Cookbook` | The household | The meals |
-| `Safe` | The household | What the site needs to know who is signed in: the keys that sessions are signed with, and who signed out |
 | `Habits` | The household | How often each thing was bought: a projection of the trips that `GroceryList` publishes |
+
+Each trip is kept for good, with who bought what and how much of it was wanted. Only the names are used so far.
+
+`Actors.Web` runs the actors, keeps the sessions, and sends the page what changes. `Groceries.Serve` lists the actors,
+for
+the app and its tests alike.
 
 A page follows the list, a week, and the cookbook over one connection, each with one call, such as `FollowGroceries`.
 What a person does is a message with no reply: the page is told only that it was saved, and sees what came of it as it
@@ -108,21 +124,20 @@ follows. Until then it shows what the person did as done.
 - An actor needs no node to send, so all four are made with nothing.
 - `EventInfo` gave `Habits` both its key and when a thing was last bought, with nothing added to the event.
 - The app was killed while a page was open and in use. It was back in a third of a second, and nothing was lost.
-
-- Keeping sessions across restarts took one small actor, `Safe`, and no other store.
+- Keeping sessions across restarts took one small actor, and no other store. It is in `Actors.Web` now.
 
 ## What got in the way
 
 - With one name for its node, two versions of the app took it from each other during a deployment. Each container now
   has its own name.
 - The free plan of a hosted server refuses a stream with no limit, and a stream with one drops its first events when it
-  is full, which would make a projection wrong. `NatsActors.OpenAsync` takes a limit now, and a full stream refuses
+  is full, which would make a projection wrong. `NatsActors.On` takes a limit now, and a full stream refuses
   more.
 - The endpoints could be tested only with a node and a server. They need no more than `IActors` now, which the test kit
   is too.
 - `Meadowlark.Foundation.Web` and `Web.SignIn` had no list of who may sign in, ended a session with the browser, and did
   not publish as native AOT. They do all of that now. They still remember who signed out in memory only, unless given a
-  cache that lasts, which `SafeNotes.cs` is.
+  cache that lasts, which `AddActorSessions` gives them.
 - With no list of people, `Web.SignIn` lets in everyone the provider knows. For this app that would be anyone with a
   Google account, so `SignIn.cs` takes a missing list for an empty one, with which the app does not start.
 - At first, three actors each kept a version and those who wait for the next one, with a handler to use them. An actor
@@ -133,7 +148,13 @@ follows. Until then it shows what the person did as done.
 - The app waited for its open pages before it stopped, and kept its node's name meanwhile, so it could not be started
   again. Each connection now ends when the app stops.
 - Taking the versions and lists out of three states made what the app had saved unreadable. `IUpgradedFrom` came of
-  that, and each of the three still keeps its first form, such as `GroceryStateV1`.
+  that. The old forms were dropped before the app was first hosted, as nobody had data in them.
+- A third of the app's code was not about groceries: starting and stopping a node, keeping sessions, and following
+  actors
+  from a page. `Actors.Web` came of that.
+- Two versions that ran at once shared the actors, and the old one refused what the new one had added. The newest build
+  has
+  all of them now.
 - Making a server for one household keep its data takes a second process, as no store that works on files is public.
 
 ## Not done

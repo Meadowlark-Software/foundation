@@ -54,9 +54,9 @@ public sealed class NatsActorsTests : IAsyncDisposable
     [InlineData("")]
     [InlineData("my app")]
     [InlineData("a.b")]
-    public async Task AnApplicationHasANameThatASubjectCanHold(string name)
+    public void AnApplicationHasANameThatASubjectCanHold(string name)
     {
-        await Assert.ThrowsAsync<ArgumentException>(() => NatsActors.OpenAsync(_nats, name, Cancellation));
+        Assert.Throws<ArgumentException>(() => NatsActors.On(_nats, name));
     }
 
     private static async Task<int> NextAsync(IAsyncEnumerator<int> answers)
@@ -68,7 +68,7 @@ public sealed class NatsActorsTests : IAsyncDisposable
     private async Task<ActorNode> StartAsync(string application, string name)
     {
         var options = new ActorNodeOptions { Name = name, ActorFailed = (_, _) => { } };
-        var node = new ActorNode(options, await NatsActors.OpenAsync(_nats, application, Cancellation), TimeProvider.System);
+        var node = new ActorNode(options, NatsActors.On(_nats, application), TimeProvider.System);
         _nodes.Add(node);
         node.Serve(PrinterMessage.Kind, _ => new Printer());
         node.Serve(MeterMessage.Kind, _ => new Meter());

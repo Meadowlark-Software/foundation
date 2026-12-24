@@ -16,6 +16,8 @@
     <Project Path="experiments/Actors/Actors.Groceries.Tests/Actors.Groceries.Tests.csproj" />
     <Project Path="experiments/Actors/Actors.Testing/Actors.Testing.csproj" />
     <Project Path="experiments/Actors/Actors.Testing.Tests/Actors.Testing.Tests.csproj" />
+    <Project Path="experiments/Actors/Actors.Web/Actors.Web.csproj" />
+    <Project Path="experiments/Actors/Actors.Web.Tests/Actors.Web.Tests.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/AppHost/AppHost.csproj" />

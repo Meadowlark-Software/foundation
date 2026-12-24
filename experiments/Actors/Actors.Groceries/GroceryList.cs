@@ -19,7 +19,10 @@ internal sealed partial class GroceryList : ISavedActor<GroceryMessage, GroceryS
     private void Handle(FinishTrip finish, ISavedContext<GroceryMessage> context)
     {
         // Said twice, there is nothing in the cart the second time, and no other trip.
-        var bought = State.Items.Where(each => each.BoughtBy is not null).Select(each => each.Name).ToList();
+        var bought = State.Items
+            .Where(each => each.BoughtBy is not null)
+            .Select(each => new Purchase(Name: each.Name, Amounts: [.. each.Reasons.Select(reason => reason.Amount).OfType<string>()], By: each.BoughtBy!)) // Not null, as these are in a cart.
+            .ToList();
         if (bought.Count > 0)
         {
             context.Publish(new TripFinished(bought));

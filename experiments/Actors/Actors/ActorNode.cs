@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+
 namespace Meadowlark.Foundation.Actors;
 
 /// <summary>A node, which reaches the others over a transport, and either shares all actors with them or owns those a fixed rule gives it.</summary>
@@ -100,7 +103,7 @@ public sealed class ActorNode : IActorNode
             throw new ArgumentException($"'{kind.Name}' is only ever given events, but {typeof(TActor).Name} does not say of which stream; have the factory's type be the actor's own class.", nameof(factory));
         }
 
-        Add(kind, factory, options);
+        Add(kind, _link.Options.Build ?? BuildOf(typeof(TActor), typeof(TMessage)), factory, options);
     }
 
     /// <inheritdoc/>
@@ -117,7 +120,7 @@ public sealed class ActorNode : IActorNode
         await _feeds.PrepareAsync(cancellationToken).ConfigureAwait(false);
         _started = true;
         _link.IsStarted = true;
-        await _name.ClaimAsync(_kinds.Names, Replaced).ConfigureAwait(false);
+        await _name.ClaimAsync(_kinds.Builds, Replaced).ConfigureAwait(false);
         _listening = await _transport.ListenAsync(Name, _link.Own!, cancellationToken).ConfigureAwait(false); // Not null, as the constructor sets it.
         TellOthers();
         if (_store is not null)
@@ -289,6 +292,19 @@ public sealed class ActorNode : IActorNode
         _link.Dispose();
     }
 
+    // The compiler gives each assembly an ID that is the same only for the same code. The library's own is among them, as it writes
+    // some of the JSON.
+    private static string BuildOf(params ReadOnlySpan<Type> types)
+    {
+        var modules = new SortedSet<string>(StringComparer.Ordinal) { typeof(ActorNode).Module.ModuleVersionId.ToString("N") };
+        foreach (var type in types)
+        {
+            modules.Add(type.Module.ModuleVersionId.ToString("N"));
+        }
+
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.ASCII.GetBytes(string.Concat(modules))).AsSpan(0, 8));
+    }
+
     private void AddFeed<TMessage, TKey>(ActorKind<TMessage, TKey> kind, EventReading reads, SpawnOptions? options)
     {
         if (options?.SetAsideAfter is not null)
@@ -308,14 +324,14 @@ public sealed class ActorNode : IActorNode
             Give: (key, given, command, cancellationToken) => Find(kind, key).GiveAsync(given, command, cancellationToken)));
     }
 
-    private void Add<TMessage, TKey>(ActorKind<TMessage, TKey> kind, Func<TKey, IActorRole<TMessage>> factory, SpawnOptions? options)
+    private void Add<TMessage, TKey>(ActorKind<TMessage, TKey> kind, string build, Func<TKey, IActorRole<TMessage>> factory, SpawnOptions? options)
     {
         if (_started)
         {
             throw new InvalidOperationException($"'{Name}' has started, so '{kind.Name}' would have refused messages already; serve it first.");
         }
 
-        _kinds.Add(kind.Name, new ServedKind<TMessage>(kind, Make, options ?? SpawnOptions.Default, _runtime));
+        _kinds.Add(kind.Name, build, new ServedKind<TMessage>(kind, Make, options ?? SpawnOptions.Default, _runtime));
 
         IActorRole<TMessage> Make(string key)
         {

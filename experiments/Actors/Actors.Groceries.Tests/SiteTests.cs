@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Meadowlark.Foundation.Actors.Testing;
+using Meadowlark.Foundation.Actors.Web;
 using Meadowlark.Foundation.Web.SignIn.Tests;
 using Meadowlark.Foundation.Web.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,11 +18,8 @@ public sealed class SiteTests : IAsyncDisposable
 
     public SiteTests()
     {
-        _actors.Serve(GroceryMessage.Kind, _ => new GroceryList());
-        _actors.Serve(WeekMessage.Kind, _ => new Week());
-        _actors.Serve(CookbookMessage.Kind, _ => new Cookbook());
-        _actors.Serve(HabitsMessage.Kind, _ => new Habits());
-        _actors.Serve(SafeMessage.Kind, _ => new Safe());
+        Groceries.Serve(_actors);
+        ActorSessions.Serve(_actors);
     }
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;

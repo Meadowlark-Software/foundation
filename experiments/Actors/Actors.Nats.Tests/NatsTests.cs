@@ -149,7 +149,7 @@ public sealed class NatsTests : IAsyncDisposable
     [Fact]
     public async Task TheStoreRefusesASaveFromAnOldRevision()
     {
-        var store = await OpenStoreAsync();
+        var store = OpenStore();
         var actor = (await StartServerAsync()).Get(TallyMessage.Kind, "a").Path;
         Assert.Null(await store.LoadAsync(actor));
 
@@ -168,7 +168,7 @@ public sealed class NatsTests : IAsyncDisposable
     [Fact]
     public async Task TheStoreDeletesOnlyTheRevisionAndTheMarkItIsGiven()
     {
-        var store = await OpenStoreAsync();
+        var store = OpenStore();
         var actor = (await StartServerAsync()).Get(TallyMessage.Kind, "a").Path;
         var first = (await store.SaveAsync(actor, "1"u8.ToArray(), 0)).GetValueOrDefault();
         var second = (await store.SaveAsync(actor, "2"u8.ToArray(), first)).GetValueOrDefault();
@@ -194,15 +194,15 @@ public sealed class NatsTests : IAsyncDisposable
     [Fact]
     public async Task TheStoreRenewsAndReleasesOnlyTheClaimItIsGiven()
     {
-        var store = await OpenStoreAsync();
-        var claim = new NodeClaim(Node: "bank-1", Run: "a", Kinds: ["accounts", "tallies"], Revision: 0);
+        var store = OpenStore();
+        var claim = new NodeClaim(Node: "bank-1", Run: "a", Kinds: [new KindClaim("accounts", "1.0 b\n", 2), new KindClaim("tallies", "c", 1)], Revision: 0);
         var other = claim with { Run = "b", Kinds = [] };
 
         claim = claim with { Revision = await store.ClaimAsync(claim) };
         claim = claim with { Revision = (await store.RenewAsync(claim)).GetValueOrDefault() };
         var listed = Assert.Single(await store.ListAsync(Cancellation));
         Assert.Equal(("bank-1", "a", claim.Revision), (listed.Node, listed.Run, listed.Revision));
-        Assert.Equal(["accounts", "tallies"], listed.Kinds);
+        Assert.Equal(claim.Kinds, listed.Kinds);
 
         other = other with { Revision = await store.ClaimAsync(other) };
         Assert.Null(await store.RenewAsync(claim));
@@ -216,7 +216,7 @@ public sealed class NatsTests : IAsyncDisposable
     [Fact]
     public async Task ActorsWhoseKeysABucketDoesNotAllowAreKeptApart()
     {
-        var store = await OpenStoreAsync();
+        var store = OpenStore();
         var server = await StartServerAsync();
         string[] keys = ["a.b", "a=2Eb", "a b", "é", ".", "*"];
 
@@ -248,7 +248,7 @@ public sealed class NatsTests : IAsyncDisposable
     public async Task AnActorWhoseSavedStateCannotBeReadIsReported()
     {
         var tally = (await StartServerAsync()).Get(TallyMessage.Kind, "a");
-        await (await OpenStoreAsync()).SaveAsync(tally.Path, "nonsense"u8.ToArray(), 0);
+        await (OpenStore()).SaveAsync(tally.Path, "nonsense"u8.ToArray(), 0);
 
         _ = await tally.DeliverAsync(new Add(1), null, null, Cancellation);
 
@@ -277,8 +277,7 @@ public sealed class NatsTests : IAsyncDisposable
         }
     }
 
-    private Task<NatsActorStore> OpenStoreAsync() =>
-        NatsActorStore.OpenAsync(Connect(), new NatsKVConfig(_prefix) { Storage = NatsKVStorageType.Memory }, Cancellation);
+    private NatsActorStore OpenStore() => new(Connect(), new NatsKVConfig(_prefix) { Storage = NatsKVStorageType.Memory });
 
     private NatsConnection Connect()
     {
@@ -291,7 +290,7 @@ public sealed class NatsTests : IAsyncDisposable
     {
         var options = new ActorNodeOptions { Name = name, ActorFailed = (actor, error) => _failed.TrySetResult((actor, error)) };
         var transport = new NatsActorTransport(Connect(), _prefix);
-        var node = new ActorNode(options, Placement, transport, TimeProvider.System, await OpenStoreAsync());
+        var node = new ActorNode(options, Placement, transport, TimeProvider.System, OpenStore());
         _opened.Add(node);
         serve?.Invoke(node);
         await node.StartAsync(Cancellation);

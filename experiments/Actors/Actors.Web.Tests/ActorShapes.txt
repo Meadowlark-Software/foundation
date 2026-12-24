@@ -1,0 +1,11 @@
+# The JSON of this project's saved states and messages. The build writes this file: commit it, and do not add to it.
+# A change that could not read what was written before fails the build (ACT010), as does one to how a projection counts (ACT020).
+key visits: string
+kind visits: Meadowlark.Foundation.Actors.Web.Tests.VisitsMessage
+record Meadowlark.Foundation.Actors.Web.Tests.GetVisits
+record Meadowlark.Foundation.Actors.Web.Tests.Visit isBad: boolean
+record Meadowlark.Foundation.Actors.Web.Tests.VisitsState count: int32
+reply visits GetVisits: int32
+state Meadowlark.Foundation.Actors.Web.Tests.Visits: Meadowlark.Foundation.Actors.Web.Tests.VisitsState
+union Meadowlark.Foundation.Actors.Web.Tests.VisitsMessage GetVisits: Meadowlark.Foundation.Actors.Web.Tests.GetVisits
+union Meadowlark.Foundation.Actors.Web.Tests.VisitsMessage Visit: Meadowlark.Foundation.Actors.Web.Tests.Visit

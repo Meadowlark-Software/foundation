@@ -1,22 +1,22 @@
 using System.Text;
 using Microsoft.Extensions.Caching.Distributed;
 
-namespace Meadowlark.Foundation.Actors.Groceries;
+namespace Meadowlark.Foundation.Actors.Web;
 
-/// <summary>Keeps who signed out, and when, in the <see cref="Safe"/>, so that a session signed out of does not come back with a restart.</summary>
+/// <summary>Keeps who signed out, and when, in the <see cref="SessionSafe"/>, so that a session signed out of does not come back with a restart.</summary>
 /// <remarks>That is all the site uses a cache for, so what is kept is text, and each says until when.</remarks>
-internal sealed class SafeNotes : IDistributedCache
+internal sealed class ActorCache : IDistributedCache
 {
     private readonly IActors _actors;
     private readonly TimeProvider _time;
 
-    public SafeNotes(IActors actors, TimeProvider time)
+    public ActorCache(IActors actors, TimeProvider time)
     {
         _actors = actors;
         _time = time;
     }
 
-    private IKeyedActorRef<SafeMessage> Kept => _actors.Get(SafeMessage.Kind, HouseholdId.Home);
+    private IKeyedActorRef<SessionSafeMessage> Kept => _actors.Get(SessionSafeMessage.Kind, ActorSessions.Key);
 
     public async Task<byte[]?> GetAsync(string key, CancellationToken token = default) =>
         (await Kept.GetNoteAsync(key, token)).Require().Text is { } text ? Encoding.UTF8.GetBytes(text) : null;

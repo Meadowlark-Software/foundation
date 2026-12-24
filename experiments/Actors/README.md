@@ -35,7 +35,7 @@ await using var node = new ActorNode(
         Name = "bank-1",
         ActorFailed = (actor, error) => logger.LogError(error, "{Actor} failed", actor),
     },
-    await NatsActors.OpenAsync(nats, "bank", cancellationToken),
+    NatsActors.On(nats, "bank"),
     TimeProvider.System);
 node.Serve(AccountMessage.Kind, id => new Account());
 await node.StartAsync(cancellationToken);
@@ -74,7 +74,7 @@ var rates = system.Spawn("rates", () => new Rates(http));
 `actorFailed` must be given, as it is the only place that hears of [every failure](#lifecycle-and-supervision). A node
 throws at `Serve` if the actor needs an event log that it was not given, and at the first send if it was not started.
 
-`NatsActors.OpenAsync` gives all the nodes of one application share: the way between them, the bucket of their states,
+`NatsActors.On` gives what all the nodes of one application share: the way between them, the bucket of their states,
 and the log of their events. Applications of other names share nothing. Give it `mostBytes` where the server's space is
 limited, as some hosted servers require: the bucket and each stream may then take that much, and refuse more when full.
 Another store or transport is given as an `ActorBackend`.
@@ -151,6 +151,8 @@ No node is given a list of the others. Each says in the store every five seconds
 sees who else does:
 
 - **One that starts** takes its share of the actors at once.
+- **One with a new build** takes all the actors of the kinds it serves at once, and shares them only with others of that
+  build. The old ones pass on what they are asked, until they stop.
 - **One that stops in order** gives its own up at once.
 - **One that crashes** is taken off about 25 seconds after it was last heard of, and the others take its actors over
   with what these had still to send or be reminded of. If it is started again sooner, nothing moves.
@@ -230,7 +232,14 @@ Only records are upgraded, not unions: an event or message can be added, but one
 test an upgrade, give the test kit [old JSON](#testing).
 
 A project takes part by importing `Actors.targets`. It checks that new code reads old JSON, not the reverse: a node
-still running the old code refuses a property or case it does not know, so replace the nodes together.
+still running the old code refuses a property or case it does not know. So once a node has a new build of a kind's code,
+[only nodes with that build](#nodes-that-come-and-go) have its actors, and a new version may start while the old one
+still runs. To go back to an old version after the new one has saved something that is new does not work: change the
+code
+so that it reads both, and deploy that.
+
+A build is told by the assemblies of the actor and its messages, and by that of the library. If a state or message has
+records of yet another assembly, give the app's version as `ActorNodeOptions.Build`.
 
 ## Following an actor
 
@@ -253,6 +262,31 @@ an actor on any node.
 - If the actor's node is lost, it takes up to ten seconds more to notice, once another has the actor.
 - An actor that is followed is not idle.
 - An answer that changes though the actor does not, as with the time of day, is seen within some ten seconds.
+
+## In a web app
+
+`Actors.Web` runs the actors in an ASP.NET app:
+
+```csharp
+builder.AddNatsActors("bank", actors => actors.Serve(AccountMessage.Kind, id => new Account()));
+builder.AddActorSessions();
+```
+
+- **`AddNatsActors`** starts the node before the app takes requests, and stops it after the last. It logs what actors
+  throw, names the node after the computer or container, and registers `IActors` for the endpoints. The section `Nats`
+  of
+  the settings has the server's `Url`, and `Credentials` and `MostBytes` if the server wants them.
+- **`AddActorSessions`** keeps the keys that sessions are signed with, and who signed out, in an actor, so both outlast
+  a
+  restart. The keys are not encrypted: whoever can read the store can sign in as anyone.
+- **`LiveUpdates`** sends a page what actors answer, now and whenever it changes, for the browser's `EventSource`:
+
+```csharp
+app.MapGet("live/{id}", (string id) =>
+    new LiveUpdates().Add("balance", actors.Get(AccountMessage.Kind, new AccountId(id)).FollowBalance));
+```
+
+For native AOT, the app's JSON context must have what is followed.
 
 ## Messages that must arrive
 
@@ -462,7 +496,7 @@ public sealed partial class Supplier(Sku sku) : IReaction<OrderEvent>
 | May | Change its state, and answer questions | Do what a saved actor may, such as send or publish |
 
 Either handles each event once, whether or not a reaction has a state. The node needs a log for events, which
-`NatsActors.OpenAsync` gives it: `NatsEventLog` keeps each stream in JetStream.
+`NatsActors.On` gives it: `NatsEventLog` keeps each stream in JetStream.
 
 The key and the time of an event need not be in it. `KeysOf` and the handler may each take them after the event, as an
 `EventInfo` of what the stream is about:
@@ -550,7 +584,9 @@ await test.SettleAsync(cancellationToken);
 Assert.Equal(10m, (await test.Get(AccountMessage.Kind, b).GetBalanceAsync(cancellationToken)).Require());
 ```
 
-`ActorTest` is an `IActors` too, so an app's endpoints can be tested with it over HTTP.
+`ActorTest` is an `IActors` and an `IActorHost` too. So an app's endpoints can be tested with it over HTTP, and the
+method
+that serves the app's actors serves them in the test as well.
 
 - Each actor has a node of its own, so every message and reply crosses as JSON.
 - An actor that keeps its state starts again after each message, unless it has work. What it keeps anywhere else is
@@ -801,12 +837,20 @@ forget what it holds. An actor with a timer, a child, work it gave `Run`, or a w
   that, a copy with a mistake in it would be found only by the data it cannot read.
 - Data that the last version of the groceries really saved found what no check did: the library had changed JSON of its
   own, for how far a reader has come, and the app did not start.
+- That new code reads old data is half of it. During a deployment both versions run, and share the actors, so for some
+  seconds the new version was refused whenever the old one had the actor. Two builds of a real app showed it, in one try
+  of three.
 - What a saved number means is worth keeping when the way it is worked out changes. `last` is still the event up to
   which all is handled, so a build that knows nothing of held keys reads some events again, and skips none.
 
 ## Not done
 
-- A node does not choose its own name, so an app that gives a fixed one finds out only when it is deployed.
+- Outside a web app, a node does not choose its own name, so an app that gives a fixed one finds out only when it is
+  deployed.
+- An old version cannot be told from a new one, only which came later. One that is started again after the new one takes
+  the actors back, and cannot read what the new one saved in a new form.
+- While two versions run, one with the old code may fail to read the reply of an actor with the new code. The caller is
+  told that it failed.
 - `ActorShapes.txt` does not record the JSON that the library itself writes around a state or message, so nothing but a
   test notices a change to that.
 - An old version of a record cannot be dropped once nothing is saved in it, as nothing knows when that is.
@@ -877,8 +921,5 @@ forget what it holds. An actor with a timer, a child, work it gave `Run`, or a w
 - One node reads all of a kind's events, so a kind handles no more than that node can give.
 - Nothing removes the states of a projection served under a name no longer used, nor old events.
 - `PublishedAt` is by the publisher's node's clock, so it may go back a little in a stream, or when an actor moves.
-- An event has one shape for good. There is no way to read an old shape as a new one, other than to add what is
-  optional.
 - A trace ends where an event is published.
-- No registration with a container.
 - Never run on separate machines. The network between nodes was stalled and cut on one, by a proxy.

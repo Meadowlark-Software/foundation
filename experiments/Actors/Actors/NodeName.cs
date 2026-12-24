@@ -31,14 +31,16 @@ internal sealed class NodeName : IAsyncDisposable
     }
 
     /// <summary>Takes the name, from any other that has it.</summary>
-    /// <param name="kinds">What the node serves.</param>
+    /// <param name="kinds">What the node serves, and by which build.</param>
     /// <param name="lost">Told once if another then takes it, or this node is taken off for having been silent.</param>
-    public async Task ClaimAsync(IEnumerable<string> kinds, Action lost)
+    public async Task ClaimAsync(IReadOnlyDictionary<string, string> kinds, Action lost)
     {
         if (_claims is not null)
         {
             var now = _link.Time.GetUtcNow();
-            var claim = _claim with { Kinds = [.. kinds] };
+            var others = await _claims.ListAsync(CancellationToken.None).ConfigureAwait(false);
+            var known = others.SelectMany(each => each.Kinds).ToLookup(each => each.Kind, StringComparer.Ordinal);
+            var claim = _claim with { Kinds = [.. kinds.Select(each => new KindClaim(each.Key, each.Value, GenerationOf(each.Value, known[each.Key])))] };
             _claim = claim with { Revision = await _claims.ClaimAsync(claim).ConfigureAwait(false) };
             await _placement.RefreshAsync().ConfigureAwait(false);
             _checked = now;
@@ -93,6 +95,14 @@ internal sealed class NodeName : IAsyncDisposable
         {
             // As above.
         }
+    }
+
+    // One more of a build that others run is as old as they are. Any other is newer than all there are.
+    private static long GenerationOf(string build, IEnumerable<KindClaim> known)
+    {
+        var claims = known.ToList();
+        return claims.Where(each => each.Build == build).Select(each => (long?)each.Generation).Max()
+            ?? claims.Select(each => each.Generation).DefaultIfEmpty().Max() + 1;
     }
 
     private async Task<bool> CheckAsync(INodeClaims claims)

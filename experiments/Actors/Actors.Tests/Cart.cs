@@ -3,9 +3,20 @@ namespace Meadowlark.Foundation.Actors.Tests;
 /// <summary>A count that can go back to what it started as.</summary>
 internal sealed partial class Cart : ISavedActor<CartMessage, CartState>
 {
+    private readonly Action? _putIn;
+
+    public Cart(Action? putIn = null)
+    {
+        _putIn = putIn;
+    }
+
     public CartState State { get; private set; } = new(0);
 
-    private void Handle(PutIn put) => State = new CartState(State.Count + put.Count);
+    private void Handle(PutIn put)
+    {
+        _putIn?.Invoke();
+        State = new CartState(State.Count + put.Count);
+    }
 
     private void Handle(MoveTo move, ISavedContext<CartMessage> context)
     {

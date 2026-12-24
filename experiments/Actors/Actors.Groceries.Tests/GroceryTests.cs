@@ -11,10 +11,7 @@ public sealed class GroceryTests : IAsyncDisposable
     public GroceryTests()
     {
         _test = new ActorTest(_time);
-        _test.Serve(GroceryMessage.Kind, _ => new GroceryList());
-        _test.Serve(WeekMessage.Kind, _ => new Week());
-        _test.Serve(CookbookMessage.Kind, _ => new Cookbook());
-        _test.Serve(HabitsMessage.Kind, _ => new Habits());
+        Groceries.Serve(_test);
     }
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -149,6 +146,21 @@ public sealed class GroceryTests : IAsyncDisposable
         var habits = (await _test.Get(HabitsMessage.Kind, HouseholdId.Home).GetHabitsAsync(Cancellation)).Require().Habits;
         var last = DateTimeOffset.UnixEpoch.AddYears(60).AddDays(7);
         Assert.Equal([new Habit("bread", 1, last), new Habit("Milk", 2, last)], habits.OrderBy(each => each.Name, StringComparer.Ordinal).Reverse().OrderBy(each => each.Trips));
+    }
+
+    [Fact]
+    public async Task ATripSaysWhoBoughtWhatAndHowMuchWasWanted()
+    {
+        await AddAsync("2 onions", "Dan");
+        await PlanAsync(DayOfWeek.Monday, "Tacos", "1 lb ground beef", "3 onions", "salsa");
+        await _test.SettleAsync(Cancellation);
+        await TickAsync("onions");
+        await TickAsync("salsa");
+        (await List.FinishTripAsync(Cancellation)).Require();
+        await _test.SettleAsync(Cancellation);
+
+        var trip = Assert.IsType<TripFinished>(Assert.Single(_test.Published(TripEvent.Stream)).Value);
+        Assert.Equal(["onions: 2, 3 by Dan", "salsa:  by Dan"], trip.Bought.Select(each => $"{each.Name}: {string.Join(", ", each.Amounts)} by {each.By}").Order(StringComparer.Ordinal));
     }
 
     [Fact]

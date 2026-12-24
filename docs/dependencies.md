@@ -6,11 +6,12 @@ Which project may reference which.
 | --- | --- |
 | `Actors` | No project and no package |
 | `Actors.Generators` | No project; the `Microsoft.CodeAnalysis.CSharp` package |
-| `Actors.Groceries` | `Actors.Nats`, `Web.SignIn`, and `Actors.Generators` as an analyzer; the ASP.NET Core framework |
+| `Actors.Groceries` | `Actors.Web`, `Web.SignIn`, and `Actors.Generators` as an analyzer; the ASP.NET Core framework |
 | `Actors.Nats` | `Actors`; the `NATS.Net` package |
 | `Actors.Sample` | `Actors.Nats`, and `Actors.Generators` as an analyzer |
 | `Actors.Shop` | `Actors.Nats`, and `Actors.Generators` as an analyzer |
 | `Actors.Testing` | `Actors` |
+| `Actors.Web` | `Actors.Nats`, `Hosting`, for the settings, `Platform`, for the computer's name, and `Actors.Generators` as an analyzer; the ASP.NET Core framework |
 | `AppHost` | No project; the `Aspire.Hosting`, `Aspire.Hosting.Docker`, `Aspire.Hosting.Dotnet`, `Aspire.Hosting.JavaScript` and `Aspire.Hosting.PostgreSQL` packages, and `YamlDotNet`, a security pin |
 | `AppHost.Azure` | `AppHost`; the `Aspire.Hosting.Azure.AppContainers`, `Aspire.Hosting.Azure.KeyVault`, and `Aspire.Hosting.Azure.PostgreSQL` packages |
 | `AppHost.Testing` | No project; the `Aspire.Hosting` and `Aspire.Hosting.Testing` packages, and `YamlDotNet`, a security pin |
@@ -41,6 +42,7 @@ Which project may reference which.
 | `Actors.Nats.Tests` | `Actors.Nats`, and `Actors.Generators` as an analyzer; the `Testcontainers.Nats` package |
 | `Actors.Groceries.Tests` | `Actors.Groceries`, `Actors.Testing`, `Web.Testing`; the `Microsoft.Extensions.TimeProvider.Testing` package |
 | `Actors.Shop.Tests` | `Actors.Shop`, `Actors.Testing`; the `Microsoft.Extensions.TimeProvider.Testing` package |
+| `Actors.Web.Tests` | `Actors.Web`, `Actors.Testing`, `Web.Testing`, and `Actors.Generators` as an analyzer; the `Microsoft.Extensions.TimeProvider.Testing` and `Testcontainers.Nats` packages |
 | `Actors.Testing.Tests` | `Actors.Testing`, and `Actors.Generators` as an analyzer; the `Microsoft.Extensions.TimeProvider.Testing` package |
 | `AppHost.Tests` | `AppHost`, `AppHost.Tests.Shared`, `Platform`, `ServiceDefaults`, which says where the probes must ask; the `Aspire.Hosting.Azure.AppContainers` package, for a real Container Apps environment, and `Aspire.Hosting.Docker`, for a real Compose environment |
 | `AppHost.Testing.Tests` | `AppHost.Testing`, `AppHost.Azure`, whose ingress helper the hosts it builds are published with, `AppHost.Tests.Shared`; `Hosting`, `ServiceDefaults`, and `Web`, whose settings checks the hosts it builds run |

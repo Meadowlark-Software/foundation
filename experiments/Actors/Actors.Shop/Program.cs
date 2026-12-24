@@ -24,7 +24,7 @@ var options = new ActorNodeOptions
         stop.TrySetResult();
     },
 };
-await using var node = new ActorNode(options, await NatsActors.OpenAsync(nats, "shop", cancellationToken), TimeProvider.System);
+await using var node = new ActorNode(options, NatsActors.On(nats, "shop"), TimeProvider.System);
 
 if (name == "customers")
 {

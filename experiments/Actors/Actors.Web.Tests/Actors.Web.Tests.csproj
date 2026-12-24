@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Actors.Web/Actors.Web.csproj" />
+    <ProjectReference Include="../Actors.Testing/Actors.Testing.csproj" />
+    <ProjectReference Include="../../../src/Web.Testing/Web.Testing.csproj" />
+    <ProjectReference Include="../Actors.Generators/Actors.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Testcontainers.Nats" />
+  </ItemGroup>
+
+  <Import Project="../Actors/build/Actors.targets" />
+</Project>
