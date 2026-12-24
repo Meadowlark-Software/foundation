@@ -28,6 +28,11 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
   every second. Each test's database is also copied faster.
 - **Upgrading** The server's image must be Postgres 15 or later.
 
+### Meadowlark.Foundation.Templates
+
+- **Changed** A new repository's test projects turn off dynamic profile-guided optimization and concurrent garbage
+  collection, so that short test runs use less processor time.
+
 ## 0.23.0 (2026-12-23)
 
 ### Every package

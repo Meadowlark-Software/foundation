@@ -5,6 +5,9 @@
     <IsPackable>false</IsPackable>
     <!-- xUnit v3 test projects are executables. -->
     <OutputType>Exe</OutputType>
+    <!-- A test program ends before code tuned as it runs, or collecting garbage beside it, repays the processor time. -->
+    <TieredPGO>false</TieredPGO>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
 
   <ItemGroup>
