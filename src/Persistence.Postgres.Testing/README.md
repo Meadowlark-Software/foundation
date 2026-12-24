@@ -8,7 +8,8 @@ A Postgres server in a container for persistence tests, with an empty database f
 public sealed class PostgresServer() : PostgresServerFixture("postgres:18.7");
 ```
 
-The server runs in Docker, or in Podman with its Docker socket.
+The server runs in Docker, or in Podman with its Docker socket. Its image must be
+Postgres 15 or later.
 
 ## xUnit v3
 

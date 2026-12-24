@@ -1,4 +1,5 @@
 using System.Globalization;
+using DotNet.Testcontainers.Builders;
 using Npgsql;
 using Testcontainers.PostgreSql;
 
@@ -13,6 +14,9 @@ public sealed class PostgresTestServer : IAsyncDisposable
 {
     private static readonly TimeSpan CleanupLimit = TimeSpan.FromSeconds(30);
 
+    // Testcontainers' own wait asks once a second, which is about as long as the server takes to start.
+    private static readonly TimeSpan ReadinessInterval = TimeSpan.FromMilliseconds(100);
+
     private readonly string _image;
     private readonly TimeSpan _startLimit;
     private readonly PostgreSqlContainer _container;
@@ -22,14 +26,14 @@ public sealed class PostgresTestServer : IAsyncDisposable
     /// Initializes a new instance of the <see cref="PostgresTestServer"/> class that has <see cref="DefaultStartLimit"/>
     /// to start.
     /// </summary>
-    /// <param name="image">The container image the server runs, such as <c>postgres:18.7</c>.</param>
+    /// <param name="image">The container image the server runs, of Postgres 15 or later, such as <c>postgres:18.7</c>.</param>
     public PostgresTestServer(string image)
         : this(image, DefaultStartLimit)
     {
     }
 
     /// <summary>Initializes a new instance of the <see cref="PostgresTestServer"/> class.</summary>
-    /// <param name="image">The container image the server runs, such as <c>postgres:18.7</c>.</param>
+    /// <param name="image">The container image the server runs, of Postgres 15 or later, such as <c>postgres:18.7</c>.</param>
     /// <param name="startLimit">
     /// The time <see cref="StartAsync(CancellationToken)"/> waits for the server, or <see cref="Timeout.InfiniteTimeSpan"/>
     /// to wait indefinitely.
@@ -46,7 +50,11 @@ public sealed class PostgresTestServer : IAsyncDisposable
 
         _image = image;
         _startLimit = startLimit;
-        _container = new PostgreSqlBuilder(image).Build();
+        _container = new PostgreSqlBuilder(image)
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilCommandIsCompleted(
+                ["pg_isready", "--host", "localhost", "--username", PostgreSqlBuilder.DefaultUsername],
+                wait => wait.WithInterval(ReadinessInterval)))
+            .Build();
     }
 
     /// <summary>Gets the default start limit, which is five minutes.</summary>
@@ -111,7 +119,8 @@ public sealed class PostgresTestServer : IAsyncDisposable
         await using (connection.ConfigureAwait(false))
         {
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-            var command = new NpgsqlCommand($"CREATE DATABASE {name}{source}", connection);
+            // By default the server also logs every block of the copy, which only a server that must survive a crash needs.
+            var command = new NpgsqlCommand($"CREATE DATABASE {name}{source} STRATEGY FILE_COPY", connection);
             await using (command.ConfigureAwait(false))
             {
                 await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);

@@ -26,14 +26,14 @@ public abstract class PostgresServerFixture : IAsyncLifetime
     /// Initializes a new instance of the <see cref="PostgresServerFixture"/> class whose server has
     /// <see cref="PostgresTestServer.DefaultStartLimit"/> to start.
     /// </summary>
-    /// <param name="image">The container image the server runs, such as <c>postgres:18.7</c>.</param>
+    /// <param name="image">The container image the server runs, of Postgres 15 or later, such as <c>postgres:18.7</c>.</param>
     protected PostgresServerFixture(string image)
         : this(image, PostgresTestServer.DefaultStartLimit)
     {
     }
 
     /// <summary>Initializes a new instance of the <see cref="PostgresServerFixture"/> class.</summary>
-    /// <param name="image">The container image the server runs, such as <c>postgres:18.7</c>.</param>
+    /// <param name="image">The container image the server runs, of Postgres 15 or later, such as <c>postgres:18.7</c>.</param>
     /// <param name="startLimit">
     /// The time <see cref="InitializeAsync"/> waits for the server, or <see cref="Timeout.InfiniteTimeSpan"/> to wait
     /// indefinitely.
