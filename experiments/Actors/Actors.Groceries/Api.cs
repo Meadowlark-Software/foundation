@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using Meadowlark.Foundation.Actors.Web;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Meadowlark.Foundation.Actors.Groceries;
@@ -11,7 +12,7 @@ internal static class Api
     private const int LongestName = 80;
     private const int MostLines = 60;
 
-    public static void Map(IEndpointRouteBuilder app, IActors node, Live live)
+    public static void Map(IEndpointRouteBuilder app, IActors node)
     {
         var list = node.Get(GroceryMessage.Kind, HouseholdId.Home);
         app.MapPost("list/add", async (AddRequest body, ClaimsPrincipal person, CancellationToken stopping) =>
@@ -47,8 +48,12 @@ internal static class Api
                 : Wrong("Give the meal a name of 80 letters or fewer, and up to 60 ingredients."));
         app.MapDelete("meals/{id:guid}", async (Guid id, CancellationToken stopping) => Answer(await cookbook.ForgetMealAsync(new MealId(id), stopping)));
 
-        app.MapGet("live/{monday}", (string monday, CancellationToken stopping) =>
-            WeekOf(monday) is { } week ? (IResult)TypedResults.ServerSentEvents(live.FollowAsync(week, stopping)) : Wrong("A week is written as the date of its Monday."));
+        app.MapGet("live/{monday}", (string monday) => WeekOf(monday) is { } week
+            ? new LiveUpdates()
+                .Add("list", list.FollowGroceries)
+                .Add("week", node.Get(WeekMessage.Kind, week).FollowWeek)
+                .Add("cookbook", cookbook.FollowCookbook)
+            : Wrong("A week is written as the date of its Monday."));
     }
 
     // Safe to say again, as each says how things should be, and not what to change. The page sees what came of it as it follows the actor.

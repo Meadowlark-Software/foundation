@@ -1,0 +1,23 @@
+# The JSON of this project's saved states and messages. The build writes this file: commit it, and do not add to it.
+# A change that could not read what was written before fails the build (ACT010), as does one to how a projection counts (ACT020).
+key session-safes: string
+kind session-safes: Meadowlark.Foundation.Actors.Web.SessionSafeMessage
+record Meadowlark.Foundation.Actors.Web.GetKeys
+record Meadowlark.Foundation.Actors.Web.GetNote name: string
+record Meadowlark.Foundation.Actors.Web.KeepKey xml: string
+record Meadowlark.Foundation.Actors.Web.KeepNote name: string
+record Meadowlark.Foundation.Actors.Web.KeepNote text: optional string
+record Meadowlark.Foundation.Actors.Web.KeepNote until: dateTimeOffset
+record Meadowlark.Foundation.Actors.Web.Note name: string
+record Meadowlark.Foundation.Actors.Web.Note text: string
+record Meadowlark.Foundation.Actors.Web.Note until: dateTimeOffset
+record Meadowlark.Foundation.Actors.Web.NoteAnswer text: optional string
+record Meadowlark.Foundation.Actors.Web.SessionSafeState keys: list string
+record Meadowlark.Foundation.Actors.Web.SessionSafeState notes: list Meadowlark.Foundation.Actors.Web.Note
+reply session-safes GetKeys: list string
+reply session-safes GetNote: Meadowlark.Foundation.Actors.Web.NoteAnswer
+state Meadowlark.Foundation.Actors.Web.SessionSafe: Meadowlark.Foundation.Actors.Web.SessionSafeState
+union Meadowlark.Foundation.Actors.Web.SessionSafeMessage GetKeys: Meadowlark.Foundation.Actors.Web.GetKeys
+union Meadowlark.Foundation.Actors.Web.SessionSafeMessage GetNote: Meadowlark.Foundation.Actors.Web.GetNote
+union Meadowlark.Foundation.Actors.Web.SessionSafeMessage KeepKey: Meadowlark.Foundation.Actors.Web.KeepKey
+union Meadowlark.Foundation.Actors.Web.SessionSafeMessage KeepNote: Meadowlark.Foundation.Actors.Web.KeepNote

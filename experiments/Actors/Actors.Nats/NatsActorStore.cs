@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
 using NATS.Client.Core;
@@ -17,25 +18,23 @@ public sealed class NatsActorStore : INodeStore
     // The server keeps a note of each key removed, which would otherwise add up as the keys themselves did.
     private static readonly TimeSpan RemovalsKept = TimeSpan.FromHours(1);
 
-    private readonly INatsKVStore _bucket;
+    private readonly NatsKVContext _buckets;
+    private readonly NatsKVConfig _config;
+    private INatsKVStore? _opened;
 
-    private NatsActorStore(INatsKVStore bucket)
-    {
-        _bucket = bucket;
-    }
-
-    /// <summary>Opens the bucket, making it if there is none.</summary>
+    /// <summary>Initializes a new instance of the <see cref="NatsActorStore"/> class. The bucket is opened when it is first needed, and made if there is none.</summary>
     /// <param name="nats">The connection, which the caller owns.</param>
     /// <param name="bucket">What to keep states in, including how many servers hold a copy.</param>
-    /// <param name="cancellationToken">Stops the opening.</param>
-    /// <returns>The store.</returns>
-    public static async Task<NatsActorStore> OpenAsync(INatsConnection nats, NatsKVConfig bucket, CancellationToken cancellationToken) =>
-        new(await new NatsKVContext(new NatsJSContext(nats)).CreateOrUpdateStoreAsync(bucket with { LimitMarkerTTL = RemovalsKept }, cancellationToken).ConfigureAwait(false));
+    public NatsActorStore(INatsConnection nats, NatsKVConfig bucket)
+    {
+        _buckets = new NatsKVContext(new NatsJSContext(nats));
+        _config = bucket with { LimitMarkerTTL = RemovalsKept };
+    }
 
     /// <inheritdoc/>
     public async ValueTask<StoredState?> LoadAsync(ActorPath actor)
     {
-        var found = await _bucket.TryGetEntryAsync<byte[]>(Key(actor)).ConfigureAwait(false);
+        var found = await (await OpenAsync().ConfigureAwait(false)).TryGetEntryAsync<byte[]>(Key(actor)).ConfigureAwait(false);
         if (!found.Success)
         {
             return found.Error switch
@@ -53,17 +52,19 @@ public sealed class NatsActorStore : INodeStore
     public async IAsyncEnumerable<string> ListMarkedAsync(string kind, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var prefix = $"{Marks}{NatsNames.Escape(kind)}.";
-        await foreach (var key in _bucket.GetKeysAsync([$"{prefix}*"], cancellationToken: cancellationToken).ConfigureAwait(false))
+        await foreach (var key in (await OpenAsync().ConfigureAwait(false)).GetKeysAsync([$"{prefix}*"], cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             yield return NatsNames.Unescape(key[prefix.Length..]);
         }
     }
 
     /// <inheritdoc/>
-    public ValueTask<ulong> MarkAsync(ActorPath actor) => _bucket.PutAsync(Marks + Key(actor), Array.Empty<byte>());
+    public async ValueTask<ulong> MarkAsync(ActorPath actor) =>
+        await (await OpenAsync().ConfigureAwait(false)).PutAsync(Marks + Key(actor), Array.Empty<byte>()).ConfigureAwait(false);
 
     /// <inheritdoc/>
-    public ValueTask<ulong> ClaimAsync(NodeClaim claim) => _bucket.PutAsync(Nodes + claim.Node, Write(claim));
+    public async ValueTask<ulong> ClaimAsync(NodeClaim claim) =>
+        await (await OpenAsync().ConfigureAwait(false)).PutAsync(Nodes + claim.Node, Write(claim)).ConfigureAwait(false);
 
     /// <inheritdoc/>
     public ValueTask<ulong?> RenewAsync(NodeClaim claim) => UpdateAsync(Nodes + claim.Node, Write(claim), claim.Revision);
@@ -75,13 +76,13 @@ public sealed class NatsActorStore : INodeStore
     public async ValueTask<IReadOnlyList<NodeClaim>> ListAsync(CancellationToken cancellationToken)
     {
         var claims = new List<NodeClaim>();
-        await foreach (var key in _bucket.GetKeysAsync([$"{Nodes}*"], cancellationToken: cancellationToken).ConfigureAwait(false))
+        await foreach (var key in (await OpenAsync().ConfigureAwait(false)).GetKeysAsync([$"{Nodes}*"], cancellationToken: cancellationToken).ConfigureAwait(false))
         {
-            var found = await _bucket.TryGetEntryAsync<byte[]>(key, cancellationToken: cancellationToken).ConfigureAwait(false);
+            var found = await (await OpenAsync().ConfigureAwait(false)).TryGetEntryAsync<byte[]>(key, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (found.Success)
             {
                 string[] lines = Encoding.UTF8.GetString(found.Value.Value ?? []).Split('\n');
-                claims.Add(new NodeClaim(Node: key[Nodes.Length..], Run: lines[0], Kinds: [.. lines.Skip(1)], Revision: found.Value.Revision));
+                claims.Add(new NodeClaim(Node: key[Nodes.Length..], Run: lines[0], Kinds: [.. lines.Skip(1).Select(ReadKind)], Revision: found.Value.Revision));
             }
             else if (found.Error is not (NatsKVKeyNotFoundException or NatsKVKeyDeletedException))
             {
@@ -107,12 +108,23 @@ public sealed class NatsActorStore : INodeStore
         // Even the first is an update, from revision 0, as to create would also bring back what was deleted.
         UpdateAsync(Key(actor), json, revision);
 
+    // Opening it twice does no harm, so those who need it at the same moment need not wait for one another.
+    private async ValueTask<INatsKVStore> OpenAsync() => _opened ??= await _buckets.CreateOrUpdateStoreAsync(_config).ConfigureAwait(false);
+
     // A name has no line breaks, nor has the name of a kind.
-    private static byte[] Write(NodeClaim claim) => Encoding.UTF8.GetBytes(string.Join('\n', [claim.Run, .. claim.Kinds]));
+    private static byte[] Write(NodeClaim claim) => Encoding.UTF8.GetBytes(string.Join('\n', [claim.Run, .. claim.Kinds.Select(Write)]));
+
+    private static string Write(KindClaim kind) => string.Create(CultureInfo.InvariantCulture, $"{kind.Generation} {Uri.EscapeDataString(kind.Build)} {kind.Kind}");
+
+    private static KindClaim ReadKind(string line)
+    {
+        var parts = line.Split(' ', 3);
+        return new KindClaim(Kind: parts[2], Build: Uri.UnescapeDataString(parts[1]), Generation: long.Parse(parts[0], CultureInfo.InvariantCulture));
+    }
 
     private async ValueTask<ulong?> UpdateAsync(string key, byte[] value, ulong revision)
     {
-        var saved = await _bucket.TryUpdateAsync(key, value, revision).ConfigureAwait(false);
+        var saved = await (await OpenAsync().ConfigureAwait(false)).TryUpdateAsync(key, value, revision).ConfigureAwait(false);
         if (saved.Success)
         {
             return saved.Value;
@@ -123,7 +135,7 @@ public sealed class NatsActorStore : INodeStore
 
     private async ValueTask<bool> RemoveAsync(string key, ulong revision)
     {
-        var removed = await _bucket.TryPurgeAsync(key, RemovalsKept, new NatsKVDeleteOpts { Revision = revision }).ConfigureAwait(false);
+        var removed = await (await OpenAsync().ConfigureAwait(false)).TryPurgeAsync(key, RemovalsKept, new NatsKVDeleteOpts { Revision = revision }).ConfigureAwait(false);
         return removed.Success || (removed.Error is NatsKVWrongLastRevisionException ? false : throw removed.Error);
     }
 

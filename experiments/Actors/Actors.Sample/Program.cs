@@ -18,7 +18,7 @@ var jetStream = new NatsJSContext(nats);
 await jetStream.CreateOrUpdateStreamAsync(new StreamConfig(commands.Stream, [$"{commands.SubjectPrefix}.*"]), cancellationToken);
 
 var options = new ActorNodeOptions { Name = name, ActorFailed = (actor, error) => Console.WriteLine($"{actor} failed: {error.Message}") };
-await using var node = new ActorNode(options, await NatsActors.OpenAsync(nats, "bank", cancellationToken), TimeProvider.System);
+await using var node = new ActorNode(options, NatsActors.On(nats, "bank"), TimeProvider.System);
 
 if (name is not ("client" or "transfers"))
 {

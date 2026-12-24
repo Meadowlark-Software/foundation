@@ -1,8 +1,6 @@
+using Meadowlark.Foundation.Actors.Web;
 using Meadowlark.Foundation.Web.DependencyInjection;
 using Meadowlark.Foundation.Web.SignIn.DependencyInjection;
-using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.DataProtection.KeyManagement;
-using Microsoft.Extensions.Caching.Distributed;
 
 namespace Meadowlark.Foundation.Actors.Groceries;
 
@@ -16,10 +14,7 @@ internal static class SignIn
 
     public static void AddPeople(this IHostApplicationBuilder builder)
     {
-        builder.Services.AddSingleton<IDistributedCache, SafeNotes>();
-        builder.Services.AddDataProtection().SetApplicationName("groceries");
-        builder.Services.AddOptions<KeyManagementOptions>().Configure<IActors>((keys, actors) => keys.XmlRepository = new SafeKeys(actors));
-
+        builder.AddActorSessions();
         builder.AddCookieSignIn(sessions => sessions with { IsPersistent = true, IdleTimeout = LongestUnused, MaxAge = Longest });
         builder.AddOpenIdSignIn(provider => provider with
         {

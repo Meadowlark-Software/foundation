@@ -2,7 +2,8 @@ namespace Meadowlark.Foundation.Actors;
 
 /// <summary>
 /// Which node owns each actor, as one node sees it: by a fixed rule, or shared out among those that say they run. One of those that
-/// says nothing for a while is taken off, and its actors go to the others.
+/// says nothing for a while is taken off, and its actors go to the others. A kind that is served by several builds is only shared out among
+/// the nodes with the newest, as older code could not read what that writes.
 /// </summary>
 internal sealed class NodePlacement
 {
@@ -48,9 +49,17 @@ internal sealed class NodePlacement
     /// <returns>The node's name, or <see langword="null"/> while none serves the kind.</returns>
     public string? OwnerOf(string kind, string key) => _fixed is not null
         ? _fixed.OwnerOf(kind, key)
-        : RendezvousPlacement.Choose(_nodes.Where(each => each.Kinds.Contains(kind)).Select(each => each.Node), kind, key);
+        : RendezvousPlacement.Choose(Newest(kind), kind, key);
 
     public bool IsHere(ActorPath actor) => actor.Parent is not { } kind || OwnerOf(kind.Name, actor.Name) == _node;
+
+    // Two builds that started at the same moment may be of one generation, and then the build itself decides, for all nodes alike.
+    private IEnumerable<string> Newest(string kind)
+    {
+        var claims = _nodes.SelectMany(node => node.Kinds.Where(each => each.Kind == kind).Select(each => (node.Node, each.Generation, each.Build))).ToList();
+        var (_, generation, build) = claims.OrderByDescending(each => each.Generation).ThenByDescending(each => each.Build, StringComparer.Ordinal).FirstOrDefault();
+        return claims.Where(each => each.Generation == generation && each.Build == build).Select(each => each.Node);
+    }
 
     /// <summary>Sees which nodes there are now, if any may come and go.</summary>
     /// <returns>A task that completes when what was so at the call is known.</returns>
@@ -116,5 +125,5 @@ internal sealed class NodePlacement
     }
 
     private static HashSet<string> Runs(IEnumerable<NodeClaim> nodes) =>
-        nodes.Select(each => $"{each.Node} {each.Run}: {string.Join(' ', each.Kinds.Order(StringComparer.Ordinal))}").ToHashSet(StringComparer.Ordinal);
+        nodes.Select(each => $"{each.Node} {each.Run}: {string.Join(' ', each.Kinds.Select(kind => $"{kind.Kind} {kind.Generation} {kind.Build}").Order(StringComparer.Ordinal))}").ToHashSet(StringComparer.Ordinal);
 }

@@ -7,6 +7,14 @@ namespace Meadowlark.Foundation.Actors.Groceries;
 /// <remarks>Static: it holds nothing.</remarks>
 internal static class Groceries
 {
+    public static void Serve(IActorHost actors)
+    {
+        actors.Serve(GroceryMessage.Kind, _ => new GroceryList());
+        actors.Serve(WeekMessage.Kind, _ => new Week());
+        actors.Serve(CookbookMessage.Kind, _ => new Cookbook());
+        actors.Serve(HabitsMessage.Kind, _ => new Habits());
+    }
+
     /// <summary>Registers the web app, for actors that are registered as <see cref="IActors"/>.</summary>
     public static void AddGroceries(this WebApplicationBuilder builder)
     {
@@ -24,7 +32,6 @@ internal static class Groceries
     public static void UseGroceries(this WebApplication app)
     {
         app.UseWebDefaults();
-        var actors = app.Services.GetRequiredService<IActors>();
-        Api.Map(app.MapApi(), actors, new Live(actors, app.Services.GetRequiredService<TimeProvider>(), app.Lifetime.ApplicationStopping));
+        Api.Map(app.MapApi(), app.Services.GetRequiredService<IActors>());
     }
 }

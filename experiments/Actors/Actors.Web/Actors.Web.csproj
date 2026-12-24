@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../../src/Hosting/Hosting.csproj" />
+    <ProjectReference Include="../../../src/Platform/Platform.csproj" />
+    <ProjectReference Include="../Actors.Nats/Actors.Nats.csproj" />
+    <ProjectReference Include="../Actors.Generators/Actors.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <Import Project="../Actors/build/Actors.targets" />
+</Project>

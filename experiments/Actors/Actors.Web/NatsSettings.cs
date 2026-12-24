@@ -1,7 +1,8 @@
 using System.Text;
 using Meadowlark.Foundation.Hosting;
+using Microsoft.Extensions.Configuration;
 
-namespace Meadowlark.Foundation.Actors.Groceries;
+namespace Meadowlark.Foundation.Actors.Web;
 
 /// <summary>Where the server is that keeps the data, and how to get in.</summary>
 internal sealed record NatsSettings : ICheckedSettings

@@ -9,7 +9,7 @@ internal sealed partial class Habits : IProjection<TripEvent, HabitsMessage, Hab
 
     private void Handle(TripEvent given, EventInfo<HouseholdId> info) => State = given switch
     {
-        TripFinished trip => new HabitsState(trip.Bought.Aggregate(State.Habits, (habits, name) => With(habits, name, info.PublishedAt))),
+        TripFinished trip => new HabitsState(trip.Bought.Aggregate(State.Habits, (habits, bought) => With(habits, bought.Name, info.PublishedAt))),
     };
 
     private HabitsState Handle(GetHabits request) => State;

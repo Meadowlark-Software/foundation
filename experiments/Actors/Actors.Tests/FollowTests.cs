@@ -205,7 +205,9 @@ public sealed class FollowTests : IAsyncDisposable
 
         for (var index = 0; index < 50; index++)
         {
+            // Long enough for the follower to ask again, on a busy computer too, as the actor stops if nobody does for a second.
             await PassAsync();
+            await Task.Delay(TimeSpan.FromMilliseconds(20), TimeProvider.System, Cancellation);
         }
 
         Assert.DoesNotContain("/nappers/n stopping", _seen.Entries);

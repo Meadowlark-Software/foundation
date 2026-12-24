@@ -19,6 +19,7 @@ public sealed class MovingTests : IAsyncDisposable
     private readonly ConcurrentQueue<int> _woken = new();
     private readonly ConcurrentQueue<Exception> _failed = new();
     private readonly List<ActorNode> _nodes = [];
+    private int _rounds;
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -50,6 +51,40 @@ public sealed class MovingTests : IAsyncDisposable
         Assert.Equal(["b"], _homes.Values.Distinct());
         Assert.All(Keys, key => Assert.Contains("\"count\":4", _store[$"/carts/{key}"], StringComparison.Ordinal));
         Assert.Empty(_replaced);
+    }
+
+    [Fact]
+    public async Task ANewBuildTakesAllActorsWhicheverOfTheOldOnesComeOrGo()
+    {
+        var old = await StartAsync("old-1", build: "1");
+        await StartAsync("old-2", build: "1");
+        await PutInUntilAtAsync(old, "old-1", "old-2");
+
+        var first = await StartAsync("new-1", build: "2");
+        await PutInUntilAtAsync(old, "new-1");
+
+        // As when the old version is given another copy before it is gone.
+        await StartAsync("old-3", build: "1");
+        await StartAsync("new-2", build: "2");
+        await PutInUntilAtAsync(old, "new-1", "new-2");
+
+        await old.DisposeAsync();
+        await PutInAllAsync(first);
+        Assert.Equal(["new-1", "new-2"], _homes.Values.Distinct().Order(StringComparer.Ordinal));
+        Assert.All(Keys, key => Assert.Contains($"\"count\":{_rounds}", _store[$"/carts/{key}"], StringComparison.Ordinal));
+        Assert.Empty(_replaced);
+    }
+
+    [Fact]
+    public async Task AKindThatTheNewBuildDoesNotServeStaysWithTheOldOne()
+    {
+        var old = await StartAsync("old", build: "1");
+        await StartAsync("new", build: "2", hasShelf: false);
+
+        await PutInUntilAtAsync(old, "new");
+        await DeliverAsync(old, "c0", new MoveTo("shelf"));
+
+        await UntilAsync(() => CountOnShelf() > 0);
     }
 
     [Fact]
@@ -257,35 +292,46 @@ public sealed class MovingTests : IAsyncDisposable
         ? 0
         : System.Text.Json.JsonElement.Parse(saved).GetProperty("state").GetProperty("count").GetInt32();
 
-    private static async Task PutInAllAsync(ActorNode from)
+    // A node has the actors it had until it hears of the new one, a moment after that has started.
+    private Task PutInUntilAtAsync(ActorNode from, params string[] nodes) => UntilAsync(
+        async () =>
+        {
+            await PutInAllAsync(from);
+            return _homes.Values.Distinct().Order(StringComparer.Ordinal).SequenceEqual(nodes);
+        },
+        TimeSpan.Zero);
+
+    private async Task PutInAllAsync(ActorNode from)
     {
+        _rounds++;
         foreach (var key in Keys)
         {
-            // An actor that is moving may fail to save, and is then given it again, as by Send.
-            var command = new CommandId($"test-{Guid.NewGuid()}", 1);
-            DeliveryOutcome? outcome = null;
-            for (var tries = 0; outcome is not DeliveryOutcome.Handled && tries < 200; tries++)
-            {
-                // Send waits between tries too, as the nodes may not all have seen the change yet.
-                await Task.Delay(TimeSpan.FromMilliseconds(tries == 0 ? 0 : 5), TimeProvider.System, Cancellation);
-                outcome = await from.Get(CartMessage.Kind, key).DeliverAsync(new PutIn(1), null, command, Cancellation);
-            }
-
-            Assert.IsType<DeliveryOutcome.Handled>(outcome);
+            await DeliverAsync(from, key, new PutIn(1));
         }
     }
 
-    private async Task<ActorNode> StartAsync(string name, IActorTransport? transport = null, TimeProvider? time = null, bool serves = true, bool hasShelf = true)
+    private static async Task DeliverAsync(ActorNode from, string key, CartMessage message)
     {
-        var node = new ActorNode(new ActorNodeOptions { Name = name, Replaced = () => _replaced.Enqueue(name), ActorFailed = (_, error) => _failed.Enqueue(error) }, new ActorBackend(transport ?? _network, _store), time ?? _time);
+        // An actor that is moving may fail to save, and is then given it again, as by Send.
+        var command = new CommandId($"test-{Guid.NewGuid()}", 1);
+        DeliveryOutcome? outcome = null;
+        for (var tries = 0; outcome is not DeliveryOutcome.Handled && tries < 200; tries++)
+        {
+            // Send waits between tries too, as the nodes may not all have seen the change yet.
+            await Task.Delay(TimeSpan.FromMilliseconds(tries == 0 ? 0 : 5), TimeProvider.System, Cancellation);
+            outcome = await from.Get(CartMessage.Kind, key).DeliverAsync(message, null, command, Cancellation);
+        }
+
+        Assert.IsType<DeliveryOutcome.Handled>(outcome);
+    }
+
+    private async Task<ActorNode> StartAsync(string name, IActorTransport? transport = null, TimeProvider? time = null, bool serves = true, bool hasShelf = true, string? build = null)
+    {
+        var node = new ActorNode(new ActorNodeOptions { Name = name, Build = build, Replaced = () => _replaced.Enqueue(name), ActorFailed = (_, error) => _failed.Enqueue(error) }, new ActorBackend(transport ?? _network, _store), time ?? _time);
         _nodes.Add(node);
         if (serves)
         {
-            node.Serve(CartMessage.Kind, key =>
-            {
-                _homes[key] = name;
-                return new Cart();
-            });
+            node.Serve(CartMessage.Kind, key => new Cart(() => _homes[key] = name));
             node.Serve(TallyMessage.Kind, _ => new Tally(() => Task.CompletedTask, _ => _woken.Enqueue(1)));
         }
 

@@ -9,6 +9,16 @@ public sealed record ActorNodeOptions
     /// <summary>Gets the node's name, which no other running process may have: letters, digits and hyphens.</summary>
     public required string Name { get; init; }
 
+    /// <summary>
+    /// Gets what tells this build of the actors from others, or <see langword="null"/> to go by the assemblies of each actor and its
+    /// messages.
+    /// </summary>
+    /// <remarks>
+    /// When a node starts with a build that the others do not have, all actors of the kinds it serves move to it, as only new code can read what
+    /// both write. Give the version of the whole app if what is saved has records of yet other assemblies.
+    /// </remarks>
+    public string? Build { get; init; }
+
     /// <summary>Gets how long an ask or delivery to another node waits when the caller does not say.</summary>
     public TimeSpan ReplyTimeout { get; init; } = DefaultReplyTimeout;
 
