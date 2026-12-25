@@ -579,3 +579,4 @@ virtual Meadowlark.Foundation.Processes.ChunkReader.Invoke(long offset, System.S
 ~override Meadowlark.Foundation.Processes.ValueOffset.ToString() -> string
 Meadowlark.Foundation.Processes.IWindow.IsMinimized() -> bool
 Meadowlark.Foundation.Processes.IWindow.Place(int left, int top, int width, int height, bool ignoreSizeLimits = false) -> bool
+static Meadowlark.Foundation.Processes.LoadedModule.WithBuildReadOnDemand(Meadowlark.Foundation.Processes.ModuleImage! image, System.Func<string?>! readBuild) -> Meadowlark.Foundation.Processes.LoadedModule!

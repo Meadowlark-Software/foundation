@@ -7,6 +7,8 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+## 0.24.0 (2026-12-25)
+
 ### Every package
 
 - **Changed** Every package is at 0.24.0, because `meadowlark-messages` and the schematics write different output on
