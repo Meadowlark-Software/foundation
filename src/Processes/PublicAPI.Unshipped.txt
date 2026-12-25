@@ -1,2 +1,1 @@
 #nullable enable
-static Meadowlark.Foundation.Processes.LoadedModule.WithBuildReadOnDemand(Meadowlark.Foundation.Processes.ModuleImage! image, System.Func<string?>! readBuild) -> Meadowlark.Foundation.Processes.LoadedModule!
