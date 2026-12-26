@@ -180,7 +180,9 @@ public static class WebPipelineExtensions
     /// A SameSite cookie is still sent from a sibling subdomain, so this step refuses what SameSite does not. A warning is
     /// logged at most once a minute, with a count of refusals not logged, and each refusal is counted by
     /// <c>meadowlark.web.refusals</c> on the <c>Meadowlark.Foundation.Web</c> meter, tagged <c>reason</c>
-    /// <c>crossSite</c>. Add this step before routing, so no endpoint, sign-in, or rate limit sees the request.
+    /// <c>crossSite</c>. The warning does not name the request's path, which can hold a secret; the path is in the
+    /// <c>RequestPath</c> scope that ASP.NET Core gives each log record, and in the request's trace. Add this step before
+    /// routing, so no endpoint, sign-in, or rate limit sees the request.
     /// </remarks>
     public static IApplicationBuilder UseCrossSiteProtection(this IApplicationBuilder app)
     {
@@ -198,7 +200,7 @@ public static class WebPipelineExtensions
             }
 
             var site = context.Request.Headers[CrossSiteRequestGuard.HeaderName].ToString();
-            refusals.Refused(context.Request.Method, context.Request.Path.ToString(), site);
+            refusals.Refused(context.Request.Method, site);
             metrics.CrossSiteRefused();
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
         });

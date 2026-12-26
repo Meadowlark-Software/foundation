@@ -30,10 +30,17 @@ public sealed record ServiceDefaultSettings
     /// span tags. Case is ignored.
     /// </para>
     /// <para>
-    /// The text of an exception is exported as it is, so do not put the path in one. Other log providers, such as the
-    /// console, are not changed: ASP.NET Core logs each request's address at the <c>Information</c> level, so keep the
-    /// <c>Microsoft.AspNetCore</c> category at <c>Warning</c> where their output is kept.
+    /// The text of an exception is exported as it is, so do not put the path in one.
     /// </para>
+    /// <para>
+    /// Other log providers, such as the console, are not changed. Where their output is kept, do the following:
+    /// </para>
+    /// <list type="bullet">
+    /// <item>Keep the <c>Microsoft.AspNetCore</c> category at <c>Warning</c>, because ASP.NET Core logs each request's address at <c>Information</c>.</item>
+    /// <item>Leave the provider's <c>IncludeScopes</c> off, because ASP.NET Core adds the path to the scope of every record written during a request.</item>
+    /// <item>If the service requests such a path itself, keep <c>System.Net.Http.HttpClient</c> at <c>Warning</c> too.</item>
+    /// <item>Do not log the path in the service's own messages. The Foundation packages do not log it in theirs.</item>
+    /// </list>
     /// </remarks>
     public IReadOnlyList<string> SecretPaths { get; init; } = [];
 }

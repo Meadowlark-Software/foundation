@@ -3,15 +3,13 @@ using Microsoft.Extensions.Logging;
 namespace Meadowlark.Foundation.Web;
 
 /// <summary>
-/// Logs the cross-site guard's refusals at most once a minute, with a count of those not logged, and truncates the path
-/// and <c>Sec-Fetch-Site</c> so a page cannot fill the log.
+/// Logs the cross-site guard's refusals at most once a minute, with a count of those not logged, and truncates
+/// <c>Sec-Fetch-Site</c> so a page cannot fill the log.
 /// </summary>
+/// <remarks>The path is not logged, because it can hold a secret and the guard runs before the request has a route.</remarks>
 internal sealed class CrossSiteRefusalLog
 {
-    /// <summary>The maximum path length logged; a longer path is truncated with an ellipsis.</summary>
-    public const int LongestPath = 200;
-
-    /// <summary>The maximum <c>Sec-Fetch-Site</c> length logged, longer than any a browser sends.</summary>
+    /// <summary>The maximum <c>Sec-Fetch-Site</c> length logged, longer than any a browser sends; a longer one is truncated with an ellipsis.</summary>
     public const int LongestSite = 32;
 
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
@@ -28,7 +26,7 @@ internal sealed class CrossSiteRefusalLog
         _time = time;
     }
 
-    public void Refused(string method, string path, string site)
+    public void Refused(string method, string site)
     {
         int unlogged;
         lock (_gate)
@@ -45,9 +43,6 @@ internal sealed class CrossSiteRefusalLog
             _unlogged = 0;
         }
 
-        WebLog.CrossSiteRefused(_logger, method, Shorten(path, LongestPath), Shorten(site, LongestSite), unlogged);
+        WebLog.CrossSiteRefused(_logger, method, site.Length <= LongestSite ? site : string.Concat(site.AsSpan(0, LongestSite), "…"), unlogged);
     }
-
-    private static string Shorten(string value, int longest) =>
-        value.Length <= longest ? value : string.Concat(value.AsSpan(0, longest), "…");
 }
