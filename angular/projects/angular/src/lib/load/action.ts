@@ -1,5 +1,5 @@
 import type { Signal } from '@angular/core';
-import { DestroyRef, computed, inject, signal } from '@angular/core';
+import { DestroyRef, computed, inject, signal, untracked } from '@angular/core';
 import type { Observable, Subscription } from 'rxjs';
 import { defer } from 'rxjs';
 import type { Failure } from './failure';
@@ -44,16 +44,22 @@ export interface Action<A> {
  * Call it in an injection context. Only one run is in progress at a time; {@link Action.run} does nothing meanwhile.
  * Starting a run clears the last failure. A request that throws synchronously fails like any other. A request that
  * completes without a value ends the run without calling `onDone`. A run in progress is canceled when the component is
- * destroyed.
+ * destroyed; if the request is a promise, it runs on, and its result is ignored.
+ *
+ * {@link Action.run} can be called in an effect: neither the signals the request reads nor the action's own run the
+ * effect again.
  *
  * It throws if a failure would show nothing: if there is no text for `failed` in {@link ActionOptions.words} or from
  * {@link provideFailureWords}, and no {@link ActionOptions.onFailed}. With only `onFailed`, `problem` is always `null`.
  *
- * @param request - A function that returns the request for an argument.
+ * @param request - A function that returns the request for an argument, as an observable or a promise.
  * @param options - The action's options.
  * @returns The action.
  */
-export function action<A = void, T = unknown>(request: (argument: A) => Observable<T>, options: ActionOptions<NoInfer<A>, T> = {}): Action<A> {
+export function action<A = void, T = unknown>(
+    request: ((argument: A) => Observable<T>) | ((argument: A) => Promise<T>),
+    options: ActionOptions<NoInfer<A>, T> = {},
+): Action<A> {
     const words = failureWordsOrNull<[A]>(options.words ?? {});
     if (words === null && options.onFailed === undefined) {
         throw new Error(NO_WORDS);
@@ -67,36 +73,42 @@ export function action<A = void, T = unknown>(request: (argument: A) => Observab
         current?.unsubscribe();
     });
 
+    const run = (argument: A): void => {
+        if (under() !== null) {
+            return;
+        }
+
+        const mine = { argument };
+        under.set(mine);
+        last.set(null);
+        current = defer(() => request(argument)).subscribe({
+            next: (value) => {
+                under.set(null);
+                options.onDone?.(value, argument);
+            },
+            error: (error: unknown) => {
+                under.set(null);
+                const failure = failureOf(error);
+                last.set({ failure, problem: words?.(failure, argument) ?? null });
+                options.onFailed?.(failure, argument, error);
+            },
+            complete: () => {
+                // Only a run that returned no value is in progress here. `onDone` may have started the next run.
+                if (under() === mine) {
+                    under.set(null);
+                }
+            },
+        });
+    };
+
     return {
         pending: computed(() => under()?.argument ?? null),
         running: computed(() => under() !== null),
         failure: computed(() => last()?.failure ?? null),
         problem: computed(() => last()?.problem ?? null),
         run: (argument: A) => {
-            if (under() !== null) {
-                return;
-            }
-
-            const mine = { argument };
-            under.set(mine);
-            last.set(null);
-            current = defer(() => request(argument)).subscribe({
-                next: (value) => {
-                    under.set(null);
-                    options.onDone?.(value, argument);
-                },
-                error: (error: unknown) => {
-                    under.set(null);
-                    const failure = failureOf(error);
-                    last.set({ failure, problem: words?.(failure, argument) ?? null });
-                    options.onFailed?.(failure, argument, error);
-                },
-                complete: () => {
-                    // Only a run that returned no value is in progress here. `onDone` may have started the next run.
-                    if (under() === mine) {
-                        under.set(null);
-                    }
-                },
+            untracked(() => {
+                run(argument);
             });
         },
         clearProblem: () => {

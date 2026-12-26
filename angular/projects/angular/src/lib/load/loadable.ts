@@ -1,6 +1,6 @@
 import { DOCUMENT, isPlatformServer } from '@angular/common';
 import type { Signal } from '@angular/core';
-import { DestroyRef, PLATFORM_ID, inject, signal } from '@angular/core';
+import { DestroyRef, PLATFORM_ID, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { Observable } from 'rxjs';
 import { Subject, catchError, defer, map, of, startWith, switchMap } from 'rxjs';
@@ -76,13 +76,20 @@ interface LoadRequest<A> {
  * @remarks
  * Call it in an injection context; loading and polling stop when the component is destroyed. Nothing loads until the
  * first {@link Loadable.reload}, although the state is `loading`, so call `reload` once, such as in the constructor. A
- * request that throws synchronously fails like any other.
+ * request that throws synchronously fails like any other. The request of a load that is canceled is aborted if it is an
+ * observable from `HttpClient`; a promise runs on, and its answer is ignored.
  *
- * @param request - A function that returns the request for an argument.
+ * {@link Loadable.reload} can be called in an effect: the signals the request reads do not run the effect again. To
+ * reload whenever the argument changes, use {@link reloadOnChange}.
+ *
+ * @param request - A function that returns the request for an argument, as an observable or a promise.
  * @param options - The loadable's options.
  * @returns The loadable.
  */
-export function loadable<T, A = void>(request: (argument: A) => Observable<T>, options: LoadableOptions<T> = {}): Loadable<T, A> {
+export function loadable<T, A = void>(
+    request: ((argument: A) => Observable<T>) | ((argument: A) => Promise<T>),
+    options: LoadableOptions<T> = {},
+): Loadable<T, A> {
     const requests = new Subject<LoadRequest<A>>();
     const state = signal<LoadState<T>>({ state: 'loading' });
     const value = signal<T | null>(null);
@@ -115,8 +122,10 @@ export function loadable<T, A = void>(request: (argument: A) => Observable<T>, o
         state: state.asReadonly(),
         value: value.asReadonly(),
         reload: (argument: A) => {
-            poller?.started(argument);
-            requests.next({ argument, quiet: false });
+            untracked(() => {
+                poller?.started(argument);
+                requests.next({ argument, quiet: false });
+            });
         },
     };
 }

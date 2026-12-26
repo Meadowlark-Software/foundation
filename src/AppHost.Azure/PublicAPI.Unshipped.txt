@@ -1,1 +1,4 @@
 #nullable enable
+Meadowlark.Foundation.AppHost.Azure.DeployStepBuilderExtensions
+static Meadowlark.Foundation.AppHost.Azure.DeployStepBuilderExtensions.RunContainerAppJobOnDeploy<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! job) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
+static Meadowlark.Foundation.AppHost.Azure.DeployStepBuilderExtensions.WithRevisionCheck(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Azure.AppContainers.AzureContainerAppEnvironmentResource!>! environment) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Azure.AppContainers.AzureContainerAppEnvironmentResource!>!

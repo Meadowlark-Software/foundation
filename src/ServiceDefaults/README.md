@@ -23,6 +23,13 @@ builder.AddServiceDefaults(settings => settings with
 });
 ```
 
+If a path holds a secret, such as a private calendar feed at `/api/calendar/{token}`, list the part before the secret in
+`SecretPaths`. Exported logs and traces then show `/api/calendar/[secret]`.
+
+```csharp
+builder.AddServiceDefaults(settings => settings with { SecretPaths = ["/api/calendar"] });
+```
+
 ## Health probes
 
 `AddServiceDefaults` binds `Health` to `HealthEndpointSettings`. Set its port to serve the liveness and readiness probes

@@ -9,13 +9,15 @@ namespace Meadowlark.Foundation.AppHost.Azure.DependencyInjection;
 internal static class AppHostAzureServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="IContainerAppJobRunner"/>, which the migration job's deploy step resolves. Aspire's Azure
-    /// hosting registers the credential.
+    /// Registers <see cref="IContainerAppJobRunner"/> and <see cref="IContainerAppRevisions"/>, which the deploy steps
+    /// resolve. Aspire's Azure hosting registers the credential.
     /// </summary>
     public static IServiceCollection AddAppHostAzureServices(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.AddHttpClient<IContainerAppJobRunner, ArmContainerAppJobRunner>();
+        services.AddHttpClient<IResourceManagerClient, HttpResourceManagerClient>();
+        services.TryAddTransient<IContainerAppJobRunner, ArmContainerAppJobRunner>();
+        services.TryAddTransient<IContainerAppRevisions, ArmContainerAppRevisions>();
         return services;
     }
 }

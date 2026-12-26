@@ -1,23 +1,14 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Text.Json;
-using Aspire.Hosting.Azure;
-using Azure.Core;
 using Microsoft.Extensions.Logging;
 
 namespace Meadowlark.Foundation.AppHost.Azure;
 
 /// <summary>
-/// Provides an <see cref="IContainerAppJobRunner"/> that uses the Azure Resource Manager REST API with the identity
-/// that Aspire deploys with.
+/// Provides an <see cref="IContainerAppJobRunner"/> that asks Azure Resource Manager.
 /// </summary>
 internal sealed class ArmContainerAppJobRunner : IContainerAppJobRunner
 {
-    /// <summary>The Microsoft.App API version that Aspire 17 deploys jobs with.</summary>
-    internal const string ApiVersion = "2025-07-01";
-
-    internal static readonly Uri ResourceManager = new("https://management.azure.com");
-
     /// <summary>The interval between requests for the execution's status.</summary>
     internal static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(10);
 
@@ -27,18 +18,13 @@ internal sealed class ArmContainerAppJobRunner : IContainerAppJobRunner
     /// </summary>
     internal static readonly TimeSpan Deadline = TimeSpan.FromMinutes(35);
 
-    private const string Scope = "https://management.azure.com/.default";
-
-    private readonly HttpClient _http;
-    private readonly ITokenCredentialProvider _credentials;
+    private readonly IResourceManagerClient _azure;
     private readonly TimeProvider _time;
     private readonly ILogger<ArmContainerAppJobRunner> _logger;
 
-    public ArmContainerAppJobRunner(
-        HttpClient http, ITokenCredentialProvider credentials, TimeProvider time, ILogger<ArmContainerAppJobRunner> logger)
+    public ArmContainerAppJobRunner(IResourceManagerClient azure, TimeProvider time, ILogger<ArmContainerAppJobRunner> logger)
     {
-        _http = http;
-        _credentials = credentials;
+        _azure = azure;
         _time = time;
         _logger = logger;
     }
@@ -80,7 +66,7 @@ internal sealed class ArmContainerAppJobRunner : IContainerAppJobRunner
     // Azure returns 200 with the execution, or 202 with a Location to poll until it returns 200.
     private async Task<string> StartAsync(string jobId, CancellationToken cancellationToken)
     {
-        using var response = await SendAsync(HttpMethod.Post, new Uri(ResourceManager, $"{jobId}/start?api-version={ApiVersion}"), cancellationToken);
+        using var response = await _azure.SendAsync(HttpMethod.Post, HttpResourceManagerClient.AddressOf($"{jobId}/start"), cancellationToken);
         if (response.StatusCode == HttpStatusCode.OK)
         {
             return await ExecutionNameAsync(response, jobId, cancellationToken);
@@ -88,13 +74,13 @@ internal sealed class ArmContainerAppJobRunner : IContainerAppJobRunner
 
         if (response.StatusCode != HttpStatusCode.Accepted || response.Headers.Location is not { } location)
         {
-            throw await RefusalAsync(response, $"start '{jobId}'", cancellationToken);
+            throw await HttpResourceManagerClient.RefusalAsync(response, $"start '{jobId}'", cancellationToken);
         }
 
         while (true)
         {
             await Task.Delay(response.Headers.RetryAfter?.Delta ?? PollInterval, _time, cancellationToken);
-            using var poll = await SendAsync(HttpMethod.Get, location, cancellationToken);
+            using var poll = await _azure.SendAsync(HttpMethod.Get, location, cancellationToken);
             if (poll.StatusCode == HttpStatusCode.OK)
             {
                 return await ExecutionNameAsync(poll, jobId, cancellationToken);
@@ -102,34 +88,19 @@ internal sealed class ArmContainerAppJobRunner : IContainerAppJobRunner
 
             if (poll.StatusCode != HttpStatusCode.Accepted)
             {
-                throw await RefusalAsync(poll, $"start '{jobId}'", cancellationToken);
+                throw await HttpResourceManagerClient.RefusalAsync(poll, $"start '{jobId}'", cancellationToken);
             }
         }
     }
 
     private async Task<string> StatusAsync(string jobId, string execution, CancellationToken cancellationToken)
     {
-        using var response = await SendAsync(
-            HttpMethod.Get, new Uri(ResourceManager, $"{jobId}/executions/{execution}?api-version={ApiVersion}"), cancellationToken);
-        if (response.StatusCode != HttpStatusCode.OK)
-        {
-            throw await RefusalAsync(response, $"read the execution '{execution}' of '{jobId}'", cancellationToken);
-        }
-
-        using var body = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
+        using var body = await _azure.GetAsync($"{jobId}/executions/{execution}", cancellationToken);
         return body.RootElement.TryGetProperty("properties", out var properties)
                && properties.TryGetProperty("status", out var status)
                && status.GetString() is { } value
             ? value
             : throw new InvalidOperationException($"Azure returned no 'properties.status' for the execution '{execution}' of '{jobId}'.");
-    }
-
-    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, Uri uri, CancellationToken cancellationToken)
-    {
-        var token = await _credentials.TokenCredential.GetTokenAsync(new TokenRequestContext([Scope]), cancellationToken);
-        using var request = new HttpRequestMessage(method, uri);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token.Token);
-        return await _http.SendAsync(request, cancellationToken);
     }
 
     private static async Task<string> ExecutionNameAsync(HttpResponseMessage response, string jobId, CancellationToken cancellationToken)
@@ -139,8 +110,4 @@ internal sealed class ArmContainerAppJobRunner : IContainerAppJobRunner
             ? value
             : throw new InvalidOperationException($"Azure started '{jobId}' but returned no execution name.");
     }
-
-    // Azure's error body names the cause, such as a missing role, and holds no secret.
-    private static async Task<InvalidOperationException> RefusalAsync(HttpResponseMessage response, string what, CancellationToken cancellationToken) =>
-        new($"Azure returned {(int)response.StatusCode} for a request to {what}; expected 200. {await response.Content.ReadAsStringAsync(cancellationToken)}");
 }

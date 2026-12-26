@@ -1,7 +1,7 @@
 import type { Signal } from '@angular/core';
-import { computed, signal } from '@angular/core';
+import { computed, signal, untracked } from '@angular/core';
 import type { Observable } from 'rxjs';
-import { catchError, map, throwError } from 'rxjs';
+import { catchError, defer, map, throwError } from 'rxjs';
 import type { Failure } from './failure';
 import { failureOf } from './failure';
 import type { LoadState } from './loadable';
@@ -65,19 +65,21 @@ interface PageRequest<A> {
  * @remarks
  * Call it in an injection context; loading stops when the component is destroyed. Nothing loads until the first
  * {@link PagedLoadable.reload}. The API orders the rows: pass the order as the argument, such as from
- * {@link sortOrderFrom}, and reload when it changes.
+ * {@link sortOrderFrom}, and reload when it changes, such as with {@link reloadOnChange}.
  *
- * @param request - A function that returns the request for an argument and the cursor of the page to load, or `null` for the first page.
+ * @param request - A function that returns the request for an argument and the cursor of the page to load, or `null` for the first page, as an observable or a promise.
  * @returns The paged loadable.
  */
-export function pagedLoadable<T, A = void>(request: (argument: A, after: string | null) => Observable<Page<T>>): PagedLoadable<T, A> {
+export function pagedLoadable<T, A = void>(
+    request: ((argument: A, after: string | null) => Observable<Page<T>>) | ((argument: A, after: string | null) => Promise<Page<T>>),
+): PagedLoadable<T, A> {
     const items = signal<readonly T[]>([]);
     const next = signal<string | null>(null);
     const current = signal<PageRequest<A> | null>(null);
     /** Whether the first page has arrived since the last reload. */
     const started = signal(false);
     const pageOf = ({ argument, after }: PageRequest<A>): Observable<{ readonly page: Page<T>; readonly after: string | null }> =>
-        request(argument, after).pipe(
+        defer(() => request(argument, after)).pipe(
             map((page) => ({ page, after })),
             // The first page has no cursor to refuse, so this starts again only once.
             catchError((error: unknown) =>
@@ -118,13 +120,15 @@ export function pagedLoadable<T, A = void>(request: (argument: A, after: string 
             pages.reload(first);
         },
         loadMore: () => {
-            const first = current();
-            const after = next();
-            if (first === null || after === null || pages.state().state === 'loading') {
-                return;
-            }
+            untracked(() => {
+                const first = current();
+                const after = next();
+                if (first === null || after === null || pages.state().state === 'loading') {
+                    return;
+                }
 
-            pages.reload({ argument: first.argument, after });
+                pages.reload({ argument: first.argument, after });
+            });
         },
     };
 }

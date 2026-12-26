@@ -31,7 +31,7 @@ export interface Action<A> {
 }
 
 // @public
-export function action<A = void, T = unknown>(request: (argument: A) => Observable<T>, options?: ActionOptions<NoInfer<A>, T>): Action<A>;
+export function action<A = void, T = unknown>(request: ((argument: A) => Observable<T>) | ((argument: A) => Promise<T>), options?: ActionOptions<NoInfer<A>, T>): Action<A>;
 
 // @public
 export interface ActionOptions<A, T> {
@@ -66,6 +66,15 @@ export class BrowserNavigation {
 }
 
 // @public
+export interface ClipboardCopy {
+    copy(text: string): void;
+    readonly outcome: Signal<'copied' | 'failed' | null>;
+}
+
+// @public
+export function clipboardCopy(shownMs?: number): ClipboardCopy;
+
+// @public
 export abstract class Clock {
     abstract now(): number;
     // (undocumented)
@@ -75,6 +84,9 @@ export abstract class Clock {
 }
 
 // @public
+export const COPY_SHOWN_MS = 2000;
+
+// @public
 export interface DebouncedRequest<T> {
     retry(): void;
     readonly state: Signal<RequestState<T>>;
@@ -82,7 +94,7 @@ export interface DebouncedRequest<T> {
 }
 
 // @public
-export function debouncedRequest<I, T>(input: Signal<I | undefined>, send: (input: I) => Observable<T>, debounceMs?: number): DebouncedRequest<T>;
+export function debouncedRequest<I, T>(input: Signal<I | undefined>, send: ((input: I) => Observable<T>) | ((input: I) => Promise<T>), debounceMs?: number): DebouncedRequest<T>;
 
 // @public
 export interface Failure {
@@ -100,6 +112,9 @@ export type FailureReason = 'unreachable' | 'signIn' | 'noAccess' | 'gone' | 'co
 
 // @public
 export type FailureWords = OwnFailureWords & Required<Pick<OwnFailureWords, 'failed'>>;
+
+// @public
+export function focusHeadingOnNavigation(onNewPage?: () => void): void;
 
 // @public
 export function injectFailureWords(own?: OwnFailureWords): (failure: Failure) => string;
@@ -147,7 +162,7 @@ export interface Loadable<T, A> {
 }
 
 // @public
-export function loadable<T, A = void>(request: (argument: A) => Observable<T>, options?: LoadableOptions<T>): Loadable<T, A>;
+export function loadable<T, A = void>(request: ((argument: A) => Observable<T>) | ((argument: A) => Promise<T>), options?: LoadableOptions<T>): Loadable<T, A>;
 
 // @public
 export interface LoadableOptions<T> {
@@ -206,7 +221,7 @@ export interface PagedLoadable<T, A> {
 }
 
 // @public
-export function pagedLoadable<T, A = void>(request: (argument: A, after: string | null) => Observable<Page<T>>): PagedLoadable<T, A>;
+export function pagedLoadable<T, A = void>(request: ((argument: A, after: string | null) => Observable<Page<T>>) | ((argument: A, after: string | null) => Promise<Page<T>>)): PagedLoadable<T, A>;
 
 // @public
 export interface PageLoad<T> {
@@ -284,6 +299,11 @@ export interface RelativeTimeOptions {
 
 // @public
 export type RelativeTimeUnit = 'year' | 'month' | 'day' | 'hour' | 'minute';
+
+// @public
+export function reloadOnChange<A extends string | number | boolean | object | null>(load: {
+    reload(argument: A): void;
+}, argument: () => NoInfer<A> | undefined): void;
 
 // @public
 export function reloadOnStaleChunk(error: NavigationError): void;

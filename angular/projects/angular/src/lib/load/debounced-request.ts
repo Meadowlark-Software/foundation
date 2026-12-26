@@ -36,13 +36,13 @@ export interface DebouncedRequest<T> {
  * becomes `undefined` cancels any request waiting or in progress and returns the state to `idle`.
  *
  * @param input - The input to send.
- * @param send - A function that returns the request for an input.
+ * @param send - A function that returns the request for an input, as an observable or a promise.
  * @param debounceMs - The time the input must stay unchanged, in milliseconds. The default is {@link REQUEST_DEBOUNCE_MS}.
  * @returns The request.
  */
 export function debouncedRequest<I, T>(
     input: Signal<I | undefined>,
-    send: (input: I) => Observable<T>,
+    send: ((input: I) => Observable<T>) | ((input: I) => Promise<T>),
     debounceMs: number = REQUEST_DEBOUNCE_MS,
 ): DebouncedRequest<T> {
     const state = signal<RequestState<T>>({ state: 'idle' });

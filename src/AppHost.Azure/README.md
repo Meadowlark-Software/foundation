@@ -1,7 +1,7 @@
 # Meadowlark.Foundation.AppHost.Azure
 
 Publishes an Aspire app host to Azure Container Apps: the service database on Azure Database for PostgreSQL, Key Vault
-data protection, the ingress's forwarded headers, allowed hosts, and low-cost settings.
+data protection, the ingress's forwarded headers, allowed hosts, deploy checks, and low-cost settings.
 
 ```csharp
 using Meadowlark.Foundation.AppHost;
@@ -54,6 +54,23 @@ var database = builder.AddAzureServiceDatabase(
     "quartermaster",
     "../MigrationService/MigrationService.csproj",
     names: new AzureServiceDatabaseNames { Server = "postgres", Vault = "postgres-vault", Migrations = "migrations" });
+```
+
+## Deploy steps
+
+A deployment succeeds once Azure has accepted the new revisions, even if one then refuses to start and the old one keeps
+serving. `WithRevisionCheck` makes `aspire deploy` wait for each app's new revision to start, and fail if one does not.
+
+`RunContainerAppJobOnDeploy` runs a job on every deployment and waits for it to succeed. Use it for a job that is safe to
+run again, such as an import that adds only what is missing.
+
+```csharp
+builder.AddAzureContainerAppEnvironment("orders-env").WithRevisionCheck();
+
+builder.AddDotnetProject("orders-import", "../Import.Host/Import.Host.csproj")
+    .WithServiceDatabase(database)
+    .PublishAsAzureContainerAppJob()
+    .RunContainerAppJobOnDeploy();
 ```
 
 ## Lower cost
