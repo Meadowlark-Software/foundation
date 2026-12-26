@@ -9,9 +9,9 @@ namespace Meadowlark.Foundation.Web;
 /// <remarks>
 /// The request is answered 503 as a problem whose code is <see cref="Code"/>, with a <c>Retry-After</c> header and the
 /// problem's <c>retryAfterSeconds</c> when <see cref="RetryAfter"/> is set. This applies to minimal endpoints and
-/// controllers. If the response has already started, the request fails instead. Each 503 is logged as a warning.
-/// Exceptions of other types listed in <see cref="WebDefaults.ServiceUnavailableExceptions"/> are answered 503 too, and
-/// an <see cref="IPersonRoles"/> throws <see cref="PersonRolesUnavailableException"/> instead.
+/// controllers. If the response has already started, the request fails instead. Each 503 is logged as a warning that
+/// names the route. Exceptions of other types listed in <see cref="WebDefaults.ServiceUnavailableExceptions"/> are
+/// answered 503 too, and an <see cref="IPersonRoles"/> throws <see cref="PersonRolesUnavailableException"/> instead.
 /// </remarks>
 public sealed class ServiceUnavailableException : Exception
 {

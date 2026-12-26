@@ -14,8 +14,8 @@ internal static partial class WebLog
     [LoggerMessage(
         EventId = 2,
         Level = LogLevel.Warning,
-        Message = "Refused {Method} {Path} because the browser reported that it came from {SecFetchSite}, not the site's own pages. {Unlogged} more requests were refused since the previous warning.")]
-    public static partial void CrossSiteRefused(ILogger logger, string method, string path, string secFetchSite, int unlogged);
+        Message = "Refused a {Method} request because the browser reported that it came from {SecFetchSite}, not the site's own pages. {Unlogged} more requests were refused since the previous warning.")]
+    public static partial void CrossSiteRefused(ILogger logger, string method, string secFetchSite, int unlogged);
 
     [LoggerMessage(
         EventId = 3,
@@ -26,8 +26,8 @@ internal static partial class WebLog
     [LoggerMessage(
         EventId = 4,
         Level = LogLevel.Warning,
-        Message = "Answered {Method} {Path} with 503 because a dependency is temporarily unavailable.")]
-    public static partial void ServiceUnavailable(ILogger logger, string method, string path, Exception exception);
+        Message = "Answered {Method} {Route} with 503 because a dependency is temporarily unavailable.")]
+    public static partial void ServiceUnavailable(ILogger logger, string method, string route, Exception exception);
 
     [LoggerMessage(
         EventId = 5,

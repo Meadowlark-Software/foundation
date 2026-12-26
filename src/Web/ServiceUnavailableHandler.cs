@@ -3,6 +3,7 @@ using Meadowlark.Foundation.Web.Sessions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -17,12 +18,16 @@ namespace Meadowlark.Foundation.Web;
 /// <remarks>
 /// ASP.NET logs nothing for an exception a handler handles. A <see cref="PersonRolesUnavailableException"/> comes from
 /// authentication, before authorization, so no request that needs a signed-in person continues without the roles: a
-/// check that refuses a role, such as <c>suspended</c>, would otherwise let the person in.
+/// check that refuses a role, such as <c>suspended</c>, would otherwise let the person in. The warning names the route
+/// instead of the path, which can hold a secret.
 /// </remarks>
 internal sealed class ServiceUnavailableHandler : IExceptionHandler
 {
     /// <summary>The maximum <c>Retry-After</c> sent, so a mistaken wait does not overflow the header.</summary>
     internal static readonly TimeSpan LongestRetryAfter = TimeSpan.FromDays(1);
+
+    /// <summary>What is logged for a request that matched no route, or failed before it was routed.</summary>
+    private const string NoRoute = "(no route)";
 
     private readonly IProblemDetailsService _problems;
     private readonly ServiceUnavailableOptions _options;
@@ -56,7 +61,7 @@ internal sealed class ServiceUnavailableHandler : IExceptionHandler
             return false;
         }
 
-        WebLog.ServiceUnavailable(_logger, httpContext.Request.Method, httpContext.Request.Path.ToString(), exception);
+        WebLog.ServiceUnavailable(_logger, httpContext.Request.Method, RouteOf(httpContext), exception);
         httpContext.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
         var problem = new ProblemDetails
         {
@@ -74,4 +79,11 @@ internal sealed class ServiceUnavailableHandler : IExceptionHandler
         return await _problems.TryWriteAsync(new ProblemDetailsContext { HttpContext = httpContext, ProblemDetails = problem, Exception = exception })
             .ConfigureAwait(false);
     }
+
+    // The exception handler clears the request's endpoint before it calls this one, and keeps it on the feature. A pattern
+    // is written with or without its first slash, so the log always has one.
+    private static string RouteOf(HttpContext context) =>
+        context.Features.Get<IExceptionHandlerFeature>()?.Endpoint is RouteEndpoint { RoutePattern.RawText: { } pattern }
+            ? $"/{pattern.TrimStart('/')}"
+            : NoRoute;
 }

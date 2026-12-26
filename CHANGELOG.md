@@ -7,6 +7,24 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.26.0, because two warnings of `Meadowlark.Foundation.Web` no longer name the request's
+  path; the changes are below.
+
+### Meadowlark.Foundation.ServiceDefaults
+
+- **Changed** The docs of `ServiceDefaultSettings.SecretPaths` list everything that keeps such a path out of the console
+  and other log providers. Besides the level of `Microsoft.AspNetCore`, leave `IncludeScopes` off.
+
+### Meadowlark.Foundation.Web
+
+- **Fixed** The warnings for a refused cross-site request and for a 503 from an unavailable dependency no longer write a
+  secret in the request's path, such as a private feed's token, to every log provider. The 503's names the route instead,
+  such as `/api/calendar/{token}`. The cross-site refusal's names neither, because it comes before routing.
+- **Upgrading** If a log query or an alert reads `Path` from either warning, read `Route` from the 503's, and the
+  `RequestPath` scope that ASP.NET Core adds from the cross-site refusal's.
+
 ## 0.25.0 (2026-12-26)
 
 ### Every package
