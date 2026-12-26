@@ -33,6 +33,17 @@ constructor() {
 }
 ```
 
+A request is an observable or a promise. `reloadOnChange` loads a value again whenever its argument changes, and waits
+while the argument is `undefined`.
+
+```ts
+readonly order = loadable((id: string) => this.api.order(id));
+
+constructor() {
+    reloadOnChange(this.order, () => this.orderId());
+}
+```
+
 `pagedLoadable` loads rows a page at a time from an API that returns a `Page`, as `ToPageAsync` in the .NET Postgres
 package does. Use `loadMore()` and `hasMore` for a "more" button. Its state stays ready with the rows while a later page
 loads or fails, and `moreFailure` holds that page's failure.
@@ -114,6 +125,24 @@ pipe with `provideRelativeTime`.
 
 ```html
 {{ order.placedAt | ago: now() : { numeric: 'always', missing: m.never() } }}
+```
+
+## Navigation and the clipboard
+
+Call `focusHeadingOnNavigation()` in the constructor of the component that holds the router outlet. It moves the focus to
+each new page's heading, so that a screen reader announces the page.
+
+`clipboardCopy` copies text, and its `outcome` signal is `'copied'` or `'failed'` for a moment afterward.
+
+```ts
+readonly link = clipboardCopy();
+```
+
+```html
+<button type="button" (click)="link.copy(url())">{{ link.outcome() === 'copied' ? m.copied() : m.copy_link() }}</button>
+@if (link.outcome() === 'failed') {
+    <p role="alert">{{ m.copy_failed() }}</p>
+}
 ```
 
 ## Page titles and theme

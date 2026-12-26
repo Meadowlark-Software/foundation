@@ -1,7 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { effect, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { Observable } from 'rxjs';
-import { EMPTY, Subject, map, throwError } from 'rxjs';
+import { EMPTY, Subject, firstValueFrom, map, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import type { Action } from './action';
 import { action } from './action';
@@ -28,6 +29,48 @@ describe('action', () => {
         expect(deleting.running()).toBe(false);
         expect(deleting.pending()).toBeNull();
         expect(done).toHaveBeenCalledWith('order-17 deleted', 'order-17');
+    });
+
+    it('runs a request that returns a promise', async () => {
+        const done = vi.fn();
+        const saving = TestBed.runInInjectionContext(() => action((id: string) => Promise.resolve(`${id} saved`), { onDone: done, words: WORDS }));
+
+        saving.run('order-17');
+        expect(saving.running()).toBe(true);
+
+        await vi.waitFor(() => {
+            expect(done).toHaveBeenCalledWith('order-17 saved', 'order-17');
+        });
+        expect(saving.running()).toBe(false);
+    });
+
+    it('fails with words when the promise is rejected', async () => {
+        const saving = TestBed.runInInjectionContext(() => action(() => firstValueFrom(throwError(() => UNAVAILABLE)), { words: WORDS }));
+
+        saving.run();
+
+        await vi.waitFor(() => {
+            expect(saving.problem()).toBe('No.');
+        });
+        expect(saving.failure()?.reason).toBe('unavailable');
+    });
+
+    it('run in an effect, does not run the effect again when it ends', () => {
+        const chosen = signal('order-17');
+        const answer = new Subject<void>();
+        const request = vi.fn<(id: string) => Subject<void>>(() => answer);
+        TestBed.runInInjectionContext(() => {
+            const opening = action(request, { words: WORDS });
+            effect(() => {
+                opening.run(chosen());
+            });
+        });
+        TestBed.tick();
+
+        answer.next();
+        TestBed.tick();
+
+        expect(request).toHaveBeenCalledExactlyOnceWith('order-17');
     });
 
     it('ignores a run while another is under way', () => {

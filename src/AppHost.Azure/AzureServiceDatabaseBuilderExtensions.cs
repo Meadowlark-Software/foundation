@@ -19,12 +19,6 @@ namespace Meadowlark.Foundation.AppHost.Azure;
 /// </summary>
 public static class AzureServiceDatabaseBuilderExtensions
 {
-    // The tag Aspire gives each step that provisions a resource's Bicep, including its container app.
-    internal const string ProvisionTag = "provision-infra";
-
-    // The output of the environment's Bicep that holds its resource ID, which Aspire passes to every container app.
-    internal const string EnvironmentIdOutput = "AZURE_CONTAINER_APPS_ENVIRONMENT_ID";
-
     // Encrypts, and checks that the server's certificate chains to a root the container trusts and names the host.
     private const string CheckedTls = "SSL Mode=VerifyFull";
 
@@ -124,21 +118,7 @@ public static class AzureServiceDatabaseBuilderExtensions
             .WaitFor(database)
             .PublishAsAzureContainerAppJob();
         migrationJob
-            .WithPipelineStepFactory(context => new PipelineStep
-            {
-                Name = migrateStep,
-                Description = $"Runs the migration job {migrationJob.Resource.Name} and waits for it to succeed.",
-                Action = step => RunMigrationsAsync(step, migrationJob.Resource),
-                Resource = context.Resource,
-                RequiredBySteps = [WellKnownPipelineSteps.Deploy],
-            })
-            .WithPipelineConfiguration(context =>
-            {
-                if (ProvisionStepOf(context, migrationJob.Resource) is { } provision)
-                {
-                    StepOf(context, migrateStep).DependsOn(provision);
-                }
-            });
+            .WithJobStep(migrateStep, $"Runs the migration job {migrationJob.Resource.Name} and waits for it to succeed.");
 
         var connectionString = ReferenceExpression.Create(
             $"Host={server.Resource.HostName};Port=5432;Database={name};Username={role};Password={password.Resource};{CheckedTls}");
@@ -218,47 +198,9 @@ public static class AzureServiceDatabaseBuilderExtensions
 
         if (database.MigrationStep is { } migrateStep)
         {
-            service.WithPipelineConfiguration(context => ProvisionStepOf(context, service.Resource)?.DependsOn(migrateStep));
+            service.WithPipelineConfiguration(context => ContainerAppPipeline.ProvisionStepOf(context, service.Resource)?.DependsOn(migrateStep));
         }
 
         return service;
-    }
-
-    private static async Task RunMigrationsAsync(PipelineStepContext step, DotnetProjectResource migrations)
-    {
-        var environment = PublishTarget.EnvironmentOf(migrations, step.Model.Resources) as AzureContainerAppEnvironmentResource
-            ?? throw new InvalidOperationException(
-                $"'{migrations.Name}' is not published to an Azure Container Apps environment, which AddAzureServiceDatabase requires.");
-
-        // The job is deployed to the environment's subscription and resource group, which the environment's ID names.
-        var environmentId = await new BicepOutputReference(EnvironmentIdOutput, environment).GetValueAsync(step.CancellationToken)
-            ?? throw new InvalidOperationException($"The environment '{environment.Name}' has no ID yet; expected it to be provisioned before '{migrations.Name}'.");
-        var providers = environmentId.IndexOf("/providers/", StringComparison.OrdinalIgnoreCase);
-        if (providers < 0)
-        {
-            throw new InvalidOperationException($"The environment's ID is '{environmentId}'; expected '/subscriptions/…/resourceGroups/…/providers/…'.");
-        }
-
-        var jobId = $"{environmentId[..providers]}/providers/Microsoft.App/jobs/{migrations.Name}";
-        await step.Services.GetRequiredService<IContainerAppJobRunner>().RunAsync(jobId, step.CancellationToken);
-    }
-
-    private static PipelineStep StepOf(PipelineConfigurationContext context, string name) =>
-        context.Steps.SingleOrDefault(step => step.Name == name)
-        ?? throw new InvalidOperationException($"The deployment pipeline has no '{name}' step; expected the one AddAzureServiceDatabase adds.");
-
-    // Finds the step that provisions the resource's container app by its deployment target, so as not to depend on
-    // Aspire's step names. Aspire builds the pipeline once before the Container Apps environment gives the resources
-    // their deployment targets, when there is no step to find, and again after.
-    private static PipelineStep? ProvisionStepOf(PipelineConfigurationContext context, IResource resource)
-    {
-        if (resource.Annotations.OfType<DeploymentTargetAnnotation>().LastOrDefault()?.DeploymentTarget is not { } target)
-        {
-            return null;
-        }
-
-        return context.GetSteps(target, ProvisionTag).SingleOrDefault()
-            ?? throw new InvalidOperationException(
-                $"The deployment pipeline has no '{ProvisionTag}' step for '{target.Name}'; expected the one that provisions its container app.");
     }
 }

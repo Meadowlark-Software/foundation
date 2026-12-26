@@ -1,1 +1,3 @@
 #nullable enable
+Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings.SecretPaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings.SecretPaths.init -> void

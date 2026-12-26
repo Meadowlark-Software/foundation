@@ -1,5 +1,6 @@
 using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.ServiceDefaults.Health;
+using Meadowlark.Foundation.ServiceDefaults.Telemetry;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,6 +8,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OpenTelemetry;
+using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
@@ -66,6 +68,7 @@ public static class ServiceDefaultsHostApplicationBuilderExtensions
     /// The <c>Health</c> section contains a key no setting reads, or the configured port is out of range. The message
     /// names each problem.
     /// </exception>
+    /// <exception cref="ArgumentException">A path in <see cref="ServiceDefaultSettings.SecretPaths"/> is not a path such as <c>/api/calendar</c>.</exception>
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder, Func<ServiceDefaultSettings, ServiceDefaultSettings> configure)
         where TBuilder : IHostApplicationBuilder
     {
@@ -108,10 +111,26 @@ public static class ServiceDefaultsHostApplicationBuilderExtensions
                 .AddAspNetCoreInstrumentation(aspNetCore => aspNetCore.Filter = context => !IsProbe(context.Request.Path))
                 .AddHttpClientInstrumentation());
 
+        if (settings.SecretPaths.Count > 0)
+        {
+            builder.Services.HideSecretPaths(SecretPaths.Of(settings.SecretPaths));
+        }
+
         if (!string.IsNullOrWhiteSpace(builder.Configuration[OtlpEndpointVariable]))
         {
             builder.Services.AddOpenTelemetry().UseOtlpExporter();
         }
+    }
+
+    // Called after OpenTelemetry's logger provider is registered, whose scopes this replaces.
+    private static void HideSecretPaths(this IServiceCollection services, SecretPaths paths)
+    {
+        services.AddSingleton(paths);
+        services.ConfigureOpenTelemetryLoggerProvider(logging => logging.AddProcessor<SecretPathLogProcessor>());
+        services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddProcessor<SecretPathSpanProcessor>());
+        services.AddSingleton<ILoggerProvider>(provider => new SecretPathLoggerProvider(
+            provider.GetRequiredService<SecretPaths>(),
+            () => provider.GetServices<ILoggerProvider>().OfType<OpenTelemetryLoggerProvider>()));
     }
 
     private static void AddHealthServer(this IHostApplicationBuilder builder, HealthEndpointSettings settings)

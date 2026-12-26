@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Session, provideSession } from '@meadowlark-software/angular';
@@ -10,12 +11,18 @@ import { App } from './app';
 
 const SESSION = '/api/session';
 
+@Component({ selector: 'app-other-page', template: '<h1>Other</h1>', changeDetection: ChangeDetectionStrategy.OnPush })
+class OtherPage {}
+
 async function renderApp() {
     const rendered = await render(App, {
         providers: [
             provideHttpClient(),
             provideHttpClientTesting(),
-            provideRouter([{ path: 'sign-in', children: [] }]),
+            provideRouter([
+                { path: 'sign-in', children: [] },
+                { path: 'other', component: OtherPage },
+            ]),
             provideSession({ loadOnStart: false }),
         ],
     });
@@ -37,6 +44,17 @@ describe('App', () => {
         const navigation = screen.getByRole('navigation', { name: 'Main' });
         expect(navigation.querySelector('a')?.getAttribute('href')).toBe('/<%= sliceFile %>');
         await assertAccessible(container);
+    });
+
+    it('moves the focus to the heading of the page it opens, so a screen reader announces it', async () => {
+        await renderApp();
+        await TestBed.inject(Router).navigateByUrl('/sign-in');
+
+        await TestBed.inject(Router).navigateByUrl('/other');
+
+        await waitFor(() => {
+            expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Other' }));
+        });
     });
 
     it('offers no sign-out when no one is signed in', async () => {

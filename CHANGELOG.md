@@ -7,6 +7,38 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.25.0, because a load reloaded in an effect no longer makes the effect depend on the
+  signals its request reads; the changes are below.
+
+### @meadowlark-software/angular
+
+- **Added** `loadable`, `pagedLoadable`, `action`, and `debouncedRequest` accept a request that returns a promise.
+- **Added** `reloadOnChange` loads a value whenever its argument changes.
+- **Added** `clipboardCopy` copies text to the clipboard and says whether it succeeded.
+- **Added** `focusHeadingOnNavigation` moves the focus to each new page's heading, so that a screen reader announces the
+  page.
+- **Changed** `reload`, `loadMore`, and an action's `run` can be called in an effect. The effect no longer runs again when
+  a signal that the request reads changes, or when the action ends.
+- **Upgrading** If an effect that calls `reload` relied on a signal that only the request reads, read that signal in the
+  effect, or pass it as the argument with `reloadOnChange`.
+
+### @meadowlark-software/schematics
+
+- **Added** A new client moves the focus to each new page's heading.
+
+### Meadowlark.Foundation.AppHost.Azure
+
+- **Added** `WithRevisionCheck` makes `aspire deploy` fail if a container app's new revision does not start. Without it,
+  the deployment succeeds and the old revision keeps serving.
+- **Added** `RunContainerAppJobOnDeploy` runs a Container Apps job on each deployment and waits for it to succeed.
+
+### Meadowlark.Foundation.ServiceDefaults
+
+- **Added** `ServiceDefaultSettings.SecretPaths` hides the secret part of a path, such as a private feed's token, in
+  exported logs and traces.
+
 ## 0.24.0 (2026-12-25)
 
 ### Every package

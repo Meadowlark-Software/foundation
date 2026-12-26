@@ -1,6 +1,7 @@
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { effect, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Subject, of, throwError } from 'rxjs';
+import { Subject, firstValueFrom, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadable } from './loadable';
 
@@ -74,6 +75,58 @@ describe('loadable', () => {
 
         load.reload();
         expect(load.state()).toEqual({ state: 'ready', value: ORDER });
+    });
+
+    it('loads from a promise, and fails when it is rejected', async () => {
+        const answers = [of(ORDER), throwError(() => new HttpErrorResponse({ status: 503 }))];
+        const load = TestBed.runInInjectionContext(() => loadable((attempt: number) => firstValueFrom(answers[attempt]!)));
+
+        load.reload(0);
+        await vi.waitFor(() => {
+            expect(load.state()).toEqual({ state: 'ready', value: ORDER });
+        });
+
+        load.reload(1);
+        await vi.waitFor(() => {
+            const state = load.state();
+            expect(state.state === 'failed' ? state.failure.reason : state.state).toBe('unavailable');
+        });
+    });
+
+    it('ignores the answer of a promise it no longer waits for', async () => {
+        const answers = { first: new Subject<string>(), second: new Subject<string>() };
+        const load = TestBed.runInInjectionContext(() => loadable((key: 'first' | 'second') => firstValueFrom(answers[key])));
+
+        load.reload('first');
+        load.reload('second');
+        answers.second.next('fresh');
+        answers.first.next('stale');
+        await vi.waitFor(() => {
+            expect(load.state().state).toBe('ready');
+        });
+
+        expect(load.value()).toBe('fresh');
+    });
+
+    it('reloaded in an effect, does not run the effect again for a signal its request reads', () => {
+        const chosen = signal('order-17');
+        const language = signal('en');
+        const request = vi.fn((id: string) => of(`${id} ${language()}`));
+        TestBed.runInInjectionContext(() => {
+            const load = loadable(request);
+            effect(() => {
+                load.reload(chosen());
+            });
+        });
+        TestBed.tick();
+
+        language.set('fr');
+        TestBed.tick();
+        expect(request).toHaveBeenCalledTimes(1);
+
+        chosen.set('order-18');
+        TestBed.tick();
+        expect(request).toHaveBeenCalledTimes(2);
     });
 });
 

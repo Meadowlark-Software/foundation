@@ -10,6 +10,7 @@ Before writing one of these in a service, use the package's own. Each package's 
 | A record bound from configuration, with its own checks | `AddSettings` and `ICheckedSettings` in Hosting |
 | The same in an app published with native AOT | `PlainSettings` in Hosting |
 | A `BackgroundService` with a timer | `AddScheduledJob` and `IScheduledJob` in Jobs |
+| A filter or processor that keeps a secret in a path out of logs and traces | `SecretPaths` in ServiceDefaults' `ServiceDefaultSettings` |
 | A process that does one thing and exits, such as an import | `AddRunOnceJob` and `IRunOnceJob` in Jobs |
 | A lock so that one of several processes runs a job | `AddPostgresJobLock` in Persistence.Postgres |
 | A status page for background work | `MapJobBoard` in Web, and `JobOnBoard` in the Angular package |
@@ -31,6 +32,8 @@ Before writing one of these in a service, use the package's own. Each package's 
 | --- | --- |
 | A Postgres container, its migration job, and their order | `AddServiceDatabase`, or `AddAzureServiceDatabase` for Azure |
 | A reverse proxy with a certificate | `AddCaddyProxy`, or `WithCustomDomain` for Azure |
+| A script that starts a job after a deployment | `RunContainerAppJobOnDeploy`, for Azure |
+| A script that waits for the new revisions to start | `WithRevisionCheck`, for Azure |
 | A Dockerfile that builds the client | `WithClient` |
 
 ## In a test
