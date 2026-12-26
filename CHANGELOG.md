@@ -7,6 +7,8 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+## 0.25.0 (2026-12-26)
+
 ### Every package
 
 - **Changed** Every package is at 0.25.0, because a load reloaded in an effect no longer makes the effect depend on the
