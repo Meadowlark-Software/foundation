@@ -37,3 +37,5 @@ static Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings.opera
 static Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings.operator ==(Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings? left, Meadowlark.Foundation.ServiceDefaults.Health.HealthEndpointSettings? right) -> bool
 static Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings.operator !=(Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings? left, Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings? right) -> bool
 static Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings.operator ==(Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings? left, Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings? right) -> bool
+Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings.SecretPaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.ServiceDefaults.ServiceDefaultSettings.SecretPaths.init -> void
