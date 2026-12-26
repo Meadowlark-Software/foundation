@@ -7,6 +7,8 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+## 0.26.0 (2026-12-26)
+
 ### Every package
 
 - **Changed** Every package is at 0.26.0, because two warnings of `Meadowlark.Foundation.Web` no longer name the request's
