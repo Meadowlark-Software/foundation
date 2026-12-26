@@ -94,9 +94,9 @@ public sealed class SecretPathsTests
         builder.Services.ConfigureOpenTelemetryLoggerProvider(logging => logging.AddProcessor(new LogText(exported)));
         builder.Services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddProcessor(new SpanText(exported)));
         await using var app = builder.Build();
-        app.MapGet($"{Feeds}/{{feed}}", (HttpContext context, ILogger<SecretPathsTests> logger) =>
+        app.MapGet($"{Feeds}/{{feed}}", (ILogger<SecretPathsTests> logger) =>
         {
-            logger.LogInformation("Served {Path} to {Person}", context.Request.Path, "Ada");
+            logger.LogInformation("Served {Path} to {Person}", new PathString($"{Feeds}/{Secret}.ics"), "Ada");
             return "BEGIN:VCALENDAR";
         });
         await app.StartAsync(Token);
