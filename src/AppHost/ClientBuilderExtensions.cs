@@ -90,7 +90,12 @@ public static class ClientBuilderExtensions
             var context = options.PublishContext ?? appDirectory;
             client.WithAnnotation(
                 new DockerfileBuildAnnotation(
-                    Path.GetFullPath(context, builder.AppHostDirectory), Path.GetFullPath(dockerfile, builder.AppHostDirectory), stage: null),
+                    Path.GetFullPath(context, builder.AppHostDirectory), Path.GetFullPath(dockerfile, builder.AppHostDirectory), stage: null)
+                {
+                    // Aspire deploys an image with an entry point as an app. This one only holds files for the service's
+                    // image, as the one Aspire's own Dockerfile builds does.
+                    HasEntrypoint = false,
+                },
                 ResourceAnnotationMutationBehavior.Replace);
         }
 

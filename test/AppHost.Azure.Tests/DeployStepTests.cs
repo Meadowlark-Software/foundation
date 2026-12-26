@@ -1,6 +1,7 @@
 using Aspire.Hosting;
 using Aspire.Hosting.Pipelines;
 using Meadowlark.Foundation.AppHost.Tests.Shared;
+using static Meadowlark.Foundation.Tests.Shared.RepositoryFiles;
 
 namespace Meadowlark.Foundation.AppHost.Azure.Tests;
 
@@ -9,8 +10,11 @@ public sealed class DeployStepTests
     private const string Environment = "orders-env";
     private const string Api = "orders-api";
     private const string Import = "orders-import";
+    private const string Client = "orders-client";
     private const string RunImport = $"run-{Import}";
     private const string CheckRevisions = $"check-revisions-{Environment}";
+
+    private static readonly string ClientDirectory = Path.Combine(RepositoryRoot, "test", "AppHost.Tests", "TestClient");
 
     [Fact]
     public async Task DeployedTheJobRunsOnceItIsProvisionedAndTheDeployWaitsForIt()
@@ -86,6 +90,23 @@ public sealed class DeployStepTests
         Assert.Contains("provision-orders-worker-containerapp", check.DependsOnSteps);
         Assert.DoesNotContain($"provision-{Import}-containerapp", check.DependsOnSteps);
         Assert.Contains(WellKnownPipelineSteps.Deploy, check.RequiredBySteps);
+    }
+
+    // The client used to be published as an app of its own, which exited at once, so the check failed the deployment.
+    [Fact]
+    public async Task AClientWithADockerfileOfItsOwnIsNotChecked()
+    {
+        var steps = await StepsAsync(builder =>
+        {
+            builder.AddAzureContainerAppEnvironment(Environment).WithRevisionCheck();
+            builder
+                .AddDotnetProject(Api, Model.ApiProject)
+                .WithClient(Client, ClientDirectory, "dist", new ClientOptions { PublishDockerfile = "../../publish.Dockerfile" });
+        });
+
+        var check = Assert.Single(steps, step => step.Name == CheckRevisions);
+        Assert.Contains($"provision-{Api}-containerapp", check.DependsOnSteps);
+        Assert.DoesNotContain(check.DependsOnSteps, step => step.Contains(Client, StringComparison.Ordinal));
     }
 
     [Fact]

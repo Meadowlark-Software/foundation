@@ -33,7 +33,8 @@ public sealed record ClientOptions
     /// </summary>
     /// <remarks>
     /// Use it for a client whose build needs more than its own directory, such as another workspace of the same npm project.
-    /// Its last stage must leave the build under <c>/app</c>, as Aspire's does.
+    /// Its last stage must leave the build under <c>/app</c>, as Aspire's does. It needs no entry point, because its image is
+    /// not deployed: it only holds the files that are copied into the service's image.
     /// </remarks>
     public string? PublishDockerfile { get; init; }
 

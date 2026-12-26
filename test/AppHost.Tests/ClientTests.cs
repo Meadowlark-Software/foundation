@@ -2,6 +2,7 @@ using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Dotnet;
 using Aspire.Hosting.JavaScript;
+using Aspire.Hosting.Pipelines;
 using Meadowlark.Foundation.AppHost.Tests.Shared;
 using static Meadowlark.Foundation.Tests.Shared.RepositoryFiles;
 
@@ -197,6 +198,75 @@ public sealed class ClientTests
         Assert.Contains($"{Api}/{Api}.bicep", files.Keys);
         Assert.DoesNotContain(files, file => file.Key.Contains(Client, StringComparison.Ordinal) || file.Value.Contains(Client, StringComparison.Ordinal));
     }
+
+    // The client used to be published as an app of its own, which exited at once, because its image only holds files.
+    [Fact]
+    public async Task PublishedToContainerAppsAClientWithADockerfileOfItsOwnIsNotDeployed()
+    {
+        var files = await Model.PublishAsync(builder =>
+        {
+            builder.AddAzureContainerAppEnvironment(Environment);
+            AddServiceWithClientDockerfile(builder);
+        });
+
+        Assert.Contains($"{Api}/{Api}.bicep", files.Keys);
+        Assert.DoesNotContain(files, file => file.Key.Contains(Client, StringComparison.Ordinal) || file.Value.Contains(Client, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task PublishedToComposeAClientWithADockerfileOfItsOwnIsNotDeployed()
+    {
+        var files = await Model.PublishAsync(builder =>
+        {
+            builder.AddDockerComposeEnvironment(Environment).WithDashboard(false);
+            AddServiceWithClientDockerfile(builder);
+        });
+
+        var compose = files[ComposeFile];
+        Assert.Contains($"\n  {Api}:\n", compose, StringComparison.Ordinal);
+        Assert.DoesNotContain(Client, compose, StringComparison.Ordinal);
+    }
+
+    // The service's image copies the client's files from the client's image, so that image must be built first.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PublishedTheServicesImageIsBuiltAfterTheImageOfAClientWithADockerfileOfItsOwn(bool toContainerApps)
+    {
+        IReadOnlyList<PipelineStep> steps = [];
+        IResource? copied = null;
+        await Model.PublishAsync(builder =>
+        {
+            if (toContainerApps)
+            {
+                builder.AddAzureContainerAppEnvironment(Environment);
+            }
+            else
+            {
+                builder.AddDockerComposeEnvironment(Environment).WithDashboard(false);
+            }
+
+            copied = PublishedClientOf(AddServiceWithClientDockerfile(builder));
+            builder.Pipeline.AddPipelineConfiguration(context =>
+            {
+                steps = context.Steps.ToList();
+                return Task.CompletedTask;
+            });
+        });
+
+        Assert.Equal(Client, copied?.Name);
+        var buildClient = Assert.Single(steps, step => step.Name == $"build-{Client}");
+        var buildService = Assert.Single(steps, step => step.Name == $"build-{Api}");
+        Assert.Contains(buildClient.Name, buildService.DependsOnSteps);
+        Assert.DoesNotContain(steps, step => step.Name == $"push-{Client}");
+    }
+
+    private static IResourceBuilder<DotnetProjectResource> AddServiceWithClientDockerfile(IDistributedApplicationBuilder builder) =>
+        builder
+            .AddDotnetProject(Api, Model.ApiProject)
+            .WithHealthProbes()
+            .WithExternalHttpEndpoints()
+            .WithClient(Client, ClientDirectory, BuildDirectory, new ClientOptions { PublishDockerfile = "../../publish.Dockerfile" });
 
     private static JavaScriptAppResource ClientOf(IDistributedApplicationBuilder builder) =>
         Assert.Single(builder.Resources.OfType<JavaScriptAppResource>());
