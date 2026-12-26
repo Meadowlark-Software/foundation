@@ -7,6 +7,21 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.27.0, because `WithClient` of `Meadowlark.Foundation.AppHost` no longer deploys a client
+  that has its own Dockerfile; the changes are below.
+
+### Meadowlark.Foundation.AppHost
+
+- **Fixed** `WithClient` no longer deploys the client as an app of its own when `ClientOptions.PublishDockerfile` is set.
+  The image only holds files, so that app exited at once, and `WithRevisionCheck` waited for it. The client's files are
+  still copied into the service's image.
+- **Upgrading** If you set `PublishDockerfile` and have deployed to Azure Container Apps, delete the container app named
+  after the client by hand once you have deployed again. A deployment does not delete an app that it no longer declares.
+- **Upgrading** If you set `HasEntrypoint` to `false` on the client's `DockerfileBuildAnnotation` yourself, you can remove
+  that line.
+
 ## 0.26.0 (2026-12-26)
 
 ### Every package
