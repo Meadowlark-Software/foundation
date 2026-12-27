@@ -23,8 +23,10 @@ public static class Model
     // they write.
     public static async Task<IReadOnlyDictionary<string, string>> PublishAsync(Action<IDistributedApplicationBuilder> model)
     {
-        var output = Path.Combine(Path.GetTempPath(), $"apphost-publish-{Guid.NewGuid():N}");
-        FileSystem.Directories.Create(output);
+        var parent = Path.Combine(Path.GetTempPath(), $"apphost-publish-{Guid.NewGuid():N}");
+        FileSystem.Directories.Create(parent);
+        // Left for the publishers to create, as `aspire publish` does.
+        var output = Path.Combine(parent, "output");
         try
         {
             var builder = CreateBuilder(["--operation", "publish", "--step", "publish", "--output-path", output]);
@@ -44,7 +46,7 @@ public static class Model
         }
         finally
         {
-            FileSystem.Directories.Delete(output, recursive: true);
+            FileSystem.Directories.Delete(parent, recursive: true);
         }
     }
 

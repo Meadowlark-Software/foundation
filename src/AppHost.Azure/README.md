@@ -1,7 +1,8 @@
 # Meadowlark.Foundation.AppHost.Azure
 
 Publishes an Aspire app host to Azure Container Apps: the service database on Azure Database for PostgreSQL, Key Vault
-data protection, the ingress's forwarded headers, allowed hosts, deploy checks, and low-cost settings.
+data protection, the ingress's forwarded headers, allowed hosts, deploy checks, low-cost settings, and a shut-off for
+floods of traffic.
 
 ```csharp
 using Meadowlark.Foundation.AppHost;
@@ -84,6 +85,18 @@ builder.AddAzureContainerAppEnvironment("orders-env").WithLogAnalyticsLimits(ret
 
 api.PublishAsOneContainerAppReplica(stopWhenIdle: true);
 database.Server?.WithLowestCost(backupRetentionInDays: 7);
+```
+
+## Flood shut-off
+
+Azure bills the data an app sends and the requests it takes, and a pay-as-you-go subscription has no spending limit.
+`WithFloodShutOff` makes `aspire publish` write a Bicep template that stops a service's container app when its traffic
+passes a limit, until someone starts it again. `aspire deploy` does not apply the template;
+[the guide](https://github.com/Meadowlark-Software/foundation/blob/main/docs/flood-shut-off.md) says how to choose the
+limits, apply it, and start the app again.
+
+```csharp
+api.WithFloodShutOff(new FloodShutOffOptions { MaxSentInGb = 5, MaxRequests = 500_000, ActionGroupName = "orders-maintainer" });
 ```
 
 ## Data protection

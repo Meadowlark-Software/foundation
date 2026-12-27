@@ -22,6 +22,12 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 - **Upgrading** If you set `HasEntrypoint` to `false` on the client's `DockerfileBuildAnnotation` yourself, you can remove
   that line.
 
+### Meadowlark.Foundation.AppHost.Azure
+
+- **Added** `WithFloodShutOff` makes `aspire publish` write a Bicep template that stops a service's container app when it
+  sends too much data or takes too many requests in six hours. It can also warn an action group at lower limits. You
+  apply the template by hand; `docs/flood-shut-off.md` in the repository says how, and how to start the app again.
+
 ## 0.26.0 (2026-12-26)
 
 ### Every package

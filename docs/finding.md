@@ -34,6 +34,7 @@ Before writing one of these in a service, use the package's own. Each package's 
 | A reverse proxy with a certificate | `AddCaddyProxy`, or `WithCustomDomain` for Azure |
 | A script that starts a job after a deployment | `RunContainerAppJobOnDeploy`, for Azure |
 | A script that waits for the new revisions to start | `WithRevisionCheck`, for Azure |
+| An alert that stops an app before a flood of traffic raises the bill | `WithFloodShutOff`, for Azure |
 | A Dockerfile that builds the client | `WithClient` |
 
 ## In a test
