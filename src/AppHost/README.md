@@ -110,6 +110,25 @@ var proxyNetwork = builder.AddParameter(
 compose.AddCaddyProxy("orders-proxy", siteHost, api, proxyNetwork);
 ```
 
+### Jobs
+
+`PublishAsComposeJob` marks a resource that runs once and exits, so Docker does not restart it. `OnDeploy` runs it with
+each `docker compose up`, after the migrations. `OnRequest` leaves it out of `up`, for a job started by hand or on a
+schedule.
+
+```csharp
+catalogImport.PublishAsComposeJob(ComposeJobStart.OnDeploy);
+priceUpdate.PublishAsComposeJob(ComposeJobStart.OnRequest);
+```
+
+After a deploy, `docker compose wait orders-import` exits with the job's exit code. Compose has no scheduler, so the
+server keeps the schedule, such as in `/etc/cron.d`. Here `flock` skips a run while the last one continues, `timeout`
+stops a run that hangs, and a failed run waits for the next one:
+
+```cron
+*/15 * * * * root cd /srv/orders && flock --nonblock /run/lock/orders-prices timeout 10m docker compose run --rm --no-deps orders-prices 2>&1 | logger -t orders-prices
+```
+
 ## Testing
 
 `Meadowlark.Foundation.AppHost.Testing` builds a service's host in a test with the environment the app host's model

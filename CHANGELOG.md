@@ -14,6 +14,10 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ### Meadowlark.Foundation.AppHost
 
+- **Added** `PublishAsComposeJob`, for a resource that runs once and exits when it is published to Docker Compose.
+  `ComposeJobStart.OnDeploy` runs it with each `docker compose up`, and `ComposeJobStart.OnRequest` only with
+  `docker compose run`, by hand or from the server's cron. Without it, `WithServicesRestartedUnlessStopped` has Docker
+  start such a resource again forever, unless another service waits for it to complete.
 - **Changed** The server that `AddServiceDatabase` adds runs Postgres 18.7, a version that this package sets. Before, it
   ran the version that Aspire's package named, 18.6 in Aspire 17.0.2, so an update of Aspire could have moved it to a
   major version that cannot open an existing volume. A tag that the app host sets with `Server.WithImageTag` is kept.
