@@ -110,6 +110,27 @@ var proxyNetwork = builder.AddParameter(
 compose.AddCaddyProxy("orders-proxy", siteHost, api, proxyNetwork);
 ```
 
+### Several sites on one server
+
+`AddCaddyProxy` takes the server's ports 80 and 443. For several apps on one server, publish `AddSharedCaddyProxy` once,
+from an app host of its own, and call `AddCaddySite` in each app in place of `AddCaddyProxy`:
+
+```csharp
+// The server's app host.
+builder.AddDockerComposeEnvironment("server").WithDashboard(false).WithJournaldLogging().AddSharedCaddyProxy("caddy");
+
+// Each app's app host.
+compose.AddCaddySite("orders-site", siteHost, api);
+```
+
+Start the proxy's Compose file first. Each app's `docker compose up` then adds its site, or updates it, while the proxy
+serves the others. `docker compose wait orders-site` fails if the proxy refused the site. To remove a site:
+
+```bash
+docker compose run --rm --no-deps orders-site remove
+docker compose down
+```
+
 ### Jobs
 
 `PublishAsComposeJob` marks a resource that runs once and exits, so Docker does not restart it. `OnDeploy` runs it with
