@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { SortOrder } from './sort';
 import { nextOrder, sortOrderFrom, sortParamOf, sortRows } from './sort';
@@ -44,9 +44,9 @@ describe('sortRows', () => {
         }
     });
 
-    it('keeps every row, and rows that tie in the order they came', () => {
+    it('keeps every row, and rows that tie in the order they came', async () => {
         const rows = fc.array(fc.record({ name: fc.constantFrom('a', 'b'), total: fc.option(fc.integer({ min: 0, max: 3 })) }));
-        fc.assert(
+        await fc.assert(
             fc.property(rows, fc.boolean(), (given, descending) => {
                 const tagged = given.map((row, index) => ({ ...row, index }));
 
@@ -66,8 +66,8 @@ describe('sortRows', () => {
 });
 
 describe('sortParamOf and sortOrderFrom', () => {
-    it('read back every order they write', () => {
-        fc.assert(
+    it('read back every order they write', async () => {
+        await fc.assert(
             fc.property(fc.constantFrom(...COLUMNS), fc.boolean(), (by, descending) => {
                 const order: SortOrder<Column> = { by, descending };
 
