@@ -14,6 +14,10 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ### Meadowlark.Foundation.AppHost
 
+- **Added** `AddSharedCaddyProxy` and `AddCaddySite`, for several apps on one server, each published to its own Docker
+  Compose file, behind one Caddy proxy. Each app adds, updates, and removes its own site while the proxy serves the others.
+  `AddCaddyProxy` is unchanged, for a server with one site. To move an app from it, publish `AddSharedCaddyProxy` from an
+  app host of its own and call `AddCaddySite` instead; the shared proxy gets new certificates.
 - **Added** `PublishAsComposeJob`, for a resource that runs once and exits when it is published to Docker Compose.
   `ComposeJobStart.OnDeploy` runs it with each `docker compose up`, and `ComposeJobStart.OnRequest` only with
   `docker compose run`, by hand or from the server's cron. Without it, `WithServicesRestartedUnlessStopped` has Docker

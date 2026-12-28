@@ -4,7 +4,7 @@ What each folder of this repository holds.
 
 | Path | What it is |
 | --- | --- |
-| `src/AppHost/` | What a service's Aspire app host shares: `AddServiceDatabase` and `WithServiceDatabase`, for Postgres with its migration job and application role; `WithHealthProbes`; `WithClient`; `WithCertificateDataProtection`; `PublishAsComposeJob`; and `ServiceDatabaseConventions` and `PublishTarget`, which `AppHost.Azure` follows |
+| `src/AppHost/` | What a service's Aspire app host shares: `AddServiceDatabase` and `WithServiceDatabase`, for Postgres with its migration job and application role; `WithHealthProbes`; `WithClient`; `WithCertificateDataProtection`; `PublishAsComposeJob`; `AddCaddyProxy`, or `AddSharedCaddyProxy` and `AddCaddySite` for several sites on a server; and `ServiceDatabaseConventions` and `PublishTarget`, which `AppHost.Azure` follows |
 | `src/AppHost.Testing/` | `ProjectHost`, which builds a service's host in a test with the environment that the app host's model gives it |
 | `src/AppHost.Azure/` | What an app host adds to publish to Azure Container Apps: `AddAzureServiceDatabase` and its `WithServiceDatabase`, for a flexible server, its vault, and a migration job that `aspire deploy` runs before the services; `PublishBehindContainerAppsIngress`; `WithKeyVaultDataProtection`; `WithAzureAllowedHosts`; and `WithLogAnalyticsLimits`, `WithLowestCost`, and `WithFloodShutOff`, which limit cost |
 | `src/Build/` | Build settings, analyzer severities, and `BannedSymbols.txt`, shipped in `build/` |

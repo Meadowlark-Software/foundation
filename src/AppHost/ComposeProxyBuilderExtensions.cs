@@ -48,9 +48,11 @@ public static class ComposeProxyBuilderExtensions
     /// </exception>
     /// <remarks>
     /// <para>
-    /// The proxy publishes ports 80 and 443 on the host, redirects HTTP to HTTPS, and gets and renews a certificate for
-    /// <paramref name="siteHost"/> from Let's Encrypt. The name's DNS records must point at the host. The certificate
-    /// and account are kept in the volume <c>&lt;name&gt;-data</c>. Docker restarts the proxy unless it is stopped.
+    /// The proxy publishes ports 80 and 443 on the host, so a server holds one. For several sites on a server, use
+    /// <c>AddSharedCaddyProxy</c> and <c>AddCaddySite</c>. The proxy redirects HTTP to HTTPS, and gets and renews a
+    /// certificate for <paramref name="siteHost"/> from Let's Encrypt. The name's DNS records must point at the host. The
+    /// certificate and account are kept in the volume <c>&lt;name&gt;-data</c>. Docker restarts the proxy unless it is
+    /// stopped.
     /// </para>
     /// <para>
     /// The proxy reaches the service's <c>http</c> endpoint over the Compose network at the endpoint's target port,
@@ -79,30 +81,8 @@ public static class ComposeProxyBuilderExtensions
         }
 
         service.PublishBehindComposeProxy(proxyNetwork);
-        var resources = builder.Resources;
-        service.WithEnvironment(context =>
-        {
-            if (PublishTarget.EnvironmentOf(service.Resource, resources) is DockerComposeEnvironmentResource)
-            {
-                context.EnvironmentVariables.TryAdd(AllowedHostsBuilderExtensions.AllowedHostsVariable, ReferenceExpression.Create($"{siteHost}"));
-            }
-        });
-
-        // A Compose command is plain text, so the target port must be set before the command is written.
-        var endpoint = service.Resource.Annotations.OfType<EndpointAnnotation>().FirstOrDefault(endpoint => endpoint.Name == ServiceEndpoint)
-            ?? throw new InvalidOperationException(
-                $"'{service.Resource.Name}' has no '{ServiceEndpoint}' endpoint; expected one for the proxy '{name}' to forward requests to.");
-        endpoint.TargetPort ??= DefaultServicePort;
-
-        // Whether the service has a healthcheck to wait for is known only once the file is written.
-        compose.ConfigureComposeFile(file =>
-        {
-            if (file.Services.TryGetValue(service.Resource.Name, out var target) && target.Healthcheck is not null
-                && file.Services.TryGetValue(name, out var proxy))
-            {
-                proxy.DependsOn[service.Resource.Name] = new ServiceDependency { Condition = "service_healthy" };
-            }
-        });
+        var endpoint = service.AnswerForSite(name, siteHost);
+        compose.WaitForHealthy(name, service);
 
         return builder
             .AddContainer(name, CaddyImage, CaddyTag)
@@ -174,6 +154,39 @@ public static class ComposeProxyBuilderExtensions
 
         return service.WithProxyEnvironment(ReferenceExpression.Create($"{proxyNetwork}"));
     }
+
+    // Returns the endpoint that the proxy forwards requests to.
+    internal static EndpointAnnotation AnswerForSite(
+        this IResourceBuilder<DotnetProjectResource> service, string proxy, IResourceBuilder<ParameterResource> siteHost)
+    {
+        var resources = service.ApplicationBuilder.Resources;
+        service.WithEnvironment(context =>
+        {
+            if (PublishTarget.EnvironmentOf(service.Resource, resources) is DockerComposeEnvironmentResource)
+            {
+                context.EnvironmentVariables.TryAdd(AllowedHostsBuilderExtensions.AllowedHostsVariable, ReferenceExpression.Create($"{siteHost}"));
+            }
+        });
+
+        // A Compose command is plain text, so the target port must be set before the command is written.
+        var endpoint = service.Resource.Annotations.OfType<EndpointAnnotation>().FirstOrDefault(endpoint => endpoint.Name == ServiceEndpoint)
+            ?? throw new InvalidOperationException(
+                $"'{service.Resource.Name}' has no '{ServiceEndpoint}' endpoint; expected one for the proxy '{proxy}' to forward requests to.");
+        endpoint.TargetPort ??= DefaultServicePort;
+        return endpoint;
+    }
+
+    // Whether the service has a healthcheck to wait for is known only once the file is written.
+    internal static void WaitForHealthy(
+        this IResourceBuilder<DockerComposeEnvironmentResource> compose, string waiting, IResourceBuilder<DotnetProjectResource> service) =>
+        compose.ConfigureComposeFile(file =>
+        {
+            if (file.Services.TryGetValue(service.Resource.Name, out var target) && target.Healthcheck is not null
+                && file.Services.TryGetValue(waiting, out var waiter))
+            {
+                waiter.DependsOn[service.Resource.Name] = new ServiceDependency { Condition = "service_healthy" };
+            }
+        });
 
     // Decided when the environment is read, because resources and bindings can be added after this call.
     private static IResourceBuilder<DotnetProjectResource> WithProxyEnvironment(
