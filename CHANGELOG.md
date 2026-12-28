@@ -7,6 +7,8 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+## 0.28.0 (2026-12-28)
+
 ### Every package
 
 - **Changed** Every package is at 0.28.0, because the request spans of `Meadowlark.Foundation.ServiceDefaults` write
