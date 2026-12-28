@@ -52,6 +52,42 @@ public sealed class FailureTests : IAsyncDisposable
         Assert.Contains(nameof(ActorNodeOptions.ActorFailed), Assert.Throws<InvalidOperationException>(() => outcome.Require()).Message, StringComparison.Ordinal);
     }
 
+    /// <summary>The sender was once answered first, so a test that looked for the failure then failed at random.</summary>
+    [Fact]
+    public async Task AStateThatCannotBeReadIsToldBeforeItsSenderHears()
+    {
+        using var answered = new ManualResetEventSlim();
+        var reports = 0;
+        var isAnsweredFirst = false;
+        await using var node = new ActorNode(
+            new ActorNodeOptions
+            {
+                Name = "a",
+                ActorFailed = (_, _) =>
+                {
+                    // Long enough for an answer that does not wait for this to arrive.
+                    isAnsweredFirst |= answered.Wait(TimeSpan.FromMilliseconds(200), Cancellation);
+                    reports++;
+                },
+            },
+            new RendezvousPlacement(new Dictionary<string, IReadOnlyList<string>> { ["tallies"] = ["a"] }),
+            _network,
+            _time,
+            _store);
+        node.Serve(TallyMessage.Kind, _ => Tally());
+        _store["/tallies/t"] = "nonsense";
+        await node.StartAsync(Cancellation);
+
+        var outcome = await node.Get(TallyMessage.Kind, "t").DeliverAsync(new Add(1), null, null, Cancellation);
+        answered.Set();
+
+        Assert.IsType<DeliveryOutcome.NotAccepted>(outcome);
+        Assert.False(isAnsweredFirst);
+
+        // It is delivered once more to a new actor, which fails too.
+        Assert.Equal(2, reports);
+    }
+
     [Fact]
     public async Task AReportThatThrowsDoesNotStopTheActor()
     {
