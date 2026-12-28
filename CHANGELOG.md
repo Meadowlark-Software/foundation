@@ -7,6 +7,8 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+## 0.27.0 (2026-12-28)
+
 ### Every package
 
 - **Changed** Every package is at 0.27.0, because `WithClient` of `Meadowlark.Foundation.AppHost` no longer deploys a client
