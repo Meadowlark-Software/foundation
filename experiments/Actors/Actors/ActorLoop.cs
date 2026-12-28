@@ -55,7 +55,7 @@ internal sealed class ActorLoop<TMessage>
 
     /// <summary>Runs the actor until it is to stop, and stops it.</summary>
     /// <param name="idleTimeout">How long it may have nothing to do.</param>
-    /// <returns>What its supervision could not deal with, if anything.</returns>
+    /// <returns>What its supervision could not deal with, if anything, which is told by then.</returns>
     public async Task<Exception?> RunAsync(TimeSpan? idleTimeout)
     {
         Exception? failure = null;
@@ -84,6 +84,9 @@ internal sealed class ActorLoop<TMessage>
 #pragma warning restore CA1031
         {
             failure = error;
+
+            // Before anything that has a sender hear that the actor stops, as the lines below do.
+            _failures.Tell(_actor.Path, error);
             State.Abandon();
         }
 
@@ -97,7 +100,11 @@ internal sealed class ActorLoop<TMessage>
         catch (Exception error)
 #pragma warning restore CA1031
         {
-            failure ??= error;
+            if (failure is null)
+            {
+                failure = error;
+                _failures.Tell(_actor.Path, error);
+            }
         }
 
         _followers.Refuse();

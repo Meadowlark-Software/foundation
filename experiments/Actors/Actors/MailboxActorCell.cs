@@ -131,8 +131,6 @@ internal sealed class MailboxActorCell<TMessage> : IActorCell, IActorRef<TMessag
             {
                 _runtime.Node?.Sends.Recover(Path);
             }
-
-            _runtime.Failures.Tell(Path, failure);
         }
 
         TellOfLost(failure ?? _loop.StoppedFor);
