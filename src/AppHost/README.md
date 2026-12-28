@@ -27,9 +27,12 @@ user secrets. `WithServiceDatabase` gives a service the role's connection string
 returned `ServiceDatabase`:
 
 ```csharp
-database.Server.WithImageTag("17.6");
+database.Server.WithImageTag("18.6");
 database.Migrations.WithEnvironment("DataProtection__Protection", "Certificate");
 ```
+
+The server stays on Postgres 18 when you update Aspire. A new major version cannot open an existing volume, so moving to
+one needs a dump and a restore; the remarks of `AddServiceDatabase` say how.
 
 A package that puts the database on another server, such as `Meadowlark.Foundation.AppHost.Azure`, uses
 `ServiceDatabaseConventions` and `PublishTarget` to follow the same conventions.

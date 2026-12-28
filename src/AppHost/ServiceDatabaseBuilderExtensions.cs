@@ -11,6 +11,8 @@ namespace Meadowlark.Foundation.AppHost;
 /// <summary>Provides extension methods that add a service's Postgres database to an Aspire app host and connect services to it.</summary>
 public static class ServiceDatabaseBuilderExtensions
 {
+    // Set here, not left to Aspire, so that updating Aspire never moves a server with data to another major version.
+    internal const string PostgresTag = "18.7";
     private const string HealthyCondition = "service_healthy";
     private const string DatabaseVariable = "POSTGRES_DB";
 
@@ -46,6 +48,17 @@ public static class ServiceDatabaseBuilderExtensions
     /// migrates it as the administrator, and creates or updates the application role.
     /// </para>
     /// <para>
+    /// The server runs Postgres 18.7, whichever version Aspire's own default is. <c>Server.WithImageTag(...)</c> changes
+    /// it. A server does not start on a volume that another major version wrote: to change the major version, dump the
+    /// database with the old version's <c>pg_dump</c>, remove the volume, and restore the dump into the new server.
+    /// </para>
+    /// <para>
+    /// The volume is mounted at <c>/var/lib/postgresql</c>, where Postgres 18 and later keep their data. Postgres 17 and
+    /// earlier keep it in <c>/var/lib/postgresql/data</c>, and lose it when their container is removed. To run one, turn
+    /// off <see cref="ServiceDatabaseOptions.DataVolume"/>, and call <c>Server.WithDataVolume(...)</c> after
+    /// <c>Server.WithImageTag(...)</c>.
+    /// </para>
+    /// <para>
     /// When the app host publishes, the volume is named <c>&lt;name&gt;-postgres-data</c>, whichever checkout it
     /// publishes from. When the app host runs, Aspire names the volume for the app host's directory.
     /// </para>
@@ -62,7 +75,8 @@ public static class ServiceDatabaseBuilderExtensions
         var role = ServiceDatabaseConventions.RoleOf(name, options);
         var password = ServiceDatabaseConventions.AddRolePassword(builder, name);
 
-        var server = builder.AddPostgres($"{name}-postgres");
+        // Set before the volume is added, because Aspire chooses the folder it mounts the volume at from the tag.
+        var server = builder.AddPostgres($"{name}-postgres").WithImageTag(PostgresTag);
         if (options.DataVolume)
         {
             server.WithDataVolume(builder.ExecutionContext.IsPublishMode ? $"{server.Resource.Name}-data" : null);
