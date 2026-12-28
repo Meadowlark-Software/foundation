@@ -81,6 +81,7 @@ public sealed class AzureServiceDatabaseTests
         var compose = files["docker-compose.yaml"];
         Assert.Contains("orders-postgres:", compose, StringComparison.Ordinal);
         Assert.Contains("pg_isready", compose, StringComparison.Ordinal);
+        Assert.Contains("POSTGRES_DB:\"orders\"", Squeezed(compose), StringComparison.Ordinal);
         Assert.DoesNotContain(files.Keys, file => file.EndsWith(".bicep", StringComparison.Ordinal));
     }
 

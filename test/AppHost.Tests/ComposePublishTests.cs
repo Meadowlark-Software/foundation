@@ -43,6 +43,44 @@ public sealed class ComposePublishTests
         Assert.DoesNotContain("pg_isready", server, StringComparison.Ordinal);
     }
 
+    // Nothing created the database, so the migration job stopped on a new server: database "orders" does not exist.
+    [Fact]
+    public async Task PublishedToComposeTheServerCreatesTheDatabaseTheMigrationsConnectTo()
+    {
+        var files = await Model.PublishAsync(builder =>
+        {
+            builder.AddDockerComposeEnvironment(Environment);
+            builder.AddServiceDatabase(Service, Model.MigrationsProject);
+        });
+
+        var server = Squeezed(ComposeService(files[ComposeFile], "orders-postgres"));
+        var migrations = Squeezed(ComposeService(files[ComposeFile], "orders-migrations"));
+        Assert.Contains("POSTGRES_DB:\"orders\"", server, StringComparison.Ordinal);
+        Assert.Contains("Database=orders\"", migrations, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ADatabaseTheAppHostHasTheServerCreateIsKept()
+    {
+        var files = await Model.PublishAsync(builder =>
+        {
+            builder.AddDockerComposeEnvironment(Environment);
+            builder.AddServiceDatabase(Service, Model.MigrationsProject).Server.WithEnvironment("POSTGRES_DB", "archive");
+        });
+
+        var server = Squeezed(ComposeService(files[ComposeFile], "orders-postgres"));
+        Assert.Contains("POSTGRES_DB:\"archive\"", server, StringComparison.Ordinal);
+        Assert.DoesNotContain("POSTGRES_DB:\"orders\"", server, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task RunHereTheServerIsNotToldToCreateTheDatabase()
+    {
+        var database = Model.CreateBuilder().AddServiceDatabase(Service, Model.MigrationsProject);
+
+        Assert.DoesNotContain("POSTGRES_DB", (await Model.EnvironmentAsync(database.Server.Resource)).Keys);
+    }
+
     [Fact]
     public void PublishedTheVolumeIsNamedForTheServiceAndRunHereForTheAppHost()
     {

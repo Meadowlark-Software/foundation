@@ -12,6 +12,7 @@ namespace Meadowlark.Foundation.AppHost;
 public static class ServiceDatabaseBuilderExtensions
 {
     private const string HealthyCondition = "service_healthy";
+    private const string DatabaseVariable = "POSTGRES_DB";
 
     // Over TCP, because on its first start the image runs a server on the Unix socket only while it creates the
     // database, and then restarts it.
@@ -46,9 +47,12 @@ public static class ServiceDatabaseBuilderExtensions
     /// </para>
     /// <para>
     /// When the app host publishes, the volume is named <c>&lt;name&gt;-postgres-data</c>, whichever checkout it
-    /// publishes from. When the app host runs, Aspire names the volume for the app host's directory. When published to
-    /// Docker Compose, the server gets a <c>pg_isready</c> healthcheck, unless the app host sets one, and the migration
-    /// job waits for it to pass.
+    /// publishes from. When the app host runs, Aspire names the volume for the app host's directory.
+    /// </para>
+    /// <para>
+    /// When published to Docker Compose, the server creates the database on its first start, while its volume is empty,
+    /// from <c>POSTGRES_DB</c>. It also gets a <c>pg_isready</c> healthcheck, and the migration job waits for it to pass.
+    /// A <c>POSTGRES_DB</c> or a healthcheck that the app host sets is kept.
     /// </para>
     /// </remarks>
     public static ServiceDatabase AddServiceDatabase(
@@ -73,14 +77,17 @@ public static class ServiceDatabaseBuilderExtensions
             .WithEnvironment(ServiceDatabaseConventions.RolePasswordVariable, password)
             .WaitFor(database);
 
-        WaitForHealthyServerOnCompose(builder, server, migrationJob);
+        PrepareServerOnCompose(builder, server, database.Resource.DatabaseName, migrationJob);
         return new ServiceDatabase(server, database, migrationJob, password, role);
     }
 
     // Decided when the app starts, because resources and bindings can be added after this call. A Compose customization
     // on a resource that is not published to Compose stops the publish.
-    private static void WaitForHealthyServerOnCompose(
-        IDistributedApplicationBuilder builder, IResourceBuilder<PostgresServerResource> server, IResourceBuilder<DotnetProjectResource> migrations)
+    private static void PrepareServerOnCompose(
+        IDistributedApplicationBuilder builder,
+        IResourceBuilder<PostgresServerResource> server,
+        string databaseName,
+        IResourceBuilder<DotnetProjectResource> migrations)
     {
         if (!builder.ExecutionContext.IsPublishMode)
         {
@@ -91,9 +98,14 @@ public static class ServiceDatabaseBuilderExtensions
         {
             if (PublishTarget.EnvironmentOf(server.Resource, started.Model.Resources) is DockerComposeEnvironmentResource)
             {
-                // Added after the app host's own customizations, so it leaves a healthcheck they set.
-                server.WithAnnotation(new DockerComposeServiceCustomizationAnnotation(
-                    (_, service) => service.Healthcheck ??= ServerHealthcheck));
+                // Added after the app host's own customizations, so it leaves a healthcheck or a database they set.
+                server.WithAnnotation(new DockerComposeServiceCustomizationAnnotation((_, service) =>
+                {
+                    service.Healthcheck ??= ServerHealthcheck;
+
+                    // Aspire creates the database only when it runs the app host itself.
+                    service.Environment.TryAdd(DatabaseVariable, databaseName);
+                }));
             }
 
             if (PublishTarget.EnvironmentOf(migrations.Resource, started.Model.Resources) is DockerComposeEnvironmentResource)
