@@ -10,7 +10,8 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 ### Every package
 
 - **Changed** Every package is at 0.28.0, because the request spans of `Meadowlark.Foundation.ServiceDefaults` write
-  `url.query` without its leading `?`; the changes are below.
+  `url.query` without its leading `?`, and the server that `AddServiceDatabase` of `Meadowlark.Foundation.AppHost` adds
+  creates the database when published to Docker Compose; the changes are below.
 
 ### @meadowlark-software/schematics
 
@@ -19,6 +20,11 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 ### Meadowlark.Foundation.AppHost
 
 - **Changed** Depends on `Aspire.Hosting` and its integrations 17.0.2.
+- **Fixed** Published to Docker Compose, the server that `AddServiceDatabase` adds creates the service's database on its
+  first start, from `POSTGRES_DB`. Before, nothing created it, so the migration job stopped on an empty volume. A
+  `POSTGRES_DB` that the app host sets is kept.
+- **Upgrading** If you set `POSTGRES_DB` to the database's name yourself, you can remove that line. If a script in the
+  server's `/docker-entrypoint-initdb.d` creates the database, remove that statement, because the database then exists.
 
 ### Meadowlark.Foundation.AppHost.Azure
 
