@@ -1,1 +1,6 @@
 #nullable enable
+Meadowlark.Foundation.AppHost.ComposeJobBuilderExtensions
+Meadowlark.Foundation.AppHost.ComposeJobStart
+Meadowlark.Foundation.AppHost.ComposeJobStart.OnDeploy = 0 -> Meadowlark.Foundation.AppHost.ComposeJobStart
+Meadowlark.Foundation.AppHost.ComposeJobStart.OnRequest = 1 -> Meadowlark.Foundation.AppHost.ComposeJobStart
+static Meadowlark.Foundation.AppHost.ComposeJobBuilderExtensions.PublishAsComposeJob<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! job, Meadowlark.Foundation.AppHost.ComposeJobStart start) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!

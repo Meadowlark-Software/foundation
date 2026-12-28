@@ -21,8 +21,9 @@ public static class ComposeEnvironmentBuilderExtensions
     /// <returns>The resource builder, for chaining.</returns>
     /// <remarks>
     /// Sets <c>restart: unless-stopped</c> on every service that has no restart policy, except one that another service
-    /// waits for with <c>service_completed_successfully</c>, such as a migration job. Docker does not restart a service
-    /// that it marks unhealthy.
+    /// waits for with <c>service_completed_successfully</c>, such as a migration job. Any other service that runs once and
+    /// exits must be marked with <c>PublishAsComposeJob</c>, or Docker starts it again forever. Docker does not restart a
+    /// service that it marks unhealthy.
     /// </remarks>
     public static IResourceBuilder<DockerComposeEnvironmentResource> WithServicesRestartedUnlessStopped(
         this IResourceBuilder<DockerComposeEnvironmentResource> compose) =>
