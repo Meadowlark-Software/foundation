@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import type { EnvironmentProviders } from '@angular/core';
 import { LOCALE_ID } from '@angular/core';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { AgoPipe, provideRelativeTime } from './ago.pipe';
 import { relativeTime } from './relative-time';
@@ -28,8 +28,8 @@ describe('relativeTime', () => {
         expect(relativeTime(NOW - 12 * MINUTE, NOW, 'de')).toBe('vor 12 Minuten');
     });
 
-    it('is "now" for any time within a minute either way', () => {
-        fc.assert(
+    it('is "now" for any time within a minute either way', async () => {
+        await fc.assert(
             fc.property(fc.integer({ min: -MINUTE + 1, max: MINUTE - 1 }), (offset) => {
                 expect(relativeTime(NOW + offset, NOW, 'en')).toBe('now');
             }),
@@ -76,8 +76,8 @@ describe('relativeTime', () => {
         expect(relativeTime(time, NOW, 'en')).toBe('');
     });
 
-    it('never words a past time as future when only the past is asked for', () => {
-        fc.assert(
+    it('never words a past time as future when only the past is asked for', async () => {
+        await fc.assert(
             fc.property(fc.integer({ min: -1000 * DAY, max: 1000 * DAY }), (offset) => {
                 const words = relativeTime(NOW + offset, NOW, 'en', { direction: 'past', numeric: 'always' });
                 expect(words.startsWith('in ')).toBe(false);

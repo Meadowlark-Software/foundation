@@ -7,6 +7,37 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.28.0, because the request spans of `Meadowlark.Foundation.ServiceDefaults` write
+  `url.query` without its leading `?`; the changes are below.
+
+### @meadowlark-software/schematics
+
+- **Changed** A new client takes Angular 22.3.4 and Angular CLI 22.3.2.
+
+### Meadowlark.Foundation.AppHost
+
+- **Changed** Depends on `Aspire.Hosting` and its integrations 17.0.2.
+
+### Meadowlark.Foundation.AppHost.Azure
+
+- **Changed** Depends on `Aspire.Hosting` and its Azure integrations 17.0.2.
+
+### Meadowlark.Foundation.AppHost.Testing
+
+- **Changed** Depends on `Aspire.Hosting.Testing` 17.0.2.
+
+### Meadowlark.Foundation.ServiceDefaults
+
+- **Changed** Depends on OpenTelemetry 1.22.0. The `url.query` attribute of a request's span no longer starts with `?`, such
+  as `a=Redacted` in place of `?a=Redacted`.
+- **Upgrading** If a trace query or an alert matches the leading `?` of `url.query`, remove it.
+
+### Meadowlark.Foundation.Templates
+
+- **Changed** A new repository takes Aspire 17.0.2.
+
 ## 0.27.0 (2026-12-28)
 
 ### Every package

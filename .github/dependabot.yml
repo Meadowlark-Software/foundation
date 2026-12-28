@@ -12,6 +12,8 @@ updates:
     ignore:
       # The template pins this repository's packages at the version in Directory.Build.props, which a test checks.
       - dependency-name: "Meadowlark.Foundation.*"
+      # The SDK's compiler does not load an analyzer built for a newer one, so raise these by hand after an SDK update.
+      - dependency-name: "Microsoft.CodeAnalysis.CSharp*"
     groups:
       nuget:
         patterns: ["*"]
