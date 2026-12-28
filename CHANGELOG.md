@@ -7,6 +7,20 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.29.0, because the server that `AddServiceDatabase` of `Meadowlark.Foundation.AppHost`
+  adds runs a version of Postgres that the package sets; the change is below.
+
+### Meadowlark.Foundation.AppHost
+
+- **Changed** The server that `AddServiceDatabase` adds runs Postgres 18.7, a version that this package sets. Before, it
+  ran the version that Aspire's package named, 18.6 in Aspire 17.0.2, so an update of Aspire could have moved it to a
+  major version that cannot open an existing volume. A tag that the app host sets with `Server.WithImageTag` is kept.
+- **Upgrading** Nothing to change: Postgres 18.7 opens a volume that 18.6 wrote. If you set a tag of Postgres 17 or
+  earlier with `Server.WithImageTag`, the volume is not mounted where that version keeps its data; the remarks of
+  `AddServiceDatabase` say what to call instead.
+
 ## 0.28.0 (2026-12-28)
 
 ### Every package

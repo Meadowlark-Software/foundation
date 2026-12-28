@@ -1,6 +1,7 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Meadowlark.Foundation.AppHost.Tests.Shared;
+using static Meadowlark.Foundation.Tests.Shared.RepositoryFiles;
 
 namespace Meadowlark.Foundation.AppHost.Tests;
 
@@ -145,7 +146,28 @@ public sealed class ServiceDatabaseTests
 
         database.Server.WithImageTag("17.6");
 
-        Assert.Equal("17.6", database.Server.Resource.Annotations.OfType<ContainerImageAnnotation>().Single().Tag);
+        Assert.Equal("17.6", TagOf(database.Server));
+    }
+
+    // Aspire's own tag decided the version, so an update of Aspire could move a server to a major version that cannot open
+    // its volume.
+    [Fact]
+    public void TheServerRunsTheVersionOfPostgres18ThatThisPackageNames()
+    {
+        var database = Model.CreateBuilder().AddServiceDatabase(Service, Model.MigrationsProject);
+
+        Assert.Equal(ServiceDatabaseBuilderExtensions.PostgresTag, TagOf(database.Server));
+        Assert.StartsWith("18.", TagOf(database.Server), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("src/Templates/content/Slice/test/Notes.Tests/PostgresServer.cs")]
+    [InlineData("test/Persistence.Postgres.Tests/PostgresServer.cs")]
+    public async Task TestsRunOnThePostgresVersionTheServerRuns(string fixture)
+    {
+        var source = await FileSystem.Files.ReadTextAsync(Path.Combine(RepositoryRoot, fixture), Token);
+
+        Assert.Contains($"\"postgres:{ServiceDatabaseBuilderExtensions.PostgresTag}\"", source, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -174,4 +196,7 @@ public sealed class ServiceDatabaseTests
         Assert.Contains($"'{role}'", refusal.Message, StringComparison.Ordinal);
         Assert.Contains("expected lowercase letters, digits, and underscores", refusal.Message, StringComparison.Ordinal);
     }
+
+    private static string? TagOf(IResourceBuilder<PostgresServerResource> server) =>
+        server.Resource.Annotations.OfType<ContainerImageAnnotation>().Single().Tag;
 }
