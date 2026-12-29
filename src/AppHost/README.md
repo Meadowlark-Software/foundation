@@ -110,6 +110,14 @@ var proxyNetwork = builder.AddParameter(
 compose.AddCaddyProxy("orders-proxy", siteHost, api, proxyNetwork);
 ```
 
+`WithComposeMemoryLimit` stops a container from using up the memory that the server's other containers need. Give one to
+every service and job:
+
+```csharp
+api.WithComposeMemoryLimit(512);
+database.Server.WithComposeMemoryLimit(1024);
+```
+
 ### Several sites on one server
 
 `AddCaddyProxy` takes the server's ports 80 and 443. For several apps on one server, publish `AddSharedCaddyProxy` once,

@@ -15,6 +15,8 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 
 ### Meadowlark.Foundation.AppHost
 
+- **Added** `WithComposeMemoryLimit` limits the memory of a resource published to Docker Compose, so one app cannot use up
+  the memory of a server that others share. It does nothing on Azure.
 - **Changed** The proxies that `AddCaddyProxy` and `AddSharedCaddyProxy` add, and the job that `AddCaddySite` adds, run
   Caddy 2.11. Before, they ran 2.10, which no longer gets security fixes. A tag that the app host sets with
   `WithImageTag` is kept.
