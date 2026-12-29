@@ -16,3 +16,6 @@ says what happened, and suggests a change. Take each entry back to `documents`, 
   Quartermaster's settings moved to another resource and everything still built. Suggestion: a change that alters what a
   consumer's existing code or settings do must fail their build, or their start if only a setting is involved, such as
   by renaming what changed; if neither can be done, its `**Upgrading**` entry says so.
+- **`packages 3`, what an addition replaces.** An **Added** entry says what is new, but not which handwritten code it
+  makes unnecessary, so services keep code that a package has covered for several versions. `CHANGELOG.md` now ends such
+  an entry with **Replaces** and that code. Suggestion: the rule asks for it.

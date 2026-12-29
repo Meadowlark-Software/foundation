@@ -3,7 +3,8 @@
 Every package that this repository publishes to nuget.org and npmjs.com shares one version. Each release lists the
 packages that changed under their own headings; a package that is not listed was released unchanged. Each entry starts
 with **Added**, **Changed**, **Fixed**, **Removed**, or **Upgrading**. An **Upgrading** entry says what to change when
-you upgrade. **Unreleased** lists the changes waiting for a release.
+you upgrade. An **Added** entry ends with what it **replaces** if a service is likely to have written that by hand, so
+that you can remove it. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
@@ -137,13 +138,15 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 ### Meadowlark.Foundation.AppHost.Azure
 
 - **Added** `WithRevisionCheck` makes `aspire deploy` fail if a container app's new revision does not start. Without it,
-  the deployment succeeds and the old revision keeps serving.
+  the deployment succeeds and the old revision keeps serving. **Replaces** a script that waits for the new revisions to
+  start.
 - **Added** `RunContainerAppJobOnDeploy` runs a Container Apps job on each deployment and waits for it to succeed.
+  **Replaces** a script that starts the job after a deployment.
 
 ### Meadowlark.Foundation.ServiceDefaults
 
 - **Added** `ServiceDefaultSettings.SecretPaths` hides the secret part of a path, such as a private feed's token, in
-  exported logs and traces.
+  exported logs and traces. **Replaces** a filter or processor of your own that does the same.
 
 ## 0.24.0 (2026-12-25)
 
@@ -514,7 +517,8 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 ### Meadowlark.Foundation.AppHost.Testing
 
 - **Added** `ProjectHost.BuildAsync` checks that the host can make every service it registers, and names each it cannot:
-  one whose dependency is not registered, or a singleton that depends on a scoped service.
+  one whose dependency is not registered, or a singleton that depends on a scoped service. **Replaces** a test that
+  builds the host with `ValidateOnBuild` and `ValidateScopes`.
 - **Upgrading** Fix the registrations a `ProjectHost` test now names; they fail where the host runs, when first needed.
   Remove a test of your own that only builds a host with `ValidateOnBuild` and `ValidateScopes`, once a `ProjectHost`
   test covers that host.
@@ -528,12 +532,14 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 - **Added** The package: `AddSourceClient` registers a typed client for a third-party source, with a `User-Agent` that
   names a contact, retries of a source's own failures but never of a 4xx or a request that changes something, and
-  timeouts. Use it in place of `AddStandardResilienceHandler`, which retries 408 and 429.
+  timeouts. **Replaces** `AddStandardResilienceHandler`, which retries 408 and 429, a retry policy of your own, and a
+  `User-Agent` set where the client is registered.
 
 ### Meadowlark.Foundation.Jobs
 
 - **Added** Each pass of a scheduled job, and the run of a run-once job, is a span on the `Meadowlark.Foundation.Jobs`
   activity source, so what the job does, such as its database commands, is one trace. A failure is on the span.
+  **Replaces** an `ActivitySource` of a job's own, and its `AddSource`.
 
 ### Meadowlark.Foundation.Persistence.Postgres
 
@@ -559,7 +565,7 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 ### Meadowlark.Foundation.Platform.Testing
 
 - **Added** `RecordedResponses`, an `HttpMessageHandler` that answers a client with recorded responses and keeps its
-  requests, in place of a stub handler of your own.
+  requests. **Replaces** a stub `HttpMessageHandler` of your own.
 
 ### Meadowlark.Foundation.ServiceDefaults
 
@@ -599,7 +605,7 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 ### Meadowlark.Foundation.Web.Testing
 
 - **Added** `KeptOpenApiDocument.AssertBuiltAsync` checks the document an API's build wrote against the kept one, for a
-  test with no host.
+  test with no host. **Replaces** a test that compares the two files itself.
 
 ### @meadowlark-software/schematics
 
@@ -621,13 +627,15 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
   only future times, and the words for now and for a missing time, or the app's own words for each count;
   `provideRelativeTime` sets them for every `ago` pipe. `relativeTime` also takes an ISO 8601 string or nothing.
 - **Added** `loadable`'s `poll` option loads the value again every period, pausing while the tab is hidden, without
-  showing loading each time.
+  showing loading each time. **Replaces** an `interval` or `setInterval` that reloads a page's data.
 - **Added** `pageLoad`, `pageStateOf`, `pageStopOf`, `describeFailure` and `describeLoadFailure` show a load as a page
   does, in the page's own `LoadFailureWords`; `debouncedRequest` sends a request that follows a signal; `bodyOf` reads a
   failure's body through a type guard.
-- **Added** `SortHeaderComponent`, a table heading that sorts by its column with `aria-sort`.
+- **Added** `SortHeaderComponent`, a table heading that sorts by its column with `aria-sort`. **Replaces** a heading
+  whose button and `aria-sort` each table sets.
 - **Added** `keepInAddress`, `openedWith` and `wholeNumberOf` keep a page's choices in the address's query.
-- **Added** `readStored` and `writeStored` read and write browser storage that may be blocked or full.
+- **Added** `readStored` and `writeStored` read and write browser storage that may be blocked or full. **Replaces** a
+  `try` around `localStorage`.
 - **Added** `@meadowlark-software/angular/testing` has `domOf`, `textOf`, `wordsOf` and `keydown`.
 - **Fixed** A sign-in started from the sign-in page returns to the place that page was to return to, not to the sign-in
   page.
@@ -681,6 +689,7 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
   constructor, such as one that makes its database in a field initializer.
 - **Added** `TestDatabase<TContext>` is a test's own database for an EF context, configured as `AddPostgresContext`
   configures it, with its tables created when the first context is asked for, and contexts with an interceptor.
+  **Replaces** a fixture that creates a database for each test and calls `EnsureCreated`.
 - **Added** `TestSerializableWork.Instance` is the `ISerializableWork` that `AddPostgresServices` registers, for a store
   a test builds by hand.
 - **Changed** The package depends on `Meadowlark.Foundation.Persistence.Postgres` and the ASP.NET Core framework.
@@ -689,7 +698,7 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 - **Added** `AddPersonRoles<TRoles>(PersonRolesCaching)` keeps the roles a costly `IPersonRoles` answers, shares a call
   among requests for the same person, serves recent roles while a new answer is late, and answers 503 with a
-  `Retry-After` when no recent roles are known.
+  `Retry-After` when no recent roles are known. **Replaces** a cache in front of the roles.
 - **Changed** `MapJobBoard` returns `JobOnBoard`, with the same JSON as before.
 - **Upgrading** `MapJobBoard`'s OpenAPI schema is now named `JobOnBoard` (was `JobAnswer`), so a client generating types
   from it renames that type; the JSON is unchanged.
@@ -698,7 +707,7 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
 
 - **Added** `ApiSiteOptions.Controllers` hosts the given controllers under the API's prefix, and `Map` is optional.
 - **Added** `LoopbackSiteOptions.TestSignIn` and `LoopbackSite.ClientSignedInAsAsync` sign a client in to the service's
-  own session as whoever the test says.
+  own session as whoever the test says. **Replaces** an `AuthenticationHandler` that only tests register.
 - **Added** `TestPeople.SignedIn` builds a signed-in principal with the claims Foundation's sign-in gives, for unit tests
   of controllers and handlers.
 
@@ -1479,7 +1488,8 @@ you upgrade. **Unreleased** lists the changes waiting for a release.
   `DefaultCompressedFileTypes`, such as JSON files a site serves of its own.
 - **Added** `AddPersonCheck<TCheck>()` asks an `IPersonCheck` of the service's own whether a signed-in person may keep
   their session, such as whether their account still exists, for each request to an endpoint that needs a person. A
-  session it refuses ends; a `ServiceUnavailableException` from it answers 503 and keeps the session.
+  session it refuses ends; a `ServiceUnavailableException` from it answers 503 and keeps the session. **Replaces** an
+  `OnValidatePrincipal` handler that looks the person up.
 - **Added** `MapApi()` maps the API under `api`, and `MapApi(prefix, layout)` lays the client's pages out as asked,
   such as `ClientPageLayout.FilePerPage` for a static site.
 - **Changed** `WebPipeline.ApiPrefix` is `api` unless set, as `MapApi()` maps it, so `UseWebDefaults()` alone gives
@@ -2466,7 +2476,8 @@ The changes up to this version are in the repository's commit history.
 - **Added** `KeptOpenApiDocument.AssertServedAsync(client, keptPath, cancellationToken)` checks that the OpenAPI document
   an API serves is the one kept in the repository, and when it is not, writes it there and throws
   `OpenApiDocumentChangedException`, so the change fails once and shows in review; `AssertMadeAsync(services, ...)`
-  does the same with the document made from an app that is built but not started.
+  does the same with the document made from an app that is built but not started. **Replaces** a test that fetches
+  `/openapi/v1.json` and compares or rewrites the kept file itself.
 - **Changed** An `ApiSite` takes `ApiSiteOptions.Prefix` as the API's prefix in `UseWebDefaults`, as a service does, so
   its answers carry `SecurityHeaders.ApiPolicy` and `Cache-Control: private, no-store`.
 - **Changed** Requires `Meadowlark.Foundation.Web` 0.9.0.
