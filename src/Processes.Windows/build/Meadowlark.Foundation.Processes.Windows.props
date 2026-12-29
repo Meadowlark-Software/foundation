@@ -1,0 +1,7 @@
+<Project>
+  <!-- With implicit usings on, a project that references this package calls its registration methods with no using. -->
+  <ItemGroup Condition="'$(ImplicitUsings)' == 'enable' or '$(ImplicitUsings)' == 'true'">
+    <Using Include="Meadowlark.Foundation.Processes.Windows.DependencyInjection" />
+    <Using Include="Meadowlark.Foundation.Processes.Windows.Input.DependencyInjection" />
+  </ItemGroup>
+</Project>
