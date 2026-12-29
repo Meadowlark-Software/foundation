@@ -32,6 +32,7 @@ Before writing one of these in a service, use the package's own. Each package's 
 | --- | --- |
 | A Postgres container, its migration job, and their order | `AddServiceDatabase`, or `AddAzureServiceDatabase` for Azure |
 | A reverse proxy with a certificate | `AddCaddyProxy`, or `WithCustomDomain` for Azure |
+| A limit on a container's memory | `WithComposeMemoryLimit`, for Docker Compose |
 | A script that starts a job after a deployment | `RunContainerAppJobOnDeploy`, for Azure |
 | A script that waits for the new revisions to start | `WithRevisionCheck`, for Azure |
 | An alert that stops an app before a flood of traffic raises the bill | `WithFloodShutOff`, for Azure |
