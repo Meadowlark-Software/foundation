@@ -37,7 +37,8 @@ public static class ComposeJobBuilderExtensions
     /// A job that starts <see cref="ComposeJobStart.OnRequest"/> is in the Compose profile <c>on-request</c>, so
     /// <c>up</c> leaves it alone. <c>docker compose run --rm --no-deps &lt;job&gt;</c> runs it and exits with its exit code.
     /// Without <c>--no-deps</c>, each run also runs the migration job again. No other service can wait for the job:
-    /// Compose refuses a file in which one does.
+    /// Compose refuses a file in which one does. No container keeps the job's image in use between runs, so
+    /// <c>docker image prune --all</c> deletes it, and the next run fails unless a registry holds the image.
     /// </para>
     /// <para>
     /// Compose has no scheduler, and does not stop two runs from overlapping. A schedule on the server does both, such as
