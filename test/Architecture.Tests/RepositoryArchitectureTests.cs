@@ -25,6 +25,10 @@ public sealed class RepositoryArchitectureTests
     public Task EveryProjectIsInTheSolution() => ArchitectureAssert.PassesAsync(
         new SolutionCheck(RepositoryRoot, SolutionFile), Token);
 
+    [Fact]
+    public Task NoCommittedFileHoldsASecret() => ArchitectureAssert.PassesAsync(
+        new CommittedSecretsCheck(RepositoryRoot), Token);
+
     // The dependency table says these three reference no package.
     [Fact]
     public Task FileFormatsPlatformAndProcessesStandAlone() => ArchitectureAssert.PassesAsync(
