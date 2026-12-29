@@ -8,6 +8,8 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+## 0.29.0 (2026-12-29)
+
 ### Every package
 
 - **Changed** Every package is at 0.29.0, because the server that `AddServiceDatabase` of `Meadowlark.Foundation.AppHost`

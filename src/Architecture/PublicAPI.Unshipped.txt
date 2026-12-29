@@ -1,5 +1,1 @@
 #nullable enable
-Meadowlark.Foundation.Architecture.CommittedSecretsCheck
-Meadowlark.Foundation.Architecture.CommittedSecretsCheck.CommittedSecretsCheck(string! repositoryRoot, System.Collections.Generic.IReadOnlyCollection<string!>? exceptions = null, Meadowlark.Foundation.Platform.IFileSystem? fileSystem = null) -> void
-Meadowlark.Foundation.Architecture.CommittedSecretsCheck.Name.get -> string!
-Meadowlark.Foundation.Architecture.CommittedSecretsCheck.RunAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Architecture.CheckResult!>!
