@@ -21,7 +21,7 @@ public static class ComposeProxyBuilderExtensions
     public const string DockerNetworks = "172.16.0.0/12";
 
     internal const string CaddyImage = "caddy";
-    internal const string CaddyTag = "2.10";
+    internal const string CaddyTag = "2.11";
     internal const string ServiceEndpoint = "http";
     internal const string UnlessStopped = "unless-stopped";
     private const int DefaultServicePort = 8080;
@@ -40,7 +40,7 @@ public static class ComposeProxyBuilderExtensions
     /// <see cref="PublishBehindComposeProxy(IResourceBuilder{DotnetProjectResource}, IResourceBuilder{ParameterResource})"/>.
     /// </param>
     /// <returns>
-    /// The proxy's resource builder, for changing its image tag, <c>2.10</c> by default, or its Compose service. When
+    /// The proxy's resource builder, for changing its image tag, <c>2.11</c> by default, or its Compose service. When
     /// the app host runs, the resource is not in the model, so changing it does nothing.
     /// </returns>
     /// <exception cref="InvalidOperationException">

@@ -35,7 +35,7 @@ public sealed class ComposeSharedProxyTests
     {
         var proxy = Squeezed(ComposeService(await PublishProxyAsync(), Proxy));
 
-        Assert.Contains("image:\"caddy:2.10\"", proxy, StringComparison.Ordinal);
+        Assert.Contains("image:\"caddy:2.11\"", proxy, StringComparison.Ordinal);
         Assert.Contains("-\"80:80\"-\"443:443\"", proxy, StringComparison.Ordinal);
         Assert.Contains("target:\"/data\"source:\"caddy-data\"", proxy, StringComparison.Ordinal);
         Assert.Contains("target:\"/sites\"source:\"sites\"", proxy, StringComparison.Ordinal);

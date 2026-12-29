@@ -25,7 +25,7 @@ public sealed class ComposeServerTests
         });
 
         var proxy = Squeezed(ComposeService(files[ComposeFile], Proxy));
-        Assert.Contains("image:\"caddy:2.10\"", proxy, StringComparison.Ordinal);
+        Assert.Contains("image:\"caddy:2.11\"", proxy, StringComparison.Ordinal);
         Assert.Contains("command:-\"caddy\"-\"reverse-proxy\"-\"--from\"-\"${SITE_HOST}\"-\"--to\"-\"orders-api:8080\"", proxy, StringComparison.Ordinal);
         Assert.Contains("-\"80:80\"-\"443:443\"", proxy, StringComparison.Ordinal);
         Assert.Contains("target:\"/data\"source:\"orders-proxy-data\"", proxy, StringComparison.Ordinal);

@@ -8,6 +8,18 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.30.0, because the proxies of `Meadowlark.Foundation.AppHost` run a newer version of
+  Caddy; the changes are below.
+
+### Meadowlark.Foundation.AppHost
+
+- **Changed** The proxies that `AddCaddyProxy` and `AddSharedCaddyProxy` add, and the job that `AddCaddySite` adds, run
+  Caddy 2.11. Before, they ran 2.10, which no longer gets security fixes. A tag that the app host sets with
+  `WithImageTag` is kept.
+- **Upgrading** If you set the Caddy tag to `2.11` yourself, you can remove that line.
+
 ## 0.29.0 (2026-12-29)
 
 ### Every package
