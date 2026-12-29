@@ -63,7 +63,8 @@ public static class ComposeProxyBuilderExtensions
     /// The service is configured with
     /// <see cref="PublishBehindComposeProxy(IResourceBuilder{DotnetProjectResource}, IResourceBuilder{ParameterResource})"/>.
     /// Published to Compose, it answers for <paramref name="siteHost"/>, unless <c>AllowedHosts</c> is set for it, such as
-    /// with <c>WithAllowedHosts</c> to add another name.
+    /// with <c>WithAllowedHosts</c> to add another name. It takes no port on the host, even if it calls
+    /// <c>WithExternalHttpEndpoints</c>, so visitors reach it only through the proxy.
     /// </para>
     /// </remarks>
     public static IResourceBuilder<ContainerResource> AddCaddyProxy(
@@ -82,6 +83,7 @@ public static class ComposeProxyBuilderExtensions
 
         service.PublishBehindComposeProxy(proxyNetwork);
         var endpoint = service.AnswerForSite(name, siteHost);
+        service.TakeNoPortOnTheHost();
         compose.WaitForHealthy(name, service);
 
         return builder
@@ -175,6 +177,23 @@ public static class ComposeProxyBuilderExtensions
         endpoint.TargetPort ??= DefaultServicePort;
         return endpoint;
     }
+
+    // Compose publishes an external endpoint on a port of the host, which Docker opens past the host's firewall. Decided
+    // when the app starts, because endpoints and bindings can be changed after this call. A port that the app host adds to
+    // the Compose service itself is kept.
+    internal static void TakeNoPortOnTheHost(this IResourceBuilder<DotnetProjectResource> service) =>
+        service.ApplicationBuilder.Eventing.Subscribe<BeforeStartEvent>((started, _) =>
+        {
+            if (PublishTarget.EnvironmentOf(service.Resource, started.Model.Resources) is DockerComposeEnvironmentResource)
+            {
+                foreach (var endpoint in service.Resource.Annotations.OfType<EndpointAnnotation>())
+                {
+                    endpoint.IsExternal = false;
+                }
+            }
+
+            return Task.CompletedTask;
+        });
 
     // Whether the service has a healthcheck to wait for is known only once the file is written.
     internal static void WaitForHealthy(

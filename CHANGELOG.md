@@ -19,6 +19,11 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   Caddy 2.11. Before, they ran 2.10, which no longer gets security fixes. A tag that the app host sets with
   `WithImageTag` is kept.
 - **Upgrading** If you set the Caddy tag to `2.11` yourself, you can remove that line.
+- **Fixed** A service behind `AddCaddyProxy` or `AddCaddySite` takes no port on the server when it calls
+  `WithExternalHttpEndpoints`. Before, Docker opened a random port for it, past the server's firewall, so visitors could
+  reach the service without the proxy.
+- **Upgrading** If something other than the proxy uses that port, add it with `PublishAsDockerComposeService`, which is
+  kept, such as `service.Ports.Add("127.0.0.1:5000:8080")`.
 
 ## 0.29.0 (2026-12-29)
 

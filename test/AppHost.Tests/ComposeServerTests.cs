@@ -114,6 +114,46 @@ public sealed class ComposeServerTests
         Assert.Contains("orders-api:condition:\"service_healthy\"", Squeezed(ComposeService(files[ComposeFile], Proxy)), StringComparison.Ordinal);
     }
 
+    // Docker opened a port on the server for it, past the firewall, so visitors could reach the service without the proxy.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AServiceWithExternalEndpointsTakesNoPortOnTheHostWhicheverIsCalledFirst(bool proxyFirst)
+    {
+        var files = await Model.PublishAsync(builder =>
+        {
+            var compose = builder.AddDockerComposeEnvironment(Environment);
+            var api = builder.AddDotnetProject(Api, Model.ApiProject);
+            if (!proxyFirst)
+            {
+                api.WithExternalHttpEndpoints();
+            }
+
+            compose.AddCaddyProxy(Proxy, SiteHost(builder), api, ProxyNetwork(builder));
+            if (proxyFirst)
+            {
+                api.WithExternalHttpEndpoints();
+            }
+        });
+
+        var api = Squeezed(ComposeService(files[ComposeFile], Api));
+        Assert.DoesNotContain("ports:", api, StringComparison.Ordinal);
+        Assert.Contains("expose:-\"8080\"", api, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task APortTheAppHostAddsToTheComposeServiceIsKept()
+    {
+        var files = await Model.PublishAsync(builder =>
+        {
+            var compose = builder.AddDockerComposeEnvironment(Environment);
+            var api = builder.AddDotnetProject(Api, Model.ApiProject).PublishAsDockerComposeService((_, service) => service.Ports.Add("127.0.0.1:5000:8080"));
+            compose.AddCaddyProxy(Proxy, SiteHost(builder), api, ProxyNetwork(builder));
+        });
+
+        Assert.Contains("ports:-\"127.0.0.1:5000:8080\"", Squeezed(ComposeService(files[ComposeFile], Api)), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void RunHereNoProxyIsAdded()
     {

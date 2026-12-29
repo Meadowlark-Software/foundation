@@ -169,7 +169,8 @@ public static class ComposeSharedProxyBuilderExtensions
     /// </para>
     /// <para>
     /// As with <c>AddCaddyProxy</c>, the service's <c>http</c> endpoint gets the target port <c>8080</c> when the app host
-    /// sets none, and the service answers for <paramref name="siteHost"/>, unless <c>AllowedHosts</c> is set for it.
+    /// sets none, the service answers for <paramref name="siteHost"/>, unless <c>AllowedHosts</c> is set for it, and it
+    /// takes no port on the host, even if it calls <c>WithExternalHttpEndpoints</c>.
     /// </para>
     /// </remarks>
     public static IResourceBuilder<ContainerResource> AddCaddySite(
@@ -186,6 +187,7 @@ public static class ComposeSharedProxyBuilderExtensions
 
         service.PublishBehindComposeProxy(SitesNetwork);
         var endpoint = service.AnswerForSite(name, siteHost);
+        service.TakeNoPortOnTheHost();
         compose.WaitForHealthy(name, service);
         compose.ConfigureComposeFile(file =>
         {

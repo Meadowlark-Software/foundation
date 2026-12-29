@@ -40,7 +40,7 @@ public sealed class ComposeSharedProxyTests
         Assert.Contains("target:\"/data\"source:\"caddy-data\"", proxy, StringComparison.Ordinal);
         Assert.Contains("target:\"/sites\"source:\"sites\"", proxy, StringComparison.Ordinal);
         Assert.Contains("restart:\"unless-stopped\"", proxy, StringComparison.Ordinal);
-        Assert.DoesNotContain(":443\"", Squeezed(await PublishSiteAsync()), StringComparison.Ordinal);
+        Assert.DoesNotContain("ports:", Squeezed(await PublishSiteAsync(api => api.WithExternalHttpEndpoints())), StringComparison.Ordinal);
     }
 
     [Fact]
