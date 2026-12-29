@@ -30,6 +30,18 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   earlier with `Server.WithImageTag`, the volume is not mounted where that version keeps its data; the remarks of
   `AddServiceDatabase` say what to call instead.
 
+### Meadowlark.Foundation.Architecture
+
+- **Added** `CommittedSecretsCheck` fails when a file that git would commit holds what looks like a secret, such as a
+  private key, an API key, or a database password for another host. It names the file, the line, and the kind of secret,
+  never its text. It needs git, and tests that run in a repository. It can replace a test of your own that searches the
+  files `git ls-files` lists.
+
+### Meadowlark.Foundation.Templates
+
+- **Added** A new repository's architecture tests run `CommittedSecretsCheck`. Run `git init` before the first
+  `dotnet test`, if the repository is not in git yet.
+
 ## 0.28.0 (2026-12-28)
 
 ### Every package
