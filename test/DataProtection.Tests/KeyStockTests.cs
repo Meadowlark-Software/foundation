@@ -105,6 +105,82 @@ public sealed class KeyStockTests
         Assert.ThrowsAny<CryptographicException>(() => Protector(worker).Unprotect(protectedToken));
     }
 
+    // Keys copied from a site that encrypted them another way once counted as a year of keys, so the job succeeded and left
+    // the site with none that it could use.
+    [Fact]
+    public void KeysThatCannotBeDecryptedStopTheRunAndNothingIsStored()
+    {
+        using var old = SelfSignedCertificate();
+        using var current = SelfSignedCertificate();
+        var store = Stocked(ProtectedWith(old));
+        var before = store.Count;
+        using var job = Job(store, ProtectedWith(current), TimeProvider.System);
+
+        var failure = Assert.Throws<InvalidOperationException>(job.Services.GetRequiredService<IDataProtectionKeyStock>().Fill);
+
+        Assert.Contains($"{before} of the {before} unexpired keys", failure.Message, StringComparison.Ordinal);
+        Assert.NotNull(failure.InnerException);
+        Assert.Equal(before, store.Count);
+    }
+
+    // As when a previous certificate is removed before the last key that it encrypted has expired.
+    [Fact]
+    public void AKeyThatCanBeDecryptedButIsNotActiveYetDoesNotHideThatTheActiveOnesCannotBe()
+    {
+        using var old = SelfSignedCertificate();
+        using var current = SelfSignedCertificate();
+        var store = Stocked(ProtectedWith(old));
+        AddKey(store, ProtectedWith(current), TimeProvider.System.GetUtcNow().AddDays(300));
+        using var job = Job(store, ProtectedWith(current), TimeProvider.System);
+
+        Assert.Throws<InvalidOperationException>(job.Services.GetRequiredService<IDataProtectionKeyStock>().Fill);
+    }
+
+    [Fact]
+    public void WithOnlyAKeyThatIsNotActiveYetTheRunStartsANewKeyNow()
+    {
+        var store = new MemoryKeys();
+        var time = new FakeTimeProvider(Now);
+        AddKey(store, new SharedDataProtection(), Now.AddDays(300));
+        using var job = Job(store, new SharedDataProtection(), time);
+
+        job.Services.GetRequiredService<IDataProtectionKeyStock>().Fill();
+
+        Assert.Equal(Now, Keys(job)[0].ActivationDate);
+    }
+
+    [Fact]
+    public void KeysThatCannotBeDecryptedDoNotCountTowardTheYearBesideOneThatCan()
+    {
+        using var old = SelfSignedCertificate();
+        using var current = SelfSignedCertificate();
+        var store = Stocked(ProtectedWith(old));
+        AddKey(store, ProtectedWith(current), TimeProvider.System.GetUtcNow());
+        using var job = Job(store, ProtectedWith(current), TimeProvider.System);
+        var before = store.Count;
+
+        job.Services.GetRequiredService<IDataProtectionKeyStock>().Fill();
+
+        Assert.True(store.Count > before);
+        using var api = Reader(store, ProtectedWith(current), "Api");
+        Assert.Equal(Token, Protector(api).Unprotect(Protector(api).Protect(Token)));
+    }
+
+    [Fact]
+    public void ExpiredKeysThatCannotBeDecryptedDoNotStopTheRun()
+    {
+        using var old = SelfSignedCertificate();
+        using var current = SelfSignedCertificate();
+        var store = Stocked(ProtectedWith(old));
+        var before = store.Count;
+        var time = new FakeTimeProvider(TimeProvider.System.GetUtcNow().AddYears(2));
+        using var job = Job(store, ProtectedWith(current), time);
+
+        job.Services.GetRequiredService<IDataProtectionKeyStock>().Fill();
+
+        Assert.True(store.Count > before);
+    }
+
     // What the old store's keys protected, such as tokens kept in a database, must stay readable after the move.
     [Fact]
     public void KeysCopiedFromTheOldStoreStillReadWhatTheyProtected()
@@ -180,6 +256,12 @@ public sealed class KeyStockTests
         using var job = Job(store, protection, TimeProvider.System);
         job.Services.GetRequiredService<IDataProtectionKeyStock>().Fill();
         return store;
+    }
+
+    private static void AddKey(MemoryKeys store, SharedDataProtection protection, DateTimeOffset activation)
+    {
+        using var writer = Job(store, protection, TimeProvider.System);
+        writer.Services.GetRequiredService<IKeyManager>().CreateNewKey(activation, activation.AddDays(90));
     }
 
     // Protects a token as a service did before the move.

@@ -42,9 +42,9 @@ public static class AzureKeyVaultProtection
     /// sets <c>AZURE_CLIENT_ID</c> for each container in Azure Container Apps.
     /// </para>
     /// <para>
-    /// The process that stores the data protection keys needs permission to wrap with the Key Vault key, and every process
-    /// that reads them needs permission to unwrap with it, such as through the Key Vault Crypto Service Encryption User
-    /// role.
+    /// The process that stores the data protection keys needs permission to wrap and unwrap with the Key Vault key, and
+    /// every process that reads them needs permission to unwrap with it, such as through the Key Vault Crypto Service
+    /// Encryption User role.
     /// </para>
     /// <para>
     /// To support other ways as well, pass this way under <see cref="Name"/>, with the others, to

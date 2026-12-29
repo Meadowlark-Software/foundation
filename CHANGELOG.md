@@ -29,6 +29,23 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 - **Fixed** The README says how the commands on a server get the app's settings: name the file `.env`, or add
   `--env-file` to each command. Before, its commands ran with empty settings beside a file such as `.env.production`.
 
+### Meadowlark.Foundation.DataProtection
+
+- **Fixed** `IDataProtectionKeyStock.Fill`, which the Postgres migration job calls, throws an `InvalidOperationException`
+  when unexpired keys in the store cannot be decrypted and no active key can be. Before, it counted them by their dates
+  and succeeded, and the services started with no key that they could use. If an active key can be decrypted, it logs a
+  warning, and the others do not count toward the year of keys.
+- **Upgrading** If the migration job now fails with this message, restore the certificate or vault key that encrypted the
+  keys, such as in `DataProtection:PreviousCertificates`. If you do not need what the keys protected, delete them from the
+  store instead.
+- **Upgrading** The process that stores the keys now decrypts them too. If you gave its identity a Key Vault role of your
+  own that can only wrap, allow it to unwrap. The role that `WithKeyVaultDataProtection` assigns allows both.
+
+### Meadowlark.Foundation.DataProtection.Azure
+
+- **Changed** The docs of `AzureKeyVaultProtection.Way` say that the process that stores the keys needs permission to
+  unwrap as well as wrap.
+
 ## 0.29.0 (2026-12-29)
 
 ### Every package
