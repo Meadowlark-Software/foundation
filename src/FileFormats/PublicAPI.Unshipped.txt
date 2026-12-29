@@ -1,1 +1,44 @@
 #nullable enable
+*REMOVED*Meadowlark.Foundation.FileFormats.FileFormat<TFile, T>.Parse(string! text, string! source) -> T
+*REMOVED*Meadowlark.Foundation.FileFormats.IFileFormat<T>.Parse(string! text, string! source) -> T
+Meadowlark.Foundation.FileFormats.FileFormat<TFile, T>.Parse(string! text, string! source) -> Meadowlark.Foundation.FileFormats.FileReading<T>!
+Meadowlark.Foundation.FileFormats.FileReading<T>
+Meadowlark.Foundation.FileFormats.FileReading<T>.FileReading() -> void
+Meadowlark.Foundation.FileFormats.FileReading<T>.FileReading(Meadowlark.Foundation.FileFormats.FileReading<T>! original) -> void
+Meadowlark.Foundation.FileFormats.FileReading<T>.OrThrow() -> T
+Meadowlark.Foundation.FileFormats.FileReading<T>.Read
+Meadowlark.Foundation.FileFormats.FileReading<T>.Read.Deconstruct(out T Value) -> void
+Meadowlark.Foundation.FileFormats.FileReading<T>.Read.Equals(Meadowlark.Foundation.FileFormats.FileReading<T>.Read? other) -> bool
+Meadowlark.Foundation.FileFormats.FileReading<T>.Read.Read(T Value) -> void
+Meadowlark.Foundation.FileFormats.FileReading<T>.Read.Value.get -> T
+Meadowlark.Foundation.FileFormats.FileReading<T>.Read.Value.init -> void
+Meadowlark.Foundation.FileFormats.FileReading<T>.Refused
+Meadowlark.Foundation.FileFormats.FileReading<T>.Refused.Deconstruct(out string! Message) -> void
+Meadowlark.Foundation.FileFormats.FileReading<T>.Refused.Equals(Meadowlark.Foundation.FileFormats.FileReading<T>.Refused? other) -> bool
+Meadowlark.Foundation.FileFormats.FileReading<T>.Refused.Message.get -> string!
+Meadowlark.Foundation.FileFormats.FileReading<T>.Refused.Message.init -> void
+Meadowlark.Foundation.FileFormats.FileReading<T>.Refused.Refused(string! Message) -> void
+Meadowlark.Foundation.FileFormats.IFileFormat<T>.Parse(string! text, string! source) -> Meadowlark.Foundation.FileFormats.FileReading<T>!
+abstract Meadowlark.Foundation.FileFormats.FileReading<T>.<Clone>$() -> Meadowlark.Foundation.FileFormats.FileReading<T>!
+override Meadowlark.Foundation.FileFormats.FileReading<T>.Equals(object? obj) -> bool
+override Meadowlark.Foundation.FileFormats.FileReading<T>.GetHashCode() -> int
+override Meadowlark.Foundation.FileFormats.FileReading<T>.Read.<Clone>$() -> Meadowlark.Foundation.FileFormats.FileReading<T>.Read!
+override Meadowlark.Foundation.FileFormats.FileReading<T>.Read.Equals(object? obj) -> bool
+override Meadowlark.Foundation.FileFormats.FileReading<T>.Read.GetHashCode() -> int
+override Meadowlark.Foundation.FileFormats.FileReading<T>.Read.ToString() -> string!
+override Meadowlark.Foundation.FileFormats.FileReading<T>.Refused.<Clone>$() -> Meadowlark.Foundation.FileFormats.FileReading<T>.Refused!
+override Meadowlark.Foundation.FileFormats.FileReading<T>.Refused.Equals(object? obj) -> bool
+override Meadowlark.Foundation.FileFormats.FileReading<T>.Refused.GetHashCode() -> int
+override Meadowlark.Foundation.FileFormats.FileReading<T>.Refused.ToString() -> string!
+override Meadowlark.Foundation.FileFormats.FileReading<T>.ToString() -> string!
+override sealed Meadowlark.Foundation.FileFormats.FileReading<T>.Read.Equals(Meadowlark.Foundation.FileFormats.FileReading<T>? other) -> bool
+override sealed Meadowlark.Foundation.FileFormats.FileReading<T>.Refused.Equals(Meadowlark.Foundation.FileFormats.FileReading<T>? other) -> bool
+static Meadowlark.Foundation.FileFormats.FileReading<T>.Read.operator !=(Meadowlark.Foundation.FileFormats.FileReading<T>.Read? left, Meadowlark.Foundation.FileFormats.FileReading<T>.Read? right) -> bool
+static Meadowlark.Foundation.FileFormats.FileReading<T>.Read.operator ==(Meadowlark.Foundation.FileFormats.FileReading<T>.Read? left, Meadowlark.Foundation.FileFormats.FileReading<T>.Read? right) -> bool
+static Meadowlark.Foundation.FileFormats.FileReading<T>.Refused.operator !=(Meadowlark.Foundation.FileFormats.FileReading<T>.Refused? left, Meadowlark.Foundation.FileFormats.FileReading<T>.Refused? right) -> bool
+static Meadowlark.Foundation.FileFormats.FileReading<T>.Refused.operator ==(Meadowlark.Foundation.FileFormats.FileReading<T>.Refused? left, Meadowlark.Foundation.FileFormats.FileReading<T>.Refused? right) -> bool
+static Meadowlark.Foundation.FileFormats.FileReading<T>.operator !=(Meadowlark.Foundation.FileFormats.FileReading<T>? left, Meadowlark.Foundation.FileFormats.FileReading<T>? right) -> bool
+static Meadowlark.Foundation.FileFormats.FileReading<T>.operator ==(Meadowlark.Foundation.FileFormats.FileReading<T>? left, Meadowlark.Foundation.FileFormats.FileReading<T>? right) -> bool
+virtual Meadowlark.Foundation.FileFormats.FileReading<T>.EqualityContract.get -> System.Type!
+virtual Meadowlark.Foundation.FileFormats.FileReading<T>.Equals(Meadowlark.Foundation.FileFormats.FileReading<T>? other) -> bool
+virtual Meadowlark.Foundation.FileFormats.FileReading<T>.PrintMembers(System.Text.StringBuilder! builder) -> bool

@@ -9,13 +9,23 @@ public static IFileFormat<RateTable> Rates { get; } = new FileFormat<RatesFile, 
     versionMember: "ratesVersion",
     build: (file, source) => new RateTable(file.Rates));
 
-var rates = Rates.Parse(await fileSystem.Files.ReadTextAsync(path, cancellationToken), path);
+switch (Rates.Parse(await fileSystem.Files.ReadTextAsync(path, cancellationToken), path))
+{
+    case FileReading<RateTable>.Read(var rates):
+        return rates;
+    case FileReading<RateTable>.Refused(var message):
+        console.Error.WriteLine(message);
+        break;
+}
 ```
+
+When a mistake in the file is a bug, such as in one the application ships, `Rates.Parse(text, path).OrThrow()` returns
+the value or throws an `InvalidDataException` with the same message.
 
 ## Shape
 
 The members of the file type, `RatesFile` above, define what the file must contain. Unlike `System.Text.Json`, which
-ignores an unknown member, `FileFormat` rejects the file with an `InvalidDataException` that lists every problem.
+ignores an unknown member, `FileFormat` refuses the file with a message that lists every problem.
 
 ```text
 'rates.json' cannot be used as a rate table:
