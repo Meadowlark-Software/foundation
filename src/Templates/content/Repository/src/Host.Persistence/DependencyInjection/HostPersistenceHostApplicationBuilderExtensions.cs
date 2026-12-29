@@ -1,7 +1,6 @@
 using Meadowlark.Foundation.DataProtection;
 using Meadowlark.Foundation.DataProtection.Azure;
 using Meadowlark.Foundation.Persistence.Postgres;
-using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace Meadowlark.Starling.Host.Persistence.DependencyInjection;

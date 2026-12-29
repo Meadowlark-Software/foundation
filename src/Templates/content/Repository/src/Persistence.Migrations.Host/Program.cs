@@ -1,5 +1,4 @@
 using Meadowlark.Foundation.Persistence.Postgres.DependencyInjection;
-using Meadowlark.Foundation.ServiceDefaults.DependencyInjection;
 using Meadowlark.Starling.Host.Persistence.DependencyInjection;
 using Meadowlark.Starling.Notes.Persistence.DependencyInjection;
 using Microsoft.Extensions.Hosting;
