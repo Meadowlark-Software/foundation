@@ -26,7 +26,7 @@ public sealed class FileFormatTests
               ],
             }
             """,
-            "lunch.json");
+            "lunch.json").OrThrow();
 
         Assert.Equal("Lunch", menu.Title);
         Assert.Equal([new Dish.Soup("Leek", Heat.Hot), new Dish.Bread("Rye", 2)], menu.Dishes);
@@ -97,7 +97,7 @@ public sealed class FileFormatTests
                 problems.AddUnless(menu.Dishes.Count > 1, "dishes", "offers no choice");
             });
 
-        var refused = Assert.Throws<InvalidDataException>(() => format.Parse(
+        var refused = Assert.IsType<FileReading<Menu>.Refused>(format.Parse(
             """{ "menuFormatVersion": "2.1", "title": "Lunch", "dishes": [{ "kind": "bread", "name": "Rye", "slices": 2 }] }""", "lunch.json"));
 
         Assert.Equal($"'lunch.json' cannot be used as a menu:{Environment.NewLine}  - dishes offers no choice", refused.Message);
@@ -111,10 +111,20 @@ public sealed class FileFormatTests
     [InlineData("""{ "menuFormatVersion": "2.1", "title": "a", "title": "b", "dishes": [] }""", "is not valid JSON")]
     public void AFileThatIsNotOneOfTheseIsRefusedBeforeItsMembersAreJudged(string text, string said)
     {
-        var refused = Assert.Throws<InvalidDataException>(() => Format.Parse(text, "lunch.json"));
+        var refused = Assert.IsType<FileReading<Menu>.Refused>(Format.Parse(text, "lunch.json"));
 
         Assert.Contains(said, refused.Message, StringComparison.Ordinal);
         Assert.Contains("lunch.json", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AFileWhoseMistakeIsABugCanThrowWhatARefusalSays()
+    {
+        var reading = Format.Parse("[]", "lunch.json");
+
+        var thrown = Assert.Throws<InvalidDataException>(() => reading.OrThrow());
+
+        Assert.Equal(Assert.IsType<FileReading<Menu>.Refused>(reading).Message, thrown.Message);
     }
 
     [Fact]
@@ -122,7 +132,7 @@ public sealed class FileFormatTests
     {
         var format = new FileFormat<Order, Order>(FormatPolicy.For("order", "1.0"), "version", (order, _) => order);
 
-        var order = format.Parse("""{ "version": "1.0", "amount": { "cents": 250 }, "size": { "kind": 2, "grams": 1.5 }, "note": { "any": [1] } }""", "order.json");
+        var order = format.Parse("""{ "version": "1.0", "amount": { "cents": 250 }, "size": { "kind": 2, "grams": 1.5 }, "note": { "any": [1] } }""", "order.json").OrThrow();
 
         Assert.Equal(new Amount(250), order.Amount);
         Assert.Equal(new Size.Weight(1.5m), order.Size);
@@ -134,7 +144,7 @@ public sealed class FileFormatTests
     {
         var format = new FileFormat<Order, Order>(FormatPolicy.For("order", "1.0"), "version", (order, _) => order);
 
-        var refused = Assert.Throws<InvalidDataException>(() => format.Parse(
+        var refused = Assert.IsType<FileReading<Order>.Refused>(format.Parse(
             """{ "version": "1.0", "amount": 2, "size": { "kind": 3 }, "at": { "x": 1 }, "note": 1 }""", "order.json"));
 
         Assert.Contains("amount is 2, but must be a value of the type Amount", refused.Message, StringComparison.Ordinal);
@@ -150,7 +160,7 @@ public sealed class FileFormatTests
     }
 
     private static IEnumerable<string> Refused(string text) =>
-        Assert.Throws<InvalidDataException>(() => Format.Parse(text, "lunch.json")).Message
+        Assert.IsType<FileReading<Menu>.Refused>(Format.Parse(text, "lunch.json")).Message
             .Split("  - ")
             .Skip(1)
             .Select(problem => problem.Trim());

@@ -11,7 +11,8 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 ### Every package
 
 - **Changed** Every package is at 0.29.0, because the server that `AddServiceDatabase` of `Meadowlark.Foundation.AppHost`
-  adds runs a version of Postgres that the package sets; the change is below.
+  adds runs a version of Postgres that the package sets, and `FileFormat.Parse` of `Meadowlark.Foundation.FileFormats`
+  returns the problems in a file instead of throwing an exception; the changes are below.
 
 ### Meadowlark.Foundation.AppHost
 
@@ -42,6 +43,16 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 - **Added** A project that references this package directly, with implicit usings on, calls registration methods such as
   `AddDataProtectionKeyStock` with no `using`. To turn that off, remove the `Using` item
   `Meadowlark.Foundation.DataProtection.DependencyInjection`.
+
+### Meadowlark.Foundation.FileFormats
+
+- **Changed** `IFileFormat<T>.Parse` returns a `FileReading<T>`, which is `Read`, with the value, or `Refused`, with a
+  message that lists every problem. It no longer throws `InvalidDataException` for a problem in the file, and `T` is no
+  longer covariant.
+- **Added** `FileReading<T>.OrThrow` returns the value, or throws an `InvalidDataException` with that message. Use it for
+  a file whose mistake is a bug, such as one the application ships.
+- **Upgrading** Where you catch `InvalidDataException` to show its message, switch on what `Parse` returns instead. Add
+  `.OrThrow()` to every other call, which then behaves as before.
 
 ### Meadowlark.Foundation.Hosting
 

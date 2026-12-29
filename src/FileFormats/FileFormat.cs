@@ -52,15 +52,59 @@ public sealed class FileFormat<TFile, T> : IFileFormat<T>
     }
 
     /// <inheritdoc />
-    public T Parse(string text, string source)
+    /// <exception cref="ArgumentException"><paramref name="source"/> is blank.</exception>
+    public FileReading<T> Parse(string text, string source)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
 
-        var document = Document(text, source);
-        var problems = new FileProblems();
+        JsonNode? document;
 
+        try
+        {
+            document = JsonNode.Parse(text, documentOptions: new JsonDocumentOptions
+            {
+                CommentHandling = JsonCommentHandling.Skip,
+                AllowTrailingCommas = true,
+                AllowDuplicateProperties = false,
+            });
+        }
+        catch (JsonException exception)
+        {
+            return new FileReading<T>.Refused($"'{source}' is not valid JSON: {exception.Message}");
+        }
+
+        return document is JsonObject members
+            ? ReadVersion(members, source)
+            : new FileReading<T>.Refused($"'{source}' cannot be used as a {_policy.Name}: the root is not a JSON object.");
+    }
+
+    /// <summary>Checks the version, then reads the other members.</summary>
+    private FileReading<T> ReadVersion(JsonObject document, string source)
+    {
+        if (document[_versionMember] is not JsonValue stated || !stated.TryGetValue<string>(out var version) || string.IsNullOrWhiteSpace(version))
+        {
+            return new FileReading<T>.Refused(
+                $"'{source}' does not state '{_versionMember}' as text. This build reads {_policy.Name} version '{_policy.CurrentVersion}'.");
+        }
+
+        if (!_policy.IsSupported(version))
+        {
+            return new FileReading<T>.Refused(_policy.Unsupported(source, version));
+        }
+
+        document.Remove(_versionMember);
+        return ReadMembers(document, source);
+    }
+
+    private FileReading<T> ReadMembers(JsonObject document, string source)
+    {
+        var problems = new FileProblems();
         FileShape.Check(document, typeof(TFile), FileJson.Options, problems);
-        problems.ThrowIfAny(source, _policy.Name);
+
+        if (problems.Any)
+        {
+            return new FileReading<T>.Refused(problems.Describe(source, _policy.Name));
+        }
 
         TFile file;
 
@@ -70,48 +114,13 @@ public sealed class FileFormat<TFile, T> : IFileFormat<T>
         }
         catch (JsonException exception)
         {
-            throw new InvalidDataException($"'{source}' cannot be used as a {_policy.Name}: {exception.Message}", exception);
+            return new FileReading<T>.Refused($"'{source}' cannot be used as a {_policy.Name}: {exception.Message}");
         }
 
         _rules?.Invoke(file, problems);
-        problems.ThrowIfAny(source, _policy.Name);
 
-        return _build(file, source);
-    }
-
-    /// <summary>Parses the document, checks its version, and returns it without the version member.</summary>
-    private JsonObject Document(string text, string source)
-    {
-        JsonNode? read;
-
-        try
-        {
-            read = JsonNode.Parse(text, documentOptions: new JsonDocumentOptions
-            {
-                CommentHandling = JsonCommentHandling.Skip,
-                AllowTrailingCommas = true,
-                AllowDuplicateProperties = false,
-            });
-        }
-        catch (JsonException exception)
-        {
-            throw new InvalidDataException($"'{source}' is not valid JSON: {exception.Message}", exception);
-        }
-
-        if (read is not JsonObject document)
-        {
-            throw new InvalidDataException($"'{source}' cannot be used as a {_policy.Name}: the root is not a JSON object.");
-        }
-
-        if (document[_versionMember] is not JsonValue stated || !stated.TryGetValue<string>(out var version) || string.IsNullOrWhiteSpace(version))
-        {
-            throw new InvalidDataException(
-                $"'{source}' does not state '{_versionMember}' as text. This build reads {_policy.Name} version '{_policy.CurrentVersion}'.");
-        }
-
-        _policy.EnsureSupported(source, version);
-        document.Remove(_versionMember);
-
-        return document;
+        return problems.Any
+            ? new FileReading<T>.Refused(problems.Describe(source, _policy.Name))
+            : new FileReading<T>.Read(_build(file, source));
     }
 }

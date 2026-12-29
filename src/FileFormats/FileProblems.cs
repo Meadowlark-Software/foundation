@@ -44,15 +44,9 @@ public sealed class FileProblems
         }
     }
 
-    /// <summary>Throws if any problem was added.</summary>
-    /// <param name="source">The file's source, such as its path.</param>
-    /// <param name="name">The name of the file format.</param>
-    /// <exception cref="InvalidDataException">A problem was added; the message lists every problem.</exception>
-    internal void ThrowIfAny(string source, string name)
-    {
-        if (_found.Count > 0)
-        {
-            throw new InvalidDataException($"'{source}' cannot be used as a {name}:{string.Concat(_found.Select(problem => $"{Environment.NewLine}  - {problem}"))}");
-        }
-    }
+    internal bool Any => _found.Count > 0;
+
+    /// <summary>Lists every problem, below a line that names the file and its format.</summary>
+    internal string Describe(string source, string name) =>
+        $"'{source}' cannot be used as a {name}:{string.Concat(_found.Select(problem => $"{Environment.NewLine}  - {problem}"))}";
 }

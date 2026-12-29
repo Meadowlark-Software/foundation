@@ -70,9 +70,12 @@ public sealed class FormatPolicy
         ArgumentException.ThrowIfNullOrWhiteSpace(version);
         if (!IsSupported(version))
         {
-            throw new InvalidDataException(
-                $"'{source}' states {Name} version '{version}', but this build reads {string.Join(" or ", ReadableMajors.Select(major => $"'{major}.x'"))} "
-                + $"and writes '{CurrentVersion}'.");
+            throw new InvalidDataException(Unsupported(source, version));
         }
     }
+
+    /// <summary>Describes a version that this build does not read, and the versions it does.</summary>
+    internal string Unsupported(string source, string version) =>
+        $"'{source}' states {Name} version '{version}', but this build reads {string.Join(" or ", ReadableMajors.Select(major => $"'{major}.x'"))} "
+        + $"and writes '{CurrentVersion}'.";
 }
