@@ -43,6 +43,9 @@ repository made from the templates sets it once, as `MeadowlarkFoundationVersion
   that every project references it directly. Its `build/` files apply only to direct references. In a library that only
   tests use, set `<IsTestSupportProject>true</IsTestSupportProject>`, which turns off the analyzers for rules that do
   not apply to tests.
+- **A package with registration methods**, such as `AddServiceDefaults`. A project that references it directly, with
+  implicit usings on, needs no `using` to call them. The props file in the package's `build/` folder adds their
+  namespaces, and `ImplicitUsingTests` checks it against the package's public API.
 - **An Aspire app host.** Add `Meadowlark.Foundation.AppHost` beside `Aspire.Hosting.AppHost`, and call
   `AddServiceDatabase`, `WithServiceDatabase`, and `WithHealthProbes`, as its README shows. It brings in Aspire's
   Docker, .NET, JavaScript, and PostgreSQL hosting packages.

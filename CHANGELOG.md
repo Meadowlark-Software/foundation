@@ -38,6 +38,12 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   never its text. It needs git, and tests that run in a repository. It can replace a test of your own that searches the
   files `git ls-files` lists.
 
+### Meadowlark.Foundation.DataProtection
+
+- **Added** A project that references this package directly, with implicit usings on, calls registration methods such as
+  `AddDataProtectionKeyStock` with no `using`. To turn that off, remove the `Using` item
+  `Meadowlark.Foundation.DataProtection.DependencyInjection`.
+
 ### Meadowlark.Foundation.FileFormats
 
 - **Changed** `IFileFormat<T>.Parse` returns a `FileReading<T>`, which is `Read`, with the value, or `Refused`, with a
@@ -48,10 +54,67 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 - **Upgrading** Where you catch `InvalidDataException` to show its message, switch on what `Parse` returns instead. Add
   `.OrThrow()` to every other call, which then behaves as before.
 
+### Meadowlark.Foundation.Hosting
+
+- **Added** A project that references this package directly, with implicit usings on, calls registration methods such as
+  `AddSettings` with no `using`. To turn that off, remove the `Using` item
+  `Meadowlark.Foundation.Hosting.DependencyInjection`.
+
+### Meadowlark.Foundation.Http
+
+- **Added** A project that references this package directly, with implicit usings on, calls registration methods such as
+  `AddSourceClient` with no `using`. To turn that off, remove the `Using` item
+  `Meadowlark.Foundation.Http.DependencyInjection`.
+
+### Meadowlark.Foundation.Jobs
+
+- **Added** A project that references this package directly, with implicit usings on, calls registration methods such as
+  `AddScheduledJob` with no `using`. To turn that off, remove the `Using` item
+  `Meadowlark.Foundation.Jobs.DependencyInjection`.
+
+### Meadowlark.Foundation.Persistence.Postgres
+
+- **Added** A project that references this package directly, with implicit usings on, calls registration methods such as
+  `AddPostgresContext` with no `using`. To turn that off, remove the `Using` item
+  `Meadowlark.Foundation.Persistence.Postgres.DependencyInjection`.
+
+### Meadowlark.Foundation.Platform
+
+- **Added** A project that references this package directly, with implicit usings on, calls registration methods such as
+  `AddPlatformServices` with no `using`. To turn that off, remove the `Using` item
+  `Meadowlark.Foundation.Platform.DependencyInjection`.
+
+### Meadowlark.Foundation.Processes.Windows
+
+- **Added** A project that references this package directly, with implicit usings on, calls registration methods such as
+  `AddWindowsProcessServices` with no `using`. To turn that off, remove the `Using` items
+  `Meadowlark.Foundation.Processes.Windows.DependencyInjection` and
+  `Meadowlark.Foundation.Processes.Windows.Input.DependencyInjection`.
+
+### Meadowlark.Foundation.ServiceDefaults
+
+- **Added** A project that references this package directly, with implicit usings on, calls registration methods such as
+  `AddServiceDefaults` with no `using`. To turn that off, remove the `Using` item
+  `Meadowlark.Foundation.ServiceDefaults.DependencyInjection`.
+
 ### Meadowlark.Foundation.Templates
 
 - **Added** A new repository's architecture tests run `CommittedSecretsCheck`. Run `git init` before the first
   `dotnet test`, if the repository is not in git yet.
+- **Changed** The hosts and the persistence projects of a new repository have no `using` for the registration methods of
+  a package that they reference directly.
+
+### Meadowlark.Foundation.Web
+
+- **Added** A project that references this package directly, with implicit usings on, calls registration methods such as
+  `AddWebDefaults` with no `using`. To turn that off, remove the `Using` item
+  `Meadowlark.Foundation.Web.DependencyInjection`.
+
+### Meadowlark.Foundation.Web.SignIn
+
+- **Added** A project that references this package directly, with implicit usings on, calls registration methods such as
+  `AddOpenIdSignIn` with no `using`. To turn that off, remove the `Using` item
+  `Meadowlark.Foundation.Web.SignIn.DependencyInjection`.
 
 ## 0.28.0 (2026-12-28)
 
