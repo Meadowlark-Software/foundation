@@ -57,3 +57,7 @@ Meadowlark.Foundation.Architecture.PackageFreeCheck.PackageFreeCheck(string! rep
 Meadowlark.Foundation.Architecture.RegistrationCheck.RegistrationCheck(System.Collections.Generic.IReadOnlyList<System.Type!>! types, System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>! register, System.Collections.Generic.IReadOnlyCollection<string!>? exceptions = null, System.Collections.Generic.IReadOnlyCollection<System.Type!>? composers = null) -> void
 Meadowlark.Foundation.Architecture.SolutionCheck.SolutionCheck(string! repositoryRoot, string! solutionFile, System.Collections.Generic.IReadOnlyCollection<string!>? exceptions = null, Meadowlark.Foundation.Platform.IFileSystem? fileSystem = null) -> void
 static Meadowlark.Foundation.Architecture.ArchitectureAssert.PassesAsync(Meadowlark.Foundation.Architecture.IArchitectureCheck! check, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Meadowlark.Foundation.Architecture.CommittedSecretsCheck
+Meadowlark.Foundation.Architecture.CommittedSecretsCheck.CommittedSecretsCheck(string! repositoryRoot, System.Collections.Generic.IReadOnlyCollection<string!>? exceptions = null, Meadowlark.Foundation.Platform.IFileSystem? fileSystem = null) -> void
+Meadowlark.Foundation.Architecture.CommittedSecretsCheck.Name.get -> string!
+Meadowlark.Foundation.Architecture.CommittedSecretsCheck.RunAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Architecture.CheckResult!>!
