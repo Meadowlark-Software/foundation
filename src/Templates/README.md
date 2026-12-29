@@ -7,6 +7,8 @@ dotnet new install Meadowlark.Foundation.Templates
 dotnet new meadowlark -n Wren --slice Orders --item Order
 ```
 
+Run it in a git repository, or run `git init` afterwards: the architecture tests ask git which files it would commit.
+
 ## Repository
 
 `meadowlark` creates a repository named for the product, with its first slice: `--slice` is the slice's plural name, and

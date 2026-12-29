@@ -279,6 +279,8 @@ dotnet new install "$template" --debug:custom-hive "$hive" >/dev/null
 dotnet new meadowlark -n Wren --slice Orders --item Order -o "$repository" --debug:custom-hive "$hive" >/dev/null
 
 cd "$repository"
+# The architecture tests ask git which files it would commit.
+git init --quiet --initial-branch=main
 write_nuget_config
 
 cp -R "$repository" "$image_repository"

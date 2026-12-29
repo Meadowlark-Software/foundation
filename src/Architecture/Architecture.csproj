@@ -2,11 +2,12 @@
   <PropertyGroup>
     <!-- Used only by tests, so the rules that skip tests skip it too. -->
     <IsTestSupportProject>true</IsTestSupportProject>
-    <Description>Architecture checks for tests, covering project dependencies, solution membership, package-free projects, migrations, and service registration.</Description>
+    <Description>Architecture checks for tests, covering project dependencies, solution membership, package-free projects, migrations, service registration, and committed secrets.</Description>
     <PackageTags>architecture;testing;conventions</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="$(OrganizationName).$(ProductName).Architecture.Tests" />
     <ProjectReference Include="../Platform/Platform.csproj" />
   </ItemGroup>
 </Project>

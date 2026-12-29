@@ -49,6 +49,7 @@ Before writing one of these in a service, use the package's own. Each package's 
 | A service's host with its published settings | `ProjectHost` in AppHost.Testing |
 | A fake file system, environment, or console | `InMemoryFileSystem`, `InMemoryEnvironment`, and `InMemoryConsole` in Platform.Testing |
 | A fake `HttpMessageHandler` | `RecordedResponses` in Platform.Testing |
+| A search of the committed files for secrets | `CommittedSecretsCheck` in Architecture |
 | A walk up from the test's folder to the repository | `RepositoryRoot` in Platform.Testing |
 
 `FindingTests` checks that each name here exists. When you add something that a service would otherwise write itself,

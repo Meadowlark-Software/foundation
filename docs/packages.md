@@ -27,7 +27,7 @@ repository made from the templates sets it once, as `MeadowlarkFoundationVersion
 | `Meadowlark.Foundation.Web` | What every web API that serves its own client shares: trusted proxies, HSTS, allowed host names, a body limit, a cross-site guard, security headers, problem details, a session cookie with sign-out on every instance, rate limits, cached answers and CORS for endpoints that ask for them, and the files of a single-page app or static site |
 | `Meadowlark.Foundation.Web.SignIn` | Sign-in through an OpenID Connect provider, such as Microsoft Entra ID, into Web's session cookie, and sign-in by name in development with no provider. A separate package, so that services without sign-in do not depend on the OpenID Connect handler |
 | `Meadowlark.Foundation.Web.Testing` | For tests over real HTTP: a loopback site that runs a service's pipeline and keeps its logs, an API site that runs a slice's endpoints behind the web defaults with a test sign-in, a client that keeps Secure cookies over loopback HTTP, and a check of the kept OpenAPI document. Used only by tests |
-| `Meadowlark.Foundation.Architecture` | The checks `csharp 4` and `5` name, the solution check, and an assertion for them in any test framework. Used only by tests |
+| `Meadowlark.Foundation.Architecture` | The checks `csharp 4` and `5` name, the solution and committed secrets checks, and an assertion for them in any test framework. Used only by tests |
 | `Meadowlark.Foundation.Templates` | `dotnet new meadowlark`, which creates a service repository with these packages, `AGENTS.md`, and the finish commands, and `dotnet new meadowlark-slice`, which adds a slice to one |
 
 | npm package | Purpose |

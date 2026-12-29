@@ -20,6 +20,10 @@ public sealed class RepositoryArchitectureTests
     public Task EveryProjectIsInTheSolution() => ArchitectureAssert.PassesAsync(
         new SolutionCheck(RepositoryRoot.Path, SolutionFile), Token);
 
+    [Fact]
+    public Task NoCommittedFileHoldsASecret() => ArchitectureAssert.PassesAsync(
+        new CommittedSecretsCheck(RepositoryRoot.Path), Token);
+
     // Contracts are data shared by every layer of a slice, so they depend on nothing. The contracts projects are found from
     // the names of the services projects, so a new slice is checked without being listed.
     [Fact]
