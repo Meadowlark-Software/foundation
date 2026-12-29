@@ -77,7 +77,7 @@ public static class ComposeSharedProxyBuilderExtensions
     /// <param name="compose">The Compose environment the proxy is published to, which holds no site.</param>
     /// <param name="name">The name of the proxy's resource and Compose service.</param>
     /// <returns>
-    /// The proxy's resource builder, for changing its image tag, <c>2.10</c> by default, or its Compose service. When
+    /// The proxy's resource builder, for changing its image tag, <c>2.11</c> by default, or its Compose service. When
     /// the app host runs, the resource is not in the model, so changing it does nothing.
     /// </returns>
     /// <remarks>
@@ -142,7 +142,7 @@ public static class ComposeSharedProxyBuilderExtensions
     /// <param name="siteHost">A parameter whose value is the host name the site is served at, such as <c>orders.example.com</c>.</param>
     /// <param name="service">The service the proxy forwards requests to, which calls <c>AddWebDefaults</c>.</param>
     /// <returns>
-    /// The job's resource builder, for changing its image tag, <c>2.10</c> by default, or its Compose service. When the app
+    /// The job's resource builder, for changing its image tag, <c>2.11</c> by default, or its Compose service. When the app
     /// host runs, the resource is not in the model, so changing it does nothing.
     /// </returns>
     /// <exception cref="InvalidOperationException">
