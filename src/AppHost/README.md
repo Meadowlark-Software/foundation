@@ -118,6 +118,13 @@ api.WithComposeMemoryLimit(512);
 database.Server.WithComposeMemoryLimit(1024);
 ```
 
+### Commands on the server
+
+The commands below run in the folder that holds the app's `docker-compose.yaml`, and read its settings from a file named
+`.env` beside it. When Aspire fills in the settings for an environment, it writes them to a file such as
+`.env.production`. Copy that one to the server as `.env`, or add `--env-file .env.production` after `docker compose` in
+every command. Without the settings, image names and passwords are empty.
+
 ### Several sites on one server
 
 `AddCaddyProxy` takes the server's ports 80 and 443. For several apps on one server, publish `AddSharedCaddyProxy` once,
@@ -157,6 +164,9 @@ stops a run that hangs, and a failed run waits for the next one:
 ```cron
 */15 * * * * root cd /srv/orders && flock --nonblock /run/lock/orders-prices timeout 10m docker compose run --rm --no-deps orders-prices 2>&1 | logger -t orders-prices
 ```
+
+If you copy the images to the server by hand, do not run `docker image prune -a` there. It deletes the image of a job
+that is not running.
 
 ## Testing
 

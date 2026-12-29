@@ -26,6 +26,8 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   reach the service without the proxy.
 - **Upgrading** If something other than the proxy uses that port, add it with `PublishAsDockerComposeService`, which is
   kept, such as `service.Ports.Add("127.0.0.1:5000:8080")`.
+- **Fixed** The README says how the commands on a server get the app's settings: name the file `.env`, or add
+  `--env-file` to each command. Before, its commands ran with empty settings beside a file such as `.env.production`.
 
 ## 0.29.0 (2026-12-29)
 
