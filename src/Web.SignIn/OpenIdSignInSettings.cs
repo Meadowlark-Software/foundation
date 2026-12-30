@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Meadowlark.Foundation.Web.Sessions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -23,6 +24,9 @@ namespace Meadowlark.Foundation.Web.SignIn;
 public sealed record OpenIdSignInSettings
 {
     internal const string SectionName = "SignIn:OpenId";
+
+    // Marks a request whose answer from the provider has been counted against the limit.
+    private const string CountedKey = "Meadowlark.Foundation.Web.SignIn.Counted";
 
     /// <summary>
     /// The session property that holds the verified email address that <see cref="AllowedPeople"/> let the person in by, so
@@ -210,13 +214,15 @@ public sealed record OpenIdSignInSettings
     }
 
     /// <summary>
-    /// Wraps the service's own events with the package's. Before the service's <c>OnTokenValidated</c>, the principal is
+    /// Wraps the service's own events with the package's. The provider's answer is counted against
+    /// <paramref name="limit"/> before anything else, because the authentication handler answers the callback before the
+    /// pipeline's rate limits run, and each answer costs a request to the provider. Before the service's <c>OnTokenValidated</c>, the principal is
     /// reduced as <see cref="KeepKeyAndName"/> describes, and a person <see cref="AllowedPeople"/> does not list is refused.
     /// After the service's <c>OnRemoteFailure</c>, a failed sign-in it did not handle is logged and the browser is redirected back to where it started, signed out, with the cookie of
     /// <see cref="SignInFailure"/>.
     /// </summary>
     /// <exception cref="InvalidOperationException">The service set <c>EventsType</c>, which would replace these events.</exception>
-    internal void ApplyEventsTo(OpenIdConnectOptions options, ILogger logger)
+    internal void ApplyEventsTo(OpenIdConnectOptions options, ISignInLimit limit, ILogger logger)
     {
         if (options.EventsType is not null)
         {
@@ -224,6 +230,19 @@ public sealed record OpenIdSignInSettings
                 "The OpenID Connect options set EventsType, which would replace the package's own events. "
                 + "Set events on options.Events, not options.EventsType.");
         }
+
+        var messageReceived = options.Events.OnMessageReceived;
+        options.Events.OnMessageReceived = async context =>
+        {
+            context.HttpContext.Items[CountedKey] = true;
+            if (!await limit.AdmitAsync(context.HttpContext).ConfigureAwait(false))
+            {
+                context.HandleResponse();
+                return;
+            }
+
+            await messageReceived(context).ConfigureAwait(false);
+        };
 
         var tokenValidated = options.Events.OnTokenValidated;
         options.Events.OnTokenValidated = async context =>
@@ -243,6 +262,13 @@ public sealed record OpenIdSignInSettings
         var remoteFailure = options.Events.OnRemoteFailure;
         options.Events.OnRemoteFailure = async context =>
         {
+            // The handler refuses some answers, such as one with no state, before it reports receiving them.
+            if (!context.HttpContext.Items.ContainsKey(CountedKey) && !await limit.AdmitAsync(context.HttpContext).ConfigureAwait(false))
+            {
+                context.HandleResponse();
+                return;
+            }
+
             await remoteFailure(context).ConfigureAwait(false);
             if (IsAnswered(context.Result))
             {

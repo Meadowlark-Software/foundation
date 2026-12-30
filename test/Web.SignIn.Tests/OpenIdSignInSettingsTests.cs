@@ -251,6 +251,7 @@ public sealed class OpenIdSignInSettingsTests
         var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.Configuration.AddInMemoryCollection(settings);
         builder.Services.AddLogging();
+        builder.AddWebDefaults();
         return builder;
     }
 }
