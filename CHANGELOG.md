@@ -24,6 +24,12 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   command holds the site's host name and the service's address. Before, its command was `caddy reverse-proxy`.
 - **Upgrading** If you change the proxy's `Command` with `PublishAsDockerComposeService`, change its `Entrypoint` too.
 
+### Meadowlark.Foundation.Persistence.Postgres
+
+- **Fixed** A session that `AddPostgresSessions` stores can be read only from its own row. Before, someone who could write
+  to the table could copy another person's session into their own and be signed in as them.
+- **Upgrading** Every stored session ends once, when the new version starts, and people sign in again.
+
 ### Meadowlark.Foundation.Web
 
 - **Added** `ISignInLimit` counts a sign-in request that no endpoint answers against the limit of

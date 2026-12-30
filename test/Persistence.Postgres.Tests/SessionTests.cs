@@ -97,6 +97,23 @@ public sealed class SessionTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(Orders, cookie));
     }
 
+    // A ticket could be read from any row, so someone able to write to the table could take over anyone's session.
+    [Fact]
+    public async Task ATicketCopiedToAnotherSessionSignsNoOneIn()
+    {
+        var ada = await SignInAsync(Ada);
+        var grace = await SignInAsync(Grace);
+        await using (var scope = Site.Services.CreateAsyncScope())
+        {
+            var sessions = scope.ServiceProvider.GetRequiredService<DoorContext>().Set<SessionRow>();
+            var tickets = await sessions.AsNoTracking().ToDictionaryAsync(row => row.Person ?? string.Empty, row => row.Ticket, Token);
+            await sessions.Where(row => row.Person == Grace).ExecuteUpdateAsync(row => row.SetProperty(session => session.Ticket, tickets[Ada]), Token);
+        }
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(Orders, grace));
+        Assert.Equal(HttpStatusCode.OK, await StatusOfAsync(Orders, ada));
+    }
+
     [Fact]
     public async Task EndingASessionEndsItForACopyOfTheCookieToo()
     {
