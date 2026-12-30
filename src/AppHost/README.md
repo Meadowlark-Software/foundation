@@ -102,6 +102,7 @@ server restart, and `WithJournaldLogging` sends every service's logs to the serv
 ```csharp
 var compose = builder
     .AddDockerComposeEnvironment("orders-env")
+    .WithDashboard(false)
     .WithServicesRestartedUnlessStopped()
     .WithJournaldLogging();
 
@@ -109,6 +110,9 @@ var proxyNetwork = builder.AddParameter(
     "proxy-network", ComposeProxyBuilderExtensions.DockerNetworks, publishValueAsDefault: true);
 compose.AddCaddyProxy("orders-proxy", siteHost, api, proxyNetwork);
 ```
+
+`WithDashboard(false)` leaves out the Aspire dashboard. If you keep it, it takes no port on the server unless you give it
+one with `WithHostPort`, which Docker opens to the internet, past the server's firewall.
 
 `WithComposeMemoryLimit` stops a container from using up the memory that the server's other containers need. Give one to
 every service and job:

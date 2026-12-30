@@ -63,6 +63,9 @@ public static class ComposeProxyBuilderExtensions
 
     private const int DefaultServicePort = 8080;
 
+    // Aspire publishes the dashboard's port without a host port, for which Docker picks a random one on every address.
+    private const string DashboardPort = "18888";
+
     /// <summary>
     /// Adds a Caddy reverse proxy to the Docker Compose environment when the app host publishes. The proxy serves
     /// <paramref name="siteHost"/> over HTTPS and forwards its requests to <paramref name="service"/>, which trusts the
@@ -105,7 +108,8 @@ public static class ComposeProxyBuilderExtensions
     /// <see cref="PublishBehindComposeProxy(IResourceBuilder{DotnetProjectResource}, IResourceBuilder{ParameterResource})"/>.
     /// Published to Compose, it answers for <paramref name="siteHost"/>, unless <c>AllowedHosts</c> is set for it, such as
     /// with <c>WithAllowedHosts</c> to add another name. It takes no port on the host, even if it calls
-    /// <c>WithExternalHttpEndpoints</c>, so visitors reach it only through the proxy.
+    /// <c>WithExternalHttpEndpoints</c>, so visitors reach it only through the proxy. The Aspire dashboard takes none
+    /// either, unless the app host gives it one with <c>WithHostPort</c>.
     /// </para>
     /// </remarks>
     public static IResourceBuilder<ContainerResource> AddCaddyProxy(
@@ -126,6 +130,7 @@ public static class ComposeProxyBuilderExtensions
         var endpoint = service.AnswerForSite(name, siteHost);
         service.TakeNoPortOnTheHost();
         compose.WaitForHealthy(name, service);
+        compose.TakeNoPortForTheDashboard();
 
         return builder
             .AddContainer(name, CaddyImage, CaddyTag)
@@ -236,6 +241,15 @@ public static class ComposeProxyBuilderExtensions
             }
 
             return Task.CompletedTask;
+        });
+
+    internal static void TakeNoPortForTheDashboard(this IResourceBuilder<DockerComposeEnvironmentResource> compose) =>
+        compose.ConfigureComposeFile(file =>
+        {
+            if (file.Services.TryGetValue($"{compose.Resource.Name}-dashboard", out var dashboard) && dashboard.Ports.Remove(DashboardPort))
+            {
+                dashboard.Expose.Add(DashboardPort);
+            }
         });
 
     // Whether the service has a healthcheck to wait for is known only once the file is written.

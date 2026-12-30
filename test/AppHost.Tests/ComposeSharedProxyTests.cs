@@ -43,6 +43,27 @@ public sealed class ComposeSharedProxyTests
         Assert.DoesNotContain("ports:", Squeezed(await PublishSiteAsync(api => api.WithExternalHttpEndpoints())), StringComparison.Ordinal);
     }
 
+    // Docker opened the dashboard on a random port of the host, past its firewall.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task NeitherTheProxysNorASitesDashboardTakesAPortOnTheHost(bool isProxy)
+    {
+        var files = await Model.PublishAsync(builder =>
+        {
+            var compose = builder.AddDockerComposeEnvironment(Environment);
+            if (isProxy)
+            {
+                compose.AddSharedCaddyProxy(Proxy);
+                return;
+            }
+
+            compose.AddCaddySite("orders-site", builder.AddParameter("site-host"), builder.AddDotnetProject("orders-api", Model.ApiProject));
+        });
+
+        Assert.DoesNotContain("ports:", ComposeService(files["docker-compose.yaml"], $"{Environment}-dashboard"), StringComparison.Ordinal);
+    }
+
     // Caddy logged the whole request when a site was down, with the secret in a calendar feed's path and the visitor's address.
     [Fact]
     public async Task TheProxysLogLeavesOutWhatAVisitorAskedForAndWhoTheyAre() =>

@@ -20,6 +20,11 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   a path, such as the token of a calendar feed. They still log the site, the method, and the reason.
 - **Upgrading** Publish and start the proxy again. If your proxy's log has held such secrets, delete the log or replace the
   secrets.
+- **Fixed** The Aspire dashboard takes no port on the host beside a proxy that `AddCaddyProxy`, `AddSharedCaddyProxy`, or
+  `AddCaddySite` adds. Before, Docker opened a random one to the internet unless the app host called
+  `WithDashboard(false)`.
+- **Upgrading** To open the dashboard on the server, give it a port with `WithDashboard(dashboard =>
+  dashboard.WithHostPort(18888))`, which Docker opens past the server's firewall.
 - **Changed** The proxy that `AddCaddyProxy` adds reads its settings from a file that its entrypoint writes, and its
   command holds the site's host name and the service's address. Before, its command was `caddy reverse-proxy`.
 - **Upgrading** If you change the proxy's `Command` with `PublishAsDockerComposeService`, change its `Entrypoint` too.
