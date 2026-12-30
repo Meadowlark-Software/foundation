@@ -1,3 +1,1 @@
 #nullable enable
-Meadowlark.Foundation.Web.Sessions.ISignInLimit
-Meadowlark.Foundation.Web.Sessions.ISignInLimit.AdmitAsync(Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.Task<bool>!
