@@ -83,6 +83,11 @@ public sealed record RateLimitSettings : ICheckedSettings
         PartitionedRateLimiter.Create<HttpContext, string>(context =>
             RateLimitPartition.GetFixedWindowLimiter(Address(context), _ => PerMinute(FilePermitsPerMinute)));
 
+    /// <summary>Creates the limiter for sign-in requests that no endpoint answers, counted by address.</summary>
+    internal PartitionedRateLimiter<HttpContext> SignInLimiter() =>
+        PartitionedRateLimiter.Create<HttpContext, string>(context =>
+            RateLimitPartition.GetFixedWindowLimiter(Address(context), _ => PerMinute(SignInPermitsPerMinute)));
+
     /// <summary>Gets the partition key: the signed-in person, otherwise the client address the listed proxies give.</summary>
     private static string Requester(HttpContext context)
     {

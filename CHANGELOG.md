@@ -24,6 +24,19 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   command holds the site's host name and the service's address. Before, its command was `caddy reverse-proxy`.
 - **Upgrading** If you change the proxy's `Command` with `PublishAsDockerComposeService`, change its `Entrypoint` too.
 
+### Meadowlark.Foundation.Web
+
+- **Added** `ISignInLimit` counts a sign-in request that no endpoint answers against the limit of
+  `RateLimits:SignInPermitsPerMinute`, such as one that an authentication handler answers before the rate limits run.
+
+### Meadowlark.Foundation.Web.SignIn
+
+- **Fixed** Returning from the provider is limited to `RateLimits:SignInPermitsPerMinute` times a minute for each address,
+  10 by default, and is answered 429 after that. Before, one started sign-in could be returned from without end, and each
+  return called the provider and wrote to the log.
+- **Upgrading** If many people sign in from one address, such as an office, raise `RateLimits:SignInPermitsPerMinute`. It
+  already limited how many could start to sign in.
+
 ## 0.30.0 (2026-12-29)
 
 ### Every package

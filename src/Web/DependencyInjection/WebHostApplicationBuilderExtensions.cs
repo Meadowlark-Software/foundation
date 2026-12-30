@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Meadowlark.Foundation.Hosting;
 using Meadowlark.Foundation.Platform;
+using Meadowlark.Foundation.Web.Sessions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.AspNetCore.Hosting;
@@ -139,6 +140,7 @@ public static class WebHostApplicationBuilderExtensions
         }
 
         var rateLimits = web.RateLimits;
+        builder.Services.AddSingleton<ISignInLimit, AddressSignInLimit>();
         builder.Services.AddRateLimiter(options =>
         {
             rateLimits.ApplyTo(options);

@@ -45,7 +45,8 @@ public static class OpenIdSignInHostApplicationBuilderExtensions
     /// <see cref="OpenIdSignInSettings.CallbackPath"/> with the provider as a redirect URI. Any other request without a
     /// session still receives 401, never a redirect. A <c>returnUrl</c> on another site receives 400, naming
     /// <c>returnUrl</c> as <c>notOwnPlace</c>. If the sign-in fails when the provider redirects back, a warning is logged
-    /// and the browser is redirected to the <c>returnUrl</c>, signed out.
+    /// and the browser is redirected to the <c>returnUrl</c>, signed out. Each address may return from the provider
+    /// <c>RateLimits:SignInPermitsPerMinute</c> times a minute, 10 by default; after that, it receives 429.
     /// </para>
     /// <para>
     /// In development with no <c>Authority</c>, people sign in by name instead, at <c>&lt;session&gt;/development</c>,
@@ -133,7 +134,7 @@ public static class OpenIdSignInHostApplicationBuilderExtensions
         builder.Services.AddAuthentication().AddOpenIdConnect();
         builder.Services.AddOptions<OpenIdConnectOptions>(OpenIdConnectDefaults.AuthenticationScheme)
             .Configure(options => settings.ApplyTo(options, development))
-            .PostConfigure<ILoggerFactory>((options, loggers) => settings.ApplyEventsTo(options, loggers.CreateLogger<OpenIdSignIn>()))
+            .PostConfigure<ISignInLimit, ILoggerFactory>((options, limit, loggers) => settings.ApplyEventsTo(options, limit, loggers.CreateLogger<OpenIdSignIn>()))
             .ValidateOnStart();
         builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<OpenIdConnectOptions>, OpenIdOptionsValidation>());
         if (settings.AllowedPeople is not null)

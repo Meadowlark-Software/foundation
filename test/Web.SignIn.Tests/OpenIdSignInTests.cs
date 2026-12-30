@@ -20,6 +20,7 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
     private const string PersonName = "Ada Lovelace";
     private const string PlantSession = "/api/test-plant-session";
     private const string Place = "/orders/17?tab=lines";
+    private const int PermitsPerMinute = 10;
 
     private readonly FakeOpenIdProvider _provider = new(ClientId, FakeClientSecret, Subject, PersonName, TimeProvider.System);
 
@@ -199,6 +200,30 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
         Assert.Contains("max-age=60", marker, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("path=/", marker, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(Site.Logs.GetSnapshot(), logged => logged.Message.Contains("sent back signed out", StringComparison.Ordinal));
+    }
+
+    // One sign-in could be returned from forever: each return called the provider, which may then refuse the site, and wrote to the log.
+    [Theory]
+    [InlineData("/signin-oidc?code=junk&state=", PermitsPerMinute)]
+    [InlineData("/signin-oidc?id_token=junk&state=", 0)]
+    public async Task ReturningFromTheProviderOverAndOverIsLimitedBeforeTheProviderOrTheLogHearsOfIt(string callback, int tokenRequests)
+    {
+        using var signIn = await SendAsync(HttpMethod.Get, Site.Address, "/api/session/sign-in", "same-origin");
+        using var atProvider = await _browser.GetAsync(signIn.Headers.Location, Token);
+        var path = callback + Uri.EscapeDataString(_provider.LastAuthorizationQuery["state"]);
+
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i < PermitsPerMinute + 5; i++)
+        {
+            using var response = await SendAsync(HttpMethod.Get, Site.Address, path, "cross-site", Pairs(SetCookies(signIn)));
+            statuses.Add(response.StatusCode);
+            Assert.Equal(response.StatusCode == HttpStatusCode.TooManyRequests, response.Headers.RetryAfter is not null);
+        }
+
+        Assert.Equal(PermitsPerMinute, statuses.Count(status => status == HttpStatusCode.Redirect));
+        Assert.Equal(5, statuses.Count(status => status == HttpStatusCode.TooManyRequests));
+        Assert.Equal(tokenRequests, _provider.TokenRequests);
+        Assert.Equal(PermitsPerMinute, Site.Logs.GetSnapshot().Count(logged => logged.Message.Contains("sent back signed out", StringComparison.Ordinal)));
     }
 
     // What a provider sends when the person cancels, or it refuses them.

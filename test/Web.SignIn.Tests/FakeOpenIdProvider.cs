@@ -26,6 +26,7 @@ internal sealed class FakeOpenIdProvider : IAsyncDisposable
     private readonly string _subject;
     private readonly string _name;
     private readonly TimeProvider _time;
+    private int _tokenRequests;
     private Dictionary<string, string> _authorization = new(StringComparer.Ordinal);
 
     public FakeOpenIdProvider(string clientId, string clientSecret, string subject, string name, TimeProvider time)
@@ -51,6 +52,8 @@ internal sealed class FakeOpenIdProvider : IAsyncDisposable
     public string Issuer() => _site.Address.GetLeftPart(UriPartial.Authority);
 
     public IReadOnlyDictionary<string, string> LastAuthorizationQuery => _authorization;
+
+    public int TokenRequests => _tokenRequests;
 
     // Claims to add to the next ID tokens, such as an email address.
     public Dictionary<string, object> MoreClaims { get; } = new(StringComparer.Ordinal);
@@ -108,6 +111,7 @@ internal sealed class FakeOpenIdProvider : IAsyncDisposable
 
     private async Task<IResult> TokenAsync(HttpRequest request)
     {
+        Interlocked.Increment(ref _tokenRequests);
         var form = await request.ReadFormAsync(request.HttpContext.RequestAborted);
         var verifier = form["code_verifier"].ToString();
         var challenge = Base64UrlEncoder.Encode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
