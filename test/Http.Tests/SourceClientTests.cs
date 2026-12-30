@@ -61,6 +61,7 @@ public sealed class SourceClientTests : IDisposable
         Assert.Throws<ArgumentOutOfRangeException>(() => services.AddSourceClient<PriceSource>(Options with { Timeout = TimeSpan.FromSeconds(1) }));
         Assert.Throws<ArgumentOutOfRangeException>(() => services.AddSourceClient<PriceSource>(Options with { LongestRetryDelay = TimeSpan.FromSeconds(1) }));
         Assert.Throws<ArgumentOutOfRangeException>(() => services.AddSourceClient<PriceSource>(Options with { Retries = -1 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => services.AddSourceClient<PriceSource>(Options with { MaxResponseBytes = 0 }));
     }
 
     [Theory]
@@ -195,6 +196,52 @@ public sealed class SourceClientTests : IDisposable
         using var response = await SendAsync(Options, added: counting);
 
         Assert.Equal(AttemptsByDefault, counting.Requests);
+    }
+
+    // A streamed body had no limit at all, and a buffered one could take 2 GB of memory.
+    [Fact]
+    public async Task ABodyOverTheLimitFailsWithoutARetryWhetherItIsBufferedOrStreamed()
+    {
+        _network.Answer(Prices, Body + " ").Answer(Prices, Body + " ");
+        var limited = Options with { MaxResponseBytes = Body.Length };
+        await using var services = Services(limited, _network);
+
+        var buffered = await Assert.ThrowsAsync<HttpRequestException>(() => SendAsync(limited));
+        await using var stream = await services.GetRequiredService<IPriceSource>().OpenAsync(Token);
+        using var reader = new StreamReader(stream);
+        var streamed = await Assert.ThrowsAsync<HttpRequestException>(() => reader.ReadToEndAsync(Token));
+
+        Assert.Equal("api.example.test sent more than 2 bytes, which is the limit that MaxResponseBytes sets.", buffered.Message);
+        Assert.Equal(buffered.Message, streamed.Message);
+        Assert.Equal(2, _network.Requests.Count);
+    }
+
+    [Fact]
+    public async Task ABodyAtTheLimitIsReadWholeAndKeepsItsHeaders()
+    {
+        _network.Answer(Prices, Body).Answer(Prices, Body);
+        var limited = Options with { MaxResponseBytes = Body.Length };
+        await using var services = Services(limited, _network);
+
+        using var response = await SendAsync(limited);
+        await using var stream = await services.GetRequiredService<IPriceSource>().OpenAsync(Token);
+        using var reader = new StreamReader(stream);
+
+        Assert.Equal(Body, await response.Content.ReadAsStringAsync(Token));
+        Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(Body, await reader.ReadToEndAsync(Token));
+    }
+
+    [Fact]
+    public async Task AHandlerAddedToTheClientCannotReadPastTheLimitEitherAndIsNotRetried()
+    {
+        _network.Answer(Prices, Body + " ");
+        using var storing = new StoringHandler();
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => SendAsync(Options with { MaxResponseBytes = Body.Length }, added: storing));
+
+        Assert.Null(storing.Stored);
+        Assert.Single(_network.Requests);
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 namespace Meadowlark.Foundation.Http;
 
-/// <summary>Represents the identity, base address, retries, and timeouts of a client for a third-party source.</summary>
+/// <summary>Represents the identity, base address, retries, and limits of a client for a third-party source.</summary>
 /// <remarks>
 /// The defaults suit a public API or website read in the background. Several clients can share one instance.
 /// </remarks>
@@ -52,4 +52,11 @@ public sealed record SourceClientOptions
     /// </summary>
     /// <remarks>It sets the client's <see cref="HttpClient.Timeout"/>, and a request that exceeds it throws as documented there.</remarks>
     public TimeSpan Timeout { get; init; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>Gets the maximum size of a response's body, in bytes. The default is 32 MB (33,554,432 bytes).</summary>
+    /// <remarks>
+    /// Reading past it throws <see cref="HttpRequestException"/>, whether the client buffers the body or the caller streams
+    /// it. Raise it for a source that sends large files.
+    /// </remarks>
+    public long MaxResponseBytes { get; init; } = 32 * 1024 * 1024;
 }

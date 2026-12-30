@@ -1,1 +1,3 @@
 #nullable enable
+Meadowlark.Foundation.Http.SourceClientOptions.MaxResponseBytes.get -> long
+Meadowlark.Foundation.Http.SourceClientOptions.MaxResponseBytes.init -> void

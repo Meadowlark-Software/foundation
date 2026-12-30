@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Http;
 using Polly;
 
 namespace Meadowlark.Foundation.Http.DependencyInjection;
@@ -16,14 +17,14 @@ public static class SourceClientServiceCollectionExtensions
     /// <summary>Registers a typed client for a third-party source.</summary>
     /// <typeparam name="TClient">The client type, whose constructor takes an <see cref="HttpClient"/>.</typeparam>
     /// <param name="services">The service collection to add to.</param>
-    /// <param name="options">The client's <c>User-Agent</c>, base address, retries, and timeouts.</param>
+    /// <param name="options">The client's <c>User-Agent</c>, base address, retries, and limits.</param>
     /// <returns>The client's builder, for adding handlers such as a cache or a rate limit.</returns>
     /// <exception cref="ArgumentException">
     /// The product and contact in <paramref name="options"/> do not make a valid <c>User-Agent</c>.
     /// </exception>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// The retries in <paramref name="options"/> are negative, a duration is not positive, or a limit is shorter than the
-    /// duration it limits.
+    /// The retries in <paramref name="options"/> are negative, a duration or the response's maximum size is not positive, or
+    /// a limit is shorter than the duration it limits.
     /// </exception>
     /// <remarks>
     /// <para>
@@ -34,6 +35,10 @@ public static class SourceClientServiceCollectionExtensions
     /// A request is retried after a 5xx response, a failure to connect, or an attempt that times out. It is never retried
     /// after a 4xx response, such as 429, or if its method is <c>POST</c>, <c>PUT</c>, <c>PATCH</c>, or <c>DELETE</c>. If no
     /// attempt succeeds, the caller receives the last attempt's response or <see cref="HttpRequestException"/>.
+    /// </para>
+    /// <para>
+    /// A response's body is limited to <see cref="SourceClientOptions.MaxResponseBytes"/>, for handlers added to the
+    /// returned builder too. A body over the limit fails without a retry.
     /// </para>
     /// <para>
     /// A handler added to the returned builder runs for each attempt, within its timeout, so a rate limit counts retries too.
@@ -50,14 +55,14 @@ public static class SourceClientServiceCollectionExtensions
     /// <typeparam name="TClient">The interface to register the client as.</typeparam>
     /// <typeparam name="TImplementation">The client type, whose constructor takes an <see cref="HttpClient"/>.</typeparam>
     /// <param name="services">The service collection to add to.</param>
-    /// <param name="options">The client's <c>User-Agent</c>, base address, retries, and timeouts.</param>
+    /// <param name="options">The client's <c>User-Agent</c>, base address, retries, and limits.</param>
     /// <returns>The client's builder, for adding handlers such as a cache or a rate limit.</returns>
     /// <exception cref="ArgumentException">
     /// The product and contact in <paramref name="options"/> do not make a valid <c>User-Agent</c>.
     /// </exception>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// The retries in <paramref name="options"/> are negative, a duration is not positive, or a limit is shorter than the
-    /// duration it limits.
+    /// The retries in <paramref name="options"/> are negative, a duration or the response's maximum size is not positive, or
+    /// a limit is shorter than the duration it limits.
     /// </exception>
     /// <remarks>See <see cref="AddSourceClient{TClient}(IServiceCollection, SourceClientOptions)"/>.</remarks>
     public static IHttpClientBuilder AddSourceClient<TClient, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TImplementation>(
@@ -93,6 +98,10 @@ public static class SourceClientServiceCollectionExtensions
             });
         }
 
+        // Configured after every other handler, so that it runs closest to the source and a cache cannot store more either.
+        client.Services.PostConfigure<HttpClientFactoryOptions>(client.Name, factory => factory.HttpMessageHandlerBuilderActions.Add(
+            handlers => handlers.AdditionalHandlers.Add(new LimitedResponseHandler(options.MaxResponseBytes))));
+
         return client.AddHttpMessageHandler(services => new AttemptTimeoutHandler(options.AttemptTimeout, services.GetRequiredService<TimeProvider>()));
     }
 
@@ -103,5 +112,6 @@ public static class SourceClientServiceCollectionExtensions
         ArgumentOutOfRangeException.ThrowIfLessThan(options.LongestRetryDelay, options.RetryDelay);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(options.AttemptTimeout, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThan(options.Timeout, options.AttemptTimeout);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxResponseBytes);
     }
 }

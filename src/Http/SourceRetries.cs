@@ -27,7 +27,7 @@ internal static class SourceRetries
     }
 
     private static bool MayPass(Outcome<HttpResponseMessage> outcome, TimeSpan longestWait, TimeProvider time) =>
-        outcome.Exception is HttpRequestException
+        outcome.Exception is HttpRequestException { HttpRequestError: not HttpRequestError.ConfigurationLimitExceeded }
         || (outcome.Result?.StatusCode >= HttpStatusCode.InternalServerError && !(WaitAskedFor(outcome.Result, time) > longestWait));
 
     // Null, also returned for a date in the past, leaves the wait to the backoff.

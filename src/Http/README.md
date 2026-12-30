@@ -1,7 +1,7 @@
 # Meadowlark.Foundation.Http
 
 Use this package to call third-party sources, such as a public API or a website, through typed HTTP clients that
-identify your application, retry temporary failures, and time out.
+identify your application, retry temporary failures, and limit how long a source takes and how much it sends.
 
 ```csharp
 builder.Services.AddSourceClient<IPriceSource, HttpPriceSource>(new SourceClientOptions
@@ -20,6 +20,15 @@ service's own settings.
 Every request sends a `User-Agent` such as `Orders/1.4.0 (orders@example.com)`, so that the source's owner can reach
 you. A failure of the source, such as a 503, is retried with increasing delays. A 4xx response, such as a 429, is not,
 and neither is a request that changes something. `SourceClientOptions` sets the retries, delays, and timeouts.
+
+## Large responses
+
+A response may hold 32 MB. Reading past that throws `HttpRequestException`, so a source cannot fill the service's memory
+or disk. For a source that sends large files, set a higher `MaxResponseBytes`:
+
+```csharp
+new SourceClientOptions { Product = "Orders", Contact = "orders@example.com", MaxResponseBytes = 500 * 1024 * 1024 }
+```
 
 ## Caches and rate limits
 
