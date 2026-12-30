@@ -43,6 +43,10 @@ public static class ComposeProxyBuilderExtensions
         	}
         """;
 
+    // Compose replaces a service's container on each deploy, and Caddy answers 502 at once while there is none. Longer than
+    // a service takes to start, and short enough that a visitor to a service that is down still gets an answer.
+    internal const string WaitForService = "lb_try_duration 20s";
+
     // Takes the site's host name and the service's address as its arguments. Caddy's admin API is off, because nothing changes
     // the settings of a running proxy.
     private const string ProxyScript = $$"""
@@ -55,7 +59,9 @@ public static class ComposeProxyBuilderExtensions
         }
 
         $1 {
-        	reverse_proxy $2
+        	reverse_proxy $2 {
+        		{{WaitForService}}
+        	}
         }
         END
         exec caddy run --config /tmp/Caddyfile --adapter caddyfile
@@ -106,6 +112,11 @@ public static class ComposeProxyBuilderExtensions
     /// The proxy reaches the service's <c>http</c> endpoint over the Compose network at the endpoint's target port,
     /// which is set to <c>8080</c> when the app host sets none. The proxy starts after the service has started, or,
     /// when the service has a healthcheck, such as the one <c>WithHealthProbes</c> adds, after the service is healthy.
+    /// </para>
+    /// <para>
+    /// While the service cannot be reached, such as while a deploy replaces its container, the proxy holds each request and
+    /// tries again for up to 20 seconds before it answers 502. A <c>GET</c> request whose connection breaks before the
+    /// answer is sent again too, several times a second if it keeps breaking. The service receives any other request once.
     /// </para>
     /// <para>
     /// The service is configured with

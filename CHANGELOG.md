@@ -8,6 +8,20 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.32.0, because the proxies of `Meadowlark.Foundation.AppHost` change what they do by
+  default; the change is below.
+
+### Meadowlark.Foundation.AppHost
+
+- **Fixed** A site stays up while a deploy replaces its service. The proxies of `AddCaddyProxy` and `AddCaddySite` hold a
+  request that they cannot forward, and try again for up to 20 seconds before they answer 502. Before, they answered 502
+  at once until the new container answered.
+- **Upgrading** Publish and deploy each app again. A service that is down now takes 20 seconds to be answered 502, so give a
+  monitor that visits the site a longer timeout, or expect it to report a timeout. A `GET` request whose connection breaks
+  before the answer is sent to the service again, several times a second if it keeps breaking.
+
 ## 0.31.0 (2026-12-30)
 
 ### Every package

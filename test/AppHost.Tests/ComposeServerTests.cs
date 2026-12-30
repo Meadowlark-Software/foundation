@@ -48,6 +48,20 @@ public sealed class ComposeServerTests
         AssertLogLeavesOutVisitors(ComposeService(files[ComposeFile], Proxy));
     }
 
+    // Visitors were answered 502 for as long as a deploy took to replace the service's container.
+    [Fact]
+    public async Task TheProxyWaitsForAServiceThatADeployIsReplacing()
+    {
+        var files = await Model.PublishAsync(builder =>
+        {
+            var compose = builder.AddDockerComposeEnvironment(Environment);
+            var api = builder.AddDotnetProject(Api, Model.ApiProject);
+            compose.AddCaddyProxy(Proxy, SiteHost(builder), api, ProxyNetwork(builder));
+        });
+
+        AssertWaitsForService(ComposeService(files[ComposeFile], Proxy));
+    }
+
     // Docker opened the dashboard on a random port of the host, past its firewall.
     [Fact]
     public async Task TheDashboardTakesAPortOnTheHostOnlyIfTheAppHostGivesItOne()

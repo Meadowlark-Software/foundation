@@ -83,6 +83,11 @@ public sealed class ComposeSharedProxyTests
         Assert.Contains("restart:\"no\"", job, StringComparison.Ordinal);
     }
 
+    // Visitors were answered 502 for as long as a deploy took to replace the service's container.
+    [Fact]
+    public async Task TheProxyWaitsForAServiceThatADeployIsReplacing() =>
+        AssertWaitsForService(ComposeService(await PublishSiteAsync(), Site));
+
     // The database would otherwise be reachable from every other site on the server.
     [Fact]
     public async Task OnlyTheServiceJoinsTheNetworkThatTheSitesShare()
