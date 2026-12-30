@@ -10,8 +10,7 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 
 ### Every package
 
-- **Changed** Every package is at 0.31.0, because the proxies of `Meadowlark.Foundation.AppHost` log less; the changes are
-  below.
+- **Changed** Every package is at 0.31.0, because several change what they do by default; the changes are below.
 
 ### Meadowlark.Foundation.AppHost
 
