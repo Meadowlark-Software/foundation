@@ -103,6 +103,9 @@ public static class ComposeSharedProxyBuilderExtensions
     /// The proxy's log names the site and the method of a request it could not forward, and never its path, headers, or
     /// visitor's address.
     /// </para>
+    /// <para>
+    /// The Aspire dashboard takes no port on the host, unless the app host gives it one with <c>WithHostPort</c>.
+    /// </para>
     /// <para>The network's range is <c>10.199.80.0/24</c>. Docker refuses to create it if the server uses the range.</para>
     /// </remarks>
     public static IResourceBuilder<ContainerResource> AddSharedCaddyProxy(
@@ -114,6 +117,7 @@ public static class ComposeSharedProxyBuilderExtensions
             return builder.CreateResourceBuilder(new ContainerResource(name));
         }
 
+        compose.TakeNoPortForTheDashboard();
         compose.ConfigureComposeFile(file =>
         {
             file.Name = Project;
@@ -180,7 +184,8 @@ public static class ComposeSharedProxyBuilderExtensions
     /// <para>
     /// As with <c>AddCaddyProxy</c>, the service's <c>http</c> endpoint gets the target port <c>8080</c> when the app host
     /// sets none, the service answers for <paramref name="siteHost"/>, unless <c>AllowedHosts</c> is set for it, and it
-    /// takes no port on the host, even if it calls <c>WithExternalHttpEndpoints</c>.
+    /// takes no port on the host, even if it calls <c>WithExternalHttpEndpoints</c>. The Aspire dashboard takes none
+    /// either, unless the app host gives it one with <c>WithHostPort</c>.
     /// </para>
     /// </remarks>
     public static IResourceBuilder<ContainerResource> AddCaddySite(
@@ -199,6 +204,7 @@ public static class ComposeSharedProxyBuilderExtensions
         var endpoint = service.AnswerForSite(name, siteHost);
         service.TakeNoPortOnTheHost();
         compose.WaitForHealthy(name, service);
+        compose.TakeNoPortForTheDashboard();
         compose.ConfigureComposeFile(file =>
         {
             file.Networks[SharedSites] = new Network { Name = SharedSites, External = true };

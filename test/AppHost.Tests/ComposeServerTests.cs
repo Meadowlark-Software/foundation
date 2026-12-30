@@ -1,5 +1,6 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Docker;
 using Aspire.Hosting.Docker.Resources.ServiceNodes;
 using Meadowlark.Foundation.AppHost.Tests.Shared;
 using static Meadowlark.Foundation.AppHost.Tests.Shared.PublishedText;
@@ -45,6 +46,25 @@ public sealed class ComposeServerTests
         });
 
         AssertLogLeavesOutVisitors(ComposeService(files[ComposeFile], Proxy));
+    }
+
+    // Docker opened the dashboard on a random port of the host, past its firewall.
+    [Fact]
+    public async Task TheDashboardTakesAPortOnTheHostOnlyIfTheAppHostGivesItOne()
+    {
+        Assert.DoesNotContain("ports:", await DashboardAsync(_ => { }), StringComparison.Ordinal);
+        Assert.Contains("- \"5000:18888\"", await DashboardAsync(compose => compose.WithDashboard(dashboard => dashboard.WithHostPort(5000))), StringComparison.Ordinal);
+
+        static async Task<string> DashboardAsync(Action<IResourceBuilder<DockerComposeEnvironmentResource>> configure)
+        {
+            var files = await Model.PublishAsync(builder =>
+            {
+                var compose = builder.AddDockerComposeEnvironment(Environment);
+                configure(compose);
+                compose.AddCaddyProxy(Proxy, SiteHost(builder), builder.AddDotnetProject(Api, Model.ApiProject), ProxyNetwork(builder));
+            });
+            return ComposeService(files[ComposeFile], $"{Environment}-dashboard");
+        }
     }
 
     // The service once refused to start, because the proxy's host name had to be given to WithAllowedHosts too.
