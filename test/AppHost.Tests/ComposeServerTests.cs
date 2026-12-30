@@ -26,11 +26,25 @@ public sealed class ComposeServerTests
 
         var proxy = Squeezed(ComposeService(files[ComposeFile], Proxy));
         Assert.Contains("image:\"caddy:2.11\"", proxy, StringComparison.Ordinal);
-        Assert.Contains("command:-\"caddy\"-\"reverse-proxy\"-\"--from\"-\"${SITE_HOST}\"-\"--to\"-\"orders-api:8080\"", proxy, StringComparison.Ordinal);
+        Assert.Contains("command:-\"${SITE_HOST}\"-\"orders-api:8080\"", proxy, StringComparison.Ordinal);
         Assert.Contains("-\"80:80\"-\"443:443\"", proxy, StringComparison.Ordinal);
         Assert.Contains("target:\"/data\"source:\"orders-proxy-data\"", proxy, StringComparison.Ordinal);
         Assert.Contains("restart:\"unless-stopped\"", proxy, StringComparison.Ordinal);
         Assert.Contains("orders-api:condition:\"service_started\"", proxy, StringComparison.Ordinal);
+    }
+
+    // Caddy logged the whole request when a service was down, with the secret in a calendar feed's path and the visitor's address.
+    [Fact]
+    public async Task TheProxysLogLeavesOutWhatAVisitorAskedForAndWhoTheyAre()
+    {
+        var files = await Model.PublishAsync(builder =>
+        {
+            var compose = builder.AddDockerComposeEnvironment(Environment);
+            var api = builder.AddDotnetProject(Api, Model.ApiProject);
+            compose.AddCaddyProxy(Proxy, SiteHost(builder), api, ProxyNetwork(builder));
+        });
+
+        AssertLogLeavesOutVisitors(ComposeService(files[ComposeFile], Proxy));
     }
 
     // The service once refused to start, because the proxy's host name had to be given to WithAllowedHosts too.
@@ -98,7 +112,7 @@ public sealed class ComposeServerTests
             compose.AddCaddyProxy(Proxy, SiteHost(builder), api, ProxyNetwork(builder));
         });
 
-        Assert.Contains("\"--to\"-\"orders-api:5000\"", Squeezed(ComposeService(files[ComposeFile], Proxy)), StringComparison.Ordinal);
+        Assert.Contains("command:-\"${SITE_HOST}\"-\"orders-api:5000\"", Squeezed(ComposeService(files[ComposeFile], Proxy)), StringComparison.Ordinal);
     }
 
     [Fact]
