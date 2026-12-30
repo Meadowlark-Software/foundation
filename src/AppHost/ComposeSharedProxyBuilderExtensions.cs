@@ -177,12 +177,13 @@ public static class ComposeSharedProxyBuilderExtensions
     /// </para>
     /// <para>
     /// The service, and nothing else in the Compose file, joins the network <c>caddy_sites</c>, where the other sites'
-    /// services can reach it too. It trusts the forwarded headers of that network only. Its container gets the service's
+    /// services can reach it too. It trusts the forwarded headers of that network only, so another site's service can claim
+    /// any visitor's address to it, but cannot sign in as anyone. Put only sites that you trust on one server. Its container gets the service's
     /// name, unless the app host sets another. Docker refuses to start two containers with one name, so two sites on a
     /// server cannot both name their service <c>api</c>.
     /// </para>
     /// <para>
-    /// As with <c>AddCaddyProxy</c>, the service's <c>http</c> endpoint gets the target port <c>8080</c> when the app host
+    /// As with <c>AddCaddyProxy</c>, publish no <c>AAAA</c> record for the site. The service's <c>http</c> endpoint gets the target port <c>8080</c> when the app host
     /// sets none, the service answers for <paramref name="siteHost"/>, unless <c>AllowedHosts</c> is set for it, and it
     /// takes no port on the host, even if it calls <c>WithExternalHttpEndpoints</c>. The Aspire dashboard takes none
     /// either, unless the app host gives it one with <c>WithHostPort</c>.

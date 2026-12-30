@@ -95,6 +95,10 @@ public static class ComposeProxyBuilderExtensions
     /// stopped.
     /// </para>
     /// <para>
+    /// Publish an <c>A</c> record for the name and no <c>AAAA</c> record. The Compose network has IPv4 addresses only, so
+    /// visitors who arrive over IPv6 can all appear to have one address, and then share one rate limit.
+    /// </para>
+    /// <para>
     /// The proxy's log names the site and the method of a request it could not forward, and never its path, headers, or
     /// visitor's address.
     /// </para>

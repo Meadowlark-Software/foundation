@@ -114,6 +114,9 @@ compose.AddCaddyProxy("orders-proxy", siteHost, api, proxyNetwork);
 `WithDashboard(false)` leaves out the Aspire dashboard. If you keep it, it takes no port on the server unless you give it
 one with `WithHostPort`, which Docker opens to the internet, past the server's firewall.
 
+Point an `A` record at the server, and publish no `AAAA` record. The Compose network has IPv4 addresses only, so visitors
+who arrive over IPv6 can all appear to have one address, and then share one rate limit.
+
 `WithComposeMemoryLimit` stops a container from using up the memory that the server's other containers need. Give one to
 every service and job:
 
@@ -143,7 +146,8 @@ compose.AddCaddySite("orders-site", siteHost, api);
 ```
 
 Start the proxy's Compose file first. Each app's `docker compose up` then adds its site, or updates it, while the proxy
-serves the others. `docker compose wait orders-site` fails if the proxy refused the site. To remove a site:
+serves the others. `docker compose wait orders-site` fails if the proxy refused the site. The sites share a network, and
+each trusts it for the visitor's address, so put only sites that you trust on one server. To remove a site:
 
 ```bash
 docker compose run --rm --no-deps orders-site remove
