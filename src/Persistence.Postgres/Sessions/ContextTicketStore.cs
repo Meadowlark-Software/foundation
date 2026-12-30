@@ -24,6 +24,9 @@ internal sealed class ContextTicketStore<TContext> : ITicketStore
     private const int KeyBytes = 32;
 
     private readonly IServiceScopeFactory _scopes;
+
+    // Each ticket is protected for its own session's key, so one copied to another row cannot be read there. Otherwise,
+    // someone who can write to the table could copy another person's ticket into a session of their own.
     private readonly TicketDataFormat _format;
     private readonly TimeProvider _time;
 
@@ -48,7 +51,7 @@ internal sealed class ContextTicketStore<TContext> : ITicketStore
         {
             Key = key,
             Person = PersonOf(ticket.Principal),
-            Ticket = _format.Protect(ticket),
+            Ticket = _format.Protect(ticket, key),
             ExpiresAt = ExpiryOf(ticket),
         });
         await context.SaveChangesAsync(cancellationToken);
@@ -62,7 +65,7 @@ internal sealed class ContextTicketStore<TContext> : ITicketStore
     public async Task RenewAsync(string key, AuthenticationTicket ticket, CancellationToken cancellationToken)
     {
         var person = PersonOf(ticket.Principal);
-        var protectedTicket = _format.Protect(ticket);
+        var protectedTicket = _format.Protect(ticket, key);
         var expiresAt = ExpiryOf(ticket);
         await using var scope = _scopes.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<TContext>().Set<SessionRow>()
@@ -86,7 +89,7 @@ internal sealed class ContextTicketStore<TContext> : ITicketStore
             .Where(session => session.Key == key && session.ExpiresAt > now)
             .Select(session => session.Ticket)
             .SingleOrDefaultAsync(cancellationToken);
-        return protectedTicket is null ? null : _format.Unprotect(protectedTicket);
+        return protectedTicket is null ? null : _format.Unprotect(protectedTicket, key);
     }
 
     public Task RemoveAsync(string key) => RemoveAsync(key, CancellationToken.None);
