@@ -28,12 +28,18 @@ public static class ComposeSharedProxyBuilderExtensions
     private const string SiteVariable = "SITE_NAME";
     private const string HostVariable = "SITE_HOST";
     private const string UpstreamVariable = "SITE_UPSTREAM";
-    private const string Shell = "sh";
 
     // Written on each start, so the proxy's version decides it. The jobs copy it, because a reload replaces every setting.
-    private const string ProxyScript = """
+    private const string ProxyScript = $$"""
         set -eu
-        printf '{\n\tadmin unix//sites/admin.sock\n}\n\nimport *.caddy\n' > /sites/Caddyfile
+        cat > /sites/Caddyfile << 'END'
+        {
+        	admin unix//sites/admin.sock
+        {{ComposeProxyBuilderExtensions.LogWithoutVisitors}}
+        }
+
+        import *.caddy
+        END
         exec caddy run --config /sites/Caddyfile --adapter caddyfile
         """;
 
@@ -93,6 +99,10 @@ public static class ComposeSharedProxyBuilderExtensions
     /// restarts the proxy unless it is stopped, and it then serves the same sites. An update of the proxy interrupts them
     /// all while it restarts.
     /// </para>
+    /// <para>
+    /// The proxy's log names the site and the method of a request it could not forward, and never its path, headers, or
+    /// visitor's address.
+    /// </para>
     /// <para>The network's range is <c>10.199.80.0/24</c>. Docker refuses to create it if the server uses the range.</para>
     /// </remarks>
     public static IResourceBuilder<ContainerResource> AddSharedCaddyProxy(
@@ -121,7 +131,7 @@ public static class ComposeSharedProxyBuilderExtensions
             .WithComputeEnvironment(compose)
             .PublishAsDockerComposeService((_, proxy) =>
             {
-                proxy.Entrypoint = [Shell, "-c", ForCompose(ProxyScript)];
+                proxy.Entrypoint = [ComposeProxyBuilderExtensions.Shell, "-c", ComposeProxyBuilderExtensions.ForCompose(ProxyScript)];
                 proxy.Networks = [Sites];
                 proxy.Restart = ComposeProxyBuilderExtensions.UnlessStopped;
             })
@@ -210,16 +220,11 @@ public static class ComposeSharedProxyBuilderExtensions
             .PublishAsDockerComposeService((_, job) =>
             {
                 // The last part is the script's own name, so that the command is its first argument.
-                job.Entrypoint = [Shell, "-c", ForCompose(SiteScript), name];
+                job.Entrypoint = [ComposeProxyBuilderExtensions.Shell, "-c", ComposeProxyBuilderExtensions.ForCompose(SiteScript), name];
                 job.Command = ["add"];
             })
             .PublishAsComposeJob(ComposeJobStart.OnDeploy)
             .WithVolume(SharedSites, SitesFolder)
             .WaitFor(service);
     }
-
-    // Compose reads a single dollar sign as the start of one of its own variables. The scripts must have Unix line endings
-    // even when this file is checked out with Windows ones.
-    private static string ForCompose(string script) =>
-        script.ReplaceLineEndings("\n").Replace("$", "$$", StringComparison.Ordinal);
 }

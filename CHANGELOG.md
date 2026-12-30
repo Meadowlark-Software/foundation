@@ -8,6 +8,22 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.31.0, because the proxies of `Meadowlark.Foundation.AppHost` log less; the changes are
+  below.
+
+### Meadowlark.Foundation.AppHost
+
+- **Fixed** The proxies that `AddCaddyProxy` and `AddSharedCaddyProxy` add no longer log the path, the headers, or the
+  visitor's address of a request that they cannot forward. Before, while a service was down, their logs held any secret in
+  a path, such as the token of a calendar feed. They still log the site, the method, and the reason.
+- **Upgrading** Publish and start the proxy again. If your proxy's log has held such secrets, delete the log or replace the
+  secrets.
+- **Changed** The proxy that `AddCaddyProxy` adds reads its settings from a file that its entrypoint writes, and its
+  command holds the site's host name and the service's address. Before, its command was `caddy reverse-proxy`.
+- **Upgrading** If you change the proxy's `Command` with `PublishAsDockerComposeService`, change its `Entrypoint` too.
+
 ## 0.30.0 (2026-12-29)
 
 ### Every package

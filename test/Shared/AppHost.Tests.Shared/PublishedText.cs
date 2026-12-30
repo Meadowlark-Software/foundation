@@ -19,4 +19,13 @@ public static class PublishedText
         var own = lines.Skip(1).TakeWhile(line => line.StartsWith("    ", StringComparison.Ordinal));
         return string.Join('\n', [lines[0], .. own]);
     }
+
+    // Every field in which Caddy logs the visitor's address, or something they sent that can hold a secret.
+    public static void AssertLogLeavesOutVisitors(string proxy)
+    {
+        foreach (var field in new[] { "uri", "headers", "remote_ip", "remote_port", "client_ip" })
+        {
+            Assert.Contains($"request>{field} delete", proxy, StringComparison.Ordinal);
+        }
+    }
 }

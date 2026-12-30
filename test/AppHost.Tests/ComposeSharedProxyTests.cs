@@ -43,6 +43,11 @@ public sealed class ComposeSharedProxyTests
         Assert.DoesNotContain("ports:", Squeezed(await PublishSiteAsync(api => api.WithExternalHttpEndpoints())), StringComparison.Ordinal);
     }
 
+    // Caddy logged the whole request when a site was down, with the secret in a calendar feed's path and the visitor's address.
+    [Fact]
+    public async Task TheProxysLogLeavesOutWhatAVisitorAskedForAndWhoTheyAre() =>
+        AssertLogLeavesOutVisitors(ComposeService(await PublishProxyAsync(), Proxy));
+
     [Fact]
     public async Task ASitesJobGivesTheProxyItsHostNameAndServiceOnceTheServiceIsHealthy()
     {

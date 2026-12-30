@@ -24,6 +24,43 @@ public static class ComposeProxyBuilderExtensions
     internal const string CaddyTag = "2.11";
     internal const string ServiceEndpoint = "http";
     internal const string UnlessStopped = "unless-stopped";
+    internal const string Shell = "sh";
+
+    // Caddy logs each request that it cannot forward. The path can hold a secret, such as a calendar feed's token, and the
+    // address is the visitor's. Caddy redacts only the Cookie and Authorization headers itself.
+    internal const string LogWithoutVisitors = """
+        	log default {
+        		format filter {
+        			wrap json
+        			fields {
+        				request>uri delete
+        				request>headers delete
+        				request>remote_ip delete
+        				request>remote_port delete
+        				request>client_ip delete
+        			}
+        		}
+        	}
+        """;
+
+    // Takes the site's host name and the service's address as its arguments. Caddy's admin API is off, because nothing changes
+    // the settings of a running proxy.
+    private const string ProxyScript = $$"""
+        set -eu
+        cat > /tmp/Caddyfile << END
+        {
+        	admin off
+        	persist_config off
+        {{LogWithoutVisitors}}
+        }
+
+        $1 {
+        	reverse_proxy $2
+        }
+        END
+        exec caddy run --config /tmp/Caddyfile --adapter caddyfile
+        """;
+
     private const int DefaultServicePort = 8080;
 
     /// <summary>
@@ -53,6 +90,10 @@ public static class ComposeProxyBuilderExtensions
     /// certificate for <paramref name="siteHost"/> from Let's Encrypt. The name's DNS records must point at the host. The
     /// certificate and account are kept in the volume <c>&lt;name&gt;-data</c>. Docker restarts the proxy unless it is
     /// stopped.
+    /// </para>
+    /// <para>
+    /// The proxy's log names the site and the method of a request it could not forward, and never its path, headers, or
+    /// visitor's address.
     /// </para>
     /// <para>
     /// The proxy reaches the service's <c>http</c> endpoint over the Compose network at the endpoint's target port,
@@ -91,12 +132,9 @@ public static class ComposeProxyBuilderExtensions
             .WithComputeEnvironment(compose)
             .PublishAsDockerComposeService((resource, proxy) =>
             {
-                proxy.Command =
-                [
-                    "caddy", "reverse-proxy",
-                    "--from", siteHost.AsEnvironmentPlaceholder(resource),
-                    "--to", $"{service.Resource.Name}:{endpoint.TargetPort}",
-                ];
+                // The last part is the script's own name, so that the command holds its arguments.
+                proxy.Entrypoint = [Shell, "-c", ForCompose(ProxyScript), name];
+                proxy.Command = [siteHost.AsEnvironmentPlaceholder(resource), $"{service.Resource.Name}:{endpoint.TargetPort}"];
                 proxy.Restart = UnlessStopped;
             })
             // Port 80 answers the certificate challenge and redirects everything else to HTTPS.
@@ -156,6 +194,11 @@ public static class ComposeProxyBuilderExtensions
 
         return service.WithProxyEnvironment(ReferenceExpression.Create($"{proxyNetwork}"));
     }
+
+    // Compose reads a single dollar sign as the start of one of its own variables. The scripts must have Unix line endings
+    // even when this file is checked out with Windows ones.
+    internal static string ForCompose(string script) =>
+        script.ReplaceLineEndings("\n").Replace("$", "$$", StringComparison.Ordinal);
 
     // Returns the endpoint that the proxy forwards requests to.
     internal static EndpointAnnotation AnswerForSite(
