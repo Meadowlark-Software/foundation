@@ -45,7 +45,7 @@ public static class ComposeSharedProxyBuilderExtensions
 
     // Has Caddy load a copy of the sites with this one changed, and changes the volume only once Caddy has accepted it. A
     // file that Caddy refuses would otherwise stop every site when the proxy next starts.
-    private const string SiteScript = """
+    private const string SiteScript = $$"""
         set -eu
         site="/sites/$SITE_NAME.caddy"
         exec 9> /sites/lock
@@ -58,7 +58,7 @@ public static class ComposeSharedProxyBuilderExtensions
         reload() { caddy reload --config "$next/Caddyfile" --adapter caddyfile --address unix//sites/admin.sock; }
         case "$1" in
           add)
-            printf '%s {\n\treverse_proxy %s\n}\n' "$SITE_HOST" "$SITE_UPSTREAM" > "$next/$SITE_NAME.caddy"
+            printf '%s {\n\treverse_proxy %s {\n\t\t{{ComposeProxyBuilderExtensions.WaitForService}}\n\t}\n}\n' "$SITE_HOST" "$SITE_UPSTREAM" > "$next/$SITE_NAME.caddy"
             reload
             cp "$next/$SITE_NAME.caddy" "$site.new"
             mv "$site.new" "$site"
@@ -169,6 +169,11 @@ public static class ComposeSharedProxyBuilderExtensions
     /// adds, after the service is healthy. The proxy goes on serving the other sites. <c>docker compose wait &lt;name&gt;</c>
     /// exits with the job's exit code. The job fails, and changes nothing, if the proxy refuses the site, such as for a host
     /// name that another site has.
+    /// </para>
+    /// <para>
+    /// While the service cannot be reached, such as while a deploy replaces its container, the proxy holds each request and
+    /// tries again for up to 20 seconds before it answers 502. A <c>GET</c> request whose connection breaks before the
+    /// answer is sent again too, several times a second if it keeps breaking. The service receives any other request once.
     /// </para>
     /// <para>
     /// To remove the site, run <c>docker compose run --rm --no-deps &lt;name&gt; remove</c> and then
