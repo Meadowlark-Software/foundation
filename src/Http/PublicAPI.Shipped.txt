@@ -27,3 +27,7 @@ static Meadowlark.Foundation.Http.DependencyInjection.SourceClientServiceCollect
 static Meadowlark.Foundation.Http.DependencyInjection.SourceClientServiceCollectionExtensions.AddSourceClient<TClient>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Meadowlark.Foundation.Http.SourceClientOptions! options) -> Microsoft.Extensions.DependencyInjection.IHttpClientBuilder!
 static Meadowlark.Foundation.Http.SourceClientOptions.operator !=(Meadowlark.Foundation.Http.SourceClientOptions? left, Meadowlark.Foundation.Http.SourceClientOptions? right) -> bool
 static Meadowlark.Foundation.Http.SourceClientOptions.operator ==(Meadowlark.Foundation.Http.SourceClientOptions? left, Meadowlark.Foundation.Http.SourceClientOptions? right) -> bool
+Meadowlark.Foundation.Http.SourceClientOptions.AllowsPrivateAddresses.get -> bool
+Meadowlark.Foundation.Http.SourceClientOptions.AllowsPrivateAddresses.init -> void
+Meadowlark.Foundation.Http.SourceClientOptions.MaxResponseBytes.get -> long
+Meadowlark.Foundation.Http.SourceClientOptions.MaxResponseBytes.init -> void
