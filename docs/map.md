@@ -15,7 +15,7 @@ What each folder of this repository holds.
 | `src/DataProtection.Azure/` | `AzureKeyVaultProtection`: the `AzureKeyVault` way of encrypting the keys, from `DataProtection:KeyVaultKeyId` and `ManagedIdentityClientId` |
 | `src/FileFormats/` | `FileFormat`, which reads a versioned, handwritten JSON file and reports every error in it, and `FormatPolicy`, the versions of a file that a build reads |
 | `src/Hosting/` | What every host shares: `AddSettings`, `SettingsReader`, `SettingsCheck`, `AddLocalSettings`, `PersonKey`, and `ApiDocumentBuild` |
-| `src/Http/` | `AddSourceClient`, which registers a typed client for a third-party source with a `User-Agent`, retries, and an attempt timeout, and `SourceClientOptions` |
+| `src/Http/` | `AddSourceClient`, which registers a typed client for a third-party source with a `User-Agent`, retries, an attempt timeout, and a maximum response size, and `SourceClientOptions` |
 | `src/Jobs/` | Scheduled jobs, their board, and the lock that runs each in one process; run-once jobs; step timings; and `AddJobsServices` |
 | `src/Persistence.Postgres/` | EF Core contexts on Postgres, the migration job and its application role, Serializable retries, the advisory job lock, the outbox, keyset paging, the readiness check, data protection keys, and sessions kept on the server |
 | `src/Persistence.Postgres.Testing/` | `PostgresTestServer`, a Postgres container with a database per test; `PostgresServerFixture`, the xUnit assembly fixture that holds one; `TestDatabase<TContext>`, the base of a context's database for one test; and `MigratedDatabase`, one the service's migration job migrated |
@@ -34,7 +34,7 @@ What each folder of this repository holds.
 | `test/DataProtection.Azure.Tests/` | Tests of the `AzureKeyVault` way's settings, encryptor, and credential, without connecting to a vault |
 | `test/FileFormats.Tests/` | Tests of why a file is refused, and of the versions a format reads |
 | `test/Hosting.Tests/` | Tests of the settings, the local settings file, the person's key, and the document build |
-| `test/Http.Tests/` | Tests of what a source client sends, retries, and stops retrying, with recorded responses and a fake clock |
+| `test/Http.Tests/` | Tests of what a source client sends, retries, stops retrying, and refuses to read, with recorded responses and a fake clock |
 | `test/Jobs.Tests/` | Tests of the job hosts, the board, and the step timer, with a fake clock |
 | `test/Persistence.Postgres.Tests/` | Tests against a real Postgres, which Testcontainers starts once per run |
 | `test/Platform.Tests/` | Contract tests that run against both file systems. Follow them to test a seam and its double |

@@ -24,6 +24,12 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   command holds the site's host name and the service's address. Before, its command was `caddy reverse-proxy`.
 - **Upgrading** If you change the proxy's `Command` with `PublishAsDockerComposeService`, change its `Entrypoint` too.
 
+### Meadowlark.Foundation.Http
+
+- **Added** `SourceClientOptions.MaxResponseBytes` limits a response's body to 32 MB by default. Reading past it throws
+  `HttpRequestException`, for a body that the caller streams too. Before, a source could send without end.
+- **Upgrading** If a source sends more than 32 MB, such as an archive, set a higher `MaxResponseBytes`.
+
 ### Meadowlark.Foundation.Persistence.Postgres
 
 - **Fixed** A session that `AddPostgresSessions` stores can be read only from its own row. Before, someone who could write

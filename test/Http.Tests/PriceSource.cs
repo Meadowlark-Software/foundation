@@ -3,6 +3,8 @@ namespace Meadowlark.Foundation.Http.Tests;
 internal interface IPriceSource
 {
     Task<HttpResponseMessage> SendAsync(HttpMethod method, CancellationToken cancellationToken);
+
+    Task<Stream> OpenAsync(CancellationToken cancellationToken);
 }
 
 internal sealed class PriceSource : IPriceSource
@@ -15,4 +17,6 @@ internal sealed class PriceSource : IPriceSource
 
     public Task<HttpResponseMessage> SendAsync(HttpMethod method, CancellationToken cancellationToken) =>
         _http.SendAsync(new HttpRequestMessage(method, Path), cancellationToken);
+
+    public Task<Stream> OpenAsync(CancellationToken cancellationToken) => _http.GetStreamAsync(new Uri(Path, UriKind.Relative), cancellationToken);
 }
