@@ -28,6 +28,11 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 
 - **Added** `SourceClientOptions.MaxResponseBytes` limits a response's body to 32 MB by default. Reading past it throws
   `HttpRequestException`, for a body that the caller streams too. Before, a source could send without end.
+- **Changed** A source client connects only to public addresses, for redirects too, unless
+  `SourceClientOptions.AllowsPrivateAddresses` is set. Before, a redirect, or a link read from a source, could reach any
+  service on the application's own network.
+- **Upgrading** Set `AllowsPrivateAddresses` for a source on a private network, for a test that serves one on the same
+  machine, or if requests go through an HTTP proxy on a private network.
 - **Upgrading** If a source sends more than 32 MB, such as an archive, set a higher `MaxResponseBytes`.
 
 ### Meadowlark.Foundation.Persistence.Postgres

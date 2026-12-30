@@ -198,6 +198,22 @@ public sealed class SourceClientTests : IDisposable
         Assert.Equal(AttemptsByDefault, counting.Requests);
     }
 
+    // A redirect, or a link read from a source, could reach any service on the application's own network.
+    [Theory]
+    [InlineData("127.0.0.1")]
+    [InlineData("localhost")]
+    public async Task ASourceOnAPrivateAddressIsReachedOnlyIfTheClientAllowsIt(string host)
+    {
+        using var local = new LocalSource(Body);
+        var options = Options with { BaseAddress = new Uri($"http://{host}:{local.Port}/"), Retries = 0 };
+
+        var refused = await Assert.ThrowsAsync<HttpRequestException>(() => RealNetworkAsync(options));
+        Assert.StartsWith($"{host} has no public address", refused.Message, StringComparison.Ordinal);
+        Assert.False(local.WasReached);
+
+        Assert.Equal(Body, await RealNetworkAsync(options with { AllowsPrivateAddresses = true }));
+    }
+
     // A streamed body had no limit at all, and a buffered one could take 2 GB of memory.
     [Fact]
     public async Task ABodyOverTheLimitFailsWithoutARetryWhetherItIsBufferedOrStreamed()
@@ -255,6 +271,15 @@ public sealed class SourceClientTests : IDisposable
         using var response = await services.GetRequiredService<PriceSource>().SendAsync(HttpMethod.Get, Token);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private static async Task<string> RealNetworkAsync(SourceClientOptions options)
+    {
+        var collection = new ServiceCollection();
+        collection.AddSourceClient<PriceSource>(options);
+        await using var services = collection.BuildServiceProvider();
+        using var response = await services.GetRequiredService<PriceSource>().SendAsync(HttpMethod.Get, Token);
+        return await response.Content.ReadAsStringAsync(Token);
     }
 
     private HttpResponseMessage AskingToWait(TimeSpan wait, bool asDate)

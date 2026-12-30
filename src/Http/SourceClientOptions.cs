@@ -59,4 +59,15 @@ public sealed record SourceClientOptions
     /// it. Raise it for a source that sends large files.
     /// </remarks>
     public long MaxResponseBytes { get; init; } = 32 * 1024 * 1024;
+
+    /// <summary>
+    /// Gets a value indicating whether the client may connect to a private address, such as <c>127.0.0.1</c> or
+    /// <c>10.0.0.5</c>. The default is <see langword="false"/>.
+    /// </summary>
+    /// <remarks>
+    /// By default, neither a source's address, nor a redirect, nor a link read from a source can make the service call
+    /// another service on its own network. Set this for a source on a private network, or if requests go through an HTTP
+    /// proxy on one. It applies to the client's own primary handler, not to one the service sets in its place.
+    /// </remarks>
+    public bool AllowsPrivateAddresses { get; init; }
 }
