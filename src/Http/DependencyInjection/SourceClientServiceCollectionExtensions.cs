@@ -41,6 +41,10 @@ public static class SourceClientServiceCollectionExtensions
     /// returned builder too. A body over the limit fails without a retry.
     /// </para>
     /// <para>
+    /// The client connects only to public addresses, for redirects too, unless
+    /// <see cref="SourceClientOptions.AllowsPrivateAddresses"/> is set.
+    /// </para>
+    /// <para>
     /// A handler added to the returned builder runs for each attempt, within its timeout, so a rate limit counts retries too.
     /// Retry delays and attempt timeouts use the registered <see cref="TimeProvider"/>, or <see cref="TimeProvider.System"/>
     /// if there is none; <see cref="SourceClientOptions.Timeout"/> does not.
@@ -86,6 +90,11 @@ public static class SourceClientServiceCollectionExtensions
                 http.DefaultRequestHeaders.UserAgent.Add(part);
             }
         });
+
+        if (!options.AllowsPrivateAddresses)
+        {
+            client.UseSocketsHttpHandler((handler, _) => handler.ConnectCallback = PublicConnection.OpenAsync);
+        }
 
         // Handlers run in the order they are added, so the timeout applies to each attempt, not to all of them together.
         if (options.Retries > 0)

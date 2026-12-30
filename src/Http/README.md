@@ -30,6 +30,12 @@ or disk. For a source that sends large files, set a higher `MaxResponseBytes`:
 new SourceClientOptions { Product = "Orders", Contact = "orders@example.com", MaxResponseBytes = 500 * 1024 * 1024 }
 ```
 
+## Private addresses
+
+The client connects only to public addresses, so a redirect or a link read from a source cannot reach another service on
+your network. For a source on a private network, or a test that serves one on this machine, set
+`AllowsPrivateAddresses`.
+
 ## Caches and rate limits
 
 `AddSourceClient` returns the client's builder. A handler added to it runs for each attempt, so a rate limit counts

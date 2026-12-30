@@ -1,3 +1,5 @@
 #nullable enable
+Meadowlark.Foundation.Http.SourceClientOptions.AllowsPrivateAddresses.get -> bool
+Meadowlark.Foundation.Http.SourceClientOptions.AllowsPrivateAddresses.init -> void
 Meadowlark.Foundation.Http.SourceClientOptions.MaxResponseBytes.get -> long
 Meadowlark.Foundation.Http.SourceClientOptions.MaxResponseBytes.init -> void
