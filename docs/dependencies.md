@@ -7,6 +7,7 @@ Which project may reference which.
 | `Actors` | No project and no package |
 | `Actors.Generators` | No project; the `Microsoft.CodeAnalysis.CSharp` package |
 | `Actors.Groceries` | `Actors.Web`, `Web.SignIn`, and `Actors.Generators` as an analyzer; the ASP.NET Core framework |
+| `Actors.Groceries.AppHost` | `AppHost`; the `Aspire.Hosting`, `Aspire.Hosting.Docker`, and `Aspire.Hosting.Dotnet` packages. It names `Actors.Groceries` by its path only |
 | `Actors.Nats` | `Actors`; the `NATS.Net` package |
 | `Actors.Sample` | `Actors.Nats`, and `Actors.Generators` as an analyzer |
 | `Actors.Shop` | `Actors.Nats`, and `Actors.Generators` as an analyzer |

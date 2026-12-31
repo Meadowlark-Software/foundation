@@ -34,67 +34,131 @@ After a restart of the computer, start the container again with `podman start gr
 
 ## Hosting it
 
-The app is one container. It needs a NATS server with JetStream, and a provider that people sign in through. Nobody gets
-in but those that the setting `SignIn:OpenId:AllowedPeople` lists. This puts it on Azure Container Apps, which stops it
-while nobody uses it. The first page after that takes some seconds.
+The app runs on a rented server with Docker Compose, beside other sites. The
+[server repository](https://github.com/Meadowlark-Software/server) looks after that server: it says how to prepare it,
+and runs the Caddy that all its sites share. This says what is the app's own.
 
-1. **A server for the data.** Container Apps has no disk that suits NATS, so use a hosted server, such as
-   [Synadia Cloud](https://www.synadia.com/cloud), whose free plan is enough. Create an account and a user there, and
-   download the user's credentials file.
+| Service | What it is | Memory limit |
+|---|---|---|
+| `groceries-app` | The page and its API. Only the server's Caddy reaches it | 512 MB |
+| `groceries-nats` | NATS, which keeps the data in the volume `groceries_groceries-data`. Only the app reaches it | 256 MB |
+| `groceries-site` | Has Caddy send the site's name to the app, then exits | |
+
+[`Actors.Groceries.AppHost`](../Actors.Groceries.AppHost/Program.cs) writes the Compose file.
+
+### The first time
+
+The server must be prepared, and its Caddy running. In these steps, `<server>` is its address, and `<site>` is the name
+that you give the app, such as `groceries.example.com`.
+
+1. **The name.** Point an `A` record for `<site>` at the server, and add no `AAAA` record.
 
 2. **Sign-in.** In the [Google Cloud console](https://console.cloud.google.com/auth/clients), create an OAuth client of
-   the type "Web application". Keep its client ID and secret. While its consent screen is in testing, add each person as
-   a test user.
+   the type "Web application", with the redirect URI `https://<site>/signin-oidc`. Keep its client ID and secret in a
+   password manager. While its consent screen is in testing, add each person as a test user.
 
-3. **The image.** Push it to a registry that you are signed in to, here one of Azure's. Azure runs x64, whatever your
-   computer is. From `experiments/Actors/`:
+3. **Pack the app**, on your computer, from `experiments/Actors/`:
 
    ```bash
-   az acr login --name <registry>
+   Actors.Groceries/deploy/pack.sh ../../artifacts/groceries.tar.gz
+   ```
+
+4. **Send it.** The folder is for you alone to read:
+
+   ```bash
+   ssh ubuntu@<server> sudo install -d -m 0700 -o ubuntu -g ubuntu /srv/groceries
    ```
 
    ```bash
-   dotnet publish Actors.Groceries --os linux --arch x64 -t:PublishContainer -p:PublishAot=false -p:ContainerRegistry=<registry>.azurecr.io -p:ContainerImageTag=1
+   ssh ubuntu@<server> tar -xz -C /srv/groceries < ../../artifacts/groceries.tar.gz
    ```
 
-   On Linux with an x64 processor and clang, leave out `-p:PublishAot=false` to get a native program, which starts
-   sooner. It cannot be made on a Mac or Windows for Linux.
-
-4. **The app.** `az` asks for the client secret and does not show it:
+5. **Load the image**, on the server. The rest of the steps are there too:
 
    ```bash
-   az deployment group create --resource-group <group> --template-file Actors.Groceries/deploy/main.bicep \
-     --query properties.outputs \
-     --parameters image=<registry>.azurecr.io/groceries:1 registryUser=<user> registryPassword=<password> \
-     people='["<your address>","<the other address>"]' clientId=<client ID> natsCredentials="$(cat <credentials file>)"
+   cd /srv/groceries && sudo docker load --input images.tar && rm images.tar
    ```
 
-5. **The way back.** Add the `redirectUri` that this prints to the OAuth client's authorized redirect URIs. Then open
-   the `address`.
+6. **Give the settings.** Start the file with the image's name, then add the [settings](#settings) below, one to a line,
+   such as `SITE_HOST=groceries.example.com`:
 
-For a new version, push another tag and repeat step 4 with it. The new version takes over at once, while the old one
-still
-runs. Once it has saved something, the old version may not be able to read it, so go forward, not back.
+   ```bash
+   install -m 600 images.env .env.production && rm images.env && nano .env.production
+   ```
+
+7. **Start it:**
+
+   ```bash
+   sudo docker compose --env-file .env.production up -d
+   ```
+
+8. **Have the server look after it.** In the server repository, add `sites/groceries.conf` with the line
+   `SITE_HOST_SETTING=SITE_HOST`, and send that folder to the server as its README says. Then, from your home folder:
+
+   ```bash
+   sudo server/add-site.sh groceries
+   ```
+
+9. **Open `https://<site>`**, and have both people sign in. Then [make a backup](#backing-up) and restore it, before the
+   list holds anything you would miss.
+
+### A new version
+
+Pack it as in step 3, then send it to the server's `site-deploy`. That keeps the settings, starts the new version, and
+says so if the site does not answer:
+
+```bash
+ssh ubuntu@<server> sudo site-deploy groceries < ../../artifacts/groceries.tar.gz
+```
+
+The page is away for some seconds, and Caddy has those who ask meanwhile wait. `site-deploy` makes no backup of this app
+first, as it knows only Postgres, so make one yourself. Once a new version has saved something, the old one may not be
+able to read it, so go forward, not back.
+
+### Settings
+
+They are in `/srv/groceries/.env.production` on the server. All of these must be there:
 
 | Setting | What it is |
 |---|---|
-| `SignIn__OpenId__AllowedPeople__0`, `__1`, … | Who may use the app. An email address counts only if the provider says that it is verified. Someone may also be listed by the provider's own ID, which the log gives when it refuses them |
-| `SignIn__OpenId__Authority`, `__ClientId`, `__ClientSecret` | The provider. One that does not say whether an address is verified, as Microsoft's does not, needs IDs in the list |
-| `Nats__Url`, `Nats__Credentials` | The server, and the text of its credentials file |
-| `Nats__MostBytes` | The most that the states, and each stream of events, may take. Synadia Cloud wants it |
-| `AllowedHosts` | The names the app answers to |
+| `SITE_HOST` | The site's name |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | What Google gave you |
+| `PERSON_1`, `PERSON_2` | Who may use the app, each by the email address of their Google account. Someone may also be listed by the ID that Google knows them by, which the log gives when it refuses them |
+| `GROCERIES_APP_IMAGE` | The version that runs. `site-deploy` changes it |
+
+After a change, repeat step 7. For a third person, add a setting in `Actors.Groceries.AppHost`. Read the log with
+`sudo docker compose --env-file .env.production logs groceries-app`.
 
 A phone stays signed in for 90 days after it was last used, and a year at most. Signing out on one signs that person out
 on all, so do that if a phone is lost. Someone taken off the list is out once the app restarts.
 
 ### Backing up
 
-Nothing copies the data by itself. All of it is in two JetStream streams, `KV_groceries` and `groceries-trip-events`.
-Copy
-both with the `nats` command-line tool, as [its guide](https://docs.nats.io/learn/backup-recovery/stream-backup-restore)
-says, while nobody uses the app. To restore them, stop the app and delete the two streams first, as a stream that exists
-is not restored over. Keep the copy somewhere safe: the keys that sessions are signed with are in it. This has not been
-tried yet, so try it once before you rely on it.
+**Nothing copies the data by itself.** The server's nightly backups are only of Postgres. All of the data is in one
+volume, so a backup is a copy of its files while nothing writes to them. The app is away for some seconds. On the
+server, in `/srv/groceries`:
+
+```bash
+sudo docker compose --env-file .env.production stop groceries-app groceries-nats
+```
+
+```bash
+sudo docker run --rm -v groceries_groceries-data:/data:ro -v /srv/groceries/backups:/backups nats:2.12.15-alpine tar -czf /backups/groceries-$(date -u +%Y-%m-%d).tar.gz -C /data .
+```
+
+```bash
+sudo docker compose --env-file .env.production up -d
+```
+
+Copy the file to somewhere other than the server, and keep it safe: the keys that sessions are signed with are in it, so
+whoever has it can sign in as either of you.
+
+To restore one, stop both services as above, then **replace all the data there is** with what is in the file, and start
+them again:
+
+```bash
+sudo docker run --rm -v groceries_groceries-data:/data -v /srv/groceries/backups:/backups:ro nats:2.12.15-alpine sh -c 'rm -rf /data/* && tar -xzf /backups/<file> -C /data'
+```
 
 ## How it works
 
@@ -108,8 +172,7 @@ tried yet, so try it once before you rely on it.
 Each trip is kept for good, with who bought what and how much of it was wanted. Only the names are used so far.
 
 `Actors.Web` runs the actors, keeps the sessions, and sends the page what changes. `Groceries.Serve` lists the actors,
-for
-the app and its tests alike.
+for the app and its tests alike.
 
 A page follows the list, a week, and the cookbook over one connection, each with one call, such as `FollowGroceries`.
 What a person does is a message with no reply: the page is told only that it was saved, and sees what came of it as it
@@ -131,8 +194,7 @@ follows. Until then it shows what the person did as done.
 - With one name for its node, two versions of the app took it from each other during a deployment. Each container now
   has its own name.
 - The free plan of a hosted server refuses a stream with no limit, and a stream with one drops its first events when it
-  is full, which would make a projection wrong. `NatsActors.On` takes a limit now, and a full stream refuses
-  more.
+  is full, which would make a projection wrong. `NatsActors.On` takes a limit now, and a full stream refuses more.
 - The endpoints could be tested only with a node and a server. They need no more than `IActors` now, which the test kit
   is too.
 - `Meadowlark.Foundation.Web` and `Web.SignIn` had no list of who may sign in, ended a session with the browser, and did
@@ -150,18 +212,21 @@ follows. Until then it shows what the person did as done.
 - Taking the versions and lists out of three states made what the app had saved unreadable. `IUpgradedFrom` came of
   that. The old forms were dropped before the app was first hosted, as nobody had data in them.
 - A third of the app's code was not about groceries: starting and stopping a node, keeping sessions, and following
-  actors
-  from a page. `Actors.Web` came of that.
+  actors from a page. `Actors.Web` came of that.
 - Two versions that ran at once shared the actors, and the old one refused what the new one had added. The newest build
-  has
-  all of them now.
+  has all of them now.
+- NATS says that something is saved before it is on the disk, which it writes every two minutes. That is right for a
+  cluster, but on one server a loss of power would take what people were told is saved. The Compose file has it write at
+  once.
 - Making a server for one household keep its data takes a second process, as no store that works on files is public.
 
 ## Not done
 
 - A page that was closed does not open without a connection. That takes a service worker.
-- Nothing copies the data anywhere else, nor from one server to another.
-- It has not run on Azure or Synadia Cloud yet, nor with a real provider, only against local stand-ins.
+- Nothing backs up the data by itself, as the server's backups are only of Postgres.
+- It has not run on the real server yet, nor with a real provider. The steps above were tried on a stand-in for the
+  server, all but signing in with Google.
+- The server does not notice an app that runs but no longer answers, as the app has no health check.
 - Amounts are kept as they were written, and not added up: `2 lb, 1 lb for Tacos`.
 - Moving a dinner to another week, and planning anything but dinner.
 - More than one household.

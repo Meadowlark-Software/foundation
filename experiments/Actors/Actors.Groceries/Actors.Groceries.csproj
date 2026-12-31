@@ -2,7 +2,7 @@
   <PropertyGroup>
     <PublishAot>true</PublishAot>
     <InvariantGlobalization>true</InvariantGlobalization>
-    <ContainerRepository>groceries</ContainerRepository>
+    <ContainerRepository>groceries-app</ContainerRepository>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="$(OrganizationName).$(ProductName).Actors.Groceries.Tests" />
