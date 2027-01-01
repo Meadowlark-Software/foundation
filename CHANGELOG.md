@@ -8,6 +8,19 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.32.1, because `@meadowlark-software/typescript-config` and
+  `@meadowlark-software/schematics` take newer packages; the changes are below.
+
+### @meadowlark-software/schematics
+
+- **Changed** A new client takes angular-eslint 22.9.0 and typescript-eslint 8.77.0.
+
+### @meadowlark-software/typescript-config
+
+- **Changed** Depends on `globals` 17.15.1.
+
 ## 0.32.0 (2026-12-30)
 
 ### Every package
