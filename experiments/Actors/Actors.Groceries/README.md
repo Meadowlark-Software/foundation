@@ -44,7 +44,8 @@ and runs the Caddy that all its sites share. This says what is the app's own.
 | `groceries-nats` | NATS, which keeps the data in the volume `groceries_groceries-data`. Only the app reaches it | 256 MB |
 | `groceries-site` | Has Caddy send the site's name to the app, then exits | |
 
-[`Actors.Groceries.AppHost`](../Actors.Groceries.AppHost/Program.cs) writes the Compose file.
+[`Actors.Groceries.AppHost`](../Actors.Groceries.AppHost/Program.cs) writes the Compose file, and packs it with
+the image.
 
 ### The first time
 
@@ -60,7 +61,7 @@ that you give the app, such as `groceries.example.com`.
 3. **Pack the app**, on your computer, from `experiments/Actors/`:
 
    ```bash
-   Actors.Groceries/deploy/pack.sh ../../artifacts/groceries.tar.gz
+   ../../actions/deploy-site/pack.sh groceries Actors.Groceries.AppHost/Actors.Groceries.AppHost.csproj ../../artifacts/groceries
    ```
 
 4. **Send it.** The folder is for you alone to read:
@@ -70,7 +71,7 @@ that you give the app, such as `groceries.example.com`.
    ```
 
    ```bash
-   ssh ubuntu@<server> tar -xz -C /srv/groceries < ../../artifacts/groceries.tar.gz
+   ssh ubuntu@<server> tar -xz -C /srv/groceries < ../../artifacts/groceries/version.tar.gz
    ```
 
 5. **Load the image**, on the server. The rest of the steps are there too:
@@ -108,7 +109,7 @@ Pack it as in step 3, then send it to the server's `site-deploy`. That keeps the
 says so if the site does not answer:
 
 ```bash
-ssh ubuntu@<server> sudo site-deploy groceries < ../../artifacts/groceries.tar.gz
+ssh ubuntu@<server> sudo site-deploy groceries < ../../artifacts/groceries/version.tar.gz
 ```
 
 The page is away for some seconds, and Caddy has those who ask meanwhile wait. `site-deploy` makes no backup of this app

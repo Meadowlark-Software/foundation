@@ -209,6 +209,7 @@ public static class ComposeSharedProxyBuilderExtensions
         service.PublishBehindComposeProxy(SitesNetwork);
         var endpoint = service.AnswerForSite(name, siteHost);
         service.TakeNoPortOnTheHost();
+        compose.ExposeNoUnusedPort(service);
         compose.WaitForHealthy(name, service);
         compose.TakeNoPortForTheDashboard();
         compose.ConfigureComposeFile(file =>

@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../../src/AppHost/AppHost.csproj" />
+    <ProjectReference Include="../../src/Architecture/Architecture.csproj" />
     <ProjectReference Include="../../src/Platform/Platform.csproj" />
     <ProjectReference Include="../../src/ServiceDefaults/ServiceDefaults.csproj" />
     <ProjectReference Include="../Shared/AppHost.Tests.Shared/AppHost.Tests.Shared.csproj" />

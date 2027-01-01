@@ -3,14 +3,15 @@ using Aspire.Hosting.Docker;
 using Aspire.Hosting.Dotnet;
 using Meadowlark.Foundation.AppHost;
 
-// Writes the Compose file with which the app runs on a server, beside the other sites there. deploy/pack.sh runs it, and it does nothing else.
+// Packs the app to run on a server, beside the other sites there, as the README of Actors.Groceries says. It does nothing else.
 var builder = DistributedApplication.CreateBuilder(args);
 if (!builder.ExecutionContext.IsPublishMode)
 {
-    throw new InvalidOperationException("This only writes the Compose file. Run Actors.Groceries/deploy/pack.sh, or to try the app, run Actors.Groceries.");
+    throw new InvalidOperationException("This only packs the app for a server. To try the app, run Actors.Groceries.");
 }
 
-var compose = builder.AddDockerComposeEnvironment("groceries").WithDashboard(false).WithServicesRestartedUnlessStopped().WithJournaldLogging();
+var compose = builder.AddDockerComposeEnvironment("groceries").WithDashboard(false).WithServicesRestartedUnlessStopped().WithJournaldLogging()
+    .WithPackStep("groceries");
 
 // Only the app can reach it, as nothing else is on its network. By itself, it writes to the disk only every two minutes, and a server that
 // lost its power would then lose what people were told is saved.
@@ -33,8 +34,5 @@ var app = builder
     .WithComposeMemoryLimit(512)
     .WaitFor(nats);
 compose.AddCaddySite("groceries-site", builder.AddParameter("site-host"), app);
-
-// Aspire also exposes a port that is a setting, which would have to be given on the server, and nothing uses.
-compose.ConfigureComposeFile(file => file.Services["groceries-app"].Expose.Remove("${GROCERIES_APP_PORT}"));
 
 await builder.Build().RunAsync();

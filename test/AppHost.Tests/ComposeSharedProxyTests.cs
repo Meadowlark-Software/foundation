@@ -43,6 +43,16 @@ public sealed class ComposeSharedProxyTests
         Assert.DoesNotContain("ports:", Squeezed(await PublishSiteAsync(api => api.WithExternalHttpEndpoints())), StringComparison.Ordinal);
     }
 
+    // Aspire exposed the launch profile's https endpoint at ${ORDERS_API_PORT}, a setting that the server had to have.
+    [Fact]
+    public async Task ASitesServiceExposesNoPortThatIsASetting()
+    {
+        var api = ComposeService(await PublishSiteAsync(), Api);
+
+        Assert.Contains("- \"8080\"", api, StringComparison.Ordinal);
+        Assert.DoesNotContain("ORDERS_API_PORT", api, StringComparison.Ordinal);
+    }
+
     // Docker opened the dashboard on a random port of the host, past its firewall.
     [Theory]
     [InlineData(true)]

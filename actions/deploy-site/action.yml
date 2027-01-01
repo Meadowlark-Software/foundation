@@ -1,0 +1,39 @@
+name: Deploy a site
+description: Packs a site with its app host's pack step, and sends it to the server that runs it with Docker Compose.
+
+# A composite action's inputs are not required, whatever it says here, so the scripts refuse an empty one.
+inputs:
+  site:
+    description: The site's name on the server, which the app host gives WithPackStep.
+    required: true
+  app-host:
+    description: The path of the app host's project file.
+    required: true
+  host:
+    description: The server's address.
+    required: true
+  key:
+    description: The private SSH key that can deploy this site, and do nothing else.
+    required: true
+  known-hosts:
+    description: The server's public SSH key, as a line of a known_hosts file whose host is named "server".
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Pack the version
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/pack.sh" "$SITE" "$APP_HOST" "$RUNNER_TEMP/$SITE"
+      env:
+        SITE: ${{ inputs.site }}
+        APP_HOST: ${{ inputs.app-host }}
+
+    - name: Send it to the server
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/send.sh" "$RUNNER_TEMP/$SITE/version.tar.gz"
+      env:
+        SITE: ${{ inputs.site }}
+        DEPLOY_HOST: ${{ inputs.host }}
+        DEPLOY_KEY: ${{ inputs.key }}
+        DEPLOY_KNOWN_HOSTS: ${{ inputs.known-hosts }}

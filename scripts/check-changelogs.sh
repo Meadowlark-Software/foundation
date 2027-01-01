@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Fails when a change to what a package ships does not also change CHANGELOG.md, or when Unreleased has no heading for
-# that package. An "Every package" heading counts for each package, but only when the change adds it.
+# that package. An "Every package" heading counts for each package, but only when the change adds or rewords an entry
+# under it: the heading stays from one change to the next until a release.
 # Usage: check-changelogs.sh <base>, such as origin/main; compares the commits since HEAD left <base>.
 # Tests, specs, READMEs, API declarations and analyzer release tracking ship nothing a consumer runs, so they need no
 # entry. A pull request labeled "no changelog" skips this check in CI.
@@ -35,7 +36,13 @@ shipped_paths() {
 }
 shipped="$(shipped_paths)"
 headings="$(unreleased_section CHANGELOG.md | sed -n 's/^### \(.*[^[:space:]]\)[[:space:]]*$/\1/p')"
-if ! git diff "$base...HEAD" -- CHANGELOG.md | grep '^+### Every package[[:space:]]*$' > /dev/null; then
+
+# Prints the entries' first lines under "Every package" in Unreleased, from the changelog on standard input.
+every_package_entries() {
+  unreleased_section /dev/stdin | awk '/^### / { inside = /^### Every package[ \t]*$/; next } inside && /^- /'
+}
+before="$(git show "$(git merge-base "$base" HEAD):CHANGELOG.md" | every_package_entries)"
+if [[ -z "$(every_package_entries < CHANGELOG.md | grep -vxF -e "$before" || true)" ]]; then
   headings="$(grep -vxF "Every package" <<< "$headings" || true)"
 fi
 

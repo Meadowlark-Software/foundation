@@ -70,7 +70,7 @@ Then, from the root:
 scripts/check-templates.sh
 scripts/check-native.sh
 scripts/check-changelogs.sh origin/main
-shellcheck --external-sources --severity=warning scripts/*.sh src/Templates/content/Repository/scripts/*.sh
+shellcheck --external-sources --severity=warning actions/*/*.sh scripts/*.sh src/Templates/content/Repository/scripts/*.sh
 ```
 
 `dotnet build` must report zero warnings. `dotnet pack` checks that each package still packs and that its breaking
