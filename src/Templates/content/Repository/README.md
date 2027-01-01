@@ -54,7 +54,7 @@ Then give the API these settings. Take the secret from a secret store or the env
   `https://login.microsoftonline.com/<tenant>/v2.0`.
 - `SignIn:OpenId:ClientId`: the client ID the provider gave the API.
 - `SignIn:OpenId:ClientSecret`: the client secret, if the provider gave one, such as from `SignIn__OpenId__ClientSecret`
-  in the environment or a Key Vault reference.
+  in the environment.
 - `SignIn:OpenId:NameClaim`: the claim that holds a person's name, if the provider's ID token does not use `name`.
 - `AllowedHosts`: the host names the API is reached by, separated by `;`, such as `starling.example.com`.
   `aspire publish` and `aspire deploy` ask for it as the `starling-allowed-hosts` parameter. The API answers 400 to a
@@ -79,40 +79,25 @@ one cannot sign anyone in until the job runs again.
 
 Outside development, the keys are encrypted before they are stored. The API and the migration job each refuse to start
 until `DataProtection:Protection` says how, and both must have the same settings. The app host sets them when it
-publishes to a compute environment you add:
+publishes to Docker Compose, added with `builder.AddDockerComposeEnvironment(...)` from `Aspire.Hosting.Docker`. The
+`WithCertificateDataProtection()` calls in `src/AppHost/Program.cs` select `Certificate` and mount a PFX file from the
+Docker host into both. The `data-protection-certificate-file` parameter names the file, and the
+`data-protection-certificate-password` secret holds its password. Create the file with these commands, and keep a copy
+apart from the server, because losing it signs everyone out:
 
-- **Docker Compose**, added with `builder.AddDockerComposeEnvironment(...)` from `Aspire.Hosting.Docker`. The
-  `WithCertificateDataProtection()` calls in `src/AppHost/Program.cs` select `Certificate` and mount a PFX file from the
-  Docker host into both. The `data-protection-certificate-file` parameter names the file, and the
-  `data-protection-certificate-password` secret holds its password. Create the file with
-  these commands, and keep a copy apart from the server, because losing it signs everyone out:
+```bash
+openssl req -x509 -newkey rsa:3072 -nodes -days 3650 -subj /CN=starling-data-protection -keyout key.pem -out cert.pem
+openssl pkcs12 -export -inkey key.pem -in cert.pem -out data-protection.pfx
+```
 
-  ```bash
-  openssl req -x509 -newkey rsa:3072 -nodes -days 3650 -subj /CN=starling-data-protection -keyout key.pem -out cert.pem
-  openssl pkcs12 -export -inkey key.pem -in cert.pem -out data-protection.pfx
-  ```
-
-- **Azure Container Apps.** Replace both calls with `WithKeyVaultDataProtection(vault)` from
-  `Meadowlark.Foundation.AppHost.Azure`, with a vault from `builder.AddAzureKeyVault`. The deployment creates the key,
-  gives both identities the role to use it, and selects `AzureKeyVault`.
-
-For any other target, set `DataProtection:Protection` and its settings yourself:
-
-- `Certificate`: `DataProtection:CertificatePath` names a PFX file, such as a mounted secret, and
-  `DataProtection:CertificatePassword` is its password. After a rotation, keep the old certificate in
-  `DataProtection:PreviousCertificates:0:Path` and `:Password` until every key it encrypted has expired, which takes up
-  to 15 months.
-- `AzureKeyVault`: `DataProtection:KeyVaultKeyId` names an RSA key in Azure Key Vault, such as
-  `https://<vault>.vault.azure.net/keys/data-protection`. The migration job, which wraps keys, and the API, which
-  unwraps them, must be allowed to use it, such as through the Key Vault Crypto User role.
-  `DataProtection:ManagedIdentityClientId` names the managed identity to use. If it is not set, each process signs in as
-  `DefaultAzureCredential` does, which uses `AZURE_CLIENT_ID`.
+For any other target, set `DataProtection:Protection` to `Certificate` yourself. `DataProtection:CertificatePath` names
+a PFX file, such as a mounted secret, and `DataProtection:CertificatePassword` is its password. After a rotation, keep
+the old certificate in `DataProtection:PreviousCertificates:0:Path` and `:Password` until every key it encrypted has
+expired, which takes up to 15 months.
 
 The settings are read only when the host starts or the keys are first used, so a test can build the API's host without
-them. `Certificate` is built into `Meadowlark.Foundation.DataProtection`, and
-`AzureKeyVaultProtection.FromConfiguration` from `Meadowlark.Foundation.DataProtection.Azure` adds `AzureKeyVault`. To
-encrypt the keys another way, call `SharedDataProtection.FromConfiguration` with a way that names the settings it needs
-from the `DataProtection` section.
+them. To encrypt the keys another way, call `SharedDataProtection.FromConfiguration` with a way that names the settings
+it needs from the `DataProtection` section.
 
 `DataProtection:ApplicationName` sets the name values are protected under. The default is the API's own name. A worker
 that reads what the API protected must use the same name.

@@ -1,6 +1,6 @@
 namespace Meadowlark.Foundation.AppHost.Tests.Shared;
 
-// Reads what a publish writes, such as a Compose file or a Bicep module, whose layout the tests do not pin down.
+// Reads what a publish writes, such as a Compose file, whose layout the tests do not pin down.
 // Static because it holds only pure helpers.
 public static class PublishedText
 {

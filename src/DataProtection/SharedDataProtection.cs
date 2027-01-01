@@ -33,7 +33,7 @@ public sealed record SharedDataProtection
 
     /// <summary>
     /// Gets the action that configures how each key is encrypted when stored and decrypted when read, such as with
-    /// <c>ProtectKeysWithAzureKeyVault</c> or <c>ProtectKeysWithCertificate</c>. The default is <see langword="null"/>,
+    /// <c>ProtectKeysWithCertificate</c>. The default is <see langword="null"/>,
     /// which stores the keys unencrypted.
     /// </summary>
     /// <remarks>
@@ -50,7 +50,7 @@ public sealed record SharedDataProtection
     /// <param name="builder">The host builder whose configuration and environment are read.</param>
     /// <param name="ways">
     /// The ways of encrypting the keys, besides the built-in <c>Certificate</c>, by the name <c>Protection</c> uses, such as
-    /// <c>AzureKeyVault</c>; or <see langword="null"/> for none.
+    /// <c>Vault</c>; or <see langword="null"/> for none.
     /// </param>
     /// <returns>The data protection settings the section describes.</returns>
     /// <exception cref="ArgumentException"><paramref name="ways"/> names <c>Certificate</c>, or one name twice, ignoring case.</exception>

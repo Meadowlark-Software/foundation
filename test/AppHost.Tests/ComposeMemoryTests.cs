@@ -59,13 +59,6 @@ public sealed class ComposeMemoryTests
         Assert.Contains("memory:\"2G\"", api, StringComparison.Ordinal);
     }
 
-    // An app that is published to either target calls it for both.
-    [Fact]
-    public async Task PublishedToAzureTheResourceIsPublishedAsItWouldBeWithoutTheCall()
-    {
-        Assert.Equal(await PublishToAzureAsync(_ => { }), await PublishToAzureAsync(api => api.WithComposeMemoryLimit(512)));
-    }
-
     [Fact]
     public async Task RunHereTheResourceIsUnchanged()
     {
@@ -87,11 +80,4 @@ public sealed class ComposeMemoryTests
 
         Assert.Throws<ArgumentOutOfRangeException>(() => api.WithComposeMemoryLimit(mebibytes));
     }
-
-    private static Task<IReadOnlyDictionary<string, string>> PublishToAzureAsync(Action<IResourceBuilder<DotnetProjectResource>> configure) =>
-        Model.PublishAsync(builder =>
-        {
-            builder.AddAzureContainerAppEnvironment(Environment);
-            configure(builder.AddDotnetProject(Api, Model.ApiProject));
-        });
 }

@@ -52,7 +52,7 @@ var protection = SharedDataProtection.FromConfiguration(builder) with { Applicat
 ## Other ways of encrypting
 
 To add a way that `Protection` can name, pass a `KeyProtectionWay` to `FromConfiguration` under that name.
-`Meadowlark.Foundation.DataProtection.Azure` provides `AzureKeyVault` through `AzureKeyVaultProtection.Way`.
+`Register` sets the `IXmlEncryptor` that encrypts new keys.
 
 ```csharp
 var ways = new Dictionary<string, KeyProtectionWay>
@@ -60,8 +60,9 @@ var ways = new Dictionary<string, KeyProtectionWay>
     ["Vault"] = new()
     {
         RequiredSettings = ["KeyId"],
-        Register = (protection, section) => protection.ProtectKeysWithAzureKeyVault(
-            _ => new Uri(section["KeyId"]!), _ => new DefaultAzureCredential()),
+        Register = (protection, section) => protection.Services.AddSingleton<IConfigureOptions<KeyManagementOptions>>(
+            _ => new ConfigureOptions<KeyManagementOptions>(
+                options => options.XmlEncryptor = new VaultEncryptor(section["KeyId"]!))),
     },
 };
 var protection = SharedDataProtection.FromConfiguration(builder, ways);

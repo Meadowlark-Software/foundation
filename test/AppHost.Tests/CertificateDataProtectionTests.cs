@@ -59,33 +59,6 @@ public sealed class CertificateDataProtectionTests
     }
 
     [Fact]
-    public async Task PublishedToContainerAppsTheDeployIsNotAskedForTheCertificate()
-    {
-        // A deployment asks for every parameter in the model, so a service published elsewhere must add none.
-        var builder = Model.CreatePublishBuilder();
-        builder.AddDockerComposeEnvironment(Environment);
-        var containerApps = builder.AddAzureContainerAppEnvironment("orders-aca");
-        builder.AddDotnetProject(Api, Model.ApiProject).WithComputeEnvironment(containerApps).WithCertificateDataProtection();
-
-        await Model.StartingAsync(builder);
-
-        Assert.DoesNotContain(builder.Resources, resource => resource.Name.StartsWith("data-protection-", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public async Task PublishedToContainerAppsNothingChangesAndThePublishSucceeds()
-    {
-        // A Compose customization on a service that is not published to Compose stops the publish.
-        var files = await Model.PublishAsync(builder =>
-        {
-            builder.AddAzureContainerAppEnvironment(Environment);
-            builder.AddDotnetProject(Api, Model.ApiProject).WithCertificateDataProtection();
-        });
-
-        Assert.DoesNotContain("DataProtection__", files[$"{Api}/{Api}.bicep"], StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task RunHereNothingChanges()
     {
         var builder = Model.CreateBuilder();

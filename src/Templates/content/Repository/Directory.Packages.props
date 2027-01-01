@@ -12,7 +12,6 @@
     <PackageVersion Include="Meadowlark.Foundation.AppHost.Testing" Version="$(MeadowlarkFoundationVersion)" />
     <PackageVersion Include="Meadowlark.Foundation.Architecture" Version="$(MeadowlarkFoundationVersion)" />
     <PackageVersion Include="Meadowlark.Foundation.Build" Version="$(MeadowlarkFoundationVersion)" />
-    <PackageVersion Include="Meadowlark.Foundation.DataProtection.Azure" Version="$(MeadowlarkFoundationVersion)" />
     <PackageVersion Include="Meadowlark.Foundation.Hosting" Version="$(MeadowlarkFoundationVersion)" />
     <PackageVersion Include="Meadowlark.Foundation.Persistence.Postgres" Version="$(MeadowlarkFoundationVersion)" />
     <PackageVersion Include="Meadowlark.Foundation.Persistence.Postgres.Testing" Version="$(MeadowlarkFoundationVersion)" />

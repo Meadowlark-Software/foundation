@@ -10,11 +10,18 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 
 ### Every package
 
-- **Changed** Every package is at 0.34.0, because `Meadowlark.Foundation.AppHost` changes `AddCaddySite`; the change is
-  below.
+- **Changed** Every package is at 0.34.0, because support for Azure is removed and `Meadowlark.Foundation.AppHost` changes
+  `AddCaddySite`; the changes are below.
 
 ### Meadowlark.Foundation.AppHost
 
+- **Removed** `Meadowlark.Foundation.AppHost.Azure` is no longer published, so an app host publishes only to Docker
+  Compose.
+- **Upgrading** Remove the package, and publish to a Compose environment. Call `AddServiceDatabase` instead of
+  `AddAzureServiceDatabase`, `PublishBehindComposeProxy` or a Caddy proxy instead of `PublishBehindContainerAppsIngress`,
+  `WithCertificateDataProtection` instead of `WithKeyVaultDataProtection`, and `WithAllowedHosts` instead of
+  `WithAzureAllowedHosts`. An app that is deployed on Azure can stay on 0.33.0.
+- **Removed** `PublishTarget`, which was public only for that package.
 - **Changed** `AddCaddySite` no longer adds a job that adds the site to the shared proxy, and no longer takes a name for
   it. The job mounted the socket that controls the proxy, so whoever could deploy one site could read every site's
   certificate and take every site's visitors. The server adds the site to the proxy instead.
@@ -23,6 +30,18 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   the job. A site that the proxy serves already stays served. Add a new one on the server, as the README says, and refuse
   any Compose file there that mounts the volume `caddy_sites`. Remove the job's container with
   `docker compose up --remove-orphans`. The proxy's own Compose file is unchanged.
+
+### Meadowlark.Foundation.DataProtection
+
+- **Removed** `Meadowlark.Foundation.DataProtection.Azure`, with its `AzureKeyVault` way, is no longer published.
+- **Upgrading** Call `SharedDataProtection.FromConfiguration` instead of `AzureKeyVaultProtection.FromConfiguration`, and set
+  `DataProtection:Protection` to `Certificate`. Keys that were encrypted with a Key Vault key cannot be read after that, so
+  people sign in again, and other values that the keys protect, such as stored tokens, are lost.
+
+### Meadowlark.Foundation.Templates
+
+- **Changed** A new repository encrypts its data protection keys with a certificate only, and does not reference
+  `Meadowlark.Foundation.DataProtection.Azure`.
 
 ## 0.33.0 (2027-01-01)
 

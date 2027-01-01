@@ -121,8 +121,8 @@ public static partial class ProjectHost
     /// is the project's directory, so it reads its own <c>appsettings.json</c>.
     /// </para>
     /// <para>
-    /// The environment excludes what a publisher adds as it deploys, such as Azure's <c>AZURE_CLIENT_ID</c>, what a
-    /// <c>PublishAsAzureContainerApp</c> callback changes, what a <c>BeforeStartEvent</c> subscriber adds, and the arguments
+    /// The environment excludes what a publisher adds as it deploys, what a
+    /// <c>PublishAsDockerComposeService</c> callback changes, what a <c>BeforeStartEvent</c> subscriber adds, and the arguments
     /// <c>WithArgs</c> gives.
     /// </para>
     /// <para>

@@ -34,10 +34,9 @@ public sealed class RepositoryArchitectureTests
     public Task FileFormatsPlatformAndProcessesStandAlone() => ArchitectureAssert.PassesAsync(
         new PackageFreeCheck(RepositoryRoot, ["FileFormats", "Platform", "Processes"]), Token);
 
-    // These tests check each library with a registration method for an interface it declares, except two that their own
-    // tests check: Processes.Windows, which this project cannot reference, and AppHost.Azure, whose method is internal.
-    // Tests create the types of Platform.Testing, Architecture, and Persistence.Postgres.Testing
-    // with new.
+    // These tests check each library with a registration method for an interface it declares, except
+    // Processes.Windows, which this project cannot reference and its own tests check. Tests create the types of
+    // Platform.Testing, Architecture, and Persistence.Postgres.Testing with new.
     [Fact]
     public Task ThePlatformRegistrationMethodRegistersEachBehaviorType() => ArchitectureAssert.PassesAsync(
         new RegistrationCheck(typeof(IFileSystem).Assembly.GetTypes(), services => services.AddPlatformServices()), Token);
