@@ -30,9 +30,12 @@ internal static class ServerRules
             yield return $"The service '{name}' takes the host's port '{string.Join("', '", service.Ports)}'; expected none.";
         }
 
-        // Only the job that adds the site to the shared proxy mounts that volume, and it ends in seconds.
-        var addsSite = service.Volumes.Any(volume => volume.Source == ComposeSharedProxyBuilderExtensions.SharedSites);
-        if (!addsSite && string.IsNullOrEmpty(service.Deploy?.Resources?.Limits?.Memory))
+        if (service.Volumes.Any(volume => volume.Source == ComposeSharedProxyBuilderExtensions.SharedSites))
+        {
+            yield return $"The service '{name}' mounts the shared proxy's volume, which controls every site on the server.";
+        }
+
+        if (string.IsNullOrEmpty(service.Deploy?.Resources?.Limits?.Memory))
         {
             yield return $"The service '{name}' has no memory limit. Call WithComposeMemoryLimit on it.";
         }

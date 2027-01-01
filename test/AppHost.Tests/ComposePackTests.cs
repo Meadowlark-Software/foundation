@@ -28,7 +28,7 @@ public sealed class ComposePackTests
         var packed = await PackAsync(builder => AddSite(builder), Runtime(), new FakeImageSaver());
 
         Assert.Equal(["docker-compose.yaml", "images.env", "images.tar"], packed.Keys.Order(StringComparer.Ordinal));
-        Assert.Contains("SITE_HOST: \"${SITE_HOST}\"", packed["docker-compose.yaml"], StringComparison.Ordinal);
+        Assert.Contains("AllowedHosts: \"${SITE_HOST}\"", packed["docker-compose.yaml"], StringComparison.Ordinal);
         Assert.Equal(SavedImages, packed["images.tar"]);
     }
 
@@ -83,6 +83,7 @@ public sealed class ComposePackTests
             var compose = AddSite(builder);
             builder.AddContainer("cache", "redis").WithComposeMemoryLimit(64);
             builder.AddContainer("orders-queue", "rabbitmq");
+            builder.AddContainer("orders-site", "caddy").WithComposeMemoryLimit(64).WithVolume("caddy_sites", "/sites");
             builder.AddContainer("orders-mail", "mail").WithComposeMemoryLimit(64).PublishAsDockerComposeService((_, service) =>
             {
                 service.ContainerName = "mail";
@@ -96,7 +97,7 @@ public sealed class ComposePackTests
         Assert.Contains("The container of 'orders-mail' has the name 'mail'", message, StringComparison.Ordinal);
         Assert.Contains("The service 'orders-mail' takes the host's port '25:25'", message, StringComparison.Ordinal);
         Assert.DoesNotContain("'orders-api'", message, StringComparison.Ordinal);
-        Assert.DoesNotContain("'orders-site'", message, StringComparison.Ordinal);
+        Assert.Contains("The service 'orders-site' mounts the shared proxy's volume", message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -162,7 +163,7 @@ public sealed class ComposePackTests
             .WithServiceDatabase(database)
             .WithEnvironment("Mail__Key", builder.AddParameter("mail-key", secret: true))
             .WithComposeMemoryLimit(512);
-        compose.AddCaddySite("orders-site", builder.AddParameter("site-host"), api);
+        compose.AddCaddySite(builder.AddParameter("site-host"), api);
         return compose;
     }
 
