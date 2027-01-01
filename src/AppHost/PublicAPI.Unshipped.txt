@@ -1,6 +1,1 @@
 #nullable enable
-const Meadowlark.Foundation.AppHost.ComposePackBuilderExtensions.ArchiveName = "version.tar.gz" -> string!
-Meadowlark.Foundation.AppHost.ComposePackBuilderExtensions
-Meadowlark.Foundation.AppHost.ComposeSettingBuilderExtensions
-static Meadowlark.Foundation.AppHost.ComposePackBuilderExtensions.WithPackStep(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Docker.DockerComposeEnvironmentResource!>! compose, string! site) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Docker.DockerComposeEnvironmentResource!>!
-static Meadowlark.Foundation.AppHost.ComposeSettingBuilderExtensions.WithComposeSetting<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! resource, string! variable, string! setting, string! defaultValue = "") -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!

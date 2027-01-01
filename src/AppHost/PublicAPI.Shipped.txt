@@ -98,3 +98,8 @@ static Meadowlark.Foundation.AppHost.ComposeSharedProxyBuilderExtensions.AddCadd
 static Meadowlark.Foundation.AppHost.ComposeSharedProxyBuilderExtensions.AddSharedCaddyProxy(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Docker.DockerComposeEnvironmentResource!>! compose, string! name) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ContainerResource!>!
 Meadowlark.Foundation.AppHost.ComposeMemoryBuilderExtensions
 static Meadowlark.Foundation.AppHost.ComposeMemoryBuilderExtensions.WithComposeMemoryLimit<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! resource, int mebibytes) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
+const Meadowlark.Foundation.AppHost.ComposePackBuilderExtensions.ArchiveName = "version.tar.gz" -> string!
+Meadowlark.Foundation.AppHost.ComposePackBuilderExtensions
+Meadowlark.Foundation.AppHost.ComposeSettingBuilderExtensions
+static Meadowlark.Foundation.AppHost.ComposePackBuilderExtensions.WithPackStep(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Docker.DockerComposeEnvironmentResource!>! compose, string! site) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Docker.DockerComposeEnvironmentResource!>!
+static Meadowlark.Foundation.AppHost.ComposeSettingBuilderExtensions.WithComposeSetting<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! resource, string! variable, string! setting, string! defaultValue = "") -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
