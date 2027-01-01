@@ -154,6 +154,49 @@ docker compose run --rm --no-deps orders-site remove
 docker compose down
 ```
 
+### Deploying to a shared server
+
+`WithPackStep` adds a step that builds the site's images and packs them with its Compose file:
+
+```csharp
+var compose = builder.AddDockerComposeEnvironment("orders-env").WithDashboard(false).WithPackStep("orders");
+```
+
+`aspire do pack-orders --environment production` writes `version.tar.gz` to the output folder. It asks for no parameter,
+so it can run where no secret is: the server keeps the settings. It first checks that every service's name starts with
+`orders-`, and that each has a memory limit and takes no port on the host. `aspire do check-orders` checks only that.
+
+On GitHub, the action in Foundation's repository runs the step and sends the version to the server over SSH. Name the
+commit of a release, as the job has the key that deploys the site:
+
+```yaml
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@<commit>
+      - uses: actions/setup-dotnet@<commit>
+      - uses: Meadowlark-Software/foundation/actions/deploy-site@<commit>
+        with:
+          site: orders
+          app-host: src/AppHost/AppHost.csproj
+          host: ${{ secrets.DEPLOY_HOST }}
+          key: ${{ secrets.DEPLOY_KEY }}
+          known-hosts: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+```
+
+The server must let the user `deploy` in with that key, and run a command that deploys the version it reads. An
+environment variable that the app host reads, such as one that picks Docker Compose over Azure, goes in the job's `env`.
+
+`WithComposeSetting` gives a service a value that is changed on the server and outlasts a deploy, such as a switch:
+
+```csharp
+api.WithComposeSetting("Flags__Export", "FLAGS_EXPORT", defaultValue: "Enabled");
+```
+
 ### Jobs
 
 `PublishAsComposeJob` marks a resource that runs once and exits, so Docker does not restart it. `OnDeploy` runs it with

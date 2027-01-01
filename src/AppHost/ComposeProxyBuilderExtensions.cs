@@ -144,6 +144,7 @@ public static class ComposeProxyBuilderExtensions
         service.PublishBehindComposeProxy(proxyNetwork);
         var endpoint = service.AnswerForSite(name, siteHost);
         service.TakeNoPortOnTheHost();
+        compose.ExposeNoUnusedPort(service);
         compose.WaitForHealthy(name, service);
         compose.TakeNoPortForTheDashboard();
 
@@ -256,6 +257,18 @@ public static class ComposeProxyBuilderExtensions
             }
 
             return Task.CompletedTask;
+        });
+
+    // Aspire exposes an endpoint that has no target port, such as the https one of a launch profile, at a port that is a
+    // setting, such as ${ORDERS_API_PORT}. Nothing listens there, and the server would have to give it a value.
+    internal static void ExposeNoUnusedPort(
+        this IResourceBuilder<DockerComposeEnvironmentResource> compose, IResourceBuilder<DotnetProjectResource> service) =>
+        compose.ConfigureComposeFile(file =>
+        {
+            if (file.Services.TryGetValue(service.Resource.Name, out var target))
+            {
+                target.Expose.RemoveAll(port => port.StartsWith("${", StringComparison.Ordinal));
+            }
         });
 
     internal static void TakeNoPortForTheDashboard(this IResourceBuilder<DockerComposeEnvironmentResource> compose) =>

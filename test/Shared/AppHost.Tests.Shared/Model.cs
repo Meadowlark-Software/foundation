@@ -21,7 +21,20 @@ public static class Model
 
     // The publishers read the model only as the app starts, so running the publish step is the only way to see what
     // they write.
-    public static async Task<IReadOnlyDictionary<string, string>> PublishAsync(Action<IDistributedApplicationBuilder> model)
+    public static Task<IReadOnlyDictionary<string, string>> PublishAsync(Action<IDistributedApplicationBuilder> model) =>
+        RunStepAsync("publish", model, async output =>
+        {
+            var files = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var file in FileSystem.Directories.EnumerateFilesRecursively(output, "*"))
+            {
+                files[Path.GetRelativePath(output, file).Replace('\\', '/')] = await FileSystem.Files.ReadTextAsync(file, Token);
+            }
+
+            return (IReadOnlyDictionary<string, string>)files;
+        });
+
+    // Runs one step and those it depends on, as `aspire do` does, and reads the output folder before it is deleted.
+    public static async Task<T> RunStepAsync<T>(string step, Action<IDistributedApplicationBuilder> model, Func<string, Task<T>> read)
     {
         var parent = Path.Combine(Path.GetTempPath(), $"apphost-publish-{Guid.NewGuid():N}");
         FileSystem.Directories.Create(parent);
@@ -29,20 +42,14 @@ public static class Model
         var output = Path.Combine(parent, "output");
         try
         {
-            var builder = CreateBuilder(["--operation", "publish", "--step", "publish", "--output-path", output]);
+            var builder = CreateBuilder(["--operation", "publish", "--step", step, "--output-path", output]);
             model(builder);
             using (var app = builder.Build())
             {
                 await app.RunAsync(Token);
             }
 
-            var files = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (var file in FileSystem.Directories.EnumerateFilesRecursively(output, "*"))
-            {
-                files[Path.GetRelativePath(output, file).Replace('\\', '/')] = await FileSystem.Files.ReadTextAsync(file, Token);
-            }
-
-            return files;
+            return await read(output);
         }
         finally
         {

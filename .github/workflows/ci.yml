@@ -26,7 +26,7 @@ jobs:
         with:
           global-json-file: global.json
       # Runs first because it takes a second. ubuntu-latest has it installed.
-      - run: shellcheck --external-sources --severity=warning scripts/*.sh src/Templates/content/Repository/scripts/*.sh
+      - run: shellcheck --external-sources --severity=warning actions/*/*.sh scripts/*.sh src/Templates/content/Repository/scripts/*.sh
       - run: dotnet build --configuration Release
       - run: dotnet test --configuration Release --no-build
       - run: dotnet pack --configuration Release --no-build --output artifacts

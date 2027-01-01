@@ -10,8 +10,21 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 
 ### Every package
 
-- **Changed** Every package is at 0.32.1, because `@meadowlark-software/typescript-config` and
-  `@meadowlark-software/schematics` take newer packages; the changes are below.
+- **Changed** Every package is at 0.33.0, because `Meadowlark.Foundation.AppHost` changes the Compose file that it
+  publishes; the change is below.
+
+### Meadowlark.Foundation.AppHost
+
+- **Added** `WithPackStep` adds the step `pack-<site>`, which builds a site's images and packs them with its Compose file
+  into `version.tar.gz`, for a server that several sites share. It needs no value of a parameter. Before it builds, it
+  checks that every service has the site's prefix, a memory limit, and no port on the host. **Replaces** a script or a
+  workflow step that gives Aspire stand-in values, then runs `docker save` and `tar`.
+- **Added** `WithComposeSetting` gives a service an environment variable from a line that only the server's settings file
+  has, with a default. **Replaces** a `${NAME:-default}` that `PublishAsDockerComposeService` writes.
+- **Fixed** A service behind `AddCaddyProxy` or `AddCaddySite` no longer exposes a port that is a setting, such as
+  `${ORDERS_API_PORT}`. Aspire added it for a launch profile's `https` endpoint, and nothing listened there.
+- **Upgrading** Publish again, then remove such a line from the server's settings file, and the code that took the port out
+  of the Compose file, if you have either.
 
 ### @meadowlark-software/schematics
 
