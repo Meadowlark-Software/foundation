@@ -187,6 +187,48 @@ public sealed class SourceClientTests : IDisposable
         Assert.Equal(1, silent.Attempts);
     }
 
+    // HttpClient reports its own timeout as a cancellation, which a caller takes for its own.
+    [Theory]
+    [InlineData("buffered")]
+    [InlineData("as text")]
+    [InlineData("streamed")]
+    public async Task ABodyThatStallsFailsAsARequestHoweverItIsRead(string way)
+    {
+        await using var services = StalledSource(Options with { AttemptTimeout = TimeSpan.FromSeconds(30), Timeout = TimeSpan.FromMinutes(2) });
+
+        var failure = await Assert.ThrowsAsync<HttpRequestException>(() => AdvanceUntilDoneAsync(ReadAsync(services, way, Token)));
+
+        Assert.Equal("api.example.test did not finish answering within 120 seconds.", failure.Message);
+        Assert.Single(_network.Requests);
+    }
+
+    [Theory]
+    [InlineData("buffered")]
+    [InlineData("as text")]
+    [InlineData("streamed")]
+    public async Task ACallerThatCancelsWhileABodyIsReadIsNotTakenForATimeout(string way)
+    {
+        using var caller = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        await using var services = StalledSource(Options);
+
+        var reading = ReadAsync(services, way, caller.Token);
+        await caller.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reading);
+    }
+
+    [Fact]
+    public async Task RetriesThatTakeTooLongTogetherFailAsARequest()
+    {
+        using var silent = new SilentSource();
+
+        var impatient = Options with { AttemptTimeout = TimeSpan.FromSeconds(30), Timeout = TimeSpan.FromSeconds(50) };
+        var failure = await Assert.ThrowsAsync<HttpRequestException>(() => SendAsync(impatient, network: silent));
+
+        Assert.Equal("api.example.test did not finish answering within 50 seconds.", failure.Message);
+        Assert.Equal(2, silent.Attempts);
+    }
+
     [Fact]
     public async Task AHandlerAddedToTheClientRunsForEachAttempt()
     {
@@ -282,6 +324,34 @@ public sealed class SourceClientTests : IDisposable
         return await response.Content.ReadAsStringAsync(Token);
     }
 
+    private static async Task<string> ReadAsync(ServiceProvider services, string way, CancellationToken cancellationToken)
+    {
+        var source = services.GetRequiredService<IPriceSource>();
+        switch (way)
+        {
+            case "buffered":
+                using (var response = await source.SendAsync(HttpMethod.Get, cancellationToken))
+                {
+                    return await response.Content.ReadAsStringAsync(cancellationToken);
+                }
+
+            case "as text":
+                return await source.ReadAsync(cancellationToken);
+            default:
+                await using (var stream = await source.OpenAsync(cancellationToken))
+                {
+                    using var reader = new StreamReader(stream);
+                    return await reader.ReadToEndAsync(cancellationToken);
+                }
+        }
+    }
+
+    private ServiceProvider StalledSource(SourceClientOptions options)
+    {
+        _network.Answer(Prices, _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new StalledBody()) });
+        return Services(options, _network);
+    }
+
     private HttpResponseMessage AskingToWait(TimeSpan wait, bool asDate)
     {
         var response = new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
@@ -302,18 +372,23 @@ public sealed class SourceClientTests : IDisposable
         return services.BuildServiceProvider();
     }
 
-    // Advances the clock until the request ends, however many times it waits.
     private async Task<HttpResponseMessage> SendAsync(
         SourceClientOptions options, HttpMethod? method = null, HttpMessageHandler? network = null, DelegatingHandler? added = null)
     {
         await using var services = Services(options, network ?? _network, added);
-        var request = services.GetRequiredService<IPriceSource>().SendAsync(method ?? HttpMethod.Get, Token);
-        while (!request.IsCompleted)
+        return await AdvanceUntilDoneAsync(services.GetRequiredService<IPriceSource>().SendAsync(method ?? HttpMethod.Get, Token));
+    }
+
+    // Advances the clock until the request ends, however many times it waits. The real limit ends a request that never does.
+    private async Task<T> AdvanceUntilDoneAsync<T>(Task<T> request)
+    {
+        var started = TimeProvider.System.GetTimestamp();
+        while (!request.IsCompleted && TimeProvider.System.GetElapsedTime(started) < TimeSpan.FromSeconds(20))
         {
             _time.Advance(TimeSpan.FromSeconds(1));
             await Task.Delay(TimeSpan.FromMilliseconds(1), TimeProvider.System, Token);
         }
 
-        return await request;
+        return request.IsCompleted ? await request : throw new TimeoutException("The request did not end, however far the clock was advanced.");
     }
 }

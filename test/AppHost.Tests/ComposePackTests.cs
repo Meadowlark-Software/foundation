@@ -3,6 +3,9 @@ using System.IO.Compression;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Docker;
+using Aspire.Hosting.Docker.Resources.ComposeNodes;
+using Aspire.Hosting.Docker.Resources.ServiceNodes;
+using Aspire.Hosting.Docker.Resources.ServiceNodes.Swarm;
 using Aspire.Hosting.Publishing;
 using Meadowlark.Foundation.AppHost.Tests.Shared;
 using Microsoft.Extensions.DependencyInjection;
@@ -100,6 +103,100 @@ public sealed class ComposePackTests
         Assert.Contains("The service 'orders-site' mounts the shared proxy's volume", message, StringComparison.Ordinal);
     }
 
+    // Each is one that the server refuses, which otherwise shows only once the images are built and sent.
+    [Fact]
+    public async Task AServiceThatAsksForMoreThanASiteNeedsIsRefusedWithEveryProblemInIt()
+    {
+        var refusal = await RefusalAsync((builder, _) => builder
+            .AddContainer("orders-mail", "mail")
+            .WithComposeMemoryLimit(64)
+            .PublishAsDockerComposeService((_, service) =>
+            {
+                service.Privileged = true;
+                service.Pid = "host";
+                service.Deploy = new Deploy { Replicas = 2 };
+                service.Logging = new Logging { Driver = "json-file" };
+                service.Volumes.Add(Bind("/etc", readOnly: true));
+                service.Volumes.Add(Bind("/srv/orders/../finch/keys", readOnly: true));
+                service.Volumes.Add(Bind("/srv/orders/uploads", readOnly: false));
+            }));
+
+        Assert.Contains("The service 'orders-mail' sets 'pid', 'privileged', which a site may not.", refusal, StringComparison.Ordinal);
+        Assert.Contains("The service 'orders-mail' sets 'replicas' under 'deploy'; expected only 'resources', 'placement'.", refusal, StringComparison.Ordinal);
+        Assert.Contains("The service 'orders-mail' logs with 'json-file'; expected 'journald'.", refusal, StringComparison.Ordinal);
+        Assert.Contains("The service 'orders-mail' mounts '/etc'; expected", refusal, StringComparison.Ordinal);
+        Assert.Contains("The service 'orders-mail' mounts '/srv/orders/../finch/keys'; expected", refusal, StringComparison.Ordinal);
+        Assert.Contains("The service 'orders-mail' mounts '/srv/orders/uploads'; expected", refusal, StringComparison.Ordinal);
+        Assert.DoesNotContain("'orders-api'", refusal, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AFileThatReachesPastTheSiteIsRefusedWithEveryProblemInIt()
+    {
+        var refusal = await RefusalAsync((_, compose) => compose.ConfigureComposeFile(file =>
+        {
+            file.Name = "finch";
+            file.Secrets["key"] = new Secret { Name = "key", File = "/etc/key" };
+            file.Networks["finch_default"] = new Network { Name = "finch_default", External = true };
+            file.Volumes["host"] = new Volume { Name = "host", Driver = "local", DriverOpts = { ["device"] = "/" } };
+            file.Volumes["remote"] = new Volume { Name = "remote", Driver = "nfs" };
+        }));
+
+        Assert.Contains("The file sets 'secrets'; expected only 'name', 'services', 'networks', 'volumes'.", refusal, StringComparison.Ordinal);
+        Assert.Contains("The file names its project 'finch'; expected 'orders', or no name.", refusal, StringComparison.Ordinal);
+        Assert.Contains("'finch_default' in 'networks' sets 'external', so it is not the site's own.", refusal, StringComparison.Ordinal);
+        Assert.Contains("'host' in 'volumes' sets 'driver_opts', so it is not the site's own.", refusal, StringComparison.Ordinal);
+        Assert.Contains("'remote' in 'volumes' has the driver 'nfs'; expected 'local', or none.", refusal, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ASiteWithTwoServicesOnTheProxysNetworkIsRefused()
+    {
+        var refusal = await RefusalAsync((builder, _) => builder
+            .AddContainer("orders-admin", "admin")
+            .WithComposeMemoryLimit(64)
+            .PublishAsDockerComposeService((_, service) => service.Networks.Add("caddy_sites")));
+
+        Assert.Contains("The proxy sends visitors to one service on the network 'caddy_sites'; 'orders-api', 'orders-admin' are on it.", refusal, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AServiceThatTheProxyCannotFindIsRefused()
+    {
+        var refusal = await RefusalAsync((_, compose) => compose.ConfigureComposeFile(file =>
+        {
+            file.Services[Api].ContainerName = null;
+            file.Services[Api].Environment["HTTP_PORTS"] = "8080;8081";
+        }));
+
+        Assert.Contains("The proxy cannot find 'orders-api': it needs a container name of lowercase letters, digits, and hyphens that starts with 'orders-', and one port in 'HTTP_PORTS'.", refusal, StringComparison.Ordinal);
+    }
+
+    // What a setting holds is known only on the server, which checks it there.
+    [Fact]
+    public async Task WhatTheServerLetsASiteDoPassesTheCheck() => await CheckAsync(builder =>
+    {
+        var compose = AddSite(builder).WithJournaldLogging();
+        builder.AddContainer("orders-queue", "rabbitmq").WithComposeMemoryLimit(64).WithVolume("orders-queue-data", "/data").PublishAsDockerComposeService((_, service) =>
+        {
+            service.Volumes.Add(Bind("/srv/orders/certs", readOnly: true));
+            service.Volumes.Add(Bind("./certs", readOnly: true));
+            service.Volumes.Add(Bind("${ORDERS_CERTIFICATES}", readOnly: true));
+        });
+        compose.ConfigureComposeFile(file =>
+        {
+            file.Name = Site;
+            file.Services[Api].Environment["HTTP_PORTS"] = "${ORDERS_API_PORT}";
+        });
+    });
+
+    [Fact]
+    public async Task ASiteWithoutAServiceForTheProxyPassesTheCheck() => await CheckAsync(builder =>
+    {
+        builder.AddDockerComposeEnvironment(Environment).WithDashboard(false).WithPackStep(Site);
+        builder.AddContainer("orders-prices", "prices").WithComposeMemoryLimit(64);
+    });
+
     [Fact]
     public async Task NoImageIsBuiltForAFileThatIsRefused()
     {
@@ -166,6 +263,12 @@ public sealed class ComposePackTests
         compose.AddCaddySite(builder.AddParameter("site-host"), api);
         return compose;
     }
+
+    private static Volume Bind(string source, bool readOnly) =>
+        new() { Name = "bind", Type = "bind", Source = source, Target = $"/mounts/{Path.GetFileName(source)}", ReadOnly = readOnly };
+
+    private static async Task<string> RefusalAsync(Action<IDistributedApplicationBuilder, IResourceBuilder<DockerComposeEnvironmentResource>> change) =>
+        (await Assert.ThrowsAnyAsync<Exception>(() => CheckAsync(builder => change(builder, AddSite(builder))))).ToString();
 
     private static Task<bool> CheckAsync(Action<IDistributedApplicationBuilder> model) => Model.RunStepAsync($"check-{Site}", model, _ => Task.FromResult(true));
 

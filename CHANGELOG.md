@@ -10,8 +10,9 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 
 ### Every package
 
-- **Changed** Every package is at 0.34.0, because support for Azure is removed and `Meadowlark.Foundation.AppHost` changes
-  `AddCaddySite`; the changes are below.
+- **Changed** Every package is at 0.34.0, because support for Azure is removed, `Meadowlark.Foundation.AppHost` changes
+  `AddCaddySite` and refuses more Compose files, and `Meadowlark.Foundation.Http` changes its total timeout; the changes
+  are below.
 
 ### Meadowlark.Foundation.AppHost
 
@@ -25,7 +26,11 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 - **Changed** `AddCaddySite` no longer adds a job that adds the site to the shared proxy, and no longer takes a name for
   it. The job mounted the socket that controls the proxy, so whoever could deploy one site could read every site's
   certificate and take every site's visitors. The server adds the site to the proxy instead.
-- **Changed** The step `check-<site>` of `WithPackStep` refuses a service that mounts the shared proxy's volume.
+- **Changed** The step `check-<site>` of `WithPackStep` refuses what the server refuses, before the images are built: a
+  service that mounts the shared proxy's volume, or a file outside `/srv/<site>/` or that it can write; a setting that
+  could reach past the site, such as `privileged`, `network_mode`, or `secrets`; a log driver other than `journald`; a
+  network or volume that is not the site's own; and more than one service, or one that cannot be found, on the shared
+  proxy's network.
 - **Upgrading** Remove the first argument of `AddCaddySite`, such as `"orders-site"`. It returns the Compose environment, not
   the job. A site that the proxy serves already stays served. Add a new one on the server, as the README says, and refuse
   any Compose file there that mounts the volume `caddy_sites`. Remove the job's container with
@@ -37,6 +42,16 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 - **Upgrading** Call `SharedDataProtection.FromConfiguration` instead of `AzureKeyVaultProtection.FromConfiguration`, and set
   `DataProtection:Protection` to `Certificate`. Keys that were encrypted with a Key Vault key cannot be read after that, so
   people sign in again, and other values that the keys protect, such as stored tokens, are lost.
+
+### Meadowlark.Foundation.Http
+
+- **Changed** A request that takes longer than `SourceClientOptions.Timeout` throws `HttpRequestException` instead of
+  `TaskCanceledException`, so a cancellation always means that the caller asked for it. **Replaces** a `catch` that tells a
+  timeout from a cancellation by looking at the caller's token.
+- **Changed** `SourceClientOptions.Timeout` also limits a body that the caller streams, which had no limit, so a source that
+  stalled partway could hold a request forever.
+- **Upgrading** For a client that streams large files, such as with `GetStreamAsync`, set a `Timeout` longer than the
+  download can take. The default is 2 minutes. `HttpClient.Timeout` is no longer set from it.
 
 ### Meadowlark.Foundation.Templates
 

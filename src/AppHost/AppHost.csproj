@@ -11,9 +11,9 @@
     <PackageReference Include="Aspire.Hosting.JavaScript" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
     <!--
-      A security pin; the code does not use this package. Aspire.Hosting references YamlDotNet 18.1.0, whose
-      high-severity advisory (GHSA-r5w3-c3gf-w53h, fixed in 18.1.2) makes every app host that uses this package warn
-      NU1903. Remove the pin once Aspire.Hosting references a fixed version.
+      Reads the keys of the Compose file that Aspire writes. Also a security pin: Aspire.Hosting references YamlDotNet
+      18.1.0, whose high-severity advisory (GHSA-r5w3-c3gf-w53h, fixed in 18.1.2) makes every app host that uses this
+      package warn NU1903.
     -->
     <PackageReference Include="YamlDotNet" />
     <InternalsVisibleTo Include="$(OrganizationName).$(ProductName).AppHost.Tests" />

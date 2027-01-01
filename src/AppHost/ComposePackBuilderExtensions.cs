@@ -44,9 +44,20 @@ public static partial class ComposePackBuilderExtensions
     /// </para>
     /// <para>
     /// Before it builds an image, the step <c>check-&lt;site&gt;</c> reads the Compose file. It fails, and names every
-    /// problem, if a service or its container has a name that does not start with <c>&lt;site&gt;-</c>, if a service takes a
-    /// port on the host, if one mounts the shared proxy's volume, or if one has no memory limit. Another site on the server
-    /// could have the same name, and Docker opens a port past the server's firewall.
+    /// problem, if a service:
+    /// </para>
+    /// <list type="bullet">
+    /// <item><description>or its container has a name that does not start with <c>&lt;site&gt;-</c>, which another site could have;</description></item>
+    /// <item><description>takes a port on the host, which Docker opens past the server's firewall;</description></item>
+    /// <item><description>has no memory limit;</description></item>
+    /// <item><description>mounts the shared proxy's volume, or a file that is not in <c>/srv/&lt;site&gt;/</c> or that it can write;</description></item>
+    /// <item><description>logs with a driver other than <c>journald</c>, if it sets one;</description></item>
+    /// <item><description>sets anything that could reach past the site, such as <c>privileged</c> or <c>network_mode</c>.</description></item>
+    /// </list>
+    /// <para>
+    /// It also fails if the file names another project, if a network or volume is not the site's own, or if the shared proxy
+    /// could not tell which service to send visitors to. The server must make the same checks, because it can be sent a file
+    /// that was not packed here, and it alone knows what the settings hold.
     /// </para>
     /// </remarks>
     public static IResourceBuilder<DockerComposeEnvironmentResource> WithPackStep(

@@ -21,8 +21,9 @@ this repository is public, and the apps in another organization can use no actio
 
 - **The step reads no parameter.** When it is the step that was asked for, it takes away Aspire's rule that every
   parameter is read before a build. A test holds this, because Aspire could change how that rule is written.
-- **The check runs before the images are built**, and covers what an app host most easily gets wrong. The server still
-  makes its own check, which is the one that protects the other sites.
+- **The check runs before the images are built**, and has the rules of the server's own check, except for what a setting
+  holds, which only the server knows. The server's check is still the one that protects the other sites. The two are in
+  different repositories, so a rule that is added to one must be added to the other.
 - **The action starts the built app host**, not the Aspire CLI, so no app has to install the CLI to deploy.
 - **The action has the key that deploys the site**, so an app names it by commit, as `README.md` in `src/AppHost/` says.
 

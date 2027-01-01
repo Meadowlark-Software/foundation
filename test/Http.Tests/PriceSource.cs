@@ -5,6 +5,8 @@ internal interface IPriceSource
     Task<HttpResponseMessage> SendAsync(HttpMethod method, CancellationToken cancellationToken);
 
     Task<Stream> OpenAsync(CancellationToken cancellationToken);
+
+    Task<string> ReadAsync(CancellationToken cancellationToken);
 }
 
 internal sealed class PriceSource : IPriceSource
@@ -19,4 +21,6 @@ internal sealed class PriceSource : IPriceSource
         _http.SendAsync(new HttpRequestMessage(method, Path), cancellationToken);
 
     public Task<Stream> OpenAsync(CancellationToken cancellationToken) => _http.GetStreamAsync(new Uri(Path, UriKind.Relative), cancellationToken);
+
+    public Task<string> ReadAsync(CancellationToken cancellationToken) => _http.GetStringAsync(new Uri(Path, UriKind.Relative), cancellationToken);
 }

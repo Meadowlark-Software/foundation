@@ -2,18 +2,20 @@ using System.Net;
 
 namespace Meadowlark.Foundation.Http;
 
-/// <summary>Represents a response's body, which fails to read past a number of bytes.</summary>
+/// <summary>Represents a response's body, which fails to read past a number of bytes, or past the request's time.</summary>
 internal sealed class LimitedContent : HttpContent
 {
     private readonly HttpContent _content;
     private readonly string? _host;
     private readonly long _maxBytes;
+    private readonly TimeLimit? _time;
 
-    public LimitedContent(HttpContent content, string? host, long maxBytes)
+    public LimitedContent(HttpContent content, string? host, long maxBytes, TimeLimit? time)
     {
         _content = content;
         _host = host;
         _maxBytes = maxBytes;
+        _time = time;
         foreach (var (name, values) in content.Headers.NonValidated)
         {
             Headers.TryAddWithoutValidation(name, values);
@@ -35,10 +37,10 @@ internal sealed class LimitedContent : HttpContent
     protected override Task<Stream> CreateContentReadStreamAsync() => CreateContentReadStreamAsync(CancellationToken.None);
 
     protected override async Task<Stream> CreateContentReadStreamAsync(CancellationToken cancellationToken) =>
-        new LimitedStream(await _content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false), _host, _maxBytes);
+        new LimitedStream(await _content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false), _host, _maxBytes, _time);
 
     protected override Stream CreateContentReadStream(CancellationToken cancellationToken) =>
-        new LimitedStream(_content.ReadAsStream(cancellationToken), _host, _maxBytes);
+        new LimitedStream(_content.ReadAsStream(cancellationToken), _host, _maxBytes, _time);
 
     protected override void SerializeToStream(Stream stream, TransportContext? context, CancellationToken cancellationToken)
     {
