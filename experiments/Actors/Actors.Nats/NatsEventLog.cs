@@ -65,7 +65,7 @@ public sealed class NatsEventLog : IEventLog
     {
         await MakeAsync(stream, cancellationToken).ConfigureAwait(false);
         var found = await _jetStream.GetStreamAsync(NameOf(stream), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return new EventLogEnd(found.Info.Created.ToString("O", CultureInfo.InvariantCulture), (ulong)found.Info.State.LastSeq);
+        return new EventLogEnd(found.Info.Created.ToString("O", CultureInfo.InvariantCulture), found.Info.State.LastSeq);
     }
 
     /// <inheritdoc/>
@@ -105,7 +105,7 @@ public sealed class NatsEventLog : IEventLog
             .FirstOrDefault(each => each.StartsWith($"{IdHeader}:", StringComparison.OrdinalIgnoreCase));
 
         // One that another service published may have an ID of its own form, or none.
-        return line?[(IdHeader.Length + 1)..].Trim().Split('.') is [var source, var number]
+        return line?[(IdHeader.Length + 1)..]?.Trim().Split('.') is [var source, var number]
             && ulong.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed)
             ? new CommandId(NatsNames.Unescape(source), parsed)
             : null;
@@ -135,7 +135,7 @@ public sealed class NatsEventLog : IEventLog
         {
             var found = await _jetStream.GetStreamAsync(NameOf(stream), cancellationToken: cancellationToken).ConfigureAwait(false);
             var last = (await found.GetAsync(new StreamMsgGetRequest { LastBySubj = subject }, cancellationToken).ConfigureAwait(false)).Message;
-            return ((ulong)last.Seq, ReadId(last.Hdrs));
+            return (last.Seq, ReadId(last.Hdrs));
         }
         catch (NatsJSApiException error) when (error.Error.ErrCode == NoMessageFound)
         {

@@ -13,6 +13,18 @@
 <body>
   <p id="notice" role="status" hidden></p>
 
+  <header id="bar">
+    <nav class="tabs">
+      <button type="button" data-view="list">List</button>
+      <button type="button" data-view="week">Week</button>
+      <button type="button" data-view="meals">Meals</button>
+    </nav>
+    <form id="add" autocomplete="off">
+      <input id="add-text" name="text" aria-label="Add to the list" placeholder="2 lb ground beef" maxlength="100" enterkeyhint="done" autocapitalize="off">
+      <button type="submit">Add</button>
+    </form>
+  </header>
+
   <main id="list" class="view" aria-label="List">
     <div id="list-content"></div>
   </main>
@@ -29,18 +41,6 @@
   <main id="meals" class="view" aria-label="Meals" hidden>
     <div id="meals-content"></div>
   </main>
-
-  <footer>
-    <form id="add" autocomplete="off">
-      <input id="add-text" name="text" aria-label="Add to the list" placeholder="2 lb ground beef" maxlength="100" enterkeyhint="done" autocapitalize="off">
-      <button type="submit">Add</button>
-    </form>
-    <nav class="tabs">
-      <button type="button" data-view="list">List</button>
-      <button type="button" data-view="week">Week</button>
-      <button type="button" data-view="meals">Meals</button>
-    </nav>
-  </footer>
 
   <dialog id="dialog"></dialog>
 </body>
