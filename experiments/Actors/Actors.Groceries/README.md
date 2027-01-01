@@ -58,59 +58,42 @@ that you give the app, such as `groceries.example.com`.
    the type "Web application", with the redirect URI `https://<site>/signin-oidc`. Keep its client ID and secret in a
    password manager. While its consent screen is in testing, add each person as a test user.
 
-3. **Pack the app**, on your computer, from `experiments/Actors/`:
+3. **Tell the server about it.** The server repository has its settings file, `sites/groceries.conf`. In that
+   repository, on your computer:
+
+   ```bash
+   ./send.sh ubuntu@<server>
+   ```
+
+   ```bash
+   ssh -t ubuntu@<server> sudo server/add-site.sh groceries
+   ```
+
+4. **Give the [settings](#settings)** below, one to a line, such as `SITE_HOST=groceries.example.com`. The server may
+   not know your terminal by its own name, so this gives it a common one:
+
+   ```bash
+   TERM=xterm-256color ssh -t ubuntu@<server> nano /srv/groceries/.env.production
+   ```
+
+5. **Pack the app**, on your computer, from `experiments/Actors/`:
 
    ```bash
    ../../actions/deploy-site/pack.sh groceries Actors.Groceries.AppHost/Actors.Groceries.AppHost.csproj ../../artifacts/groceries
    ```
 
-4. **Send it.** The folder is for you alone to read:
+6. **Deploy it.** If a setting is missing, this names it and changes nothing:
 
    ```bash
-   ssh ubuntu@<server> sudo install -d -m 0700 -o ubuntu -g ubuntu /srv/groceries
+   ssh ubuntu@<server> sudo site-deploy groceries < ../../artifacts/groceries/version.tar.gz
    ```
 
-   ```bash
-   ssh ubuntu@<server> tar -xz -C /srv/groceries < ../../artifacts/groceries/version.tar.gz
-   ```
-
-5. **Load the image**, on the server. The rest of the steps are there too:
-
-   ```bash
-   cd /srv/groceries && sudo docker load --input images.tar && rm images.tar
-   ```
-
-6. **Give the settings.** Start the file with the image's name, then add the [settings](#settings) below, one to a line,
-   such as `SITE_HOST=groceries.example.com`:
-
-   ```bash
-   install -m 600 images.env .env.production && rm images.env && nano .env.production
-   ```
-
-7. **Start it:**
-
-   ```bash
-   sudo docker compose --env-file .env.production up -d
-   ```
-
-8. **Have the server look after it.** In the server repository, add `sites/groceries.conf` with the line
-   `SITE_HOST_SETTING=SITE_HOST`, and send that folder to the server as its README says. Then, from your home folder:
-
-   ```bash
-   sudo server/add-site.sh groceries
-   ```
-
-9. **Open `https://<site>`**, and have both people sign in. Then [make a backup](#backing-up) and restore it, before the
+7. **Open `https://<site>`**, and have both people sign in. Then [make a backup](#backing-up) and restore it, before the
    list holds anything you would miss.
 
 ### A new version
 
-Pack it as in step 3, then send it to the server's `site-deploy`. That keeps the settings, starts the new version, and
-says so if the site does not answer:
-
-```bash
-ssh ubuntu@<server> sudo site-deploy groceries < ../../artifacts/groceries/version.tar.gz
-```
+Repeat steps 5 and 6. `site-deploy` keeps the settings, starts the new version, and says so if the site does not answer.
 
 The page is away for some seconds, and Caddy has those who ask meanwhile wait. `site-deploy` makes no backup of this app
 first, as it knows only Postgres, so make one yourself. Once a new version has saved something, the old one may not be
@@ -118,16 +101,22 @@ able to read it, so go forward, not back.
 
 ### Settings
 
-They are in `/srv/groceries/.env.production` on the server. All of these must be there:
+They are in `/srv/groceries/.env.production` on the server. You give all but the last:
 
 | Setting | What it is |
 |---|---|
 | `SITE_HOST` | The site's name |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | What Google gave you |
 | `PERSON_1`, `PERSON_2` | Who may use the app, each by the email address of their Google account. Someone may also be listed by the ID that Google knows them by, which the log gives when it refuses them |
-| `GROCERIES_APP_IMAGE` | The version that runs. `site-deploy` changes it |
+| `GROCERIES_APP_IMAGE` | The version that runs. `site-deploy` sets it |
 
-After a change, repeat step 7. For a third person, add a setting in `Actors.Groceries.AppHost`. Read the log with
+After a change, start the app again, on the server in `/srv/groceries`:
+
+```bash
+sudo docker compose --env-file .env.production up -d
+```
+
+For a third person, add a setting in `Actors.Groceries.AppHost`. Read the log with
 `sudo docker compose --env-file .env.production logs groceries-app`.
 
 A phone stays signed in for 90 days after it was last used, and a year at most. Signing out on one signs that person out
@@ -225,8 +214,8 @@ follows. Until then it shows what the person did as done.
 
 - A page that was closed does not open without a connection. That takes a service worker.
 - Nothing backs up the data by itself, as the server's backups are only of Postgres.
-- It has not run on the real server yet, nor with a real provider. The steps above were tried on a stand-in for the
-  server, all but signing in with Google.
+- Nobody has shopped with it yet. It has run on the real server, with Google, since 31 December 2026. A backup from
+  there was restored into a copy, which NATS opened, but the app was not started on that copy.
 - The server does not notice an app that runs but no longer answers, as the app has no health check.
 - Amounts are kept as they were written, and not added up: `2 lb, 1 lb for Tacos`.
 - Moving a dinner to another week, and planning anything but dinner.
