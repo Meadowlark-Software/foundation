@@ -8,6 +8,8 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+## 0.34.0 (2027-01-01)
+
 ### Every package
 
 - **Changed** Every package is at 0.34.0, because support for Azure is removed, `Meadowlark.Foundation.AppHost` changes

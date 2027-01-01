@@ -72,9 +72,7 @@ Meadowlark.Foundation.AppHost.ClientOptions.WaitsForService.init -> void
 const Meadowlark.Foundation.AppHost.ServiceDatabaseConventions.PasswordLength = 32 -> int
 const Meadowlark.Foundation.AppHost.ServiceDatabaseConventions.RoleNameVariable = "Persistence__ApplicationRole__Name" -> string!
 const Meadowlark.Foundation.AppHost.ServiceDatabaseConventions.RolePasswordVariable = "Persistence__ApplicationRole__Password" -> string!
-Meadowlark.Foundation.AppHost.PublishTarget
 Meadowlark.Foundation.AppHost.ServiceDatabaseConventions
-static Meadowlark.Foundation.AppHost.PublishTarget.EnvironmentOf(Aspire.Hosting.ApplicationModel.IResource! resource, System.Collections.Generic.IEnumerable<Aspire.Hosting.ApplicationModel.IResource!>! resources) -> Aspire.Hosting.ApplicationModel.IComputeEnvironmentResource?
 static Meadowlark.Foundation.AppHost.ServiceDatabaseConventions.AddRolePassword(Aspire.Hosting.IDistributedApplicationBuilder! builder, string! name) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ParameterResource!>!
 static Meadowlark.Foundation.AppHost.ServiceDatabaseConventions.RoleOf(string! name, Meadowlark.Foundation.AppHost.ServiceDatabaseOptions! options) -> string!
 Meadowlark.Foundation.AppHost.AllowedHostsBuilderExtensions
@@ -94,7 +92,6 @@ Meadowlark.Foundation.AppHost.ComposeJobStart.OnDeploy = 0 -> Meadowlark.Foundat
 Meadowlark.Foundation.AppHost.ComposeJobStart.OnRequest = 1 -> Meadowlark.Foundation.AppHost.ComposeJobStart
 static Meadowlark.Foundation.AppHost.ComposeJobBuilderExtensions.PublishAsComposeJob<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! job, Meadowlark.Foundation.AppHost.ComposeJobStart start) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
 Meadowlark.Foundation.AppHost.ComposeSharedProxyBuilderExtensions
-static Meadowlark.Foundation.AppHost.ComposeSharedProxyBuilderExtensions.AddCaddySite(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Docker.DockerComposeEnvironmentResource!>! compose, string! name, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ParameterResource!>! siteHost, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>! service) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ContainerResource!>!
 static Meadowlark.Foundation.AppHost.ComposeSharedProxyBuilderExtensions.AddSharedCaddyProxy(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Docker.DockerComposeEnvironmentResource!>! compose, string! name) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ContainerResource!>!
 Meadowlark.Foundation.AppHost.ComposeMemoryBuilderExtensions
 static Meadowlark.Foundation.AppHost.ComposeMemoryBuilderExtensions.WithComposeMemoryLimit<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! resource, int mebibytes) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
@@ -103,3 +100,4 @@ Meadowlark.Foundation.AppHost.ComposePackBuilderExtensions
 Meadowlark.Foundation.AppHost.ComposeSettingBuilderExtensions
 static Meadowlark.Foundation.AppHost.ComposePackBuilderExtensions.WithPackStep(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Docker.DockerComposeEnvironmentResource!>! compose, string! site) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Docker.DockerComposeEnvironmentResource!>!
 static Meadowlark.Foundation.AppHost.ComposeSettingBuilderExtensions.WithComposeSetting<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! resource, string! variable, string! setting, string! defaultValue = "") -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
+static Meadowlark.Foundation.AppHost.ComposeSharedProxyBuilderExtensions.AddCaddySite(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Docker.DockerComposeEnvironmentResource!>! compose, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ParameterResource!>! siteHost, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>! service) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Docker.DockerComposeEnvironmentResource!>!
