@@ -13,6 +13,9 @@ What was bought on two trips or more is offered under "You often buy". The app g
 and remembers it once you say. A phone that loses its connection keeps what you do and sends it later, as long as the
 page stays open.
 
+It is made for a phone first. From 60rem wide, as on a computer, the tabs move to the top, the list takes columns beside
+the cart, and the week is a calendar.
+
 ## Running it
 
 NATS keeps the data, here in a volume named `groceries`, so it outlives the container:

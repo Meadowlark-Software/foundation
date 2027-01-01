@@ -31,6 +31,29 @@ function el(tag, properties, ...children) {
   return made;
 }
 
+// ---- Where the keyboard is.
+
+// What opened the dialog, to go back to once it closes.
+let opener = null;
+
+// Puts new content in place of the old. The keyboard stays on the button it was on, which its name and value tell, or
+// goes to the next of that name if it is gone.
+function show(id, ...children) {
+  const content = $(id);
+  const old = opener ?? document.activeElement;
+  const isHere = content.contains(old);
+  const isSeen = isHere && old.matches(":focus-visible");
+  const named = () => [...content.querySelectorAll("button")].filter(button => button.name === old.name);
+  const before = isHere ? named() : [];
+  content.replaceChildren(...children);
+  if (!isHere) return;
+  const at = before.indexOf(old);
+  const now = new Map(named().map(button => [button.value, button]));
+  const next = [...before.slice(at), ...before.slice(0, at).reverse()].map(button => now.get(button.value)).find(Boolean)
+    ?? content.querySelector("button") ?? document.querySelector(".tabs [aria-current]");
+  if (opener) opener = next; else next.focus({ preventScroll: !isSeen });
+}
+
 // ---- Dates, in this phone's own time zone.
 
 function mondayOf(date) {
@@ -154,51 +177,51 @@ function why(item) {
 }
 
 function row(item) {
-  const tick = el("button", { type: "button", className: item.boughtBy ? "item has" : "item" },
+  const tick = el("button", { type: "button", name: item.boughtBy ? "untick" : "tick", value: item.name, className: item.boughtBy ? "item has" : "item" },
     el("span", { className: "box" }), el("span", { className: "name" }, item.name), el("span", { className: "why" }, why(item)));
   tick.setAttribute("aria-pressed", item.boughtBy ? "true" : "false");
   tick.onclick = () => tell("POST", "/api/list/tick", { name: item.name, isBought: !item.boughtBy });
-  const more = el("button", { type: "button", className: "more" }, "⋯");
+  const more = el("button", { type: "button", name: "change", value: item.name, className: "more" }, "⋯");
   more.setAttribute("aria-label", `Change ${item.name}`);
   more.onclick = () => changeItem(item);
   return el("li", {}, tick, more);
 }
 
 function shelf(name, items, className) {
-  return [
+  return el("section", { className: "aisle" },
     el("h2", { className }, name),
-    el("ul", { className: "shelf" }, ...[...items].sort((one, other) => one.name.localeCompare(other.name)).map(row)),
-  ];
+    el("ul", { className: "shelf" }, ...[...items].sort((one, other) => one.name.localeCompare(other.name)).map(row)));
 }
 
 function showList() {
   const items = itemsNow();
   const wanted = items.filter(item => !item.boughtBy);
   const inCart = items.filter(item => item.boughtBy);
-  const shown = sections.flatMap(section => {
+  const aisles = sections.flatMap(section => {
     const here = wanted.filter(item => item.section === section);
-    return here.length > 0 ? shelf(section, here, "sign") : [];
+    return here.length > 0 ? [shelf(section, here, "sign")] : [];
   });
+  const beside = [];
   if (items.length === 0) {
-    shown.push(el("div", { className: "empty" }, el("h2", {}, "Nothing to buy"), el("p", {}, "Add something below, or plan a dinner and what it needs will be here.")));
+    aisles.push(el("div", { className: "empty" }, el("h2", {}, "Nothing to buy"), el("p", {}, "Add something, or plan a dinner and what it needs will be here.")));
   }
   if (inCart.length > 0) {
-    const finish = el("button", { type: "button", className: "main-action" }, "Finish shopping");
+    const finish = el("button", { type: "button", name: "finish", className: "main-action" }, "Finish shopping");
     finish.onclick = () => tell("PUT", "/api/list/finish");
-    shown.push(...shelf("In the cart", inCart, "sign cart"), finish);
+    beside.push(shelf("In the cart", inCart, "sign cart"), finish);
   }
 
   const known = new Set(items.map(item => item.name.toLowerCase()));
   const usuals = habits.filter(habit => habit.trips > 1 && !known.has(habit.name.toLowerCase()))
     .sort((one, other) => other.trips - one.trips || other.lastAt.localeCompare(one.lastAt)).slice(0, 10);
   if (usuals.length > 0) {
-    shown.push(el("section", { className: "usuals" }, el("h2", {}, "You often buy"), el("div", {}, ...usuals.map(habit => {
-      const add = el("button", { type: "button" }, habit.name);
+    beside.push(el("section", { className: "usuals" }, el("h2", {}, "You often buy"), el("div", {}, ...usuals.map(habit => {
+      const add = el("button", { type: "button", name: "usual", value: habit.name }, habit.name);
       add.onclick = () => tell("POST", "/api/list/add", { text: habit.name }, habit.name);
       return add;
     }))));
   }
-  $("list-content").replaceChildren(...shown);
+  show("list-content", el("div", { className: "aisles" }, ...aisles), el("div", { className: "beside" }, ...beside));
 }
 
 function changeItem(item) {
@@ -216,10 +239,10 @@ function showWeek() {
   const isThis = written(monday) === written(mondayOf(new Date()));
   $("week-name").textContent = isThis ? "This week" : written(monday) === written(plus(mondayOf(new Date()), 7)) ? "Next week"
     : `${monday.toLocaleDateString(undefined, short)} – ${sunday.toLocaleDateString(undefined, short)}`;
-  $("week-content").replaceChildren(el("ul", { className: "days" }, ...days.map((day, index) => {
+  show("week-content", el("ul", { className: "days" }, ...days.map((day, index) => {
     const date = plus(monday, index);
     const dinner = week.dinners.find(each => each.day === day);
-    const open = el("button", { type: "button", className: "day" },
+    const open = el("button", { type: "button", name: "day", value: day, className: "day" },
       el("span", { className: "date" }, date.toLocaleDateString(undefined, { weekday: "short" }), el("b", {}, String(date.getDate()))),
       el("span", { className: dinner ? "name" : "none" }, dinner ? dinner.title : "Plan a dinner"));
     open.onclick = () => dinner ? changeDinner(day, dinner) : planDinner(day);
@@ -262,15 +285,15 @@ function changeDinner(day, dinner) {
 // ---- The meals.
 
 function showMeals() {
-  const add = el("button", { type: "button", className: "main-action" }, "Add a meal");
+  const add = el("button", { type: "button", name: "add-meal", className: "main-action" }, "Add a meal");
   add.onclick = () => editMeal(null);
-  const out = el("button", { type: "button", className: "plain-action" }, "Sign out");
+  const out = el("button", { type: "button", name: "sign-out", className: "plain-action" }, "Sign out");
   out.onclick = signOut;
   const meals = [...cookbook.meals].sort((one, other) => one.name.localeCompare(other.name));
-  $("meals-content").replaceChildren(
+  show("meals-content",
     meals.length > 0
       ? el("ul", { className: "shelf meals" }, ...meals.map(meal => {
-        const edit = el("button", { type: "button", className: "meal" },
+        const edit = el("button", { type: "button", name: "meal", value: meal.id.value, className: "meal" },
           el("span", { className: "name" }, meal.name), el("span", { className: "why" }, meal.lines.map(line => line.name).join(", ")));
         edit.onclick = () => editMeal(meal);
         return el("li", {}, edit);
@@ -315,6 +338,7 @@ const others = (...actions) => el("div", { className: "others" }, ...actions);
 function open(title, ...content) {
   $("dialog").replaceChildren(el("h2", { id: "dialog-title" }, title), ...content.filter(Boolean));
   $("dialog").setAttribute("aria-labelledby", "dialog-title");
+  opener ??= document.activeElement;
   $("dialog").showModal();
 }
 
@@ -381,6 +405,15 @@ async function signOut() {
 }
 
 $("dialog").addEventListener("cancel", event => { if (!isSignedIn) event.preventDefault(); });
+$("dialog").addEventListener("close", () => {
+  if ($("dialog").open) return;
+  const to = opener;
+  opener = null;
+  to?.focus({ preventScroll: true });
+});
+
+// As the keyboard goes on to the next thing, Enter held down would tick them all.
+document.addEventListener("keydown", event => { if (event.repeat && event.key === "Enter" && event.target.matches("button")) event.preventDefault(); });
 
 // ---- All of it.
 
@@ -393,7 +426,7 @@ function render() {
   $("notice").textContent = notice;
   $("notice").hidden = !notice;
   for (const name of ["list", "week", "meals"]) $(name).hidden = name !== view || !isSignedIn;
-  document.querySelector("footer").hidden = !isSignedIn;
+  $("bar").hidden = !isSignedIn;
   $("add").hidden = view !== "list";
   for (const tab of document.querySelectorAll(".tabs button")) {
     if (tab.dataset.view === view) tab.setAttribute("aria-current", "page"); else tab.removeAttribute("aria-current");
