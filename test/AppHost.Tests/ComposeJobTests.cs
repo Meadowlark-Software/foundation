@@ -70,12 +70,6 @@ public sealed class ComposeJobTests
     }
 
     [Fact]
-    public async Task PublishedToAzureAJobIsPublishedAsItWouldBeWithoutTheCall()
-    {
-        Assert.Equal(await PublishToAzureAsync(_ => { }), await PublishToAzureAsync(job => job.PublishAsComposeJob(ComposeJobStart.OnRequest)));
-    }
-
-    [Fact]
     public async Task RunHereAJobIsUnchanged()
     {
         var builder = Model.CreateBuilder();
@@ -110,11 +104,4 @@ public sealed class ComposeJobTests
 
         return files[ComposeFile];
     }
-
-    private static Task<IReadOnlyDictionary<string, string>> PublishToAzureAsync(Action<IResourceBuilder<DotnetProjectResource>> configure) =>
-        Model.PublishAsync(builder =>
-        {
-            builder.AddAzureContainerAppEnvironment(Environment);
-            configure(builder.AddDotnetProject(Job, Model.ApiProject));
-        });
 }

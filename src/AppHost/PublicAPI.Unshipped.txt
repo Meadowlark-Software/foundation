@@ -1,1 +1,3 @@
 #nullable enable
+*REMOVED*Meadowlark.Foundation.AppHost.PublishTarget
+*REMOVED*static Meadowlark.Foundation.AppHost.PublishTarget.EnvironmentOf(Aspire.Hosting.ApplicationModel.IResource! resource, System.Collections.Generic.IEnumerable<Aspire.Hosting.ApplicationModel.IResource!>! resources) -> Aspire.Hosting.ApplicationModel.IComputeEnvironmentResource?

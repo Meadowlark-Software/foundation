@@ -24,9 +24,8 @@ public static class AllowedHostsBuilderExtensions
     /// <exception cref="ArgumentException"><paramref name="hosts"/> is empty.</exception>
     /// <remarks>
     /// <c>Meadowlark.Foundation.Web</c> refuses to start outside Development when <c>AllowedHosts</c> is <c>*</c>,
-    /// <c>0.0.0.0</c>, or <c>[::]</c>, or is unset. On Azure Container Apps, <c>WithAzureAllowedHosts</c> in
-    /// <c>Meadowlark.Foundation.AppHost.Azure</c> adds the name Azure gives the service. A later setting of
-    /// <c>AllowedHosts</c> replaces this one.
+    /// <c>0.0.0.0</c>, or <c>[::]</c>, or is unset. A later setting of <c>AllowedHosts</c> replaces this
+    /// one.
     /// </remarks>
     public static IResourceBuilder<T> WithAllowedHosts<T>(this IResourceBuilder<T> service, params ReferenceExpression[] hosts)
         where T : IResourceWithEnvironment

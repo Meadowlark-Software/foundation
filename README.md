@@ -25,10 +25,8 @@ the MIT license, but expect no support, and expect breaking changes before versi
 | [`Meadowlark.Foundation.Web`](src/Web/README.md) | Secure defaults for a web API: trusted proxies, HSTS, a cross-site request guard, security headers, problem details, cookie sign-in, rate limits, and client files |
 | [`Meadowlark.Foundation.Web.SignIn`](src/Web.SignIn/README.md) | Sign-in through an OpenID Connect provider into Web's session cookie |
 | [`Meadowlark.Foundation.Web.Testing`](src/Web.Testing/README.md) | A loopback site for testing a service's pipeline, with its logs kept for assertions |
-| [`Meadowlark.Foundation.AppHost`](src/AppHost/README.md) | Aspire app host extensions: Postgres with a migration job and least-privilege role, health probes, and settings for Container Apps and Docker Compose |
-| [`Meadowlark.Foundation.AppHost.Azure`](src/AppHost.Azure/README.md) | Publishing an app host to Azure: the service database on a flexible server, a Key Vault key for data protection, and the allowed hosts |
+| [`Meadowlark.Foundation.AppHost`](src/AppHost/README.md) | Aspire app host extensions: Postgres with a migration job and least-privilege role, health probes, and settings for Docker Compose |
 | [`Meadowlark.Foundation.DataProtection`](src/DataProtection/README.md) | Data protection keys that one process stores a year ahead and every other process only reads |
-| [`Meadowlark.Foundation.DataProtection.Azure`](src/DataProtection.Azure/README.md) | Encryption of those keys with a key in Azure Key Vault |
 | [`Meadowlark.Foundation.Persistence.Postgres`](src/Persistence.Postgres/README.md) | EF Core on Postgres: a migration job with a least-privilege role, Serializable retries, a job lock, a transactional outbox, keyset paging, a readiness check, and shared data protection keys |
 | [`Meadowlark.Foundation.Persistence.Postgres.Testing`](src/Persistence.Postgres.Testing/README.md) | A Postgres container for tests, with a database per test, and a context's test database set up by the service's own registration |
 | [`Meadowlark.Foundation.Commands`](src/Commands/README.md) | Command-line tools whose commands each register their own services |

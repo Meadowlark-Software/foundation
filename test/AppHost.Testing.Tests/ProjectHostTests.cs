@@ -1,7 +1,6 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Dotnet;
-using Meadowlark.Foundation.AppHost.Azure;
 using Meadowlark.Foundation.AppHost.Tests.Shared;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -22,7 +21,7 @@ public sealed class ProjectHostTests
     [Fact]
     public async Task AHostGivenOnlyKeysItReadsBuildsWithTheirValues()
     {
-        var api = ContainerAppsApi().WithEnvironment(LimitVariable, Limit);
+        var api = ComposeApi().WithEnvironment(LimitVariable, Limit);
 
         using var host = await BuildWebAsync(api.Resource, TestHosts.OrdersApiAsync);
 
@@ -32,7 +31,7 @@ public sealed class ProjectHostTests
     [Fact]
     public async Task AKeyTheAppHostGivesAndTheHostDoesNotReadStopsTheBuild()
     {
-        var api = ContainerAppsApi().WithEnvironment(UnreadVariable, Limit);
+        var api = ComposeApi().WithEnvironment(UnreadVariable, Limit);
 
         var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => BuildWebAsync(api.Resource, TestHosts.OrdersApiAsync));
 
@@ -42,7 +41,7 @@ public sealed class ProjectHostTests
     }
 
     [Fact]
-    public async Task APublishedWebHostNotToldOfTheIngressStopsTheBuild()
+    public async Task APublishedWebHostNotToldOfItsProxyStopsTheBuild()
     {
         // Aspire enables forwarded headers for every published project that has an endpoint.
         var api = Model.CreatePublishBuilder().AddDotnetProject(Api, Model.ApiProject);
@@ -53,21 +52,9 @@ public sealed class ProjectHostTests
     }
 
     [Fact]
-    public async Task TheIngressNetworkSatisfiesTheWebDefaults()
-    {
-        var builder = Model.CreatePublishBuilder();
-        builder.AddAzureContainerAppEnvironment("orders-env");
-        var api = builder.AddDotnetProject(Api, Model.ApiProject).PublishBehindContainerAppsIngress("100.100.0.0/16");
-
-        using var host = await BuildWebAsync(api.Resource, TestHosts.OrdersApiAsync);
-
-        Assert.NotNull(host);
-    }
-
-    [Fact]
     public async Task AnApiShapedAsTheTemplatesWithHealthProbesBuilds()
     {
-        var api = ContainerAppsApi().WithHealthProbes();
+        var api = ComposeApi().WithHealthProbes();
 
         using var host = await BuildWebAsync(api.Resource, TestHosts.TemplateApiAsync);
 
@@ -79,7 +66,7 @@ public sealed class ProjectHostTests
     {
         var startedBefore = Volatile.Read(ref TestHosts.RecordingService.Started);
 
-        using var host = await BuildWebAsync(ContainerAppsApi().Resource, TestHosts.OrdersApiAsync);
+        using var host = await BuildWebAsync(ComposeApi().Resource, TestHosts.OrdersApiAsync);
 
         Assert.Equal(startedBefore, Volatile.Read(ref TestHosts.RecordingService.Started));
     }
@@ -92,7 +79,7 @@ public sealed class ProjectHostTests
         var startedBefore = Volatile.Read(ref TestHosts.RecordingService.Started);
 
         var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => BuildWebAsync(
-            ContainerAppsApi().Resource, args => TestHosts.LateApiAsync(args, release.Task, aborted), new ProjectHostOptions { Timeout = ShortTimeout }));
+            ComposeApi().Resource, args => TestHosts.LateApiAsync(args, release.Task, aborted), new ProjectHostOptions { Timeout = ShortTimeout }));
         release.SetResult();
         await aborted.Task.WaitAsync(TestContext.Current.CancellationToken);
 
@@ -103,7 +90,7 @@ public sealed class ProjectHostTests
     [Fact]
     public async Task TheHostRunsInProductionFromItsProjectsDirectory()
     {
-        using var host = await BuildWebAsync(ContainerAppsApi().Resource, TestHosts.OrdersApiAsync);
+        using var host = await BuildWebAsync(ComposeApi().Resource, TestHosts.OrdersApiAsync);
 
         var environment = host.Services.GetRequiredService<IHostEnvironment>();
         Assert.Equal(Environments.Production, environment.EnvironmentName);
@@ -127,7 +114,7 @@ public sealed class ProjectHostTests
     [Fact]
     public async Task AValueGivenInPlaceOfTheAppHostsIsWhatTheHostReads()
     {
-        var api = ContainerAppsApi().WithEnvironment(LimitVariable, Limit);
+        var api = ComposeApi().WithEnvironment(LimitVariable, Limit);
 
         using var host = await BuildWebAsync(
             api.Resource, TestHosts.OrdersApiAsync, new ProjectHostOptions { Values = new Dictionary<string, string> { [LimitVariable] = OtherLimit } });
@@ -138,7 +125,7 @@ public sealed class ProjectHostTests
     [Fact]
     public async Task AValueIsMatchedToItsVariableWhateverItsCase()
     {
-        var api = ContainerAppsApi().WithEnvironment(LimitVariable, Limit);
+        var api = ComposeApi().WithEnvironment(LimitVariable, Limit);
 
         using var host = await BuildWebAsync(
             api.Resource, TestHosts.OrdersApiAsync, new ProjectHostOptions { Values = new Dictionary<string, string> { ["ORDERS__LIMIT"] = OtherLimit } });
@@ -150,7 +137,7 @@ public sealed class ProjectHostTests
     public async Task AValueForAVariableTheAppHostDoesNotGiveIsRefused()
     {
         var refusal = await Assert.ThrowsAsync<ArgumentException>(() => BuildWebAsync(
-            ContainerAppsApi().Resource,
+            ComposeApi().Resource,
             TestHosts.OrdersApiAsync,
             new ProjectHostOptions { Values = new Dictionary<string, string> { [LimitVariable] = Limit } }));
 
@@ -161,7 +148,7 @@ public sealed class ProjectHostTests
     public async Task AValueOnlyTheDeploymentSetsIsWhatTheHostReads()
     {
         using var host = await BuildWebAsync(
-            ContainerAppsApi().Resource,
+            ComposeApi().Resource,
             TestHosts.OrdersApiAsync,
             new ProjectHostOptions { DeploymentValues = new Dictionary<string, string> { [LimitVariable] = OtherLimit } });
 
@@ -171,7 +158,7 @@ public sealed class ProjectHostTests
     [Fact]
     public async Task ADeploymentValueTheAppHostNowGivesIsRefused()
     {
-        var api = ContainerAppsApi().WithEnvironment(LimitVariable, Limit);
+        var api = ComposeApi().WithEnvironment(LimitVariable, Limit);
 
         var refusal = await Assert.ThrowsAsync<ArgumentException>(() => BuildWebAsync(
             api.Resource,
@@ -184,7 +171,7 @@ public sealed class ProjectHostTests
     [Fact]
     public void AResourceTheAppHostDoesNotHaveIsRefusedWithTheOnesItHas()
     {
-        var resources = new IResource[] { OrdersJob().Resource, ContainerAppsApi().Resource };
+        var resources = new IResource[] { OrdersJob().Resource, ComposeApi().Resource };
 
         var refusal = Assert.Throws<ArgumentException>(() => ProjectHost.ResourceNamed(resources, "orders"));
 
@@ -248,7 +235,7 @@ public sealed class ProjectHostTests
     [Fact]
     public async Task AWebHostsServicesAreCheckedToo()
     {
-        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => BuildWebAsync(ContainerAppsApi().Resource, TestHosts.IncompleteApiAsync));
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => BuildWebAsync(ComposeApi().Resource, TestHosts.IncompleteApiAsync));
 
         Assert.Contains($"{nameof(TestHosts.IPrices)}' while attempting to activate '{typeof(TestHosts.Quotes)}'", refusal.Message, StringComparison.Ordinal);
     }
@@ -309,7 +296,7 @@ public sealed class ProjectHostTests
     [Fact]
     public async Task AnEntryPointThatThrowsBeforeBuildingStopsTheBuildWithItsException()
     {
-        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => BuildGenericAsync(ContainerAppsApi().Resource, TestHosts.Failing));
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => BuildGenericAsync(ComposeApi().Resource, TestHosts.Failing));
 
         Assert.Equal(TestHosts.FailureMessage, refusal.InnerException?.Message);
     }
@@ -317,7 +304,7 @@ public sealed class ProjectHostTests
     [Fact]
     public async Task AnEntryPointThatBuildsNoHostIsRefused()
     {
-        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => BuildGenericAsync(ContainerAppsApi().Resource, TestHosts.Empty));
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => BuildGenericAsync(ComposeApi().Resource, TestHosts.Empty));
 
         Assert.Contains("without building a host", refusal.Message, StringComparison.Ordinal);
     }
@@ -326,18 +313,18 @@ public sealed class ProjectHostTests
     public async Task AnAssemblyWithNoEntryPointIsRefused()
     {
         var refusal = await Assert.ThrowsAsync<ArgumentException>(
-            () => ProjectHost.BuildAsync(ContainerAppsApi().Resource, typeof(ProjectHost).Assembly, cancellationToken: TestContext.Current.CancellationToken));
+            () => ProjectHost.BuildAsync(ComposeApi().Resource, typeof(ProjectHost).Assembly, cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Contains("has no entry point", refusal.Message, StringComparison.Ordinal);
     }
 
     private static IResourceBuilder<ExecutableResource> OrdersJob() => Model.CreatePublishBuilder().AddExecutable(Job, "dotnet", ".");
 
-    private static IResourceBuilder<DotnetProjectResource> ContainerAppsApi()
+    private static IResourceBuilder<DotnetProjectResource> ComposeApi()
     {
         var builder = Model.CreatePublishBuilder();
-        builder.AddAzureContainerAppEnvironment("orders-env");
-        return builder.AddDotnetProject(Api, Model.ApiProject).PublishBehindContainerAppsIngressTrustingAnyProxy();
+        builder.AddDockerComposeEnvironment("orders-env");
+        return builder.AddDotnetProject(Api, Model.ApiProject).PublishBehindComposeProxy(ComposeProxyBuilderExtensions.DockerNetworks);
     }
 
     private static Task<IHost> BuildWebAsync(IResourceWithEnvironment resource, Func<string[], Task> entryPoint, ProjectHostOptions? options = null) =>

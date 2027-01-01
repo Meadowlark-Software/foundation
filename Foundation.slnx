@@ -22,7 +22,6 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/AppHost/AppHost.csproj" />
-    <Project Path="src/AppHost.Azure/AppHost.Azure.csproj" />
     <Project Path="src/AppHost.Testing/AppHost.Testing.csproj" />
     <Project Path="src/Architecture/Architecture.csproj" />
     <Project Path="src/Build.Analyzers/Build.Analyzers.csproj" />
@@ -30,7 +29,6 @@
     <Project Path="src/Build/Build.csproj" />
     <Project Path="src/Commands/Commands.csproj" />
     <Project Path="src/DataProtection/DataProtection.csproj" />
-    <Project Path="src/DataProtection.Azure/DataProtection.Azure.csproj" />
     <Project Path="src/FileFormats/FileFormats.csproj" />
     <Project Path="src/Hosting/Hosting.csproj" />
     <Project Path="src/Http/Http.csproj" />
@@ -50,13 +48,11 @@
   <Folder Name="/test/">
     <Project Path="test/AppHost.Tests/AppHost.Tests.csproj" />
     <Project Path="test/Shared/AppHost.Tests.Shared/AppHost.Tests.Shared.csproj" />
-    <Project Path="test/AppHost.Azure.Tests/AppHost.Azure.Tests.csproj" />
     <Project Path="test/AppHost.Testing.Tests/AppHost.Testing.Tests.csproj" />
     <Project Path="test/Architecture.Tests/Architecture.Tests.csproj" />
     <Project Path="test/Build.Analyzers.Tests/Build.Analyzers.Tests.csproj" />
     <Project Path="test/Build.Tests/Build.Tests.csproj" />
     <Project Path="test/Commands.Tests/Commands.Tests.csproj" />
-    <Project Path="test/DataProtection.Azure.Tests/DataProtection.Azure.Tests.csproj" />
     <Project Path="test/DataProtection.Tests/DataProtection.Tests.csproj" />
     <Project Path="test/FileFormats.Tests/FileFormats.Tests.csproj" />
     <Project Path="test/Hosting.Tests/Hosting.Tests.csproj" />

@@ -20,8 +20,7 @@ api.WithClient("starling-client", "../../angular-app", "dist/starling-app/browse
 api.WithAllowedHosts(ReferenceExpression.Create($"{builder.AddParameter("starling-allowed-hosts")}"));
 
 // When published to Docker Compose, the migration job, which stores the data protection keys, and the API, which reads
-// them, use the certificate the deployment names. For Azure Container Apps, replace these calls with
-// WithKeyVaultDataProtection from Meadowlark.Foundation.AppHost.Azure. Under aspire run, the keys are not encrypted.
+// them, use the certificate the deployment names. Under aspire run, the keys are not encrypted.
 database.Migrations.WithCertificateDataProtection();
 api.WithCertificateDataProtection();
 

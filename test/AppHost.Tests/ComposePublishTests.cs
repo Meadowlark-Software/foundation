@@ -107,23 +107,17 @@ public sealed class ComposePublishTests
     }
 
     [Fact]
-    public async Task PublishedToComposeBehindAProxyTheServiceTrustsItsNetworkAndOnAzureItDoesNot()
+    public async Task PublishedToComposeBehindAProxyTheServiceTrustsItsNetwork()
     {
         var compose = await Model.PublishAsync(builder =>
         {
             builder.AddDockerComposeEnvironment(Environment);
             builder.AddDotnetProject(Api, Model.ApiProject).PublishBehindComposeProxy(ComposeProxyBuilderExtensions.DockerNetworks);
         });
-        var azure = await Model.PublishAsync(builder =>
-        {
-            builder.AddAzureContainerAppEnvironment(Environment);
-            builder.AddDotnetProject(Api, Model.ApiProject).PublishBehindComposeProxy(ComposeProxyBuilderExtensions.DockerNetworks);
-        });
 
         var service = Squeezed(ComposeService(compose[ComposeFile], Api));
         Assert.Contains("ASPNETCORE_FORWARDEDHEADERS_ENABLED:\"true\"", service, StringComparison.Ordinal);
         Assert.Contains("ForwardedHeaders__KnownNetworks__0:\"172.16.0.0/12\"", service, StringComparison.Ordinal);
-        Assert.DoesNotContain(azure.Values, text => text.Contains("KnownNetworks", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -34,8 +34,8 @@ database.Migrations.WithEnvironment("DataProtection__Protection", "Certificate")
 The server stays on Postgres 18 when you update Aspire. A new major version cannot open an existing volume, so moving to
 one needs a dump and a restore; the remarks of `AddServiceDatabase` say how.
 
-A package that puts the database on another server, such as `Meadowlark.Foundation.AppHost.Azure`, uses
-`ServiceDatabaseConventions` and `PublishTarget` to follow the same conventions.
+An app host that adds a role of its own, such as one that only reads, uses `ServiceDatabaseConventions` to follow the
+same conventions.
 
 ## Health probes
 
@@ -88,9 +88,6 @@ api
     .PublishBehindComposeProxy(ComposeProxyBuilderExtensions.DockerNetworks)
     .WithCertificateDataProtection();
 ```
-
-On Azure Container Apps, use `WithAzureAllowedHosts`, `PublishBehindContainerAppsIngress`, and
-`WithKeyVaultDataProtection` in `Meadowlark.Foundation.AppHost.Azure` instead.
 
 ## Docker Compose server
 
@@ -189,7 +186,7 @@ jobs:
 ```
 
 The server must let the user `deploy` in with that key, and run a command that deploys the version it reads. An
-environment variable that the app host reads, such as one that picks Docker Compose over Azure, goes in the job's `env`.
+environment variable that the app host reads goes in the job's `env`.
 
 `WithComposeSetting` gives a service a value that is changed on the server and outlasts a deploy, such as a switch:
 

@@ -8,6 +8,32 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.34.0, because support for Azure is removed; the changes are below.
+
+### Meadowlark.Foundation.AppHost
+
+- **Removed** `Meadowlark.Foundation.AppHost.Azure` is no longer published, so an app host publishes only to Docker
+  Compose.
+- **Upgrading** Remove the package, and publish to a Compose environment. Call `AddServiceDatabase` instead of
+  `AddAzureServiceDatabase`, `PublishBehindComposeProxy` or a Caddy proxy instead of `PublishBehindContainerAppsIngress`,
+  `WithCertificateDataProtection` instead of `WithKeyVaultDataProtection`, and `WithAllowedHosts` instead of
+  `WithAzureAllowedHosts`. An app that is deployed on Azure can stay on 0.33.0.
+- **Removed** `PublishTarget`, which was public only for that package.
+
+### Meadowlark.Foundation.DataProtection
+
+- **Removed** `Meadowlark.Foundation.DataProtection.Azure`, with its `AzureKeyVault` way, is no longer published.
+- **Upgrading** Call `SharedDataProtection.FromConfiguration` instead of `AzureKeyVaultProtection.FromConfiguration`, and set
+  `DataProtection:Protection` to `Certificate`. Keys that were encrypted with a Key Vault key cannot be read after that, so
+  people sign in again, and other values that the keys protect, such as stored tokens, are lost.
+
+### Meadowlark.Foundation.Templates
+
+- **Changed** A new repository encrypts its data protection keys with a certificate only, and does not reference
+  `Meadowlark.Foundation.DataProtection.Azure`.
+
 ## 0.33.0 (2027-01-01)
 
 ### Every package

@@ -6,8 +6,8 @@ using Microsoft.Extensions.Options;
 namespace Meadowlark.Foundation.DataProtection;
 
 /// <summary>
-/// Represents a way of encrypting the data protection keys that <c>DataProtection:Protection</c> can name, such as
-/// <c>AzureKeyVault</c> from <c>Meadowlark.Foundation.DataProtection.Azure</c>.
+/// Represents a way of encrypting the data protection keys that <c>DataProtection:Protection</c> can name, such as one that
+/// wraps each key with a key in a vault.
 /// </summary>
 /// <remarks>
 /// Pass ways to <see cref="SharedDataProtection.FromConfiguration"/>; <c>Certificate</c> is built in.
@@ -15,7 +15,7 @@ namespace Meadowlark.Foundation.DataProtection;
 public sealed record KeyProtectionWay
 {
     /// <summary>
-    /// Gets the <c>DataProtection</c> settings this way requires, such as <c>KeyVaultKeyId</c>. The default is empty.
+    /// Gets the <c>DataProtection</c> settings this way requires, such as <c>KeyId</c>. The default is empty.
     /// </summary>
     /// <remarks>
     /// When <c>DataProtection:Protection</c> names this way, the first use of the keys throws, naming the setting, if any
@@ -30,8 +30,7 @@ public sealed record KeyProtectionWay
     /// <remarks>
     /// <para>
     /// The action runs while the host is built, before any setting is checked, so it must not read settings or load
-    /// anything. Register factories that read the section when first resolved instead, such as the
-    /// <c>ProtectKeysWithAzureKeyVault</c> overloads that take a <c>Func&lt;IServiceProvider, ...&gt;</c>.
+    /// anything. Register factories that read the section when first resolved instead.
     /// </para>
     /// <para>
     /// Every way is registered, whichever <c>DataProtection:Protection</c> names, so keys one way encrypted stay readable

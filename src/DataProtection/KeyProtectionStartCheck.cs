@@ -9,7 +9,7 @@ namespace Meadowlark.Foundation.DataProtection;
 /// <remarks>
 /// A host that is built but not started never runs it. ASP.NET only logs a failure to read the key ring on start, so
 /// without this check a misconfigured service would pass its readiness probe and fail every request that protects or
-/// reads a value. It calls no external service: a Key Vault key is first used when a key is wrapped or unwrapped.
+/// reads a value. It calls no external service: a vault's key is first used when a key is wrapped or unwrapped.
 /// </remarks>
 internal sealed class KeyProtectionStartCheck : IHostedService
 {
