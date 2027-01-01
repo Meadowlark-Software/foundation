@@ -88,16 +88,16 @@ that you give the app, such as `groceries.example.com`.
    ssh ubuntu@<server> sudo site-deploy groceries < ../../artifacts/groceries/version.tar.gz
    ```
 
-7. **Open `https://<site>`**, and have both people sign in. Then [make a backup](#backing-up) and restore it, before the
-   list holds anything you would miss.
+7. **Open `https://<site>`**, and have both people sign in. Then [set up its backups](#backing-up) and restore one,
+   before the list holds anything you would miss.
 
 ### A new version
 
 Repeat steps 5 and 6. `site-deploy` keeps the settings, starts the new version, and says so if the site does not answer.
 
-The page is away for some seconds, and Caddy has those who ask meanwhile wait. `site-deploy` makes no backup of this app
-first, as it knows only Postgres, so make one yourself. Once a new version has saved something, the old one may not be
-able to read it, so go forward, not back.
+`site-deploy` makes a backup first, which it keeps only on the server. The page is away for some seconds, and Caddy has
+those who ask meanwhile wait. Once a new version has saved something, the old one may not be able to read it, so go
+forward, not back.
 
 ### Settings
 
@@ -124,31 +124,20 @@ on all, so do that if a phone is lost. Someone taken off the list is out once th
 
 ### Backing up
 
-**Nothing copies the data by itself.** The server's nightly backups are only of Postgres. All of the data is in one
-volume, so a backup is a copy of its files while nothing writes to them. The app is away for some seconds. On the
-server, in `/srv/groceries`:
+The server backs up the data every night and sends an encrypted copy away, once its
+[README](https://github.com/Meadowlark-Software/server#backups) has been followed for this app. All of the data is in
+one volume, which `sites/groceries.conf` there names. The server stops the app and NATS while it copies the files, so
+the app is away for some seconds. To make a backup now, on the server:
 
 ```bash
-sudo docker compose --env-file .env.production stop groceries-app groceries-nats
+sudo site-backup groceries
 ```
 
-```bash
-sudo docker run --rm -v groceries_groceries-data:/data:ro -v /srv/groceries/backups:/backups nats:2.12.15-alpine tar -czf /backups/groceries-$(date -u +%Y-%m-%d).tar.gz -C /data .
-```
+The same README says how to test that a copy can be restored, and how to put one back. The volume is
+`groceries_groceries-data`, and the services to stop first are `groceries-app` and `groceries-nats`.
 
-```bash
-sudo docker compose --env-file .env.production up -d
-```
-
-Copy the file to somewhere other than the server, and keep it safe: the keys that sessions are signed with are in it, so
-whoever has it can sign in as either of you.
-
-To restore one, stop both services as above, then **replace all the data there is** with what is in the file, and start
-them again:
-
-```bash
-sudo docker run --rm -v groceries_groceries-data:/data -v /srv/groceries/backups:/backups:ro nats:2.12.15-alpine sh -c 'rm -rf /data/* && tar -xzf /backups/<file> -C /data'
-```
+**Keep a copy that is not encrypted safe**, and delete it once it has served: the keys that sessions are signed with are
+in it, so whoever has it can sign in as either of you.
 
 ## How it works
 
@@ -213,7 +202,6 @@ follows. Until then it shows what the person did as done.
 ## Not done
 
 - A page that was closed does not open without a connection. That takes a service worker.
-- Nothing backs up the data by itself, as the server's backups are only of Postgres.
 - Nobody has shopped with it yet. It has run on the real server, with Google, since 31 December 2026. A backup from
   there was restored into a copy, which NATS opened, but the app was not started on that copy.
 - The server does not notice an app that runs but no longer answers, as the app has no health check.
