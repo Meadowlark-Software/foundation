@@ -37,6 +37,10 @@ public static class SourceClientServiceCollectionExtensions
     /// attempt succeeds, the caller receives the last attempt's response or <see cref="HttpRequestException"/>.
     /// </para>
     /// <para>
+    /// A request that takes longer than <see cref="SourceClientOptions.Timeout"/> throws <see cref="HttpRequestException"/>,
+    /// so <see cref="OperationCanceledException"/> means that the caller canceled it.
+    /// </para>
+    /// <para>
     /// A response's body is limited to <see cref="SourceClientOptions.MaxResponseBytes"/>, for handlers added to the
     /// returned builder too. A body over the limit fails without a retry.
     /// </para>
@@ -46,8 +50,8 @@ public static class SourceClientServiceCollectionExtensions
     /// </para>
     /// <para>
     /// A handler added to the returned builder runs for each attempt, within its timeout, so a rate limit counts retries too.
-    /// Retry delays and attempt timeouts use the registered <see cref="TimeProvider"/>, or <see cref="TimeProvider.System"/>
-    /// if there is none; <see cref="SourceClientOptions.Timeout"/> does not.
+    /// Retry delays and timeouts use the registered <see cref="TimeProvider"/>, or <see cref="TimeProvider.System"/> if there
+    /// is none.
     /// </para>
     /// </remarks>
     public static IHttpClientBuilder AddSourceClient<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TClient>(
@@ -84,7 +88,7 @@ public static class SourceClientServiceCollectionExtensions
         client.ConfigureHttpClient(http =>
         {
             http.BaseAddress = options.BaseAddress;
-            http.Timeout = options.Timeout;
+            http.Timeout = Timeout.InfiniteTimeSpan; // RequestTimeoutHandler sets the limit.
             foreach (var part in userAgent)
             {
                 http.DefaultRequestHeaders.UserAgent.Add(part);
@@ -96,7 +100,8 @@ public static class SourceClientServiceCollectionExtensions
             client.UseSocketsHttpHandler((handler, _) => handler.ConnectCallback = PublicConnection.OpenAsync);
         }
 
-        // Handlers run in the order they are added, so the timeout applies to each attempt, not to all of them together.
+        // Handlers run in the order they are added, so the first timeout covers every attempt, and the one after the retries each.
+        client.AddHttpMessageHandler(services => new RequestTimeoutHandler(options.Timeout, services.GetRequiredService<TimeProvider>()));
         if (options.Retries > 0)
         {
             client.AddResilienceHandler(RetryPipeline, (pipeline, context) =>

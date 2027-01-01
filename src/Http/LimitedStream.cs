@@ -1,18 +1,20 @@
 namespace Meadowlark.Foundation.Http;
 
-/// <summary>Represents a response's body as a stream, which throws once more than a number of bytes are read.</summary>
+/// <summary>Represents a response's body as a stream, which throws once more than a number of bytes are read, or the request's time has passed.</summary>
 internal sealed class LimitedStream : Stream
 {
     private readonly Stream _body;
     private readonly string? _host;
     private readonly long _maxBytes;
+    private readonly TimeLimit? _time;
     private long _read;
 
-    public LimitedStream(Stream body, string? host, long maxBytes)
+    public LimitedStream(Stream body, string? host, long maxBytes, TimeLimit? time)
     {
         _body = body;
         _host = host;
         _maxBytes = maxBytes;
+        _time = time;
     }
 
     public override bool CanRead => _body.CanRead;
@@ -29,15 +31,26 @@ internal sealed class LimitedStream : Stream
         set => throw new NotSupportedException();
     }
 
-    public override int Read(byte[] buffer, int offset, int count) => Counted(_body.Read(buffer, offset, count));
+    public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
 
-    public override int Read(Span<byte> buffer) => Counted(_body.Read(buffer));
+    public override int Read(Span<byte> buffer)
+    {
+        _time?.ThrowIfPassed();
+        return Counted(_body.Read(buffer));
+    }
 
     public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
         ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
 
-    public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
-        Counted(await _body.ReadAsync(buffer, cancellationToken).ConfigureAwait(false));
+    public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+    {
+        if (_time is null)
+        {
+            return Counted(await _body.ReadAsync(buffer, cancellationToken).ConfigureAwait(false));
+        }
+
+        return Counted(await _time.RunAsync(token => _body.ReadAsync(buffer, token), cancellationToken).ConfigureAwait(false));
+    }
 
     public override void Flush()
     {

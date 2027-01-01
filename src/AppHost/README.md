@@ -168,8 +168,17 @@ var compose = builder.AddDockerComposeEnvironment("orders-env").WithDashboard(fa
 ```
 
 `aspire do pack-orders --environment production` writes `version.tar.gz` to the output folder. It asks for no parameter,
-so it can run where no secret is: the server keeps the settings. It first checks that every service's name starts with
-`orders-`, and that each has a memory limit, takes no port on the host, and does not mount the shared proxy's volume. `aspire do check-orders` checks only that.
+so it can run where no secret is: the server keeps the settings. Before it builds an image, it checks that the Compose
+file keeps to its own site, and names every problem:
+
+- Every service's name starts with `orders-`, and each has a memory limit and takes no port on the host.
+- A service mounts only volumes of the site, and files in `/srv/orders/` that it can only read.
+- The file and its services set nothing that could reach past the site, such as `privileged`, `network_mode`, `secrets`,
+  or another site's network.
+- At most one service is on the shared proxy's network, where the proxy can find it.
+
+`aspire do check-orders` checks only that. The server must check the same, as it can be sent a file that was not packed
+this way.
 
 On GitHub, the action in Foundation's repository runs the step and sends the version to the server over SSH. Name the
 commit of a release, as the job has the key that deploys the site:

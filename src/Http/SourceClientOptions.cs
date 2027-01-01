@@ -47,10 +47,15 @@ public sealed record SourceClientOptions
     public TimeSpan AttemptTimeout { get; init; } = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// Gets the total time a request can take: its attempts, the delays between them, and reading the body, unless the
-    /// request asks for the headers only. The default is 2 minutes.
+    /// Gets the total time a request can take: its attempts, the delays between them, and reading the body. The default is 2
+    /// minutes.
     /// </summary>
-    /// <remarks>It sets the client's <see cref="HttpClient.Timeout"/>, and a request that exceeds it throws as documented there.</remarks>
+    /// <remarks>
+    /// A request that takes longer throws <see cref="HttpRequestException"/>, whether the client buffers the body or the
+    /// caller streams it. For a stream, the time includes what the caller does between reads, and a synchronous read that
+    /// has started is not interrupted. Raise it for a source that sends large files. <see cref="HttpClient.Timeout"/> is not
+    /// used.
+    /// </remarks>
     public TimeSpan Timeout { get; init; } = TimeSpan.FromMinutes(2);
 
     /// <summary>Gets the maximum size of a response's body, in bytes. The default is 32 MB (33,554,432 bytes).</summary>

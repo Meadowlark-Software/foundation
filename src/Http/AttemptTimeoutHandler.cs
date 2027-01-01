@@ -12,18 +12,10 @@ internal sealed class AttemptTimeoutHandler : DelegatingHandler
         _time = time;
     }
 
-    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        using var timeout = new CancellationTokenSource(_timeout, _time);
-        using var either = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
-        try
-        {
-            return await base.SendAsync(request, either.Token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException canceled) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
-        {
-            // Only the host, because the rest of the address may hold a key.
-            throw new HttpRequestException($"{request.RequestUri?.Host} did not start answering within {_timeout.TotalSeconds} seconds.", canceled);
-        }
+        // Only the host, because the rest of the address may hold a key.
+        var limit = new TimeLimit(_timeout, _time, $"{request.RequestUri?.Host} did not start answering within {_timeout.TotalSeconds} seconds.");
+        return limit.RunAsync(token => new ValueTask<HttpResponseMessage>(base.SendAsync(request, token)), cancellationToken).AsTask();
     }
 }
