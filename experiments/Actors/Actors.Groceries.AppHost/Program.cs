@@ -33,6 +33,6 @@ var app = builder
     .WithEnvironment("SignIn__OpenId__AllowedPeople__1", builder.AddParameter("person-2"))
     .WithComposeMemoryLimit(512)
     .WaitFor(nats);
-compose.AddCaddySite("groceries-site", builder.AddParameter("site-host"), app);
+compose.AddCaddySite(builder.AddParameter("site-host"), app);
 
 await builder.Build().RunAsync();

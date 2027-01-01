@@ -1,5 +1,8 @@
 # Sites on one server add themselves to a shared Caddy through a volume
 
+**Changed in part** by [the server adds sites to the shared Caddy](2027-01-01-server-adds-sites-to-the-shared-caddy.md): a
+site no longer has a job that adds it, or the volume. The rest holds.
+
 **Question.** `AddCaddyProxy` gives each app a Caddy of its own, which takes ports 80 and 443, so a server holds one site.
 How can several apps, each published to its own Compose file, share one Caddy, so that each is deployed, updated, and
 removed without editing or stopping the others?

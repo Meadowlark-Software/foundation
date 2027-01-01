@@ -25,11 +25,9 @@ public static class ComposeSharedProxyBuilderExtensions
     internal const string SitesNetwork = "10.199.80.0/24";
 
     private const string SitesFolder = "/sites";
-    private const string SiteVariable = "SITE_NAME";
-    private const string HostVariable = "SITE_HOST";
-    private const string UpstreamVariable = "SITE_UPSTREAM";
 
-    // Written on each start, so the proxy's version decides it. The jobs copy it, because a reload replaces every setting.
+    // Written on each start, so the proxy's version decides it. Whoever controls the admin socket can read every site's
+    // certificate, so only the proxy's own container may mount the volume.
     private const string ProxyScript = $$"""
         set -eu
         cat > /sites/Caddyfile << 'END'
@@ -41,39 +39,6 @@ public static class ComposeSharedProxyBuilderExtensions
         import *.caddy
         END
         exec caddy run --config /sites/Caddyfile --adapter caddyfile
-        """;
-
-    // Has Caddy load a copy of the sites with this one changed, and changes the volume only once Caddy has accepted it. A
-    // file that Caddy refuses would otherwise stop every site when the proxy next starts.
-    private const string SiteScript = $$"""
-        set -eu
-        site="/sites/$SITE_NAME.caddy"
-        exec 9> /sites/lock
-        flock 9
-        next="$(mktemp -d)"
-        cp /sites/Caddyfile "$next"
-        for other in /sites/*.caddy; do
-          if [ -e "$other" ] && [ "$other" != "$site" ]; then cp "$other" "$next"; fi
-        done
-        reload() { caddy reload --config "$next/Caddyfile" --adapter caddyfile --address unix//sites/admin.sock; }
-        case "$1" in
-          add)
-            printf '%s {\n\treverse_proxy %s {\n\t\t{{ComposeProxyBuilderExtensions.WaitForService}}\n\t}\n}\n' "$SITE_HOST" "$SITE_UPSTREAM" > "$next/$SITE_NAME.caddy"
-            reload
-            cp "$next/$SITE_NAME.caddy" "$site.new"
-            mv "$site.new" "$site"
-            echo "The proxy serves $SITE_HOST from $SITE_UPSTREAM."
-            ;;
-          remove)
-            reload
-            rm -f "/sites/$SITE_NAME.caddy"
-            echo "The proxy no longer serves $SITE_HOST."
-            ;;
-          *)
-            echo "The command is '$1'; expected 'add' or 'remove'." >&2
-            exit 2
-            ;;
-        esac
         """;
 
     /// <summary>
@@ -88,10 +53,15 @@ public static class ComposeSharedProxyBuilderExtensions
     /// </returns>
     /// <remarks>
     /// <para>
-    /// Publish the proxy from an app host of its own, and start it before the first site. It serves nothing until a site
-    /// that <c>AddCaddySite</c> adds is deployed. Its Compose file creates the network and the volume that the sites use,
-    /// both named <c>caddy_sites</c>, so a server holds one shared proxy. The names come from the Compose project's, which
-    /// the file sets to <c>caddy</c>: started with another, such as with <c>--project-name</c>, no site finds the proxy.
+    /// Publish the proxy from an app host of its own, and start it before the first site. It serves each <c>*.caddy</c>
+    /// file in its folder <c>/sites</c>, which the server adds for each site, as the package's README says. Its Compose
+    /// file creates the network that the sites use, <c>caddy_sites</c>, so a server holds one shared proxy. The name comes
+    /// from the Compose project's, which the file sets to <c>caddy</c>: started with another, such as with
+    /// <c>--project-name</c>, no site finds the proxy.
+    /// </para>
+    /// <para>
+    /// The folder is a volume, also named <c>caddy_sites</c>, and holds the socket of Caddy's admin API. Let no site mount
+    /// it: whoever can reach the socket can read every site's certificate and take every site's visitors.
     /// </para>
     /// <para>
     /// The proxy publishes ports 80 and 443 on the host, redirects HTTP to HTTPS, and gets and renews a certificate for
@@ -147,38 +117,23 @@ public static class ComposeSharedProxyBuilderExtensions
     }
 
     /// <summary>
-    /// Has the server's shared Caddy proxy serve <paramref name="siteHost"/> over HTTPS and forward its requests to
-    /// <paramref name="service"/>, which trusts the proxy's forwarded headers, when the app host publishes to Docker
-    /// Compose. When the app host runs, adds nothing.
+    /// Configures <paramref name="service"/> to be reached through the server's shared Caddy proxy, whose forwarded headers
+    /// it trusts, and to answer for <paramref name="siteHost"/>, when the app host publishes to Docker Compose. When the
+    /// app host runs, does nothing.
     /// </summary>
     /// <param name="compose">The Compose environment the service is published to.</param>
-    /// <param name="name">The name of the resource and Compose service of the job that adds the site to the proxy.</param>
     /// <param name="siteHost">A parameter whose value is the host name the site is served at, such as <c>orders.example.com</c>.</param>
     /// <param name="service">The service the proxy forwards requests to, which calls <c>AddWebDefaults</c>.</param>
-    /// <returns>
-    /// The job's resource builder, for changing its image tag, <c>2.11</c> by default, or its Compose service. When the app
-    /// host runs, the resource is not in the model, so changing it does nothing.
-    /// </returns>
+    /// <returns>The Compose environment's resource builder, for chaining.</returns>
     /// <exception cref="InvalidOperationException">
     /// The app host is publishing and <paramref name="service"/> has no <c>http</c> endpoint.
     /// </exception>
     /// <remarks>
     /// <para>
-    /// The proxy that <c>AddSharedCaddyProxy</c> adds must be running on the server. Each <c>docker compose up</c> runs the
-    /// job after the service has started, or, when the service has a healthcheck, such as the one <c>WithHealthProbes</c>
-    /// adds, after the service is healthy. The proxy goes on serving the other sites. <c>docker compose wait &lt;name&gt;</c>
-    /// exits with the job's exit code. The job fails, and changes nothing, if the proxy refuses the site, such as for a host
-    /// name that another site has.
-    /// </para>
-    /// <para>
-    /// While the service cannot be reached, such as while a deploy replaces its container, the proxy holds each request and
-    /// tries again for up to 20 seconds before it answers 502. A <c>GET</c> request whose connection breaks before the
-    /// answer is sent again too, several times a second if it keeps breaking. The service receives any other request once.
-    /// </para>
-    /// <para>
-    /// To remove the site, run <c>docker compose run --rm --no-deps &lt;name&gt; remove</c> and then
-    /// <c>docker compose down</c>. Without the first, the proxy answers 502 for the site's host name and still renews its
-    /// certificate.
+    /// The proxy that <c>AddSharedCaddyProxy</c> adds must be running on the server. The Compose file does not change the
+    /// proxy, because what can change it can also read every site's certificate and take every site's visitors. Whoever
+    /// looks after the server adds the site to the proxy there, as the package's README says. The proxy reaches the one
+    /// service that joins the network <c>caddy_sites</c> by its container's name, at the port in its <c>HTTP_PORTS</c>.
     /// </para>
     /// <para>
     /// The service, and nothing else in the Compose file, joins the network <c>caddy_sites</c>, where the other sites'
@@ -194,50 +149,30 @@ public static class ComposeSharedProxyBuilderExtensions
     /// either, unless the app host gives it one with <c>WithHostPort</c>.
     /// </para>
     /// </remarks>
-    public static IResourceBuilder<ContainerResource> AddCaddySite(
+    public static IResourceBuilder<DockerComposeEnvironmentResource> AddCaddySite(
         this IResourceBuilder<DockerComposeEnvironmentResource> compose,
-        [ResourceName] string name,
         IResourceBuilder<ParameterResource> siteHost,
         IResourceBuilder<DotnetProjectResource> service)
     {
-        var builder = compose.ApplicationBuilder;
-        if (!builder.ExecutionContext.IsPublishMode)
+        if (!compose.ApplicationBuilder.ExecutionContext.IsPublishMode)
         {
-            return builder.CreateResourceBuilder(new ContainerResource(name));
+            return compose;
         }
 
         service.PublishBehindComposeProxy(SitesNetwork);
-        var endpoint = service.AnswerForSite(name, siteHost);
+        service.AnswerForSite(Project, siteHost);
         service.TakeNoPortOnTheHost();
         compose.ExposeNoUnusedPort(service);
-        compose.WaitForHealthy(name, service);
         compose.TakeNoPortForTheDashboard();
-        compose.ConfigureComposeFile(file =>
+        return compose.ConfigureComposeFile(file =>
         {
             file.Networks[SharedSites] = new Network { Name = SharedSites, External = true };
-            file.Volumes[SharedSites] = new Volume { Name = SharedSites, External = true };
-            if (file.Services.TryGetValue(service.Resource.Name, out var target) && file.Services.TryGetValue(name, out var job))
+            if (file.Services.TryGetValue(service.Resource.Name, out var target))
             {
                 // A service's own name is not unique on a network that several Compose files share. A container's name is.
                 target.ContainerName ??= service.Resource.Name;
                 target.Networks.Add(SharedSites);
-                job.Environment[SiteVariable] = target.ContainerName;
-                job.Environment[UpstreamVariable] = $"{target.ContainerName}:{endpoint.TargetPort}";
             }
         });
-
-        return builder
-            .AddContainer(name, ComposeProxyBuilderExtensions.CaddyImage, ComposeProxyBuilderExtensions.CaddyTag)
-            .WithComputeEnvironment(compose)
-            .WithEnvironment(HostVariable, siteHost)
-            .PublishAsDockerComposeService((_, job) =>
-            {
-                // The last part is the script's own name, so that the command is its first argument.
-                job.Entrypoint = [ComposeProxyBuilderExtensions.Shell, "-c", ComposeProxyBuilderExtensions.ForCompose(SiteScript), name];
-                job.Command = ["add"];
-            })
-            .PublishAsComposeJob(ComposeJobStart.OnDeploy)
-            .WithVolume(SharedSites, SitesFolder)
-            .WaitFor(service);
     }
 }

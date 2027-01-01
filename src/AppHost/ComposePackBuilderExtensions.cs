@@ -45,8 +45,8 @@ public static partial class ComposePackBuilderExtensions
     /// <para>
     /// Before it builds an image, the step <c>check-&lt;site&gt;</c> reads the Compose file. It fails, and names every
     /// problem, if a service or its container has a name that does not start with <c>&lt;site&gt;-</c>, if a service takes a
-    /// port on the host, or if one has no memory limit. Another site on the server could have the same name, and Docker
-    /// opens a port past the server's firewall. The job that <c>AddCaddySite</c> adds needs no limit.
+    /// port on the host, if one mounts the shared proxy's volume, or if one has no memory limit. Another site on the server
+    /// could have the same name, and Docker opens a port past the server's firewall.
     /// </para>
     /// </remarks>
     public static IResourceBuilder<DockerComposeEnvironmentResource> WithPackStep(

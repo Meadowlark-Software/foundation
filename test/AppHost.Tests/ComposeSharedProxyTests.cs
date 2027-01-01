@@ -11,15 +11,14 @@ public sealed class ComposeSharedProxyTests
 {
     private const string Service = "orders";
     private const string Api = "orders-api";
-    private const string Site = "orders-site";
     private const string Proxy = "caddy";
     private const string Environment = "orders-env";
     private const string ComposeFile = "docker-compose.yaml";
     private const string SitesNetwork = "-\"caddy_sites\"";
 
-    // Aspire writes no name for a network or a volume, so Compose names them after the project, and no site found them.
+    // Aspire writes no name for a network, so Compose names it after the project, and no site found it.
     [Fact]
-    public async Task TheProxysFileMakesTheNetworkAndTheVolumeThatEachSitesFileExpectsToFind()
+    public async Task TheProxysFileMakesTheNetworkThatEachSitesFileExpectsToFind()
     {
         var proxy = Squeezed(await PublishProxyAsync());
         var site = Squeezed(await PublishSiteAsync());
@@ -27,7 +26,7 @@ public sealed class ComposeSharedProxyTests
         Assert.StartsWith("name:\"caddy\"", proxy, StringComparison.Ordinal);
         Assert.Contains("sites:driver:\"bridge\"ipam:config:-subnet:\"10.199.80.0/24\"", proxy, StringComparison.Ordinal);
         Assert.Contains("sites:driver:\"local\"", proxy, StringComparison.Ordinal);
-        Assert.Equal(2, Occurrences(site, "caddy_sites:external:true"));
+        Assert.Contains("networks:aspire:driver:\"bridge\"caddy_sites:external:true", site, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -68,7 +67,7 @@ public sealed class ComposeSharedProxyTests
                 return;
             }
 
-            compose.AddCaddySite("orders-site", builder.AddParameter("site-host"), builder.AddDotnetProject("orders-api", Model.ApiProject));
+            compose.AddCaddySite(builder.AddParameter("site-host"), builder.AddDotnetProject("orders-api", Model.ApiProject));
         });
 
         Assert.DoesNotContain("ports:", ComposeService(files["docker-compose.yaml"], $"{Environment}-dashboard"), StringComparison.Ordinal);
@@ -79,24 +78,18 @@ public sealed class ComposeSharedProxyTests
     public async Task TheProxysLogLeavesOutWhatAVisitorAskedForAndWhoTheyAre() =>
         AssertLogLeavesOutVisitors(ComposeService(await PublishProxyAsync(), Proxy));
 
+    // A job in the site's file mounted the volume with the proxy's admin socket, so whoever could deploy one site could read every
+    // site's certificate and take every site's visitors.
     [Fact]
-    public async Task ASitesJobGivesTheProxyItsHostNameAndServiceOnceTheServiceIsHealthy()
+    public async Task ASitesFileCannotChangeTheProxy()
     {
-        var job = Squeezed(ComposeService(await PublishSiteAsync(), Site));
+        var site = await PublishSiteAsync();
 
-        Assert.Contains("SITE_HOST:\"${SITE_HOST}\"", job, StringComparison.Ordinal);
-        Assert.Contains("SITE_NAME:\"orders-api\"", job, StringComparison.Ordinal);
-        Assert.Contains("SITE_UPSTREAM:\"orders-api:8080\"", job, StringComparison.Ordinal);
-        Assert.Contains("command:-\"add\"", job, StringComparison.Ordinal);
-        Assert.Contains("target:\"/sites\"source:\"caddy_sites\"", job, StringComparison.Ordinal);
-        Assert.Contains("orders-api:condition:\"service_healthy\"", job, StringComparison.Ordinal);
-        Assert.Contains("restart:\"no\"", job, StringComparison.Ordinal);
+        Assert.Equal(1, Occurrences(Squeezed(site), "caddy_sites:external:true"));
+        Assert.DoesNotContain("admin.sock", site, StringComparison.Ordinal);
+        Assert.DoesNotContain("source: \"caddy_sites\"", site, StringComparison.Ordinal);
+        Assert.DoesNotContain("image: \"caddy", site, StringComparison.Ordinal);
     }
-
-    // Visitors were answered 502 for as long as a deploy took to replace the service's container.
-    [Fact]
-    public async Task TheProxyWaitsForAServiceThatADeployIsReplacing() =>
-        AssertWaitsForService(ComposeService(await PublishSiteAsync(), Site));
 
     // The database would otherwise be reachable from every other site on the server.
     [Fact]
@@ -105,7 +98,7 @@ public sealed class ComposeSharedProxyTests
         var compose = await PublishSiteAsync();
 
         Assert.Contains("networks:-\"aspire\"-\"caddy_sites\"", Squeezed(ComposeService(compose, Api)), StringComparison.Ordinal);
-        foreach (var other in new[] { "orders-postgres", "orders-migrations", Site })
+        foreach (var other in new[] { "orders-postgres", "orders-migrations" })
         {
             var service = Squeezed(ComposeService(compose, other));
             Assert.Contains("networks:-\"aspire\"", service, StringComparison.Ordinal);
@@ -139,35 +132,31 @@ public sealed class ComposeSharedProxyTests
         });
 
         Assert.Contains($"container_name:\"{expected}\"", Squeezed(ComposeService(compose, Api)), StringComparison.Ordinal);
-        var job = Squeezed(ComposeService(compose, Site));
-        Assert.Contains($"SITE_NAME:\"{expected}\"", job, StringComparison.Ordinal);
-        Assert.Contains($"SITE_UPSTREAM:\"{expected}:8080\"", job, StringComparison.Ordinal);
     }
 
     // Compose would replace a single dollar sign and the name after it with a variable of its own, usually empty.
     [Fact]
     public async Task ComposeLeavesTheScriptsOwnVariablesAlone()
     {
-        foreach (var (compose, service) in new[] { (await PublishProxyAsync(), Proxy), (await PublishSiteAsync(), Site) })
-        {
-            var entrypoint = ComposeService(compose, service).Split("entrypoint:")[1].Split("\n    environment:")[0];
-            Assert.Contains("set -eu", entrypoint, StringComparison.Ordinal);
-            Assert.DoesNotContain("$", entrypoint.Replace("$$", "", StringComparison.Ordinal), StringComparison.Ordinal);
-        }
+        var entrypoint = ComposeService(await PublishProxyAsync(), Proxy).Split("entrypoint:")[1].Split("\n    ports:")[0];
+
+        Assert.Contains("set -eu", entrypoint, StringComparison.Ordinal);
+        Assert.DoesNotContain("$", entrypoint.Replace("$$", "", StringComparison.Ordinal), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void RunHereNeitherAProxyNorASiteIsAdded()
+    public void RunHereNoProxyIsAddedAndTheServiceStaysAsItIs()
     {
         var builder = Model.CreateBuilder();
         var compose = builder.AddDockerComposeEnvironment(Environment);
         var api = builder.AddDotnetProject(Api, Model.ApiProject);
 
         var proxy = compose.AddSharedCaddyProxy(Proxy);
-        var site = compose.AddCaddySite(Site, SiteHost(builder), api);
+        var annotations = api.Resource.Annotations.Count;
+        compose.AddCaddySite(SiteHost(builder), api);
 
         Assert.DoesNotContain(proxy.Resource, builder.Resources);
-        Assert.DoesNotContain(site.Resource, builder.Resources);
+        Assert.Equal(annotations, api.Resource.Annotations.Count);
     }
 
     private static async Task<string> PublishProxyAsync()
@@ -184,7 +173,7 @@ public sealed class ComposeSharedProxyTests
             var database = builder.AddServiceDatabase(Service, Model.MigrationsProject);
             var api = builder.AddDotnetProject(Api, Model.ApiProject).WithServiceDatabase(database).WithHealthProbes();
             configure?.Invoke(api);
-            compose.AddCaddySite(Site, SiteHost(builder), api);
+            compose.AddCaddySite(SiteHost(builder), api);
         });
 
         return files[ComposeFile];

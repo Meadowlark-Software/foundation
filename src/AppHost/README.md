@@ -142,17 +142,25 @@ from an app host of its own, and call `AddCaddySite` in each app in place of `Ad
 builder.AddDockerComposeEnvironment("server").WithDashboard(false).WithJournaldLogging().AddSharedCaddyProxy("caddy");
 
 // Each app's app host.
-compose.AddCaddySite("orders-site", siteHost, api);
+compose.AddCaddySite(siteHost, api);
 ```
 
-Start the proxy's Compose file first. Each app's `docker compose up` then adds its site, or updates it, while the proxy
-serves the others. `docker compose wait orders-site` fails if the proxy refused the site. The sites share a network, and
-each trusts it for the visitor's address, so put only sites that you trust on one server. To remove a site:
+Start the proxy's Compose file first. An app's Compose file never changes the proxy, because whatever can do that can also
+read every site's certificate. After an app's first `docker compose up`, add its site on the server, in the folder of the
+proxy's Compose file. The proxy reaches the app by its container's name:
 
 ```bash
-docker compose run --rm --no-deps orders-site remove
-docker compose down
+docker compose exec caddy sh -ec '
+  printf "%s {\n\treverse_proxy %s {\n\t\tlb_try_duration 20s\n\t}\n}\n" orders.example.com orders-api:8080 > /sites/orders-api.caddy
+  caddy reload --config /sites/Caddyfile --address unix//sites/admin.sock'
 ```
+
+The proxy keeps the site through later deploys and its own restarts, and holds a request for up to 20 seconds while a
+deploy replaces the service. If Caddy refuses the file, such as for a host name that another site has, delete it, as the
+proxy would not start again with it. To remove a site, delete its file and run the same `caddy reload`.
+
+Let no site's container mount the volume `caddy_sites`, which holds the socket that controls the proxy. The sites share a
+network, and each trusts it for the visitor's address, so put only sites that you trust on one server.
 
 ### Deploying to a shared server
 
@@ -164,7 +172,7 @@ var compose = builder.AddDockerComposeEnvironment("orders-env").WithDashboard(fa
 
 `aspire do pack-orders --environment production` writes `version.tar.gz` to the output folder. It asks for no parameter,
 so it can run where no secret is: the server keeps the settings. It first checks that every service's name starts with
-`orders-`, and that each has a memory limit and takes no port on the host. `aspire do check-orders` checks only that.
+`orders-`, and that each has a memory limit, takes no port on the host, and does not mount the shared proxy's volume. `aspire do check-orders` checks only that.
 
 On GitHub, the action in Foundation's repository runs the step and sends the version to the server over SSH. Name the
 commit of a release, as the job has the key that deploys the site:

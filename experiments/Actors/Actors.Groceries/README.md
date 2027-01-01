@@ -45,7 +45,6 @@ and runs the Caddy that all its sites share. This says what is the app's own.
 |---|---|---|
 | `groceries-app` | The page and its API. Only the server's Caddy reaches it | 512 MB |
 | `groceries-nats` | NATS, which keeps the data in the volume `groceries_groceries-data`. Only the app reaches it | 256 MB |
-| `groceries-site` | Has Caddy send the site's name to the app, then exits | |
 
 [`Actors.Groceries.AppHost`](../Actors.Groceries.AppHost/Program.cs) writes the Compose file, and packs it with
 the image.

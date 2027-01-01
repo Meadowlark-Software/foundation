@@ -8,6 +8,22 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.34.0, because `Meadowlark.Foundation.AppHost` changes `AddCaddySite`; the change is
+  below.
+
+### Meadowlark.Foundation.AppHost
+
+- **Changed** `AddCaddySite` no longer adds a job that adds the site to the shared proxy, and no longer takes a name for
+  it. The job mounted the socket that controls the proxy, so whoever could deploy one site could read every site's
+  certificate and take every site's visitors. The server adds the site to the proxy instead.
+- **Changed** The step `check-<site>` of `WithPackStep` refuses a service that mounts the shared proxy's volume.
+- **Upgrading** Remove the first argument of `AddCaddySite`, such as `"orders-site"`. It returns the Compose environment, not
+  the job. A site that the proxy serves already stays served. Add a new one on the server, as the README says, and refuse
+  any Compose file there that mounts the volume `caddy_sites`. Remove the job's container with
+  `docker compose up --remove-orphans`. The proxy's own Compose file is unchanged.
+
 ## 0.33.0 (2027-01-01)
 
 ### Every package
