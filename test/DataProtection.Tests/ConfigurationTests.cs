@@ -16,7 +16,7 @@ namespace Meadowlark.Foundation.DataProtection.Tests;
 public sealed class ConfigurationTests : IDisposable
 {
     private const string Production = "Production";
-    private const string KeyVaultWay = "AzureKeyVault";
+    private const string VaultWay = "Vault";
     private const string KeyIdSetting = "KeyId";
     private const string KeyId = "https://vault.example/keys/data-protection";
     private const string UnknownWay = "Rot13";
@@ -38,10 +38,10 @@ public sealed class ConfigurationTests : IDisposable
     [Fact]
     public async Task AHostBuildsStartsItsChecksAndMakesProtectorsWithNoneOfTheSettingsAWayNeeds()
     {
-        var builder = Builder(Production, new() { ["DataProtection:Protection"] = KeyVaultWay });
+        var builder = Builder(Production, new() { ["DataProtection:Protection"] = VaultWay });
         var read = false;
         builder.Services.AddOptions<KeyManagementOptions>().ValidateOnStart();
-        builder.AddSharedDataProtection(SharedDataProtection.FromConfiguration(builder, KeyVault(_ => read = true)), _ => new MemoryKeys());
+        builder.AddSharedDataProtection(SharedDataProtection.FromConfiguration(builder, Vault(_ => read = true)), _ => new MemoryKeys());
         using var host = builder.Build();
 
         await host.Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
@@ -53,12 +53,12 @@ public sealed class ConfigurationTests : IDisposable
     [Fact]
     public void OutsideDevelopmentAnUnsetProtectionFailsTheFirstUseOfTheKeysNamingTheKnownWays()
     {
-        using var host = Reader(Builder(Production, []), KeyVault(_ => { }));
+        using var host = Reader(Builder(Production, []), Vault(_ => { }));
 
         var error = FirstUseFails(host);
 
         Assert.Contains("DataProtection:Protection is not set", error.Message, StringComparison.Ordinal);
-        Assert.Contains("Certificate, AzureKeyVault", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Certificate, Vault", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -72,11 +72,11 @@ public sealed class ConfigurationTests : IDisposable
     [Fact]
     public void AProtectionNamingNoKnownWayFailsNamingItAndTheKnownWays()
     {
-        using var host = Reader(Builder(Environments.Development, new() { ["DataProtection:Protection"] = UnknownWay }), KeyVault(_ => { }));
+        using var host = Reader(Builder(Environments.Development, new() { ["DataProtection:Protection"] = UnknownWay }), Vault(_ => { }));
 
         var error = FirstUseFails(host);
 
-        Assert.Equal($"DataProtection:Protection is '{UnknownWay}', which is not a known way. Set it to one of: Certificate, AzureKeyVault.", error.Message);
+        Assert.Equal($"DataProtection:Protection is '{UnknownWay}', which is not a known way. Set it to one of: Certificate, Vault.", error.Message);
     }
 
     [Fact]
@@ -104,21 +104,21 @@ public sealed class ConfigurationTests : IDisposable
     public void AGivenWayWithoutASettingItNeedsFailsNamingTheSettingBeforeItsEncryptorIsMade()
     {
         var made = false;
-        using var host = Reader(Builder(Production, new() { ["DataProtection:Protection"] = KeyVaultWay }), KeyVault(_ => made = true));
+        using var host = Reader(Builder(Production, new() { ["DataProtection:Protection"] = VaultWay }), Vault(_ => made = true));
 
         var error = FirstUseFails(host);
 
-        Assert.Equal("DataProtection:KeyId is not set, but DataProtection:Protection 'AzureKeyVault' requires it.", error.Message);
+        Assert.Equal("DataProtection:KeyId is not set, but DataProtection:Protection 'Vault' requires it.", error.Message);
         Assert.False(made);
     }
 
     [Fact]
     public void AGivenWayIsChosenIgnoringCaseAndReadsItsSettingsWhenTheKeysAreFirstStored()
     {
-        var builder = Builder(Production, new() { ["DataProtection:Protection"] = "azurekeyvault" });
+        var builder = Builder(Production, new() { ["DataProtection:Protection"] = "vault" });
         string? read = null;
         var store = new MemoryKeys();
-        builder.AddDataProtectionKeyStock(SharedDataProtection.FromConfiguration(builder, KeyVault(section => read = section[KeyIdSetting])), _ => store);
+        builder.AddDataProtectionKeyStock(SharedDataProtection.FromConfiguration(builder, Vault(section => read = section[KeyIdSetting])), _ => store);
         using var job = builder.Build();
 
         // Set after the registration, as a test host's own settings may be.
@@ -132,8 +132,8 @@ public sealed class ConfigurationTests : IDisposable
     [Fact]
     public void OnlyTheChosenWayEncryptsTheKeysThoughEveryWayIsRegistered()
     {
-        var builder = Builder(Production, new() { ["DataProtection:Protection"] = KeyVaultWay, ["DataProtection:KeyId"] = KeyId });
-        var ways = KeyVault(_ => { });
+        var builder = Builder(Production, new() { ["DataProtection:Protection"] = VaultWay, ["DataProtection:KeyId"] = KeyId });
+        var ways = Vault(_ => { });
         ways[OtherWay] = new()
         {
             Register = (protection, _) =>
@@ -187,9 +187,9 @@ public sealed class ConfigurationTests : IDisposable
         StoreKeys(settings, store, []);
         var protectedBefore = Process(settings, store, []).Services.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose).Protect(Token);
 
-        settings["DataProtection:Protection"] = KeyVaultWay;
+        settings["DataProtection:Protection"] = VaultWay;
         settings["DataProtection:KeyId"] = KeyId;
-        using var api = Process(settings, store, KeyVault(_ => { }));
+        using var api = Process(settings, store, Vault(_ => { }));
 
         Assert.Equal(Token, api.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose).Unprotect(protectedBefore));
     }
@@ -305,10 +305,10 @@ public sealed class ConfigurationTests : IDisposable
     }
 
     // Uses ASP.NET's encryptor that leaves the keys unencrypted, so no test needs a vault.
-    private static Dictionary<string, KeyProtectionWay> KeyVault(Action<IConfigurationSection> encrypt) =>
+    private static Dictionary<string, KeyProtectionWay> Vault(Action<IConfigurationSection> encrypt) =>
         new(StringComparer.OrdinalIgnoreCase)
         {
-            [KeyVaultWay] = new()
+            [VaultWay] = new()
             {
                 RequiredSettings = [KeyIdSetting],
                 Register = (protection, section) => protection.Services.AddSingleton<IConfigureOptions<KeyManagementOptions>>(_ =>

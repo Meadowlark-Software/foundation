@@ -1,6 +1,5 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
-using Aspire.Hosting.Azure.AppContainers;
 using Meadowlark.Foundation.AppHost.Tests.Shared;
 using static Meadowlark.Foundation.AppHost.Tests.Shared.PublishedText;
 
@@ -26,19 +25,6 @@ public sealed class ComposeSettingTests
         Assert.Contains("Flags__Export: \"${FLAGS_EXPORT:-Enabled}\"", api, StringComparison.Ordinal);
         Assert.Contains("People: \"${PEOPLE:-}\"", api, StringComparison.Ordinal);
         Assert.DoesNotContain(Setting, files[".env"], StringComparison.Ordinal);
-    }
-
-    // Aspire refuses a Compose customization on a resource that is published elsewhere.
-    [Fact]
-    public async Task PublishedElsewhereNothingIsSet()
-    {
-        var files = await Model.PublishAsync(builder =>
-        {
-            builder.AddAzureContainerAppEnvironment(Environment);
-            builder.AddDotnetProject(Api, Model.ApiProject).WithComposeSetting(Variable, Setting);
-        });
-
-        Assert.DoesNotContain(files.Values, text => text.Contains(Variable, StringComparison.Ordinal));
     }
 
     [Theory]

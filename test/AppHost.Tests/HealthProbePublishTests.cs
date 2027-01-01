@@ -9,31 +9,11 @@ public sealed class HealthProbePublishTests
 {
     private const string Api = "orders-api";
     private const string Environment = "orders-env";
-    private const string ApiBicep = $"{Api}/{Api}.bicep";
     private const string ComposeFile = "docker-compose.yaml";
     private const int OtherPort = 9091;
     private const string OwnHealthcheck = "pgrep dotnet";
 
     public static TheoryData<bool> CallOrders => [true, false];
-
-    [Theory]
-    [MemberData(nameof(CallOrders))]
-    public async Task PublishedToContainerAppsTheHealthPortIsAnInternalMappingOn8081WhicheverIsCalledFirst(bool externalFirst)
-    {
-        // Container Apps allows one external endpoint. A second, such as an external health endpoint, stops the
-        // publish.
-        var files = await Model.PublishAsync(builder =>
-        {
-            builder.AddAzureContainerAppEnvironment(Environment);
-            ExternalApis.Create(builder, Api, externalFirst);
-        });
-
-        var bicep = Squeezed(files[ApiBicep]);
-        Assert.Contains("ingress:{external:true", bicep, StringComparison.Ordinal);
-        Assert.Contains("additionalPortMappings:[{external:falsetargetPort:8081}]", bicep, StringComparison.Ordinal);
-        Assert.Equal(2, Occurrences(bicep, "port:int('8081')"));
-        Assert.Contains("name:'Health__Port'value:'8081'", bicep, StringComparison.Ordinal);
-    }
 
     [Theory]
     [MemberData(nameof(CallOrders))]
@@ -136,19 +116,5 @@ public sealed class HealthProbePublishTests
         var service = ComposeService(files[ComposeFile], Api);
         Assert.Contains(OwnHealthcheck, service, StringComparison.Ordinal);
         Assert.DoesNotContain("/dev/tcp", service, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task PublishedToContainerAppsNoComposeHealthcheckIsAsked()
-    {
-        // A Compose customization on a service that is not published to Compose stops the publish.
-        var files = await Model.PublishAsync(builder =>
-        {
-            builder.AddAzureContainerAppEnvironment(Environment);
-            builder.AddDotnetProject(Api, Model.ApiProject).WithHealthProbes();
-        });
-
-        Assert.Contains(ApiBicep, files.Keys);
-        Assert.DoesNotContain(ComposeFile, files.Keys);
     }
 }

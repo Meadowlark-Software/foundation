@@ -47,8 +47,7 @@ public sealed record ForwardedHeadersSettings : ICheckedSettings
     /// <remarks>
     /// When that setting is on, ASP.NET reads the headers itself and no longer trusts the local machine, so the app
     /// fails to start unless a proxy is listed or this is <see langword="true"/>. Set it only where nothing but the
-    /// platform's ingress can reach the API, as on Azure Container Apps, whose ingress has no fixed address; anywhere
-    /// else, a client could spoof any address and claim HTTPS.
+    /// platform's proxy can reach the API and the proxy has no fixed address; anywhere else, a client could spoof any address and claim HTTPS.
     /// </remarks>
     public bool TrustAnyProxy { get; init; }
 

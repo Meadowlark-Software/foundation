@@ -186,33 +186,7 @@ public sealed class ClientTests
         Assert.DoesNotContain(ClientSetting, compose, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task PublishedToContainerAppsOnlyTheServiceIsDeployed()
-    {
-        var files = await Model.PublishAsync(builder =>
-        {
-            builder.AddAzureContainerAppEnvironment(Environment);
-            builder.AddDotnetProject(Api, Model.ApiProject).WithHealthProbes().WithExternalHttpEndpoints().WithClient(Client, ClientDirectory, BuildDirectory);
-        });
-
-        Assert.Contains($"{Api}/{Api}.bicep", files.Keys);
-        Assert.DoesNotContain(files, file => file.Key.Contains(Client, StringComparison.Ordinal) || file.Value.Contains(Client, StringComparison.Ordinal));
-    }
-
     // The client used to be published as an app of its own, which exited at once, because its image only holds files.
-    [Fact]
-    public async Task PublishedToContainerAppsAClientWithADockerfileOfItsOwnIsNotDeployed()
-    {
-        var files = await Model.PublishAsync(builder =>
-        {
-            builder.AddAzureContainerAppEnvironment(Environment);
-            AddServiceWithClientDockerfile(builder);
-        });
-
-        Assert.Contains($"{Api}/{Api}.bicep", files.Keys);
-        Assert.DoesNotContain(files, file => file.Key.Contains(Client, StringComparison.Ordinal) || file.Value.Contains(Client, StringComparison.Ordinal));
-    }
-
     [Fact]
     public async Task PublishedToComposeAClientWithADockerfileOfItsOwnIsNotDeployed()
     {
@@ -228,24 +202,14 @@ public sealed class ClientTests
     }
 
     // The service's image copies the client's files from the client's image, so that image must be built first.
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task PublishedTheServicesImageIsBuiltAfterTheImageOfAClientWithADockerfileOfItsOwn(bool toContainerApps)
+    [Fact]
+    public async Task PublishedTheServicesImageIsBuiltAfterTheImageOfAClientWithADockerfileOfItsOwn()
     {
         IReadOnlyList<PipelineStep> steps = [];
         IResource? copied = null;
         await Model.PublishAsync(builder =>
         {
-            if (toContainerApps)
-            {
-                builder.AddAzureContainerAppEnvironment(Environment);
-            }
-            else
-            {
-                builder.AddDockerComposeEnvironment(Environment).WithDashboard(false);
-            }
-
+            builder.AddDockerComposeEnvironment(Environment).WithDashboard(false);
             copied = PublishedClientOf(AddServiceWithClientDockerfile(builder));
             builder.Pipeline.AddPipelineConfiguration(context =>
             {

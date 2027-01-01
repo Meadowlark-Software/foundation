@@ -3,8 +3,8 @@ using Aspire.Hosting.ApplicationModel;
 
 namespace Meadowlark.Foundation.AppHost;
 
-// Static because it holds only pure functions and the registration of one parameter. Public so that packages that
-// put the database elsewhere, such as Meadowlark.Foundation.AppHost.Azure, share AddServiceDatabase's conventions.
+// Static because it holds only pure functions and the registration of one parameter. Public so that an app
+// host that adds a role of its own, such as one that only reads, gives it a password by the same rule.
 
 /// <summary>
 /// Provides the conventions every service database follows: the application role, its generated password, and the

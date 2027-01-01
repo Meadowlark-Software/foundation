@@ -19,7 +19,7 @@ Angular → Web.Api.Host (endpoints from X.WebApi) → X.Services → X.Persiste
 | `src/AppHost/` | The Aspire app host, built on the Foundation AppHost package: runs Postgres, the migration job, the API, and its client with `aspire run`; when published, puts the client's build in the API's image |
 | `src/Web.Api.Host/` | The API's composition root: the web defaults, sign-in, each slice's services and endpoints, and the client's files |
 | `src/Persistence.Migrations.Host/` | The migration job: migrates each slice's schema and the host's, stores data protection keys a year ahead, maintains the application role, and exits |
-| `src/Host.Persistence/` | The data that belongs to no slice: `HostContext`, in the `host` schema, with the sessions and ASP.NET's data protection keys, which only the migration job stores, encrypted with a certificate or a Key Vault key |
+| `src/Host.Persistence/` | The data that belongs to no slice: `HostContext`, in the `host` schema, with the sessions and ASP.NET's data protection keys, which only the migration job stores, encrypted with a certificate |
 | `src/X/` | Slice X's contracts, such as `src/Notes/`: its API's requests and responses |
 | `src/X.Services/` | What slice X does, such as `INoteService`, and the repository interface it needs |
 | `src/X.Persistence/` | Slice X's `DbContext`, in a schema of its own, its migrations, its repository, and `AddX` and `AddXMigration`, which the hosts call |
@@ -42,7 +42,7 @@ Before writing a helper, a background job, or a test host, look for it in the Fo
 | `AppHost` | No project; the Foundation AppHost package and the Aspire hosting packages |
 | `Web.Api.Host` | `Host.Persistence`, `X.Persistence`, `X.WebApi`; the `Hosting`, `ServiceDefaults`, `Web`, `Web.SignIn` and OpenAPI packages |
 | `Persistence.Migrations.Host` | `Host.Persistence`, `X.Persistence`; the `ServiceDefaults` and EF design packages |
-| `Host.Persistence` | No project; the `Persistence.Postgres` and `DataProtection.Azure` packages |
+| `Host.Persistence` | No project; the `Persistence.Postgres` package |
 | `AppHost.Tests` | `AppHost`, `Persistence.Migrations.Host`, `Web.Api.Host`; the `AppHost.Testing` package |
 | `Architecture.Tests` | `Persistence.Migrations.Host`, and `Web.Api.Host` only to build it first; the `Architecture`, `Platform`, `Platform.Testing`, and `Web.Testing` packages |
 | `X` | No project and no package |

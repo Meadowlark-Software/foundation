@@ -131,7 +131,7 @@ public static class WebPipelineExtensions
     {
         PipelineOrder.RequireWebDefaults(app, nameof(UseTransportSecurity));
 
-        // When ASP.NET reads the headers itself, as Aspire configures it to on Azure Container Apps, reading them again
+        // When ASP.NET reads the headers itself, as Aspire configures a published project to, reading them again
         // would take the entry before the one the proxy added, which a client can forge.
         if (!app.ApplicationServices.GetRequiredService<ForwardedHeadersReading>().ByAspNet)
         {

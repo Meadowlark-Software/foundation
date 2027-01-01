@@ -2,11 +2,10 @@ using Aspire.Hosting.ApplicationModel;
 
 namespace Meadowlark.Foundation.AppHost;
 
-// Static because it holds only a pure function of the model. Public so that packages for a particular
-// environment, such as Meadowlark.Foundation.AppHost.Azure, can share it.
+// Static because it holds only a pure function of the model.
 
 /// <summary>Provides a method that finds the compute environment a resource is published to.</summary>
-public static class PublishTarget
+internal static class PublishTarget
 {
     /// <summary>Gets the compute environment that <paramref name="resource"/> is published to.</summary>
     /// <param name="resource">The resource to find the environment of.</param>

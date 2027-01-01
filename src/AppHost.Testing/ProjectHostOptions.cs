@@ -40,7 +40,7 @@ public sealed record ProjectHostOptions
 
     /// <summary>
     /// Gets the arguments <c>ProjectHost.BuildPublishedAsync</c> gives the app host, after those that publish it, such as
-    /// <c>--Deploy:Target=azure</c>. The default is none.
+    /// <c>--Orders:Region=eu</c>. The default is none.
     /// </summary>
     /// <remarks><c>ProjectHost.BuildAsync</c> does not use them, because its app host is already built.</remarks>
     public IReadOnlyList<string> AppHostArguments { get; init; } = [];
