@@ -4,15 +4,6 @@ Which project may reference which.
 
 | Project | May reference |
 | --- | --- |
-| `Actors` | No project and no package |
-| `Actors.Generators` | No project; the `Microsoft.CodeAnalysis.CSharp` package |
-| `Actors.Groceries` | `Actors.Web`, `Web.SignIn`, and `Actors.Generators` as an analyzer; the ASP.NET Core framework |
-| `Actors.Groceries.AppHost` | `AppHost`; the `Aspire.Hosting`, `Aspire.Hosting.Docker`, and `Aspire.Hosting.Dotnet` packages. It names `Actors.Groceries` by its path only |
-| `Actors.Nats` | `Actors`; the `NATS.Net` package |
-| `Actors.Sample` | `Actors.Nats`, and `Actors.Generators` as an analyzer |
-| `Actors.Shop` | `Actors.Nats`, and `Actors.Generators` as an analyzer |
-| `Actors.Testing` | `Actors` |
-| `Actors.Web` | `Actors.Nats`, `Hosting`, for the settings, `Platform`, for the computer's name, and `Actors.Generators` as an analyzer; the ASP.NET Core framework |
 | `AppHost` | No project; the `Aspire.Hosting`, `Aspire.Hosting.Docker`, `Aspire.Hosting.Dotnet`, `Aspire.Hosting.JavaScript` and `Aspire.Hosting.PostgreSQL` packages, and `YamlDotNet`, which reads the Compose file's keys and is a security pin |
 | `AppHost.Testing` | No project; the `Aspire.Hosting` and `Aspire.Hosting.Testing` packages, and `YamlDotNet`, which finds the services in the Compose file and is a security pin |
 | `Architecture` | `Platform` |
@@ -36,13 +27,6 @@ Which project may reference which.
 | `Web.SignIn` | `Web`; the ASP.NET Core framework, the `Microsoft.AspNetCore.Authentication.OpenIdConnect` package, and `Microsoft.Bcl.Cryptography`, which is a security pin |
 | `Web.Testing` | `Web`; the ASP.NET Core framework and the `Microsoft.Extensions.Diagnostics.Testing` package |
 | `Templates` | No project and no package; the projects under `content/` belong to the repositories it creates, not to this one |
-| `Actors.Tests` | `Actors`, and `Actors.Generators` as an analyzer; the `Microsoft.Extensions.TimeProvider.Testing` package |
-| `Actors.Generators.Tests` | `Actors`, whose types the snippets use, `Actors.Generators`; the `Microsoft.CodeAnalysis.CSharp` package |
-| `Actors.Nats.Tests` | `Actors.Nats`, and `Actors.Generators` as an analyzer; the `Testcontainers.Nats` package |
-| `Actors.Groceries.Tests` | `Actors.Groceries`, `Actors.Testing`, `Web.Testing`; the `Microsoft.Extensions.TimeProvider.Testing` package |
-| `Actors.Shop.Tests` | `Actors.Shop`, `Actors.Testing`; the `Microsoft.Extensions.TimeProvider.Testing` package |
-| `Actors.Web.Tests` | `Actors.Web`, `Actors.Testing`, `Web.Testing`, and `Actors.Generators` as an analyzer; the `Microsoft.Extensions.TimeProvider.Testing` and `Testcontainers.Nats` packages |
-| `Actors.Testing.Tests` | `Actors.Testing`, and `Actors.Generators` as an analyzer; the `Microsoft.Extensions.TimeProvider.Testing` package |
 | `AppHost.Tests` | `AppHost`, `AppHost.Tests.Shared`, `Architecture`, for the registration check of a method it alone can call, `Platform`, `ServiceDefaults`, which says where the probes must ask; the `Aspire.Hosting.Docker` package, for a real Compose environment |
 | `AppHost.Testing.Tests` | `AppHost.Testing`, `AppHost`, whose proxy helper the hosts it builds are published with, `AppHost.Tests.Shared`; `Hosting`, `ServiceDefaults`, and `Web`, whose settings checks the hosts it builds run |
 | `Architecture.Tests` | `Architecture`, `DataProtection`, `Jobs`, `Persistence.Postgres`, `Platform.Testing`, `Tests.Shared`, `Web`; the ASP.NET Core framework |
