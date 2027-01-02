@@ -50,6 +50,7 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   that failed with 401 there failed with a `TypeError` instead, and did not send the user to sign in.
 - **Fixed** A request that fails with 401 on the sign-in page keeps the place to return to. Before, the sign-in page itself
   became that place, so signing in led back to it.
+- **Fixed** `debouncedRequest` sends an input of `null` that follows `undefined`, and is idle again after the reverse.
 
 ### @meadowlark-software/angular-config
 
