@@ -73,13 +73,13 @@ public sealed class TransportSecurityTests
 
         var error = Assert.Throws<InvalidOperationException>(() => builder.AddWebDefaults());
 
-        Assert.Contains("TrustAnyProxy", error.Message, StringComparison.Ordinal);
+        Assert.Contains("KnownNetworks", error.Message, StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData("ForwardedHeaders:KnownNetworks:0", "10.0.0.0/8")]
-    [InlineData("ForwardedHeaders:TrustAnyProxy", "true")]
-    public void WhenAspNetReadsTheHeadersAListedProxyOrTrustingAnyLetsItStart(string key, string value)
+    [InlineData("ForwardedHeaders:KnownProxies:0", "10.0.0.5")]
+    public void WhenAspNetReadsTheHeadersAListedProxyLetsItStart(string key, string value)
     {
         var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
         builder.Configuration.AddInMemoryCollection(

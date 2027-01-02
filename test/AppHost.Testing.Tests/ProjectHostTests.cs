@@ -48,7 +48,7 @@ public sealed class ProjectHostTests
 
         var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => BuildWebAsync(api.Resource, TestHosts.OrdersApiAsync));
 
-        Assert.Contains("TrustAnyProxy", refusal.Message, StringComparison.Ordinal);
+        Assert.Contains("KnownNetworks", refusal.Message, StringComparison.Ordinal);
     }
 
     [Fact]

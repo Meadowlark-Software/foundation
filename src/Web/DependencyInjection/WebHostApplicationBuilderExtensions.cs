@@ -37,7 +37,7 @@ public static class WebHostApplicationBuilderExtensions
     /// <exception cref="InvalidOperationException">
     /// A listed proxy is not an address or network; the forward limit, a rate limit, the cache size, or the request body
     /// limit is below 1; an allowed origin is not one a browser sends; ASP.NET reads the forwarded headers itself with no
-    /// proxy listed and <c>TrustAnyProxy</c> not set; or a section holds a key the package does not read.
+    /// proxy listed; or a section holds a key the package does not read.
     /// </exception>
     /// <remarks>
     /// <para>
