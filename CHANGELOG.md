@@ -40,6 +40,22 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 - **Upgrading** In an app published with trimming or native AOT, add `[JsonSerializable]` to a JSON context for a
   dictionary that an endpoint takes, if its values have properties. The app does not start without it, and names the type.
 
+### @meadowlark-software/angular
+
+- **Changed** The guards open the route when the session cannot be loaded, such as on a 503, so its page shows its own
+  failures. Before, the navigation failed, which left the page blank when it was the app's first.
+- **Upgrading** Set `whenUnavailable: 'fail'` in `provideSession` to keep what the guards did. An app that sets
+  `whenUnavailable` is unaffected.
+- **Fixed** The session works in Safari 17 and in Chrome and Firefox before 126, which have no `URL.parse`. Every request
+  that failed with 401 there failed with a `TypeError` instead, and did not send the user to sign in.
+- **Fixed** A request that fails with 401 on the sign-in page keeps the place to return to. Before, the sign-in page itself
+  became that place, so signing in led back to it.
+
+### @meadowlark-software/angular-config
+
+- **Changed** ESLint refuses `URL.parse`, which is newer than the browsers that Angular targets.
+- **Upgrading** Call `new URL` in a `try` instead.
+
 ## 0.34.0 (2027-01-01)
 
 ### Every package

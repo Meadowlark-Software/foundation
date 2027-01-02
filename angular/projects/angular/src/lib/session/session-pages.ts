@@ -4,7 +4,7 @@ import type { UrlTree } from '@angular/router';
 import { Router } from '@angular/router';
 import { SESSION_SETTINGS } from './session-settings';
 import { SessionStore } from './session-store';
-import { isUnder } from './sign-in-place';
+import { isUnder, placeToReturnTo } from './sign-in-place';
 
 /** Provides the pages the guards and the interceptor send the user to, and identifies the session's own requests. Internal. */
 @Injectable({ providedIn: 'root' })
@@ -14,9 +14,9 @@ export class SessionPages {
     private readonly document = inject(DOCUMENT);
     private readonly store = inject(SessionStore);
 
-    /** Returns the address of the sign-in page, which returns to `place`. */
+    /** Returns the address of the sign-in page, which returns to `place` or, if that is the sign-in page, to that page's own `next`. */
     signIn(place: string): UrlTree {
-        return this.router.createUrlTree([this.settings.signInPath], { queryParams: { next: place } });
+        return this.router.createUrlTree([this.settings.signInPath], { queryParams: { next: placeToReturnTo(place, this.settings.signInPath) } });
     }
 
     /** Returns the address `roleGuard` sends a user without the role to. */
@@ -42,7 +42,7 @@ export class SessionPages {
  * @remarks
  * Call it in an injection context, such as in a guard before its first `await`.
  *
- * @param place - The address to return to after signing in.
+ * @param place - The path on this site to return to after signing in. The sign-in page's own path returns to its `next`.
  * @returns The sign-in page's URL tree.
  */
 export function signInPage(place: string): UrlTree {

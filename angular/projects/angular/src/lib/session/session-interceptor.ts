@@ -5,6 +5,7 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { tap } from 'rxjs';
 import { SessionPages } from './session-pages';
+import { urlOf } from './sign-in-place';
 
 /**
  * Sends the user to the sign-in page, which returns to the current page, when a request to this site fails with 401.
@@ -31,5 +32,5 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
 
 /** Determines whether a request goes to the page's origin. */
 function isThisSite(url: string, page: string): boolean {
-    return URL.parse(url, page)?.origin === new URL(page).origin;
+    return urlOf(url, page)?.origin === new URL(page).origin;
 }
