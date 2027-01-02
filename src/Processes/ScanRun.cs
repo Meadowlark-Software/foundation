@@ -7,6 +7,7 @@ internal static class ScanRun
     /// <typeparam name="THit">The type of hit.</typeparam>
     /// <param name="shares">The shares <see cref="ScanSchedule.For"/> returned.</param>
     /// <param name="worker">The method that runs the share at an index and returns what it read and found.</param>
+    /// <param name="address">The method that gets the address that a hit is ordered by.</param>
     /// <param name="maximum">The largest number of hits to return.</param>
     /// <returns>The merged hits, the number of bytes scanned, and the number of unreadable chunks.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximum"/> is not positive.</exception>
@@ -14,8 +15,8 @@ internal static class ScanRun
     public static (List<THit> Hits, long BytesScanned, int ChunksUnreadable) Across<THit>(
         ScanShare[] shares,
         Func<int, ScanRunPart<THit>> worker,
+        Func<THit, long> address,
         int maximum)
-        where THit : IComparable<THit>
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximum);
 
@@ -42,7 +43,7 @@ internal static class ScanRun
         }
 
         return (
-            ScanMerge.Ordered(parts.Select(part => (IReadOnlyList<THit>)part.Hits), maximum),
+            ScanMerge.Ordered(parts.Select(part => (IReadOnlyList<THit>)part.Hits), address, maximum),
             scanned,
             unreadable);
     }

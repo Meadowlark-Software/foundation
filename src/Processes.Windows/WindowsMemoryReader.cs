@@ -283,7 +283,7 @@ internal sealed class WindowsMemoryReader : IMemoryReader, IMemoryReadCounter, I
     }
 
     /// <inheritdoc />
-    public MemorySearchResult FindBytes(
+    public SearchResult<nint> FindBytes(
         ReadOnlySpan<byte> needle,
         MemoryScope scope,
         int maximum = 8,
@@ -291,7 +291,7 @@ internal sealed class WindowsMemoryReader : IMemoryReader, IMemoryReadCounter, I
         RegionSearch.FindBytes(this, needle, scope, maximum, maximumBytes);
 
     /// <inheritdoc />
-    public PointerSearchResult FindPointersTo(
+    public SearchResult<PointerHit> FindPointersTo(
         IReadOnlyCollection<nint> values,
         MemoryScope scope,
         int maximum = 64,
@@ -299,7 +299,7 @@ internal sealed class WindowsMemoryReader : IMemoryReader, IMemoryReadCounter, I
         RegionSearch.FindPointersTo(this, values, scope, maximum, maximumBytes);
 
     /// <inheritdoc />
-    public PointerSearchResult FindPointersInto(
+    public SearchResult<PointerHit> FindPointersInto(
         nint start,
         long length,
         MemoryScope scope,
@@ -308,7 +308,7 @@ internal sealed class WindowsMemoryReader : IMemoryReader, IMemoryReadCounter, I
         RegionSearch.FindPointersInto(this, start, length, scope, maximum, maximumBytes);
 
     /// <inheritdoc />
-    public ChildSearchResult FindChild(
+    public SearchResult<ChildHit> FindChild(
         nint parent,
         int? backOffset,
         int span,

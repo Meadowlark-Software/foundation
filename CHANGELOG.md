@@ -56,6 +56,18 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   instead.
 - **Removed** `ReadableRanges`, a set of address ranges that no reader or app used.
 - **Upgrading** Copy the class into the app that needs it. It is last at 0.34.0.
+- **Changed** Every search returns `SearchResult<THit>`, and every scan of one region returns `ScanResult<THit>`. The text
+  of a search for pointers or children counts `hit(s)`, as that of a search for bytes does.
+- **Removed** `MemorySearchResult`, `PointerSearchResult`, `ChildSearchResult`, `ChunkScanResult`, `ValueScanResult`, and
+  `ChildScanResult`, which those two replace. `SearchResultText`, and the comparison operators and `CompareTo` of `PointerHit`,
+  `ChildHit`, `ValueOffset`, and `ChildOffset`, which only the package used.
+- **Upgrading** Write `SearchResult<nint>` for `MemorySearchResult`, `SearchResult<PointerHit>` for `PointerSearchResult`,
+  and `SearchResult<ChildHit>` for `ChildSearchResult`. Their members have the same names. Write `ScanResult<long>` for
+  `ChunkScanResult`, and its `Hits` for `Offsets`.
+
+### Meadowlark.Foundation.Processes.Windows
+
+- **Changed** The searches of the Windows reader return the `SearchResult<THit>` of `Meadowlark.Foundation.Processes`.
 
 ### Meadowlark.Foundation.Templates
 

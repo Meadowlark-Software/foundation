@@ -21,7 +21,7 @@ public sealed class ChunkedScanTests
         var plan = ChunkPlan.ForNeedle(region.Length, ChunkSize, needle.Length);
         var result = ChunkedScan.FindSequence(plan, Reader(region), needle, maximum: 8);
 
-        Assert.Equal([62L], result.Offsets);
+        Assert.Equal([62L], result.Hits);
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public sealed class ChunkedScanTests
         var plan = ChunkPlan.For(region.Length, 64, 30);
         var result = ChunkedScan.FindSequence(plan, Reader(region), needle, maximum: 8);
 
-        Assert.Equal([50L], result.Offsets);
+        Assert.Equal([50L], result.Hits);
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public sealed class ChunkedScanTests
         var plan = ChunkPlan.ForNeedle(region.Length, 64, needle.Length);
         var result = ChunkedScan.FindSequence(plan, Reader(region), needle, maximum: 3);
 
-        Assert.Equal(3, result.Offsets.Count);
+        Assert.Equal(3, result.Hits.Count);
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class ChunkedScanTests
         var plan = ChunkPlan.ForNeedle(region.Length, 64, needle.Length);
         var result = ChunkedScan.FindSequence(plan, Reader(region), needle, maximum: 8, maximumBytes: 64);
 
-        Assert.Empty(result.Offsets);
+        Assert.Empty(result.Hits);
         Assert.Equal(64, result.BytesScanned);
         Assert.Equal(1, result.ChunksRead);
     }
@@ -84,7 +84,7 @@ public sealed class ChunkedScanTests
             needle,
             maximum: 8);
 
-        Assert.Equal([130L], result.Offsets);
+        Assert.Equal([130L], result.Hits);
         Assert.Equal(1, result.ChunksUnreadable);
     }
 
