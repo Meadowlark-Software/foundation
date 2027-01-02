@@ -1,2 +1,14 @@
 #nullable enable
 *REMOVED*Meadowlark.Foundation.Processes.IMemoryReader.Dispose() -> void
+*REMOVED*Meadowlark.Foundation.Processes.ReadableRanges
+*REMOVED*Meadowlark.Foundation.Processes.ReadableRanges.<Clone>$() -> Meadowlark.Foundation.Processes.ReadableRanges!
+*REMOVED*Meadowlark.Foundation.Processes.ReadableRanges.Count.get -> int
+*REMOVED*Meadowlark.Foundation.Processes.ReadableRanges.Covers(ulong start, ulong end) -> bool
+*REMOVED*Meadowlark.Foundation.Processes.ReadableRanges.Equals(Meadowlark.Foundation.Processes.ReadableRanges? other) -> bool
+*REMOVED*Meadowlark.Foundation.Processes.ReadableRanges.With(ulong start, ulong end) -> Meadowlark.Foundation.Processes.ReadableRanges!
+*REMOVED*override Meadowlark.Foundation.Processes.ReadableRanges.Equals(object? obj) -> bool
+*REMOVED*override Meadowlark.Foundation.Processes.ReadableRanges.GetHashCode() -> int
+*REMOVED*override Meadowlark.Foundation.Processes.ReadableRanges.ToString() -> string!
+*REMOVED*static Meadowlark.Foundation.Processes.ReadableRanges.None.get -> Meadowlark.Foundation.Processes.ReadableRanges!
+*REMOVED*static Meadowlark.Foundation.Processes.ReadableRanges.operator !=(Meadowlark.Foundation.Processes.ReadableRanges? left, Meadowlark.Foundation.Processes.ReadableRanges? right) -> bool
+*REMOVED*static Meadowlark.Foundation.Processes.ReadableRanges.operator ==(Meadowlark.Foundation.Processes.ReadableRanges? left, Meadowlark.Foundation.Processes.ReadableRanges? right) -> bool
