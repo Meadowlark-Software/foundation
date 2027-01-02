@@ -14,7 +14,7 @@ Which project may reference which.
 | `Actors.Testing` | `Actors` |
 | `Actors.Web` | `Actors.Nats`, `Hosting`, for the settings, `Platform`, for the computer's name, and `Actors.Generators` as an analyzer; the ASP.NET Core framework |
 | `AppHost` | No project; the `Aspire.Hosting`, `Aspire.Hosting.Docker`, `Aspire.Hosting.Dotnet`, `Aspire.Hosting.JavaScript` and `Aspire.Hosting.PostgreSQL` packages, and `YamlDotNet`, which reads the Compose file's keys and is a security pin |
-| `AppHost.Testing` | No project; the `Aspire.Hosting` and `Aspire.Hosting.Testing` packages, and `YamlDotNet`, a security pin |
+| `AppHost.Testing` | No project; the `Aspire.Hosting` and `Aspire.Hosting.Testing` packages, and `YamlDotNet`, which finds the services in the Compose file and is a security pin |
 | `Architecture` | `Platform` |
 | `Build` | `Build.Analyzers` and `Build.CodeFixes`, packed as analyzers; the `Microsoft.CodeAnalysis.BannedApiAnalyzers` package, passed on to consumers |
 | `Build.Analyzers` | No project; the `Microsoft.CodeAnalysis.CSharp` package |

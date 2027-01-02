@@ -16,7 +16,7 @@ Angular → Web.Api.Host (endpoints from X.WebApi) → X.Services → X.Persiste
 
 | Path | What it is |
 | --- | --- |
-| `src/AppHost/` | The Aspire app host, built on the Foundation AppHost package: runs Postgres, the migration job, the API, and its client with `aspire run`; when published, puts the client's build in the API's image |
+| `src/AppHost/` | The Aspire app host, built on the Foundation AppHost package: runs Postgres, the migration job, the API, and its client with `aspire run`; when published, puts the client's build in the API's image, and writes the Docker Compose file for the server that runs the app |
 | `src/Web.Api.Host/` | The API's composition root: the web defaults, sign-in, each slice's services and endpoints, and the client's files |
 | `src/Persistence.Migrations.Host/` | The migration job: migrates each slice's schema and the host's, stores data protection keys a year ahead, maintains the application role, and exits |
 | `src/Host.Persistence/` | The data that belongs to no slice: `HostContext`, in the `host` schema, with the sessions and ASP.NET's data protection keys, which only the migration job stores, encrypted with a certificate |
@@ -25,10 +25,11 @@ Angular → Web.Api.Host (endpoints from X.WebApi) → X.Services → X.Persiste
 | `src/X.Persistence/` | Slice X's `DbContext`, in a schema of its own, its migrations, its repository, and `AddX` and `AddXMigration`, which the hosts call |
 | `src/X.WebApi/` | Slice X's endpoints, mapped by `MapX`, such as `/api/notes` |
 | `test/X.Tests/` | Slice X's tests: its service, its repository against a real Postgres, and its endpoints |
-| `test/AppHost.Tests/` | Builds the API and the migration job with the settings the app host publishes, and checks that every service can be created |
+| `test/AppHost.Tests/` | Builds the API and the migration job with the settings the app host publishes, and checks that every service can be created, and that the server can run the Compose file |
 | `test/Architecture.Tests/` | Checks that the projects follow the dependency table below, the committed API document matches the API, the API maps every slice, and the migration job migrates every context |
 | `openapi/` | The API's committed OpenAPI document, from which the client's types are generated |
 | `angular-app/` | The Angular client, created with `@meadowlark-software/schematics` |
+| `.github/workflows/` | `ci.yml`, and `deploy.yml`, which a person runs to deploy `main` |
 | `scripts/` | `add-slice.sh`, `add-migration.sh`, and `update-api.sh` |
 | `docs/agents/` | Temporary copies of the shared agent rules |
 

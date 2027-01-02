@@ -4,8 +4,8 @@ What each folder of this repository holds.
 
 | Path | What it is |
 | --- | --- |
-| `src/AppHost/` | What a service's Aspire app host shares: `AddServiceDatabase` and `WithServiceDatabase`, for Postgres with its migration job and application role; `WithHealthProbes`; `WithClient`; `WithCertificateDataProtection`; `PublishAsComposeJob`; `WithComposeMemoryLimit`; `WithComposeSetting`; `WithPackStep`, which packs a version for a server that several sites share; `AddCaddyProxy`, or `AddSharedCaddyProxy` and `AddCaddySite` for several sites on a server; and `ServiceDatabaseConventions`, for an app host that adds a role of its own |
-| `src/AppHost.Testing/` | `ProjectHost`, which builds a service's host in a test with the environment that the app host's model gives it |
+| `src/AppHost/` | What a service's Aspire app host shares: `AddServiceDatabase` and `WithServiceDatabase`, for Postgres with its migration job and application role; `WithHealthProbes`; `WithClient`; `WithCertificateDataProtection`; `PublishAsComposeJob`; `WithComposeMemoryLimit`; `WithComposeSetting`; `WithPackStep`, which packs a version for a server that several sites share; `AddCaddyProxy`, or `AddSharedCaddyProxy` and `AddCaddySite` for several sites on a server; `AddComposeSite`, which publishes an app as one of them in a single call; and `ServiceDatabaseConventions`, for an app host that adds a role of its own |
+| `src/AppHost.Testing/` | `ProjectHost`, which builds a service's host in a test with the environment that the app host's model gives it, and `PublishedComposeFile`, which publishes an app host's Compose file for a test to read |
 | `src/Build/` | Build settings, analyzer severities, and `BannedSymbols.txt`, shipped in `build/` |
 | `src/Build.Analyzers/` | Meadowlark's Roslyn analyzers, `MF0001` to `MF0015`; shipped in the Build package, and run on this repository |
 | `src/Build.CodeFixes/` | Code fixes for those analyzers; shipped in the Build package. A separate project because they need `Microsoft.CodeAnalysis.Workspaces`, which the compiler does not load |
@@ -23,7 +23,7 @@ What each folder of this repository holds.
 | `src/Processes.Windows/` | Those interfaces on Windows: the reader and `AddWindowsProcessServices` at the root. `Input/`, the only part that can change a process, holds `SendInput/`, `PostMessage/`, `Cursor/`, `Patch/`, which replaces functions in the target, and `AddWindowsInputServices` |
 | `src/Architecture/` | Architecture checks that need a whole repository or a container. Each returns what it inspected and the violations it found, and `ArchitectureAssert` fails a test on them |
 | `test/AppHost.Tests/` | Tests of the app host model, built without running it, and of the files that Aspire's Compose publisher writes from it. They run in the repository template's app host directory, so the projects the model adds are the template's; the client is in `TestClient/` |
-| `test/AppHost.Testing.Tests/` | Tests of `ProjectHost`, on entry points in `TestHosts` written like a service's `Program` |
+| `test/AppHost.Testing.Tests/` | Tests of `ProjectHost`, on entry points in `TestHosts` written like a service's `Program`, and of `PublishedComposeFile` |
 | `test/Build.Tests/` | Tests of the files that the Build package ships, read as embedded resources |
 | `test/Build.Analyzers.Tests/` | Tests of each analyzer on C# snippets compiled in memory, and of each code fix in an in-memory workspace; CI's `windows` job runs them too |
 | `test/Commands.Tests/` | Tests of which command runs, with which services, and of the exit codes |

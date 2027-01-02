@@ -7,7 +7,7 @@ repository made from the templates sets it once, as `MeadowlarkFoundationVersion
 | Package | Purpose |
 | --- | --- |
 | `Meadowlark.Foundation.AppHost` | What every service's Aspire app host shares: Postgres with a data volume, a migration job that runs first and maintains a least-privilege role, services that connect as that role, health probes on an internal port, and the service's client, run on its development server and built into the service's image when published. For Docker Compose, it adds health checks, a certificate for the data protection keys, Caddy in front of a service with its own certificate, or shared by several apps on a server, restart until stopped, jobs that run once, memory limits, settings that only the server keeps, logging to the server's journal, and a step that packs a version to send to the server. Used only by the app host |
-| `Meadowlark.Foundation.AppHost.Testing` | `ProjectHost`, which builds a service's host in a test with the environment that the app host's model gives it. The test fails if the host does not read a setting it is given, or cannot create a service. Used only by tests |
+| `Meadowlark.Foundation.AppHost.Testing` | `ProjectHost`, which builds a service's host in a test with the environment that the app host's model gives it. The test fails if the host does not read a setting it is given, or cannot create a service. `PublishedComposeFile` publishes the app host's Compose file for a test to read, and checks that a server with several sites can run it. Used only by tests |
 | `Meadowlark.Foundation.Build` | Enforcement for `csharp 1`, `6a`, `7`, `8`'s names, `9`'s positional records, `10`, `12`'s static state, `13`, `14`, `16`, `17`, `18`, `20`, and `21`, and `AGENTS 9` and `13`, in a consuming repository |
 | `Meadowlark.Foundation.Commands` | Command-line tools built from command definitions, on `System.CommandLine`. Each command declares its arguments, options, and subcommands, registers its own services, and runs in its own container. Exit codes are shared |
 | `Meadowlark.Foundation.DataProtection` | ASP.NET data protection keys that one process stores, a year ahead, and every other process only reads, with a shared application name, encryption, and a one-time copy from a previous store. Another package, such as Persistence.Postgres, provides the store |
@@ -45,9 +45,10 @@ repository made from the templates sets it once, as `MeadowlarkFoundationVersion
   implicit usings on, needs no `using` to call them. The props file in the package's `build/` folder adds their
   namespaces, and `ImplicitUsingTests` checks it against the package's public API.
 - **An Aspire app host.** Add `Meadowlark.Foundation.AppHost` beside `Aspire.Hosting.AppHost`, and call
-  `AddServiceDatabase`, `WithServiceDatabase`, and `WithHealthProbes`, as its README shows. It brings in Aspire's
+  `AddServiceDatabase`, `WithServiceDatabase`, and `WithHealthProbes`, as its README shows. `AddComposeSite` publishes the app for a server. It brings in Aspire's
   Docker, .NET, JavaScript, and PostgreSQL hosting packages.
-- **Tests of a service's host.** Add `Meadowlark.Foundation.AppHost.Testing`, and use `ProjectHost`.
+- **Tests of a service's host.** Add `Meadowlark.Foundation.AppHost.Testing`, and use `ProjectHost`, and
+  `PublishedComposeFile` for what the app host publishes.
 
 ## Defaults and deviations
 
@@ -71,7 +72,7 @@ its deviations. A deviation comes from one of two places:
 | Jobs | `Jobs`: jobs turned off, and overridden timings | `JobSchedule` |
 | DataProtection | `DataProtection`, through `SharedDataProtection.FromConfiguration`, read when the keys are first used | `SharedDataProtection`, `KeyProtectionWay` |
 | Persistence.Postgres | `ConnectionStrings`; `Persistence:ApplicationRole` | `PostgresContext`, `OutboxSettings` |
-| AppHost | The application role's password, generated and kept in the app host's user secrets; the data protection certificate's file and password, as deployment parameters | `ServiceDatabaseOptions`, and the resources `AddServiceDatabase` returns |
+| AppHost | The application role's password, generated and kept in the app host's user secrets; the data protection certificate's file and password, and the site's host name, as deployment parameters | `ServiceDatabaseOptions`, and the resources `AddServiceDatabase` returns |
 
 When you add a setting to a package, choose its column by this rule and add it to this table. A service's own settings
 follow the same rule: `AddSettings` in `Meadowlark.Foundation.Hosting` binds, checks, and registers them as the packages

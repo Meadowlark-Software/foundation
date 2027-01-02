@@ -123,6 +123,15 @@
       "valueTransform": "lowerCase",
       "replaces": "starling",
       "fileRename": "starling"
+    },
+    "upperName": {
+      "type": "generated",
+      "generator": "casing",
+      "parameters": {
+        "source": "name",
+        "toLower": false
+      },
+      "replaces": "STARLING"
     }
   },
   "sources": [
