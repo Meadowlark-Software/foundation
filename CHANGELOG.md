@@ -54,6 +54,8 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   **Replaces** a `try` and `finally` that calls `Dispose`.
 - **Upgrading** Build again. A class that implements `IMemoryReader.Dispose` explicitly implements `IDisposable.Dispose`
   instead.
+- **Removed** `ReadableRanges`, a set of address ranges that no reader or app used.
+- **Upgrading** Copy the class into the app that needs it. It is last at 0.34.0.
 
 ### Meadowlark.Foundation.Templates
 
