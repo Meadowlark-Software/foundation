@@ -20,7 +20,7 @@ namespace Meadowlark.Foundation.Processes.Windows;
 /// Disposing this reader closes the handle it owns.
 /// </para>
 /// </remarks>
-internal sealed class WindowsMemoryReader : IDisposable, IMemoryReader, IMemoryReadCounter, IReadPasses
+internal sealed class WindowsMemoryReader : IMemoryReader, IMemoryReadCounter, IReadPasses
 {
     /// <summary>The number of bytes of a region a search reads at a time.</summary>
     /// <remarks>Four mebibytes measured fastest of the sizes tried; the best size depends on the machine.</remarks>

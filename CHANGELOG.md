@@ -26,6 +26,13 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   days, so a job that failed waited that long to run again.
 - **Upgrading** Write a timing in days as `30.00:00:00`.
 
+### Meadowlark.Foundation.Processes
+
+- **Fixed** `IMemoryReader` is an `IDisposable`, so `using var reader = target.OpenReader(target.Executable);` compiles.
+  **Replaces** a `try` and `finally` that calls `Dispose`.
+- **Upgrading** Build again. A class that implements `IMemoryReader.Dispose` explicitly implements `IDisposable.Dispose`
+  instead.
+
 ### Meadowlark.Foundation.Web
 
 - **Fixed** Request validation checks the values of a dictionary, and names each field by its key, such as

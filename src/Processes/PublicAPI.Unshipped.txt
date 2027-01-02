@@ -1,1 +1,2 @@
 #nullable enable
+*REMOVED*Meadowlark.Foundation.Processes.IMemoryReader.Dispose() -> void
