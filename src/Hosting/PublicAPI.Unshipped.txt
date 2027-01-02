@@ -1,3 +1,1 @@
 #nullable enable
-static Meadowlark.Foundation.Hosting.PlainSettings.Read<TSettings>(Microsoft.Extensions.Configuration.IConfiguration! configuration, string! section) -> TSettings!
-static Meadowlark.Foundation.Hosting.PlainSettings.Read<TSettings>(Microsoft.Extensions.Configuration.IConfiguration! configuration, string! section, System.Func<TSettings!, TSettings!>! configure, params string![]! others) -> TSettings!

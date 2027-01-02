@@ -17,7 +17,6 @@ Meadowlark.Foundation.Processes.ChildHit.BackOffset.init -> void
 Meadowlark.Foundation.Processes.ChildHit.Child.get -> nint
 Meadowlark.Foundation.Processes.ChildHit.Child.init -> void
 Meadowlark.Foundation.Processes.ChildHit.ChildHit(nint Child, int BackOffset) -> void
-Meadowlark.Foundation.Processes.ChildHit.CompareTo(Meadowlark.Foundation.Processes.ChildHit? other) -> int
 Meadowlark.Foundation.Processes.ChildHit.Deconstruct(out nint Child, out int BackOffset) -> void
 Meadowlark.Foundation.Processes.ChildHit.Equals(Meadowlark.Foundation.Processes.ChildHit? other) -> bool
 Meadowlark.Foundation.Processes.ChildOffset
@@ -25,41 +24,11 @@ Meadowlark.Foundation.Processes.ChildOffset.BackOffset.get -> int
 Meadowlark.Foundation.Processes.ChildOffset.BackOffset.init -> void
 Meadowlark.Foundation.Processes.ChildOffset.ChildOffset() -> void
 Meadowlark.Foundation.Processes.ChildOffset.ChildOffset(long Start, int BackOffset) -> void
-Meadowlark.Foundation.Processes.ChildOffset.CompareTo(Meadowlark.Foundation.Processes.ChildOffset other) -> int
 Meadowlark.Foundation.Processes.ChildOffset.Deconstruct(out long Start, out int BackOffset) -> void
 Meadowlark.Foundation.Processes.ChildOffset.Equals(Meadowlark.Foundation.Processes.ChildOffset other) -> bool
 Meadowlark.Foundation.Processes.ChildOffset.Start.get -> long
 Meadowlark.Foundation.Processes.ChildOffset.Start.init -> void
-Meadowlark.Foundation.Processes.ChildScanResult
-Meadowlark.Foundation.Processes.ChildScanResult.<Clone>$() -> Meadowlark.Foundation.Processes.ChildScanResult!
-Meadowlark.Foundation.Processes.ChildScanResult.BytesScanned.get -> long
-Meadowlark.Foundation.Processes.ChildScanResult.BytesScanned.init -> void
-Meadowlark.Foundation.Processes.ChildScanResult.ChildScanResult(System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Processes.ChildOffset>! Hits, long BytesScanned, int ChunksRead, int ChunksUnreadable) -> void
-Meadowlark.Foundation.Processes.ChildScanResult.ChunksRead.get -> int
-Meadowlark.Foundation.Processes.ChildScanResult.ChunksRead.init -> void
-Meadowlark.Foundation.Processes.ChildScanResult.ChunksUnreadable.get -> int
-Meadowlark.Foundation.Processes.ChildScanResult.ChunksUnreadable.init -> void
-Meadowlark.Foundation.Processes.ChildScanResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Processes.ChildOffset>! Hits, out long BytesScanned, out int ChunksRead, out int ChunksUnreadable) -> void
-Meadowlark.Foundation.Processes.ChildScanResult.Equals(Meadowlark.Foundation.Processes.ChildScanResult? other) -> bool
-Meadowlark.Foundation.Processes.ChildScanResult.Hits.get -> System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Processes.ChildOffset>!
-Meadowlark.Foundation.Processes.ChildScanResult.Hits.init -> void
 Meadowlark.Foundation.Processes.ChildSearch
-Meadowlark.Foundation.Processes.ChildSearchResult
-Meadowlark.Foundation.Processes.ChildSearchResult.<Clone>$() -> Meadowlark.Foundation.Processes.ChildSearchResult!
-Meadowlark.Foundation.Processes.ChildSearchResult.BytesScanned.get -> long
-Meadowlark.Foundation.Processes.ChildSearchResult.BytesScanned.init -> void
-Meadowlark.Foundation.Processes.ChildSearchResult.ChildSearchResult(System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Processes.ChildHit!>! Hits, long BytesScanned, int RegionsScanned, int ChunksUnreadable, bool StoppedAtBudget) -> void
-Meadowlark.Foundation.Processes.ChildSearchResult.ChunksUnreadable.get -> int
-Meadowlark.Foundation.Processes.ChildSearchResult.ChunksUnreadable.init -> void
-Meadowlark.Foundation.Processes.ChildSearchResult.Count.get -> int
-Meadowlark.Foundation.Processes.ChildSearchResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Processes.ChildHit!>! Hits, out long BytesScanned, out int RegionsScanned, out int ChunksUnreadable, out bool StoppedAtBudget) -> void
-Meadowlark.Foundation.Processes.ChildSearchResult.Equals(Meadowlark.Foundation.Processes.ChildSearchResult? other) -> bool
-Meadowlark.Foundation.Processes.ChildSearchResult.Hits.get -> System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Processes.ChildHit!>!
-Meadowlark.Foundation.Processes.ChildSearchResult.Hits.init -> void
-Meadowlark.Foundation.Processes.ChildSearchResult.RegionsScanned.get -> int
-Meadowlark.Foundation.Processes.ChildSearchResult.RegionsScanned.init -> void
-Meadowlark.Foundation.Processes.ChildSearchResult.StoppedAtBudget.get -> bool
-Meadowlark.Foundation.Processes.ChildSearchResult.StoppedAtBudget.init -> void
 Meadowlark.Foundation.Processes.ChunkedScan
 Meadowlark.Foundation.Processes.ChunkedScan.ChunkVisitor
 Meadowlark.Foundation.Processes.ChunkedScan.ChunkWalk
@@ -84,19 +53,6 @@ Meadowlark.Foundation.Processes.ChunkPlan.RequireOverlap(int required, string! w
 Meadowlark.Foundation.Processes.ChunkPlan.Spans.get -> System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Processes.ChunkSpan>!
 Meadowlark.Foundation.Processes.ChunkPlan.Stride.get -> int
 Meadowlark.Foundation.Processes.ChunkReader
-Meadowlark.Foundation.Processes.ChunkScanResult
-Meadowlark.Foundation.Processes.ChunkScanResult.<Clone>$() -> Meadowlark.Foundation.Processes.ChunkScanResult!
-Meadowlark.Foundation.Processes.ChunkScanResult.BytesScanned.get -> long
-Meadowlark.Foundation.Processes.ChunkScanResult.BytesScanned.init -> void
-Meadowlark.Foundation.Processes.ChunkScanResult.ChunkScanResult(System.Collections.Generic.IReadOnlyList<long>! Offsets, long BytesScanned, int ChunksRead, int ChunksUnreadable) -> void
-Meadowlark.Foundation.Processes.ChunkScanResult.ChunksRead.get -> int
-Meadowlark.Foundation.Processes.ChunkScanResult.ChunksRead.init -> void
-Meadowlark.Foundation.Processes.ChunkScanResult.ChunksUnreadable.get -> int
-Meadowlark.Foundation.Processes.ChunkScanResult.ChunksUnreadable.init -> void
-Meadowlark.Foundation.Processes.ChunkScanResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<long>! Offsets, out long BytesScanned, out int ChunksRead, out int ChunksUnreadable) -> void
-Meadowlark.Foundation.Processes.ChunkScanResult.Equals(Meadowlark.Foundation.Processes.ChunkScanResult? other) -> bool
-Meadowlark.Foundation.Processes.ChunkScanResult.Offsets.get -> System.Collections.Generic.IReadOnlyList<long>!
-Meadowlark.Foundation.Processes.ChunkScanResult.Offsets.init -> void
 Meadowlark.Foundation.Processes.ChunkSpan
 Meadowlark.Foundation.Processes.ChunkSpan.ChunkSpan() -> void
 Meadowlark.Foundation.Processes.ChunkSpan.ChunkSpan(long Offset, int Count) -> void
@@ -122,12 +78,7 @@ Meadowlark.Foundation.Processes.IMemoryReader.BufferPool.get -> System.Buffers.A
 Meadowlark.Foundation.Processes.IMemoryReader.ChunkSize.get -> int
 Meadowlark.Foundation.Processes.IMemoryReader.ChunksOf(Meadowlark.Foundation.Processes.MemoryRegion region) -> Meadowlark.Foundation.Processes.ChunkReader!
 Meadowlark.Foundation.Processes.IMemoryReader.Describe(Meadowlark.Foundation.Processes.MemoryRegion region) -> string!
-Meadowlark.Foundation.Processes.IMemoryReader.Dispose() -> void
 Meadowlark.Foundation.Processes.IMemoryReader.EnsurePointer(nint value, string! what) -> nint
-Meadowlark.Foundation.Processes.IMemoryReader.FindBytes(System.ReadOnlySpan<byte> needle, Meadowlark.Foundation.Processes.MemoryScope scope, int maximum = 8, long maximumBytes = 17179869184) -> Meadowlark.Foundation.Processes.MemorySearchResult!
-Meadowlark.Foundation.Processes.IMemoryReader.FindChild(nint parent, int? backOffset, int span, Meadowlark.Foundation.Processes.MemoryScope scope, int maximum = 64, long maximumBytes = 17179869184) -> Meadowlark.Foundation.Processes.ChildSearchResult!
-Meadowlark.Foundation.Processes.IMemoryReader.FindPointersInto(nint start, long length, Meadowlark.Foundation.Processes.MemoryScope scope, int maximum = 64, long maximumBytes = 17179869184) -> Meadowlark.Foundation.Processes.PointerSearchResult!
-Meadowlark.Foundation.Processes.IMemoryReader.FindPointersTo(System.Collections.Generic.IReadOnlyCollection<nint>! values, Meadowlark.Foundation.Processes.MemoryScope scope, int maximum = 64, long maximumBytes = 17179869184) -> Meadowlark.Foundation.Processes.PointerSearchResult!
 Meadowlark.Foundation.Processes.IMemoryReader.IsMapped(nint address) -> bool
 Meadowlark.Foundation.Processes.IMemoryReader.Module.get -> Meadowlark.Foundation.Processes.ModuleImage!
 Meadowlark.Foundation.Processes.IMemoryReader.Parallelism.get -> int
@@ -281,22 +232,6 @@ Meadowlark.Foundation.Processes.MemoryScope.Image = 4 -> Meadowlark.Foundation.P
 Meadowlark.Foundation.Processes.MemoryScope.Mapped = 2 -> Meadowlark.Foundation.Processes.MemoryScope
 Meadowlark.Foundation.Processes.MemoryScope.Private = 1 -> Meadowlark.Foundation.Processes.MemoryScope
 Meadowlark.Foundation.Processes.MemoryScope.Searchable = Meadowlark.Foundation.Processes.MemoryScope.Private | Meadowlark.Foundation.Processes.MemoryScope.Mapped -> Meadowlark.Foundation.Processes.MemoryScope
-Meadowlark.Foundation.Processes.MemorySearchResult
-Meadowlark.Foundation.Processes.MemorySearchResult.<Clone>$() -> Meadowlark.Foundation.Processes.MemorySearchResult!
-Meadowlark.Foundation.Processes.MemorySearchResult.BytesScanned.get -> long
-Meadowlark.Foundation.Processes.MemorySearchResult.BytesScanned.init -> void
-Meadowlark.Foundation.Processes.MemorySearchResult.ChunksUnreadable.get -> int
-Meadowlark.Foundation.Processes.MemorySearchResult.ChunksUnreadable.init -> void
-Meadowlark.Foundation.Processes.MemorySearchResult.Count.get -> int
-Meadowlark.Foundation.Processes.MemorySearchResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<nint>! Hits, out long BytesScanned, out int RegionsScanned, out int ChunksUnreadable, out bool StoppedAtBudget) -> void
-Meadowlark.Foundation.Processes.MemorySearchResult.Equals(Meadowlark.Foundation.Processes.MemorySearchResult? other) -> bool
-Meadowlark.Foundation.Processes.MemorySearchResult.Hits.get -> System.Collections.Generic.IReadOnlyList<nint>!
-Meadowlark.Foundation.Processes.MemorySearchResult.Hits.init -> void
-Meadowlark.Foundation.Processes.MemorySearchResult.MemorySearchResult(System.Collections.Generic.IReadOnlyList<nint>! Hits, long BytesScanned, int RegionsScanned, int ChunksUnreadable, bool StoppedAtBudget) -> void
-Meadowlark.Foundation.Processes.MemorySearchResult.RegionsScanned.get -> int
-Meadowlark.Foundation.Processes.MemorySearchResult.RegionsScanned.init -> void
-Meadowlark.Foundation.Processes.MemorySearchResult.StoppedAtBudget.get -> bool
-Meadowlark.Foundation.Processes.MemorySearchResult.StoppedAtBudget.init -> void
 Meadowlark.Foundation.Processes.ModuleImage
 Meadowlark.Foundation.Processes.ModuleImage.<Clone>$() -> Meadowlark.Foundation.Processes.ModuleImage!
 Meadowlark.Foundation.Processes.ModuleImage.BaseAddress.get -> nint
@@ -336,7 +271,6 @@ Meadowlark.Foundation.Processes.ModuleScanResult.SpansUnreadable.get -> int
 Meadowlark.Foundation.Processes.ModuleScanResult.SpansUnreadable.init -> void
 Meadowlark.Foundation.Processes.PointerHit
 Meadowlark.Foundation.Processes.PointerHit.<Clone>$() -> Meadowlark.Foundation.Processes.PointerHit!
-Meadowlark.Foundation.Processes.PointerHit.CompareTo(Meadowlark.Foundation.Processes.PointerHit? other) -> int
 Meadowlark.Foundation.Processes.PointerHit.Deconstruct(out nint Where, out nint Target) -> void
 Meadowlark.Foundation.Processes.PointerHit.Equals(Meadowlark.Foundation.Processes.PointerHit? other) -> bool
 Meadowlark.Foundation.Processes.PointerHit.PointerHit(nint Where, nint Target) -> void
@@ -344,32 +278,8 @@ Meadowlark.Foundation.Processes.PointerHit.Target.get -> nint
 Meadowlark.Foundation.Processes.PointerHit.Target.init -> void
 Meadowlark.Foundation.Processes.PointerHit.Where.get -> nint
 Meadowlark.Foundation.Processes.PointerHit.Where.init -> void
-Meadowlark.Foundation.Processes.PointerSearchResult
-Meadowlark.Foundation.Processes.PointerSearchResult.<Clone>$() -> Meadowlark.Foundation.Processes.PointerSearchResult!
-Meadowlark.Foundation.Processes.PointerSearchResult.BytesScanned.get -> long
-Meadowlark.Foundation.Processes.PointerSearchResult.BytesScanned.init -> void
-Meadowlark.Foundation.Processes.PointerSearchResult.ChunksUnreadable.get -> int
-Meadowlark.Foundation.Processes.PointerSearchResult.ChunksUnreadable.init -> void
-Meadowlark.Foundation.Processes.PointerSearchResult.Count.get -> int
-Meadowlark.Foundation.Processes.PointerSearchResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Processes.PointerHit!>! Hits, out long BytesScanned, out int RegionsScanned, out int ChunksUnreadable, out bool StoppedAtBudget) -> void
-Meadowlark.Foundation.Processes.PointerSearchResult.Equals(Meadowlark.Foundation.Processes.PointerSearchResult? other) -> bool
-Meadowlark.Foundation.Processes.PointerSearchResult.Hits.get -> System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Processes.PointerHit!>!
-Meadowlark.Foundation.Processes.PointerSearchResult.Hits.init -> void
-Meadowlark.Foundation.Processes.PointerSearchResult.PointerSearchResult(System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Processes.PointerHit!>! Hits, long BytesScanned, int RegionsScanned, int ChunksUnreadable, bool StoppedAtBudget) -> void
-Meadowlark.Foundation.Processes.PointerSearchResult.RegionsScanned.get -> int
-Meadowlark.Foundation.Processes.PointerSearchResult.RegionsScanned.init -> void
-Meadowlark.Foundation.Processes.PointerSearchResult.StoppedAtBudget.get -> bool
-Meadowlark.Foundation.Processes.PointerSearchResult.StoppedAtBudget.init -> void
-Meadowlark.Foundation.Processes.ReadableRanges
-Meadowlark.Foundation.Processes.ReadableRanges.<Clone>$() -> Meadowlark.Foundation.Processes.ReadableRanges!
-Meadowlark.Foundation.Processes.ReadableRanges.Count.get -> int
-Meadowlark.Foundation.Processes.ReadableRanges.Covers(ulong start, ulong end) -> bool
-Meadowlark.Foundation.Processes.ReadableRanges.Equals(Meadowlark.Foundation.Processes.ReadableRanges? other) -> bool
-Meadowlark.Foundation.Processes.ReadableRanges.With(ulong start, ulong end) -> Meadowlark.Foundation.Processes.ReadableRanges!
 Meadowlark.Foundation.Processes.RegionSearch
-Meadowlark.Foundation.Processes.SearchResultText
 Meadowlark.Foundation.Processes.ValueOffset
-Meadowlark.Foundation.Processes.ValueOffset.CompareTo(Meadowlark.Foundation.Processes.ValueOffset other) -> int
 Meadowlark.Foundation.Processes.ValueOffset.Deconstruct(out long Offset, out long Value) -> void
 Meadowlark.Foundation.Processes.ValueOffset.Equals(Meadowlark.Foundation.Processes.ValueOffset other) -> bool
 Meadowlark.Foundation.Processes.ValueOffset.Offset.get -> long
@@ -378,19 +288,6 @@ Meadowlark.Foundation.Processes.ValueOffset.Value.get -> long
 Meadowlark.Foundation.Processes.ValueOffset.Value.init -> void
 Meadowlark.Foundation.Processes.ValueOffset.ValueOffset() -> void
 Meadowlark.Foundation.Processes.ValueOffset.ValueOffset(long Offset, long Value) -> void
-Meadowlark.Foundation.Processes.ValueScanResult
-Meadowlark.Foundation.Processes.ValueScanResult.<Clone>$() -> Meadowlark.Foundation.Processes.ValueScanResult!
-Meadowlark.Foundation.Processes.ValueScanResult.BytesScanned.get -> long
-Meadowlark.Foundation.Processes.ValueScanResult.BytesScanned.init -> void
-Meadowlark.Foundation.Processes.ValueScanResult.ChunksRead.get -> int
-Meadowlark.Foundation.Processes.ValueScanResult.ChunksRead.init -> void
-Meadowlark.Foundation.Processes.ValueScanResult.ChunksUnreadable.get -> int
-Meadowlark.Foundation.Processes.ValueScanResult.ChunksUnreadable.init -> void
-Meadowlark.Foundation.Processes.ValueScanResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Processes.ValueOffset>! Hits, out long BytesScanned, out int ChunksRead, out int ChunksUnreadable) -> void
-Meadowlark.Foundation.Processes.ValueScanResult.Equals(Meadowlark.Foundation.Processes.ValueScanResult? other) -> bool
-Meadowlark.Foundation.Processes.ValueScanResult.Hits.get -> System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Processes.ValueOffset>!
-Meadowlark.Foundation.Processes.ValueScanResult.Hits.init -> void
-Meadowlark.Foundation.Processes.ValueScanResult.ValueScanResult(System.Collections.Generic.IReadOnlyList<Meadowlark.Foundation.Processes.ValueOffset>! Hits, long BytesScanned, int ChunksRead, int ChunksUnreadable) -> void
 Meadowlark.Foundation.Processes.WindowLayout
 Meadowlark.Foundation.Processes.WindowLayout.<Clone>$() -> Meadowlark.Foundation.Processes.WindowLayout!
 Meadowlark.Foundation.Processes.WindowLayout.ClientHeight.get -> int
@@ -428,19 +325,10 @@ override Meadowlark.Foundation.Processes.ChildHit.Equals(object? obj) -> bool
 override Meadowlark.Foundation.Processes.ChildHit.GetHashCode() -> int
 override Meadowlark.Foundation.Processes.ChildHit.ToString() -> string!
 override Meadowlark.Foundation.Processes.ChildOffset.GetHashCode() -> int
-override Meadowlark.Foundation.Processes.ChildScanResult.Equals(object? obj) -> bool
-override Meadowlark.Foundation.Processes.ChildScanResult.GetHashCode() -> int
-override Meadowlark.Foundation.Processes.ChildScanResult.ToString() -> string!
-override Meadowlark.Foundation.Processes.ChildSearchResult.Equals(object? obj) -> bool
-override Meadowlark.Foundation.Processes.ChildSearchResult.GetHashCode() -> int
-override Meadowlark.Foundation.Processes.ChildSearchResult.ToString() -> string!
 override Meadowlark.Foundation.Processes.ChunkedScan.ChunkWalk.GetHashCode() -> int
 override Meadowlark.Foundation.Processes.ChunkPlan.Equals(object? obj) -> bool
 override Meadowlark.Foundation.Processes.ChunkPlan.GetHashCode() -> int
 override Meadowlark.Foundation.Processes.ChunkPlan.ToString() -> string!
-override Meadowlark.Foundation.Processes.ChunkScanResult.Equals(object? obj) -> bool
-override Meadowlark.Foundation.Processes.ChunkScanResult.GetHashCode() -> int
-override Meadowlark.Foundation.Processes.ChunkScanResult.ToString() -> string!
 override Meadowlark.Foundation.Processes.ChunkSpan.GetHashCode() -> int
 override Meadowlark.Foundation.Processes.DiscretePoint.GetHashCode() -> int
 override Meadowlark.Foundation.Processes.DiscretePoint.ToString() -> string!
@@ -452,9 +340,6 @@ override Meadowlark.Foundation.Processes.MemoryReadCounts.GetHashCode() -> int
 override Meadowlark.Foundation.Processes.MemoryReadCounts.ToString() -> string!
 override Meadowlark.Foundation.Processes.MemoryRegion.GetHashCode() -> int
 override Meadowlark.Foundation.Processes.MemoryRegion.ToString() -> string!
-override Meadowlark.Foundation.Processes.MemorySearchResult.Equals(object? obj) -> bool
-override Meadowlark.Foundation.Processes.MemorySearchResult.GetHashCode() -> int
-override Meadowlark.Foundation.Processes.MemorySearchResult.ToString() -> string!
 override Meadowlark.Foundation.Processes.ModuleImage.Equals(object? obj) -> bool
 override Meadowlark.Foundation.Processes.ModuleImage.GetHashCode() -> int
 override Meadowlark.Foundation.Processes.ModuleImage.ToString() -> string!
@@ -464,16 +349,7 @@ override Meadowlark.Foundation.Processes.ModuleScanResult.ToString() -> string!
 override Meadowlark.Foundation.Processes.PointerHit.Equals(object? obj) -> bool
 override Meadowlark.Foundation.Processes.PointerHit.GetHashCode() -> int
 override Meadowlark.Foundation.Processes.PointerHit.ToString() -> string!
-override Meadowlark.Foundation.Processes.PointerSearchResult.Equals(object? obj) -> bool
-override Meadowlark.Foundation.Processes.PointerSearchResult.GetHashCode() -> int
-override Meadowlark.Foundation.Processes.PointerSearchResult.ToString() -> string!
-override Meadowlark.Foundation.Processes.ReadableRanges.Equals(object? obj) -> bool
-override Meadowlark.Foundation.Processes.ReadableRanges.GetHashCode() -> int
-override Meadowlark.Foundation.Processes.ReadableRanges.ToString() -> string!
 override Meadowlark.Foundation.Processes.ValueOffset.GetHashCode() -> int
-override Meadowlark.Foundation.Processes.ValueScanResult.Equals(object? obj) -> bool
-override Meadowlark.Foundation.Processes.ValueScanResult.GetHashCode() -> int
-override Meadowlark.Foundation.Processes.ValueScanResult.ToString() -> string!
 override Meadowlark.Foundation.Processes.WindowLayout.Equals(object? obj) -> bool
 override Meadowlark.Foundation.Processes.WindowLayout.GetHashCode() -> int
 override Meadowlark.Foundation.Processes.WindowLayout.ToString() -> string!
@@ -486,38 +362,19 @@ static Meadowlark.Foundation.Processes.BytePattern.operator !=(Meadowlark.Founda
 static Meadowlark.Foundation.Processes.BytePattern.operator ==(Meadowlark.Foundation.Processes.BytePattern? left, Meadowlark.Foundation.Processes.BytePattern? right) -> bool
 static Meadowlark.Foundation.Processes.BytePattern.Parse(string! text) -> Meadowlark.Foundation.Processes.BytePattern!
 static Meadowlark.Foundation.Processes.ChildHit.operator !=(Meadowlark.Foundation.Processes.ChildHit? left, Meadowlark.Foundation.Processes.ChildHit? right) -> bool
-static Meadowlark.Foundation.Processes.ChildHit.operator <(Meadowlark.Foundation.Processes.ChildHit? left, Meadowlark.Foundation.Processes.ChildHit? right) -> bool
-static Meadowlark.Foundation.Processes.ChildHit.operator <=(Meadowlark.Foundation.Processes.ChildHit? left, Meadowlark.Foundation.Processes.ChildHit? right) -> bool
 static Meadowlark.Foundation.Processes.ChildHit.operator ==(Meadowlark.Foundation.Processes.ChildHit? left, Meadowlark.Foundation.Processes.ChildHit? right) -> bool
-static Meadowlark.Foundation.Processes.ChildHit.operator >(Meadowlark.Foundation.Processes.ChildHit? left, Meadowlark.Foundation.Processes.ChildHit? right) -> bool
-static Meadowlark.Foundation.Processes.ChildHit.operator >=(Meadowlark.Foundation.Processes.ChildHit? left, Meadowlark.Foundation.Processes.ChildHit? right) -> bool
 static Meadowlark.Foundation.Processes.ChildOffset.operator !=(Meadowlark.Foundation.Processes.ChildOffset left, Meadowlark.Foundation.Processes.ChildOffset right) -> bool
-static Meadowlark.Foundation.Processes.ChildOffset.operator <(Meadowlark.Foundation.Processes.ChildOffset left, Meadowlark.Foundation.Processes.ChildOffset right) -> bool
-static Meadowlark.Foundation.Processes.ChildOffset.operator <=(Meadowlark.Foundation.Processes.ChildOffset left, Meadowlark.Foundation.Processes.ChildOffset right) -> bool
 static Meadowlark.Foundation.Processes.ChildOffset.operator ==(Meadowlark.Foundation.Processes.ChildOffset left, Meadowlark.Foundation.Processes.ChildOffset right) -> bool
-static Meadowlark.Foundation.Processes.ChildOffset.operator >(Meadowlark.Foundation.Processes.ChildOffset left, Meadowlark.Foundation.Processes.ChildOffset right) -> bool
-static Meadowlark.Foundation.Processes.ChildOffset.operator >=(Meadowlark.Foundation.Processes.ChildOffset left, Meadowlark.Foundation.Processes.ChildOffset right) -> bool
-static Meadowlark.Foundation.Processes.ChildScanResult.operator !=(Meadowlark.Foundation.Processes.ChildScanResult? left, Meadowlark.Foundation.Processes.ChildScanResult? right) -> bool
-static Meadowlark.Foundation.Processes.ChildScanResult.operator ==(Meadowlark.Foundation.Processes.ChildScanResult? left, Meadowlark.Foundation.Processes.ChildScanResult? right) -> bool
 static Meadowlark.Foundation.Processes.ChildSearch.Offsets(int span) -> System.Collections.Generic.IReadOnlyList<int>!
 static Meadowlark.Foundation.Processes.ChildSearch.StartsWithin(int chunkLength, int matchOffset, int span, System.Collections.Generic.IReadOnlyList<int>! offsets) -> System.Collections.Generic.IEnumerable<int>!
-static Meadowlark.Foundation.Processes.ChildSearchResult.operator !=(Meadowlark.Foundation.Processes.ChildSearchResult? left, Meadowlark.Foundation.Processes.ChildSearchResult? right) -> bool
-static Meadowlark.Foundation.Processes.ChildSearchResult.operator ==(Meadowlark.Foundation.Processes.ChildSearchResult? left, Meadowlark.Foundation.Processes.ChildSearchResult? right) -> bool
 static Meadowlark.Foundation.Processes.ChunkedScan.ChunkWalk.operator !=(Meadowlark.Foundation.Processes.ChunkedScan.ChunkWalk left, Meadowlark.Foundation.Processes.ChunkedScan.ChunkWalk right) -> bool
 static Meadowlark.Foundation.Processes.ChunkedScan.ChunkWalk.operator ==(Meadowlark.Foundation.Processes.ChunkedScan.ChunkWalk left, Meadowlark.Foundation.Processes.ChunkedScan.ChunkWalk right) -> bool
-static Meadowlark.Foundation.Processes.ChunkedScan.FindChildren(Meadowlark.Foundation.Processes.ChunkPlan! plan, Meadowlark.Foundation.Processes.ChunkReader! read, long parent, int span, System.Collections.Generic.IReadOnlyList<int>! backOffsets, int maximum, long maximumBytes = 9223372036854775807, System.Buffers.ArrayPool<byte>? pool = null) -> Meadowlark.Foundation.Processes.ChildScanResult!
-static Meadowlark.Foundation.Processes.ChunkedScan.FindSequence(Meadowlark.Foundation.Processes.ChunkPlan! plan, Meadowlark.Foundation.Processes.ChunkReader! read, System.ReadOnlySpan<byte> needle, int maximum, long maximumBytes = 9223372036854775807, System.Buffers.ArrayPool<byte>? pool = null) -> Meadowlark.Foundation.Processes.ChunkScanResult!
-static Meadowlark.Foundation.Processes.ChunkedScan.FindValue(Meadowlark.Foundation.Processes.ChunkPlan! plan, Meadowlark.Foundation.Processes.ChunkReader! read, long value, int maximum, long maximumBytes = 9223372036854775807, System.Buffers.ArrayPool<byte>? pool = null) -> Meadowlark.Foundation.Processes.ValueScanResult!
-static Meadowlark.Foundation.Processes.ChunkedScan.FindValues(Meadowlark.Foundation.Processes.ChunkPlan! plan, Meadowlark.Foundation.Processes.ChunkReader! read, System.Collections.Generic.IReadOnlyCollection<long>! values, int maximum, long maximumBytes = 9223372036854775807, System.Buffers.ArrayPool<byte>? pool = null) -> Meadowlark.Foundation.Processes.ValueScanResult!
-static Meadowlark.Foundation.Processes.ChunkedScan.FindValuesInRange(Meadowlark.Foundation.Processes.ChunkPlan! plan, Meadowlark.Foundation.Processes.ChunkReader! read, long start, long length, int maximum, long maximumBytes = 9223372036854775807, System.Buffers.ArrayPool<byte>? pool = null) -> Meadowlark.Foundation.Processes.ValueScanResult!
 static Meadowlark.Foundation.Processes.ChunkedScan.Walk(Meadowlark.Foundation.Processes.ChunkPlan! plan, Meadowlark.Foundation.Processes.ChunkReader! read, long maximumBytes, System.Buffers.ArrayPool<byte>? pool, Meadowlark.Foundation.Processes.ChunkedScan.ChunkVisitor! visit) -> Meadowlark.Foundation.Processes.ChunkedScan.ChunkWalk
 static Meadowlark.Foundation.Processes.ChunkPlan.For(long length, int chunkSize, int overlap) -> Meadowlark.Foundation.Processes.ChunkPlan!
 static Meadowlark.Foundation.Processes.ChunkPlan.ForNeedle(long length, int chunkSize, int needleLength) -> Meadowlark.Foundation.Processes.ChunkPlan!
 static Meadowlark.Foundation.Processes.ChunkPlan.ForSpan(long length, int chunkSize, int span) -> Meadowlark.Foundation.Processes.ChunkPlan!
 static Meadowlark.Foundation.Processes.ChunkPlan.operator !=(Meadowlark.Foundation.Processes.ChunkPlan? left, Meadowlark.Foundation.Processes.ChunkPlan? right) -> bool
 static Meadowlark.Foundation.Processes.ChunkPlan.operator ==(Meadowlark.Foundation.Processes.ChunkPlan? left, Meadowlark.Foundation.Processes.ChunkPlan? right) -> bool
-static Meadowlark.Foundation.Processes.ChunkScanResult.operator !=(Meadowlark.Foundation.Processes.ChunkScanResult? left, Meadowlark.Foundation.Processes.ChunkScanResult? right) -> bool
-static Meadowlark.Foundation.Processes.ChunkScanResult.operator ==(Meadowlark.Foundation.Processes.ChunkScanResult? left, Meadowlark.Foundation.Processes.ChunkScanResult? right) -> bool
 static Meadowlark.Foundation.Processes.ChunkSpan.operator !=(Meadowlark.Foundation.Processes.ChunkSpan left, Meadowlark.Foundation.Processes.ChunkSpan right) -> bool
 static Meadowlark.Foundation.Processes.ChunkSpan.operator ==(Meadowlark.Foundation.Processes.ChunkSpan left, Meadowlark.Foundation.Processes.ChunkSpan right) -> bool
 static Meadowlark.Foundation.Processes.DiscretePoint.operator !=(Meadowlark.Foundation.Processes.DiscretePoint left, Meadowlark.Foundation.Processes.DiscretePoint right) -> bool
@@ -529,37 +386,14 @@ static Meadowlark.Foundation.Processes.MemoryReadCounts.operator !=(Meadowlark.F
 static Meadowlark.Foundation.Processes.MemoryReadCounts.operator ==(Meadowlark.Foundation.Processes.MemoryReadCounts? left, Meadowlark.Foundation.Processes.MemoryReadCounts? right) -> bool
 static Meadowlark.Foundation.Processes.MemoryRegion.operator !=(Meadowlark.Foundation.Processes.MemoryRegion left, Meadowlark.Foundation.Processes.MemoryRegion right) -> bool
 static Meadowlark.Foundation.Processes.MemoryRegion.operator ==(Meadowlark.Foundation.Processes.MemoryRegion left, Meadowlark.Foundation.Processes.MemoryRegion right) -> bool
-static Meadowlark.Foundation.Processes.MemorySearchResult.operator !=(Meadowlark.Foundation.Processes.MemorySearchResult? left, Meadowlark.Foundation.Processes.MemorySearchResult? right) -> bool
-static Meadowlark.Foundation.Processes.MemorySearchResult.operator ==(Meadowlark.Foundation.Processes.MemorySearchResult? left, Meadowlark.Foundation.Processes.MemorySearchResult? right) -> bool
 static Meadowlark.Foundation.Processes.ModuleImage.operator !=(Meadowlark.Foundation.Processes.ModuleImage? left, Meadowlark.Foundation.Processes.ModuleImage? right) -> bool
 static Meadowlark.Foundation.Processes.ModuleImage.operator ==(Meadowlark.Foundation.Processes.ModuleImage? left, Meadowlark.Foundation.Processes.ModuleImage? right) -> bool
 static Meadowlark.Foundation.Processes.ModuleScanResult.operator !=(Meadowlark.Foundation.Processes.ModuleScanResult? left, Meadowlark.Foundation.Processes.ModuleScanResult? right) -> bool
 static Meadowlark.Foundation.Processes.ModuleScanResult.operator ==(Meadowlark.Foundation.Processes.ModuleScanResult? left, Meadowlark.Foundation.Processes.ModuleScanResult? right) -> bool
 static Meadowlark.Foundation.Processes.PointerHit.operator !=(Meadowlark.Foundation.Processes.PointerHit? left, Meadowlark.Foundation.Processes.PointerHit? right) -> bool
-static Meadowlark.Foundation.Processes.PointerHit.operator <(Meadowlark.Foundation.Processes.PointerHit? left, Meadowlark.Foundation.Processes.PointerHit? right) -> bool
-static Meadowlark.Foundation.Processes.PointerHit.operator <=(Meadowlark.Foundation.Processes.PointerHit? left, Meadowlark.Foundation.Processes.PointerHit? right) -> bool
 static Meadowlark.Foundation.Processes.PointerHit.operator ==(Meadowlark.Foundation.Processes.PointerHit? left, Meadowlark.Foundation.Processes.PointerHit? right) -> bool
-static Meadowlark.Foundation.Processes.PointerHit.operator >(Meadowlark.Foundation.Processes.PointerHit? left, Meadowlark.Foundation.Processes.PointerHit? right) -> bool
-static Meadowlark.Foundation.Processes.PointerHit.operator >=(Meadowlark.Foundation.Processes.PointerHit? left, Meadowlark.Foundation.Processes.PointerHit? right) -> bool
-static Meadowlark.Foundation.Processes.PointerSearchResult.operator !=(Meadowlark.Foundation.Processes.PointerSearchResult? left, Meadowlark.Foundation.Processes.PointerSearchResult? right) -> bool
-static Meadowlark.Foundation.Processes.PointerSearchResult.operator ==(Meadowlark.Foundation.Processes.PointerSearchResult? left, Meadowlark.Foundation.Processes.PointerSearchResult? right) -> bool
-static Meadowlark.Foundation.Processes.ReadableRanges.None.get -> Meadowlark.Foundation.Processes.ReadableRanges!
-static Meadowlark.Foundation.Processes.ReadableRanges.operator !=(Meadowlark.Foundation.Processes.ReadableRanges? left, Meadowlark.Foundation.Processes.ReadableRanges? right) -> bool
-static Meadowlark.Foundation.Processes.ReadableRanges.operator ==(Meadowlark.Foundation.Processes.ReadableRanges? left, Meadowlark.Foundation.Processes.ReadableRanges? right) -> bool
-static Meadowlark.Foundation.Processes.RegionSearch.FindBytes(Meadowlark.Foundation.Processes.IMemoryReader! reader, System.ReadOnlySpan<byte> needle, Meadowlark.Foundation.Processes.MemoryScope scope, int maximum, long maximumBytes) -> Meadowlark.Foundation.Processes.MemorySearchResult!
-static Meadowlark.Foundation.Processes.RegionSearch.FindChild(Meadowlark.Foundation.Processes.IMemoryReader! reader, nint parent, int? backOffset, int span, Meadowlark.Foundation.Processes.MemoryScope scope, int maximum, long maximumBytes) -> Meadowlark.Foundation.Processes.ChildSearchResult!
-static Meadowlark.Foundation.Processes.RegionSearch.FindPointersInto(Meadowlark.Foundation.Processes.IMemoryReader! reader, nint start, long length, Meadowlark.Foundation.Processes.MemoryScope scope, int maximum, long maximumBytes) -> Meadowlark.Foundation.Processes.PointerSearchResult!
-static Meadowlark.Foundation.Processes.RegionSearch.FindPointersTo(Meadowlark.Foundation.Processes.IMemoryReader! reader, System.Collections.Generic.IReadOnlyCollection<nint>! values, Meadowlark.Foundation.Processes.MemoryScope scope, int maximum, long maximumBytes) -> Meadowlark.Foundation.Processes.PointerSearchResult!
-static Meadowlark.Foundation.Processes.SearchResultText.Truncated(bool stopped) -> string!
-static Meadowlark.Foundation.Processes.SearchResultText.Unreadable(int chunks) -> string!
 static Meadowlark.Foundation.Processes.ValueOffset.operator !=(Meadowlark.Foundation.Processes.ValueOffset left, Meadowlark.Foundation.Processes.ValueOffset right) -> bool
-static Meadowlark.Foundation.Processes.ValueOffset.operator <(Meadowlark.Foundation.Processes.ValueOffset left, Meadowlark.Foundation.Processes.ValueOffset right) -> bool
-static Meadowlark.Foundation.Processes.ValueOffset.operator <=(Meadowlark.Foundation.Processes.ValueOffset left, Meadowlark.Foundation.Processes.ValueOffset right) -> bool
 static Meadowlark.Foundation.Processes.ValueOffset.operator ==(Meadowlark.Foundation.Processes.ValueOffset left, Meadowlark.Foundation.Processes.ValueOffset right) -> bool
-static Meadowlark.Foundation.Processes.ValueOffset.operator >(Meadowlark.Foundation.Processes.ValueOffset left, Meadowlark.Foundation.Processes.ValueOffset right) -> bool
-static Meadowlark.Foundation.Processes.ValueOffset.operator >=(Meadowlark.Foundation.Processes.ValueOffset left, Meadowlark.Foundation.Processes.ValueOffset right) -> bool
-static Meadowlark.Foundation.Processes.ValueScanResult.operator !=(Meadowlark.Foundation.Processes.ValueScanResult? left, Meadowlark.Foundation.Processes.ValueScanResult? right) -> bool
-static Meadowlark.Foundation.Processes.ValueScanResult.operator ==(Meadowlark.Foundation.Processes.ValueScanResult? left, Meadowlark.Foundation.Processes.ValueScanResult? right) -> bool
 static Meadowlark.Foundation.Processes.WindowLayout.operator !=(Meadowlark.Foundation.Processes.WindowLayout? left, Meadowlark.Foundation.Processes.WindowLayout? right) -> bool
 static Meadowlark.Foundation.Processes.WindowLayout.operator ==(Meadowlark.Foundation.Processes.WindowLayout? left, Meadowlark.Foundation.Processes.WindowLayout? right) -> bool
 static Meadowlark.Foundation.Processes.WindowTarget.operator !=(Meadowlark.Foundation.Processes.WindowTarget? left, Meadowlark.Foundation.Processes.WindowTarget? right) -> bool
@@ -580,3 +414,55 @@ virtual Meadowlark.Foundation.Processes.ChunkReader.Invoke(long offset, System.S
 Meadowlark.Foundation.Processes.IWindow.IsMinimized() -> bool
 Meadowlark.Foundation.Processes.IWindow.Place(int left, int top, int width, int height, bool ignoreSizeLimits = false) -> bool
 static Meadowlark.Foundation.Processes.LoadedModule.WithBuildReadOnDemand(Meadowlark.Foundation.Processes.ModuleImage! image, System.Func<string?>! readBuild) -> Meadowlark.Foundation.Processes.LoadedModule!
+Meadowlark.Foundation.Processes.IMemoryReader.FindBytes(System.ReadOnlySpan<byte> needle, Meadowlark.Foundation.Processes.MemoryScope scope, int maximum = 8, long maximumBytes = 17179869184) -> Meadowlark.Foundation.Processes.SearchResult<nint>!
+Meadowlark.Foundation.Processes.IMemoryReader.FindChild(nint parent, int? backOffset, int span, Meadowlark.Foundation.Processes.MemoryScope scope, int maximum = 64, long maximumBytes = 17179869184) -> Meadowlark.Foundation.Processes.SearchResult<Meadowlark.Foundation.Processes.ChildHit!>!
+Meadowlark.Foundation.Processes.IMemoryReader.FindPointersInto(nint start, long length, Meadowlark.Foundation.Processes.MemoryScope scope, int maximum = 64, long maximumBytes = 17179869184) -> Meadowlark.Foundation.Processes.SearchResult<Meadowlark.Foundation.Processes.PointerHit!>!
+Meadowlark.Foundation.Processes.IMemoryReader.FindPointersTo(System.Collections.Generic.IReadOnlyCollection<nint>! values, Meadowlark.Foundation.Processes.MemoryScope scope, int maximum = 64, long maximumBytes = 17179869184) -> Meadowlark.Foundation.Processes.SearchResult<Meadowlark.Foundation.Processes.PointerHit!>!
+Meadowlark.Foundation.Processes.ScanResult<THit>
+Meadowlark.Foundation.Processes.ScanResult<THit>.<Clone>$() -> Meadowlark.Foundation.Processes.ScanResult<THit>!
+Meadowlark.Foundation.Processes.ScanResult<THit>.BytesScanned.get -> long
+Meadowlark.Foundation.Processes.ScanResult<THit>.BytesScanned.init -> void
+Meadowlark.Foundation.Processes.ScanResult<THit>.ChunksRead.get -> int
+Meadowlark.Foundation.Processes.ScanResult<THit>.ChunksRead.init -> void
+Meadowlark.Foundation.Processes.ScanResult<THit>.ChunksUnreadable.get -> int
+Meadowlark.Foundation.Processes.ScanResult<THit>.ChunksUnreadable.init -> void
+Meadowlark.Foundation.Processes.ScanResult<THit>.Deconstruct(out System.Collections.Generic.IReadOnlyList<THit>! Hits, out long BytesScanned, out int ChunksRead, out int ChunksUnreadable) -> void
+Meadowlark.Foundation.Processes.ScanResult<THit>.Equals(Meadowlark.Foundation.Processes.ScanResult<THit>? other) -> bool
+Meadowlark.Foundation.Processes.ScanResult<THit>.Hits.get -> System.Collections.Generic.IReadOnlyList<THit>!
+Meadowlark.Foundation.Processes.ScanResult<THit>.Hits.init -> void
+Meadowlark.Foundation.Processes.ScanResult<THit>.ScanResult(System.Collections.Generic.IReadOnlyList<THit>! Hits, long BytesScanned, int ChunksRead, int ChunksUnreadable) -> void
+Meadowlark.Foundation.Processes.SearchResult<THit>
+Meadowlark.Foundation.Processes.SearchResult<THit>.<Clone>$() -> Meadowlark.Foundation.Processes.SearchResult<THit>!
+Meadowlark.Foundation.Processes.SearchResult<THit>.BytesScanned.get -> long
+Meadowlark.Foundation.Processes.SearchResult<THit>.BytesScanned.init -> void
+Meadowlark.Foundation.Processes.SearchResult<THit>.ChunksUnreadable.get -> int
+Meadowlark.Foundation.Processes.SearchResult<THit>.ChunksUnreadable.init -> void
+Meadowlark.Foundation.Processes.SearchResult<THit>.Count.get -> int
+Meadowlark.Foundation.Processes.SearchResult<THit>.Deconstruct(out System.Collections.Generic.IReadOnlyList<THit>! Hits, out long BytesScanned, out int RegionsScanned, out int ChunksUnreadable, out bool StoppedAtBudget) -> void
+Meadowlark.Foundation.Processes.SearchResult<THit>.Equals(Meadowlark.Foundation.Processes.SearchResult<THit>? other) -> bool
+Meadowlark.Foundation.Processes.SearchResult<THit>.Hits.get -> System.Collections.Generic.IReadOnlyList<THit>!
+Meadowlark.Foundation.Processes.SearchResult<THit>.Hits.init -> void
+Meadowlark.Foundation.Processes.SearchResult<THit>.RegionsScanned.get -> int
+Meadowlark.Foundation.Processes.SearchResult<THit>.RegionsScanned.init -> void
+Meadowlark.Foundation.Processes.SearchResult<THit>.SearchResult(System.Collections.Generic.IReadOnlyList<THit>! Hits, long BytesScanned, int RegionsScanned, int ChunksUnreadable, bool StoppedAtBudget) -> void
+Meadowlark.Foundation.Processes.SearchResult<THit>.StoppedAtBudget.get -> bool
+Meadowlark.Foundation.Processes.SearchResult<THit>.StoppedAtBudget.init -> void
+override Meadowlark.Foundation.Processes.ScanResult<THit>.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Processes.ScanResult<THit>.GetHashCode() -> int
+override Meadowlark.Foundation.Processes.ScanResult<THit>.ToString() -> string!
+override Meadowlark.Foundation.Processes.SearchResult<THit>.Equals(object? obj) -> bool
+override Meadowlark.Foundation.Processes.SearchResult<THit>.GetHashCode() -> int
+override Meadowlark.Foundation.Processes.SearchResult<THit>.ToString() -> string!
+static Meadowlark.Foundation.Processes.ChunkedScan.FindChildren(Meadowlark.Foundation.Processes.ChunkPlan! plan, Meadowlark.Foundation.Processes.ChunkReader! read, long parent, int span, System.Collections.Generic.IReadOnlyList<int>! backOffsets, int maximum, long maximumBytes = 9223372036854775807, System.Buffers.ArrayPool<byte>? pool = null) -> Meadowlark.Foundation.Processes.ScanResult<Meadowlark.Foundation.Processes.ChildOffset>!
+static Meadowlark.Foundation.Processes.ChunkedScan.FindSequence(Meadowlark.Foundation.Processes.ChunkPlan! plan, Meadowlark.Foundation.Processes.ChunkReader! read, System.ReadOnlySpan<byte> needle, int maximum, long maximumBytes = 9223372036854775807, System.Buffers.ArrayPool<byte>? pool = null) -> Meadowlark.Foundation.Processes.ScanResult<long>!
+static Meadowlark.Foundation.Processes.ChunkedScan.FindValue(Meadowlark.Foundation.Processes.ChunkPlan! plan, Meadowlark.Foundation.Processes.ChunkReader! read, long value, int maximum, long maximumBytes = 9223372036854775807, System.Buffers.ArrayPool<byte>? pool = null) -> Meadowlark.Foundation.Processes.ScanResult<Meadowlark.Foundation.Processes.ValueOffset>!
+static Meadowlark.Foundation.Processes.ChunkedScan.FindValues(Meadowlark.Foundation.Processes.ChunkPlan! plan, Meadowlark.Foundation.Processes.ChunkReader! read, System.Collections.Generic.IReadOnlyCollection<long>! values, int maximum, long maximumBytes = 9223372036854775807, System.Buffers.ArrayPool<byte>? pool = null) -> Meadowlark.Foundation.Processes.ScanResult<Meadowlark.Foundation.Processes.ValueOffset>!
+static Meadowlark.Foundation.Processes.ChunkedScan.FindValuesInRange(Meadowlark.Foundation.Processes.ChunkPlan! plan, Meadowlark.Foundation.Processes.ChunkReader! read, long start, long length, int maximum, long maximumBytes = 9223372036854775807, System.Buffers.ArrayPool<byte>? pool = null) -> Meadowlark.Foundation.Processes.ScanResult<Meadowlark.Foundation.Processes.ValueOffset>!
+static Meadowlark.Foundation.Processes.RegionSearch.FindBytes(Meadowlark.Foundation.Processes.IMemoryReader! reader, System.ReadOnlySpan<byte> needle, Meadowlark.Foundation.Processes.MemoryScope scope, int maximum, long maximumBytes) -> Meadowlark.Foundation.Processes.SearchResult<nint>!
+static Meadowlark.Foundation.Processes.RegionSearch.FindChild(Meadowlark.Foundation.Processes.IMemoryReader! reader, nint parent, int? backOffset, int span, Meadowlark.Foundation.Processes.MemoryScope scope, int maximum, long maximumBytes) -> Meadowlark.Foundation.Processes.SearchResult<Meadowlark.Foundation.Processes.ChildHit!>!
+static Meadowlark.Foundation.Processes.RegionSearch.FindPointersInto(Meadowlark.Foundation.Processes.IMemoryReader! reader, nint start, long length, Meadowlark.Foundation.Processes.MemoryScope scope, int maximum, long maximumBytes) -> Meadowlark.Foundation.Processes.SearchResult<Meadowlark.Foundation.Processes.PointerHit!>!
+static Meadowlark.Foundation.Processes.RegionSearch.FindPointersTo(Meadowlark.Foundation.Processes.IMemoryReader! reader, System.Collections.Generic.IReadOnlyCollection<nint>! values, Meadowlark.Foundation.Processes.MemoryScope scope, int maximum, long maximumBytes) -> Meadowlark.Foundation.Processes.SearchResult<Meadowlark.Foundation.Processes.PointerHit!>!
+static Meadowlark.Foundation.Processes.ScanResult<THit>.operator !=(Meadowlark.Foundation.Processes.ScanResult<THit>? left, Meadowlark.Foundation.Processes.ScanResult<THit>? right) -> bool
+static Meadowlark.Foundation.Processes.ScanResult<THit>.operator ==(Meadowlark.Foundation.Processes.ScanResult<THit>? left, Meadowlark.Foundation.Processes.ScanResult<THit>? right) -> bool
+static Meadowlark.Foundation.Processes.SearchResult<THit>.operator !=(Meadowlark.Foundation.Processes.SearchResult<THit>? left, Meadowlark.Foundation.Processes.SearchResult<THit>? right) -> bool
+static Meadowlark.Foundation.Processes.SearchResult<THit>.operator ==(Meadowlark.Foundation.Processes.SearchResult<THit>? left, Meadowlark.Foundation.Processes.SearchResult<THit>? right) -> bool

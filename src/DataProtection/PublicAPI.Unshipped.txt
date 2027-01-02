@@ -1,3 +1,1 @@
 #nullable enable
-Meadowlark.Foundation.DataProtection.KeyProtectionWay.OptionalSettings.get -> System.Collections.Generic.IReadOnlyList<string!>!
-Meadowlark.Foundation.DataProtection.KeyProtectionWay.OptionalSettings.init -> void

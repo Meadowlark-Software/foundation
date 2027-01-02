@@ -16,9 +16,6 @@ Meadowlark.Foundation.Architecture.DependencyTableCheck.RunAsync(System.Threadin
 Meadowlark.Foundation.Architecture.IArchitectureCheck
 Meadowlark.Foundation.Architecture.IArchitectureCheck.Name.get -> string!
 Meadowlark.Foundation.Architecture.IArchitectureCheck.RunAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Architecture.CheckResult!>!
-Meadowlark.Foundation.Architecture.PackageFreeCheck
-Meadowlark.Foundation.Architecture.PackageFreeCheck.Name.get -> string!
-Meadowlark.Foundation.Architecture.PackageFreeCheck.RunAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Architecture.CheckResult!>!
 Meadowlark.Foundation.Architecture.RegistrationCheck
 Meadowlark.Foundation.Architecture.RegistrationCheck.Name.get -> string!
 Meadowlark.Foundation.Architecture.RegistrationCheck.RunAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Architecture.CheckResult!>!
@@ -53,7 +50,6 @@ Meadowlark.Foundation.Architecture.ArchitectureCheckFailedException
 Meadowlark.Foundation.Architecture.ArchitectureCheckFailedException.Result.get -> Meadowlark.Foundation.Architecture.CheckResult!
 Meadowlark.Foundation.Architecture.DependencyTableCheck.DependencyTableCheck(string! repositoryRoot, string! instructionsFile, System.Collections.Generic.IReadOnlyCollection<string!>? exceptions = null, Meadowlark.Foundation.Platform.IFileSystem? fileSystem = null) -> void
 Meadowlark.Foundation.Architecture.MigrationCheck.MigrationCheck(string! repositoryRoot, string! assemblyPrefix, System.Collections.Generic.IReadOnlyCollection<System.Type!>! migrated, string! projectSuffix = ".Persistence", Meadowlark.Foundation.Platform.IFileSystem? fileSystem = null) -> void
-Meadowlark.Foundation.Architecture.PackageFreeCheck.PackageFreeCheck(string! repositoryRoot, System.Collections.Generic.IReadOnlyCollection<string!>! projects, Meadowlark.Foundation.Platform.IFileSystem? fileSystem = null) -> void
 Meadowlark.Foundation.Architecture.RegistrationCheck.RegistrationCheck(System.Collections.Generic.IReadOnlyList<System.Type!>! types, System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>! register, System.Collections.Generic.IReadOnlyCollection<string!>? exceptions = null, System.Collections.Generic.IReadOnlyCollection<System.Type!>? composers = null) -> void
 Meadowlark.Foundation.Architecture.SolutionCheck.SolutionCheck(string! repositoryRoot, string! solutionFile, System.Collections.Generic.IReadOnlyCollection<string!>? exceptions = null, Meadowlark.Foundation.Platform.IFileSystem? fileSystem = null) -> void
 static Meadowlark.Foundation.Architecture.ArchitectureAssert.PassesAsync(Meadowlark.Foundation.Architecture.IArchitectureCheck! check, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
