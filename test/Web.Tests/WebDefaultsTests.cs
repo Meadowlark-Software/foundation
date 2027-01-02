@@ -199,12 +199,12 @@ public sealed class WebDefaultsTests
     }
 
     [Fact]
-    public void TrustingAnyProxyInCodeLetsAspNetReadTheHeadersWithNoProxyListed()
+    public void AProxyListedInCodeLetsAspNetReadTheHeaders()
     {
         var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["FORWARDEDHEADERS_ENABLED"] = "true" });
 
-        var error = Record.Exception(() => builder.AddWebDefaults(web => web with { ForwardedHeaders = web.ForwardedHeaders with { TrustAnyProxy = true } }));
+        var error = Record.Exception(() => builder.AddWebDefaults(web => web with { ForwardedHeaders = web.ForwardedHeaders with { KnownNetworks = ["10.0.0.0/8"] } }));
 
         Assert.Null(error);
     }

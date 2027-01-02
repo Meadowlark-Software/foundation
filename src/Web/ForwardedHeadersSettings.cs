@@ -40,17 +40,6 @@ public sealed record ForwardedHeadersSettings : ICheckedSettings
     /// </remarks>
     public int ForwardLimit { get; init; } = 1;
 
-    /// <summary>
-    /// Gets a value indicating whether every sender is trusted when <c>ASPNETCORE_FORWARDEDHEADERS_ENABLED</c> is set and no
-    /// proxy is listed. The default is <see langword="false"/>.
-    /// </summary>
-    /// <remarks>
-    /// When that setting is on, ASP.NET reads the headers itself and no longer trusts the local machine, so the app
-    /// fails to start unless a proxy is listed or this is <see langword="true"/>. Set it only where nothing but the
-    /// platform's proxy can reach the API and the proxy has no fixed address; anywhere else, a client could spoof any address and claim HTTPS.
-    /// </remarks>
-    public bool TrustAnyProxy { get; init; }
-
     void ICheckedSettings.Check(SettingsCheck check)
     {
         for (var index = 0; index < KnownProxies.Count; index++)
@@ -70,14 +59,14 @@ public sealed record ForwardedHeadersSettings : ICheckedSettings
     }
 
     /// <summary>
-    /// Requires a listed proxy, or <see cref="TrustAnyProxy"/>, when <paramref name="aspNetReadsHeaders"/> is
-    /// <see langword="true"/>, since ASP.NET would otherwise trust any sender.
+    /// Requires a listed proxy when <paramref name="aspNetReadsHeaders"/> is <see langword="true"/>, since ASP.NET would
+    /// otherwise trust any sender.
     /// </summary>
     internal void CheckReading(SettingsCheck check, bool aspNetReadsHeaders) => check.Require(
-        !aspNetReadsHeaders || TrustAnyProxy || KnownProxies.Count > 0 || KnownNetworks.Count > 0,
-        nameof(TrustAnyProxy),
-        $"true, or a proxy listed in {SectionName}:{nameof(KnownProxies)} or {nameof(KnownNetworks)}, while ASPNETCORE_{AspNetReadsHeaders} " +
-        "is set, because ASP.NET otherwise trusts the address and scheme that any sender gives; set it to true only where nothing but the platform's ingress can reach the API");
+        !aspNetReadsHeaders || KnownProxies.Count > 0 || KnownNetworks.Count > 0,
+        nameof(KnownNetworks),
+        $"the network of the proxy in front of the API, such as 10.0.0.0/8, or {nameof(KnownProxies)} its address, while ASPNETCORE_{AspNetReadsHeaders} " +
+        "is set, because ASP.NET otherwise trusts the address and scheme that any sender gives");
 
     internal void ApplyTo(ForwardedHeadersOptions options)
     {

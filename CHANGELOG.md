@@ -61,6 +61,9 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   `prices[Tea].amount`. Before, it skipped them, so a request that broke their rules reached the endpoint.
 - **Upgrading** In an app published with trimming or native AOT, add `[JsonSerializable]` to a JSON context for a
   dictionary that an endpoint takes, if its values have properties. The app does not start without it, and names the type.
+- **Removed** `ForwardedHeaders:TrustAnyProxy`, which let any sender say who a visitor was. No deployment set it.
+- **Upgrading** List the proxy in `ForwardedHeaders:KnownProxies` or `KnownNetworks`. An app or a test that still sets
+  `TrustAnyProxy` does not start.
 - **Changed** `ISignInLimit.AdmitAsync` takes an optional function that answers a request over the limit in place of the 429.
 - **Upgrading** A class that implements `ISignInLimit` adds the parameter.
 
