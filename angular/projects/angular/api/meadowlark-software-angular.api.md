@@ -436,6 +436,9 @@ export function wholeNumberOf(text: string | null): number | null;
 // @public
 export function writeStored(storage: () => Storage | null | undefined, key: string, value: string | null): boolean;
 
+// @public
+export function ɵprovideKnownSession(state: SessionState, settings: SessionSettings): (Provider | EnvironmentProviders)[];
+
 // (No @packageDocumentation comment for this package)
 
 ```

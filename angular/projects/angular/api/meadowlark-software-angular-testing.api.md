@@ -4,6 +4,7 @@
 
 ```ts
 
+import { EnvironmentProviders } from '@angular/core';
 import * as i0 from '@angular/core';
 import { Provider } from '@angular/core';
 import { TestRequest } from '@angular/common/http/testing';
@@ -53,6 +54,24 @@ export class FakeClock extends Clock {
 }
 
 // @public
+export class FakeNavigation implements Pick<BrowserNavigation, keyof BrowserNavigation> {
+    constructor(place: string);
+    // (undocumented)
+    currentPlace(): string;
+    // (undocumented)
+    goTo(url: string): void;
+    place: string;
+    readonly visited: string[];
+}
+
+// @public
+export interface FakeUser {
+    readonly details?: unknown;
+    readonly name?: string | null;
+    readonly roles?: readonly string[];
+}
+
+// @public
 export function flushInvalid(request: TestRequest, errors: Readonly<Record<string, readonly string[]>>): void;
 
 // @public
@@ -85,6 +104,12 @@ export interface ProblemOptions {
 
 // @public
 export function provideFakeClock(startMs: number): Provider[];
+
+// @public
+export function provideFakeNavigation(place?: string): Provider[];
+
+// @public
+export function provideFakeSession(user: FakeUser | 'signedOut', settings?: Omit<SessionSettings, 'loadOnStart'>): (Provider | EnvironmentProviders)[];
 
 // @public
 export type TestKey = keyof typeof KEY_CODES;

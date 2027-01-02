@@ -6,8 +6,8 @@ import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { FakeNavigation, provideFakeNavigation } from '@meadowlark-software/angular/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BrowserNavigation } from '../navigation/browser-navigation';
 import { Session, provideSession } from './session';
 import type { SessionUnavailable } from './session-settings';
 import { roleGuard, signedInGuard } from './session-guards';
@@ -18,19 +18,11 @@ import { placeAfterSignIn } from './sign-in-place';
 const SESSION = '/api/session';
 const DEVELOPMENT = '/api/session/development';
 
-/** Records where the session navigates, instead of leaving the test's page. */
-const navigation = {
-    visited: [] as string[],
-    goTo(url: string): void {
-        navigation.visited.push(url);
-    },
-    currentPlace(): string {
-        return '/';
-    },
-};
+function navigation(): FakeNavigation {
+    return TestBed.inject(FakeNavigation);
+}
 
 function setUp(platform = 'browser', loadOnStart = false, whenUnavailable?: SessionUnavailable): void {
-    navigation.visited = [];
     TestBed.configureTestingModule({
         providers: [
             provideHttpClient(withInterceptors([sessionInterceptor])),
@@ -42,7 +34,7 @@ function setUp(platform = 'browser', loadOnStart = false, whenUnavailable?: Sess
             ]),
             provideSession({ url: SESSION, signInPath: '/sign-in', loadOnStart, ...(whenUnavailable === undefined ? {} : { whenUnavailable }) }),
             { provide: PLATFORM_ID, useValue: platform },
-            { provide: BrowserNavigation, useValue: navigation },
+            provideFakeNavigation(),
         ],
     });
 }
@@ -61,7 +53,7 @@ describe('provideSession with nothing set', () => {
                 provideRouter([]),
                 provideSession(),
                 { provide: PLATFORM_ID, useValue: 'browser' },
-                { provide: BrowserNavigation, useValue: navigation },
+                provideFakeNavigation(),
             ],
         });
 
@@ -304,7 +296,7 @@ describe('Session signing in', () => {
     it("sends the browser to the API's sign-in through its provider, to come back to the place it was going", () => {
         TestBed.inject(Session).signInThroughProvider('/orders/17?tab=lines');
 
-        expect(navigation.visited).toEqual(['/api/session/sign-in?returnUrl=%2Forders%2F17%3Ftab%3Dlines']);
+        expect(navigation().visited).toEqual(['/api/session/sign-in?returnUrl=%2Forders%2F17%3Ftab%3Dlines']);
     });
 
     // A failed sign-in once looked the same as never having tried, because the browser comes back signed out either way.
@@ -328,13 +320,13 @@ describe('Session signing in', () => {
     it('comes back from the sign-in page to where that page was to return to', () => {
         TestBed.inject(Session).signInThroughProvider('/sign-in?next=%2Forders');
 
-        expect(navigation.visited).toEqual(['/api/session/sign-in?returnUrl=%2Forders']);
+        expect(navigation().visited).toEqual(['/api/session/sign-in?returnUrl=%2Forders']);
     });
 
     it.each([['//evil.example'], ['https://evil.example'], [null]])('sends the browser back home, never to %s', (next) => {
         TestBed.inject(Session).signInThroughProvider(next);
 
-        expect(navigation.visited).toEqual(['/api/session/sign-in?returnUrl=%2F']);
+        expect(navigation().visited).toEqual(['/api/session/sign-in?returnUrl=%2F']);
     });
 
     it('learns the API signs in by name when its development endpoint answers', async () => {
@@ -386,7 +378,6 @@ describe('Session signing in', () => {
 
 describe('roles', () => {
     beforeEach(() => {
-        navigation.visited = [];
         TestBed.configureTestingModule({
             providers: [
                 provideHttpClient(),
@@ -398,7 +389,7 @@ describe('roles', () => {
                 ]),
                 provideSession({ url: SESSION, signInPath: '/sign-in', noAccessPath: '/no-access', loadOnStart: false }),
                 { provide: PLATFORM_ID, useValue: 'browser' },
-                { provide: BrowserNavigation, useValue: navigation },
+                provideFakeNavigation(),
             ],
         });
     });
