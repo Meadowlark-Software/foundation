@@ -32,6 +32,14 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   **Replaces** a test's own publish to a temporary folder, its `IDeploymentStateManager`, its search for each service in the
   file, and its checks of memory limits, ports, and service names.
 
+### Meadowlark.Foundation.DataProtection
+
+- **Changed** A host does not start with a key in the `DataProtection` section that nothing reads, such as a misspelled
+  `PreviousCertificates`. Before, it was ignored, so the keys that the old certificate encrypted could not be read.
+- **Added** `KeyProtectionWay.OptionalSettings` names the settings that a way reads and does not require.
+- **Upgrading** Remove any other setting from the `DataProtection` section. Name each optional setting of a
+  `KeyProtectionWay` of your own in `OptionalSettings`.
+
 ### Meadowlark.Foundation.Hosting
 
 - **Fixed** `AddSettings`, `SettingsReader`, and `SettingsCheck.RejectUnknownKeys` report a list or dictionary that is a
@@ -39,6 +47,9 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   effect. This applies to the settings of every package, such as `ForwardedHeaders`.
 - **Upgrading** Give each value of a list its index, such as `Cors__AllowedOrigins__0`. An app with such a setting no
   longer starts, and names it. An empty value is still an empty list.
+- **Added** `PlainSettings.Read` binds and checks a section in one call, as `SettingsReader.Read` does, in an app published
+  with trimming or native AOT. **Replaces** the calls to `PlainSettings.Bind`, `SettingsCheck.RejectUnknownKeys`, `Check`,
+  and `SettingsCheck.ThrowIfAny`.
 
 ### Meadowlark.Foundation.Jobs
 
@@ -47,6 +58,9 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 - **Upgrading** Write a timing in days as `30.00:00:00`.
 - **Removed** `JobOnBoard`, which only `MapJobBoard` used.
 - **Upgrading** Use `JobStatus`, which `IJobBoard.Snapshot` returns, or a record of the app's own.
+- **Changed** A host does not start with a key in the `Jobs` section that no job reads, such as a misspelled
+  `RetryAfterFailure`. Before, it was ignored, so the job kept its own timing. `Jobs:Off` no longer has a message of its own.
+- **Upgrading** Remove any other setting from the `Jobs` section. The message names each one.
 
 ### Meadowlark.Foundation.Processes
 

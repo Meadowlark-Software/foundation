@@ -20,6 +20,7 @@ internal static class CertificateKeyProtection
     public static KeyProtectionWay Way { get; } = new()
     {
         RequiredSettings = [SharedDataProtection.CertificatePathKey],
+        OptionalSettings = [SharedDataProtection.CertificatePasswordKey, SharedDataProtection.PreviousCertificatesKey],
         Register = Register,
     };
 

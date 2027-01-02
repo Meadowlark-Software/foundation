@@ -73,7 +73,7 @@ public sealed record SharedDataProtection
     /// </para>
     /// <para>
     /// Using the keys throws <see cref="InvalidOperationException"/>, naming the setting, if <c>Protection</c> is unset
-    /// outside development or names no known way, or if its way lacks a required setting or cannot load what it names,
+    /// outside development or names no known way, if the section holds a key that nothing reads, or if its way lacks a required setting or cannot load what it names,
     /// such as a PFX file that is missing or has no private key. When a value is being protected, ASP.NET wraps that
     /// exception in a <see cref="System.Security.Cryptography.CryptographicException"/>. A process that starts its host
     /// without the key material must not register data protection from this configuration. A certificate that fails to

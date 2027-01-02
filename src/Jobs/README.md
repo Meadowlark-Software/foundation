@@ -46,7 +46,7 @@ builder.AddPostgresJobLock("orders");
 ## Configuration
 
 `AddJobsServices` binds the `Jobs` section to `JobSettings`, which can disable a job or override its timings without a
-deploy.
+deploy. The host does not start if a setting names a job that is not registered, or is not one of a job's settings.
 
 ```shell
 Jobs__market-sweeper__Enabled=false

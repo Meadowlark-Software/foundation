@@ -25,7 +25,7 @@ public sealed class ConfiguredJobSettingsFactoryTests
         var settings = Create(new()
         {
             [$"Jobs:{TestJob.JobName}:Enabled"] = "true",
-            [$"Jobs:{Slow}:Interval"] = "00:05:00",
+            [$"Jobs:{Slow}:StartDelay"] = "00:05:00",
         });
 
         Assert.False(settings.SwitchesOff(TestJob.JobName));
@@ -65,11 +65,35 @@ public sealed class ConfiguredJobSettingsFactoryTests
     }
 
     [Fact]
-    public void AListOfJobsToTurnOffStopsTheStartNamingTheSettingThatReplacesIt()
+    public void AJobSetToAValueItselfStopsTheStart()
+    {
+        var error = Assert.Throws<OptionsValidationException>(() => Create(new() { [$"Jobs:{TestJob.JobName}"] = "false" }));
+
+        Assert.Equal($"Jobs:{TestJob.JobName} is a single value. Set one of its settings, such as Jobs:{TestJob.JobName}:Enabled.", error.Message);
+    }
+
+    // A misspelled timing was ignored, so the job kept its own.
+    [Fact]
+    public void AMisspelledSettingOfAJobStopsTheStartNamingTheSettingsThatExist()
+    {
+        var error = Assert.Throws<OptionsValidationException>(() => Create(new()
+        {
+            [$"Jobs:{TestJob.JobName}:RetryAfterFailur"] = "00:05:00",
+            [$"Jobs:{TestJob.JobName}:enabled"] = "true",
+        }));
+
+        Assert.Equal(
+            $"Jobs:{TestJob.JobName}:RetryAfterFailur is not a setting of a job. "
+            + "Use one of: Enabled, StartDelay, StartJitter, RetryAfterFailure, RetryWhileHeldElsewhere.",
+            error.Message);
+    }
+
+    [Fact]
+    public void AnySettingOfAJobThatIsNotRegisteredStopsTheStart()
     {
         var error = Assert.Throws<OptionsValidationException>(() => Create(new() { ["Jobs:Off:0"] = Slow }));
 
-        Assert.Equal($"Jobs:Off no longer disables a job. Set Jobs:{Slow}:Enabled to false instead.", error.Message);
+        Assert.Equal("Jobs:Off:0 names 'Off', which is not a registered job. Use one of: slow, test.", error.Message);
     }
 
     private static JobSettings Create(Dictionary<string, string?> values) =>
