@@ -16,6 +16,7 @@ const notYetInTarget = [
         ['Map', 'groupBy'],
         ['Promise', 'withResolvers'],
         ['Array', 'fromAsync'],
+        ['URL', 'parse'],
     ].map(([object, property]) => ({ object, property, message: `${object}.${property} ${NOT_YET_IN_TARGET}` })),
     ...['union', 'intersection', 'difference', 'symmetricDifference', 'isSubsetOf', 'isSupersetOf', 'isDisjointFrom'].map((property) => ({
         property,

@@ -29,7 +29,7 @@ const navigation = {
     },
 };
 
-function setUp(platform = 'browser', loadOnStart = false, whenUnavailable: SessionUnavailable = 'fail'): void {
+function setUp(platform = 'browser', loadOnStart = false, whenUnavailable?: SessionUnavailable): void {
     navigation.visited = [];
     TestBed.configureTestingModule({
         providers: [
@@ -40,7 +40,7 @@ function setUp(platform = 'browser', loadOnStart = false, whenUnavailable: Sessi
                 { path: 'open', children: [] },
                 { path: '**', canActivate: [signedInGuard], children: [] },
             ]),
-            provideSession({ url: SESSION, signInPath: '/sign-in', loadOnStart, whenUnavailable }),
+            provideSession({ url: SESSION, signInPath: '/sign-in', loadOnStart, ...(whenUnavailable === undefined ? {} : { whenUnavailable }) }),
             { provide: PLATFORM_ID, useValue: platform },
             { provide: BrowserNavigation, useValue: navigation },
         ],
@@ -115,19 +115,10 @@ describe('signedInGuard', () => {
         expect(router.url).toBe('/sign-in?next=%2Forders%2F17%3Ftab%3Dlines');
         expect(TestBed.inject(Session).state()).toEqual({ state: 'signedOut' });
     });
-
-    it('lets a failure other than 401 through, without deciding the person is signed out', async () => {
-        const opening = TestBed.inject(Router).navigateByUrl('/orders');
-        await settle();
-        TestBed.inject(HttpTestingController).expectOne(SESSION).flush(null, { status: 503, statusText: 'Service Unavailable' });
-
-        await expect(opening).rejects.toMatchObject({ status: 503 });
-        expect(TestBed.inject(Session).state()).toEqual({ state: 'unknown' });
-    });
 });
 
 describe('signedInGuard when the API cannot say who is signed in', () => {
-    async function openWhileUnavailable(whenUnavailable: SessionUnavailable): Promise<boolean> {
+    async function openWhileUnavailable(whenUnavailable?: SessionUnavailable): Promise<boolean> {
         setUp('browser', false, whenUnavailable);
         const router = TestBed.inject(Router);
         const opening = router.navigateByUrl('/orders');
@@ -143,9 +134,16 @@ describe('signedInGuard when the API cannot say who is signed in', () => {
         expect(TestBed.inject(Session).state()).toEqual({ state: 'unknown' });
     });
 
-    it('opens the route when told to, for its page to show its own failures', async () => {
-        expect(await openWhileUnavailable('open')).toBe(true);
+    // The navigation once failed unless told otherwise, which left the page blank when it was the app's first.
+    it('opens the route, for its page to show its own failures, without deciding the person is signed out', async () => {
+        expect(await openWhileUnavailable()).toBe(true);
         expect(TestBed.inject(Router).url).toBe('/orders');
+        expect(TestBed.inject(Session).state()).toEqual({ state: 'unknown' });
+    });
+
+    it('fails the navigation when told to', async () => {
+        await expect(openWhileUnavailable('fail')).rejects.toMatchObject({ status: 503 });
+        expect(TestBed.inject(Session).state()).toEqual({ state: 'unknown' });
     });
 });
 
@@ -177,6 +175,41 @@ describe('sessionInterceptor', () => {
         await settle();
         expect(router.url).toBe('/sign-in?next=%2Fopen');
         expect(TestBed.inject(Session).state()).toEqual({ state: 'signedOut' });
+    });
+
+    // The sign-in page once became the place to return to, so signing in led back to it.
+    it('keeps the place to return to when a request fails with 401 on the sign-in page', async () => {
+        const router = TestBed.inject(Router);
+        await router.navigateByUrl('/sign-in?next=%2Forders%2F17');
+
+        const orders = firstValueFrom(TestBed.inject(HttpClient).get('/api/orders'));
+        TestBed.inject(HttpTestingController).expectOne('/api/orders').flush(null, { status: 401, statusText: 'Unauthorized' });
+
+        await expect(orders).rejects.toMatchObject({ status: 401 });
+        await settle();
+        expect(router.url).toBe('/sign-in?next=%2Forders%2F17');
+    });
+
+    // Safari 17 and Chrome 119, which the build targets, have no URL.parse, so no 401 was handled there.
+    it('sends the person to sign in when the browser has no URL.parse', async () => {
+        const parse = Object.getOwnPropertyDescriptor(URL, 'parse');
+        Object.defineProperty(URL, 'parse', { value: undefined, configurable: true });
+        try {
+            const router = TestBed.inject(Router);
+            await router.navigateByUrl('/open');
+
+            const orders = firstValueFrom(TestBed.inject(HttpClient).get('/api/orders'));
+            TestBed.inject(HttpTestingController).expectOne('/api/orders').flush(null, { status: 401, statusText: 'Unauthorized' });
+
+            await expect(orders).rejects.toMatchObject({ status: 401 });
+            await settle();
+            expect(router.url).toBe('/sign-in?next=%2Fopen');
+        } finally {
+            Reflect.deleteProperty(URL, 'parse');
+            if (parse !== undefined) {
+                Object.defineProperty(URL, 'parse', parse);
+            }
+        }
     });
 
     it("leaves the session endpoint's own 401 to whoever asked", async () => {

@@ -23,9 +23,9 @@ await using (var app = OrdersApp.Create("Development", new Dictionary<string, st
 
     await answers.ExpectAsync(
         browser, "POST /api/orders", HttpStatusCode.OK, "\"count\":2", """{"customer":"Ada","lines":[{"item":"tea","count":2}],"gift":null}""", token);
-    const string BrokenOrder = """{"customer":"","lines":[{"item":"tea","count":2},{"item":"toolong","count":99}],"gift":{"item":"tea","count":0}}""";
+    const string BrokenOrder = """{"customer":"","lines":[{"item":"tea","count":2},{"item":"toolong","count":99}],"gift":{"item":"tea","count":0},"extras":{"Iced":{"item":"tea","count":0}}}""";
     foreach (var error in (string[])
-        ["\"customer\":[\"required\"]", "\"lines[1].item\":[\"tooLong\"]", "\"lines[1].count\":[\"outOfRange\"]", "\"gift.count\":[\"outOfRange\"]"])
+        ["\"customer\":[\"required\"]", "\"lines[1].item\":[\"tooLong\"]", "\"lines[1].count\":[\"outOfRange\"]", "\"gift.count\":[\"outOfRange\"]", "\"extras[Iced].count\":[\"outOfRange\"]"])
     {
         await answers.ExpectAsync(browser, "POST /api/orders", HttpStatusCode.BadRequest, error, BrokenOrder, token);
     }

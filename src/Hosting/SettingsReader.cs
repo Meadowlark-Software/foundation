@@ -13,7 +13,7 @@ public static class SettingsReader
     /// <param name="section">The section to bind, such as <c>Market</c>.</param>
     /// <returns>The bound settings.</returns>
     /// <exception cref="InvalidOperationException">
-    /// The section contains a key no property reads, at any depth; a value fails a data annotation; or
+    /// The section contains a key no property reads, or a single value for a list, at any depth; a value fails a data annotation; or
     /// <see cref="ICheckedSettings.Check"/> records a problem. The message names each problem by its configuration key.
     /// </exception>
     [RequiresUnreferencedCode("Binds the settings from configuration by reflection, as ConfigurationBinder does.")]

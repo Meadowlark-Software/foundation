@@ -3,8 +3,11 @@ using System.Buffers;
 namespace Meadowlark.Foundation.Processes;
 
 /// <summary>Provides methods that read and search another process's memory.</summary>
-/// <remarks>A read either returns every byte it asked for or throws <see cref="MemoryReadException"/>; it never fills a gap with zeros.</remarks>
-public interface IMemoryReader
+/// <remarks>
+/// A read either returns every byte it asked for or throws <see cref="MemoryReadException"/>; it never fills a gap with
+/// zeros. Disposing the reader releases the process handle it owns.
+/// </remarks>
+public interface IMemoryReader : IDisposable
 {
     /// <summary>Represents the default number of bytes one search may read before it stops, 16 GiB.</summary>
     /// <remarks>A search result's <c>StoppedAtBudget</c> indicates whether the regions held more than the limit.</remarks>
@@ -110,9 +113,6 @@ public interface IMemoryReader
     /// <returns>The description.</returns>
     /// <exception cref="MemoryReadException">The region's address is not a valid address, or no region contains it.</exception>
     string Describe(MemoryRegion region);
-
-    /// <summary>Releases the reader and the process handle it owns.</summary>
-    void Dispose();
 
     /// <summary>Enumerates every committed, readable region of the requested kinds, in address order.</summary>
     /// <param name="scope">The kinds of region to return.</param>

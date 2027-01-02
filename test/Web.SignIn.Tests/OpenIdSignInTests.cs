@@ -226,6 +226,45 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
         Assert.Equal(PermitsPerMinute, Site.Logs.GetSnapshot().Count(logged => logged.Message.Contains("sent back signed out", StringComparison.Ordinal)));
     }
 
+    // The browser showed the person the 429's JSON in place of the app.
+    [Fact]
+    public async Task APersonOverTheLimitComesBackToTheirPlaceWithTheFailureMarked()
+    {
+        var start = $"/api/session/sign-in?returnUrl={Uri.EscapeDataString(Place)}";
+        using var signIn = await SendAsync(HttpMethod.Get, Site.Address, start, "same-origin");
+        using var atProvider = await _browser.GetAsync(signIn.Headers.Location, Token);
+        var callback = $"/signin-oidc?code=junk&state={Uri.EscapeDataString(_provider.LastAuthorizationQuery["state"])}";
+        for (var i = 0; i < PermitsPerMinute; i++)
+        {
+            using var counted = await SendAsync(HttpMethod.Get, Site.Address, start, "same-origin");
+            using var returned = await SendAsync(HttpMethod.Get, Site.Address, callback, "cross-site", Pairs(SetCookies(signIn)));
+        }
+
+        using var startedAgain = await SendAsync(HttpMethod.Get, Site.Address, start, "same-origin", navigates: true);
+        using var startedForAnotherSite = await SendAsync(
+            HttpMethod.Get, Site.Address, "/api/session/sign-in?returnUrl=https%3A%2F%2Fevil.example", "same-origin", navigates: true);
+        using var returnedAgain = await SendAsync(HttpMethod.Get, Site.Address, callback, "cross-site", Pairs(SetCookies(signIn)), navigates: true);
+        using var called = await SendAsync(HttpMethod.Get, Site.Address, start, "same-origin");
+
+        AssertSentBack(startedAgain, Place);
+        AssertSentBack(startedForAnotherSite, "/");
+        AssertSentBack(returnedAgain, Place);
+        Assert.Equal(HttpStatusCode.TooManyRequests, called.StatusCode);
+    }
+
+    // The browser showed the person the 500's JSON in place of the app.
+    [Fact]
+    public async Task APersonWhoseProviderCannotBeReachedComesBackToTheirPlaceWithTheFailureMarked()
+    {
+        await _provider.DisposeAsync();
+
+        using var signIn = await SendAsync(
+            HttpMethod.Get, Site.Address, $"/api/session/sign-in?returnUrl={Uri.EscapeDataString(Place)}", "same-origin", navigates: true);
+
+        AssertSentBack(signIn, Place);
+        Assert.Contains(Site.Logs.GetSnapshot(), logged => logged.Message.Contains("sent back signed out", StringComparison.Ordinal));
+    }
+
     // What a provider sends when the person cancels, or it refuses them.
     [Fact]
     public async Task APersonWhoCancelsAtTheProviderComesBackToTheirPlaceWithTheFailureMarked()
@@ -288,6 +327,13 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
         Assert.Contains("RequireHttpsMetadata is 'False'", refused.Message, StringComparison.Ordinal);
     }
 
+    private static void AssertSentBack(HttpResponseMessage response, string place)
+    {
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal(place, response.Headers.Location?.OriginalString);
+        Assert.Contains(SetCookies(response), cookie => cookie.StartsWith("sign-in-failed=1;", StringComparison.Ordinal));
+    }
+
     private static List<string> SetCookies(HttpResponseMessage response) =>
         response.Headers.TryGetValues("Set-Cookie", out var cookies) ? [.. cookies] : [];
 
@@ -329,10 +375,15 @@ public sealed class OpenIdSignInTests : IAsyncLifetime
         return response.StatusCode;
     }
 
-    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, Uri site, string pathAndQuery, string fetchSite, string? cookie = null)
+    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, Uri site, string pathAndQuery, string fetchSite, string? cookie = null, bool navigates = false)
     {
         using var request = new HttpRequestMessage(method, new Uri(site, pathAndQuery));
         request.Headers.Add("Sec-Fetch-Site", fetchSite);
+        if (navigates)
+        {
+            request.Headers.Add("Sec-Fetch-Mode", "navigate");
+        }
+
         if (!string.IsNullOrEmpty(cookie))
         {
             request.Headers.Add("Cookie", cookie);

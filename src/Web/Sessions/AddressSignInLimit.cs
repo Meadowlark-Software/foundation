@@ -10,10 +10,10 @@ internal sealed class AddressSignInLimit : ISignInLimit, IDisposable
 
     public AddressSignInLimit(RateLimitSettings settings) => _limiter = settings.SignInLimiter();
 
-    public async Task<bool> AdmitAsync(HttpContext context)
+    public async Task<bool> AdmitAsync(HttpContext context, Func<HttpContext, bool>? answer = null)
     {
         using var lease = await _limiter.AcquireAsync(context, cancellationToken: context.RequestAborted).ConfigureAwait(false);
-        if (!lease.IsAcquired)
+        if (!lease.IsAcquired && answer?.Invoke(context) is not true)
         {
             await TooManyRequests.AnswerAsync(context, lease).ConfigureAwait(false);
         }

@@ -1,6 +1,7 @@
 using System.Collections;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
@@ -79,6 +80,19 @@ internal static class RequestValidation
     {
         if (!seen.Add(value) || IsSkipped(value.GetType()))
         {
+            return;
+        }
+
+        if (value is IDictionary entries)
+        {
+            foreach (DictionaryEntry entry in entries)
+            {
+                if (entry.Value is { } item && !IsLeaf(item.GetType()))
+                {
+                    Walk(item, $"{path}[{Convert.ToString(entry.Key, CultureInfo.InvariantCulture)}]", errors, seen);
+                }
+            }
+
             return;
         }
 
@@ -172,7 +186,10 @@ internal static class RequestValidation
             || plain.Namespace?.StartsWith("System.", StringComparison.Ordinal) is true && ItemType(plain) is null;
     }
 
-    /// <summary>Gets the type of the items <paramref name="type"/> holds, or <see langword="null"/> if it is not a list.</summary>
+    /// <summary>
+    /// Gets the type of the items of a list or of the values of a dictionary, or <see langword="null"/> if
+    /// <paramref name="type"/> is neither.
+    /// </summary>
     [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = KeptTypes)]
     internal static Type? ItemType(Type type)
     {
@@ -181,9 +198,17 @@ internal static class RequestValidation
             return type.GetElementType();
         }
 
-        return type != typeof(string) && typeof(IEnumerable).IsAssignableFrom(type)
-            ? type.GetInterfaces().Append(type).FirstOrDefault(face => face.IsGenericType && face.GetGenericTypeDefinition() == typeof(IEnumerable<>))?.GenericTypeArguments[0]
-            : null;
+        if (type == typeof(string) || !typeof(IEnumerable).IsAssignableFrom(type))
+        {
+            return null;
+        }
+
+        Type[] faces = [.. type.GetInterfaces().Append(type).Where(face => face.IsGenericType)];
+        var dictionary = faces.FirstOrDefault(face => face.GetGenericTypeDefinition() is var definition
+            && (definition == typeof(IDictionary<,>) || definition == typeof(IReadOnlyDictionary<,>)));
+        return dictionary is not null
+            ? dictionary.GenericTypeArguments[1]
+            : faces.FirstOrDefault(face => face.GetGenericTypeDefinition() == typeof(IEnumerable<>))?.GenericTypeArguments[0];
     }
 
     private static int CountOf(object? value) => value switch

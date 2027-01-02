@@ -7,6 +7,7 @@ using Meadowlark.Foundation.Web.Sessions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
@@ -114,21 +115,18 @@ public sealed record OpenIdSignInSettings
     internal bool HasProvider => Authority is not null;
 
     /// <summary>
-    /// Binds the <c>SignIn:OpenId</c> section, and records a problem if <see cref="AllowedPeople"/> is a single value instead
-    /// of a list.
+    /// Binds the <c>SignIn:OpenId</c> section, with an empty list for an <see cref="AllowedPeople"/> that is set but empty.
     /// </summary>
     /// <remarks>
-    /// Binding leaves the property <see langword="null"/>, which lets everyone in, for an empty list, an empty value, and a
-    /// single value, so a key that is present but bound to nothing becomes an empty list.
+    /// Binding leaves the property <see langword="null"/>, which lets everyone in, for an empty list and an empty value.
+    /// <see cref="SettingsCheck.RejectUnknownKeys{TSettings}"/> records a single value as a problem.
     /// </remarks>
-    internal static OpenIdSignInSettings Bind(IConfiguration configuration, SettingsCheck check)
+    internal static OpenIdSignInSettings Bind(IConfiguration configuration)
     {
         var section = configuration.GetSection(SectionName);
         var settings = PlainSettings.Bind<OpenIdSignInSettings>(configuration, SectionName);
-        var isSingleValue = !string.IsNullOrEmpty(section[nameof(AllowedPeople)]);
-        check.Require(!isSingleValue, nameof(AllowedPeople), $"a list, such as {SectionName}:{nameof(AllowedPeople)}:0; it is a single value");
         return settings.AllowedPeople is null
-            && !isSingleValue
+            && string.IsNullOrEmpty(section[nameof(AllowedPeople)])
             && section.GetChildren().Any(child => string.Equals(child.Key, nameof(AllowedPeople), StringComparison.OrdinalIgnoreCase))
                 ? settings with { AllowedPeople = [] }
                 : settings;
@@ -231,11 +229,14 @@ public sealed record OpenIdSignInSettings
                 + "Set events on options.Events, not options.EventsType.");
         }
 
+        Task<bool> AdmitAsync(HttpContext context, AuthenticationProperties? properties) =>
+            limit.AdmitAsync(context, limited => SignInFailure.TrySendBack(limited, StartOf(limited.Request, properties, options)));
+
         var messageReceived = options.Events.OnMessageReceived;
         options.Events.OnMessageReceived = async context =>
         {
             context.HttpContext.Items[CountedKey] = true;
-            if (!await limit.AdmitAsync(context.HttpContext).ConfigureAwait(false))
+            if (!await AdmitAsync(context.HttpContext, context.Properties).ConfigureAwait(false))
             {
                 context.HandleResponse();
                 return;
@@ -263,7 +264,8 @@ public sealed record OpenIdSignInSettings
         options.Events.OnRemoteFailure = async context =>
         {
             // The handler refuses some answers, such as one with no state, before it reports receiving them.
-            if (!context.HttpContext.Items.ContainsKey(CountedKey) && !await limit.AdmitAsync(context.HttpContext).ConfigureAwait(false))
+            if (!context.HttpContext.Items.ContainsKey(CountedKey)
+                && !await AdmitAsync(context.HttpContext, context.Properties).ConfigureAwait(false))
             {
                 context.HandleResponse();
                 return;
@@ -276,8 +278,7 @@ public sealed record OpenIdSignInSettings
             }
 
             SignInLog.OpenIdSignInFailed(logger, context.Failure?.Message ?? "no reason given");
-            SignInFailure.Mark(context.HttpContext);
-            context.Response.Redirect(StartOf(context, options) is { } place && OwnPlace.Is(place) ? place : "/");
+            SignInFailure.SendBack(context.HttpContext, StartOf(context.Request, context.Properties, options));
             context.HandleResponse();
         };
     }
@@ -352,10 +353,9 @@ public sealed record OpenIdSignInSettings
     /// An event that fails the sign-in leaves the failure without its properties, so they are read again from the state,
     /// which only this service can have protected.
     /// </remarks>
-    private static string? StartOf(RemoteFailureContext context, OpenIdConnectOptions options)
+    private static string? StartOf(HttpRequest request, AuthenticationProperties? properties, OpenIdConnectOptions options)
     {
-        var properties = context.Properties
-            ?? options.StateDataFormat.Unprotect(context.Request.Query[OpenIdConnectParameterNames.State]);
+        properties ??= options.StateDataFormat.Unprotect(request.Query[OpenIdConnectParameterNames.State]);
         return properties?.RedirectUri;
     }
 

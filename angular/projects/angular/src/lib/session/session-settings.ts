@@ -33,10 +33,10 @@ export interface SessionSettings {
      * What the guards do when the session cannot be loaded, such as on a 503 or no response.
      *
      * @remarks
-     * `fail` fails the navigation, `signIn` sends the user to the sign-in page, and `open` allows the route, whose page
-     * then shows its own failures.
+     * `open` allows the route, whose page then shows its own failures, `signIn` sends the user to the sign-in page, and
+     * `fail` fails the navigation, which leaves the page blank when it is the app's first.
      *
-     * @defaultValue `'fail'`
+     * @defaultValue `'open'`
      */
     readonly whenUnavailable?: SessionUnavailable;
 }
@@ -50,7 +50,7 @@ export type ResolvedSessionSettings = Required<Pick<SessionSettings, 'url' | 'si
 
 /** Returns the settings with their defaults applied. */
 export function resolveSessionSettings(settings: SessionSettings): ResolvedSessionSettings {
-    return { url: '/api/session', signInPath: '/sign-in', loadOnStart: true, whenUnavailable: 'fail', ...settings };
+    return { url: '/api/session', signInPath: '/sign-in', loadOnStart: true, whenUnavailable: 'open', ...settings };
 }
 
 export const SESSION_SETTINGS = new InjectionToken<ResolvedSessionSettings>('SESSION_SETTINGS');

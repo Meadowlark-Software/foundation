@@ -8,6 +8,63 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.35.0, because several refuse what they accepted before; the changes are below.
+
+### Meadowlark.Foundation.Hosting
+
+- **Fixed** `AddSettings`, `SettingsReader`, and `SettingsCheck.RejectUnknownKeys` report a list or dictionary that is a
+  single value, such as `Cors__AllowedOrigins=https://orders.example.com`. Before, they ignored it, so the setting had no
+  effect. This applies to the settings of every package, such as `ForwardedHeaders`.
+- **Upgrading** Give each value of a list its index, such as `Cors__AllowedOrigins__0`. An app with such a setting no
+  longer starts, and names it. An empty value is still an empty list.
+
+### Meadowlark.Foundation.Jobs
+
+- **Fixed** A timing in the `Jobs` section must be written with a colon, such as `00:00:30`. Before, `30` was read as 30
+  days, so a job that failed waited that long to run again.
+- **Upgrading** Write a timing in days as `30.00:00:00`.
+
+### Meadowlark.Foundation.Processes
+
+- **Fixed** `IMemoryReader` is an `IDisposable`, so `using var reader = target.OpenReader(target.Executable);` compiles.
+  **Replaces** a `try` and `finally` that calls `Dispose`.
+- **Upgrading** Build again. A class that implements `IMemoryReader.Dispose` explicitly implements `IDisposable.Dispose`
+  instead.
+
+### Meadowlark.Foundation.Web
+
+- **Fixed** Request validation checks the values of a dictionary, and names each field by its key, such as
+  `prices[Tea].amount`. Before, it skipped them, so a request that broke their rules reached the endpoint.
+- **Upgrading** In an app published with trimming or native AOT, add `[JsonSerializable]` to a JSON context for a
+  dictionary that an endpoint takes, if its values have properties. The app does not start without it, and names the type.
+- **Changed** `ISignInLimit.AdmitAsync` takes an optional function that answers a request over the limit in place of the 429.
+- **Upgrading** A class that implements `ISignInLimit` adds the parameter.
+
+### Meadowlark.Foundation.Web.SignIn
+
+- **Fixed** A person who signs in too often, or whose provider cannot be reached, comes back to where they were with the
+  sign-in marked as failed, as for any other failure. Before, the browser showed them the JSON of a 429 or a 500. A request
+  that a script makes still gets those.
+
+### @meadowlark-software/angular
+
+- **Changed** The guards open the route when the session cannot be loaded, such as on a 503, so its page shows its own
+  failures. Before, the navigation failed, which left the page blank when it was the app's first.
+- **Upgrading** Set `whenUnavailable: 'fail'` in `provideSession` to keep what the guards did. An app that sets
+  `whenUnavailable` is unaffected.
+- **Fixed** The session works in Safari 17 and in Chrome and Firefox before 126, which have no `URL.parse`. Every request
+  that failed with 401 there failed with a `TypeError` instead, and did not send the user to sign in.
+- **Fixed** A request that fails with 401 on the sign-in page keeps the place to return to. Before, the sign-in page itself
+  became that place, so signing in led back to it.
+- **Fixed** `debouncedRequest` sends an input of `null` that follows `undefined`, and is idle again after the reverse.
+
+### @meadowlark-software/angular-config
+
+- **Changed** ESLint refuses `URL.parse`, which is newer than the browsers that Angular targets.
+- **Upgrading** Call `new URL` in a `try` instead.
+
 ## 0.34.0 (2027-01-01)
 
 ### Every package

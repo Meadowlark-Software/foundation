@@ -52,7 +52,7 @@ export function debouncedRequest<I, T>(
 
     toObservable(asked)
         .pipe(
-            map((next) => ({ key: `${String(next.attempt)}:${JSON.stringify(next.input ?? null)}`, input: next.input })),
+            map((next) => ({ key: `${String(next.attempt)}:${JSON.stringify(next.input)}`, input: next.input })),
             distinctUntilChanged((a, b) => a.key === b.key),
             map((next) => next.input),
             // A timer per input, unlike debounceTime, lets a new or undefined input also cancel a request already sent.

@@ -35,6 +35,15 @@ public sealed partial class KeptRequestTypesTests
     public void AListInNoContextIsNotMistakenForAService() =>
         Assert.Throws<InvalidOperationException>(() => Require((IEnumerable<Pallet> pallets) => { }));
 
+    // A dictionary was accepted without its values' type, whose rules trimming could then remove.
+    [Fact]
+    public void ADictionaryIsRequiredWithTheTypeOfItsValues()
+    {
+        Require((Dictionary<string, Crate> crates) => { });
+        Require((Dictionary<string, int> counts) => { });
+        Assert.Throws<InvalidOperationException>(() => Require((Dictionary<string, Pallet> pallets) => { }));
+    }
+
     [Fact]
     public void ATypeInsideAsParametersIsRequiredToo() =>
         Assert.Throws<InvalidOperationException>(() => Require(([AsParameters] Search search) => { }));
@@ -80,5 +89,6 @@ public sealed partial class KeptRequestTypesTests
     [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
     [JsonSerializable(typeof(Crate))]
     [JsonSerializable(typeof(List<Crate>))]
+    [JsonSerializable(typeof(Dictionary<string, Crate>))]
     private sealed partial class CrateJson : JsonSerializerContext;
 }

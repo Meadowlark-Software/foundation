@@ -15,6 +15,7 @@ public sealed class RequestValidationTests : IAsyncLifetime
         {
             api.MapPost("orders", (NewOrder order) => TypedResults.Ok(order.Customer));
             api.MapPost("notes", (Note note) => TypedResults.Ok(note.Text));
+            api.MapPost("menus", (Menu menu) => TypedResults.NoContent());
             api.MapPost("drafts", (Draft draft) => TypedResults.NoContent());
         },
     });
@@ -55,6 +56,36 @@ public sealed class RequestValidationTests : IAsyncLifetime
         Assert.Equal(["tooLong"], Errors(problem, "items[1].name"));
         Assert.Equal(["outOfRange"], Errors(problem, "items[1].quantity"));
         Assert.Equal(4, problem?.Errors.Count);
+    }
+
+    // The values of a dictionary were not checked, so a request that broke their rules reached the endpoint.
+    [Fact]
+    public async Task ADictionarysValuesAreCheckedAndNamedByTheirKeysAsSent()
+    {
+        using var broken = await Post("/api/menus", new
+        {
+            lines = new Dictionary<string, object> { ["Tea"] = new { quantity = 2 }, ["Green.Tea"] = new { quantity = 0 } },
+            byAisle = new Dictionary<string, object> { ["7"] = new[] { new { quantity = 2 }, new { quantity = 0 } } },
+        });
+        using var kept = await Post("/api/menus", new { lines = new Dictionary<string, object> { ["Tea"] = new { quantity = 2 } } });
+
+        Assert.Equal(HttpStatusCode.BadRequest, broken.StatusCode);
+        var problem = await broken.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(Token);
+        Assert.Equal(["outOfRange"], Errors(problem, "lines[Green.Tea].quantity"));
+        Assert.Equal(["outOfRange"], Errors(problem, "byAisle[7][1].quantity"));
+        Assert.Equal(2, problem?.Errors.Count);
+        Assert.Equal(HttpStatusCode.NoContent, kept.StatusCode);
+    }
+
+    [Fact]
+    public async Task KeysWhoseFieldsGetOneNameAreAnsweredTogether()
+    {
+        using var response = await Post("/api/menus", new
+        {
+            lines = new Dictionary<string, object> { ["a].B"] = new { quantity = 0 }, ["a].b"] = new { quantity = 0 } },
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]
@@ -101,6 +132,13 @@ public sealed class RequestValidationTests : IAsyncLifetime
         public string? Email { get; init; }
 
         public IReadOnlyList<OrderLine> Items { get; init; } = [];
+    }
+
+    public sealed record Menu
+    {
+        public IReadOnlyDictionary<string, OrderLine> Lines { get; init; } = new Dictionary<string, OrderLine>();
+
+        public Dictionary<int, List<OrderLine>> ByAisle { get; init; } = [];
     }
 
     public sealed record OrderLine

@@ -45,10 +45,19 @@ export function pathOf(place: string): string {
     return place.split(/[?#]/u, 1)[0] ?? place;
 }
 
+/** Returns `url` resolved against `base`, or `null` if it is not valid. */
+export function urlOf(url: string, base: string): URL | null {
+    try {
+        return new URL(url, base);
+    } catch {
+        return null;
+    }
+}
+
 /** Determines whether `url` is `endpoint` or under it, both resolved against `base`. */
 export function isUnder(url: string, endpoint: string, base: string): boolean {
-    const asked = URL.parse(url, base);
-    const under = URL.parse(endpoint, base);
+    const asked = urlOf(url, base);
+    const under = urlOf(endpoint, base);
     if (asked === null || under === null) {
         return false;
     }

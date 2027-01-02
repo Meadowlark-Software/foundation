@@ -3,6 +3,7 @@ using Meadowlark.Foundation.Web.DependencyInjection;
 using Meadowlark.Foundation.Web.Sessions;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -109,7 +110,7 @@ public static class OpenIdSignInHostApplicationBuilderExtensions
         }
 
         var check = new SettingsCheck(OpenIdSignInSettings.SectionName).RejectUnknownKeys<OpenIdSignInSettings>(builder.Configuration);
-        var settings = configure(OpenIdSignInSettings.Bind(builder.Configuration, check));
+        var settings = configure(OpenIdSignInSettings.Bind(builder.Configuration));
         var development = builder.Environment.IsDevelopment();
         settings.Check(check, development, ApiDocumentBuild.IsRunning);
         SettingsCheck.ThrowIfAny(check);
@@ -131,6 +132,7 @@ public static class OpenIdSignInHostApplicationBuilderExtensions
             return builder;
         }
 
+        builder.Services.PostConfigure<RateLimiterOptions>(SignInEndpoints.SendBackWhenLimited);
         builder.Services.AddAuthentication().AddOpenIdConnect();
         builder.Services.AddOptions<OpenIdConnectOptions>(OpenIdConnectDefaults.AuthenticationScheme)
             .Configure(options => settings.ApplyTo(options, development))

@@ -14,9 +14,13 @@ public interface ISignInLimit
     /// if the address is over the limit.
     /// </summary>
     /// <param name="context">The request to count.</param>
+    /// <param name="answer">
+    /// A function that returns <see langword="true"/> if it answered a request over the limit itself, such as with a
+    /// redirect, or <see langword="false"/> for the 429. The default is <see langword="null"/>, which always gives the 429.
+    /// </param>
     /// <returns>
     /// A task whose result is <see langword="true"/> if the request may continue; otherwise, <see langword="false"/>, and the
     /// response is complete.
     /// </returns>
-    Task<bool> AdmitAsync(HttpContext context);
+    Task<bool> AdmitAsync(HttpContext context, Func<HttpContext, bool>? answer = null);
 }

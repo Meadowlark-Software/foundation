@@ -43,6 +43,23 @@ describe('debouncedRequest', () => {
         expect(request.state()).toEqual({ state: 'idle' });
     });
 
+    // Null and undefined once counted as the same input, so a change from one to the other did nothing.
+    it('sends null, which is an input, and is idle again when it becomes undefined', () => {
+        const input = signal<string | null | undefined>(undefined);
+        const send = vi.fn((term: string | null) => of(term ?? 'all'));
+        const request = TestBed.runInInjectionContext(() => debouncedRequest(input, send));
+        settle();
+
+        input.set(null);
+        settle();
+        expect(send).toHaveBeenCalledExactlyOnceWith(null);
+        expect(request.state()).toEqual({ state: 'ready', value: 'all' });
+
+        input.set(undefined);
+        settle();
+        expect(request.state()).toEqual({ state: 'idle' });
+    });
+
     it('works at once and sends the input only once it stays unchanged', () => {
         const input = signal<string | undefined>('a');
         const send = vi.fn((term: string) => of(term.toUpperCase()));
