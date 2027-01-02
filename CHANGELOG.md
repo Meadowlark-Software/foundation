@@ -32,6 +32,14 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   **Replaces** a test's own publish to a temporary folder, its `IDeploymentStateManager`, its search for each service in the
   file, and its checks of memory limits, ports, and service names.
 
+### Meadowlark.Foundation.Architecture
+
+- **Changed** `DependencyTableCheck` fails a project that references a package or a framework when its row in the dependency
+  table says "no package".
+- **Removed** `PackageFreeCheck`, whose list of projects had to be kept equal to the table by hand.
+- **Upgrading** Write "no package" in the row of each project that was given to `PackageFreeCheck`, and delete that test. A
+  project whose row already says so is now checked.
+
 ### Meadowlark.Foundation.Hosting
 
 - **Fixed** `AddSettings`, `SettingsReader`, and `SettingsCheck.RejectUnknownKeys` report a list or dictionary that is a
@@ -63,6 +71,8 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   limits each service's memory, and takes the sign-in provider's settings as parameters. It has a `deploy.yml` workflow,
   a test of its Compose file, and a README that describes the first deploy. The parameter `<product>-allowed-hosts` is now
   `site-host`.
+- **Changed** In a new repository, the dependency table alone says that a slice's contracts reference no package, so the test
+  that searched for the contracts projects is gone.
 
 ### Meadowlark.Foundation.Web
 

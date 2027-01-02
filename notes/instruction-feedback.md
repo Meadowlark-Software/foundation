@@ -19,3 +19,6 @@ says what happened, and suggests a change. Take each entry back to `documents`, 
 - **`packages 3`, what an addition replaces.** An **Added** entry says what is new, but not which handwritten code it
   makes unnecessary, so services keep code that a package has covered for several versions. `CHANGELOG.md` now ends such
   an entry with **Replaces** and that code. Suggestion: the rule asks for it.
+- **`csharp 4`, the check that no longer exists.** The rule is enforced by "the dependency table, solution and package-free
+  checks". The dependency table check now reads "no package" from the table itself, and `PackageFreeCheck` is gone.
+  Suggestion: name only the dependency table and solution checks.

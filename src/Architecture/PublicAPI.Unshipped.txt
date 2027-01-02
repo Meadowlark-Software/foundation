@@ -1,1 +1,5 @@
 #nullable enable
+*REMOVED*Meadowlark.Foundation.Architecture.PackageFreeCheck
+*REMOVED*Meadowlark.Foundation.Architecture.PackageFreeCheck.Name.get -> string!
+*REMOVED*Meadowlark.Foundation.Architecture.PackageFreeCheck.RunAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Meadowlark.Foundation.Architecture.CheckResult!>!
+*REMOVED*Meadowlark.Foundation.Architecture.PackageFreeCheck.PackageFreeCheck(string! repositoryRoot, System.Collections.Generic.IReadOnlyCollection<string!>! projects, Meadowlark.Foundation.Platform.IFileSystem? fileSystem = null) -> void

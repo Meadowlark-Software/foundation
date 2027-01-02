@@ -199,6 +199,45 @@ public sealed class DependencyTableCheckTests
         Assert.True(result.Passed, string.Join("; ", result.Violations));
     }
 
+    [Theory]
+    [InlineData("""<PackageReference Include="Newtonsoft.Json" />""", "the package Newtonsoft.Json")]
+    [InlineData("""<FrameworkReference Include="Microsoft.AspNetCore.App" />""", "the framework Microsoft.AspNetCore.App")]
+    public async Task APackageOrFrameworkInAProjectTheTableGivesNoPackageIsAViolation(string reference, string named)
+    {
+        var instructions = Instructions.Replace("No project; the `Some.Package` package", "No project and no package", StringComparison.Ordinal);
+        var repository = await RepositoryAsync(instructions);
+        await repository.WithFileAsync("src/Core/Core.csproj", ProjectWith(reference));
+
+        var result = await RunAsync(repository);
+
+        Assert.Equal($"src/Core/Core.csproj: references {named}, but the table allows no package", Assert.Single(result.Violations).ToString());
+    }
+
+    [Fact]
+    public async Task APackageInAProjectWhoseRowDoesNotForbidPackagesPasses()
+    {
+        var repository = await RepositoryAsync(Instructions);
+        await repository.WithFileAsync("src/Core/Core.csproj", ProjectWith("""<PackageReference Include="Another.Package" />"""));
+
+        Assert.True((await RunAsync(repository)).Passed);
+    }
+
+    [Fact]
+    public async Task APatternRowThatSaysNoPackageHoldsEverySliceAndAnyRowThatAddsToIt()
+    {
+        var instructions = PatternInstructions.Replace("| `X` (contracts) | `Shared` |", "| `X` (contracts) | `Shared`; no package |", StringComparison.Ordinal)
+            + "\n| `Invoices` | also `Registration.Web` |";
+        var repository = await PatternRepositoryAsync(instructions);
+        foreach (var slice in new[] { "Orders", "Invoices" })
+        {
+            await repository.WithFileAsync($"src/{slice}/{slice}.csproj", ProjectWith("""<PackageReference Include="Some.Package" />"""));
+        }
+
+        var result = await RunAsync(repository);
+
+        Assert.Equal(["Invoices", "Orders"], result.Violations.Select(violation => violation.Subject));
+    }
+
     [Fact]
     public async Task ASliceRowAllowingAProjectItAlsoCoversIsAViolation()
     {
@@ -293,6 +332,8 @@ public sealed class DependencyTableCheckTests
 
     private static string Project(string[] references) =>
         $"""<Project Sdk="Microsoft.NET.Sdk"><ItemGroup>{string.Concat(references.Select(r => $"""<ProjectReference Include="../{r}/{r}.csproj" />"""))}</ItemGroup></Project>""";
+
+    private static string ProjectWith(string reference) => $"""<Project Sdk="Microsoft.NET.Sdk"><ItemGroup>{reference}</ItemGroup></Project>""";
 
     private static Task<CheckResult> RunAsync(InMemoryRepository repository) =>
         new DependencyTableCheck(repository.Root, "AGENTS.md", fileSystem: repository.FileSystem).RunAsync(Token);

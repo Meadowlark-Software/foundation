@@ -6,8 +6,9 @@ namespace Meadowlark.Foundation.Architecture;
 /// <remarks>
 /// <para>
 /// The table is under a heading named <c>Dependencies</c>. Each row names one or more projects in backticks in its first
-/// cell, and the projects they may reference in backticks in its second. Other backticked words, such as package names,
-/// are ignored; a second cell that names no project must say "none" or "no project". A project is a <c>*.csproj</c>
+/// cell, and the projects they may reference in backticks in its second. A second cell that names no project must say
+/// "none" or "no project". One that says "no package" allows no package and no framework other than .NET itself. Other
+/// backticked words, such as package names, are for the reader, and are not checked. A project is a <c>*.csproj</c>
 /// file, named by its file name. Files in <c>bin</c>, <c>obj</c>, a folder whose name starts with a dot, or
 /// <c>dotnet new</c> template content are ignored.
 /// </para>
@@ -16,13 +17,17 @@ namespace Meadowlark.Foundation.Architecture;
 /// part that a row such as <c>X.Services</c> matches. <c>X</c> alone matches only a name that such a row makes a slice.
 /// In a second cell, <c>X</c> is any slice until the words "its own", and the row's own slice after them. A project uses
 /// the row that names it exactly, or else the first row, in table order, whose pattern matches it. An exact row whose
-/// second cell starts with "also" adds to the references of the first pattern row that matches it.
+/// second cell starts with "also" adds to the references of the first pattern row that matches it, and is held to that
+/// row's "no package".
 /// </para>
 /// <para>
 /// Every project must match a row, test projects and tools included. The check also reports a pattern that matches no
 /// project, an exact row for a project that does not exist, and a slice row, such as <c>X.Services</c>, that allows a
 /// project it covers, because every slice could then reference it. Give such an exception its own row. A wildcard row,
 /// such as <c>*</c>, can allow a project it covers.
+/// </para>
+/// <para>
+/// Only the project file is read, so a package that the repository adds to every project, such as an analyzer, is allowed.
 /// </para>
 /// </remarks>
 public sealed class DependencyTableCheck : IArchitectureCheck
@@ -80,11 +85,11 @@ public sealed class DependencyTableCheck : IArchitectureCheck
         };
     }
 
-    private IEnumerable<Violation> Compare(IReadOnlyList<DependencyRow> table, Dictionary<string, IReadOnlyList<string>> projects)
+    private IEnumerable<Violation> Compare(IReadOnlyList<DependencyRow> table, Dictionary<string, ProjectFile> projects)
     {
         var slices = Slices(table, projects.Keys);
         var matched = new HashSet<DependencyRow>();
-        foreach (var (project, references) in projects.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+        foreach (var (project, file) in projects.OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {
             if (FindRow(table, slices, project) is not var (row, slice))
             {
@@ -94,6 +99,7 @@ public sealed class DependencyTableCheck : IArchitectureCheck
 
             matched.Add(row);
             var allowedReferences = row.Allowed;
+            var packageFree = row.PackageFree;
             if (row.Adds)
             {
                 if (FindPatternRow(table, slices, project) is not var (patternRow, patternSlice))
@@ -105,14 +111,20 @@ public sealed class DependencyTableCheck : IArchitectureCheck
                 matched.Add(patternRow);
                 slice = patternSlice;
                 allowedReferences = [.. patternRow.Allowed, .. row.Allowed];
+                packageFree |= patternRow.PackageFree;
             }
 
-            foreach (var reference in references.Where(reference => !allowedReferences.Any(allowed => Allows(allowed, slice, slices, reference))))
+            foreach (var reference in file.ProjectReferences.Where(reference => !allowedReferences.Any(allowed => Allows(allowed, slice, slices, reference))))
             {
                 var expected = allowedReferences.Count == 0
                     ? "no project"
                     : string.Join(", ", allowedReferences.Select(allowed => allowed.OwnSlice ? allowed.Name.Bind(slice) : allowed.Name.Text));
                 yield return Violation.Of(project, $"references {reference}, but the table allows {expected}");
+            }
+
+            foreach (var reference in file.PackageReferences.Where(_ => packageFree))
+            {
+                yield return Violation.Of(project, $"references {reference}, but the table allows no package", file.RelativePath);
             }
         }
 
@@ -170,9 +182,9 @@ public sealed class DependencyTableCheck : IArchitectureCheck
             { } bound => slices.Contains(bound),
         };
 
-    private async Task<Dictionary<string, IReadOnlyList<string>>> ReadProjectsAsync(CancellationToken cancellationToken)
+    private async Task<Dictionary<string, ProjectFile>> ReadProjectsAsync(CancellationToken cancellationToken)
     {
         var projects = await new ProjectReader(_fileSystem, _repositoryRoot).ReadAsync(cancellationToken).ConfigureAwait(false);
-        return projects.ToDictionary(project => project.Name, project => project.ProjectReferences, StringComparer.Ordinal);
+        return projects.ToDictionary(project => project.Name, StringComparer.Ordinal);
     }
 }

@@ -33,7 +33,7 @@ Which project may reference which.
 | `Processes.Windows` | `Platform`, for `IEnvironment`, `Processes` |
 | `ServiceDefaults` | `Hosting`, whose settings check the health port's; the ASP.NET Core framework, `Microsoft.Extensions.ServiceDiscovery` and the `OpenTelemetry` exporter, hosting and instrumentation packages |
 | `Web` | `Hosting`, `Platform`, for the JSON settings it applies to bodies and the pages it answers with; the ASP.NET Core framework and the `Microsoft.AspNetCore.OpenApi` package |
-| `Web.SignIn` | `Web`; the ASP.NET Core framework and the `Microsoft.AspNetCore.Authentication.OpenIdConnect` package |
+| `Web.SignIn` | `Web`; the ASP.NET Core framework, the `Microsoft.AspNetCore.Authentication.OpenIdConnect` package, and `Microsoft.Bcl.Cryptography`, which is a security pin |
 | `Web.Testing` | `Web`; the ASP.NET Core framework and the `Microsoft.Extensions.Diagnostics.Testing` package |
 | `Templates` | No project and no package; the projects under `content/` belong to the repositories it creates, not to this one |
 | `Actors.Tests` | `Actors`, and `Actors.Generators` as an analyzer; the `Microsoft.Extensions.TimeProvider.Testing` package |
@@ -51,10 +51,10 @@ Which project may reference which.
 | `Commands.Tests` | `Commands`, `Platform.Testing` |
 | `DataProtection.Tests` | `DataProtection`; the `Microsoft.Extensions.TimeProvider.Testing` package |
 | `FileFormats.Tests` | `FileFormats` |
-| `Hosting.Tests` | `Hosting`; the ASP.NET Core framework |
+| `Hosting.Tests` | `Hosting`; the ASP.NET Core framework and the `Microsoft.Extensions.Diagnostics.Testing` and `Microsoft.Extensions.TimeProvider.Testing` packages |
 | `Http.Tests` | `Http`, `Platform.Testing`, for the network it answers with; the `Microsoft.Extensions.TimeProvider.Testing` package |
-| `Jobs.Tests` | `Jobs`; the ASP.NET Core framework |
-| `Persistence.Postgres.Tests` | `Persistence.Postgres`, `Persistence.Postgres.Testing`, `Web`, `Web.Testing`; the ASP.NET Core framework |
+| `Jobs.Tests` | `Jobs`; the ASP.NET Core framework and the `Microsoft.Extensions.Diagnostics.Testing` and `Microsoft.Extensions.TimeProvider.Testing` packages |
+| `Persistence.Postgres.Tests` | `Persistence.Postgres`, `Persistence.Postgres.Testing`, `Web`, `Web.Testing`; the ASP.NET Core framework and the `Microsoft.Extensions.TimeProvider.Testing` package |
 | `Platform.Tests` | `Platform`, `Platform.Testing` |
 | `Processes.Tests` | `Processes` |
 | `Processes.Windows.Tests` | `Architecture`, for the registration check, which `Architecture.Tests` cannot run on a Windows assembly, `Platform`, `Processes`, `Processes.Windows`; the `Microsoft.Extensions.DependencyInjection` package |
@@ -64,11 +64,12 @@ Which project may reference which.
 | `Templates.Tests` | `Platform`, `Tests.Shared` |
 | `Web.SignIn.Native` | `Jobs`, `Web.SignIn`, `Web.Testing`, for its cookie handler; the ASP.NET Core framework |
 | `Web.SignIn.Tests` | `Web.SignIn`, `Web.Testing` |
-| `Web.Tests` | `Web`, `Web.Testing`; the `Microsoft.AspNetCore.OpenApi` package, for the build files that `AddOpenApi` needs |
+| `Web.Tests` | `Web`, `Web.Testing`; the `Microsoft.AspNetCore.OpenApi` package, for the build files that `AddOpenApi` needs, and `Microsoft.Extensions.TimeProvider.Testing` |
 | `Tests.Shared` | `Platform`, `Platform.Testing`, for the repository's root; the `xunit.v3.extensibility.core` package, for the test's cancellation token |
 | `AppHost.Tests.Shared` | `AppHost`, `Tests.Shared`; the `xunit.v3.assert` package |
 
-`RepositoryArchitectureTests` enforces this table. The table does not list `Build.Analyzers`, which every project runs
+`RepositoryArchitectureTests` checks the projects in this table, and that a project given no package references none. It
+does not check the packages that the other rows name. The table does not list `Build.Analyzers`, which every project runs
 as an analyzer through `Directory.Build.props`, as consumers run it from the Build package.
 
 The table does not cover the npm packages, whose dependencies are:

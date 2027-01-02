@@ -45,9 +45,10 @@ internal sealed partial class DependencyTableParser
             var cell = cells.Length > 1 ? cells[1] : string.Empty;
             var allowed = Allowed(cell);
             var adds = AlsoPattern().IsMatch(cell);
+            var packageFree = NoPackagePattern().IsMatch(cell);
             foreach (var project in CodePattern().Matches(cells[0]).Select(match => NamePattern.Parse(match.Groups[1].Value)))
             {
-                var row = new DependencyRow { Project = project, Allowed = allowed, Adds = adds };
+                var row = new DependencyRow { Project = project, Allowed = allowed, Adds = adds, PackageFree = packageFree };
                 table.Add(row);
                 problems.AddRange(Check(row, cell));
             }
@@ -87,6 +88,9 @@ internal sealed partial class DependencyTableParser
 
     [GeneratedRegex(@"^\s*also\b", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex AlsoPattern();
+
+    [GeneratedRegex(@"\bno package\b", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    private static partial Regex NoPackagePattern();
 
     [GeneratedRegex(@"\b(none|no project)\b", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex NonePattern();

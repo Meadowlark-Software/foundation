@@ -29,11 +29,6 @@ public sealed class RepositoryArchitectureTests
     public Task NoCommittedFileHoldsASecret() => ArchitectureAssert.PassesAsync(
         new CommittedSecretsCheck(RepositoryRoot), Token);
 
-    // The dependency table says these three reference no package.
-    [Fact]
-    public Task FileFormatsPlatformAndProcessesStandAlone() => ArchitectureAssert.PassesAsync(
-        new PackageFreeCheck(RepositoryRoot, ["FileFormats", "Platform", "Processes"]), Token);
-
     // These tests check each library with a registration method for an interface it declares, except
     // Processes.Windows, which this project cannot reference and its own tests check. Tests create the types of
     // Platform.Testing, Architecture, and Persistence.Postgres.Testing with new.

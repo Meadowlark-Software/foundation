@@ -21,4 +21,14 @@ internal sealed record ProjectFile
             .OfType<string>()
             .Select(include => Path.GetFileNameWithoutExtension(include.Replace('\\', '/'))),
     ];
+
+    /// <summary>Gets the packages and frameworks this project's own file references, such as <c>the package Npgsql</c>.</summary>
+    public IReadOnlyList<string> PackageReferences =>
+    [
+        .. Xml.Descendants("PackageReference").Select(reference => (Kind: "package", reference))
+            .Concat(Xml.Descendants("FrameworkReference").Select(reference => (Kind: "framework", reference)))
+            .Select(found => (found.Kind, Name: (string?)found.reference.Attribute("Include")))
+            .Where(found => found.Name is not null)
+            .Select(found => $"the {found.Kind} {found.Name}"),
+    ];
 }
