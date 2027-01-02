@@ -40,6 +40,7 @@ export type { SessionState } from './lib/session/session';
 export type { SessionSettings, SessionUnavailable } from './lib/session/session-settings';
 export type { SignInCall } from './lib/session/sign-in-call';
 export { Session, provideSession } from './lib/session/session';
+export { ɵprovideKnownSession } from './lib/session/known-session';
 export { placeAfterSignIn } from './lib/session/sign-in-place';
 export { roleGuard, signedInGuard } from './lib/session/session-guards';
 export { signInPage } from './lib/session/session-pages';

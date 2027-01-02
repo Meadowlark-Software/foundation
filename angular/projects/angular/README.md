@@ -177,12 +177,14 @@ constructor() {
 
 ## Testing
 
-`@meadowlark-software/angular/testing` provides test helpers. `provideFakeClock` sets the time, `flushProblem` and
-`flushInvalid` respond with the API's problem details, and `assertAccessible` checks an element with axe, which requires
-`axe-core`. `domOf`, `textOf`, and `wordsOf` read what a component rendered, and `keydown` creates a key press that the
+`@meadowlark-software/angular/testing` provides test helpers. `provideFakeClock` sets the time, `provideFakeSession`
+signs a user in or out with no request, in place of `provideSession`, and `provideFakeNavigation` records the full page
+loads, which `TestBed.inject(FakeNavigation).visited` lists. `flushProblem` and `flushInvalid` respond with the API's problem
+details, and `assertAccessible` checks an element with axe, which requires `axe-core`. `domOf`, `textOf`, and `wordsOf` read what a component rendered, and `keydown` creates a key press that the
 Angular CDK recognizes.
 
 ```ts
+TestBed.configureTestingModule({ providers: [provideFakeSession({ name: 'Ada', roles: ['admin'] }), provideFakeNavigation()] });
 flushProblem(http.expectOne('/api/orders'), 409, { code: 'orderShipped' });
 flushInvalid(http.expectOne('/api/people'), { email: ['taken'] });
 await assertAccessible(fixture.nativeElement);

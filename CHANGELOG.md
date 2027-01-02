@@ -98,11 +98,21 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 - **Fixed** `debouncedRequest` sends an input of `null` that follows `undefined`, and is idle again after the reverse.
 - **Removed** `JobOnBoard`, the type of what `MapJobBoard` returned.
 - **Upgrading** Declare the type that the app's endpoint returns.
+- **Added** `provideFakeSession` in the testing entry point signs a user in or out with no request. The guards, `hasRole`, and
+  `details` read it as they do in the app. **Replaces** `provideSession` in a test, and the test's own answer to
+  `/api/session`.
+- **Added** `provideFakeNavigation` in the testing entry point records the full page loads, such as one to a sign-in
+  provider. **Replaces** a test's own `BrowserNavigation`.
 
 ### @meadowlark-software/angular-config
 
 - **Changed** ESLint refuses `URL.parse`, which is newer than the browsers that Angular targets.
 - **Upgrading** Call `new URL` in a `try` instead.
+
+### @meadowlark-software/schematics
+
+- **Changed** The specs of a new client sign a user in with `provideFakeSession`, and check a sign-in through the provider
+  with `provideFakeNavigation`.
 
 ## 0.34.0 (2027-01-01)
 

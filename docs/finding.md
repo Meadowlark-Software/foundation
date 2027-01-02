@@ -55,5 +55,15 @@ Before writing one of these in a service, use the package's own. Each package's 
 | A search of the committed files for secrets | `CommittedSecretsCheck` in Architecture |
 | A walk up from the test's folder to the repository | `RepositoryRoot` in Platform.Testing |
 
+## In a test of an Angular client
+
+| When you would write | Use |
+| --- | --- |
+| A signed-in user, or a session endpoint that answers 401 | `provideFakeSession` in the Angular package's testing entry point |
+| A spy on a full page load, such as one to a sign-in provider | `provideFakeNavigation` in the same |
+| A clock that a test sets | `provideFakeClock` in the same |
+| An error answer as the API sends it | `flushProblem` and `flushInvalid` in the same |
+| A check of a page with axe | `assertAccessible` in the same |
+
 `FindingTests` checks that each name here exists. When you add something that a service would otherwise write itself,
 add a row.
