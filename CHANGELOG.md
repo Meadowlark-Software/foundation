@@ -20,6 +20,11 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   `WithPackStep`, `WithServicesRestartedUnlessStopped`, `WithJournaldLogging`, and `AddCaddySite`, and the condition around
   them.
 
+- **Removed** `AddCaddyProxy`, which gave an app a Caddy of its own. No app used it, and it could not run beside the shared
+  proxy.
+- **Upgrading** Publish `AddSharedCaddyProxy` from an app host of its own, even for one site, and call `AddComposeSite` in
+  the app. Then add the site to the proxy on the server, as the README says.
+
 ### Meadowlark.Foundation.AppHost.Testing
 
 - **Added** `PublishedComposeFile` publishes an app host in a test, and gives the text of its Compose file and of each

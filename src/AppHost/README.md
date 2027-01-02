@@ -114,33 +114,11 @@ var siteHost = builder.AddParameter("site-host");
 builder.AddComposeSite("orders", api, siteHost);
 ```
 
-The sections below cover [the shared proxy](#several-sites-on-one-server) and
-[how a version reaches the server](#deploying-to-a-shared-server).
-
-### A server with one site
-
-`AddCaddyProxy` adds a Caddy reverse proxy of the app's own, which takes the server's ports 80 and 443. It serves the
-site over HTTPS, gets and renews its certificate, and forwards requests to the service, which `AddCaddyProxy` configures
-with `PublishBehindComposeProxy` and allows to answer for the site's host name. The calls that `AddComposeSite` makes
-can also be made one by one:
-
-```csharp
-var compose = builder
-    .AddDockerComposeEnvironment("orders-env")
-    .WithDashboard(false)
-    .WithServicesRestartedUnlessStopped()
-    .WithJournaldLogging();
-
-var proxyNetwork = builder.AddParameter(
-    "proxy-network", ComposeProxyBuilderExtensions.DockerNetworks, publishValueAsDefault: true);
-compose.AddCaddyProxy("orders-proxy", siteHost, api, proxyNetwork);
-```
-
-`WithDashboard(false)` leaves out the Aspire dashboard. If you keep it, it takes no port on the server unless you give it
-one with `WithHostPort`, which Docker opens to the internet, past the server's firewall.
-
 Point an `A` record at the server, and publish no `AAAA` record. The Compose network has IPv4 addresses only, so visitors
 who arrive over IPv6 can all appear to have one address, and then share one rate limit.
+
+The sections below cover [the shared proxy](#the-shared-proxy) and
+[how a version reaches the server](#deploying-to-a-shared-server).
 
 ### Commands on the server
 
@@ -149,10 +127,11 @@ The commands below run in the folder that holds the app's `docker-compose.yaml`,
 `.env.production`. Copy that one to the server as `.env`, or add `--env-file .env.production` after `docker compose` in
 every command. Without the settings, image names and passwords are empty.
 
-### Several sites on one server
+### The shared proxy
 
-`AddCaddyProxy` takes the server's ports 80 and 443. For several apps on one server, publish `AddSharedCaddyProxy` once,
-from an app host of its own, and call `AddComposeSite` in each app:
+`AddSharedCaddyProxy` adds a Caddy reverse proxy that takes the server's ports 80 and 443, serves each site over HTTPS,
+and gets and renews its certificate. Publish it once for a server, from an app host of its own, even for one site, and
+call `AddComposeSite` in each app:
 
 ```csharp
 // The server's app host.

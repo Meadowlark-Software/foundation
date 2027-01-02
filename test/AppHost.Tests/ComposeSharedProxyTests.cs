@@ -117,6 +117,57 @@ public sealed class ComposeSharedProxyTests
         Assert.Contains("HTTP_PORTS:\"8080\"", api, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheHostsTheServiceIsGivenStandWhicheverIsCalledFirst(bool siteFirst)
+    {
+        var compose = await PublishSiteAsync(Answer, siteFirst);
+
+        Assert.Contains("AllowedHosts:\"orders.example.com;www.example.com\"", Squeezed(ComposeService(compose, Api)), StringComparison.Ordinal);
+
+        static void Answer(IResourceBuilder<DotnetProjectResource> api) =>
+            api.WithAllowedHosts(ReferenceExpression.Create($"orders.example.com;www.example.com"));
+    }
+
+    [Fact]
+    public async Task ThePortTheAppHostGivesTheServiceIsTheOneTheProxyFinds()
+    {
+        var compose = await PublishSiteAsync(api => api.WithEndpoint("http", endpoint => endpoint.TargetPort = 5000));
+
+        Assert.Contains("HTTP_PORTS:\"5000\"", Squeezed(ComposeService(compose, Api)), StringComparison.Ordinal);
+    }
+
+    // Docker opened a port on the server for it, past the firewall, so visitors could reach the service without the proxy.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AServiceWithExternalEndpointsTakesNoPortOnTheHostWhicheverIsCalledFirst(bool siteFirst)
+    {
+        var compose = await PublishSiteAsync(api => api.WithExternalHttpEndpoints(), siteFirst);
+
+        Assert.DoesNotContain("ports:", ComposeService(compose, Api), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task APortTheAppHostAddsToTheComposeServiceIsKept()
+    {
+        var compose = await PublishSiteAsync(api => api.PublishAsDockerComposeService((_, service) => service.Ports.Add("127.0.0.1:5000:8080")));
+
+        Assert.Contains("ports:-\"127.0.0.1:5000:8080\"", Squeezed(ComposeService(compose, Api)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheDashboardKeepsAPortThatTheAppHostGivesIt()
+    {
+        var files = await Model.PublishAsync(builder => builder
+            .AddDockerComposeEnvironment(Environment)
+            .WithDashboard(dashboard => dashboard.WithHostPort(5000))
+            .AddCaddySite(SiteHost(builder), builder.AddDotnetProject(Api, Model.ApiProject)));
+
+        Assert.Contains("- \"5000:18888\"", ComposeService(files[ComposeFile], $"{Environment}-dashboard"), StringComparison.Ordinal);
+    }
+
     // Two apps' services named "api" would share one DNS name on the network, so a visitor of one could reach the other.
     [Theory]
     [InlineData(null, "orders-api")]
@@ -165,15 +216,23 @@ public sealed class ComposeSharedProxyTests
         return files[ComposeFile];
     }
 
-    private static async Task<string> PublishSiteAsync(Action<IResourceBuilder<DotnetProjectResource>>? configure = null)
+    private static async Task<string> PublishSiteAsync(Action<IResourceBuilder<DotnetProjectResource>>? configure = null, bool siteFirst = false)
     {
         var files = await Model.PublishAsync(builder =>
         {
             var compose = builder.AddDockerComposeEnvironment(Environment).WithDashboard(false).WithServicesRestartedUnlessStopped();
             var database = builder.AddServiceDatabase(Service, Model.MigrationsProject);
             var api = builder.AddDotnetProject(Api, Model.ApiProject).WithServiceDatabase(database).WithHealthProbes();
-            configure?.Invoke(api);
+            if (!siteFirst)
+            {
+                configure?.Invoke(api);
+            }
+
             compose.AddCaddySite(SiteHost(builder), api);
+            if (siteFirst)
+            {
+                configure?.Invoke(api);
+            }
         });
 
         return files[ComposeFile];
