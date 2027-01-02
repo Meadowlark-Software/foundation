@@ -10,4 +10,5 @@ The shared rules and the analyzers still apply, since they cost little and keep 
 - `AGENTS 11`: a choice inside an experiment needs no decision record; its README says what was learned.
 - `AGENTS 19`'s end-to-end check of a package, and `csharp 5` and `11` on how instances are made and registered.
 
-An experiment that becomes a package moves to `src/` and meets every rule then.
+An experiment that becomes a package moves to `src/` and meets every rule then. One that becomes an app moves to a
+repository of its own. No experiment is here now.
