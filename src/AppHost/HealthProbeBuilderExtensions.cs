@@ -1,6 +1,5 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
-using Aspire.Hosting.Docker;
 using Aspire.Hosting.Docker.Resources.ServiceNodes;
 using Aspire.Hosting.Dotnet;
 
@@ -85,33 +84,25 @@ public static class HealthProbeBuilderExtensions
             .WithHttpProbe(ProbeType.Readiness, ReadyPath, timeoutSeconds: ReadyTimeoutSeconds, endpointName: EndpointName);
 #pragma warning restore ASPIREPROBES001
 
-        // Decided when the app starts, because resources, bindings, and endpoints can be added after this call, and the
-        // orchestrator and publishers have not read the model yet. WithExternalHttpEndpoints also marks the health
-        // endpoint when it is called after this method, and Aspire raises no earlier event in which to undo that. A
-        // Compose customization on a service that is not published to Compose stops the publish.
+        // Decided when the app starts, because endpoints can be added or changed after this call, and the orchestrator and
+        // publishers have not read the model yet. WithExternalHttpEndpoints also marks the health endpoint when it is called
+        // after this method, and Aspire raises no earlier event in which to undo that.
         var endpoint = service.Resource.Annotations.OfType<EndpointAnnotation>().Single(endpoint => endpoint.Name == EndpointName);
-        service.ApplicationBuilder.Eventing.Subscribe<BeforeStartEvent>((started, _) =>
+        service.ApplicationBuilder.Eventing.Subscribe<BeforeStartEvent>((_, _) =>
         {
             endpoint.IsExternal = false;
-            if (!publishing)
+            if (publishing)
             {
-                return Task.CompletedTask;
-            }
-
-            // The app host may have changed the port, which Health__Port and the platform's probes follow.
-            var healthPort = endpoint.TargetPort ?? port;
-            RefuseSharedPort(service.Resource, healthPort);
-            if (PublishTarget.EnvironmentOf(service.Resource, started.Model.Resources) is DockerComposeEnvironmentResource)
-            {
-                // Added after the app host's own customizations, so it leaves a healthcheck they set.
-                service.WithAnnotation(new DockerComposeServiceCustomizationAnnotation(
-                    (_, composeService) => composeService.Healthcheck ??= LivenessCheck(healthPort)));
+                RefuseSharedPort(service.Resource, PublishedPort());
             }
 
             return Task.CompletedTask;
         });
 
-        return service;
+        return service.CustomizeOnCompose(composeService => composeService.Healthcheck ??= LivenessCheck(PublishedPort()));
+
+        // The app host may have changed the port, which Health__Port and the platform's probes follow.
+        int PublishedPort() => endpoint.TargetPort ?? port;
     }
 
     // Compares only ports the model sets. A port left to the deployment, such as the API's HTTP_PORTS, is not known

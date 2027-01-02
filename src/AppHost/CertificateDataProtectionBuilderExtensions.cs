@@ -55,22 +55,10 @@ public static class CertificateDataProtectionBuilderExtensions
         where T : IResourceWithEnvironment
     {
         var builder = service.ApplicationBuilder;
-        if (!builder.ExecutionContext.IsPublishMode)
-        {
-            return service;
-        }
-
-        // Decided when the app starts: the service's environment is known by then, and the publisher has not yet read
-        // the model or asked for its parameters, so a deployment elsewhere is never asked for the certificate. A
-        // Compose customization on a service that is not published to Compose also stops the publish.
+        // Added when the app host starts to publish, so a deployment elsewhere is never asked for the certificate.
         IResourceBuilder<ParameterResource>? password = null;
-        builder.Eventing.Subscribe<BeforeStartEvent>((started, _) =>
+        service.OnPublishToCompose(() =>
         {
-            if (PublishTarget.EnvironmentOf(service.Resource, started.Model.Resources) is not DockerComposeEnvironmentResource)
-            {
-                return Task.CompletedTask;
-            }
-
             var file = ParameterOf(builder, CertificateFileParameter, secret: false);
             password = ParameterOf(builder, CertificatePasswordParameter, secret: true);
             service.WithAnnotation(new DockerComposeServiceCustomizationAnnotation((composeResource, composeService) =>
@@ -82,7 +70,6 @@ public static class CertificateDataProtectionBuilderExtensions
                     Target = CertificatePath,
                     ReadOnly = true,
                 })));
-            return Task.CompletedTask;
         });
 
         return service.WithEnvironment(context =>

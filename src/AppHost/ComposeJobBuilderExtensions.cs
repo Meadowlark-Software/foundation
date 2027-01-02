@@ -1,6 +1,5 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
-using Aspire.Hosting.Docker;
 
 namespace Meadowlark.Foundation.AppHost;
 
@@ -54,32 +53,13 @@ public static class ComposeJobBuilderExtensions
                 nameof(start), start, $"The job's start is '{start}'; expected {nameof(ComposeJobStart.OnDeploy)} or {nameof(ComposeJobStart.OnRequest)}.");
         }
 
-        var builder = job.ApplicationBuilder;
-        if (!builder.ExecutionContext.IsPublishMode)
+        return job.CustomizeOnCompose(service =>
         {
-            return job;
-        }
-
-        // Decided when the app starts, because resources and bindings can be added after this call. A Compose
-        // customization on a resource that is not published to Compose stops the publish.
-        builder.Eventing.Subscribe<BeforeStartEvent>((started, _) =>
-        {
-            if (PublishTarget.EnvironmentOf(job.Resource, started.Model.Resources) is DockerComposeEnvironmentResource)
+            service.Restart ??= NeverRestart;
+            if (start == ComposeJobStart.OnRequest)
             {
-                // Added after the app host's own customizations, so it leaves a restart policy they set.
-                job.WithAnnotation(new DockerComposeServiceCustomizationAnnotation((_, service) =>
-                {
-                    service.Restart ??= NeverRestart;
-                    if (start == ComposeJobStart.OnRequest)
-                    {
-                        service.Profiles.Add(OnRequestProfile);
-                    }
-                }));
+                service.Profiles.Add(OnRequestProfile);
             }
-
-            return Task.CompletedTask;
         });
-
-        return job;
     }
 }
