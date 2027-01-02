@@ -31,10 +31,11 @@ Before writing one of these in a service, use the package's own. Each package's 
 | When you would write | Use |
 | --- | --- |
 | A Postgres container, its migration job, and their order | `AddServiceDatabase` |
-| A reverse proxy with a certificate | `AddCaddyProxy` |
+| A Docker Compose environment for a server that several sites share | `AddComposeSite` |
+| A reverse proxy with a certificate | `AddComposeSite`, which uses the server's shared proxy; or `AddCaddyProxy`, for a server that holds only this site |
 | A limit on a container's memory | `WithComposeMemoryLimit`, for Docker Compose |
 | A `${NAME:-default}` in the Compose file | `WithComposeSetting` |
-| A script that packs images for a server | `WithPackStep`, for Docker Compose |
+| A script that packs images for a server | The step `pack-<site>`, which `AddComposeSite` adds |
 | A workflow that deploys to a server | The action in `actions/deploy-site/` |
 | A Dockerfile that builds the client | `WithClient` |
 
@@ -48,6 +49,7 @@ Before writing one of these in a service, use the package's own. Each package's 
 | A service's whole pipeline on a real port | `LoopbackSite` in Web.Testing |
 | A comparison of the committed OpenAPI document | `KeptOpenApiDocument` in Web.Testing |
 | A service's host with its published settings | `ProjectHost` in AppHost.Testing |
+| The Compose file that an app host publishes, and its services | `PublishedComposeFile` in AppHost.Testing |
 | A fake file system, environment, or console | `InMemoryFileSystem`, `InMemoryEnvironment`, and `InMemoryConsole` in Platform.Testing |
 | A fake `HttpMessageHandler` | `RecordedResponses` in Platform.Testing |
 | A search of the committed files for secrets | `CommittedSecretsCheck` in Architecture |

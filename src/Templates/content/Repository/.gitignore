@@ -1,6 +1,7 @@
 bin/
 obj/
 artifacts/
+aspire-output/
 TestResults/
 node_modules/
 *.user

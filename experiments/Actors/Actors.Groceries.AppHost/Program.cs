@@ -1,5 +1,4 @@
 using Aspire.Hosting;
-using Aspire.Hosting.Docker;
 using Aspire.Hosting.Dotnet;
 using Meadowlark.Foundation.AppHost;
 
@@ -9,9 +8,6 @@ if (!builder.ExecutionContext.IsPublishMode)
 {
     throw new InvalidOperationException("This only packs the app for a server. To try the app, run Actors.Groceries.");
 }
-
-var compose = builder.AddDockerComposeEnvironment("groceries").WithDashboard(false).WithServicesRestartedUnlessStopped().WithJournaldLogging()
-    .WithPackStep("groceries");
 
 // Only the app can reach it, as nothing else is on its network. By itself, it writes to the disk only every two minutes, and a server that
 // lost its power would then lose what people were told is saved.
@@ -33,6 +29,6 @@ var app = builder
     .WithEnvironment("SignIn__OpenId__AllowedPeople__1", builder.AddParameter("person-2"))
     .WithComposeMemoryLimit(512)
     .WaitFor(nats);
-compose.AddCaddySite(builder.AddParameter("site-host"), app);
+builder.AddComposeSite("groceries", app);
 
 await builder.Build().RunAsync();

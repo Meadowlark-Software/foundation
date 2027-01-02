@@ -13,8 +13,9 @@ Run it in a git repository, or run `git init` afterwards: the architecture tests
 
 `meadowlark` creates a repository named for the product, with its first slice: `--slice` is the slice's plural name, and
 `--item` is the name of one item. It holds an API host, a migration job, an Aspire app host, the slice's projects and
-tests, architecture tests, CI, and an `AGENTS.md` that maps it. Its `README.md` shows how to create the Angular client
-with `@meadowlark-software/schematics` and run everything.
+tests, architecture tests, CI, a workflow that deploys it to a server with Docker Compose, and an `AGENTS.md` that maps
+it. Its `README.md` shows how to create the Angular client with `@meadowlark-software/schematics`, run everything, and
+make the first deploy.
 
 ## Slice
 

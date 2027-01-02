@@ -73,7 +73,7 @@ public static class Model
         await builder.Eventing.PublishAsync(new BeforeStartEvent(app.Services, model), Token);
     }
 
-    private static IDistributedApplicationBuilder CreateBuilder(string[] args) =>
+    public static IDistributedApplicationBuilder CreateBuilder(string[] args) =>
         DistributedApplication.CreateBuilder(new DistributedApplicationOptions
         {
             Args = args,

@@ -1,7 +1,8 @@
 # Meadowlark.Foundation.AppHost.Testing
 
 Builds a service's host in a test with the environment its Aspire app host's model gives it, to find settings the host
-does not read and services it cannot create before a deployment does. Reference it from a test project only.
+does not read and services it cannot create before a deployment does. It also
+publishes the app host's Docker Compose file for a test to read. Reference it from a test project only.
 
 ## Checking a deployment's settings
 
@@ -39,6 +40,25 @@ names every service that cannot be created. Write one such test for each project
 
 Services created by a factory, open generic services, and the services that an endpoint or a controller requests are not
 checked.
+
+## Checking the Compose file
+
+`PublishedComposeFile.PublishAsync` publishes the app host as `aspire publish` does, and reads the Compose file. Given
+the site's name, it first checks that a server with several sites can run the file, as `aspire do check-orders` does.
+Nothing is built or started.
+
+```csharp
+[Fact]
+public async Task OnlyTheDatabaseAndItsMigrationsGetTheAdministratorsPassword()
+{
+    var file = await PublishedComposeFile.PublishAsync(
+        typeof(Projects.AppHost).Assembly, site: "orders", cancellationToken: TestContext.Current.CancellationToken);
+
+    Assert.Equal(["orders-migrations", "orders-postgres"], file.ServicesWith("${ORDERS_POSTGRES_PASSWORD}"));
+}
+```
+
+`Services` holds the text of each service by its name, for any other check.
 
 ## Values
 

@@ -3,9 +3,8 @@
 # package the templates use:
 # 1. Creates a repository with a renamed first slice, and its client with @meadowlark-software/schematics, and checks
 #    both.
-# 2. Publishes the app host to Docker Compose and checks the API's settings.
-# 3. Builds the API's image, with the client's build in it, as the app host publishes it, runs it, and checks what it
-#    serves.
+# 2. Packs the app for a server as a deploy does, which builds its images, and checks what is packed.
+# 3. Runs the API's image, with the client's build in it, and checks what it serves.
 # 4. Adds a second slice with the repository's own script, and checks the repository and client again.
 # Checks that do not need each other's results run at the same time, each on its own files. The output of each is shown
 # when it ends, and a failure's is shown last.
@@ -27,7 +26,7 @@ clean_up() {
   # Bash reports each part it stopped, which would hide the failure's message.
   { wait; } 2>/dev/null
   "$runtime" rm -f "$container" >/dev/null 2>&1 || true
-  "$runtime" rmi wren-api:latest wren-client:latest >/dev/null 2>&1 || true
+  "$runtime" rmi wren-api:latest wren-migrations:latest wren-client:latest >/dev/null 2>&1 || true
   rm -rf "$work"
 }
 trap clean_up EXIT
@@ -187,24 +186,7 @@ check_client() {
 
 check_image() {
   cd "$image_repository"
-  checking "that the app host, published to Docker Compose, gives the API the settings it refuses to start without"
-  # Settings given to the client instead would be lost without an error, because the client is not deployed.
-  cp src/AppHost/Program.cs "$work/AppHostProgram.cs"
-  replace_in src/AppHost/Program.cs 'await builder.Build().RunAsync();' \
-    $'builder.AddDockerComposeEnvironment("wren-env").WithDashboard(false);\n\nawait builder.Build().RunAsync();'
-  dotnet build src/AppHost -tl:off > "$work/compose.log" 2>&1 || { cat "$work/compose.log"; exit 1; }
-  src/AppHost/bin/Debug/net11.0/Meadowlark.Wren.AppHost --operation publish --step publish --output-path "$work/compose" \
-    > "$work/compose.log" 2>&1 || { cat "$work/compose.log"; echo "Publishing the app host to Docker Compose failed."; exit 1; }
-  # Only the API's service, because the migration job has data protection settings too.
-  service="$(awk '/^(  )?[^ ]/ { inside = ($0 == "  wren-api:") } inside' "$work/compose/docker-compose.yaml")"
-  for setting in AllowedHosts DataProtection__Protection DataProtection__CertificatePath DataProtection__CertificatePassword; do
-    if ! grep -q "^ *$setting: ." <<< "$service"; then
-      cat "$work/compose/docker-compose.yaml"; echo "The published wren-api service has no $setting."; exit 1
-    fi
-  done
-  cp "$work/AppHostProgram.cs" src/AppHost/Program.cs
-
-  checking "that the API's image serves the client's build, but not under the API and health paths"
+  checking "that the app host packs a version for the server"
   # Aspire's own Dockerfile installs the client's packages from package.json alone, before the rest is copied, so it
   # cannot reach the packages from artifacts/. This Dockerfile copies everything first. The app host publishes for
   # x64, so the client is built in a stage for this machine's platform: under emulation it takes several times as long.
@@ -219,11 +201,26 @@ COPY --from=build /app/dist /app/dist
 EOF
   replace_in src/AppHost/Program.cs '"dist/wren-app/browser");' \
     '"dist/wren-app/browser", new ClientOptions { PublishDockerfile = "../../angular-app/check.Dockerfile" });'
-  dotnet build src/AppHost -tl:off >/dev/null
-  # Publishing asks for the hosts the API answers for. Setting them here keeps the build from waiting for an answer.
-  env Parameters__wren-allowed-hosts=localhost \
-    src/AppHost/bin/Debug/net11.0/Meadowlark.Wren.AppHost --operation publish --step build-wren-api > "$work/image.log" 2>&1 \
-    || { cat "$work/image.log"; echo "Building the API's image failed."; exit 1; }
+  # The script that the deploy workflow's action runs. It is given no setting, as there.
+  "$root/actions/deploy-site/pack.sh" wren src/AppHost/AppHost.csproj "$work/version" > "$work/pack.log" 2>&1 \
+    || { cat "$work/pack.log"; echo "Packing a version failed."; exit 1; }
+  tar -xzf "$work/version/version.tar.gz" -C "$work/version"
+  for image in WREN_API_IMAGE WREN_MIGRATIONS_IMAGE; do
+    grep -q "^$image=wren-" "$work/version/images.env" || { cat "$work/version/images.env"; echo "The version has no $image."; exit 1; }
+  done
+
+  checking "that the packed Compose file gives the API the settings it refuses to start without"
+  # Settings given to the client instead would be lost without an error, because the client is not deployed.
+  # Only the API's service, because the migration job has data protection settings too.
+  service="$(awk '/^(  )?[^ ]/ { inside = ($0 == "  wren-api:") } inside' "$work/version/docker-compose.yaml")"
+  for setting in AllowedHosts DataProtection__Protection DataProtection__CertificatePath DataProtection__CertificatePassword \
+    SignIn__OpenId__Authority SignIn__OpenId__ClientId; do
+    if ! grep -q "^ *$setting: ." <<< "$service"; then
+      cat "$work/version/docker-compose.yaml"; echo "The published wren-api service has no $setting."; exit 1
+    fi
+  done
+
+  checking "that the API's image serves the client's build, but not under the API and health paths"
   # Outside development, the API starts only with encrypted data protection keys, a sign-in provider, and the hosts it
   # answers for. The check reaches neither the provider nor the database.
   openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/keys.key" -out "$work/keys.crt" -days 1 -subj "/CN=wren-check" 2>/dev/null

@@ -1,0 +1,41 @@
+# Deploys main to the server, when it is run by hand: Actions > Deploy > Run workflow. README.md says how to set it up.
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # Holds the secrets below, and lets only main read them.
+    environment: production
+    # A newer deploy waits, because one that is cut short can leave the site half replaced.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The build runs packages' own code, which must not find the token in .git/config.
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      # Needs none of the site's settings, which stay on the server.
+      - uses: Meadowlark-Software/foundation/actions/deploy-site@41e27f7903070b5d2f4a2e178e30cb730f301c480e3194799b60b83a39daf1eb # 0.34.0
+        with:
+          site: starling
+          app-host: src/AppHost/AppHost.csproj
+          # Secrets, so that the log shows neither.
+          host: ${{ secrets.DEPLOY_HOST }}
+          key: ${{ secrets.DEPLOY_KEY }}
+          known-hosts: ${{ secrets.DEPLOY_KNOWN_HOSTS }}

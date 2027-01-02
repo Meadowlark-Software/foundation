@@ -91,10 +91,38 @@ api
 
 ## Docker Compose server
 
-`AddCaddyProxy` adds a Caddy reverse proxy to a Compose environment when the app host publishes. The proxy serves the
+`AddComposeSite` publishes the app for a server that several sites share. Call it once the service exists. It does
+nothing when the app host runs, so it needs no condition:
+
+```csharp
+builder.AddComposeSite("orders", api);
+
+api.WithComposeMemoryLimit(512);
+database.Migrations.WithComposeMemoryLimit(512);
+database.Server.WithComposeMemoryLimit(1024);
+```
+
+The server's shared proxy sends the site's visitors to the service, which answers only for the host name in the
+`site-host` parameter. Long-running services are restarted after a crash or a server restart, and every service logs to
+the server's systemd journal. Every service's name must start with `orders-`. `WithComposeMemoryLimit` stops a container
+from using up the memory that the server's other containers need, so give one to every service and job.
+
+To use the host name in another setting, or to name its parameter, add the parameter yourself:
+
+```csharp
+var siteHost = builder.AddParameter("site-host");
+builder.AddComposeSite("orders", api, siteHost);
+```
+
+The sections below cover [the shared proxy](#several-sites-on-one-server) and
+[how a version reaches the server](#deploying-to-a-shared-server).
+
+### A server with one site
+
+`AddCaddyProxy` adds a Caddy reverse proxy of the app's own, which takes the server's ports 80 and 443. It serves the
 site over HTTPS, gets and renews its certificate, and forwards requests to the service, which `AddCaddyProxy` configures
-with `PublishBehindComposeProxy` and allows to answer for the site's host name. `WithServicesRestartedUnlessStopped` restarts long-running services after a crash or a
-server restart, and `WithJournaldLogging` sends every service's logs to the server's systemd journal.
+with `PublishBehindComposeProxy` and allows to answer for the site's host name. The calls that `AddComposeSite` makes
+can also be made one by one:
 
 ```csharp
 var compose = builder
@@ -114,14 +142,6 @@ one with `WithHostPort`, which Docker opens to the internet, past the server's f
 Point an `A` record at the server, and publish no `AAAA` record. The Compose network has IPv4 addresses only, so visitors
 who arrive over IPv6 can all appear to have one address, and then share one rate limit.
 
-`WithComposeMemoryLimit` stops a container from using up the memory that the server's other containers need. Give one to
-every service and job:
-
-```csharp
-api.WithComposeMemoryLimit(512);
-database.Server.WithComposeMemoryLimit(1024);
-```
-
 ### Commands on the server
 
 The commands below run in the folder that holds the app's `docker-compose.yaml`, and read its settings from a file named
@@ -132,15 +152,17 @@ every command. Without the settings, image names and passwords are empty.
 ### Several sites on one server
 
 `AddCaddyProxy` takes the server's ports 80 and 443. For several apps on one server, publish `AddSharedCaddyProxy` once,
-from an app host of its own, and call `AddCaddySite` in each app in place of `AddCaddyProxy`:
+from an app host of its own, and call `AddComposeSite` in each app:
 
 ```csharp
 // The server's app host.
 builder.AddDockerComposeEnvironment("server").WithDashboard(false).WithJournaldLogging().AddSharedCaddyProxy("caddy");
 
 // Each app's app host.
-compose.AddCaddySite(siteHost, api);
+builder.AddComposeSite("orders", api);
 ```
+
+`AddCaddySite` does only the proxy's part of `AddComposeSite`, for an app host that makes its own Compose environment.
 
 Start the proxy's Compose file first. An app's Compose file never changes the proxy, because whatever can do that can also
 read every site's certificate. After an app's first `docker compose up`, add its site on the server, in the folder of the
@@ -161,12 +183,7 @@ network, and each trusts it for the visitor's address, so put only sites that yo
 
 ### Deploying to a shared server
 
-`WithPackStep` adds a step that builds the site's images and packs them with its Compose file:
-
-```csharp
-var compose = builder.AddDockerComposeEnvironment("orders-env").WithDashboard(false).WithPackStep("orders");
-```
-
+`AddComposeSite` adds a step, as `WithPackStep` does, that builds the site's images and packs them with its Compose file.
 `aspire do pack-orders --environment production` writes `version.tar.gz` to the output folder. It asks for no parameter,
 so it can run where no secret is: the server keeps the settings. Before it builds an image, it checks that the Compose
 file keeps to its own site, and names every problem:
@@ -177,8 +194,8 @@ file keeps to its own site, and names every problem:
   or another site's network.
 - At most one service is on the shared proxy's network, where the proxy can find it.
 
-`aspire do check-orders` checks only that. The server must check the same, as it can be sent a file that was not packed
-this way.
+`aspire do check-orders` checks only that, as does `PublishedComposeFile` in `Meadowlark.Foundation.AppHost.Testing`, in
+a test. The server must check the same, as it can be sent a file that was not packed this way.
 
 On GitHub, the action in Foundation's repository runs the step and sends the version to the server over SSH. Name the
 commit of a release, as the job has the key that deploys the site:
@@ -236,4 +253,4 @@ that is not running.
 ## Testing
 
 `Meadowlark.Foundation.AppHost.Testing` builds a service's host in a test with the environment the app host's model
-gives it.
+gives it, and publishes the app host's Compose file for a test to read.

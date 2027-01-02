@@ -1,1 +1,4 @@
 #nullable enable
+const Meadowlark.Foundation.AppHost.ComposeSiteBuilderExtensions.SiteHostParameter = "site-host" -> string!
+Meadowlark.Foundation.AppHost.ComposeSiteBuilderExtensions
+static Meadowlark.Foundation.AppHost.ComposeSiteBuilderExtensions.AddComposeSite(this Aspire.Hosting.IDistributedApplicationBuilder! builder, string! site, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource!>! service, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ParameterResource!>? siteHost = null) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Docker.DockerComposeEnvironmentResource!>!

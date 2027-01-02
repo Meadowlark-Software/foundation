@@ -12,19 +12,16 @@ public sealed class HostTests
 {
     private const string AssemblyPrefix = "Meadowlark.Starling.";
 
-    // The settings the app host leaves to the deployment: the sign-in provider and the network of the proxy in front of the
-    // API. Remove a setting here once src/AppHost/Program.cs sets it.
-    private static readonly IReadOnlyDictionary<string, string> SetByTheDeployment = new Dictionary<string, string>
+    // What the API reads while it is built, and the server's settings hold.
+    private static readonly IReadOnlyDictionary<string, string> OnTheServer = new Dictionary<string, string>
     {
         ["SignIn__OpenId__Authority"] = "https://sign-in.example.test",
-        ["SignIn__OpenId__ClientId"] = "starling",
-        ["ForwardedHeaders__KnownNetworks__0"] = "172.16.0.0/12",
     };
 
     [Fact]
     public async Task TheApiStartsWithWhatADeploymentGivesIt()
     {
-        using var host = await BuildAsync("starling-api", "Web.Api.Host", new ProjectHostOptions { DeploymentValues = SetByTheDeployment });
+        using var host = await BuildAsync("starling-api", "Web.Api.Host", new ProjectHostOptions { Values = OnTheServer });
     }
 
     [Fact]

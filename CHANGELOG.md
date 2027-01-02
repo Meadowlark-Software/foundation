@@ -12,6 +12,21 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 
 - **Changed** Every package is at 0.35.0, because several refuse what they accepted before; the changes are below.
 
+### Meadowlark.Foundation.AppHost
+
+- **Added** `AddComposeSite` publishes an app as one of several sites on a server, in one call: the Compose environment
+  without the dashboard, the pack step, restarts, logging to the journal, the `site-host` parameter, and the shared proxy.
+  It does nothing when the app host runs. **Replaces** the calls to `AddDockerComposeEnvironment`, `WithDashboard(false)`,
+  `WithPackStep`, `WithServicesRestartedUnlessStopped`, `WithJournaldLogging`, and `AddCaddySite`, and the condition around
+  them.
+
+### Meadowlark.Foundation.AppHost.Testing
+
+- **Added** `PublishedComposeFile` publishes an app host in a test, and gives the text of its Compose file and of each
+  service. Given the site's name, it also makes the pack step's checks. It keeps no password in the home folder.
+  **Replaces** a test's own publish to a temporary folder, its `IDeploymentStateManager`, its search for each service in the
+  file, and its checks of memory limits, ports, and service names.
+
 ### Meadowlark.Foundation.Hosting
 
 - **Fixed** `AddSettings`, `SettingsReader`, and `SettingsCheck.RejectUnknownKeys` report a list or dictionary that is a
@@ -32,6 +47,13 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   **Replaces** a `try` and `finally` that calls `Dispose`.
 - **Upgrading** Build again. A class that implements `IMemoryReader.Dispose` explicitly implements `IDisposable.Dispose`
   instead.
+
+### Meadowlark.Foundation.Templates
+
+- **Changed** A new repository can be deployed to a server that several sites share. Its app host calls `AddComposeSite`,
+  limits each service's memory, and takes the sign-in provider's settings as parameters. It has a `deploy.yml` workflow,
+  a test of its Compose file, and a README that describes the first deploy. The parameter `<product>-allowed-hosts` is now
+  `site-host`.
 
 ### Meadowlark.Foundation.Web
 
