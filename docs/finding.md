@@ -13,7 +13,7 @@ Before writing one of these in a service, use the package's own. Each package's 
 | A filter or processor that keeps a secret in a path out of logs and traces | `SecretPaths` in ServiceDefaults' `ServiceDefaultSettings` |
 | A process that does one thing and exits, such as an import | `AddRunOnceJob` and `IRunOnceJob` in Jobs |
 | A lock so that one of several processes runs a job | `AddPostgresJobLock` in Persistence.Postgres |
-| A status page for background work | `MapJobBoard` in Web, and `JobOnBoard` in the Angular package |
+| A status page for background work | `IJobBoard` in Jobs, which an endpoint of the app returns |
 | A process that applies migrations, or a script of `GRANT`s | `AddPostgresMigrationJob` in Persistence.Postgres |
 | A retry of a transaction that lost a race | `ISerializableWork` or `ICollisionRetry` in Persistence.Postgres |
 | A message sent once its transaction commits | `AddOutbox` in Persistence.Postgres |

@@ -129,24 +129,6 @@ export function isOwnPlace(place: string): boolean;
 export function isStaleChunkError(error: unknown): boolean;
 
 // @public
-export interface JobOnBoard {
-    readonly description: string;
-    readonly enabled: boolean;
-    readonly failures: number;
-    readonly heldElsewhere: boolean;
-    readonly lastError: string | null;
-    readonly lastFailed: string | null;
-    readonly lastStarted: string | null;
-    readonly lastSucceeded: boolean | null;
-    readonly lastSummary: string | null;
-    readonly lastTookMilliseconds: number | null;
-    readonly lockUnreachable: boolean;
-    readonly name: string;
-    readonly passes: number;
-    readonly running: boolean;
-}
-
-// @public
 export function keepInAddress(params: () => Readonly<Record<string, string | number | null>>, options?: KeepInAddressOptions): void;
 
 // @public

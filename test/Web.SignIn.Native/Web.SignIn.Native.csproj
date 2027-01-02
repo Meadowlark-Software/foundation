@@ -14,6 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../src/Jobs/Jobs.csproj" />
     <ProjectReference Include="../../src/Web.SignIn/Web.SignIn.csproj" />
     <ProjectReference Include="../../src/Web.Testing/Web.Testing.csproj" />
   </ItemGroup>

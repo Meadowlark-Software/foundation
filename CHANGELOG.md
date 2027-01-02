@@ -40,6 +40,8 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 - **Fixed** A timing in the `Jobs` section must be written with a colon, such as `00:00:30`. Before, `30` was read as 30
   days, so a job that failed waited that long to run again.
 - **Upgrading** Write a timing in days as `30.00:00:00`.
+- **Removed** `JobOnBoard`, which only `MapJobBoard` used.
+- **Upgrading** Use `JobStatus`, which `IJobBoard.Snapshot` returns, or a record of the app's own.
 
 ### Meadowlark.Foundation.Processes
 
@@ -63,6 +65,9 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   dictionary that an endpoint takes, if its values have properties. The app does not start without it, and names the type.
 - **Changed** `ISignInLimit.AdmitAsync` takes an optional function that answers a request over the limit in place of the 429.
 - **Upgrading** A class that implements `ISignInLimit` adds the parameter.
+- **Removed** `MapJobBoard`. No app used it. The package no longer references `Meadowlark.Foundation.Jobs`.
+- **Upgrading** Map an endpoint that returns `IJobBoard.Snapshot()`, and give it `RequireRole`, because a failure contains an
+  exception's message. An app that got `Meadowlark.Foundation.Jobs` through this package references it itself.
 
 ### Meadowlark.Foundation.Web.SignIn
 
@@ -81,6 +86,8 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 - **Fixed** A request that fails with 401 on the sign-in page keeps the place to return to. Before, the sign-in page itself
   became that place, so signing in led back to it.
 - **Fixed** `debouncedRequest` sends an input of `null` that follows `undefined`, and is idle again after the reverse.
+- **Removed** `JobOnBoard`, the type of what `MapJobBoard` returned.
+- **Upgrading** Declare the type that the app's endpoint returns.
 
 ### @meadowlark-software/angular-config
 

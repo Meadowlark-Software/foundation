@@ -1,3 +1,5 @@
 #nullable enable
+*REMOVED*Meadowlark.Foundation.Web.JobBoardEndpointExtensions
+*REMOVED*static Meadowlark.Foundation.Web.JobBoardEndpointExtensions.MapJobBoard(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern, params string![]! roles) -> Microsoft.AspNetCore.Builder.RouteHandlerBuilder!
 *REMOVED*Meadowlark.Foundation.Web.Sessions.ISignInLimit.AdmitAsync(Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.Task<bool>!
 Meadowlark.Foundation.Web.Sessions.ISignInLimit.AdmitAsync(Microsoft.AspNetCore.Http.HttpContext! context, System.Func<Microsoft.AspNetCore.Http.HttpContext!, bool>? answer = null) -> System.Threading.Tasks.Task<bool>!
