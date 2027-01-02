@@ -32,7 +32,7 @@ Before writing one of these in a service, use the package's own. Each package's 
 | --- | --- |
 | A Postgres container, its migration job, and their order | `AddServiceDatabase` |
 | A Docker Compose environment for a server that several sites share | `AddComposeSite` |
-| A reverse proxy with a certificate | `AddComposeSite`, which uses the server's shared proxy; or `AddCaddyProxy`, for a server that holds only this site |
+| A reverse proxy with a certificate | `AddComposeSite`, which uses the server's shared proxy, and `AddSharedCaddyProxy`, which adds that proxy |
 | A limit on a container's memory | `WithComposeMemoryLimit`, for Docker Compose |
 | A `${NAME:-default}` in the Compose file | `WithComposeSetting` |
 | A script that packs images for a server | The step `pack-<site>`, which `AddComposeSite` adds |

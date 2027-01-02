@@ -28,6 +28,4 @@ public static class PublishedText
             Assert.Contains($"request>{field} delete", proxy, StringComparison.Ordinal);
         }
     }
-
-    public static void AssertWaitsForService(string proxy) => Assert.Contains("lb_try_duration 20s", proxy, StringComparison.Ordinal);
 }

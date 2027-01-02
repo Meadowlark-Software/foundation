@@ -26,6 +26,23 @@ public static class ComposeSharedProxyBuilderExtensions
 
     private const string SitesFolder = "/sites";
 
+    // Caddy logs each request that it cannot forward. The path can hold a secret, such as a calendar feed's token, and the
+    // address is the visitor's. Caddy redacts only the Cookie and Authorization headers itself.
+    private const string LogWithoutVisitors = """
+        	log default {
+        		format filter {
+        			wrap json
+        			fields {
+        				request>uri delete
+        				request>headers delete
+        				request>remote_ip delete
+        				request>remote_port delete
+        				request>client_ip delete
+        			}
+        		}
+        	}
+        """;
+
     // Written on each start, so the proxy's version decides it. Whoever controls the admin socket can read every site's
     // certificate, so only the proxy's own container may mount the volume.
     private const string ProxyScript = $$"""
@@ -33,7 +50,7 @@ public static class ComposeSharedProxyBuilderExtensions
         cat > /sites/Caddyfile << 'END'
         {
         	admin unix//sites/admin.sock
-        {{ComposeProxyBuilderExtensions.LogWithoutVisitors}}
+        {{LogWithoutVisitors}}
         }
 
         import *.caddy
@@ -101,11 +118,11 @@ public static class ComposeSharedProxyBuilderExtensions
         });
 
         return builder
-            .AddContainer(name, ComposeProxyBuilderExtensions.CaddyImage, ComposeProxyBuilderExtensions.CaddyTag)
+            .AddContainer(name, "caddy", "2.11")
             .WithComputeEnvironment(compose)
             .PublishAsDockerComposeService((_, proxy) =>
             {
-                proxy.Entrypoint = [ComposeProxyBuilderExtensions.Shell, "-c", ComposeProxyBuilderExtensions.ForCompose(ProxyScript)];
+                proxy.Entrypoint = ["sh", "-c", ForCompose(ProxyScript)];
                 proxy.Networks = [Sites];
                 proxy.Restart = ComposeProxyBuilderExtensions.UnlessStopped;
             })
@@ -143,10 +160,14 @@ public static class ComposeSharedProxyBuilderExtensions
     /// server cannot both name their service <c>api</c>.
     /// </para>
     /// <para>
-    /// As with <c>AddCaddyProxy</c>, publish no <c>AAAA</c> record for the site. The service's <c>http</c> endpoint gets the target port <c>8080</c> when the app host
-    /// sets none, the service answers for <paramref name="siteHost"/>, unless <c>AllowedHosts</c> is set for it, and it
-    /// takes no port on the host, even if it calls <c>WithExternalHttpEndpoints</c>. The Aspire dashboard takes none
-    /// either, unless the app host gives it one with <c>WithHostPort</c>.
+    /// Publish an <c>A</c> record for the site and no <c>AAAA</c> record. The network has IPv4 addresses only, so visitors who
+    /// arrive over IPv6 can all appear to have one address, and then share one rate limit.
+    /// </para>
+    /// <para>
+    /// The service's <c>http</c> endpoint gets the target port <c>8080</c> when the app host sets none. The service answers
+    /// for <paramref name="siteHost"/>, unless <c>AllowedHosts</c> is set for it, such as with <c>WithAllowedHosts</c>. It takes
+    /// no port on the host, even if it calls <c>WithExternalHttpEndpoints</c>. The Aspire dashboard takes none either, unless
+    /// the app host gives it one with <c>WithHostPort</c>.
     /// </para>
     /// </remarks>
     public static IResourceBuilder<DockerComposeEnvironmentResource> AddCaddySite(
@@ -175,4 +196,9 @@ public static class ComposeSharedProxyBuilderExtensions
             }
         });
     }
+
+    // Compose reads a single dollar sign as the start of one of its own variables. The script must have Unix line endings
+    // even when this file is checked out with Windows ones.
+    private static string ForCompose(string script) =>
+        script.ReplaceLineEndings("\n").Replace("$", "$$", StringComparison.Ordinal);
 }
