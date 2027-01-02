@@ -7,6 +7,7 @@ using Meadowlark.Foundation.Web.Sessions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
@@ -228,11 +229,14 @@ public sealed record OpenIdSignInSettings
                 + "Set events on options.Events, not options.EventsType.");
         }
 
+        Task<bool> AdmitAsync(HttpContext context, AuthenticationProperties? properties) =>
+            limit.AdmitAsync(context, limited => SignInFailure.TrySendBack(limited, StartOf(limited.Request, properties, options)));
+
         var messageReceived = options.Events.OnMessageReceived;
         options.Events.OnMessageReceived = async context =>
         {
             context.HttpContext.Items[CountedKey] = true;
-            if (!await limit.AdmitAsync(context.HttpContext).ConfigureAwait(false))
+            if (!await AdmitAsync(context.HttpContext, context.Properties).ConfigureAwait(false))
             {
                 context.HandleResponse();
                 return;
@@ -260,7 +264,8 @@ public sealed record OpenIdSignInSettings
         options.Events.OnRemoteFailure = async context =>
         {
             // The handler refuses some answers, such as one with no state, before it reports receiving them.
-            if (!context.HttpContext.Items.ContainsKey(CountedKey) && !await limit.AdmitAsync(context.HttpContext).ConfigureAwait(false))
+            if (!context.HttpContext.Items.ContainsKey(CountedKey)
+                && !await AdmitAsync(context.HttpContext, context.Properties).ConfigureAwait(false))
             {
                 context.HandleResponse();
                 return;
@@ -273,8 +278,7 @@ public sealed record OpenIdSignInSettings
             }
 
             SignInLog.OpenIdSignInFailed(logger, context.Failure?.Message ?? "no reason given");
-            SignInFailure.Mark(context.HttpContext);
-            context.Response.Redirect(StartOf(context, options) is { } place && OwnPlace.Is(place) ? place : "/");
+            SignInFailure.SendBack(context.HttpContext, StartOf(context.Request, context.Properties, options));
             context.HandleResponse();
         };
     }
@@ -349,10 +353,9 @@ public sealed record OpenIdSignInSettings
     /// An event that fails the sign-in leaves the failure without its properties, so they are read again from the state,
     /// which only this service can have protected.
     /// </remarks>
-    private static string? StartOf(RemoteFailureContext context, OpenIdConnectOptions options)
+    private static string? StartOf(HttpRequest request, AuthenticationProperties? properties, OpenIdConnectOptions options)
     {
-        var properties = context.Properties
-            ?? options.StateDataFormat.Unprotect(context.Request.Query[OpenIdConnectParameterNames.State]);
+        properties ??= options.StateDataFormat.Unprotect(request.Query[OpenIdConnectParameterNames.State]);
         return properties?.RedirectUri;
     }
 

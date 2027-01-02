@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -45,9 +46,10 @@ internal sealed class SignInEndpoints : ISessionSignIn
         {
             case SignInWay.OpenId:
                 // Anonymous because a person has no session until they sign in.
-                session.MapGet("sign-in", Challenge)
+                session.MapGet("sign-in", ChallengeAsync)
                     .AllowAnonymous()
                     .RequireRateLimiting(RateLimits.SignIn)
+                    .WithMetadata(new ProviderSignIn())
                     .ExcludeFromDescription();
                 break;
             case SignInWay.Development:
@@ -87,8 +89,11 @@ internal sealed class SignInEndpoints : ISessionSignIn
     /// Redirects the browser to the provider, to return to <paramref name="returnUrl"/> on this site, or to the root if it
     /// is empty.
     /// </summary>
-    /// <remarks>An address on another site is rejected, so that a link cannot use this sign-in as an open redirect.</remarks>
-    private static Results<ChallengeHttpResult, ValidationProblem> Challenge(string? returnUrl)
+    /// <remarks>
+    /// An address on another site is rejected, so that a link cannot use this sign-in as an open redirect. If the provider
+    /// cannot be reached for its metadata, the browser is sent back signed out.
+    /// </remarks>
+    private async Task<Results<EmptyHttpResult, ValidationProblem>> ChallengeAsync(string? returnUrl, HttpContext context)
     {
         var place = string.IsNullOrEmpty(returnUrl) ? "/" : returnUrl;
         if (!OwnPlace.Is(place))
@@ -96,7 +101,30 @@ internal sealed class SignInEndpoints : ISessionSignIn
             return Problems.Invalid(("returnUrl", "notOwnPlace"));
         }
 
-        return TypedResults.Challenge(new AuthenticationProperties { RedirectUri = place }, [OpenIdConnectDefaults.AuthenticationScheme]);
+        try
+        {
+            await context.ChallengeAsync(OpenIdConnectDefaults.AuthenticationScheme, new AuthenticationProperties { RedirectUri = place }).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException exception) when (!context.Response.HasStarted && SignInFailure.TrySendBack(context, place))
+        {
+            SignInLog.OpenIdSignInFailed(_logger, exception.Message);
+        }
+
+        return TypedResults.Empty;
+    }
+
+    /// <summary>
+    /// Wraps the answer to a request over a rate limit, so that a browser opening the sign-in endpoint is sent back instead of
+    /// shown the 429.
+    /// </summary>
+    internal static void SendBackWhenLimited(RateLimiterOptions options)
+    {
+        var rejected = options.OnRejected;
+        options.OnRejected = (context, cancellationToken) =>
+            context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<ProviderSignIn>() is not null
+            && SignInFailure.TrySendBack(context.HttpContext, context.HttpContext.Request.Query["returnUrl"])
+                ? ValueTask.CompletedTask
+                : rejected?.Invoke(context, cancellationToken) ?? ValueTask.CompletedTask;
     }
 
     /// <summary>
@@ -142,6 +170,9 @@ internal sealed class SignInEndpoints : ISessionSignIn
                 : null,
         });
     }
+
+    /// <summary>Marks the endpoint that sends the browser to the provider.</summary>
+    private sealed class ProviderSignIn;
 
     /// <summary>Represents the body of a development sign-in.</summary>
     internal sealed record DevelopmentSignInRequest(string? Name);

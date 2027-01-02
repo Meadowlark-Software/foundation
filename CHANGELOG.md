@@ -39,6 +39,14 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   `prices[Tea].amount`. Before, it skipped them, so a request that broke their rules reached the endpoint.
 - **Upgrading** In an app published with trimming or native AOT, add `[JsonSerializable]` to a JSON context for a
   dictionary that an endpoint takes, if its values have properties. The app does not start without it, and names the type.
+- **Changed** `ISignInLimit.AdmitAsync` takes an optional function that answers a request over the limit in place of the 429.
+- **Upgrading** A class that implements `ISignInLimit` adds the parameter.
+
+### Meadowlark.Foundation.Web.SignIn
+
+- **Fixed** A person who signs in too often, or whose provider cannot be reached, comes back to where they were with the
+  sign-in marked as failed, as for any other failure. Before, the browser showed them the JSON of a 429 or a 500. A request
+  that a script makes still gets those.
 
 ### @meadowlark-software/angular
 
