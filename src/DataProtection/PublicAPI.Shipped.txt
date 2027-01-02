@@ -32,3 +32,5 @@ static Meadowlark.Foundation.DataProtection.SharedDataProtection.operator !=(Mea
 static Meadowlark.Foundation.DataProtection.SharedDataProtection.operator ==(Meadowlark.Foundation.DataProtection.SharedDataProtection? left, Meadowlark.Foundation.DataProtection.SharedDataProtection? right) -> bool
 Meadowlark.Foundation.DataProtection.KeyProtectionWay.Register.get -> System.Action<Microsoft.AspNetCore.DataProtection.IDataProtectionBuilder!, Microsoft.Extensions.Configuration.IConfigurationSection!>!
 Meadowlark.Foundation.DataProtection.KeyProtectionWay.Register.init -> void
+Meadowlark.Foundation.DataProtection.KeyProtectionWay.OptionalSettings.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Meadowlark.Foundation.DataProtection.KeyProtectionWay.OptionalSettings.init -> void

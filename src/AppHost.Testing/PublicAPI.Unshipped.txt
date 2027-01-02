@@ -1,6 +1,1 @@
 #nullable enable
-Meadowlark.Foundation.AppHost.Testing.PublishedComposeFile
-Meadowlark.Foundation.AppHost.Testing.PublishedComposeFile.Services.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
-Meadowlark.Foundation.AppHost.Testing.PublishedComposeFile.ServicesWith(string! text) -> System.Collections.Generic.IReadOnlyList<string!>!
-Meadowlark.Foundation.AppHost.Testing.PublishedComposeFile.Text.get -> string!
-static Meadowlark.Foundation.AppHost.Testing.PublishedComposeFile.PublishAsync(System.Reflection.Assembly! appHost, string? site = null, System.Collections.Generic.IReadOnlyList<string!>? appHostArguments = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Meadowlark.Foundation.AppHost.Testing.PublishedComposeFile!>!

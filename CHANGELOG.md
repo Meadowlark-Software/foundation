@@ -8,6 +8,8 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+## 0.35.0 (2027-01-02)
+
 ### Every package
 
 - **Changed** Every package is at 0.35.0, because several refuse what they accepted before; the changes are below.
