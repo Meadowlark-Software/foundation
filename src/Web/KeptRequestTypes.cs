@@ -66,14 +66,14 @@ internal static class KeptRequestTypes
         // The code generated for a type in a JSON context names each of its properties, which keeps them and their rules. A
         // type with a converter of its own has no such code.
         if (!json.TryGetTypeInfo(type, out var info) || info is not { OriginatingResolver: JsonSerializerContext, Kind: not JsonTypeInfoKind.None }
-            || (info.Kind is JsonTypeInfoKind.Enumerable && itemType != info.ElementType))
+            || (info.Kind is JsonTypeInfoKind.Enumerable or JsonTypeInfoKind.Dictionary && itemType != info.ElementType))
         {
             throw new InvalidOperationException(
                 $"An endpoint takes a {type}, whose validation rules may be missing from an app published with trimming or native AOT. "
                 + $"Add [JsonSerializable(typeof({type.Name}))] to a JSON context of the app, or [SkipValidation] to the type if it has no rules.");
         }
 
-        if (info.Kind is JsonTypeInfoKind.Enumerable && info.ElementType is { } element)
+        if (info.Kind is JsonTypeInfoKind.Enumerable or JsonTypeInfoKind.Dictionary && info.ElementType is { } element)
         {
             Require(element, json, registered, seen);
         }

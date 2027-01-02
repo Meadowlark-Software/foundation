@@ -5,7 +5,8 @@ namespace Meadowlark.Foundation.Web.SignIn.Native;
 
 // The app's contract: what its endpoints take and return.
 
-internal sealed record Order([property: Required] string Customer, IReadOnlyList<OrderLine> Lines, OrderLine? Gift);
+internal sealed record Order(
+    [property: Required] string Customer, IReadOnlyList<OrderLine> Lines, OrderLine? Gift, IReadOnlyDictionary<string, OrderLine>? Extras = null);
 
 internal sealed record OrderLine([property: StringLength(5)] string Item, [property: Range(1, 9)] int Count);
 

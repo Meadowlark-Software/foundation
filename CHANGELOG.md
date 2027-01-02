@@ -26,6 +26,13 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   days, so a job that failed waited that long to run again.
 - **Upgrading** Write a timing in days as `30.00:00:00`.
 
+### Meadowlark.Foundation.Web
+
+- **Fixed** Request validation checks the values of a dictionary, and names each field by its key, such as
+  `prices[Tea].amount`. Before, it skipped them, so a request that broke their rules reached the endpoint.
+- **Upgrading** In an app published with trimming or native AOT, add `[JsonSerializable]` to a JSON context for a
+  dictionary that an endpoint takes, if its values have properties. The app does not start without it, and names the type.
+
 ## 0.34.0 (2027-01-01)
 
 ### Every package

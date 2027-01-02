@@ -17,10 +17,11 @@ public static class RequestValidationEndpointConventionBuilderExtensions
     /// <returns>The <paramref name="builder"/>, for chaining.</returns>
     /// <remarks>
     /// <para>
-    /// Each field is named by its JSON path, such as <c>items[0].name</c>, with a code for each rule it breaks: the rule's
-    /// <c>ErrorMessage</c> when set to a code with no spaces, such as <c>needsTenLetters</c>; otherwise <c>required</c>,
-    /// <c>tooLong</c>, <c>tooShort</c>, <c>outOfRange</c>, <c>notEmail</c>, <c>notUrl</c>, <c>notPhone</c>,
-    /// <c>notMatching</c>, <c>notAllowed</c>, or <c>notSame</c>; otherwise the rule's name. A missing required value is only
+    /// Each field is named by its JSON path, such as <c>items[0].name</c> or, in a dictionary,
+    /// <c>prices[Tea].amount</c>, with a code for each rule it breaks: the rule's <c>ErrorMessage</c> when set to a
+    /// code with no spaces, such as <c>needsTenLetters</c>; otherwise <c>required</c>, <c>tooLong</c>,
+    /// <c>tooShort</c>, <c>outOfRange</c>, <c>notEmail</c>, <c>notUrl</c>, <c>notPhone</c>, <c>notMatching</c>,
+    /// <c>notAllowed</c>, or <c>notSame</c>; otherwise the rule's name. A missing required value is only
     /// <c>required</c>. <c>IValidatableObject</c>'s messages are codes too.
     /// </para>
     /// <para>
