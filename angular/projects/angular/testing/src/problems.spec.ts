@@ -5,35 +5,30 @@ import { failureOf, problemOf } from '@meadowlark-software/angular';
 import type { Failure } from '@meadowlark-software/angular';
 import { firstValueFrom } from 'rxjs';
 import { beforeEach, describe, expect, it } from 'vitest';
+import invalid from '../../contract/invalid.json';
+import problems from '../../contract/problems.json';
+import rateLimited from '../../contract/rate-limited.json';
+import unavailable from '../../contract/unavailable.json';
 import { FAKE_TRACE_ID, flushInvalid, flushProblem, problemDetails } from './problems';
 
 const ORDERS = '/api/orders';
 
 describe('problemDetails', () => {
-    it('reads as the API answers an expected failure, field for field and in order', () => {
-        // This is the response of Problems.Failed(409, "orderShipped") in Meadowlark.Foundation.Web.
-        expect(JSON.stringify(problemDetails(409, { code: 'orderShipped' }))).toBe(
-            JSON.stringify({
-                type: 'https://tools.ietf.org/html/rfc9110#section-15.5.10',
-                title: 'Conflict',
-                status: 409,
-                code: 'orderShipped',
-                traceId: FAKE_TRACE_ID,
-            }),
-        );
+    // ClientContractTests in Web.SignIn.Tests records these answers. Compared as text, so the order of the members counts too.
+    it.each(problems)('reads as the API answers a $status', ({ status, body }) => {
+        expect(JSON.stringify(problemDetails(status, { code: body.code }))).toBe(JSON.stringify(body));
     });
 
     it('reads as the API refuses an invalid request', () => {
-        expect(problemDetails(400, { errors: { email: ['taken'] }, traceId: 'trace' })).toEqual({
-            type: 'https://tools.ietf.org/html/rfc9110#section-15.5.1',
-            title: 'One or more validation errors occurred.',
-            status: 400,
-            errors: { email: ['taken'] },
-            traceId: 'trace',
-        });
+        expect(JSON.stringify(problemDetails(400, { errors: invalid.body.errors }))).toBe(JSON.stringify(invalid.body));
     });
 
-    it('gives no type to a status ASP.NET gives none, and leaves out errors when there are none', () => {
+    it('reads as the API asks for a wait', () => {
+        expect(JSON.stringify(problemDetails(503, unavailable.body))).toBe(JSON.stringify(unavailable.body));
+        expect(JSON.stringify(problemDetails(429, rateLimited.body))).toBe(JSON.stringify(rateLimited.body));
+    });
+
+    it('gives no type to a status it does not know, and leaves out errors when there are none', () => {
         expect(problemDetails(429, { errors: {} })).toEqual({
             title: 'Too Many Requests',
             status: 429,

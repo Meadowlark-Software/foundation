@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "/api/orders?after=old"
+  },
+  "status": 400,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+    "title": "Bad Request",
+    "status": 400,
+    "code": "badCursor",
+    "traceId": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
+  }
+}

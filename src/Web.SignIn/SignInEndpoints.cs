@@ -178,6 +178,7 @@ internal sealed class SignInEndpoints : ISessionSignIn
     internal sealed record DevelopmentSignInRequest(string? Name);
 
     /// <summary>Represents the person who signed in and their roles, as <c>MapSession</c>'s GET returns them.</summary>
+    /// <remarks>A copy, because that type is internal to the Web package. <c>ClientContractTests</c> holds the answers equal.</remarks>
     internal sealed record SignedIn(string Name, IReadOnlyList<string> Roles)
     {
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]

@@ -1,0 +1,12 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "/api/session/sign-in?returnUrl=%2Forders%2F17%3Ftab%3Dlines"
+  },
+  "status": 302,
+  "headers": {
+    "Location": "/orders/17?tab=lines",
+    "Set-Cookie": "sign-in-failed=1; max-age=60; path=/; samesite=lax"
+  },
+  "body": null
+}
