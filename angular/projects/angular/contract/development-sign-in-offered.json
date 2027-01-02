@@ -1,0 +1,9 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "/api/session/development"
+  },
+  "status": 204,
+  "headers": {},
+  "body": null
+}
