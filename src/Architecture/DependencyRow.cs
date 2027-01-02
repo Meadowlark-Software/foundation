@@ -9,6 +9,9 @@ internal sealed record DependencyRow
 
     /// <summary>Gets a value indicating whether the row adds to the references of the pattern row that matches its project.</summary>
     public required bool Adds { get; init; }
+
+    /// <summary>Gets a value indicating whether the row says "no package", so its projects reference no package or framework.</summary>
+    public required bool PackageFree { get; init; }
 }
 
 /// <summary>Represents a project that a row allows. If <see cref="OwnSlice"/> is set, its placeholder is the row's own slice.</summary>

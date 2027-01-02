@@ -18,8 +18,7 @@ every violation. To read the result yourself, call the check's `RunAsync`. `Repo
 | Check | Rule |
 | --- | --- |
 | `SolutionCheck` | Every project is in the `.slnx` solution, and every project it lists exists. |
-| `DependencyTableCheck` | Project references follow a dependency table in a Markdown file. |
-| `PackageFreeCheck` | The named projects, such as `Shared`, reference no package or framework. |
+| `DependencyTableCheck` | Project references follow a dependency table in a Markdown file, and a project whose row says "no package" references no package or framework. |
 | `MigrationCheck` | The migration job migrates the context of every persistence project, and no other. |
 | `RegistrationCheck` | A library's registration method registers each behavior type by type, not with a lambda. |
 | `CommittedSecretsCheck` | No file git would commit holds what looks like a secret, such as a private key or an API key. |
