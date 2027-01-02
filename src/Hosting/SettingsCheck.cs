@@ -27,23 +27,29 @@ public sealed class SettingsCheck
     /// <summary>Gets the problems recorded so far, such as <c>Market:ScanIntervalMinutes must be at least 5</c>.</summary>
     public IReadOnlyList<string> Problems => [.. _problems];
 
-    /// <summary>Records each key in the section that no property of <paramref name="readers"/> reads, at any depth.</summary>
+    /// <summary>
+    /// Records each key in the section that no property of <paramref name="readers"/> reads, and each list or dictionary
+    /// that is a single value, at any depth.
+    /// </summary>
     /// <param name="configuration">The configuration that contains the section.</param>
     /// <param name="readers">The settings types that read the section.</param>
     /// <returns>This check.</returns>
     /// <remarks>
-    /// Binding silently ignores such keys, such as a misspelled one. A list's items and a dictionary's values are checked
+    /// Binding silently ignores both, such as a misspelled key, or <c>Hosts=a</c> in place of <c>Hosts:0=a</c>. An empty
+    /// value is an empty list. A list's items and a dictionary's values are checked
     /// against their type; a property of type <see cref="IConfiguration"/> accepts any keys.
     /// </remarks>
     [RequiresUnreferencedCode("Reads the public properties of the settings' types and of the types they hold.")]
     public SettingsCheck RejectUnknownKeys(IConfiguration configuration, params Type[] readers)
     {
-        var names = string.Join(" or ", readers.Select(reader => reader.Name));
-        _problems.AddRange(SettingsKeys.Unknown(configuration.GetSection(_prefix), readers).Select(key => $"{key} is not a setting {names} reads"));
+        _problems.AddRange(SettingsKeys.Problems(configuration.GetSection(_prefix), readers));
         return this;
     }
 
-    /// <summary>Records a problem for each key of the section that no property of a plain settings type reads.</summary>
+    /// <summary>
+    /// Records a problem for each key of the section that no property of a plain settings type reads, and for each list
+    /// that is a single value.
+    /// </summary>
     /// <typeparam name="TSettings">The settings type, as <see cref="PlainSettings.Bind{TSettings}"/> takes it.</typeparam>
     /// <param name="configuration">The configuration that holds the section.</param>
     /// <param name="others">The keys of the section that something else reads, such as <c>OpenId</c>.</param>
@@ -54,10 +60,15 @@ public sealed class SettingsCheck
         IConfiguration configuration, params string[] others)
         where TSettings : class
     {
-        var known = PlainSettings.Properties<TSettings>().Select(property => property.Name).Concat(others).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var properties = PlainSettings.Properties<TSettings>();
+        var known = properties.Select(property => property.Name).Concat(others).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var lists = properties.Where(property => property.PropertyType == typeof(IReadOnlyList<string>))
+            .Select(property => property.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         _problems.AddRange(configuration.GetSection(_prefix).GetChildren()
-            .Where(child => !known.Contains(child.Key))
-            .Select(child => $"{child.Path} is not a setting {typeof(TSettings).Name} reads"));
+            .Select(child => known.Contains(child.Key)
+                ? lists.Contains(child.Key) ? SettingsKeys.SingleValue(child) : null
+                : SettingsKeys.Unread(child, typeof(TSettings).Name))
+            .OfType<string>());
         return this;
     }
 

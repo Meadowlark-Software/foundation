@@ -57,9 +57,14 @@ public sealed record JobSettings
         };
     }
 
-    /// <summary>Parses a timing in .NET's invariant <c>[d.]hh:mm:ss</c> format.</summary>
-    internal static bool TryParseTiming(string value, out TimeSpan timing) =>
-        TimeSpan.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, out timing);
+    /// <summary>Parses a timing in .NET's invariant <c>[d.]hh:mm[:ss]</c> format.</summary>
+    /// <remarks>A number with no colon is refused, because .NET reads <c>30</c> as 30 days.</remarks>
+    internal static bool TryParseTiming(string value, out TimeSpan timing)
+    {
+        timing = default;
+        return value.Contains(':', StringComparison.Ordinal)
+            && TimeSpan.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, out timing);
+    }
 
     /// <summary>Determines whether these settings disable the job named <paramref name="job"/>.</summary>
     internal bool SwitchesOff(string job) =>

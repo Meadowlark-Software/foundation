@@ -64,9 +64,11 @@ public sealed class JobSettingsHostTests
         Assert.Equal(TestJob.Schedule, host.Services.GetRequiredService<JobRegistration<TestJob>>().Schedule);
     }
 
+    // .NET reads a number with no colon as days, so a job with 30 waited 30 days.
     [Theory]
     [InlineData("Jobs:" + Misspelt + ":StartDelay", "00:00:10", "names 'tset', which is not a registered job")]
     [InlineData("Jobs:" + TestJob.JobName + ":RetryAfterFailure", "soon", "Jobs:test:RetryAfterFailure is 'soon'; it must be a time longer than zero")]
+    [InlineData("Jobs:" + TestJob.JobName + ":RetryAfterFailure", "30", "Jobs:test:RetryAfterFailure is '30'; it must be a time longer than zero")]
     [InlineData("Jobs:" + TestJob.JobName + ":RetryWhileHeldElsewhere", "00:00:00", "must be a time longer than zero")]
     [InlineData("Jobs:" + TestJob.JobName + ":StartDelay", "-00:00:01", "must be a time zero or longer")]
     public async Task ATimingThatIsNotOneOrNamesNoRegisteredJobStopsTheHostAtStartupNamingIt(string key, string value, string named)

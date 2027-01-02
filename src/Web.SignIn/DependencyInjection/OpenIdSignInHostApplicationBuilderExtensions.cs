@@ -109,7 +109,7 @@ public static class OpenIdSignInHostApplicationBuilderExtensions
         }
 
         var check = new SettingsCheck(OpenIdSignInSettings.SectionName).RejectUnknownKeys<OpenIdSignInSettings>(builder.Configuration);
-        var settings = configure(OpenIdSignInSettings.Bind(builder.Configuration, check));
+        var settings = configure(OpenIdSignInSettings.Bind(builder.Configuration));
         var development = builder.Environment.IsDevelopment();
         settings.Check(check, development, ApiDocumentBuild.IsRunning);
         SettingsCheck.ThrowIfAny(check);

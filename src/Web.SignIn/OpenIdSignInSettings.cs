@@ -114,21 +114,18 @@ public sealed record OpenIdSignInSettings
     internal bool HasProvider => Authority is not null;
 
     /// <summary>
-    /// Binds the <c>SignIn:OpenId</c> section, and records a problem if <see cref="AllowedPeople"/> is a single value instead
-    /// of a list.
+    /// Binds the <c>SignIn:OpenId</c> section, with an empty list for an <see cref="AllowedPeople"/> that is set but empty.
     /// </summary>
     /// <remarks>
-    /// Binding leaves the property <see langword="null"/>, which lets everyone in, for an empty list, an empty value, and a
-    /// single value, so a key that is present but bound to nothing becomes an empty list.
+    /// Binding leaves the property <see langword="null"/>, which lets everyone in, for an empty list and an empty value.
+    /// <see cref="SettingsCheck.RejectUnknownKeys{TSettings}"/> records a single value as a problem.
     /// </remarks>
-    internal static OpenIdSignInSettings Bind(IConfiguration configuration, SettingsCheck check)
+    internal static OpenIdSignInSettings Bind(IConfiguration configuration)
     {
         var section = configuration.GetSection(SectionName);
         var settings = PlainSettings.Bind<OpenIdSignInSettings>(configuration, SectionName);
-        var isSingleValue = !string.IsNullOrEmpty(section[nameof(AllowedPeople)]);
-        check.Require(!isSingleValue, nameof(AllowedPeople), $"a list, such as {SectionName}:{nameof(AllowedPeople)}:0; it is a single value");
         return settings.AllowedPeople is null
-            && !isSingleValue
+            && string.IsNullOrEmpty(section[nameof(AllowedPeople)])
             && section.GetChildren().Any(child => string.Equals(child.Key, nameof(AllowedPeople), StringComparison.OrdinalIgnoreCase))
                 ? settings with { AllowedPeople = [] }
                 : settings;

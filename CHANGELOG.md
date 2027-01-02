@@ -8,6 +8,24 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 
 ## Unreleased
 
+### Every package
+
+- **Changed** Every package is at 0.35.0, because several refuse what they accepted before; the changes are below.
+
+### Meadowlark.Foundation.Hosting
+
+- **Fixed** `AddSettings`, `SettingsReader`, and `SettingsCheck.RejectUnknownKeys` report a list or dictionary that is a
+  single value, such as `Cors__AllowedOrigins=https://orders.example.com`. Before, they ignored it, so the setting had no
+  effect. This applies to the settings of every package, such as `ForwardedHeaders`.
+- **Upgrading** Give each value of a list its index, such as `Cors__AllowedOrigins__0`. An app with such a setting no
+  longer starts, and names it. An empty value is still an empty list.
+
+### Meadowlark.Foundation.Jobs
+
+- **Fixed** A timing in the `Jobs` section must be written with a colon, such as `00:00:30`. Before, `30` was read as 30
+  days, so a job that failed waited that long to run again.
+- **Upgrading** Write a timing in days as `30.00:00:00`.
+
 ## 0.34.0 (2027-01-01)
 
 ### Every package

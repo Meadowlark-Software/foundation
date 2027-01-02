@@ -67,6 +67,21 @@ public sealed class SettingsTests
         Assert.DoesNotContain("jita", refused.Message, StringComparison.Ordinal);
     }
 
+    // Binding reads only the keys under a list or a dictionary, so a single value had no effect.
+    [Theory]
+    [InlineData("Market:Locations", "Market:Locations must be a list, such as Market:Locations:0; it is a single value")]
+    [InlineData("Market:Limits", "Market:Limits must be named values, such as Market:Limits:name; it is a single value")]
+    public void ASingleValueForAListOrADictionaryStopsTheStart(string key, string expected)
+    {
+        var refused = Assert.Throws<InvalidOperationException>(() => Builder(new() { [key] = "Jita" }).AddSettings<MarketSettings>("Market"));
+
+        Assert.Equal($"The Market settings are invalid: {expected}.", refused.Message);
+    }
+
+    [Fact]
+    public void AnEmptyValueForAListIsAnEmptyList() =>
+        Assert.Empty(Builder(new() { ["Market:Locations"] = string.Empty }).AddSettings<MarketSettings>("Market").Locations);
+
     [Fact]
     public void EveryWrongValueIsNamedByItsKeyInOneMessage()
     {

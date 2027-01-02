@@ -83,6 +83,20 @@ public sealed class PlainSettingsTests
         Assert.Equal(["Shop:Tils is not a setting ShopSettings reads"], check.Problems);
     }
 
+    // Binding reads only the keys under a list, so a single value, such as from Shop__People=Ada, had no effect.
+    [Fact]
+    public void ASingleValueForAListIsAProblemThatDoesNotRepeatIt()
+    {
+        var check = new SettingsCheck(Section).RejectUnknownKeys<ShopSettings>(Configuration(new() { ["Shop:people"] = "Ada" }));
+
+        Assert.Equal(["Shop:people must be a list, such as Shop:people:0; it is a single value"], check.Problems);
+    }
+
+    // JSON's [] is read as an empty value.
+    [Fact]
+    public void AnEmptyValueForAListIsAnEmptyList() =>
+        Assert.Empty(new SettingsCheck(Section).RejectUnknownKeys<ShopSettings>(Configuration(new() { ["Shop:People"] = string.Empty })).Problems);
+
     private static IConfiguration Configuration(Dictionary<string, string?> values) =>
         new ConfigurationBuilder().AddInMemoryCollection(values).Build();
 
