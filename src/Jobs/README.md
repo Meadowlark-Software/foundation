@@ -30,12 +30,8 @@ public sealed class MarketSweeper(IListings listings) : IScheduledJob
 }
 ```
 
-`IJobBoard.Snapshot()` returns each job's `JobStatus` for a status page, and Web's `MapJobBoard` serves it. If another
-process serves a worker's board, the worker sends it `JobOnBoard.Of` for each status, as `MapJobBoard` returns.
-
-```csharp
-IReadOnlyList<JobOnBoard> board = [.. jobBoard.Snapshot().Select(JobOnBoard.Of)];
-```
+`IJobBoard.Snapshot()` returns each job's `JobStatus`, for a status page. Return it from an endpoint that requires a role,
+because `LastError` contains an exception's message. The board is that of its own process, and a restart clears it.
 
 ## Running in one process
 

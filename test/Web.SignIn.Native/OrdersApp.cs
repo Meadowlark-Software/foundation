@@ -38,7 +38,7 @@ internal static class OrdersApp
         api.MapGet("tenant", (Tenant tenant) => TypedResults.Text(tenant.Name)).AllowAnonymous();
         api.MapGet("broken", string () => throw new InvalidOperationException("The endpoint fails.")).AllowAnonymous();
         api.MapGet("unavailable", string () => throw new ServiceUnavailableException("The store is down.")).AllowAnonymous();
-        api.MapJobBoard("jobs", "admin");
+        api.MapGet("jobs", (IJobBoard board) => TypedResults.Ok(board.Snapshot())).RequireRole("admin");
         map?.Invoke(api);
         return app;
     }

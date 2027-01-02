@@ -175,11 +175,6 @@ constructor() {
 
 `readStored` and `writeStored` read and write text in browser storage, and do not throw when it is blocked or full.
 
-## Job board
-
-`JobOnBoard` is the type of each job that `MapJobBoard` in the .NET Web package returns, as in
-`http.get<readonly JobOnBoard[]>`.
-
 ## Testing
 
 `@meadowlark-software/angular/testing` provides test helpers. `provideFakeClock` sets the time, `flushProblem` and

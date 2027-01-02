@@ -229,15 +229,3 @@ internal sealed partial class AppJson : JsonSerializerContext;
 The context also keeps the types' validation rules, which trimming would otherwise remove. In such an app, `MapApi`
 therefore fails to start if an endpoint takes a type that no context lists, such as one with its own `BindAsync`. If the
 type has no rules, mark it `[SkipValidation]`.
-
-## Job board
-
-`MapJobBoard` serves the status of this process's scheduled jobs from `Meadowlark.Foundation.Jobs` to people with one of
-the given roles.
-
-```csharp
-api.MapJobBoard("jobs", "admin");
-```
-
-If the jobs run in another process, such as a worker, have that process send `JobOnBoard.Of` for each status over the
-app's own transport, and return the list from an endpoint of the API.
