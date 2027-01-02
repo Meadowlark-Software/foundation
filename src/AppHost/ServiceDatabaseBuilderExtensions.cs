@@ -1,6 +1,5 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
-using Aspire.Hosting.Docker;
 using Aspire.Hosting.Docker.Resources.ServiceNodes;
 using Aspire.Hosting.Dotnet;
 
@@ -91,50 +90,21 @@ public static class ServiceDatabaseBuilderExtensions
             .WithEnvironment(ServiceDatabaseConventions.RolePasswordVariable, password)
             .WaitFor(database);
 
-        PrepareServerOnCompose(builder, server, database.Resource.DatabaseName, migrationJob);
-        return new ServiceDatabase(server, database, migrationJob, password, role);
-    }
-
-    // Decided when the app starts, because resources and bindings can be added after this call. A Compose customization
-    // on a resource that is not published to Compose stops the publish.
-    private static void PrepareServerOnCompose(
-        IDistributedApplicationBuilder builder,
-        IResourceBuilder<PostgresServerResource> server,
-        string databaseName,
-        IResourceBuilder<DotnetProjectResource> migrations)
-    {
-        if (!builder.ExecutionContext.IsPublishMode)
+        server.CustomizeOnCompose(service =>
         {
-            return;
-        }
+            service.Healthcheck ??= ServerHealthcheck;
 
-        builder.Eventing.Subscribe<BeforeStartEvent>((started, _) =>
-        {
-            if (PublishTarget.EnvironmentOf(server.Resource, started.Model.Resources) is DockerComposeEnvironmentResource)
-            {
-                // Added after the app host's own customizations, so it leaves a healthcheck or a database they set.
-                server.WithAnnotation(new DockerComposeServiceCustomizationAnnotation((_, service) =>
-                {
-                    service.Healthcheck ??= ServerHealthcheck;
-
-                    // Aspire creates the database only when it runs the app host itself.
-                    service.Environment.TryAdd(DatabaseVariable, databaseName);
-                }));
-            }
-
-            if (PublishTarget.EnvironmentOf(migrations.Resource, started.Model.Resources) is DockerComposeEnvironmentResource)
-            {
-                migrations.WithAnnotation(new DockerComposeServiceCustomizationAnnotation((_, service) =>
-                {
-                    if (service.DependsOn.TryGetValue(server.Resource.Name, out var dependency))
-                    {
-                        dependency.Condition = HealthyCondition;
-                    }
-                }));
-            }
-
-            return Task.CompletedTask;
+            // Aspire creates the database only when it runs the app host itself.
+            service.Environment.TryAdd(DatabaseVariable, database.Resource.DatabaseName);
         });
+        migrationJob.CustomizeOnCompose(service =>
+        {
+            if (service.DependsOn.TryGetValue(server.Resource.Name, out var dependency))
+            {
+                dependency.Condition = HealthyCondition;
+            }
+        });
+        return new ServiceDatabase(server, database, migrationJob, password, role);
     }
 
     /// <summary>

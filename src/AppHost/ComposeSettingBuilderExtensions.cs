@@ -1,7 +1,6 @@
 using System.Text.RegularExpressions;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
-using Aspire.Hosting.Docker;
 
 namespace Meadowlark.Foundation.AppHost;
 
@@ -47,26 +46,7 @@ public static partial class ComposeSettingBuilderExtensions
             throw new ArgumentException($"The default of '{setting}' is '{defaultValue}'; expected no '$' and no '}}', which Compose reads.", nameof(defaultValue));
         }
 
-        var builder = resource.ApplicationBuilder;
-        if (!builder.ExecutionContext.IsPublishMode)
-        {
-            return resource;
-        }
-
-        // Decided when the app starts, because resources and bindings can be added after this call. A Compose
-        // customization on a resource that is not published to Compose stops the publish.
-        builder.Eventing.Subscribe<BeforeStartEvent>((started, _) =>
-        {
-            if (PublishTarget.EnvironmentOf(resource.Resource, started.Model.Resources) is DockerComposeEnvironmentResource)
-            {
-                resource.WithAnnotation(new DockerComposeServiceCustomizationAnnotation((_, service) =>
-                    service.Environment[variable] = $"${{{setting}:-{defaultValue}}}"));
-            }
-
-            return Task.CompletedTask;
-        });
-
-        return resource;
+        return resource.CustomizeOnCompose(service => service.Environment[variable] = $"${{{setting}:-{defaultValue}}}");
     }
 
     [GeneratedRegex("^[A-Z][A-Z0-9_]*$", RegexOptions.CultureInvariant)]
