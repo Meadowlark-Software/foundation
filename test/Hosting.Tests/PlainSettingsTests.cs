@@ -92,6 +92,21 @@ public sealed class PlainSettingsTests
         Assert.Equal(["Shop:people must be a list, such as Shop:people:0; it is a single value"], check.Problems);
     }
 
+    [Fact]
+    public void ReadingChecksWhatCodeChangedAndReportsEveryProblemAtOnce()
+    {
+        var configuration = Configuration(new() { ["Shop:Tils"] = "3", ["Shop:Suppliers:Main"] = "Ada" });
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            PlainSettings.Read<CheckedShopSettings>(configuration, Section, shop => shop with { Tills = 0 }, "Suppliers"));
+
+        Assert.Equal("The Shop settings are invalid: Shop:Tils is not a setting CheckedShopSettings reads; Shop:Tills must be at least 1.", error.Message);
+    }
+
+    [Fact]
+    public void ReadingGivesSettingsThatPassTheirChecks() =>
+        Assert.Equal(3, PlainSettings.Read<CheckedShopSettings>(Configuration(new() { ["Shop:Tills"] = "3" }), Section).Tills);
+
     // JSON's [] is read as an empty value.
     [Fact]
     public void AnEmptyValueForAListIsAnEmptyList() =>
@@ -115,6 +130,13 @@ public sealed class PlainSettingsTests
         public Uri? Site { get; init; }
 
         public IReadOnlyList<string> People { get; init; } = [];
+    }
+
+    private sealed record CheckedShopSettings : ICheckedSettings
+    {
+        public int Tills { get; init; } = 1;
+
+        public void Check(SettingsCheck check) => check.Require(Tills >= 1, nameof(Tills), "at least 1");
     }
 
     private sealed record NestedSettings

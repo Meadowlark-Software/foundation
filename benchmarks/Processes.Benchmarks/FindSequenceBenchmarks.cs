@@ -27,5 +27,5 @@ public class FindSequenceBenchmarks : ScanBenchmarkBase
 
     [Benchmark]
     public int ChunkedSearch() =>
-        ChunkedScan.FindSequence(SequencePlan, SequenceReader, Needle, maximum: 8).Offsets.Count;
+        ChunkedScan.FindSequence(SequencePlan, SequenceReader, Needle, maximum: 8).Hits.Count;
 }

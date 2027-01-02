@@ -33,13 +33,13 @@ internal sealed class ImageReader(ModuleImage module, Func<nint, MemoryRegion> q
 
     public IEnumerable<MemoryRegion> Regions(MemoryScope scope, int maximum) => throw new NotSupportedException();
 
-    public MemorySearchResult FindBytes(ReadOnlySpan<byte> needle, MemoryScope scope, int maximum, long maximumBytes) => throw new NotSupportedException();
+    public SearchResult<nint> FindBytes(ReadOnlySpan<byte> needle, MemoryScope scope, int maximum, long maximumBytes) => throw new NotSupportedException();
 
-    public PointerSearchResult FindPointersTo(IReadOnlyCollection<nint> values, MemoryScope scope, int maximum, long maximumBytes) => throw new NotSupportedException();
+    public SearchResult<PointerHit> FindPointersTo(IReadOnlyCollection<nint> values, MemoryScope scope, int maximum, long maximumBytes) => throw new NotSupportedException();
 
-    public PointerSearchResult FindPointersInto(nint start, long length, MemoryScope scope, int maximum, long maximumBytes) => throw new NotSupportedException();
+    public SearchResult<PointerHit> FindPointersInto(nint start, long length, MemoryScope scope, int maximum, long maximumBytes) => throw new NotSupportedException();
 
-    public ChildSearchResult FindChild(nint parent, int? backOffset, int span, MemoryScope scope, int maximum, long maximumBytes) => throw new NotSupportedException();
+    public SearchResult<ChildHit> FindChild(nint parent, int? backOffset, int span, MemoryScope scope, int maximum, long maximumBytes) => throw new NotSupportedException();
 
     public bool IsMapped(nint address) => throw new NotSupportedException();
 

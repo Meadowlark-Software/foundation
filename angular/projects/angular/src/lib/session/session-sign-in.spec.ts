@@ -6,29 +6,19 @@ import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { firstValueFrom, of } from 'rxjs';
+import { FakeNavigation, provideFakeNavigation } from '@meadowlark-software/angular/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BrowserNavigation } from '../navigation/browser-navigation';
 import { Session, provideSession } from './session';
 import { roleGuard, signedInGuard } from './session-guards';
 import { sessionInterceptor } from './session-interceptor';
 
 const SESSION = '/api/session';
 
-/** Records where the session navigates, instead of leaving the test's page. */
-const navigation = {
-    visited: [] as string[],
-    place: '/',
-    goTo(url: string): void {
-        navigation.visited.push(url);
-    },
-    currentPlace(): string {
-        return navigation.place;
-    },
-};
+function navigation(): FakeNavigation {
+    return TestBed.inject(FakeNavigation);
+}
 
 function setUp(options: { readonly platform?: string; readonly loadOnStart?: boolean } = {}): void {
-    navigation.visited = [];
-    navigation.place = '/';
     sessionStorage.clear();
     TestBed.configureTestingModule({
         providers: [
@@ -42,7 +32,7 @@ function setUp(options: { readonly platform?: string; readonly loadOnStart?: boo
             ]),
             provideSession({ url: SESSION, signInPath: '/sign-in', ...(options.loadOnStart === undefined ? {} : { loadOnStart: options.loadOnStart }) }),
             { provide: PLATFORM_ID, useValue: options.platform ?? 'browser' },
-            { provide: BrowserNavigation, useValue: navigation },
+            provideFakeNavigation(),
         ],
     });
 }
@@ -138,7 +128,7 @@ describe("Session leaving for the app's own sign-in", () => {
 
         await session.leaveToSignIn(() => of('https://login.example/authorize?state=1'), '/orders/17?tab=lines');
 
-        expect(navigation.visited).toEqual(['https://login.example/authorize?state=1']);
+        expect(navigation().visited).toEqual(['https://login.example/authorize?state=1']);
         expect(session.takePlaceAfterSignIn()).toBe('/orders/17?tab=lines');
         expect(session.takePlaceAfterSignIn()).toBe('/');
     });
@@ -169,18 +159,18 @@ describe("Session leaving for the app's own sign-in", () => {
         await Promise.all([first, second]);
 
         expect(starts).toBe(1);
-        expect(navigation.visited).toEqual(['https://login.example/authorize']);
+        expect(navigation().visited).toEqual(['https://login.example/authorize']);
     });
 
     it('stays when the sign-in cannot start, and can be asked again', async () => {
         const session = TestBed.inject(Session);
 
         await expect(session.leaveToSignIn(() => Promise.reject(new Error('down')), '/orders')).rejects.toThrow('down');
-        expect(navigation.visited).toEqual([]);
+        expect(navigation().visited).toEqual([]);
         expect(session.takePlaceAfterSignIn()).toBe('/');
 
         await session.leaveToSignIn(() => Promise.resolve('https://login.example/authorize'), '/orders');
-        expect(navigation.visited).toEqual(['https://login.example/authorize']);
+        expect(navigation().visited).toEqual(['https://login.example/authorize']);
     });
 
     it('can be asked again after a start that throws at once', async () => {
@@ -193,7 +183,7 @@ describe("Session leaving for the app's own sign-in", () => {
         ).rejects.toThrow('no client');
         await session.leaveToSignIn(() => of('https://login.example/authorize'), null);
 
-        expect(navigation.visited).toEqual(['https://login.example/authorize']);
+        expect(navigation().visited).toEqual(['https://login.example/authorize']);
     });
 
     it('starts nothing more once the browser is leaving, until the page is shown again', async () => {
@@ -221,7 +211,7 @@ describe("Session leaving for the app's own sign-in", () => {
         });
         await session.leaveToSignIn(() => of('https://login.example/authorize'), '/orders');
         setItem.mockRestore();
-        expect(navigation.visited).toEqual(['https://login.example/authorize']);
+        expect(navigation().visited).toEqual(['https://login.example/authorize']);
 
         sessionStorage.setItem('meadowlark.signInNext', '/orders');
         const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
@@ -233,7 +223,7 @@ describe("Session leaving for the app's own sign-in", () => {
 
     it('never comes back to the place a sign-in finished on, whose code is used', async () => {
         const session = TestBed.inject(Session);
-        navigation.place = '/callback?code=used&state=1';
+        navigation().place = '/callback?code=used&state=1';
         sessionStorage.setItem('meadowlark.signInNext', '/callback?code=older');
 
         const finishing = session.finishSignIn(() => Promise.reject(new Error('refused')));

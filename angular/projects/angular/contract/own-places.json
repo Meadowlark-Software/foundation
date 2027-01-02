@@ -1,0 +1,15 @@
+{
+  "own": ["/", "/orders", "/orders?page=2#top", "/orders/17?tab=lines", "/sign-in//twice"],
+  "notOwn": [
+    "",
+    "orders",
+    "https://evil.example",
+    "//evil.example",
+    "/\\evil.example",
+    "/\t/evil.example",
+    "/\n/evil.example",
+    "/a b",
+    "/a\u007f",
+    " /orders"
+  ]
+}

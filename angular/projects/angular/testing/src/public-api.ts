@@ -1,4 +1,7 @@
 export { FakeClock, provideFakeClock } from './fake-clock';
+export { FakeNavigation, provideFakeNavigation } from './fake-navigation';
+export type { FakeUser } from './fake-session';
+export { provideFakeSession } from './fake-session';
 export { FAKE_TRACE_ID, flushInvalid, flushProblem, problemDetails } from './problems';
 export type { ProblemDetails, ProblemOptions } from './problems';
 export { accessibilityViolations, assertAccessible } from './accessibility';

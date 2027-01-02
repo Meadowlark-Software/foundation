@@ -6,7 +6,7 @@ namespace Meadowlark.Foundation.Jobs;
 /// <para>
 /// <c>Jobs:&lt;name&gt;:StartDelay</c>, <c>StartJitter</c>, <c>RetryAfterFailure</c>, and <c>RetryWhileHeldElsewhere</c>
 /// override the job's <see cref="JobSchedule"/>, such as <c>Jobs__market-sweeper__RetryAfterFailure=00:02:00</c>. They
-/// apply to any job, including those that packages register. Other keys under a job's name are ignored.
+/// apply to any job, including those that packages register. The host does not start with any other key.
 /// </para>
 /// </remarks>
 public sealed record JobSettings
@@ -14,8 +14,17 @@ public sealed record JobSettings
     /// <summary>The name of the configuration section the settings are read from.</summary>
     public const string SectionName = "Jobs";
 
-    /// <summary>Gets the names listed in <c>Jobs:Off</c>, which disabled jobs before 0.22 and is now refused.</summary>
-    internal IReadOnlyList<string> RetiredOff { get; init; } = [];
+    /// <summary>The setting under a job's name that disables it.</summary>
+    internal const string Enabled = "Enabled";
+
+    /// <summary>
+    /// Gets the keys set under each name in the section, so the validator can refuse one that no job reads.
+    /// </summary>
+    internal IReadOnlyDictionary<string, IReadOnlyList<string>> KeysByJob { get; init; } =
+        new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+
+    /// <summary>Gets the names in the section that are set to a value themselves, such as <c>Jobs:&lt;name&gt;=false</c>.</summary>
+    internal IReadOnlySet<string> SingleValues { get; init; } = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>
     /// Gets each <c>Jobs:&lt;name&gt;:Enabled</c> setting by job name. Values are unparsed, so the validator can name one

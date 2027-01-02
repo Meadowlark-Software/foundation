@@ -3,11 +3,13 @@ using Microsoft.Extensions.Options;
 namespace Meadowlark.Foundation.Jobs;
 
 /// <summary>
-/// Provides validation of <see cref="JobSettings"/>, which fails if a setting names a job that is not registered, <c>Jobs:Off</c> is set, an
-/// <c>Enabled</c> value is neither true nor false, or a timing is not a valid time.
+/// Provides validation of <see cref="JobSettings"/>, which fails if a setting names a job that is not registered, or a
+/// setting that jobs do not have, an <c>Enabled</c> value is neither true nor false, or a timing is not a valid time.
 /// </summary>
 internal sealed class JobSettingsValidator : IValidateOptions<JobSettings>
 {
+    private static readonly IReadOnlyList<string> Settings = [JobSettings.Enabled, .. JobSettings.Timings];
+
     private readonly IReadOnlyList<JobSchedule> _schedules;
 
     public JobSettingsValidator(IEnumerable<JobSchedule> schedules)
@@ -21,32 +23,35 @@ internal sealed class JobSettingsValidator : IValidateOptions<JobSettings>
         var expected = $"Use one of: {string.Join(", ", known)}.";
         var failures = new List<string>();
 
-        // Ignoring the list would silently run jobs that a deployment had turned off.
-        foreach (var job in options.RetiredOff)
+        // Ignoring a misspelled key would silently run a job that a deployment had turned off, or keep its own timing.
+        foreach (var (job, keys) in options.KeysByJob.OrderBy(entry => entry.Key, StringComparer.Ordinal))
         {
-            failures.Add($"{JobSettings.SectionName}:Off no longer disables a job. Set {JobSettings.SectionName}:{job}:Enabled to false instead.");
-        }
-
-        foreach (var (job, value) in options.EnabledByJob.OrderBy(entry => entry.Key, StringComparer.Ordinal))
-        {
+            var sorted = keys.Order(StringComparer.Ordinal).ToList();
             if (!known.Contains(job, StringComparer.Ordinal))
             {
-                failures.Add($"{JobSettings.SectionName}:{job}:Enabled names '{job}', which is not a registered job. {expected}");
+                failures.Add($"{string.Join(':', [JobSettings.SectionName, job, .. sorted.Take(1)])} names '{job}', which is not a registered job. {expected}");
+                continue;
             }
-            else if (!bool.TryParse(value, out _))
+
+            if (options.SingleValues.Contains(job))
+            {
+                failures.Add($"{JobSettings.SectionName}:{job} is a single value. Set one of its settings, such as {JobSettings.SectionName}:{job}:{JobSettings.Enabled}.");
+            }
+
+            failures.AddRange(sorted.Where(key => !Settings.Contains(key, StringComparer.OrdinalIgnoreCase)).Select(key =>
+                $"{JobSettings.SectionName}:{job}:{key} is not a setting of a job. Use one of: {string.Join(", ", Settings)}."));
+        }
+
+        foreach (var (job, value) in options.EnabledByJob.Where(entry => known.Contains(entry.Key)).OrderBy(entry => entry.Key, StringComparer.Ordinal))
+        {
+            if (!bool.TryParse(value, out _))
             {
                 failures.Add($"{JobSettings.SectionName}:{job}:Enabled is '{value}'; it must be true or false.");
             }
         }
 
-        foreach (var (job, timings) in options.TimingsByJob.OrderBy(entry => entry.Key, StringComparer.Ordinal))
+        foreach (var (job, timings) in options.TimingsByJob.Where(entry => known.Contains(entry.Key)).OrderBy(entry => entry.Key, StringComparer.Ordinal))
         {
-            if (!known.Contains(job, StringComparer.Ordinal))
-            {
-                failures.Add($"{JobSettings.SectionName}:{job}:{timings.Keys.Order(StringComparer.Ordinal).First()} names '{job}', which is not a registered job. {expected}");
-                continue;
-            }
-
             foreach (var (timing, value) in timings.OrderBy(entry => entry.Key, StringComparer.Ordinal))
             {
                 // A start delay can be zero, but a retry delay of zero would retry in a tight loop.

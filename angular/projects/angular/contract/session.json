@@ -1,0 +1,20 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "/api/session"
+  },
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "name": "Ada",
+    "roles": [
+      "admin",
+      "reader"
+    ],
+    "details": {
+      "personId": 7
+    }
+  }
+}

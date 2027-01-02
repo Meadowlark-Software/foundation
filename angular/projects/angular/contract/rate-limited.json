@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "/api/orders"
+  },
+  "status": 429,
+  "headers": {
+    "Content-Type": "application/problem+json",
+    "Retry-After": "30"
+  },
+  "body": {
+    "title": "Too Many Requests",
+    "status": 429,
+    "retryAfterSeconds": 30,
+    "traceId": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
+  }
+}

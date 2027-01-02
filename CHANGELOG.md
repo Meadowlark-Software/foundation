@@ -40,6 +40,14 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 - **Upgrading** Write "no package" in the row of each project that was given to `PackageFreeCheck`, and delete that test. A
   project whose row already says so is now checked.
 
+### Meadowlark.Foundation.DataProtection
+
+- **Changed** A host does not start with a key in the `DataProtection` section that nothing reads, such as a misspelled
+  `PreviousCertificates`. Before, it was ignored, so the keys that the old certificate encrypted could not be read.
+- **Added** `KeyProtectionWay.OptionalSettings` names the settings that a way reads and does not require.
+- **Upgrading** Remove any other setting from the `DataProtection` section. Name each optional setting of a
+  `KeyProtectionWay` of your own in `OptionalSettings`.
+
 ### Meadowlark.Foundation.Hosting
 
 - **Fixed** `AddSettings`, `SettingsReader`, and `SettingsCheck.RejectUnknownKeys` report a list or dictionary that is a
@@ -47,6 +55,9 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   effect. This applies to the settings of every package, such as `ForwardedHeaders`.
 - **Upgrading** Give each value of a list its index, such as `Cors__AllowedOrigins__0`. An app with such a setting no
   longer starts, and names it. An empty value is still an empty list.
+- **Added** `PlainSettings.Read` binds and checks a section in one call, as `SettingsReader.Read` does, in an app published
+  with trimming or native AOT. **Replaces** the calls to `PlainSettings.Bind`, `SettingsCheck.RejectUnknownKeys`, `Check`,
+  and `SettingsCheck.ThrowIfAny`.
 
 ### Meadowlark.Foundation.Jobs
 
@@ -55,6 +66,9 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 - **Upgrading** Write a timing in days as `30.00:00:00`.
 - **Removed** `JobOnBoard`, which only `MapJobBoard` used.
 - **Upgrading** Use `JobStatus`, which `IJobBoard.Snapshot` returns, or a record of the app's own.
+- **Changed** A host does not start with a key in the `Jobs` section that no job reads, such as a misspelled
+  `RetryAfterFailure`. Before, it was ignored, so the job kept its own timing. `Jobs:Off` no longer has a message of its own.
+- **Upgrading** Remove any other setting from the `Jobs` section. The message names each one.
 
 ### Meadowlark.Foundation.Processes
 
@@ -64,6 +78,18 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
   instead.
 - **Removed** `ReadableRanges`, a set of address ranges that no reader or app used.
 - **Upgrading** Copy the class into the app that needs it. It is last at 0.34.0.
+- **Changed** Every search returns `SearchResult<THit>`, and every scan of one region returns `ScanResult<THit>`. The text
+  of a search for pointers or children counts `hit(s)`, as that of a search for bytes does.
+- **Removed** `MemorySearchResult`, `PointerSearchResult`, `ChildSearchResult`, `ChunkScanResult`, `ValueScanResult`, and
+  `ChildScanResult`, which those two replace. `SearchResultText`, and the comparison operators and `CompareTo` of `PointerHit`,
+  `ChildHit`, `ValueOffset`, and `ChildOffset`, which only the package used.
+- **Upgrading** Write `SearchResult<nint>` for `MemorySearchResult`, `SearchResult<PointerHit>` for `PointerSearchResult`,
+  and `SearchResult<ChildHit>` for `ChildSearchResult`. Their members have the same names. Write `ScanResult<long>` for
+  `ChunkScanResult`, and its `Hits` for `Offsets`.
+
+### Meadowlark.Foundation.Processes.Windows
+
+- **Changed** The searches of the Windows reader return the `SearchResult<THit>` of `Meadowlark.Foundation.Processes`.
 
 ### Meadowlark.Foundation.Templates
 
@@ -108,11 +134,21 @@ that you can remove it. **Unreleased** lists the changes waiting for a release.
 - **Fixed** `debouncedRequest` sends an input of `null` that follows `undefined`, and is idle again after the reverse.
 - **Removed** `JobOnBoard`, the type of what `MapJobBoard` returned.
 - **Upgrading** Declare the type that the app's endpoint returns.
+- **Added** `provideFakeSession` in the testing entry point signs a user in or out with no request. The guards, `hasRole`, and
+  `details` read it as they do in the app. **Replaces** `provideSession` in a test, and the test's own answer to
+  `/api/session`.
+- **Added** `provideFakeNavigation` in the testing entry point records the full page loads, such as one to a sign-in
+  provider. **Replaces** a test's own `BrowserNavigation`.
 
 ### @meadowlark-software/angular-config
 
 - **Changed** ESLint refuses `URL.parse`, which is newer than the browsers that Angular targets.
 - **Upgrading** Call `new URL` in a `try` instead.
+
+### @meadowlark-software/schematics
+
+- **Changed** The specs of a new client sign a user in with `provideFakeSession`, and check a sign-in through the provider
+  with `provideFakeNavigation`.
 
 ## 0.34.0 (2027-01-01)
 

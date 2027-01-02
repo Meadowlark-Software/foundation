@@ -22,6 +22,50 @@ public static class PlainSettings
     internal const DynamicallyAccessedMemberTypes Kept =
         DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicParameterlessConstructor;
 
+    /// <summary>Binds a configuration section to settings and checks them.</summary>
+    /// <typeparam name="TSettings">The settings type, whose property defaults apply to values the section omits.</typeparam>
+    /// <param name="configuration">The configuration to read.</param>
+    /// <param name="section">The section to bind, such as <c>Market</c>.</param>
+    /// <returns>The bound settings.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// A value cannot be converted to its property's type; the section contains a key no property reads, or a single value for
+    /// a list; or <see cref="ICheckedSettings.Check"/> records a problem. The message names each problem by its
+    /// configuration key.
+    /// </exception>
+    /// <exception cref="NotSupportedException">
+    /// A property of <typeparamref name="TSettings"/> is not plain, as for <see cref="Bind{TSettings}"/>.
+    /// </exception>
+    public static TSettings Read<[DynamicallyAccessedMembers(Kept)] TSettings>(IConfiguration configuration, string section)
+        where TSettings : class, new() =>
+        Read<TSettings>(configuration, section, settings => settings);
+
+    /// <summary>Binds a configuration section to settings, applies changes in code, and checks the result.</summary>
+    /// <typeparam name="TSettings">The settings type, whose property defaults apply to values the section omits.</typeparam>
+    /// <param name="configuration">The configuration to read.</param>
+    /// <param name="section">The section to bind, such as <c>Market</c>.</param>
+    /// <param name="configure">
+    /// A function that returns the settings to use from those bound, such as
+    /// <c>market =&gt; market with { ScanIntervalMinutes = 10 }</c>.
+    /// </param>
+    /// <param name="others">The keys of the section that something else reads, such as <c>OpenId</c>.</param>
+    /// <returns>The settings <paramref name="configure"/> returned.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// The settings are invalid, as for <see cref="Read{TSettings}(IConfiguration, string)"/>.
+    /// </exception>
+    /// <exception cref="NotSupportedException">
+    /// A property of <typeparamref name="TSettings"/> is not plain, as for <see cref="Bind{TSettings}"/>.
+    /// </exception>
+    public static TSettings Read<[DynamicallyAccessedMembers(Kept)] TSettings>(
+        IConfiguration configuration, string section, Func<TSettings, TSettings> configure, params string[] others)
+        where TSettings : class, new()
+    {
+        var settings = configure(Bind<TSettings>(configuration, section));
+        var check = new SettingsCheck(section).RejectUnknownKeys<TSettings>(configuration, others);
+        (settings as ICheckedSettings)?.Check(check);
+        SettingsCheck.ThrowIfAny(check);
+        return settings;
+    }
+
     /// <summary>Binds a configuration section to settings, without checking them.</summary>
     /// <typeparam name="TSettings">The settings type, whose property defaults apply to values the section omits.</typeparam>
     /// <param name="configuration">The configuration to read.</param>
@@ -34,7 +78,8 @@ public static class PlainSettings
     /// annotation, which only <see cref="SettingsReader"/> checks.
     /// </exception>
     /// <remarks>
-    /// Check the settings with <see cref="SettingsCheck.RejectUnknownKeys{TSettings}"/> and
+    /// Use <see cref="Read{TSettings}(IConfiguration, string)"/> instead, unless one error must report the problems of several
+    /// sections. Then check each with <see cref="SettingsCheck.RejectUnknownKeys{TSettings}"/> and
     /// <see cref="ICheckedSettings.Check"/>.
     /// </remarks>
     public static TSettings Bind<[DynamicallyAccessedMembers(Kept)] TSettings>(IConfiguration configuration, string section)

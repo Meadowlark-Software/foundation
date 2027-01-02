@@ -85,7 +85,7 @@ public static class ComposeProxyBuilderExtensions
         var resources = service.ApplicationBuilder.Resources;
         service.WithEnvironment(context =>
         {
-            if (PublishTarget.EnvironmentOf(service.Resource, resources) is DockerComposeEnvironmentResource)
+            if (service.Resource.IsPublishedToCompose(resources))
             {
                 context.EnvironmentVariables.TryAdd(AllowedHostsBuilderExtensions.AllowedHostsVariable, ReferenceExpression.Create($"{siteHost}"));
             }
@@ -97,21 +97,16 @@ public static class ComposeProxyBuilderExtensions
         endpoint.TargetPort ??= DefaultServicePort;
     }
 
-    // Compose publishes an external endpoint on a port of the host, which Docker opens past the host's firewall. Decided
-    // when the app starts, because endpoints and bindings can be changed after this call. A port that the app host adds to
-    // the Compose service itself is kept.
+    // Compose publishes an external endpoint on a port of the host, which Docker opens past the host's firewall. Undone when
+    // the app starts, because endpoints can be changed after this call. A port that the app host adds to the Compose service
+    // itself is kept.
     internal static void TakeNoPortOnTheHost(this IResourceBuilder<DotnetProjectResource> service) =>
-        service.ApplicationBuilder.Eventing.Subscribe<BeforeStartEvent>((started, _) =>
+        service.OnPublishToCompose(() =>
         {
-            if (PublishTarget.EnvironmentOf(service.Resource, started.Model.Resources) is DockerComposeEnvironmentResource)
+            foreach (var endpoint in service.Resource.Annotations.OfType<EndpointAnnotation>())
             {
-                foreach (var endpoint in service.Resource.Annotations.OfType<EndpointAnnotation>())
-                {
-                    endpoint.IsExternal = false;
-                }
+                endpoint.IsExternal = false;
             }
-
-            return Task.CompletedTask;
         });
 
     // Aspire exposes an endpoint that has no target port, such as the https one of a launch profile, at a port that is a
@@ -142,7 +137,7 @@ public static class ComposeProxyBuilderExtensions
         var resources = service.ApplicationBuilder.Resources;
         return service.WithEnvironment(context =>
         {
-            if (context.ExecutionContext.IsPublishMode && PublishTarget.EnvironmentOf(service.Resource, resources) is DockerComposeEnvironmentResource)
+            if (context.ExecutionContext.IsPublishMode && service.Resource.IsPublishedToCompose(resources))
             {
                 context.EnvironmentVariables[AspNetReadsHeadersVariable] = "true";
                 context.EnvironmentVariables[KnownNetworkVariable] = proxyNetwork;

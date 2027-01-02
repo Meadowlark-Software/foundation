@@ -21,8 +21,8 @@ public static class JobsServiceCollectionExtensions
     /// <returns>The same service collection, for chaining.</returns>
     /// <remarks>
     /// <see cref="JobSettings"/> are read from the <see cref="JobSettings.SectionName"/> configuration section and validated
-    /// at startup. The host fails to start if a setting names a job that is not registered, if an <c>Enabled</c> value is
-    /// not a Boolean, or if a timing is not a valid time, is negative, or is a retry of zero.
+    /// at startup. The host fails to start if a setting names a job that is not registered, or is not a setting of a job,
+    /// if an <c>Enabled</c> value is not a Boolean, or if a timing is not a valid time, is negative, or is a retry of zero.
     /// <para>
     /// The <c>Meadowlark.Foundation.Jobs</c> meter counts passes in <c>meadowlark.job.passes</c>, tagged by <c>job</c> and
     /// <c>outcome</c> (<c>succeeded</c> or <c>failed</c>), and records their duration in seconds in

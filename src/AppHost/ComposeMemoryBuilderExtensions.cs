@@ -1,7 +1,6 @@
 using System.Globalization;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
-using Aspire.Hosting.Docker;
 using Aspire.Hosting.Docker.Resources.ServiceNodes.Swarm;
 
 namespace Meadowlark.Foundation.AppHost;
@@ -40,31 +39,12 @@ public static class ComposeMemoryBuilderExtensions
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(mebibytes);
 
-        var builder = resource.ApplicationBuilder;
-        if (!builder.ExecutionContext.IsPublishMode)
+        return resource.CustomizeOnCompose(service =>
         {
-            return resource;
-        }
-
-        // Decided when the app starts, because resources and bindings can be added after this call. A Compose
-        // customization on a resource that is not published to Compose stops the publish.
-        builder.Eventing.Subscribe<BeforeStartEvent>((started, _) =>
-        {
-            if (PublishTarget.EnvironmentOf(resource.Resource, started.Model.Resources) is DockerComposeEnvironmentResource)
-            {
-                // Added after the app host's own customizations, so it leaves a limit they set.
-                resource.WithAnnotation(new DockerComposeServiceCustomizationAnnotation((_, service) =>
-                {
-                    service.Deploy ??= new Deploy();
-                    service.Deploy.Resources ??= new Resources();
-                    service.Deploy.Resources.Limits ??= new ResourceSpec();
-                    service.Deploy.Resources.Limits.Memory ??= string.Create(CultureInfo.InvariantCulture, $"{mebibytes}M");
-                }));
-            }
-
-            return Task.CompletedTask;
+            service.Deploy ??= new Deploy();
+            service.Deploy.Resources ??= new Resources();
+            service.Deploy.Resources.Limits ??= new ResourceSpec();
+            service.Deploy.Resources.Limits.Memory ??= string.Create(CultureInfo.InvariantCulture, $"{mebibytes}M");
         });
-
-        return resource;
     }
 }

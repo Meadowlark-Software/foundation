@@ -17,7 +17,7 @@ public static class RegionSearch
     /// <returns>The addresses, in address order, and the counts of the search.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximum"/> or <paramref name="maximumBytes"/> is not positive.</exception>
     /// <exception cref="ArgumentException"><paramref name="needle"/> is empty.</exception>
-    public static MemorySearchResult FindBytes(
+    public static SearchResult<nint> FindBytes(
         IMemoryReader reader,
         ReadOnlySpan<byte> needle,
         MemoryScope scope,
@@ -35,7 +35,7 @@ public static class RegionSearch
         // Copied because the worker delegate cannot capture a span.
         var pattern = needle.ToArray();
 
-        var run = Run(reader, scope, maximum, maximumBytes, (region, wanted, remaining) =>
+        return Run(reader, scope, maximum, maximumBytes, hit => hit, (region, wanted, remaining) =>
         {
             var found = ChunkedScan.FindSequence(
                 ChunkPlan.ForNeedle((long)region.Size, reader.ChunkSize, pattern.Length),
@@ -46,17 +46,10 @@ public static class RegionSearch
                 reader.BufferPool);
 
             return new ScanRunPart<nint>(
-                [.. found.Offsets.Select(offset => region.BaseAddress + (nint)offset)],
+                [.. found.Hits.Select(offset => region.BaseAddress + (nint)offset)],
                 found.BytesScanned,
                 found.ChunksUnreadable);
         });
-
-        return new MemorySearchResult(
-            Hits: run.Hits,
-            BytesScanned: run.BytesScanned,
-            RegionsScanned: run.Regions,
-            ChunksUnreadable: run.ChunksUnreadable,
-            StoppedAtBudget: run.StoppedAtBudget);
     }
 
     /// <summary>Finds the 8-byte-aligned pointers to any of a set of addresses, in one pass.</summary>
@@ -68,7 +61,7 @@ public static class RegionSearch
     /// <returns>The pointers, in address order, and the counts of the search.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximum"/> or <paramref name="maximumBytes"/> is not positive.</exception>
     /// <exception cref="ArgumentException"><paramref name="values"/> is empty.</exception>
-    public static PointerSearchResult FindPointersTo(
+    public static SearchResult<PointerHit> FindPointersTo(
         IMemoryReader reader,
         IReadOnlyCollection<nint> values,
         MemoryScope scope,
@@ -85,7 +78,7 @@ public static class RegionSearch
 
         var wanted = new HashSet<long>(values.Select(value => (long)value));
 
-        var run = Run(reader, scope, maximum, maximumBytes, (region, quota, remaining) =>
+        return Run(reader, scope, maximum, maximumBytes, hit => hit.Where, (region, quota, remaining) =>
             PointerHits(region, ChunkedScan.FindValues(
                 ChunkPlan.ForNeedle((long)region.Size, reader.ChunkSize, sizeof(long)),
                 reader.ChunksOf(region),
@@ -93,13 +86,6 @@ public static class RegionSearch
                 quota,
                 remaining,
                 reader.BufferPool)));
-
-        return new PointerSearchResult(
-            Hits: run.Hits,
-            BytesScanned: run.BytesScanned,
-            RegionsScanned: run.Regions,
-            ChunksUnreadable: run.ChunksUnreadable,
-            StoppedAtBudget: run.StoppedAtBudget);
     }
 
     /// <summary>Finds the 8-byte-aligned pointers to any byte of a block, in one pass.</summary>
@@ -113,7 +99,7 @@ public static class RegionSearch
     /// <exception cref="ArgumentOutOfRangeException">
     /// <paramref name="length"/>, <paramref name="maximum"/>, or <paramref name="maximumBytes"/> is not positive.
     /// </exception>
-    public static PointerSearchResult FindPointersInto(
+    public static SearchResult<PointerHit> FindPointersInto(
         IMemoryReader reader,
         nint start,
         long length,
@@ -125,7 +111,7 @@ public static class RegionSearch
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximum);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumBytes);
 
-        var run = Run(reader, scope, maximum, maximumBytes, (region, quota, remaining) =>
+        return Run(reader, scope, maximum, maximumBytes, hit => hit.Where, (region, quota, remaining) =>
             PointerHits(region, ChunkedScan.FindValuesInRange(
                 ChunkPlan.ForNeedle((long)region.Size, reader.ChunkSize, sizeof(long)),
                 reader.ChunksOf(region),
@@ -134,13 +120,6 @@ public static class RegionSearch
                 quota,
                 remaining,
                 reader.BufferPool)));
-
-        return new PointerSearchResult(
-            Hits: run.Hits,
-            BytesScanned: run.BytesScanned,
-            RegionsScanned: run.Regions,
-            ChunksUnreadable: run.ChunksUnreadable,
-            StoppedAtBudget: run.StoppedAtBudget);
     }
 
     /// <summary>Finds the structures that hold a pointer to <paramref name="parent"/>, and the offset of that pointer.</summary>
@@ -157,7 +136,7 @@ public static class RegionSearch
     /// <paramref name="maximum"/> or <paramref name="maximumBytes"/> is not positive.
     /// </exception>
     /// <exception cref="ArgumentException"><paramref name="parent"/> cannot be an address.</exception>
-    public static ChildSearchResult FindChild(
+    public static SearchResult<ChildHit> FindChild(
         IMemoryReader reader,
         nint parent,
         int? backOffset,
@@ -192,7 +171,7 @@ public static class RegionSearch
             ? [known]
             : ChildSearch.Offsets(span);
 
-        var run = Run(reader, scope, maximum, maximumBytes, (region, quota, remaining) =>
+        return Run(reader, scope, maximum, maximumBytes, hit => hit.Child, (region, quota, remaining) =>
         {
             var found = ChunkedScan.FindChildren(
                 ChunkPlan.ForSpan((long)region.Size, reader.ChunkSize, span),
@@ -209,17 +188,10 @@ public static class RegionSearch
                 found.BytesScanned,
                 found.ChunksUnreadable);
         });
-
-        return new ChildSearchResult(
-            Hits: run.Hits,
-            BytesScanned: run.BytesScanned,
-            RegionsScanned: run.Regions,
-            ChunksUnreadable: run.ChunksUnreadable,
-            StoppedAtBudget: run.StoppedAtBudget);
     }
 
     /// <summary>Converts one region's pointer hits from region offsets to addresses.</summary>
-    private static ScanRunPart<PointerHit> PointerHits(MemoryRegion region, ValueScanResult found) =>
+    private static ScanRunPart<PointerHit> PointerHits(MemoryRegion region, ScanResult<ValueOffset> found) =>
         new(
             [.. found.Hits.Select(hit => new PointerHit(region.BaseAddress + (nint)hit.Offset, (nint)hit.Value))],
             found.BytesScanned,
@@ -230,14 +202,15 @@ public static class RegionSearch
     /// <param name="scope">The kinds of region to search.</param>
     /// <param name="maximum">The number of hits to collect before stopping.</param>
     /// <param name="maximumBytes">The number of bytes to read before stopping.</param>
+    /// <param name="address">The method that gets the address that a hit is ordered by.</param>
     /// <param name="scanRegion">The method that scans one region for at most the given hits within the given bytes.</param>
-    private static (List<THit> Hits, long BytesScanned, int Regions, int ChunksUnreadable, bool StoppedAtBudget) Run<THit>(
+    private static SearchResult<THit> Run<THit>(
         IMemoryReader reader,
         MemoryScope scope,
         int maximum,
         long maximumBytes,
+        Func<THit, long> address,
         Func<MemoryRegion, int, long, ScanRunPart<THit>> scanRegion)
-        where THit : IComparable<THit>
     {
         var regions = reader.Regions(scope).ToList();
         List<long> lengths = [.. regions.Select(region => (long)region.Size)];
@@ -246,9 +219,15 @@ public static class RegionSearch
         var (hits, scanned, unreadable) = ScanRun.Across(
             shares,
             index => Worker(regions, lengths, shares[index], maximum, scanRegion),
+            address,
             maximum);
 
-        return (hits, scanned, regions.Count, unreadable, ScanRun.StoppedAtBudget(lengths, maximumBytes));
+        return new SearchResult<THit>(
+            Hits: hits,
+            BytesScanned: scanned,
+            RegionsScanned: regions.Count,
+            ChunksUnreadable: unreadable,
+            StoppedAtBudget: ScanRun.StoppedAtBudget(lengths, maximumBytes));
     }
 
     /// <summary>Runs one worker's pass over its share of the regions.</summary>

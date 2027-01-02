@@ -39,13 +39,11 @@ AOT. The configuration binder's source generator is no substitute: it does not s
 so. Use `PlainSettings` instead, for a record that holds only single values and lists of text:
 
 ```csharp
-var market = PlainSettings.Bind<MarketSettings>(builder.Configuration, "Market");
-var check = new SettingsCheck("Market").RejectUnknownKeys<MarketSettings>(builder.Configuration);
-market.Check(check);
-SettingsCheck.ThrowIfAny(check);
+var market = PlainSettings.Read<MarketSettings>(builder.Configuration, "Market");
 ```
 
-It rejects a type it cannot bind in full, including one with data annotations. Check values in `ICheckedSettings`.
+It checks the settings as `SettingsReader` does, except that it rejects a type it cannot bind in full, including one with
+data annotations. Check values in `ICheckedSettings`.
 
 ## Local settings
 

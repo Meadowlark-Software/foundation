@@ -2,6 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Web.SignIn/Web.SignIn.csproj" />
     <ProjectReference Include="../../src/Web.Testing/Web.Testing.csproj" />
+    <ProjectReference Include="../Shared/Tests.Shared/Tests.Shared.csproj" />
   </ItemGroup>
 
   <!-- The client's build, served through an embedded file provider so no test writes to disk. -->
