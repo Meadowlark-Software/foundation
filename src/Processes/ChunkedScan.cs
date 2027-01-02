@@ -95,7 +95,7 @@ public static class ChunkedScan
     /// <exception cref="ArgumentException">
     /// <paramref name="needle"/> is empty, or the plan's overlap is too small to find it across a chunk boundary.
     /// </exception>
-    public static ChunkScanResult FindSequence(
+    public static ScanResult<long> FindSequence(
         ChunkPlan plan,
         ChunkReader read,
         ReadOnlySpan<byte> needle,
@@ -152,8 +152,8 @@ public static class ChunkedScan
             return true;
         });
 
-        return new ChunkScanResult(
-            Offsets: hits,
+        return new ScanResult<long>(
+            Hits: hits,
             BytesScanned: walk.Scanned,
             ChunksRead: walk.ChunksRead,
             ChunksUnreadable: walk.ChunksUnreadable);
@@ -169,7 +169,7 @@ public static class ChunkedScan
     /// <returns>The values found and the counts of the scan.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximum"/> is not positive.</exception>
     /// <exception cref="ArgumentException">The plan's overlap is less than 7 bytes.</exception>
-    public static ValueScanResult FindValue(
+    public static ScanResult<ValueOffset> FindValue(
         ChunkPlan plan,
         ChunkReader read,
         long value,
@@ -192,7 +192,7 @@ public static class ChunkedScan
     /// <returns>The values found and the counts of the scan.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximum"/> is not positive.</exception>
     /// <exception cref="ArgumentException"><paramref name="values"/> is empty, or the plan's overlap is less than 7 bytes.</exception>
-    public static ValueScanResult FindValues(
+    public static ScanResult<ValueOffset> FindValues(
         ChunkPlan plan,
         ChunkReader read,
         IReadOnlyCollection<long> values,
@@ -233,7 +233,7 @@ public static class ChunkedScan
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximum"/> or <paramref name="length"/> is not positive.</exception>
     /// <exception cref="ArgumentException">The plan's overlap is less than 7 bytes.</exception>
     /// <remarks>Each hit's value is the byte of the block it points to.</remarks>
-    public static ValueScanResult FindValuesInRange(
+    public static ScanResult<ValueOffset> FindValuesInRange(
         ChunkPlan plan,
         ChunkReader read,
         long start,
@@ -249,7 +249,7 @@ public static class ChunkedScan
     }
 
     /// <summary>Runs the chunk loop every value scan shares, specialized on the match test.</summary>
-    private static ValueScanResult FindValuesCore<TMatcher>(
+    private static ScanResult<ValueOffset> FindValuesCore<TMatcher>(
         ChunkPlan plan,
         ChunkReader read,
         TMatcher matcher,
@@ -286,7 +286,7 @@ public static class ChunkedScan
             return true;
         });
 
-        return new ValueScanResult(
+        return new ScanResult<ValueOffset>(
             Hits: hits,
             BytesScanned: walk.Scanned,
             ChunksRead: walk.ChunksRead,
@@ -358,7 +358,7 @@ public static class ChunkedScan
     /// <remarks>
     /// A start is reported only when its whole span lies inside one chunk, as <see cref="ChildSearch.StartsWithin"/> says.
     /// </remarks>
-    public static ChildScanResult FindChildren(
+    public static ScanResult<ChildOffset> FindChildren(
         ChunkPlan plan,
         ChunkReader read,
         long parent,
@@ -409,7 +409,7 @@ public static class ChunkedScan
             return true;
         });
 
-        return new ChildScanResult(
+        return new ScanResult<ChildOffset>(
             Hits: hits,
             BytesScanned: walk.Scanned,
             ChunksRead: walk.ChunksRead,

@@ -130,7 +130,7 @@ public interface IMemoryReader : IDisposable
     /// <returns>The addresses, in address order, and the counts of the search.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximum"/> or <paramref name="maximumBytes"/> is not positive.</exception>
     /// <exception cref="ArgumentException"><paramref name="needle"/> is empty.</exception>
-    MemorySearchResult FindBytes(
+    SearchResult<nint> FindBytes(
         ReadOnlySpan<byte> needle,
         MemoryScope scope,
         int maximum = 8,
@@ -144,7 +144,7 @@ public interface IMemoryReader : IDisposable
     /// <returns>The pointers, in address order, and the counts of the search.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maximum"/> or <paramref name="maximumBytes"/> is not positive.</exception>
     /// <exception cref="ArgumentException"><paramref name="values"/> is empty.</exception>
-    PointerSearchResult FindPointersTo(
+    SearchResult<PointerHit> FindPointersTo(
         IReadOnlyCollection<nint> values,
         MemoryScope scope,
         int maximum = 64,
@@ -161,7 +161,7 @@ public interface IMemoryReader : IDisposable
     /// <paramref name="length"/>, <paramref name="maximum"/>, or <paramref name="maximumBytes"/> is not positive.
     /// </exception>
     /// <remarks>Each hit's <see cref="PointerHit.Target"/> is the byte of the block it points to.</remarks>
-    PointerSearchResult FindPointersInto(
+    SearchResult<PointerHit> FindPointersInto(
         nint start,
         long length,
         MemoryScope scope,
@@ -182,7 +182,7 @@ public interface IMemoryReader : IDisposable
     /// </exception>
     /// <exception cref="ArgumentException"><paramref name="parent"/> cannot be an address.</exception>
     /// <remarks>Use it to find a structure's children when the offset of the pointer to them is unknown.</remarks>
-    ChildSearchResult FindChild(
+    SearchResult<ChildHit> FindChild(
         nint parent,
         int? backOffset,
         int span,
