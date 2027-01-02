@@ -24,6 +24,15 @@ public sealed record KeyProtectionWay
     public IReadOnlyList<string> RequiredSettings { get; init; } = [];
 
     /// <summary>
+    /// Gets the other <c>DataProtection</c> settings this way reads, such as <c>TenantId</c>. The default is empty.
+    /// </summary>
+    /// <remarks>
+    /// The first use of the keys throws if the section holds a key that is in neither list of any way and that the package
+    /// does not read, whichever way <c>DataProtection:Protection</c> names.
+    /// </remarks>
+    public IReadOnlyList<string> OptionalSettings { get; init; } = [];
+
+    /// <summary>
     /// Gets the action that registers how this way encrypts new keys and decrypts the keys it encrypted, given the
     /// <c>DataProtection</c> section.
     /// </summary>

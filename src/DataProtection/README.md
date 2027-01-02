@@ -52,7 +52,8 @@ var protection = SharedDataProtection.FromConfiguration(builder) with { Applicat
 ## Other ways of encrypting
 
 To add a way that `Protection` can name, pass a `KeyProtectionWay` to `FromConfiguration` under that name.
-`Register` sets the `IXmlEncryptor` that encrypts new keys.
+`Register` sets the `IXmlEncryptor` that encrypts new keys. Name every setting the way reads in `RequiredSettings` or
+`OptionalSettings`: the host does not start if the section holds a key that nothing reads.
 
 ```csharp
 var ways = new Dictionary<string, KeyProtectionWay>

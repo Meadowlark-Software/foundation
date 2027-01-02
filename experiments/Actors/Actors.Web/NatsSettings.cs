@@ -18,14 +18,7 @@ internal sealed record NatsSettings : ICheckedSettings
     public long? MostBytes { get; init; }
 
     /// <exception cref="InvalidOperationException">A setting is wrong, or is not one of these.</exception>
-    public static NatsSettings Read(IConfiguration configuration)
-    {
-        var settings = PlainSettings.Bind<NatsSettings>(configuration, Section);
-        var check = new SettingsCheck(Section).RejectUnknownKeys<NatsSettings>(configuration);
-        settings.Check(check);
-        SettingsCheck.ThrowIfAny(check);
-        return settings;
-    }
+    public static NatsSettings Read(IConfiguration configuration) => PlainSettings.Read<NatsSettings>(configuration, Section);
 
     public void Check(SettingsCheck check) => check
         .Require(!string.IsNullOrWhiteSpace(Url), nameof(Url), "the address of the NATS server; it is empty")

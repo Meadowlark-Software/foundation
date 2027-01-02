@@ -22,10 +22,10 @@ public sealed class JobSettingsHostTests
     }
 
     [Theory]
-    [InlineData("Jobs:Off:0", TestJob.JobName)]
+    [InlineData("Jobs:" + TestJob.JobName + ":Enabld", "false")]
     [InlineData("Jobs:" + Misspelt + ":Enabled", "false")]
     [InlineData("Jobs:" + TestJob.JobName + ":Enabled", "nonsense")]
-    public async Task ASettingThatIsRetiredOrNamesNoRegisteredJobOrIsNeitherTrueNorFalseStopsTheHostAtStartup(string key, string value)
+    public async Task ASettingThatIsMisspelledOrNamesNoRegisteredJobOrIsNeitherTrueNorFalseStopsTheHostAtStartup(string key, string value)
     {
         using var host = Build(new() { [key] = value });
 

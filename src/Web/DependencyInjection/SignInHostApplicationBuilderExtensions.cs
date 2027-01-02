@@ -98,11 +98,8 @@ public static class SignInHostApplicationBuilderExtensions
                 "Cookie sign-in is already registered. Call AddCookieSignIn once, with every setting, and before AddOpenIdSignIn, which calls it if nothing has.");
         }
 
-        var settings = configure(PlainSettings.Bind<SignInSettings>(builder.Configuration, SignInSettings.SectionName));
         // Meadowlark.Foundation.Web.SignIn checks the OpenId section.
-        var check = new SettingsCheck(SignInSettings.SectionName).RejectUnknownKeys<SignInSettings>(builder.Configuration, "OpenId");
-        ((ICheckedSettings)settings).Check(check);
-        SettingsCheck.ThrowIfAny(check);
+        var settings = PlainSettings.Read(builder.Configuration, SignInSettings.SectionName, configure, "OpenId");
 
         builder.Services.AddSingleton(settings);
         builder.Services.TryAddSingleton(TimeProvider.System);

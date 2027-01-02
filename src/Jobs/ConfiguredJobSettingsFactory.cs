@@ -10,14 +10,10 @@ namespace Meadowlark.Foundation.Jobs;
 /// <remarks>
 /// The configuration comes from the container, where the generic host always registers it, so the section takes effect
 /// without a call that the composition root could forget. A container without configuration, such as in a test, gets empty
-/// settings. The configuration binder is not used because it cannot gather keys named after jobs into one property, and
-/// this package does not depend on it. Other keys under a job's name are ignored.
+/// settings. The configuration binder is not used because it cannot gather keys named after jobs into one property.
 /// </remarks>
 internal sealed class ConfiguredJobSettingsFactory : OptionsFactory<JobSettings>
 {
-    private const string EnabledKey = "Enabled";
-    private const string RetiredOffKey = "Off";
-
     private readonly IConfiguration? _configuration;
 
     public ConfiguredJobSettingsFactory(
@@ -38,12 +34,14 @@ internal sealed class ConfiguredJobSettingsFactory : OptionsFactory<JobSettings>
         }
 
         var section = _configuration.GetSection(JobSettings.SectionName);
-        var off = section.GetSection(RetiredOffKey).GetChildren().Select(entry => entry.Value).OfType<string>().ToList();
+        var keys = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        var single = section.GetChildren().Where(job => !string.IsNullOrEmpty(job.Value)).Select(job => job.Key).ToHashSet(StringComparer.Ordinal);
         var enabled = new Dictionary<string, string>(StringComparer.Ordinal);
         var timings = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal);
         foreach (var job in section.GetChildren())
         {
-            if (job[EnabledKey] is { } value)
+            keys[job.Key] = [.. job.GetChildren().Select(setting => setting.Key)];
+            if (job[JobSettings.Enabled] is { } value)
             {
                 enabled[job.Key] = value;
             }
@@ -63,6 +61,6 @@ internal sealed class ConfiguredJobSettingsFactory : OptionsFactory<JobSettings>
             }
         }
 
-        return new JobSettings { RetiredOff = off, EnabledByJob = enabled, TimingsByJob = timings };
+        return new JobSettings { KeysByJob = keys, SingleValues = single, EnabledByJob = enabled, TimingsByJob = timings };
     }
 }

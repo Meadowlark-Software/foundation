@@ -79,6 +79,36 @@ public sealed class ConfigurationTests : IDisposable
         Assert.Equal($"DataProtection:Protection is '{UnknownWay}', which is not a known way. Set it to one of: Certificate, Vault.", error.Message);
     }
 
+    // A misspelled PreviousCertificates was ignored, which left the keys that the old certificate encrypted unreadable.
+    [Theory]
+    [InlineData("PreviousCertificate:0:Path", "Nothing reads DataProtection:PreviousCertificate. Correct the name, or remove the setting.")]
+    [InlineData("PreviousCertificates:0:Pasword", "Nothing reads DataProtection:PreviousCertificates:0:Pasword. Correct the name, or remove the setting.")]
+    [InlineData("PreviousCertificates", "DataProtection:PreviousCertificates is a single value. Set the path of each previous certificate, such as DataProtection:PreviousCertificates:0:Path.")]
+    public void ASettingThatNothingReadsFailsTheFirstUseOfTheKeysEvenInDevelopment(string key, string message)
+    {
+        using var host = Reader(Builder(Environments.Development, new() { [$"DataProtection:{key}"] = "old.pfx" }), []);
+
+        Assert.Equal(message, FirstUseFails(host).Message);
+    }
+
+    [Fact]
+    public void ASettingThatAnyGivenWayReadsIsAccepted()
+    {
+        var ways = new Dictionary<string, KeyProtectionWay>
+        {
+            [OtherWay] = new() { RequiredSettings = [KeyIdSetting], OptionalSettings = ["TenantId"], Register = (_, _) => { } },
+        };
+        var settings = new Dictionary<string, string?>
+        {
+            ["DataProtection:applicationname"] = ConfiguredName,
+            ["DataProtection:KeyId"] = KeyId,
+            ["DataProtection:tenantid"] = "a-tenant",
+        };
+        using var host = Reader(Builder(Environments.Development, settings), ways);
+
+        Assert.Null(host.Services.GetRequiredService<IOptions<KeyManagementOptions>>().Value.XmlEncryptor);
+    }
+
     [Fact]
     public void TheCertificateWayWithoutAPathFailsNamingTheSetting()
     {

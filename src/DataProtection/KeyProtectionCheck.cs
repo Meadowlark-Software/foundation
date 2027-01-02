@@ -5,7 +5,7 @@ namespace Meadowlark.Foundation.DataProtection;
 
 /// <summary>
 /// Provides validation of the <c>DataProtection</c> section. <c>Protection</c> must be set outside development, and must
-/// name a known way whose required settings are all set.
+/// name a known way whose required settings are all set. The section must hold no key that nothing reads.
 /// </summary>
 internal sealed class KeyProtectionCheck
 {
@@ -30,6 +30,7 @@ internal sealed class KeyProtectionCheck
     /// <exception cref="InvalidOperationException">The settings are not usable; the message names the setting.</exception>
     public string? Chosen()
     {
+        RefuseUnreadKeys();
         var name = _section[Protection];
         if (string.IsNullOrEmpty(name))
         {
@@ -54,6 +55,31 @@ internal sealed class KeyProtectionCheck
 
         return name;
     }
+
+    // A misspelled PreviousCertificates was once ignored, which left the keys that the old certificate encrypted unreadable.
+    private void RefuseUnreadKeys()
+    {
+        var ways = _known.Values.SelectMany(way => way.RequiredSettings.Concat(way.OptionalSettings));
+        string[] read = [Protection, SharedDataProtection.ApplicationNameKey, .. ways];
+        var previous = _section.GetSection(SharedDataProtection.PreviousCertificatesKey);
+        if (!string.IsNullOrEmpty(previous.Value))
+        {
+            throw new InvalidOperationException(
+                $"{previous.Path} is a single value. Set the path of each previous certificate, such as {previous.Path}:0:{SharedDataProtection.PreviousPathKey}.");
+        }
+
+        var unread = Unread(_section, read)
+            .Concat(previous.GetChildren().SelectMany(certificate =>
+                Unread(certificate, [SharedDataProtection.PreviousPathKey, SharedDataProtection.PreviousPasswordKey])))
+            .ToList();
+        if (unread.Count > 0)
+        {
+            throw new InvalidOperationException($"Nothing reads {string.Join(" or ", unread)}. Correct the name, or remove the setting.");
+        }
+    }
+
+    private static IEnumerable<string> Unread(IConfigurationSection section, string[] read) =>
+        section.GetChildren().Where(child => !read.Contains(child.Key, StringComparer.OrdinalIgnoreCase)).Select(child => child.Path);
 
     private string Names() => string.Join(", ", _known.Keys);
 }
